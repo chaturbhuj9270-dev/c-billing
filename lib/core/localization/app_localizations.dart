@@ -11626,4 +11626,180 @@ class AppLocalizations {
         return EnglishLocalization.dashEventsBookings;
     }
   }
+
+  String get dashExpenses {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.dashExpenses;
+      case 'Marathi':
+        return MarathiLocalization.dashExpenses;
+      default:
+        return EnglishLocalization.dashExpenses;
+    }
+  }
+
+  String get dashProfitAfterExpenses {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.dashProfitAfterExpenses;
+      case 'Marathi':
+        return MarathiLocalization.dashProfitAfterExpenses;
+      default:
+        return EnglishLocalization.dashProfitAfterExpenses;
+    }
+  }
+
+  String get dashExpenseEntries {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.dashExpenseEntries;
+      case 'Marathi':
+        return MarathiLocalization.dashExpenseEntries;
+      default:
+        return EnglishLocalization.dashExpenseEntries;
+    }
+  }
+
+  String get expPaidVia {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.expPaidVia;
+      case 'Marathi':
+        return MarathiLocalization.expPaidVia;
+      default:
+        return EnglishLocalization.expPaidVia;
+    }
+  }
+
+  String get expAmountLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.expAmountLabel;
+      case 'Marathi':
+        return MarathiLocalization.expAmountLabel;
+      default:
+        return EnglishLocalization.expAmountLabel;
+    }
+  }
+
+  String get expPaidToOptional {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.expPaidToOptional;
+      case 'Marathi':
+        return MarathiLocalization.expPaidToOptional;
+      default:
+        return EnglishLocalization.expPaidToOptional;
+    }
+  }
+
+  String get expRecentPayees {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.expRecentPayees;
+      case 'Marathi':
+        return MarathiLocalization.expRecentPayees;
+      default:
+        return EnglishLocalization.expRecentPayees;
+    }
+  }
+
+  String get expQuickPick {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.expQuickPick;
+      case 'Marathi':
+        return MarathiLocalization.expQuickPick;
+      default:
+        return EnglishLocalization.expQuickPick;
+    }
+  }
+
+  String get expMoreDetails {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.expMoreDetails;
+      case 'Marathi':
+        return MarathiLocalization.expMoreDetails;
+      default:
+        return EnglishLocalization.expMoreDetails;
+    }
+  }
+
+  String get expReceiptNumber {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.expReceiptNumber;
+      case 'Marathi':
+        return MarathiLocalization.expReceiptNumber;
+      default:
+        return EnglishLocalization.expReceiptNumber;
+    }
+  }
+
+  String get expNotesLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.expNotesLabel;
+      case 'Marathi':
+        return MarathiLocalization.expNotesLabel;
+      default:
+        return EnglishLocalization.expNotesLabel;
+    }
+  }
+
+  String get expEditAction {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.expEditAction;
+      case 'Marathi':
+        return MarathiLocalization.expEditAction;
+      default:
+        return EnglishLocalization.expEditAction;
+    }
+  }
+
+  String get expDeleteAction {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.expDeleteAction;
+      case 'Marathi':
+        return MarathiLocalization.expDeleteAction;
+      default:
+        return EnglishLocalization.expDeleteAction;
+    }
+  }
+
+  String get expPaidHow {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.expPaidHow;
+      case 'Marathi':
+        return MarathiLocalization.expPaidHow;
+      default:
+        return EnglishLocalization.expPaidHow;
+    }
+  }
+
+  String get expTitleHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.expTitleHint;
+      case 'Marathi':
+        return MarathiLocalization.expTitleHint;
+      default:
+        return EnglishLocalization.expTitleHint;
+    }
+  }
+
+  String get expYesterday {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.expYesterday;
+      case 'Marathi':
+        return MarathiLocalization.expYesterday;
+      default:
+        return EnglishLocalization.expYesterday;
+    }
+  }
 }

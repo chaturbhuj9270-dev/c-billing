@@ -293,6 +293,17 @@ class ExpenseOfflineController extends ChangeNotifier {
       updatedAt: DateTime.now(),
     );
 
+    // An empty string means "clear this field" (copyWith cannot set null).
+    if (description != null && description.isEmpty) updated.description = null;
+    if (paymentMethod != null && paymentMethod.isEmpty) {
+      updated.paymentMethod = null;
+    }
+    if (vendorName != null && vendorName.isEmpty) updated.vendorName = null;
+    if (receiptNumber != null && receiptNumber.isEmpty) {
+      updated.receiptNumber = null;
+    }
+    if (notes != null && notes.isEmpty) updated.notes = null;
+
     await _db.saveExpense(updated);
 
     debugPrint('[ExpenseOffline] Expense updated: $id');

@@ -72,6 +72,10 @@ class DashboardSummary extends Equatable {
   // (already included in [profit]).
   final double eventOrdersProfit;
 
+  // Shop expenses dated inside the selected period (not deleted) and how many.
+  final double totalExpenses;
+  final int expenseCount;
+
   final DateTime lastUpdated;
   final bool isFromCache;
 
@@ -107,6 +111,8 @@ class DashboardSummary extends Equatable {
     this.eventOrdersAdvance = 0,
     this.eventOrdersPending = 0,
     this.eventOrdersProfit = 0,
+    this.totalExpenses = 0,
+    this.expenseCount = 0,
     required this.lastUpdated,
     this.isFromCache = false,
   });
@@ -152,6 +158,8 @@ class DashboardSummary extends Equatable {
     double? eventOrdersAdvance,
     double? eventOrdersPending,
     double? eventOrdersProfit,
+    double? totalExpenses,
+    int? expenseCount,
     DateTime? lastUpdated,
     bool? isFromCache,
   }) {
@@ -188,6 +196,8 @@ class DashboardSummary extends Equatable {
       eventOrdersAdvance: eventOrdersAdvance ?? this.eventOrdersAdvance,
       eventOrdersPending: eventOrdersPending ?? this.eventOrdersPending,
       eventOrdersProfit: eventOrdersProfit ?? this.eventOrdersProfit,
+      totalExpenses: totalExpenses ?? this.totalExpenses,
+      expenseCount: expenseCount ?? this.expenseCount,
       lastUpdated: lastUpdated ?? this.lastUpdated,
       isFromCache: isFromCache ?? this.isFromCache,
     );
@@ -227,6 +237,8 @@ class DashboardSummary extends Equatable {
       'eventOrdersAdvance': eventOrdersAdvance,
       'eventOrdersPending': eventOrdersPending,
       'eventOrdersProfit': eventOrdersProfit,
+      'totalExpenses': totalExpenses,
+      'expenseCount': expenseCount,
       'lastUpdated': lastUpdated.toIso8601String(),
     };
   }
@@ -268,6 +280,8 @@ class DashboardSummary extends Equatable {
       eventOrdersAdvance: (json['eventOrdersAdvance'] as num?)?.toDouble() ?? 0,
       eventOrdersPending: (json['eventOrdersPending'] as num?)?.toDouble() ?? 0,
       eventOrdersProfit: (json['eventOrdersProfit'] as num?)?.toDouble() ?? 0,
+      totalExpenses: (json['totalExpenses'] as num?)?.toDouble() ?? 0,
+      expenseCount: json['expenseCount'] as int? ?? 0,
       lastUpdated: json['lastUpdated'] != null
           ? DateTime.parse(json['lastUpdated'] as String)
           : DateTime.now(),
@@ -308,6 +322,8 @@ class DashboardSummary extends Equatable {
     eventOrdersAdvance,
     eventOrdersPending,
     eventOrdersProfit,
+    totalExpenses,
+    expenseCount,
     lastUpdated,
     isFromCache,
   ];

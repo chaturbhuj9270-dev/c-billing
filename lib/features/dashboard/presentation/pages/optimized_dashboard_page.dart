@@ -41,6 +41,7 @@ import 'flyout_menu.dart';
 import 'profile_page.dart';
 import 'web_shell.dart';
 import '../../../authentication/presentation/pages/change_password_page.dart';
+import '../../../expense/domain/expense_math.dart';
 import '../../../expense/presentation/pages/expenses_page.dart';
 import '../../../shop/presentation/pages/shop_details_page.dart';
 import '../../../../common_widgets/action_menu.dart';
@@ -2405,6 +2406,44 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       isRefreshing: isRefreshing,
     );
 
+    final webProfitAfterExpenses = ExpenseMath.profitAfterExpenses(
+      data.profit,
+      data.totalExpenses,
+    );
+    final expenseCards = Row(
+      children: [
+        Expanded(
+          child: _buildWebMetricCard(
+            title: _localizations.dashExpenses,
+            amount: _formatWebAmount(data.totalExpenses),
+            subtitle:
+                '${data.expenseCount} ${_localizations.dashExpenseEntries}',
+            icon: Icons.receipt_long_outlined,
+            iconColor: AppTheme.orange700,
+            iconFill: AppTheme.orange50,
+            isRefreshing: isRefreshing,
+          ),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: _buildWebMetricCard(
+            title: _localizations.dashProfitAfterExpenses,
+            amount: _formatWebAmount(webProfitAfterExpenses),
+            subtitle:
+                '${_formatWebAmount(data.profit)} − ${_formatWebAmount(data.totalExpenses)}',
+            icon: Icons.savings_outlined,
+            iconColor: webProfitAfterExpenses >= 0
+                ? AppTheme.green700
+                : AppTheme.toneRose,
+            iconFill: webProfitAfterExpenses >= 0
+                ? AppTheme.green50
+                : AppTheme.red100,
+            isRefreshing: isRefreshing,
+          ),
+        ),
+      ],
+    );
+
     if (wide) {
       return Column(
         children: [
@@ -2418,6 +2457,8 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
           ),
           const SizedBox(height: 14),
           eventsCard,
+          const SizedBox(height: 14),
+          expenseCards,
         ],
       );
     }
@@ -2441,6 +2482,8 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         ),
         const SizedBox(height: 14),
         eventsCard,
+        const SizedBox(height: 14),
+        expenseCards,
       ],
     );
   }
@@ -3249,6 +3292,35 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       isLoading: isLoading,
     );
 
+    // Shop expenses in the period, and the profit left after them. Profit
+    // itself keeps its meaning (expenses are subtracted only here).
+    final profitAfterExpenses = ExpenseMath.profitAfterExpenses(
+      data.profit,
+      data.totalExpenses,
+    );
+    final expensesCard = _buildGradientMetricCard(
+      title: _localizations.dashExpenses,
+      amount: _formatAmount(data.totalExpenses),
+      subtitle: '${data.expenseCount} ${_localizations.dashExpenseEntries}',
+      gradient: metricGradient(2, const [AppTheme.orange700, AppTheme.red800]),
+      icon: Icons.receipt_long_rounded,
+      isLoading: isLoading,
+    );
+    final afterExpensesCard = _buildGradientMetricCard(
+      title: _localizations.dashProfitAfterExpenses,
+      amount: _formatCompactAmount(profitAfterExpenses),
+      subtitle:
+          '${_formatCompactAmount(data.profit)} − ${_formatCompactAmount(data.totalExpenses)}',
+      gradient: metricGradient(
+        profitAfterExpenses >= 0 ? 0 : 3,
+        profitAfterExpenses >= 0
+            ? const [AppTheme.green800, AppTheme.green900]
+            : const [AppTheme.error, AppTheme.red800],
+      ),
+      icon: Icons.savings_rounded,
+      isLoading: isLoading,
+    );
+
     // Desktop: single row of 4 cards, events card on its own row below
     if (isWide) {
       return Column(
@@ -3266,6 +3338,14 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
           ),
           const SizedBox(height: 16),
           eventsCard,
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(child: expensesCard),
+              const SizedBox(width: 16),
+              Expanded(child: afterExpensesCard),
+            ],
+          ),
         ],
       );
     }
@@ -3291,6 +3371,14 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         ),
         const SizedBox(height: 16),
         eventsCard,
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Expanded(child: expensesCard),
+            const SizedBox(width: 16),
+            Expanded(child: afterExpensesCard),
+          ],
+        ),
       ],
     );
   }

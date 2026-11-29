@@ -17,6 +17,9 @@ import '../../../billing/presentation/pages/bills_list_page.dart';
 import '../../../event_order/offline/controllers/event_order_offline_controller.dart';
 import '../../../event_order/offline/entities/event_order_entity.dart';
 import '../../../event_order/domain/entities/event_order.dart';
+import '../../../event_order/domain/utils/event_order_math.dart';
+import '../../../event_order/data/services/event_order_sync_service.dart';
+import '../../domain/receive_payment_split.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/range_calendar_sheet.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
@@ -915,17 +918,26 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
       return;
     }
 
-    // Payments settle the customer AR ledger only — event dues are separate.
+    // Pending = invoice (ledger) balance + open event dues. A payment settles
+    // the invoice balance first (ledger row), then open events oldest first by
+    // raising their advance (no ledger row: the event due is already inside
+    // pending, a row would reduce it twice).
     final ledgerPending = await _ledgerPending();
+    final openEvents = await _openEventDues();
     if (!mounted) return;
-    if (ledgerPending <= 0.009) {
-      GlassyToast.show(
-        context,
-        'No invoice balance to collect. Event advances are settled on the order.',
-        isError: true,
-      );
+    final eventDues = [
+      for (final order in openEvents)
+        EventDueEntry(key: '${order.id}', remaining: order.remainingAmount),
+    ];
+    final maxAmount = ReceivePaymentSplit.maxCollectable(
+      ledgerPending: ledgerPending,
+      eventDues: eventDues,
+    );
+    if (maxAmount <= 0.009) {
+      GlassyToast.show(context, 'No pending amount to collect');
       return;
     }
+    final ledgerCap = ledgerPending > 0.009 ? ledgerPending : 0.0;
 
     final result = await showAppBottomSheet<Map<String, dynamic>>(
       context: context,
@@ -933,7 +945,8 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
       backgroundColor: AppTheme.transparent,
       builder: (context) => _ReceivePaymentSheet(
         customerName: widget.customerName,
-        pendingAmount: ledgerPending,
+        pendingAmount: maxAmount,
+        invoicePending: ledgerCap,
       ),
     );
 
@@ -942,16 +955,22 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
       final description = result['description'] as String?;
       final paymentMethod = result['paymentMethod'] as String?;
 
-      // Never drive ledger below zero from collect/receive.
-      if (amount <= 0 || amount > ledgerPending + 0.009) {
+      // Never collect more than the customer owes.
+      if (amount <= 0 || amount > maxAmount + 0.009) {
         GlassyToast.show(
           context,
-          amount > ledgerPending
-              ? 'Amount cannot exceed pending ₹${ledgerPending.toStringAsFixed(2)}'
+          amount > maxAmount
+              ? 'Amount cannot exceed pending ₹${maxAmount.toStringAsFixed(2)}'
               : 'Please enter a valid amount',
         );
         return;
       }
+
+      final plan = ReceivePaymentSplit.plan(
+        amount: amount,
+        ledgerPending: ledgerPending,
+        eventDues: eventDues,
+      );
 
       final customerId = widget.customerId.isNotEmpty
           ? widget.customerId
@@ -961,14 +980,26 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
       // Save offline first — pending updates locally immediately.
       // allocateToBills may create multiple per-bill rows; do NOT dual-write one
       // full Firebase RECEIVED (that collapses AR on sync/import). Sync pushes rows.
-      await txCtrl.addPaymentTransaction(
-        customerId: customerId,
-        customerName: widget.customerName,
-        amount: amount,
-        description: description,
-        paymentMethod: paymentMethod,
-        allocateToBills: true,
-      );
+      if (plan.ledgerAmount > 0.009) {
+        await txCtrl.addPaymentTransaction(
+          customerId: customerId,
+          customerName: widget.customerName,
+          amount: plan.ledgerAmount,
+          description: description,
+          paymentMethod: paymentMethod,
+          allocateToBills: true,
+        );
+      }
+
+      // Remainder settles open events (oldest first) on the order itself.
+      if (plan.eventAllocations.isNotEmpty) {
+        await _settleEvents(
+          plan.eventAllocations,
+          openEvents,
+          paymentMethod: paymentMethod,
+          description: description,
+        );
+      }
 
       // Refresh UI right away (do not wait for cloud).
       _loadTransactions();
@@ -984,7 +1015,56 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
       unawaited(CustomerTransactionSyncService.instance.syncNow());
       unawaited(CustomerSyncService.instance.syncNow());
       unawaited(BillSyncService.instance.syncNow());
+      if (plan.eventAllocations.isNotEmpty) {
+        unawaited(EventOrderSyncService.instance.syncNow());
+      }
     }
+  }
+
+  // Open events / orders of this customer that still have money to collect,
+  // oldest booking first.
+  Future<List<EventOrderEntity>> _openEventDues() async {
+    final customerId = widget.customerId.isNotEmpty
+        ? widget.customerId
+        : widget.customerLocalId;
+    final orders = await EventOrderOfflineController.instance
+        .getEventOrdersByCustomerIds({customerId, widget.customerLocalId});
+    final open = orders
+        .where((o) => EventOrderMath.countsInBooksIndex(o.status))
+        .where((o) => o.remainingAmount > 0.009)
+        .toList()
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    return open;
+  }
+
+  // Raises the advance of each order by its share (its due drops by the same
+  // amount) and notes the receipt on the order. Never touches the ledger.
+  Future<void> _settleEvents(
+    List<EventAllocation> allocations,
+    List<EventOrderEntity> openEvents, {
+    String? paymentMethod,
+    String? description,
+  }) async {
+    final byKey = {for (final o in openEvents) '${o.id}': o};
+    final controller = EventOrderOfflineController.instance;
+    final stamp = DateFormat('dd MMM yyyy').format(DateTime.now());
+    for (final allocation in allocations) {
+      final order = byKey[allocation.key];
+      if (order == null) continue;
+      final line =
+          'Payment ₹${allocation.amount.toStringAsFixed(0)} received on $stamp'
+          '${paymentMethod == null ? '' : ' via $paymentMethod'}'
+          '${(description == null || description.trim().isEmpty) ? '' : ' - ${description.trim()}'}';
+      final existingNotes = (order.notes ?? '').trim();
+      await controller.updateEventOrder(
+        id: order.id,
+        advanceAmount: order.advanceAmount + allocation.amount,
+        notes: existingNotes.isEmpty ? line : '$existingNotes\n$line',
+      );
+    }
+    DashboardRefreshService.instance.notifyDataChanged(
+      DataChangeType.eventOrder,
+    );
   }
 
   Future<void> _openBillFromTransaction(
@@ -1704,11 +1784,18 @@ class _BillAmountsStrip extends StatelessWidget {
 // Receive Payment Bottom Sheet
 class _ReceivePaymentSheet extends StatefulWidget {
   final String customerName;
+
+  /// Most that can be collected: invoice balance + open event dues.
   final double pendingAmount;
+
+  /// Invoice (ledger) part of [pendingAmount]; the rest is open event dues.
+  /// Null keeps the single "Pending" line.
+  final double? invoicePending;
 
   const _ReceivePaymentSheet({
     required this.customerName,
     required this.pendingAmount,
+    this.invoicePending,
   });
 
   @override
@@ -1790,7 +1877,7 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Pending: ₹${widget.pendingAmount.toStringAsFixed(0)}',
+                        _pendingLine(),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -1955,6 +2042,17 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
           ),
         ),
     );
+  }
+
+  String _pendingLine() {
+    final total = 'Pending: ₹${widget.pendingAmount.toStringAsFixed(0)}';
+    final invoice = widget.invoicePending;
+    if (invoice == null) return total;
+    final events = widget.pendingAmount - invoice;
+    if (events <= 0.009 || invoice <= 0.009) {
+      return events > 0.009 ? '$total (events)' : total;
+    }
+    return '$total (invoices ₹${invoice.toStringAsFixed(0)} + events ₹${events.toStringAsFixed(0)})';
   }
 
   void _savePayment() {

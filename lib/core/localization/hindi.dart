@@ -1368,4 +1368,20 @@ class HindiLocalization {
   static const String dashEventsAdvance = 'अग्रिम';
   static const String dashEventsDue = 'बकाया';
   static const String dashEventsBookings = 'बुकिंग';
+  static const String dashExpenses = 'खर्च';
+  static const String dashProfitAfterExpenses = 'खर्च के बाद लाभ';
+  static const String dashExpenseEntries = 'प्रविष्टियां';
+  static const String expPaidVia = 'भुगतान माध्यम';
+  static const String expAmountLabel = 'राशि';
+  static const String expPaidToOptional = 'किसे भुगतान (वैकल्पिक)';
+  static const String expRecentPayees = 'हाल के प्राप्तकर्ता';
+  static const String expQuickPick = 'जल्दी चुनें';
+  static const String expMoreDetails = 'और विवरण';
+  static const String expReceiptNumber = 'रसीद / बिल नंबर';
+  static const String expNotesLabel = 'टिप्पणी';
+  static const String expEditAction = 'संपादित करें';
+  static const String expDeleteAction = 'हटाएं';
+  static const String expPaidHow = 'कैसे भुगतान किया';
+  static const String expTitleHint = 'किसके लिए? जैसे बिजली बिल';
+  static const String expYesterday = 'कल';
 }

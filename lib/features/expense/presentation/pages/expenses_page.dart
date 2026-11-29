@@ -2,6 +2,7 @@ import 'package:c_billing/core/services/live_refresh_mixin.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../domain/expense_math.dart';
 import '../../offline/controllers/expense_offline_controller.dart';
 import '../../offline/entities/expense_entity.dart';
 import '../../data/services/expense_sync_service.dart';
@@ -16,6 +17,8 @@ import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
+import 'package:c_billing/core/localization/app_localizations.dart';
+import 'package:c_billing/core/services/language_service.dart';
 
 // Lets the desktop shell header open the add-expense sheet.
 class ExpenseScreenActions {
@@ -55,6 +58,10 @@ class _ExpensesPageState extends State<ExpensesPage>
   // Stats
   double _totalExpenses = 0;
   Map<ExpenseCategory, double> _categoryTotals = {};
+  Map<String, double> _paymentTotals = {};
+
+  AppLocalizations get _t =>
+      AppLocalizations.of(LanguageService.instance.currentLanguage);
 
   final _searchController = TextEditingController();
   StreamSubscription? _expenseSubscription;
@@ -146,23 +153,18 @@ class _ExpensesPageState extends State<ExpensesPage>
         }).toList();
       }
 
-      // Calculate stats
-      double total = 0;
-      final Map<ExpenseCategory, double> categoryTotals = {};
-      for (final category in ExpenseCategory.values) {
-        categoryTotals[category] = 0;
-      }
-
-      for (final expense in expenses) {
-        total += expense.amount;
-        categoryTotals[expense.category] =
-            (categoryTotals[expense.category] ?? 0) + expense.amount;
-      }
+      // Calculate stats (same math the dashboard uses)
+      final figures = ExpenseMath.summarize(expenses);
+      final Map<ExpenseCategory, double> categoryTotals = {
+        for (final category in ExpenseCategory.values)
+          category: figures.byCategory[category] ?? 0,
+      };
 
       setState(() {
         _expenses = expenses;
-        _totalExpenses = total;
+        _totalExpenses = figures.total;
         _categoryTotals = categoryTotals;
+        _paymentTotals = figures.byPayment;
         _isLoading = false;
       });
     } catch (e) {
@@ -288,6 +290,7 @@ class _ExpensesPageState extends State<ExpensesPage>
             ),
             const SizedBox(height: 16),
             _buildCategoryBreakdown(),
+            _buildPaymentBreakdown(),
           ],
         ),
       );
@@ -386,6 +389,79 @@ class _ExpensesPageState extends State<ExpensesPage>
           const SizedBox(height: 16),
           // Category breakdown cards
           _buildCategoryBreakdown(),
+          _buildPaymentBreakdown(),
+        ],
+      ),
+    );
+  }
+
+  // Where the money went: total per payment method (cash book style).
+  Widget _buildPaymentBreakdown() {
+    final entries = _paymentTotals.entries.where((e) => e.value > 0).toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    if (entries.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _t.expPaidVia,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.secondaryText(context),
+              fontFamily: 'Literata',
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final entry in entries)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.card(context),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.border(context)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _paymentIcon(entry.key),
+                        size: 16,
+                        color: AppColors.accent(context),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        entry.key,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.secondaryText(context),
+                          fontFamily: 'Literata',
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '₹${_formatAmount(entry.value)}',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.accent(context),
+                          fontFamily: 'Literata',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
     );
@@ -441,12 +517,12 @@ class _ExpensesPageState extends State<ExpensesPage>
               decoration: BoxDecoration(
                 color: _selectedCategory == category
                     ? AppColors.action(context).withValues(alpha: 0.1)
-                    : AppTheme.white,
+                    : AppColors.card(context),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: _selectedCategory == category
                       ? AppColors.action(context)
-                      : AppTheme.grey200,
+                      : AppColors.border(context),
                   width: _selectedCategory == category ? 2 : 1,
                 ),
                 boxShadow: [
@@ -497,7 +573,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                           style: TextStyle(
                             fontSize: labelFontSize,
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.grey700,
+                            color: AppColors.secondaryText(context),
                             fontFamily: 'Literata',
                           ),
                           maxLines: 1,
@@ -864,16 +940,18 @@ class _ExpensesPageState extends State<ExpensesPage>
   }
 
   Future<void> _showAddExpenseSheet() async {
+    final history = await ExpenseOfflineController.instance.getAllExpenses();
+    if (!mounted) return;
     final result = await showAppBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppTheme.transparent,
       builder: (context) => GlassDraggableSheet(
-        initialChildSize: 0.75,
+        initialChildSize: 0.85,
         minChildSize: 0.4,
-        maxChildSize: 0.92,
+        maxChildSize: 0.95,
         builder: (_, controller) =>
-            _AddExpenseSheet(scrollController: controller),
+            _AddExpenseSheet(scrollController: controller, history: history),
       ),
     );
 
@@ -903,17 +981,20 @@ class _ExpensesPageState extends State<ExpensesPage>
   }
 
   Future<void> _showEditExpenseSheet(ExpenseEntity expense) async {
+    final history = await ExpenseOfflineController.instance.getAllExpenses();
+    if (!mounted) return;
     final result = await showAppBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppTheme.transparent,
       builder: (context) => GlassDraggableSheet(
-        initialChildSize: 0.75,
+        initialChildSize: 0.85,
         minChildSize: 0.4,
-        maxChildSize: 0.92,
+        maxChildSize: 0.95,
         builder: (_, controller) => _AddExpenseSheet(
           expense: expense,
           scrollController: controller,
+          history: history,
         ),
       ),
     );
@@ -944,7 +1025,17 @@ class _ExpensesPageState extends State<ExpensesPage>
     showAppBottomSheet(
       context: context,
       backgroundColor: AppTheme.transparent,
-      builder: (context) => _ExpenseDetailsSheet(expense: expense),
+      builder: (sheetContext) => _ExpenseDetailsSheet(
+        expense: expense,
+        onEdit: () {
+          Navigator.pop(sheetContext);
+          _showEditExpenseSheet(expense);
+        },
+        onDelete: () {
+          Navigator.pop(sheetContext);
+          _deleteExpense(expense);
+        },
+      ),
     );
   }
 
@@ -1207,7 +1298,8 @@ class _ExpenseCard extends StatelessWidget {
                               ),
                             ),
                           ),
-                          if (expense.vendorName != null) ...[
+                          if (expense.vendorName != null &&
+                              expense.vendorName!.isNotEmpty) ...[
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
@@ -1241,7 +1333,8 @@ class _ExpenseCard extends StatelessWidget {
                         fontFamily: 'Literata',
                       ),
                     ),
-                    if (expense.paymentMethod != null)
+                    if (expense.paymentMethod != null &&
+                        expense.paymentMethod!.isNotEmpty)
                       Text(
                         expense.paymentMethod!,
                         style: TextStyle(
@@ -1261,12 +1354,40 @@ class _ExpenseCard extends StatelessWidget {
   }
 }
 
+// Icon for a payment method label (see ExpenseMath.paymentLabel).
+IconData _paymentIcon(String label) {
+  switch (label) {
+    case 'Cash':
+      return Icons.payments_rounded;
+    case 'UPI':
+      return Icons.qr_code_2_rounded;
+    case 'Bank Transfer':
+      return Icons.account_balance_rounded;
+    case 'Card':
+      return Icons.credit_card_rounded;
+    case 'Cheque':
+      return Icons.receipt_rounded;
+    default:
+      return Icons.more_horiz_rounded;
+  }
+}
+
 // Add/Edit Expense Bottom Sheet
+//
+// Sections: amount + date, category tiles, what/who (with quick-pick chips from
+// earlier expenses), how it was paid, and a collapsible "more details".
 class _AddExpenseSheet extends StatefulWidget {
   final ExpenseEntity? expense;
   final ScrollController scrollController;
 
-  const _AddExpenseSheet({this.expense, required this.scrollController});
+  /// Earlier expenses, used for the quick-pick title / payee chips.
+  final List<ExpenseEntity> history;
+
+  const _AddExpenseSheet({
+    this.expense,
+    required this.scrollController,
+    this.history = const [],
+  });
 
   @override
   State<_AddExpenseSheet> createState() => _AddExpenseSheetState();
@@ -1285,6 +1406,8 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
   String _selectedPaymentMethod = 'Cash';
   DateTime _selectedDate = DateTime.now();
   bool _isRecurring = false;
+  bool _showMore = false;
+  late final List<String> _recentVendors;
 
   final _paymentMethods = [
     'Cash',
@@ -1295,20 +1418,30 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
     'Other',
   ];
 
+  AppLocalizations get _t =>
+      AppLocalizations.of(LanguageService.instance.currentLanguage);
+
   @override
   void initState() {
     super.initState();
-    if (widget.expense != null) {
-      _titleController.text = widget.expense!.title;
-      _descriptionController.text = widget.expense!.description ?? '';
-      _amountController.text = widget.expense!.amount.toStringAsFixed(0);
-      _vendorController.text = widget.expense!.vendorName ?? '';
-      _receiptController.text = widget.expense!.receiptNumber ?? '';
-      _notesController.text = widget.expense!.notes ?? '';
-      _selectedCategory = widget.expense!.category;
-      _selectedPaymentMethod = widget.expense!.paymentMethod ?? 'Cash';
-      _selectedDate = widget.expense!.expenseDate;
-      _isRecurring = widget.expense!.isRecurring;
+    _recentVendors = ExpenseMath.recentVendors(widget.history);
+    final expense = widget.expense;
+    if (expense != null) {
+      _titleController.text = expense.title;
+      _descriptionController.text = expense.description ?? '';
+      _amountController.text = expense.amount.toStringAsFixed(0);
+      _vendorController.text = expense.vendorName ?? '';
+      _receiptController.text = expense.receiptNumber ?? '';
+      _notesController.text = expense.notes ?? '';
+      _selectedCategory = expense.category;
+      _selectedPaymentMethod = ExpenseMath.paymentLabel(expense.paymentMethod);
+      _selectedDate = expense.expenseDate;
+      _isRecurring = expense.isRecurring;
+      _showMore =
+          _isRecurring ||
+          _descriptionController.text.isNotEmpty ||
+          _receiptController.text.isNotEmpty ||
+          _notesController.text.isNotEmpty;
     }
   }
 
@@ -1322,6 +1455,9 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
     _notesController.dispose();
     super.dispose();
   }
+
+  bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 
   @override
   Widget build(BuildContext context) {
@@ -1366,255 +1502,429 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
               MediaQuery.of(context).viewInsets.bottom + 20,
             ),
             child: Form(
-                key: _formKey,
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildAmountCard(),
+                  const SizedBox(height: 20),
+                  _buildLabel(_t.category),
+                  _buildCategoryTiles(),
+                  const SizedBox(height: 20),
+                  _buildTitleSection(),
+                  const SizedBox(height: 20),
+                  _buildLabel(_t.expPaidHow),
+                  _buildPaymentChips(),
+                  const SizedBox(height: 12),
+                  _buildMoreDetails(),
+                  const SizedBox(height: 24),
+                  AppPillButton(
+                    label: isEditing ? 'Update Expense' : 'Add Expense',
+                    icon: Icons.check_rounded,
+                    expanded: true,
+                    onPressed: _saveExpense,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Big amount field with quick date chips under it.
+  Widget _buildAmountCard() {
+    final today = DateTime.now();
+    final yesterday = today.subtract(const Duration(days: 1));
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: AppColors.accentSoft(context, 0.06),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${_t.expAmountLabel} *',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.secondaryText(context),
+              fontFamily: 'Literata',
+            ),
+          ),
+          TextFormField(
+            controller: _amountController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: TextStyle(
+              fontSize: 34,
+              fontWeight: FontWeight.w800,
+              color: AppColors.accent(context),
+              fontFamily: 'Literata',
+            ),
+            decoration: InputDecoration(
+              hintText: '0',
+              hintStyle: TextStyle(
+                fontSize: 34,
+                fontWeight: FontWeight.w800,
+                color: AppColors.mutedText(context),
+                fontFamily: 'Literata',
+              ),
+              prefixText: '₹ ',
+              prefixStyle: TextStyle(
+                fontSize: 34,
+                fontWeight: FontWeight.w800,
+                color: AppColors.accent(context),
+                fontFamily: 'Literata',
+              ),
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              errorBorder: InputBorder.none,
+              focusedErrorBorder: InputBorder.none,
+              filled: false,
+              contentPadding: const EdgeInsets.symmetric(vertical: 4),
+            ),
+            validator: (v) {
+              final value = double.tryParse(v?.trim() ?? '');
+              if (v == null || v.trim().isEmpty) return 'Amount is required';
+              if (value == null || value <= 0) return 'Invalid amount';
+              return null;
+            },
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _pickChip(
+                label: _t.today,
+                selected: _sameDay(_selectedDate, today),
+                onTap: () => setState(() => _selectedDate = DateTime.now()),
+              ),
+              _pickChip(
+                label: _t.expYesterday,
+                selected: _sameDay(_selectedDate, yesterday),
+                onTap: () => setState(() => _selectedDate = yesterday),
+              ),
+              _pickChip(
+                icon: Icons.calendar_today_rounded,
+                label: DateFormat('dd MMM yyyy').format(_selectedDate),
+                selected:
+                    !_sameDay(_selectedDate, today) &&
+                    !_sameDay(_selectedDate, yesterday),
+                onTap: _selectDate,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Four-per-row category tiles (icon over label).
+  Widget _buildCategoryTiles() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = 8.0;
+        const perRow = 4;
+        final tileWidth = (constraints.maxWidth - gap * (perRow - 1)) / perRow;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: ExpenseCategory.values.map((category) {
+            final selected = _selectedCategory == category;
+            return GestureDetector(
+              onTap: () => setState(() => _selectedCategory = category),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: tileWidth,
+                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? AppColors.action(context).withValues(alpha: 0.12)
+                      : AppColors.chipFill(context),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: selected
+                        ? AppColors.action(context)
+                        : AppColors.border(context),
+                    width: selected ? 2 : 1,
+                  ),
+                ),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Title
-                    _buildLabel('Expense Title *'),
-                    TextFormField(
-                      controller: _titleController,
-                      decoration: _inputDecoration('e.g., Electricity Bill'),
-                      validator: (v) =>
-                          v?.isEmpty ?? true ? 'Title is required' : null,
-                    ),
-                    SizedBox(height: 16),
-
-                    // Amount
-                    _buildLabel('Amount *'),
-                    TextFormField(
-                      controller: _amountController,
-                      keyboardType: TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
+                    Text(category.icon, style: const TextStyle(fontSize: 22)),
+                    const SizedBox(height: 4),
+                    Text(
+                      category.displayName,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.accent(context),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: selected
+                            ? AppColors.action(context)
+                            : AppColors.secondaryText(context),
+                        fontFamily: 'Literata',
                       ),
-                      decoration: _inputDecoration('0').copyWith(
-                        prefixText: '₹ ',
-                        prefixStyle: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.accent(context),
-                        ),
-                      ),
-                      validator: (v) {
-                        if (v?.isEmpty ?? true) return 'Amount is required';
-                        if (double.tryParse(v!) == null) {
-                          return 'Invalid amount';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Category
-                    _buildLabel('Category *'),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: ExpenseCategory.values.map((category) {
-                        final isSelected = _selectedCategory == category;
-                        return GestureDetector(
-                          onTap: () =>
-                              setState(() => _selectedCategory = category),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? AppColors.action(context)
-                                  : AppColors.chipFill(context),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: isSelected
-                                    ? AppColors.action(context)
-                                    : AppTheme.grey300,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  category.icon,
-                                  style: const TextStyle(fontSize: 16),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  category.displayName,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: isSelected
-                                        ? AppTheme.white
-                                        : AppTheme.grey700,
-                                    fontFamily: 'Literata',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Date
-                    _buildLabel('Date'),
-                    GestureDetector(
-                      onTap: _selectDate,
-                      child: Container(
-                        width: double.infinity,
-                        padding: EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: AppColors.scaffold(context),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppTheme.grey200),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.calendar_today_rounded,
-                              size: 18,
-                              color: AppTheme.grey600,
-                            ),
-                            const SizedBox(width: 10),
-                            Text(
-                              DateFormat('dd MMM yyyy').format(_selectedDate),
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontFamily: 'Literata',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Payment Method
-                    _buildLabel('Payment Method'),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: _paymentMethods.map((method) {
-                        final isSelected = _selectedPaymentMethod == method;
-                        return GestureDetector(
-                          onTap: () =>
-                              setState(() => _selectedPaymentMethod = method),
-                          child: Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? AppColors.action(context)
-                                  : AppColors.chipFill(context),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              method,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: isSelected
-                                    ? AppTheme.white
-                                    : AppTheme.grey700,
-                                fontFamily: 'Literata',
-                              ),
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Vendor
-                    _buildLabel('Vendor/Payee (Optional)'),
-                    TextFormField(
-                      controller: _vendorController,
-                      decoration: _inputDecoration(
-                        'e.g., State Electricity Board',
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Description
-                    _buildLabel('Description (Optional)'),
-                    TextFormField(
-                      controller: _descriptionController,
-                      maxLines: 2,
-                      decoration: _inputDecoration('Additional details...'),
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Recurring toggle
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Recurring Expense',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.accent(context),
-                                  fontFamily: 'Literata',
-                                ),
-                              ),
-                              Text(
-                                'Mark if this expense repeats monthly',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: AppTheme.grey600,
-                                  fontFamily: 'Literata',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Switch(
-                          value: _isRecurring,
-                          onChanged: (v) => setState(() => _isRecurring = v),
-                          activeThumbColor: AppColors.action(context),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Save Button
-                    AppPillButton(
-                      label: isEditing ? 'Update Expense' : 'Add Expense',
-                      icon: Icons.check_rounded,
-                      expanded: true,
-                      onPressed: _saveExpense,
                     ),
                   ],
                 ),
               ),
-            ),
+            );
+          }).toList(),
+        );
+      },
+    );
+  }
+
+  // Title and payee, each with quick-pick chips from earlier expenses.
+  Widget _buildTitleSection() {
+    final titles = ExpenseMath.recentTitles(widget.history, _selectedCategory);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLabel('Expense Title *'),
+        TextFormField(
+          controller: _titleController,
+          decoration: _inputDecoration(_t.expTitleHint),
+          validator: (v) =>
+              v?.trim().isEmpty ?? true ? 'Title is required' : null,
+        ),
+        if (titles.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          _chipRow(
+            label: _t.expQuickPick,
+            values: titles,
+            onTap: (value) => setState(() => _titleController.text = value),
           ),
         ],
+        const SizedBox(height: 16),
+        _buildLabel(_t.expPaidToOptional),
+        TextFormField(
+          controller: _vendorController,
+          decoration: _inputDecoration('e.g., State Electricity Board'),
+        ),
+        if (_recentVendors.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          _chipRow(
+            label: _t.expRecentPayees,
+            values: _recentVendors,
+            onTap: (value) => setState(() => _vendorController.text = value),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _chipRow({
+    required String label,
+    required List<String> values,
+    required ValueChanged<String> onTap,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            color: AppColors.mutedText(context),
+            fontFamily: 'Literata',
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final value in values)
+              _pickChip(label: value, selected: false, onTap: () => onTap(value)),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _pickChip({
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+    IconData? icon,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.action(context)
+              : AppColors.chipFill(context),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: selected
+                ? AppColors.action(context)
+                : AppColors.border(context),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(
+                icon,
+                size: 14,
+                color: selected
+                    ? AppTheme.white
+                    : AppColors.secondaryText(context),
+              ),
+              const SizedBox(width: 6),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: selected
+                      ? AppTheme.white
+                      : AppColors.secondaryText(context),
+                  fontFamily: 'Literata',
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPaymentChips() {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: _paymentMethods.map((method) {
+        return _pickChip(
+          icon: _paymentIcon(method),
+          label: method,
+          selected: _selectedPaymentMethod == method,
+          onTap: () => setState(() => _selectedPaymentMethod = method),
+        );
+      }).toList(),
+    );
+  }
+
+  // Receipt number, description, notes and recurring, collapsed by default.
+  Widget _buildMoreDetails() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => setState(() => _showMore = !_showMore),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                Icon(
+                  _showMore
+                      ? Icons.expand_less_rounded
+                      : Icons.expand_more_rounded,
+                  color: AppColors.accent(context),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  _t.expMoreDetails,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.accent(context),
+                    fontFamily: 'Literata',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_showMore) ...[
+          const SizedBox(height: 8),
+          _buildLabel(_t.expReceiptNumber),
+          TextFormField(
+            controller: _receiptController,
+            decoration: _inputDecoration('e.g., INV-1024'),
+          ),
+          const SizedBox(height: 16),
+          _buildLabel(_t.description),
+          TextFormField(
+            controller: _descriptionController,
+            maxLines: 2,
+            decoration: _inputDecoration('Additional details...'),
+          ),
+          const SizedBox(height: 16),
+          _buildLabel(_t.expNotesLabel),
+          TextFormField(
+            controller: _notesController,
+            maxLines: 2,
+            decoration: _inputDecoration(_t.expNotesLabel),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Recurring Expense',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.accent(context),
+                        fontFamily: 'Literata',
+                      ),
+                    ),
+                    Text(
+                      'Mark if this expense repeats monthly',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppColors.secondaryText(context),
+                        fontFamily: 'Literata',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                value: _isRecurring,
+                onChanged: (v) => setState(() => _isRecurring = v),
+                activeThumbColor: AppColors.action(context),
+              ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 
   Widget _buildLabel(String text) {
     return Padding(
-      padding: EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         text,
         style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
-          color: AppTheme.grey700,
+          color: AppColors.secondaryText(context),
           fontFamily: 'Literata',
         ),
       ),
@@ -1624,16 +1934,19 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
   InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: TextStyle(color: AppTheme.grey400, fontFamily: 'Literata'),
+      hintStyle: TextStyle(
+        color: AppColors.mutedText(context),
+        fontFamily: 'Literata',
+      ),
       filled: true,
-      fillColor: AppColors.scaffold(context),
+      fillColor: AppColors.inputFill(context),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: AppTheme.grey200),
+        borderSide: BorderSide(color: AppColors.border(context)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: AppTheme.grey200),
+        borderSide: BorderSide(color: AppColors.border(context)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -1667,27 +1980,35 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
     }
   }
 
+  // Empty text means "no value". While editing, a field that had a value and
+  // was cleared returns '' so the old value is actually removed (null would
+  // mean "keep as is").
+  String? _textOrNull(TextEditingController controller, String? original) {
+    final text = controller.text.trim();
+    if (text.isNotEmpty) return text;
+    return (original != null && original.isNotEmpty) ? '' : null;
+  }
+
   void _saveExpense() {
     if (_formKey.currentState!.validate()) {
+      final original = widget.expense;
       Navigator.pop(context, {
         'title': _titleController.text.trim(),
-        'description': _descriptionController.text.trim().isNotEmpty
-            ? _descriptionController.text.trim()
-            : null,
+        'description': _textOrNull(
+          _descriptionController,
+          original?.description,
+        ),
         'category': _selectedCategory,
-        'amount': double.parse(_amountController.text),
+        'amount': double.parse(_amountController.text.trim()),
         'paymentMethod': _selectedPaymentMethod,
-        'vendorName': _vendorController.text.trim().isNotEmpty
-            ? _vendorController.text.trim()
-            : null,
-        'receiptNumber': _receiptController.text.trim().isNotEmpty
-            ? _receiptController.text.trim()
-            : null,
+        'vendorName': _textOrNull(_vendorController, original?.vendorName),
+        'receiptNumber': _textOrNull(
+          _receiptController,
+          original?.receiptNumber,
+        ),
         'isRecurring': _isRecurring,
         'expenseDate': _selectedDate,
-        'notes': _notesController.text.trim().isNotEmpty
-            ? _notesController.text.trim()
-            : null,
+        'notes': _textOrNull(_notesController, original?.notes),
       });
     }
   }
@@ -1696,90 +2017,141 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
 // Expense Details Bottom Sheet
 class _ExpenseDetailsSheet extends StatelessWidget {
   final ExpenseEntity expense;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
-  const _ExpenseDetailsSheet({required this.expense});
+  const _ExpenseDetailsSheet({
+    required this.expense,
+    this.onEdit,
+    this.onDelete,
+  });
+
+  bool _has(String? value) => value != null && value.trim().isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
     final dateFormat = DateFormat('dd MMM yyyy, hh:mm a');
+    final t = AppLocalizations.of(LanguageService.instance.currentLanguage);
 
     return Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const GlassSheetHandle(),
-            SizedBox(height: 12),
-            // Header
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const GlassSheetHandle(),
+          const SizedBox(height: 12),
+          // Header
+          Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: AppColors.accentSoft(context, 0.1),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Center(
+                  child: Text(
+                    expense.category.icon,
+                    style: const TextStyle(fontSize: 28),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      expense.title,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.accent(context),
+                        fontFamily: 'Literata',
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      expense.category.displayName,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.secondaryText(context),
+                        fontFamily: 'Literata',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                '₹${expense.amount.toStringAsFixed(0)}',
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.red,
+                  fontFamily: 'Literata',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          const Divider(),
+          const SizedBox(height: 12),
+          // Details
+          _buildDetailRow(
+            context,
+            'Date',
+            dateFormat.format(expense.expenseDate),
+          ),
+          if (_has(expense.paymentMethod))
+            _buildDetailRow(context, 'Payment Method', expense.paymentMethod!),
+          if (_has(expense.vendorName))
+            _buildDetailRow(context, 'Vendor', expense.vendorName!),
+          if (_has(expense.receiptNumber))
+            _buildDetailRow(context, t.expReceiptNumber, expense.receiptNumber!),
+          if (_has(expense.description))
+            _buildDetailRow(context, 'Description', expense.description!),
+          if (_has(expense.notes))
+            _buildDetailRow(context, t.expNotesLabel, expense.notes!),
+          if (expense.isRecurring) _buildDetailRow(context, 'Recurring', 'Yes'),
+          if (onEdit != null || onDelete != null) ...[
+            const SizedBox(height: 8),
             Row(
               children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: AppColors.accentSoft(context, 0.1),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Center(
-                    child: Text(
-                      expense.category.icon,
-                      style: TextStyle(fontSize: 28),
+                if (onDelete != null)
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: onDelete,
+                      icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                      label: Text(t.expDeleteAction),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.red,
+                        side: const BorderSide(color: AppTheme.red),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        expense.title,
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.accent(context),
-                          fontFamily: 'Literata',
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        expense.category.displayName,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: AppTheme.grey600,
-                          fontFamily: 'Literata',
-                        ),
-                      ),
-                    ],
+                if (onDelete != null && onEdit != null)
+                  const SizedBox(width: 12),
+                if (onEdit != null)
+                  Expanded(
+                    child: AppPillButton(
+                      label: t.expEditAction,
+                      icon: Icons.edit_rounded,
+                      expanded: true,
+                      onPressed: onEdit,
+                    ),
                   ),
-                ),
-                Text(
-                  '₹${expense.amount.toStringAsFixed(0)}',
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.red,
-                    fontFamily: 'Literata',
-                  ),
-                ),
               ],
             ),
-            const SizedBox(height: 20),
-            const Divider(),
-            const SizedBox(height: 12),
-            // Details
-            _buildDetailRow(context, 'Date', dateFormat.format(expense.expenseDate)),
-            if (expense.paymentMethod != null)
-              _buildDetailRow(context, 'Payment Method', expense.paymentMethod!),
-            if (expense.vendorName != null)
-              _buildDetailRow(context, 'Vendor', expense.vendorName!),
-            if (expense.description != null)
-              _buildDetailRow(context, 'Description', expense.description!),
-            if (expense.isRecurring) _buildDetailRow(context, 'Recurring', 'Yes'),
-            const SizedBox(height: 20),
           ],
-        ),
+          const SizedBox(height: 12),
+        ],
+      ),
     );
   }
 

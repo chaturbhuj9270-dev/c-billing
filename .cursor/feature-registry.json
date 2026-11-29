@@ -8,11 +8,12 @@
       "files": [
         "lib/features/customer/",
         "lib/core/services/customer_transaction_service.dart",
-        "lib/features/billing/domain/utils/return_settlement.dart"
+        "lib/features/billing/domain/utils/return_settlement.dart",
+        "lib/features/customer/domain/receive_payment_split.dart"
       ],
       "invariants": [
         "Ledger rows and the customer's pending amount are written ONLY through CustomerTransactionOfflineController (addBillTransaction / addPaymentTransaction / addReturnTransaction). Never also write the same event straight to Firestore (CustomerTransactionService.receivePayment / recordBillGenerated): that duplicated rows and doubled the balance.",
-        "Receive Payment is hidden when pending <= 0 and the amount can never exceed pending (button gate, sheet validator, save guard).",
+        "Receive Payment is hidden when pending <= 0 and the amount can never exceed pending (button gate, sheet validator, save guard). Pending here = invoice (ledger) balance + open event dues: a payment first settles the invoice balance through addPaymentTransaction (never above the ledger pending, so the ledger is never driven below zero), the rest settles open events oldest first by raising their advance (ReceivePaymentSplit). No ledger row is written for the event part.",
         "Every 'Bill Created' ledger row shows Bill Total / Received / Pending taken from the bill itself.",
         "The duplicate-entry repair only matches rows with the legacy wording AND a same-amount original within 3 minutes.",
         "A Bill Return ledger row reduces pending only by the part of the refund that was still owed on the bill (ReturnSettlement.clearedPending); it can be 0 for a fully paid bill. reconcileBillBalancesFromLedger takes the returned value from the bill lines (_returnedValueOf), not only from return row amounts."
@@ -41,6 +42,14 @@
         {
           "file": "lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart",
           "contains": "double _returnedValueOf(BillEntity bill)"
+        },
+        {
+          "file": "lib/features/customer/presentation/pages/customer_transactions_page.dart",
+          "contains": "ReceivePaymentSplit.plan"
+        },
+        {
+          "file": "lib/features/customer/presentation/pages/customer_transactions_page.dart",
+          "contains": "allocateToBills: true"
         }
       ],
       "forbidden": [
@@ -53,11 +62,17 @@
           "file": "lib/features/customer/presentation/pages/customer_details_page.dart",
           "contains": "transactionService.receivePayment(",
           "why": "double-writes the ledger"
+        },
+        {
+          "file": "lib/features/customer/domain/receive_payment_split.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "the split is pure; the ledger is written only by the page through the controller"
         }
       ],
       "tests": [
         "test/regression/ledger_duplicates_test.dart",
-        "test/regression/return_settlement_test.dart"
+        "test/regression/return_settlement_test.dart",
+        "test/regression/receive_payment_split_test.dart"
       ]
     },
     {
@@ -1523,7 +1538,8 @@
         "Event figures use EventOrderMath: orders BOOKED (createdAt) inside the dashboard filter period, cancelled and converted orders skipped, due = booked - advance, profit = service charges (event charges + sub events) + product margin (selling value after discount, before tax, minus purchase cost). The datasource and DashboardOfflineRepository both use it so they cannot drift.",
         "Dashboard: Collected = ledger payments in the period + advances on orders booked in the period; Pending (period) = bill pending + event due booked in the period; Profit includes event profit; Sales / Net Sales stay invoices only (sales-after-returns rules unchanged). An Events & Orders card (booked, bookings count, advance, due) sits under the sales cards on mobile, desktop and web.",
         "The dashboard refreshes on saving an event: EventOrderCubit notifies DataChangeType.eventOrder and the datasource watches eventOrderRecords (no polling).",
-        "DashboardSummary.eventOrdersProfit is optional (default 0) and part of props / copyWith / toJson / fromJson so old caches still load."
+        "DashboardSummary.eventOrdersProfit is optional (default 0) and part of props / copyWith / toJson / fromJson so old caches still load.",
+        "An event due can be collected from the customer's Receive Payment sheet: after the invoice balance, the payment raises the advance of open events (oldest first) and notes the receipt on the order; the order syncs through EventOrderSyncService. The ledger is not written for that part (the due is already inside pending)."
       ],
       "anchors": [
         {
@@ -1591,7 +1607,100 @@
         }
       ],
       "tests": [
-        "test/regression/event_order_math_test.dart"
+        "test/regression/event_order_math_test.dart",
+        "test/regression/receive_payment_split_test.dart"
+      ]
+    },
+    {
+      "id": "expense-books",
+      "name": "Expenses: screen, dashboard cards and books",
+      "files": [
+        "lib/features/expense/domain/expense_math.dart",
+        "lib/features/expense/presentation/pages/expenses_page.dart",
+        "lib/features/expense/offline/controllers/expense_offline_controller.dart",
+        "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
+        "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart"
+      ],
+      "invariants": [
+        "An expense is the shop's own spending, not a customer's: it is NEVER written to a customer ledger (CustomerTransactionOfflineController). It reaches the books through the dashboard and the expenses report.",
+        "Dashboard: DashboardSummary.totalExpenses / expenseCount cover active (not deleted) expenses dated inside the selected period, computed by ExpenseMath.summarize in DashboardLocalDataSource and refreshed by watching expenseRecords (no polling). An Expenses card and a Profit after expenses card sit under the Events & Orders card on mobile, desktop and web.",
+        "Profit keeps its meaning (gross margin incl. events). Expenses are subtracted only in Profit after expenses = ExpenseMath.profitAfterExpenses(profit, totalExpenses), which can be negative.",
+        "The expenses screen uses the same ExpenseMath for the total, category cards and the Paid via (payment method) breakdown; old rows without a payment method group as 'Other'.",
+        "Add/Edit expense sheet: amount-first card with Today / Yesterday / date chips, category tiles, title + 'Paid to' with quick-pick chips from earlier expenses, payment chips, collapsible more details (receipt, description, notes, recurring). Amount must be greater than 0; title is required; clearing an optional field really clears it (controller treats '' as clear).",
+        "The details sheet shows receipt and notes and has Edit and Delete buttons. Swipe-to-delete, long-press edit, search, date and category filters, pull-to-refresh and sync keep working.",
+        "Expenses stay synced (ExpenseSyncService) and the screen keeps LiveRefreshMixin with liveRefreshEntities {'expenses'}."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/expense/domain/expense_math.dart",
+          "contains": "static ExpenseFigures summarize"
+        },
+        {
+          "file": "lib/features/expense/domain/expense_math.dart",
+          "contains": "profitAfterExpenses"
+        },
+        {
+          "file": "lib/features/expense/presentation/pages/expenses_page.dart",
+          "contains": "ExpenseMath.summarize"
+        },
+        {
+          "file": "lib/features/expense/presentation/pages/expenses_page.dart",
+          "contains": "_buildPaymentBreakdown"
+        },
+        {
+          "file": "lib/features/expense/presentation/pages/expenses_page.dart",
+          "contains": "liveRefreshEntities => const {'expenses'}"
+        },
+        {
+          "file": "lib/features/expense/presentation/pages/expenses_page.dart",
+          "contains": "ExpenseSyncService.instance.syncNow"
+        },
+        {
+          "file": "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
+          "contains": "_getExpenseData"
+        },
+        {
+          "file": "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
+          "contains": "watchTable(db.expenseRecords)"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "final expensesCard = _buildGradientMetricCard"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "final expenseCards = Row"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/expense/domain/expense_math.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "expenses are not customer ledger rows"
+        },
+        {
+          "file": "lib/features/expense/presentation/pages/expenses_page.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "expenses must not write a customer ledger"
+        },
+        {
+          "file": "lib/features/expense/offline/controllers/expense_offline_controller.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "expenses must not write a customer ledger"
+        },
+        {
+          "file": "lib/features/expense/presentation/pages/expenses_page.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling"
+        },
+        {
+          "file": "lib/features/expense/presentation/pages/expenses_page.dart",
+          "contains": ".snapshots()",
+          "why": "no Firestore listeners on the screen"
+        }
+      ],
+      "tests": [
+        "test/regression/expense_math_test.dart"
       ]
     }
   ]

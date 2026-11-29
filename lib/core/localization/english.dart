@@ -1361,4 +1361,20 @@ class EnglishLocalization {
   static const String dashEventsAdvance = 'Advance';
   static const String dashEventsDue = 'Due';
   static const String dashEventsBookings = 'bookings';
+  static const String dashExpenses = 'Expenses';
+  static const String dashProfitAfterExpenses = 'Profit after expenses';
+  static const String dashExpenseEntries = 'entries';
+  static const String expPaidVia = 'Paid via';
+  static const String expAmountLabel = 'Amount';
+  static const String expPaidToOptional = 'Paid to (optional)';
+  static const String expRecentPayees = 'Recent payees';
+  static const String expQuickPick = 'Quick pick';
+  static const String expMoreDetails = 'More details';
+  static const String expReceiptNumber = 'Receipt / bill number';
+  static const String expNotesLabel = 'Notes';
+  static const String expEditAction = 'Edit';
+  static const String expDeleteAction = 'Delete';
+  static const String expPaidHow = 'Paid how';
+  static const String expTitleHint = 'What was it for? e.g. Electricity bill';
+  static const String expYesterday = 'Yesterday';
 }

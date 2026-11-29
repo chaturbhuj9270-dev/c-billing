@@ -16,6 +16,7 @@ import '../../../company/offline/controllers/company_offline_controller.dart';
 import '../../../event_order/offline/entities/event_order_entity.dart';
 import '../../../event_order/domain/entities/event_order.dart';
 import '../../../event_order/domain/utils/event_order_math.dart';
+import '../../../expense/domain/expense_math.dart';
 import '../../../inventory_management/offline/entities/stock_ledger_entity.dart';
 import '../../domain/entities/dashboard_summary.dart';
 import '../../domain/repositories/dashboard_repository_interface.dart';
@@ -59,6 +60,8 @@ class DashboardLocalDataSource {
       _getPurchaseReturnData(startDate, endDate),
       // Filter-scoped cash collections from payment ledger (12)
       _getCollectedAmountForPeriod(startDate, endDate),
+      // Shop expenses dated inside the filter period (13)
+      _getExpenseData(startDate, endDate),
     ]);
 
     // Extract counts
@@ -86,6 +89,8 @@ class DashboardLocalDataSource {
 
     // Extract purchase return data from stock ledger
     final purchaseReturnData = results[11] as _PurchaseReturnResult;
+
+    final expenseData = results[13] as ExpenseFigures;
 
     // Money received in the period: ledger payments + advances taken on
     // events/orders booked in the period. Advances are not ledger rows (the
@@ -151,6 +156,8 @@ class DashboardLocalDataSource {
       eventOrdersAdvance: eventOrderData.totalAdvance,
       eventOrdersPending: eventOrderData.totalPending,
       eventOrdersProfit: eventOrderData.profit,
+      totalExpenses: expenseData.total,
+      expenseCount: expenseData.count,
       lastUpdated: DateTime.now(),
       isFromCache: false,
     );
@@ -213,6 +220,7 @@ class DashboardLocalDataSource {
         watchTable(db.supplierRecords);
         watchTable(db.companyRecords);
         watchTable(db.eventOrderRecords);
+        watchTable(db.expenseRecords);
         watchTable(db.stockLedgerRecords);
         watchTable(db.customerTransactionRecords);
       },
@@ -470,6 +478,19 @@ class DashboardLocalDataSource {
     }
 
     return total;
+  }
+
+  // ==================== EXPENSES ====================
+
+  // Shop expenses dated inside the filter period. Expenses are the shop's own
+  // spending (never a customer ledger row); they are shown as their own card
+  // and subtracted only in "Profit after expenses", so Profit keeps its meaning.
+  Future<ExpenseFigures> _getExpenseData(
+    DateTime? startDate,
+    DateTime? endDate,
+  ) async {
+    final expenses = await LocalDatabase.instance.db.loadExpenses();
+    return ExpenseMath.summarize(expenses, start: startDate, end: endDate);
   }
 
   // ==================== EVENT ORDER CALCULATION ====================

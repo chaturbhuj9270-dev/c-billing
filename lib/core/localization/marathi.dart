@@ -1368,4 +1368,20 @@ class MarathiLocalization {
   static const String dashEventsAdvance = 'आगाऊ';
   static const String dashEventsDue = 'बाकी';
   static const String dashEventsBookings = 'बुकिंग';
+  static const String dashExpenses = 'खर्च';
+  static const String dashProfitAfterExpenses = 'खर्चानंतर नफा';
+  static const String dashExpenseEntries = 'नोंदी';
+  static const String expPaidVia = 'भरणा पद्धत';
+  static const String expAmountLabel = 'रक्कम';
+  static const String expPaidToOptional = 'कोणाला दिले (पर्यायी)';
+  static const String expRecentPayees = 'अलीकडील प्राप्तकर्ते';
+  static const String expQuickPick = 'पटकन निवडा';
+  static const String expMoreDetails = 'अधिक तपशील';
+  static const String expReceiptNumber = 'पावती / बिल क्रमांक';
+  static const String expNotesLabel = 'टिपा';
+  static const String expEditAction = 'संपादित करा';
+  static const String expDeleteAction = 'हटवा';
+  static const String expPaidHow = 'कसे दिले';
+  static const String expTitleHint = 'कशासाठी? उदा. वीज बिल';
+  static const String expYesterday = 'काल';
 }
