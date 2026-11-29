@@ -5,7 +5,7 @@ import 'order_item.dart';
 enum OrderType {
   // Event with sub-events (like wedding event with haldi, sangeet, etc.)
   event,
-  
+
   // Sales order/booking with products
   salesOrder,
 }
@@ -14,22 +14,22 @@ enum OrderType {
 enum OrderStatus {
   // Order just created, not yet confirmed
   pending,
-  
+
   // Order confirmed with advance payment
   confirmed,
-  
+
   // Order partially delivered or in progress
   inProgress,
-  
+
   // Order fully delivered
   delivered,
-  
+
   // Order cancelled
   cancelled,
-  
+
   // Order converted to final bill
   convertedToBill;
-  
+
   // Get display name for the status
   String get displayName {
     switch (this) {
@@ -53,73 +53,73 @@ enum OrderStatus {
 class EventOrder {
   // Unique identifier
   final String id;
-  
+
   // Type of order (event or sales order)
   final OrderType orderType;
-  
+
   // Customer ID (linked to existing customer)
   final String? customerId;
-  
+
   // Customer name
   final String customerName;
-  
+
   // Customer contact number
   final String customerContact;
-  
+
   // Customer address (optional)
   final String? customerAddress;
-  
+
   // Event/Order name (e.g., "John's Wedding", "Bulk Order #123")
   final String orderName;
-  
+
   // Description of the event/order
   final String? description;
-  
+
   // Main event date / delivery date
   final DateTime eventDate;
-  
+
   // Event/Order location (optional)
   final String? eventLocation;
-  
+
   // List of sub-events (only for event type)
   final List<SubEvent> subEvents;
-  
+
   // List of order items (only for sales order type)
   final List<OrderItem> items;
-  
+
   // Event-level charges (separate from sub-events/products)
   final double eventCharges;
-  
+
   // Total amount (calculated from sub-events or items + event charges)
   final double totalAmount;
-  
+
   // Advance amount received
   final double advanceAmount;
-  
+
   // Remaining amount (totalAmount - advanceAmount)
   final double remainingAmount;
-  
+
   // Additional notes
   final String? notes;
-  
+
   // Current status of the order
   final OrderStatus status;
-  
+
   // Bill ID if order is converted to bill
   final String? convertedBillId;
-  
+
   // Custom column data (key: columnId, value: column value)
   final Map<String, dynamic> customData;
-  
+
   // Created timestamp
   final DateTime createdAt;
-  
+
   // Updated timestamp
   final DateTime updatedAt;
-  
+
   // Whether this record is synced to cloud
   final bool isSynced;
-  
+
   const EventOrder({
     required this.id,
     required this.orderType,
@@ -145,34 +145,35 @@ class EventOrder {
     required this.updatedAt,
     this.isSynced = false,
   });
-  
+
   // Check if this is an event type
   bool get isEvent => orderType == OrderType.event;
-  
+
   // Check if this is a sales order type
   bool get isSalesOrder => orderType == OrderType.salesOrder;
-  
+
   // Check if advance is paid
   bool get hasAdvance => advanceAmount > 0;
-  
+
   // Check if fully paid
   bool get isFullyPaid => remainingAmount <= 0;
-  
+
   // Check if order is confirmed
-  bool get isConfirmed => status == OrderStatus.confirmed || 
-      status == OrderStatus.inProgress || 
+  bool get isConfirmed =>
+      status == OrderStatus.confirmed ||
+      status == OrderStatus.inProgress ||
       status == OrderStatus.delivered ||
       status == OrderStatus.convertedToBill;
-  
+
   // Check if order is pending
   bool get isPending => status == OrderStatus.pending;
-  
+
   // Check if order is cancelled
   bool get isCancelled => status == OrderStatus.cancelled;
-  
+
   // Check if order is converted to bill
   bool get isConvertedToBill => status == OrderStatus.convertedToBill;
-  
+
   // Create a copy with updated fields
   EventOrder copyWith({
     String? id,
@@ -225,7 +226,7 @@ class EventOrder {
       isSynced: isSynced ?? this.isSynced,
     );
   }
-  
+
   // Convert to JSON
   Map<String, dynamic> toJson() {
     return {
@@ -253,7 +254,7 @@ class EventOrder {
       'updatedAt': updatedAt.toIso8601String(),
     };
   }
-  
+
   // Create from JSON
   factory EventOrder.fromJson(Map<String, dynamic> json) {
     return EventOrder(
@@ -267,12 +268,16 @@ class EventOrder {
       description: json['description'] as String?,
       eventDate: DateTime.parse(json['eventDate'] as String),
       eventLocation: json['eventLocation'] as String?,
-      subEvents: (json['subEvents'] as List<dynamic>?)
-          ?.map((e) => SubEvent.fromJson(e as Map<String, dynamic>))
-          .toList() ?? [],
-      items: (json['items'] as List<dynamic>?)
-          ?.map((e) => OrderItem.fromJson(e as Map<String, dynamic>))
-          .toList() ?? [],
+      subEvents:
+          (json['subEvents'] as List<dynamic>?)
+              ?.map((e) => SubEvent.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
+      items:
+          (json['items'] as List<dynamic>?)
+              ?.map((e) => OrderItem.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
       eventCharges: (json['eventCharges'] as num?)?.toDouble() ?? 0.0,
       totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? 0.0,
       advanceAmount: (json['advanceAmount'] as num?)?.toDouble() ?? 0.0,
@@ -285,7 +290,7 @@ class EventOrder {
       updatedAt: DateTime.parse(json['updatedAt'] as String),
     );
   }
-  
+
   // Create an empty event order
   factory EventOrder.empty({OrderType type = OrderType.event}) {
     final now = DateTime.now();

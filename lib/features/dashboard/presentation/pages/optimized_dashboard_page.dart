@@ -2392,14 +2392,32 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         isRefreshing: isRefreshing,
       ),
     ];
+    // Events & sales orders booked in the selected period (cancelled and
+    // converted orders excluded).
+    final eventsCard = _buildWebMetricCard(
+      title: _localizations.eventsAndOrders,
+      amount: _formatWebAmount(data.eventOrdersAmount),
+      subtitle:
+          '${data.totalEventOrders} ${_localizations.dashEventsBookings} · ${_localizations.dashEventsAdvance} ${_formatWebAmount(data.eventOrdersAdvance)} · ${_localizations.dashEventsDue} ${_formatWebAmount(data.eventOrdersPending)}',
+      icon: Icons.event_available_outlined,
+      iconColor: AppTheme.purple700,
+      iconFill: AppTheme.purple50,
+      isRefreshing: isRefreshing,
+    );
 
     if (wide) {
-      return Row(
+      return Column(
         children: [
-          for (var i = 0; i < cards.length; i++) ...[
-            if (i > 0) const SizedBox(width: 14),
-            Expanded(child: cards[i]),
-          ],
+          Row(
+            children: [
+              for (var i = 0; i < cards.length; i++) ...[
+                if (i > 0) const SizedBox(width: 14),
+                Expanded(child: cards[i]),
+              ],
+            ],
+          ),
+          const SizedBox(height: 14),
+          eventsCard,
         ],
       );
     }
@@ -2421,6 +2439,8 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             Expanded(child: cards[3]),
           ],
         ),
+        const SizedBox(height: 14),
+        eventsCard,
       ],
     );
   }
@@ -3217,18 +3237,35 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       icon: Icons.account_balance_wallet_rounded,
       isLoading: isLoading,
     );
+    // Events & sales orders booked in the selected period (cancelled and
+    // converted orders excluded). Same style as the sales cards.
+    final eventsCard = _buildGradientMetricCard(
+      title: _localizations.eventsAndOrders,
+      amount: _formatAmount(data.eventOrdersAmount),
+      subtitle:
+          '${data.totalEventOrders} ${_localizations.dashEventsBookings} • ${_localizations.dashEventsAdvance}: ${_formatAmount(data.eventOrdersAdvance)} • ${_localizations.dashEventsDue}: ${_formatAmount(data.eventOrdersPending)}',
+      gradient: metricGradient(4, const [AppTheme.purple700, AppTheme.deepPurple400]),
+      icon: Icons.event_available_rounded,
+      isLoading: isLoading,
+    );
 
-    // Desktop: single row of 4 cards
+    // Desktop: single row of 4 cards, events card on its own row below
     if (isWide) {
-      return Row(
+      return Column(
         children: [
-          Expanded(child: salesCard),
-          const SizedBox(width: 16),
-          Expanded(child: purchaseCard),
-          const SizedBox(width: 16),
-          Expanded(child: returnsCard),
-          const SizedBox(width: 16),
-          Expanded(child: netSalesCard),
+          Row(
+            children: [
+              Expanded(child: salesCard),
+              const SizedBox(width: 16),
+              Expanded(child: purchaseCard),
+              const SizedBox(width: 16),
+              Expanded(child: returnsCard),
+              const SizedBox(width: 16),
+              Expanded(child: netSalesCard),
+            ],
+          ),
+          const SizedBox(height: 16),
+          eventsCard,
         ],
       );
     }
@@ -3252,6 +3289,8 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             Expanded(child: netSalesCard),
           ],
         ),
+        const SizedBox(height: 16),
+        eventsCard,
       ],
     );
   }

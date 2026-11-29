@@ -15,6 +15,7 @@ import '../../../supplier/offline/controllers/supplier_offline_controller.dart';
 import '../../../company/offline/controllers/company_offline_controller.dart';
 import '../../../event_order/offline/entities/event_order_entity.dart';
 import '../../../event_order/domain/entities/event_order.dart';
+import '../../../event_order/domain/utils/event_order_math.dart';
 import '../../../inventory_management/offline/entities/stock_ledger_entity.dart';
 import '../../domain/entities/dashboard_summary.dart';
 import '../../domain/repositories/dashboard_repository_interface.dart';
@@ -52,8 +53,8 @@ class DashboardLocalDataSource {
       _getStockDataFromBatches(),
       // All-time pending AR matching customer page (9)
       _getTotalPendingAmount(),
-      // Event/Order data (10)
-      _getEventOrderData(),
+      // Event/Order data booked in the filter period (10)
+      _getEventOrderData(startDate, endDate),
       // Purchase returns from stock ledger (11)
       _getPurchaseReturnData(startDate, endDate),
       // Filter-scoped cash collections from payment ledger (12)
@@ -86,14 +87,24 @@ class DashboardLocalDataSource {
     // Extract purchase return data from stock ledger
     final purchaseReturnData = results[11] as _PurchaseReturnResult;
 
-    final totalCollectedAmount = results[12] as double;
+    // Money received in the period: ledger payments + advances taken on
+    // events/orders booked in the period. Advances are not ledger rows (the
+    // customer's pending already carries the event due), so nothing is
+    // counted twice.
+    final totalCollectedAmount =
+        (results[12] as double) + eventOrderData.totalAdvance;
 
-    // Net Sales = Gross Sales - Returns
+    // Net Sales = Gross Sales - Returns (invoices only; events/orders have
+    // their own card so the sales-after-returns rules stay untouched).
     final netSales = salesData.grossSales - salesData.totalReturns;
 
-    // Profit = Revenue from sold (non-returned) items - Cost of sold (non-returned) items
-    final profit = salesData.netProfit;
-    final profitPercentage = netSales > 0 ? (profit / netSales) * 100 : 0.0;
+    // Profit = Revenue from sold (non-returned) items - Cost of sold
+    // (non-returned) items, plus the margin of events/orders booked in the
+    // period (service charges + product margin).
+    final profit = salesData.netProfit + eventOrderData.profit;
+    final revenueBase = netSales + eventOrderData.totalAmount;
+    final profitPercentage =
+        revenueBase > 0 ? (profit / revenueBase) * 100 : 0.0;
 
     stopwatch.stop();
     debugPrint(
@@ -129,7 +140,9 @@ class DashboardLocalDataSource {
       stockValue: stockData.stockValue,
       lowStockCount: stockData.lowStockCount,
       totalCollectedAmount: totalCollectedAmount,
-      periodPendingAmount: salesData.periodPending,
+      periodPendingAmount:
+          salesData.periodPending +
+          (eventOrderData.totalPending > 0 ? eventOrderData.totalPending : 0),
       totalPendingAmount: totalPendingAmount,
       totalEventOrders: eventOrderData.totalCount,
       upcomingEvents: eventOrderData.upcomingEvents,
@@ -137,6 +150,7 @@ class DashboardLocalDataSource {
       eventOrdersAmount: eventOrderData.totalAmount,
       eventOrdersAdvance: eventOrderData.totalAdvance,
       eventOrdersPending: eventOrderData.totalPending,
+      eventOrdersProfit: eventOrderData.profit,
       lastUpdated: DateTime.now(),
       isFromCache: false,
     );
@@ -460,50 +474,64 @@ class DashboardLocalDataSource {
 
   // ==================== EVENT ORDER CALCULATION ====================
 
-  // Get event/order statistics from the local database Returns total count, upcoming events, pending orders, and financial totals
-  Future<_EventOrderResult> _getEventOrderData() async {
-    // Get all non-deleted event orders
-    final allOrders = (await LocalDatabase.instance.db.loadEventOrders())
+  // Event/order figures. Amounts (booked, advance, due, profit) cover orders
+  // BOOKED (createdAt) inside the filter period, so an event added today shows
+  // under Today at once. Counts of upcoming events / open orders are all-time.
+  // Cancelled orders and orders converted to a bill are skipped everywhere
+  // (EventOrderMath.countsInBooks): a converted order is already a bill.
+  Future<_EventOrderResult> _getEventOrderData(
+    DateTime? startDate,
+    DateTime? endDate,
+  ) async {
+    final entities = (await LocalDatabase.instance.db.loadEventOrders())
         .where((order) => order.syncStatus != EventOrderSyncStatus.deleted)
+        .where((order) => EventOrderMath.countsInBooksIndex(order.status))
         .toList();
 
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    int totalCount = allOrders.length;
-    int upcomingEvents = 0;
-    int pendingOrders = 0;
-    double totalAmount = 0;
-    double totalAdvance = 0;
-    double totalPending = 0;
-
-    for (final order in allOrders) {
-      totalAmount += order.totalAmount;
-      totalAdvance += order.advanceAmount;
-      totalPending += order.remainingAmount;
-
-      // Count upcoming events (event date today or in future)
+    var upcomingEvents = 0;
+    var pendingOrders = 0;
+    for (final order in entities) {
       final eventDateOnly = DateTime(
         order.eventDate.year,
         order.eventDate.month,
         order.eventDate.day,
       );
-      if (!eventDateOnly.isBefore(today)) {
-        upcomingEvents++;
-      }
+      if (!eventDateOnly.isBefore(today)) upcomingEvents++;
+      // Not yet delivered (cancelled / converted are already filtered out).
+      if (order.status < OrderStatus.delivered.index) pendingOrders++;
+    }
 
-      // Count pending orders (not delivered, cancelled, or converted)
-      if (order.status < OrderStatus.delivered.index) {
-        pendingOrders++;
+    final orders = entities.map((order) => order.toDomain()).toList();
+
+    // Product purchase prices are only needed when an order carries products.
+    final priceByProductId = <String, double>{};
+    if (orders.any((order) => order.items.isNotEmpty)) {
+      for (final product
+          in await ProductOfflineController.instance.getAllProducts()) {
+        if (product.serverId != null) {
+          priceByProductId[product.serverId!] = product.purchasePrice;
+        }
+        priceByProductId['local_${product.id}'] = product.purchasePrice;
       }
     }
 
+    final figures = EventOrderMath.summarize(
+      orders,
+      start: startDate,
+      end: endDate,
+      purchasePriceByProductId: priceByProductId,
+    );
+
     return _EventOrderResult(
-      totalCount: totalCount,
+      totalCount: figures.count,
       upcomingEvents: upcomingEvents,
       pendingOrders: pendingOrders,
-      totalAmount: totalAmount,
-      totalAdvance: totalAdvance,
-      totalPending: totalPending,
+      totalAmount: figures.booked,
+      totalAdvance: figures.advance,
+      totalPending: figures.due,
+      profit: figures.profit,
     );
   }
 
@@ -573,6 +601,7 @@ class _EventOrderResult {
   final double totalAmount;
   final double totalAdvance;
   final double totalPending;
+  final double profit;
 
   const _EventOrderResult({
     required this.totalCount,
@@ -581,5 +610,6 @@ class _EventOrderResult {
     required this.totalAmount,
     required this.totalAdvance,
     required this.totalPending,
+    this.profit = 0,
   });
 }

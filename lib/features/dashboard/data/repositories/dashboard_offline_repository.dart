@@ -10,6 +10,7 @@ import '../../../inventory_management/offline/controllers/purchase_offline_contr
 import '../../../inventory_management/offline/controllers/purchase_batch_offline_controller.dart';
 import '../../../event_order/offline/controllers/event_order_offline_controller.dart';
 import '../../../event_order/domain/entities/event_order.dart';
+import '../../../event_order/domain/utils/event_order_math.dart';
 
 // Ultra-fast offline-first dashboard repository Uses local database local database for microsecond-level data loading No network calls - all data is from local database
 class DashboardOfflineRepository {
@@ -245,89 +246,57 @@ class DashboardOfflineRepository {
     return {'stockValue': stockValue, 'lowStockCount': lowStockCount};
   }
 
-  // Get event/order data for the specified period Calculates profit from sales orders and event charges
+  // Get event/order data for the specified period. Same rules as the dashboard
+  // datasource (EventOrderMath): orders booked (createdAt) in the period,
+  // cancelled / converted orders skipped, margin = service charges + products.
   Future<Map<String, dynamic>> _getEventOrderDataForPeriod(
     DateTime? startDate,
     DateTime? endDate,
   ) async {
-    final orders = await EventOrderOfflineController.instance
-        .getEventOrdersByDateRange(
-          startDate ?? DateTime(2000),
-          endDate ?? DateTime.now().add(const Duration(days: 1)),
-        );
+    final entities = await EventOrderOfflineController.instance
+        .getAllEventOrders();
+    final orders = entities
+        .where((order) => EventOrderMath.countsInBooksIndex(order.status))
+        .map((order) => order.toDomain())
+        .toList();
 
-    // Get all products for looking up purchase prices
-    final products = await ProductOfflineController.instance.getAllProducts();
+    // Purchase prices for product margin (server id and local id keys).
     final productPriceMap = <String, double>{};
-    for (final product in products) {
-      // Map both serverId and local id for lookup
-      if (product.serverId != null) {
-        productPriceMap[product.serverId!] = product.purchasePrice;
+    if (orders.any((order) => order.items.isNotEmpty)) {
+      final products = await ProductOfflineController.instance.getAllProducts();
+      for (final product in products) {
+        if (product.serverId != null) {
+          productPriceMap[product.serverId!] = product.purchasePrice;
+        }
+        productPriceMap['local_${product.id}'] = product.purchasePrice;
       }
-      productPriceMap['local_${product.id}'] = product.purchasePrice;
     }
-
-    int totalCount = 0;
-    int upcomingEvents = 0;
-    int pendingOrders = 0;
-    double totalAmount = 0.0;
-    double totalAdvance = 0.0;
-    double totalPending = 0.0;
-    double profit = 0.0;
 
     final now = DateTime.now();
-
+    var upcomingEvents = 0;
+    var pendingOrders = 0;
     for (final order in orders) {
-      // Skip cancelled orders from calculations
-      if (order.status == OrderStatus.cancelled.index) continue;
-
-      // Skip orders that have been converted to bills (already counted in bill profit)
-      if (order.status == OrderStatus.convertedToBill.index) continue;
-
-      totalCount++;
-      totalAmount += order.totalAmount;
-      totalAdvance += order.advanceAmount;
-      totalPending += order.remainingAmount;
-
-      // Count upcoming events (event date in future)
-      if (order.eventDate.isAfter(now) &&
-          order.orderType == OrderType.event.index) {
+      if (order.eventDate.isAfter(now) && order.orderType == OrderType.event) {
         upcomingEvents++;
       }
-
-      // Count pending orders (not delivered, cancelled, or converted)
-      if (order.status < OrderStatus.delivered.index) {
-        pendingOrders++;
-      }
-
-      // Calculate profit based on order type
-      if (order.orderType == OrderType.event.index) {
-        // For events: profit = eventCharges + sum of sub-event charges (service revenue) Events are service-based, so we count the full amount as profit
-        profit += order.eventCharges;
-        for (final subEvent in order.subEvents) {
-          profit += subEvent.charges;
-        }
-      } else {
-        // For sales orders: profit = (selling price - purchase price) * quantity for each item
-        for (final item in order.items) {
-          final productId = item.productId ?? '';
-          final purchasePrice = productPriceMap[productId] ?? 0.0;
-
-          // Calculate profit: (rate - purchasePrice) * quantity Note: Using subtotal before tax and after discount
-          final itemProfit = (item.rate - purchasePrice) * item.quantity;
-          profit += itemProfit;
-        }
-      }
+      if (order.status.index < OrderStatus.delivered.index) pendingOrders++;
     }
 
+    final figures = EventOrderMath.summarize(
+      orders,
+      start: startDate,
+      end: endDate,
+      purchasePriceByProductId: productPriceMap,
+    );
+
     return {
-      'totalCount': totalCount,
+      'totalCount': figures.count,
       'upcomingEvents': upcomingEvents,
       'pendingOrders': pendingOrders,
-      'totalAmount': totalAmount,
-      'totalAdvance': totalAdvance,
-      'totalPending': totalPending,
-      'profit': profit,
+      'totalAmount': figures.booked,
+      'totalAdvance': figures.advance,
+      'totalPending': figures.due,
+      'profit': figures.profit,
     };
   }
 

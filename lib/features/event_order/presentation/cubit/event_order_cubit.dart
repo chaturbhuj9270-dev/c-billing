@@ -45,18 +45,19 @@ class EventOrderCubit extends Cubit<EventOrderState> {
         orders = entities.map((e) => e.toDomain()).toList();
       }
 
-      emit(EventOrderLoaded(
-        orders: orders,
-        filterType: filterType,
-        filterStatus: filterStatus,
-        searchQuery: searchQuery,
-      ));
+      emit(
+        EventOrderLoaded(
+          orders: orders,
+          filterType: filterType,
+          filterStatus: filterStatus,
+          searchQuery: searchQuery,
+        ),
+      );
     } catch (e) {
       debugPrint('[EventOrderCubit] Error loading orders: $e');
-      emit(EventOrderError(
-        message: e.toString(),
-        previousOrders: previousOrders,
-      ));
+      emit(
+        EventOrderError(message: e.toString(), previousOrders: previousOrders),
+      );
     }
   }
 
@@ -116,16 +117,15 @@ class EventOrderCubit extends Cubit<EventOrderState> {
         customData: customData,
       );
 
-      emit(EventOrderSaved(
-        order: entity.toDomain(),
-        isNew: true,
-      ));
+      emit(EventOrderSaved(order: entity.toDomain(), isNew: true));
 
       // Trigger sync to upload to server
       EventOrderSyncService.instance.syncNow();
-      
+
       // Notify dashboard to refresh profit calculations
-      DashboardRefreshService.instance.notifyDataChanged(DataChangeType.eventOrder);
+      DashboardRefreshService.instance.notifyDataChanged(
+        DataChangeType.eventOrder,
+      );
 
       // Reload list after creating
       await loadEventOrders();
@@ -181,16 +181,15 @@ class EventOrderCubit extends Cubit<EventOrderState> {
       );
 
       if (entity != null) {
-        emit(EventOrderSaved(
-          order: entity.toDomain(),
-          isNew: false,
-        ));
+        emit(EventOrderSaved(order: entity.toDomain(), isNew: false));
 
         // Trigger sync to upload to server
         EventOrderSyncService.instance.syncNow();
-        
+
         // Notify dashboard to refresh profit calculations
-        DashboardRefreshService.instance.notifyDataChanged(DataChangeType.eventOrder);
+        DashboardRefreshService.instance.notifyDataChanged(
+          DataChangeType.eventOrder,
+        );
       } else {
         emit(const EventOrderError(message: 'Order not found'));
       }
@@ -214,9 +213,11 @@ class EventOrderCubit extends Cubit<EventOrderState> {
 
         // Trigger sync to update server
         EventOrderSyncService.instance.syncNow();
-        
+
         // Notify dashboard to refresh profit calculations
-        DashboardRefreshService.instance.notifyDataChanged(DataChangeType.eventOrder);
+        DashboardRefreshService.instance.notifyDataChanged(
+          DataChangeType.eventOrder,
+        );
 
         // Reload list after deleting
         await loadEventOrders();

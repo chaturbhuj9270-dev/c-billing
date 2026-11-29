@@ -2,22 +2,22 @@
 class SubEvent {
   // Unique identifier
   final String id;
-  
+
   // Name of the sub-event (e.g., "Haldi", "Sangeet", "Barat", "Reception")
   final String name;
-  
+
   // Date of this sub-event
   final DateTime date;
-  
+
   // Charges for this sub-event
   final double charges;
-  
+
   // Optional notes for this sub-event
   final String? notes;
-  
+
   // Custom column data (key: columnId, value: column value)
   final Map<String, dynamic> customData;
-  
+
   const SubEvent({
     required this.id,
     required this.name,
@@ -26,7 +26,7 @@ class SubEvent {
     this.notes,
     this.customData = const {},
   });
-  
+
   // Create a copy with updated fields
   SubEvent copyWith({
     String? id,
@@ -45,7 +45,7 @@ class SubEvent {
       customData: customData ?? this.customData,
     );
   }
-  
+
   // Convert to JSON
   Map<String, dynamic> toJson() {
     return {
@@ -57,7 +57,7 @@ class SubEvent {
       'customData': customData,
     };
   }
-  
+
   // Create from JSON
   factory SubEvent.fromJson(Map<String, dynamic> json) {
     return SubEvent(
@@ -69,7 +69,7 @@ class SubEvent {
       customData: (json['customData'] as Map<String, dynamic>?) ?? {},
     );
   }
-  
+
   // Create an empty sub-event
   factory SubEvent.empty() {
     return SubEvent(
@@ -80,13 +80,13 @@ class SubEvent {
       customData: {},
     );
   }
-  
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     return other is SubEvent && other.id == id;
   }
-  
+
   @override
   int get hashCode => id.hashCode;
 }

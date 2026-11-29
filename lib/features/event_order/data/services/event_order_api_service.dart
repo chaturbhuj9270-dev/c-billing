@@ -9,9 +9,8 @@ class EventOrderApiService {
 
   final FirebaseFirestore _firestore;
 
-  EventOrderApiService._({
-    FirebaseFirestore? firestore,
-  }) : _firestore = firestore ?? FirebaseFirestore.instance;
+  EventOrderApiService._({FirebaseFirestore? firestore})
+    : _firestore = firestore ?? FirebaseFirestore.instance;
 
   // Get the singleton instance
   static EventOrderApiService get instance {
@@ -29,10 +28,7 @@ class EventOrderApiService {
   CollectionReference<Map<String, dynamic>>? get _eventOrdersRef {
     final userId = _userId;
     if (userId == null) return null;
-    return _firestore
-        .collection('users')
-        .doc(userId)
-        .collection('eventOrders');
+    return _firestore.collection('users').doc(userId).collection('eventOrders');
   }
 
   // Ensure user is authenticated
@@ -47,7 +43,7 @@ class EventOrderApiService {
     DateTime? updatedSince,
   }) async {
     _ensureAuthenticated();
-    
+
     try {
       // Dual-type (Timestamp + ISO string) incremental query with overlap.
       return await SyncQueryHelper.fetchChanged(
@@ -63,7 +59,7 @@ class EventOrderApiService {
   // Get a single event order by ID
   Future<Map<String, dynamic>?> getEventOrder(String id) async {
     _ensureAuthenticated();
-    
+
     try {
       final doc = await _eventOrdersRef!.doc(id).get();
       if (!doc.exists) return null;
@@ -78,29 +74,31 @@ class EventOrderApiService {
   }
 
   // Create a new event order on the server Returns the server response with the new document ID
-  Future<Map<String, dynamic>> createEventOrder(Map<String, dynamic> orderData) async {
+  Future<Map<String, dynamic>> createEventOrder(
+    Map<String, dynamic> orderData,
+  ) async {
     _ensureAuthenticated();
-    
+
     try {
       // Remove local-only fields
       final payload = Map<String, dynamic>.from(orderData);
       payload.remove('id');
       payload.remove('localId');
       payload.remove('syncStatus');
-      
+
       // Ensure server timestamps
       payload['createdAt'] = FieldValue.serverTimestamp();
       payload['updatedAt'] = FieldValue.serverTimestamp();
 
       final docRef = await _eventOrdersRef!.add(payload);
-      
+
       debugPrint('[EventOrderAPI] Event order created with ID: ${docRef.id}');
-      
+
       // Fetch the created document to return complete data
       final doc = await docRef.get();
       final data = doc.data()!;
       data['id'] = doc.id;
-      
+
       return data;
     } catch (e) {
       debugPrint('[EventOrderAPI] Error creating event order: $e');
@@ -109,28 +107,31 @@ class EventOrderApiService {
   }
 
   // Update an existing event order on the server
-  Future<Map<String, dynamic>> updateEventOrder(String id, Map<String, dynamic> orderData) async {
+  Future<Map<String, dynamic>> updateEventOrder(
+    String id,
+    Map<String, dynamic> orderData,
+  ) async {
     _ensureAuthenticated();
-    
+
     try {
       // Remove local-only fields
       final payload = Map<String, dynamic>.from(orderData);
       payload.remove('id');
       payload.remove('localId');
       payload.remove('syncStatus');
-      
+
       // Update timestamp
       payload['updatedAt'] = FieldValue.serverTimestamp();
 
       await _eventOrdersRef!.doc(id).update(payload);
-      
+
       debugPrint('[EventOrderAPI] Event order updated: $id');
-      
+
       // Fetch the updated document
       final doc = await _eventOrdersRef!.doc(id).get();
       final data = doc.data()!;
       data['id'] = doc.id;
-      
+
       return data;
     } catch (e) {
       debugPrint('[EventOrderAPI] Error updating event order $id: $e');
@@ -141,7 +142,7 @@ class EventOrderApiService {
   // Delete an event order from server
   Future<void> deleteEventOrder(String id) async {
     _ensureAuthenticated();
-    
+
     try {
       await _eventOrdersRef!.doc(id).delete();
       debugPrint('[EventOrderAPI] Event order deleted: $id');

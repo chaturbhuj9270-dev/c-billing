@@ -1418,6 +1418,181 @@
         "test/regression/barcode_label_test.dart",
         "test/regression/barcode_label_ui_test.dart"
       ]
+    },
+    {
+      "id": "event-order-pickers",
+      "name": "Event / sales order screen: customer and product pickers with quick add",
+      "files": [
+        "lib/features/event_order/presentation/pages/event_order_screen.dart",
+        "lib/features/event_order/presentation/widgets/quick_add_order_sheets.dart",
+        "lib/features/event_order/domain/utils/event_order_quick_add_logic.dart"
+      ],
+      "invariants": [
+        "Customer and product are chosen with a tappable picker tile + round '+' button (like the purchase screen's supplier/product cards); the picker sheets show count, search, selected state and an add-new action.",
+        "Order state is unchanged: _selectedCustomerId (serverId ?? local_<id>), the customer name / contact / address controllers, _orderItems and _subEvents are what _saveOrder passes to EventOrderCubit.createEventOrder / updateEventOrder. The order totals (_totalAmount, _advanceAmount, _remainingAmount) and the customer ledger are written only by the cubit / offline controllers, never by this screen.",
+        "A walk-in customer can still be typed manually ('Enter details manually'); customer name stays required and saving with an empty name opens the fields and shows the validation message.",
+        "Quick add customer reuses an existing customer with the same 10-digit mobile (never duplicates) and creates new ones only through CustomerOfflineController.addCustomer with no opening balance (ledger untouched), then CustomerSyncService.syncNow + DashboardRefreshService notify.",
+        "Quick add product reuses an existing product with the same name, otherwise ProductOfflineController.addProduct (stock 0) + ProductSyncService.syncNow; the new product is added to the order with the add-or-increment rule used by the product code field.",
+        "Product code entry, barcode scan, quantity stepper, edit-rate dialog and swipe-to-delete on order items keep working."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "QuickAddOrderSheets.customer"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "QuickAddOrderSheets.product"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "_buildOrderPickerRow"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "cubit.createEventOrder"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "cubit.updateEventOrder"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "customerId: _selectedCustomerId"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "_lookupProductByCode"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "_addScannedProductToOrder"
+        },
+        {
+          "file": "lib/features/event_order/presentation/widgets/quick_add_order_sheets.dart",
+          "contains": "getCustomerByMobile"
+        },
+        {
+          "file": "lib/features/event_order/presentation/widgets/quick_add_order_sheets.dart",
+          "contains": "CustomerSyncService.instance.syncNow"
+        },
+        {
+          "file": "lib/features/event_order/presentation/widgets/quick_add_order_sheets.dart",
+          "contains": "ProductSyncService.instance.syncNow"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "the order screen must never write the customer ledger; the cubit / offline controllers do"
+        },
+        {
+          "file": "lib/features/event_order/presentation/widgets/quick_add_order_sheets.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "quick add customer must not touch the ledger"
+        },
+        {
+          "file": "lib/features/event_order/presentation/widgets/quick_add_order_sheets.dart",
+          "contains": "FirebaseFirestore",
+          "why": "quick add goes through offline controllers + sync services"
+        },
+        {
+          "file": "lib/features/event_order/presentation/widgets/quick_add_order_sheets.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling"
+        }
+      ],
+      "tests": [
+        "test/regression/event_order_pickers_test.dart"
+      ]
+    },
+    {
+      "id": "event-order-ledger",
+      "name": "Events & sales orders: customer pending and dashboard figures",
+      "files": [
+        "lib/features/event_order/domain/utils/event_order_math.dart",
+        "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
+        "lib/features/dashboard/data/repositories/dashboard_offline_repository.dart",
+        "lib/features/dashboard/domain/entities/dashboard_summary.dart",
+        "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart"
+      ],
+      "invariants": [
+        "A customer's pending = ledger pending + remaining amount of open events/orders (not cancelled, not converted to a bill). The event total, advance and due live on the order; they are NOT written as customer ledger rows, because the same money would then be counted twice (and an event's local id differs per device until it syncs). Money a customer pays later is a normal ledger payment.",
+        "Products sold on an event/order are part of the order total, so they raise the customer's due and the event figures; stock is only deducted when an order becomes a bill.",
+        "Event figures use EventOrderMath: orders BOOKED (createdAt) inside the dashboard filter period, cancelled and converted orders skipped, due = booked - advance, profit = service charges (event charges + sub events) + product margin (selling value after discount, before tax, minus purchase cost). The datasource and DashboardOfflineRepository both use it so they cannot drift.",
+        "Dashboard: Collected = ledger payments in the period + advances on orders booked in the period; Pending (period) = bill pending + event due booked in the period; Profit includes event profit; Sales / Net Sales stay invoices only (sales-after-returns rules unchanged). An Events & Orders card (booked, bookings count, advance, due) sits under the sales cards on mobile, desktop and web.",
+        "The dashboard refreshes on saving an event: EventOrderCubit notifies DataChangeType.eventOrder and the datasource watches eventOrderRecords (no polling).",
+        "DashboardSummary.eventOrdersProfit is optional (default 0) and part of props / copyWith / toJson / fromJson so old caches still load."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/event_order/domain/utils/event_order_math.dart",
+          "contains": "countsInBooksIndex"
+        },
+        {
+          "file": "lib/features/event_order/domain/utils/event_order_math.dart",
+          "contains": "static EventOrderFigures summarize"
+        },
+        {
+          "file": "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
+          "contains": "EventOrderMath.summarize"
+        },
+        {
+          "file": "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
+          "contains": "eventOrderData.totalAdvance"
+        },
+        {
+          "file": "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
+          "contains": "watchTable(db.eventOrderRecords)"
+        },
+        {
+          "file": "lib/features/dashboard/data/repositories/dashboard_offline_repository.dart",
+          "contains": "EventOrderMath.summarize"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "final eventsCard = _buildGradientMetricCard"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "final eventsCard = _buildWebMetricCard"
+        },
+        {
+          "file": "lib/features/event_order/presentation/cubit/event_order_cubit.dart",
+          "contains": "DataChangeType.eventOrder"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/event_order/domain/utils/event_order_math.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "event money is not written to the ledger (it is added to pending at display time); writing it would double count"
+        },
+        {
+          "file": "lib/features/event_order/offline/controllers/event_order_offline_controller.dart",
+          "contains": "addBillTransaction",
+          "why": "an event must not write a 'bill created' ledger row; the event due is already added to the customer's pending"
+        },
+        {
+          "file": "lib/features/event_order/offline/controllers/event_order_offline_controller.dart",
+          "contains": "addPaymentTransaction",
+          "why": "an event advance must not write a ledger payment; the advance is already netted inside the event due"
+        },
+        {
+          "file": "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling"
+        },
+        {
+          "file": "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
+          "contains": "FirebaseFirestore",
+          "why": "dashboard figures are computed from the local database"
+        }
+      ],
+      "tests": [
+        "test/regression/event_order_math_test.dart"
+      ]
     }
   ]
 }

@@ -81,26 +81,26 @@ class _EventOrderCustomColumnsPageState
     return AppTabBar(
       controller: _tabController,
       tabs: const [
-          Tab(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.event, size: 18),
-                SizedBox(width: 6),
-                Text('Event'),
-              ],
-            ),
+        Tab(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.event, size: 18),
+              SizedBox(width: 6),
+              Text('Event'),
+            ],
           ),
-          Tab(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.subdirectory_arrow_right, size: 18),
-                SizedBox(width: 6),
-                Text('Sub-Event'),
-              ],
-            ),
+        ),
+        Tab(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.subdirectory_arrow_right, size: 18),
+              SizedBox(width: 6),
+              Text('Sub-Event'),
+            ],
           ),
+        ),
       ],
     );
   }
@@ -122,7 +122,9 @@ class _EventOrderCustomColumnsPageState
           itemCount: columns.length,
           onReorderItem: (oldIndex, newIndex) {
             // Restore the legacy drop index. onReorderItem already shifts it down when the item moves toward the end of the list.
-            final legacyNewIndex = newIndex >= oldIndex ? newIndex + 1 : newIndex;
+            final legacyNewIndex = newIndex >= oldIndex
+                ? newIndex + 1
+                : newIndex;
             // Find the actual indices in the full list
             final allColumns = EventOrderSettingsService.instance.customColumns;
             final oldActual = allColumns.indexOf(columns[oldIndex]);
@@ -784,7 +786,11 @@ class _EventOrderCustomColumnsPageState
                 onPressed: () {
                   final name = nameController.text.trim();
                   if (name.isEmpty) {
-                    GlassyToast.show(context, 'Please enter a column name', isError: true);
+                    GlassyToast.show(
+                      context,
+                      'Please enter a column name',
+                      isError: true,
+                    );
                     return;
                   }
 
@@ -793,7 +799,11 @@ class _EventOrderCustomColumnsPageState
                   if (selectedType == EventCustomColumnType.dropdown) {
                     final optionsText = dropdownOptionsController.text.trim();
                     if (optionsText.isEmpty) {
-                      GlassyToast.show(context, 'Please enter dropdown options', isError: true);
+                      GlassyToast.show(
+                        context,
+                        'Please enter dropdown options',
+                        isError: true,
+                      );
                       return;
                     }
                     dropdownOptions = optionsText
@@ -831,9 +841,10 @@ class _EventOrderCustomColumnsPageState
                   }
 
                   Navigator.pop(context);
-                  GlassyToast.show(context, existingColumn != null
-                            ? 'Column updated'
-                            : 'Column added');
+                  GlassyToast.show(
+                    context,
+                    existingColumn != null ? 'Column updated' : 'Column added',
+                  );
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.action(context),

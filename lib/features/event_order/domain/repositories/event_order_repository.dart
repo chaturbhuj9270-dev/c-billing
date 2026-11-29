@@ -45,7 +45,10 @@ abstract class EventOrderRepository {
   Future<List<EventOrder>> searchEventOrders(String query);
 
   // Get total advance amount collected
-  Future<double> getTotalAdvanceAmount({DateTime? startDate, DateTime? endDate});
+  Future<double> getTotalAdvanceAmount({
+    DateTime? startDate,
+    DateTime? endDate,
+  });
 
   // Get total pending amount (remaining)
   Future<double> getTotalPendingAmount();

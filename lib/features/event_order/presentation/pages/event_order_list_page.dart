@@ -225,56 +225,56 @@ class _EventOrderListPageState extends State<EventOrderListPage>
   List<Widget> _eventBarActions(BuildContext context) {
     final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
     return [
-        if (_unsyncedCount > 0)
-          GestureDetector(
-            onTap: () {
-              EventOrderSyncService.instance.syncNow();
-              GlassyToast.show(context, l10n.syncing);
-            },
-            child: Chip(
-              backgroundColor: AppTheme.toneAmber.withValues(alpha: 0.16),
-              avatar: Icon(
-                Icons.cloud_upload_rounded,
-                size: 16,
+      if (_unsyncedCount > 0)
+        GestureDetector(
+          onTap: () {
+            EventOrderSyncService.instance.syncNow();
+            GlassyToast.show(context, l10n.syncing);
+          },
+          child: Chip(
+            backgroundColor: AppTheme.toneAmber.withValues(alpha: 0.16),
+            avatar: Icon(
+              Icons.cloud_upload_rounded,
+              size: 16,
+              color: AppTheme.toneAmber,
+            ),
+            label: Text(
+              '$_unsyncedCount',
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
                 color: AppTheme.toneAmber,
-              ),
-              label: Text(
-                '$_unsyncedCount',
-                style: TextStyle(
-                  fontFamily: 'Literata',
-                  fontWeight: FontWeight.w600,
-                  fontSize: 12,
-                  color: AppTheme.toneAmber,
-                ),
               ),
             ),
           ),
-        BlocBuilder<EventOrderCubit, EventOrderState>(
-          builder: (context, state) {
-            final orders = state is EventOrderLoaded ? state.orders : null;
-            return AppTopBar.action(
-              icon: Icons.summarize_rounded,
-              onTap: orders != null && orders.isNotEmpty
-                  ? () => _showReportBottomSheet(context, orders)
-                  : null,
-            );
-          },
         ),
-        BlocBuilder<EventOrderCubit, EventOrderState>(
-          builder: (context, state) {
-            return AppTopBar.action(
-              icon: Icons.refresh_rounded,
-              onTap: () => context.read<EventOrderCubit>().loadEventOrders(
-                filterType: _selectedType,
-                searchQuery: _searchQuery,
-              ),
-            );
-          },
-        ),
-        AppTopBar.action(
-          icon: Icons.settings_rounded,
-          onTap: () => _openSettings(context),
-        ),
+      BlocBuilder<EventOrderCubit, EventOrderState>(
+        builder: (context, state) {
+          final orders = state is EventOrderLoaded ? state.orders : null;
+          return AppTopBar.action(
+            icon: Icons.summarize_rounded,
+            onTap: orders != null && orders.isNotEmpty
+                ? () => _showReportBottomSheet(context, orders)
+                : null,
+          );
+        },
+      ),
+      BlocBuilder<EventOrderCubit, EventOrderState>(
+        builder: (context, state) {
+          return AppTopBar.action(
+            icon: Icons.refresh_rounded,
+            onTap: () => context.read<EventOrderCubit>().loadEventOrders(
+              filterType: _selectedType,
+              searchQuery: _searchQuery,
+            ),
+          );
+        },
+      ),
+      AppTopBar.action(
+        icon: Icons.settings_rounded,
+        onTap: () => _openSettings(context),
+      ),
     ];
   }
 
@@ -352,8 +352,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             icon: Icons.check_circle_rounded,
             gradient: [AppTheme.green, AppTheme.lightGreen],
             isActive: _selectedStatus == OrderStatus.confirmed,
-            onTap: () =>
-                _onStatusFilterChanged(context, OrderStatus.confirmed),
+            onTap: () => _onStatusFilterChanged(context, OrderStatus.confirmed),
           ),
         ];
 
@@ -476,7 +475,11 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         ),
         child: Column(
           children: [
-            Icon(icon, color: isActive ? AppTheme.white : gradient[0], size: 20),
+            Icon(
+              icon,
+              color: isActive ? AppTheme.white : gradient[0],
+              size: 20,
+            ),
             const SizedBox(height: 8),
             Text(
               value.toString(),
@@ -484,7 +487,9 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 fontFamily: 'Literata',
-                color: isActive ? AppTheme.white : AppColors.primaryText(context),
+                color: isActive
+                    ? AppTheme.white
+                    : AppColors.primaryText(context),
               ),
             ),
             const SizedBox(height: 4),
@@ -517,8 +522,9 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         children: [
           BlocBuilder<EventOrderCubit, EventOrderState>(
             builder: (context, state) {
-              final allOrders =
-                  state is EventOrderLoaded ? state.orders : <EventOrder>[];
+              final allOrders = state is EventOrderLoaded
+                  ? state.orders
+                  : <EventOrder>[];
               final itemCount = _filterOrdersByDate(allOrders).length;
               return Row(
                 children: [
@@ -823,8 +829,9 @@ class _EventOrderListPageState extends State<EventOrderListPage>
     final isEvent = order.orderType == OrderType.event;
     final typeColor = isEvent ? _eventColor : _salesColor;
     final statusInfo = _getStatusInfo(order.status);
-    final dueColor =
-        order.remainingAmount > 0 ? AppTheme.orange : AppTheme.green;
+    final dueColor = order.remainingAmount > 0
+        ? AppTheme.orange
+        : AppTheme.green;
     final isBusy = _processingOrderId == order.id;
     final metaParts = <String>[
       DateFormat('dd MMM yyyy').format(order.eventDate),
@@ -920,8 +927,9 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                             vertical: 5,
                           ),
                           decoration: BoxDecoration(
-                            color: (statusInfo['color'] as Color)
-                                .withValues(alpha: 0.12),
+                            color: (statusInfo['color'] as Color).withValues(
+                              alpha: 0.12,
+                            ),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
@@ -1225,14 +1233,10 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
         decoration: BoxDecoration(
-          color: isSelected
-              ? _primaryColor
-              : AppColors.chipFill(context),
+          color: isSelected ? _primaryColor : AppColors.chipFill(context),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: isSelected
-                ? _primaryColor
-                : AppColors.border(context),
+            color: isSelected ? _primaryColor : AppColors.border(context),
           ),
         ),
         child: Row(
@@ -1426,9 +1430,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       context,
       BlocProvider.value(
         value: cubit,
-        child: EventOrderScreen(
-          initialMode: _selectedType ?? OrderType.event,
-        ),
+        child: EventOrderScreen(initialMode: _selectedType ?? OrderType.event),
       ),
     );
     if (result == true) {
@@ -1457,16 +1459,13 @@ class _EventOrderListPageState extends State<EventOrderListPage>
     await showAppPage(
       context,
       EventOrderSettingsPage(
-          currentType: _selectedType,
-          onTypeChanged: (newType) {
-            setState(() {
-              _selectedType = newType;
-            });
-            cubit.loadEventOrders(
-              filterType: newType,
-              searchQuery: _searchQuery,
-            );
-          },
+        currentType: _selectedType,
+        onTypeChanged: (newType) {
+          setState(() {
+            _selectedType = newType;
+          });
+          cubit.loadEventOrders(filterType: newType, searchQuery: _searchQuery);
+        },
       ),
     );
   }
@@ -1604,20 +1603,20 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             ? 'Event Invoice'
             : 'Order Invoice';
         await FilePreviewPage.open(
-        context,
-              bytes: pdfBytes,
-              fileName: '$title - ${order.orderName}',
-              fileType: FilePreviewType.pdf,
-              subtitle: DateFormat('dd MMM yyyy').format(order.eventDate),
-              customerPhone: order.customerContact,
-              printPageFormat: posFormat ? PdfPageFormat.roll80 : null,
-              rebuildPdfForPrint: posFormat
-                  ? (format) => _pdfService.buildPosPdfBytes(
-                      order: order,
-                      shopDetails: shop,
-                      pageFormat: format,
-                    )
-                  : null,
+          context,
+          bytes: pdfBytes,
+          fileName: '$title - ${order.orderName}',
+          fileType: FilePreviewType.pdf,
+          subtitle: DateFormat('dd MMM yyyy').format(order.eventDate),
+          customerPhone: order.customerContact,
+          printPageFormat: posFormat ? PdfPageFormat.roll80 : null,
+          rebuildPdfForPrint: posFormat
+              ? (format) => _pdfService.buildPosPdfBytes(
+                  order: order,
+                  shopDetails: shop,
+                  pageFormat: format,
+                )
+              : null,
         );
         return;
       }
@@ -1651,20 +1650,20 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       // Navigate to FilePreviewPage for preview with share/print options
       debugPrint('[EventOrderList] Opening PDF preview...');
       await FilePreviewPage.open(
-      context,
-            file: file,
-            fileName: '$title - ${order.orderName}',
-            fileType: FilePreviewType.pdf,
-            subtitle: DateFormat('dd MMM yyyy').format(order.eventDate),
-            customerPhone: order.customerContact,
-            printPageFormat: posFormat ? PdfPageFormat.roll80 : null,
-            rebuildPdfForPrint: posFormat
-                ? (format) => _pdfService.buildPosPdfBytes(
-                    order: order,
-                    shopDetails: shop,
-                    pageFormat: format,
-                  )
-                : null,
+        context,
+        file: file,
+        fileName: '$title - ${order.orderName}',
+        fileType: FilePreviewType.pdf,
+        subtitle: DateFormat('dd MMM yyyy').format(order.eventDate),
+        customerPhone: order.customerContact,
+        printPageFormat: posFormat ? PdfPageFormat.roll80 : null,
+        rebuildPdfForPrint: posFormat
+            ? (format) => _pdfService.buildPosPdfBytes(
+                order: order,
+                shopDetails: shop,
+                pageFormat: format,
+              )
+            : null,
       );
       debugPrint('[EventOrderList] PDF preview closed');
     } catch (e, stack) {
@@ -1854,178 +1853,178 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       isScrollControlled: true,
       backgroundColor: AppTheme.transparent,
       builder: (ctx) => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const GlassSheetHandle(),
-            // Header
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: _primaryColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      Icons.summarize_rounded,
-                      color: _primaryColor,
-                      size: 22,
-                    ),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const GlassSheetHandle(),
+          // Header
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: _primaryColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _selectedType == OrderType.event
-                              ? 'Generate Event Report'
-                              : _selectedType == OrderType.salesOrder
-                              ? 'Generate Order Report'
-                              : 'Generate Report',
-                          style: const TextStyle(
-                            fontFamily: 'Literata',
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.ink,
-                          ),
-                        ),
-                        Text(
-                          'Export as PDF',
-                          style: TextStyle(
-                            fontFamily: 'Literata',
-                            fontSize: 12,
-                            color: AppTheme.grey600,
-                          ),
-                        ),
-                      ],
-                    ),
+                  child: Icon(
+                    Icons.summarize_rounded,
+                    color: _primaryColor,
+                    size: 22,
                   ),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-            // Filter info banner
-            Container(
-              margin: const EdgeInsets.all(16),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: _primaryColor.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: _primaryColor.withValues(alpha: 0.2)),
-              ),
-              child: Row(
-                children: [
-                  Icon(_getDateFilterIcon(), color: _primaryColor, size: 22),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Filter: ${_getDateFilterLabel()}',
-                          style: const TextStyle(
-                            fontFamily: 'Literata',
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.ink,
-                          ),
-                        ),
-                        Text(
-                          '${filteredOrders.length} ${_selectedType == OrderType.event
-                              ? 'events'
-                              : _selectedType == OrderType.salesOrder
-                              ? 'orders'
-                              : 'items'} will be included',
-                          style: TextStyle(
-                            fontFamily: 'Literata',
-                            fontSize: 12,
-                            color: AppTheme.grey600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // Summary info
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              padding: EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.scaffold(context),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _buildReportSummaryItem(
-                    'Total Amount',
-                    'Rs. ${_formatAmount(filteredOrders.fold(0.0, (total, o) => total + o.totalAmount))}',
-                    AppTheme.green,
-                  ),
-                  Container(height: 30, width: 1, color: AppTheme.grey300),
-                  _buildReportSummaryItem(
-                    'Advance',
-                    'Rs. ${_formatAmount(filteredOrders.fold(0.0, (total, o) => total + o.advanceAmount))}',
-                    AppTheme.blue,
-                  ),
-                  Container(height: 30, width: 1, color: AppTheme.grey300),
-                  _buildReportSummaryItem(
-                    'Due',
-                    'Rs. ${_formatAmount(filteredOrders.fold(0.0, (total, o) => total + o.remainingAmount))}',
-                    AppTheme.orange,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            // Generate Button
-            Padding(
-              padding: EdgeInsets.only(
-                left: 16,
-                right: 16,
-                bottom: MediaQuery.of(context).padding.bottom + 16,
-              ),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: filteredOrders.isEmpty
-                      ? null
-                      : () {
-                          Navigator.pop(ctx);
-                          _generateReport(filteredOrders);
-                        },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryColor,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.picture_as_pdf, size: 20, color: AppTheme.white),
-                      SizedBox(width: 8),
                       Text(
-                        'Preview & Generate PDF',
+                        _selectedType == OrderType.event
+                            ? 'Generate Event Report'
+                            : _selectedType == OrderType.salesOrder
+                            ? 'Generate Order Report'
+                            : 'Generate Report',
+                        style: const TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.ink,
+                        ),
+                      ),
+                      Text(
+                        'Export as PDF',
                         style: TextStyle(
                           fontFamily: 'Literata',
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.white,
+                          fontSize: 12,
+                          color: AppTheme.grey600,
                         ),
                       ),
                     ],
                   ),
                 ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          // Filter info banner
+          Container(
+            margin: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: _primaryColor.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: _primaryColor.withValues(alpha: 0.2)),
+            ),
+            child: Row(
+              children: [
+                Icon(_getDateFilterIcon(), color: _primaryColor, size: 22),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Filter: ${_getDateFilterLabel()}',
+                        style: const TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.ink,
+                        ),
+                      ),
+                      Text(
+                        '${filteredOrders.length} ${_selectedType == OrderType.event
+                            ? 'events'
+                            : _selectedType == OrderType.salesOrder
+                            ? 'orders'
+                            : 'items'} will be included',
+                        style: TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 12,
+                          color: AppTheme.grey600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Summary info
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            padding: EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.scaffold(context),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildReportSummaryItem(
+                  'Total Amount',
+                  'Rs. ${_formatAmount(filteredOrders.fold(0.0, (total, o) => total + o.totalAmount))}',
+                  AppTheme.green,
+                ),
+                Container(height: 30, width: 1, color: AppTheme.grey300),
+                _buildReportSummaryItem(
+                  'Advance',
+                  'Rs. ${_formatAmount(filteredOrders.fold(0.0, (total, o) => total + o.advanceAmount))}',
+                  AppTheme.blue,
+                ),
+                Container(height: 30, width: 1, color: AppTheme.grey300),
+                _buildReportSummaryItem(
+                  'Due',
+                  'Rs. ${_formatAmount(filteredOrders.fold(0.0, (total, o) => total + o.remainingAmount))}',
+                  AppTheme.orange,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Generate Button
+          Padding(
+            padding: EdgeInsets.only(
+              left: 16,
+              right: 16,
+              bottom: MediaQuery.of(context).padding.bottom + 16,
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: filteredOrders.isEmpty
+                    ? null
+                    : () {
+                        Navigator.pop(ctx);
+                        _generateReport(filteredOrders);
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _primaryColor,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.picture_as_pdf, size: 20, color: AppTheme.white),
+                    SizedBox(width: 8),
+                    Text(
+                      'Preview & Generate PDF',
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.white,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ],
+          ),
+        ],
       ),
     );
   }

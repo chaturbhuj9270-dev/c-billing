@@ -204,6 +204,7 @@ class EventOrderOfflineController extends ChangeNotifier {
       return keys;
     }
   }
+
   // Event orders with a balance due for any of these customer ids (one query).
   Future<List<EventOrderEntity>> getOpenEventOrdersByCustomerIds(
     Set<String> customerIds,
@@ -269,7 +270,9 @@ class EventOrderOfflineController extends ChangeNotifier {
         .where((order) => order.syncStatus != EventOrderSyncStatus.deleted)
         .toList();
 
-    debugPrint('[EventOrderController] Total events in DB: ${allEvents.length}');
+    debugPrint(
+      '[EventOrderController] Total events in DB: ${allEvents.length}',
+    );
     debugPrint('[EventOrderController] Today: $startOfToday');
     for (var e in allEvents) {
       final eventDateOnly = DateTime(

@@ -11,6 +11,8 @@ import '../../domain/entities/event_order.dart';
 import '../../domain/entities/sub_event.dart';
 import '../../domain/entities/order_item.dart';
 import '../cubit/event_order_cubit.dart';
+import '../../domain/utils/event_order_quick_add_logic.dart';
+import '../widgets/quick_add_order_sheets.dart';
 import '../../data/services/event_order_pdf_service.dart';
 import '../../../shop/data/repositories/shop_repository.dart';
 import '../../../customer/offline/controllers/customer_offline_controller.dart';
@@ -80,6 +82,9 @@ class _EventOrderScreenState extends State<EventOrderScreen>
   List<CustomerEntity> _customers = [];
   bool _isSearchingCustomers = false;
 
+  // Manual name / contact / address fields under the customer picker.
+  bool _customerFieldsOpen = false;
+
   // Product search for Sales Order
   List<ProductEntity> _products = [];
   Map<int, ProductEntity> _productByIndexNo = {};
@@ -148,6 +153,10 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     _customerNameController.text = order.customerName;
     _customerContactController.text = order.customerContact;
     _customerAddressController.text = order.customerAddress ?? '';
+    _customerFieldsOpen = initialCustomerFieldsOpen(
+      customerId: order.customerId,
+      name: order.customerName,
+    );
     _orderNameController.text = order.orderName;
     _descriptionController.text = order.description ?? '';
     _eventDate = order.eventDate;
@@ -329,6 +338,17 @@ class _EventOrderScreenState extends State<EventOrderScreen>
   }
 
   Future<void> _saveOrder() async {
+    // The customer name field can be collapsed under the picker; open it so
+    // the validation message is visible.
+    if (_customerNameController.text.trim().isEmpty) {
+      setState(() => _customerFieldsOpen = true);
+      _showErrorSnackBar(
+        AppLocalizations.of(
+          LanguageService.instance.currentLanguage,
+        ).customerNameRequired,
+      );
+      return;
+    }
     if (!_formKey.currentState!.validate()) return;
 
     // Products and sub-events are optional - removed validation
@@ -413,7 +433,10 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         final l10n = AppLocalizations.of(
           LanguageService.instance.currentLanguage,
         );
-        GlassyToast.show(context, _isEditing ? l10n.orderUpdated : l10n.orderSaved);
+        GlassyToast.show(
+          context,
+          _isEditing ? l10n.orderUpdated : l10n.orderSaved,
+        );
       }
     } catch (e) {
       debugPrint('[EventOrderScreen] Error saving order: $e');
@@ -631,11 +654,11 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       title: titleText,
       subtitle: _isEditing
           ? (_orderType == OrderType.event
-              ? 'Update event, products & advance'
-              : 'Update products & advance')
+                ? 'Update event, products & advance'
+                : 'Update products & advance')
           : (_orderType == OrderType.event
-              ? 'Customer → schedule → payment'
-              : 'Customer → products → payment'),
+                ? 'Customer → schedule → payment'
+                : 'Customer → products → payment'),
       actions: [
         if (_isEditing && widget.existingOrder != null) ...[
           AppTopBar.action(
@@ -657,187 +680,346 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       controller: _tabController,
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
       tabs: [
-          Tab(
-            height: 44,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.celebration_rounded, size: 18),
-                const SizedBox(width: 8),
-                Text(
-                  AppLocalizations.of(
-                    LanguageService.instance.currentLanguage,
-                  ).event,
-                ),
-              ],
-            ),
+        Tab(
+          height: 44,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.celebration_rounded, size: 18),
+              const SizedBox(width: 8),
+              Text(
+                AppLocalizations.of(
+                  LanguageService.instance.currentLanguage,
+                ).event,
+              ),
+            ],
           ),
-          Tab(
-            height: 44,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.shopping_bag_rounded, size: 18),
-                const SizedBox(width: 8),
-                Text(
-                  AppLocalizations.of(
-                    LanguageService.instance.currentLanguage,
-                  ).salesOrder,
-                ),
-              ],
-            ),
+        ),
+        Tab(
+          height: 44,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.shopping_bag_rounded, size: 18),
+              const SizedBox(width: 8),
+              Text(
+                AppLocalizations.of(
+                  LanguageService.instance.currentLanguage,
+                ).salesOrder,
+              ),
+            ],
           ),
+        ),
       ],
     );
   }
 
   Widget _buildCustomerSection() {
     final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
+    final name = _customerNameController.text.trim();
+    final hasName = name.isNotEmpty;
+    final linked =
+        _selectedCustomerId != null && _selectedCustomerId!.isNotEmpty;
+    final subtitle = linked
+        ? customerSubtitle(
+            mobile: _customerContactController.text,
+            address: _customerAddressController.text,
+          )
+        : (hasName ? l10n.customerNotLinked : null);
     return _buildSectionCard(
       title: l10n.customerDetails,
       icon: Icons.person_outline,
-      trailing: Material(
-        color: AppColors.isDark(context)
-            ? AppTheme.darkElevated
-            : AppTheme.white,
-        shape: CircleBorder(
-          side: BorderSide(
-            color: AppColors.action(context).withValues(alpha: 0.85),
-            width: 1.4,
-          ),
-        ),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: _showCustomerPickerSheet,
-          child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Icon(
-              Icons.person_search_rounded,
-              color: AppColors.action(context),
-              size: 20,
-            ),
-          ),
-        ),
-      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Customer name with autocomplete
-          _buildTextField(
-            controller: _customerNameController,
-            label: '${l10n.customerName} *',
-            icon: Icons.person,
-            onChanged: (value) => _searchCustomers(value),
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return l10n.customerNameRequired;
-              }
-              return null;
-            },
-          ),
-          // Customer suggestions
-          if (_customers.isNotEmpty || _isSearchingCustomers)
-            Container(
-              margin: EdgeInsets.only(top: 4),
-              constraints: const BoxConstraints(maxHeight: 180),
-              decoration: BoxDecoration(
-                color: AppColors.card(context),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppTheme.grey.withValues(alpha: 0.15)),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.black.withValues(alpha: 0.08),
-                    blurRadius: 8,
-                    offset: Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: _isSearchingCustomers
-                  ? Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(16),
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.accent(context),
-                        ),
-                      ),
-                    )
-                  : ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: _customers.length,
-                      itemBuilder: (context, index) {
-                        final customer = _customers[index];
-                        return ListTile(
-                          dense: true,
-                          leading: CircleAvatar(
-                            radius: 16,
-                            backgroundColor: AppColors.action(context).withValues(alpha: 0.15),
-                            child: Text(
-                              customer.name.isNotEmpty
-                                  ? customer.name[0].toUpperCase()
-                                  : '?',
-                              style: TextStyle(
-                                fontFamily: 'Literata',
-                                color: AppColors.accent(context),
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ),
-                          title: Text(
-                            customer.name,
-                            style: TextStyle(
-                              fontFamily: 'Literata',
-                              color: AppColors.primaryText(context),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                customer.mobile,
-                                style: TextStyle(
-                                  fontFamily: 'Literata',
-                                  color: AppTheme.grey600,
-                                  fontSize: 12,
-                                ),
-                              ),
-                              if (customer.address?.isNotEmpty == true)
-                                Text(
-                                  customer.address!,
-                                  style: TextStyle(
-                                    fontFamily: 'Literata',
-                                    color: AppTheme.grey,
-                                    fontSize: 11,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                            ],
-                          ),
-                          onTap: () => _selectCustomer(customer),
-                        );
-                      },
-                    ),
+          Text(
+            l10n.customerPickerHint,
+            style: TextStyle(
+              fontSize: 12,
+              fontFamily: 'Literata',
+              color: AppColors.mutedText(context),
             ),
-          const SizedBox(height: 12),
-          _buildTextField(
-            controller: _customerContactController,
-            label: l10n.contactNumber,
-            icon: Icons.phone,
-            keyboardType: TextInputType.phone,
           ),
-          const SizedBox(height: 12),
-          _buildTextField(
-            controller: _customerAddressController,
-            label: '${l10n.address} (${l10n.optional})',
-            icon: Icons.location_on,
-            maxLines: 2,
+          const SizedBox(height: 14),
+          _buildOrderPickerRow(
+            label: l10n.customerName,
+            placeholder: l10n.selectCustomer,
+            value: hasName ? name : null,
+            subtitle: (subtitle != null && subtitle.isNotEmpty)
+                ? subtitle
+                : null,
+            icon: Icons.person_outline_rounded,
+            onSelect: _showCustomerPickerSheet,
+            onAdd: _showQuickAddCustomer,
           ),
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () =>
+                  setState(() => _customerFieldsOpen = !_customerFieldsOpen),
+              icon: Icon(
+                _customerFieldsOpen
+                    ? Icons.expand_less_rounded
+                    : Icons.edit_note_rounded,
+                size: 18,
+              ),
+              label: Text(
+                _customerFieldsOpen
+                    ? l10n.hideCustomerDetails
+                    : l10n.enterCustomerManually,
+                style: const TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+          if (_customerFieldsOpen) ...[
+            const SizedBox(height: 6),
+            // Customer name with autocomplete
+            _buildTextField(
+              controller: _customerNameController,
+              label: '${l10n.customerName} *',
+              icon: Icons.person,
+              onChanged: (value) => _searchCustomers(value),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return l10n.customerNameRequired;
+                }
+                return null;
+              },
+            ),
+            _buildCustomerSuggestions(),
+            const SizedBox(height: 12),
+            _buildTextField(
+              controller: _customerContactController,
+              label: l10n.contactNumber,
+              icon: Icons.phone,
+              keyboardType: TextInputType.phone,
+            ),
+            const SizedBox(height: 12),
+            _buildTextField(
+              controller: _customerAddressController,
+              label: '${l10n.address} (${l10n.optional})',
+              icon: Icons.location_on,
+              maxLines: 2,
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  /// Autocomplete list shown under the manual customer name field.
+  Widget _buildCustomerSuggestions() {
+    if (_customers.isEmpty && !_isSearchingCustomers) {
+      return const SizedBox.shrink();
+    }
+    return Container(
+      margin: const EdgeInsets.only(top: 4),
+      constraints: const BoxConstraints(maxHeight: 180),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border(context)),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.black.withValues(alpha: 0.08),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: _isSearchingCustomers
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.accent(context),
+                ),
+              ),
+            )
+          : ListView.builder(
+              shrinkWrap: true,
+              itemCount: _customers.length,
+              itemBuilder: (context, index) {
+                final customer = _customers[index];
+                return ListTile(
+                  dense: true,
+                  leading: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: AppColors.action(
+                      context,
+                    ).withValues(alpha: 0.15),
+                    child: Text(
+                      customer.name.isNotEmpty
+                          ? customer.name[0].toUpperCase()
+                          : '?',
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        color: AppColors.accent(context),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                  title: Text(
+                    customer.name,
+                    style: TextStyle(
+                      fontFamily: 'Literata',
+                      color: AppColors.primaryText(context),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: Text(
+                    customerSubtitle(
+                      mobile: customer.mobile,
+                      address: customer.address,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Literata',
+                      color: AppColors.secondaryText(context),
+                      fontSize: 12,
+                    ),
+                  ),
+                  onTap: () => _selectCustomer(customer),
+                );
+              },
+            ),
+    );
+  }
+
+  /// Tappable selector tile with a round "+" button - the same control the
+  /// purchase screen uses for supplier / company.
+  Widget _buildOrderPickerRow({
+    required String label,
+    required String placeholder,
+    String? value,
+    String? subtitle,
+    required IconData icon,
+    required VoidCallback onSelect,
+    required VoidCallback onAdd,
+  }) {
+    final isDark = AppColors.isDark(context);
+    final hasValue = value != null && value.isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _fieldLabel(label),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: Material(
+                color: hasValue
+                    ? AppColors.action(
+                        context,
+                      ).withValues(alpha: isDark ? 0.18 : 0.08)
+                    : (isDark
+                          ? AppColors.inputFill(context)
+                          : AppTheme.grey100),
+                borderRadius: BorderRadius.circular(16),
+                child: InkWell(
+                  onTap: onSelect,
+                  borderRadius: BorderRadius.circular(16),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 13,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          hasValue ? Icons.check_circle_rounded : icon,
+                          size: 20,
+                          color: hasValue
+                              ? AppColors.action(context)
+                              : AppColors.mutedText(context),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                hasValue ? value : placeholder,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontFamily: 'Literata',
+                                  fontSize: 14,
+                                  fontWeight: hasValue
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: hasValue
+                                      ? AppColors.primaryText(context)
+                                      : AppColors.mutedText(context),
+                                ),
+                              ),
+                              if (subtitle != null)
+                                Text(
+                                  subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'Literata',
+                                    fontSize: 11,
+                                    color: AppColors.mutedText(context),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: AppColors.mutedText(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Material(
+              color: isDark ? AppColors.card(context) : AppTheme.white,
+              shape: CircleBorder(
+                side: BorderSide(
+                  color: AppColors.action(context).withValues(alpha: 0.85),
+                  width: 1.4,
+                ),
+              ),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onAdd,
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Icon(
+                    Icons.add,
+                    color: AppColors.action(context),
+                    size: 22,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// "+" on the customer picker: create a customer without leaving the order.
+  Future<void> _showQuickAddCustomer() async {
+    final result = await QuickAddOrderSheets.customer(context);
+    if (result == null || !mounted) return;
+    _selectCustomer(result.entity);
   }
 
   // Show customer picker bottom sheet
@@ -854,9 +1036,14 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       backgroundColor: AppTheme.transparent,
       builder: (ctx) => _CustomerPickerSheet(
         customers: allCustomers,
+        selectedCustomerId: _selectedCustomerId,
         onCustomerSelected: (customer) {
           _selectCustomer(customer);
           Navigator.pop(ctx);
+        },
+        onAddNew: () {
+          Navigator.pop(ctx);
+          _showQuickAddCustomer();
         },
       ),
     );
@@ -1209,12 +1396,13 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [AppColors.scaffold(context), AppColors.card(context)],
+                  colors: [
+                    AppColors.scaffold(context),
+                    AppColors.card(context),
+                  ],
                 ),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: AppColors.accentSoft(context, 0.1),
-                ),
+                border: Border.all(color: AppColors.accentSoft(context, 0.1)),
                 boxShadow: [
                   BoxShadow(
                     color: AppTheme.black.withValues(alpha: 0.03),
@@ -1369,7 +1557,11 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                             value: 'delete',
                             child: Row(
                               children: [
-                                Icon(Icons.delete, color: AppTheme.red, size: 18),
+                                Icon(
+                                  Icons.delete,
+                                  color: AppTheme.red,
+                                  size: 18,
+                                ),
                                 SizedBox(width: 8),
                                 Text(
                                   'Delete',
@@ -1562,11 +1754,13 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       child: Column(
         children: [
           _sectionHeading(icon, title),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              'Quick add by code or search',
+              AppLocalizations.of(
+                LanguageService.instance.currentLanguage,
+              ).productPickerHint,
               style: TextStyle(
                 fontFamily: 'Literata',
                 fontSize: 12,
@@ -1574,7 +1768,10 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               ),
             ),
           ),
+          const SizedBox(height: 14),
+          _buildAddProductHero(),
           const SizedBox(height: 12),
+          // Quick add by code / scan (unchanged behaviour)
           Row(
             children: [
               Expanded(
@@ -1588,13 +1785,10 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                   ),
                   child: Row(
                     children: [
-                      GestureDetector(
-                        onTap: _showProductSelectionSheet,
-                        child: Icon(
-                          Icons.search_rounded,
-                          color: AppColors.mutedText(context),
-                          size: 20,
-                        ),
+                      Icon(
+                        Icons.flash_on_rounded,
+                        color: AppTheme.amber700,
+                        size: 20,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -1610,7 +1804,9 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                             color: AppColors.primaryText(context),
                           ),
                           decoration: InputDecoration(
-                            hintText: 'Product code or name',
+                            hintText: AppLocalizations.of(
+                              LanguageService.instance.currentLanguage,
+                            ).quickAddByCodeOrSearch,
                             hintStyle: TextStyle(
                               color: AppColors.mutedText(context),
                               fontWeight: FontWeight.w400,
@@ -1655,108 +1851,240 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               ),
             ],
           ),
-              // Products list
-              if (_orderItems.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 24,
-                      horizontal: 16,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.scaffold(context),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: AppTheme.green.withValues(alpha: 0.1),
-                      ),
-                    ),
-                    child: Column(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: AppTheme.green.withValues(alpha: 0.06),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            icon,
-                            size: 32,
-                            color: AppTheme.green.withValues(alpha: 0.3),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          emptyHint,
-                          style: const TextStyle(
-                            fontFamily: 'Literata',
-                            color: AppTheme.paletteFF4A5568,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              else
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  itemCount: _orderItems.length,
-                  separatorBuilder: (_, _) => Divider(
-                    height: 1,
-                    thickness: 0.5,
-                    color: AppTheme.grey.withValues(alpha: 0.12),
-                  ),
-                  itemBuilder: (context, index) {
-                    final item = _orderItems[index];
-                    return _buildInlineOrderItemRow(item, index);
-                  },
+          // Products list
+          if (_orderItems.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  vertical: 24,
+                  horizontal: 16,
                 ),
-              // Stock info
-              if (showStockInfo && _orderItems.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                  child: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppTheme.blue.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: AppTheme.blue.withValues(alpha: 0.15),
+                decoration: BoxDecoration(
+                  color: AppColors.scaffold(context),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: AppTheme.green.withValues(alpha: 0.1),
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppTheme.green.withValues(alpha: 0.06),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        icon,
+                        size: 32,
+                        color: AppTheme.green.withValues(alpha: 0.3),
                       ),
                     ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.info_outline,
-                          color: AppTheme.blue600,
-                          size: 14,
+                    const SizedBox(height: 10),
+                    Text(
+                      emptyHint,
+                      style: const TextStyle(
+                        fontFamily: 'Literata',
+                        color: AppTheme.paletteFF4A5568,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(top: 14),
+              itemCount: _orderItems.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final item = _orderItems[index];
+                return _buildInlineOrderItemRow(item, index);
+              },
+            ),
+          // Stock info
+          if (showStockInfo && _orderItems.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppTheme.blue.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: AppTheme.blue.withValues(alpha: 0.15),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline, color: AppTheme.blue600, size: 14),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Stock deducted when converted to bill',
+                        style: TextStyle(
+                          fontFamily: 'Literata',
+                          color: AppTheme.blue700,
+                          fontSize: 11,
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Stock deducted when converted to bill',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Product picker tile + round "+" (same control as the purchase screen's
+  /// product card). Tap opens the stock picker; "+" creates a new product.
+  Widget _buildAddProductHero() {
+    final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
+    final isDark = AppColors.isDark(context);
+    final accent = AppColors.action(context);
+    final hasItems = _orderItems.isNotEmpty;
+    return Row(
+      children: [
+        Expanded(
+          child: Material(
+            color: hasItems
+                ? accent.withValues(alpha: isDark ? 0.18 : 0.08)
+                : (isDark ? AppColors.inputFill(context) : AppTheme.grey100),
+            borderRadius: BorderRadius.circular(18),
+            child: InkWell(
+              onTap: _showProductSelectionSheet,
+              borderRadius: BorderRadius.circular(18),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 14, 10, 14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: isDark ? 0.28 : 0.12),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(
+                        hasItems
+                            ? Icons.shopping_bag_rounded
+                            : Icons.inventory_2_outlined,
+                        color: accent,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            hasItems
+                                ? '${_orderItems.length} • ₹${_productsTotal.toStringAsFixed(0)}'
+                                : l10n.selectProduct,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: hasItems
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
                               fontFamily: 'Literata',
-                              color: AppTheme.blue700,
-                              fontSize: 11,
+                              color: hasItems
+                                  ? AppColors.primaryText(context)
+                                  : AppColors.mutedText(context),
                             ),
                           ),
-                        ),
-                      ],
+                          Text(
+                            '${_products.length} ${l10n.productsAvailableSuffix}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontFamily: 'Literata',
+                              color: AppColors.mutedText(context),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.mutedText(context),
+                    ),
+                  ],
                 ),
-            ],
+              ),
+            ),
           ),
+        ),
+        const SizedBox(width: 10),
+        Material(
+          color: isDark ? AppColors.card(context) : AppTheme.white,
+          shape: CircleBorder(
+            side: BorderSide(color: accent.withValues(alpha: 0.85), width: 1.4),
+          ),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: _showQuickAddProduct,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Icon(Icons.add, color: accent, size: 22),
+            ),
+          ),
+        ),
+      ],
     );
+  }
+
+  /// "+" on the product picker: create a product, then add it to the order
+  /// (same add-or-increment rule as the product code field).
+  Future<void> _showQuickAddProduct() async {
+    final result = await QuickAddOrderSheets.product(context);
+    if (result == null || !mounted) return;
+    final product = result.entity;
+    setState(() {
+      if (!_products.any((p) => p.id == product.id)) {
+        _products = [..._products, product];
+      }
+      if (product.indexNo > 0) {
+        _productByIndexNo[product.indexNo] = product;
+      }
+    });
+    _addProductEntityToOrder(product);
+  }
+
+  void _addProductEntityToOrder(ProductEntity product) {
+    final productId = product.serverId ?? product.id.toString();
+    final existingIndex = _orderItems.indexWhere(
+      (item) => item.productId == productId,
+    );
+    setState(() {
+      if (existingIndex != -1) {
+        final existing = _orderItems[existingIndex];
+        _orderItems[existingIndex] = existing.copyWith(
+          quantity: existing.quantity + 1,
+        );
+      } else {
+        _orderItems.add(
+          OrderItem.fromProductEntity(
+            entity: product,
+            quantity: 1,
+            rate: product.salesPrice,
+            discountPercent: 0,
+          ),
+        );
+      }
+    });
+    GlassyToast.dismiss();
+    GlassyToast.show(context, 'Added: ${product.name}');
   }
 
   // Inline order item row with quantity stepper (like billing page)
@@ -1775,8 +2103,14 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         ),
       ),
       onDismissed: (_) => _deleteOrderItem(index),
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.isDark(context)
+              ? AppColors.inputFill(context)
+              : AppTheme.grey100,
+          borderRadius: BorderRadius.circular(16),
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -1830,7 +2164,9 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                             fontFamily: 'Literata',
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.action(context).withValues(alpha: 0.8),
+                            color: AppColors.action(
+                              context,
+                            ).withValues(alpha: 0.8),
                           ),
                         ),
                         const SizedBox(width: 3),
@@ -1874,7 +2210,9 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               decoration: BoxDecoration(
                 color: AppColors.scaffold(context),
                 borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppTheme.grey.withValues(alpha: 0.15)),
+                border: Border.all(
+                  color: AppTheme.grey.withValues(alpha: 0.15),
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -2170,14 +2508,13 @@ class _EventOrderScreenState extends State<EventOrderScreen>
 
   Widget _buildSummaryBar() {
     final isDark = AppColors.isDark(context);
-    final dueColor =
-        _remainingAmount > 0 ? AppTheme.toneAmber : AppColors.action(context);
+    final dueColor = _remainingAmount > 0
+        ? AppTheme.toneAmber
+        : AppColors.action(context);
     return Container(
       decoration: BoxDecoration(
         color: AppColors.card(context),
-        border: Border(
-          top: BorderSide(color: AppColors.border(context)),
-        ),
+        border: Border(top: BorderSide(color: AppColors.border(context))),
         boxShadow: [
           BoxShadow(
             color: AppTheme.black.withValues(alpha: isDark ? 0.35 : 0.06),
@@ -2225,9 +2562,9 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                   borderRadius: BorderRadius.circular(28),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.action(context).withValues(
-                        alpha: isDark ? 0.45 : 0.28,
-                      ),
+                      color: AppColors.action(
+                        context,
+                      ).withValues(alpha: isDark ? 0.45 : 0.28),
                       blurRadius: isDark ? 22 : 14,
                       offset: const Offset(0, 6),
                     ),
@@ -2354,13 +2691,8 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         children: [
           Row(
             children: [
-              Expanded(
-                child: _sectionHeading(icon, title, color: accentColor),
-              ),
-              if (trailing != null) ...[
-                const SizedBox(width: 8),
-                trailing,
-              ],
+              Expanded(child: _sectionHeading(icon, title, color: accentColor)),
+              if (trailing != null) ...[const SizedBox(width: 8), trailing],
             ],
           ),
           const SizedBox(height: 16),
@@ -2410,7 +2742,11 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               color: AppColors.mutedText(context),
               fontWeight: FontWeight.w500,
             ),
-            prefixIcon: Icon(icon, color: AppColors.mutedText(context), size: 18),
+            prefixIcon: Icon(
+              icon,
+              color: AppColors.mutedText(context),
+              size: 18,
+            ),
             filled: true,
             fillColor: isDark ? AppTheme.darkScaffold : AppTheme.grey100,
             border: OutlineInputBorder(
@@ -2423,7 +2759,10 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: AppColors.action(context), width: 1.4),
+              borderSide: BorderSide(
+                color: AppColors.action(context),
+                width: 1.4,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
@@ -2862,10 +3201,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       case EventCustomColumnType.text:
         return TextField(
           controller: textControllers[column.id],
-          style: TextStyle(
-            fontFamily: 'Literata',
-            color: AppTheme.ink,
-          ),
+          style: TextStyle(fontFamily: 'Literata', color: AppTheme.ink),
           decoration: InputDecoration(
             labelText: column.isRequired ? '${column.name} *' : column.name,
             labelStyle: TextStyle(
@@ -2884,10 +3220,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         return TextField(
           controller: textControllers[column.id],
           keyboardType: TextInputType.number,
-          style: TextStyle(
-            fontFamily: 'Literata',
-            color: AppTheme.ink,
-          ),
+          style: TextStyle(fontFamily: 'Literata', color: AppTheme.ink),
           decoration: InputDecoration(
             labelText: column.isRequired ? '${column.name} *' : column.name,
             labelStyle: TextStyle(
@@ -2906,10 +3239,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         return TextField(
           controller: textControllers[column.id],
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          style: TextStyle(
-            fontFamily: 'Literata',
-            color: AppTheme.ink,
-          ),
+          style: TextStyle(fontFamily: 'Literata', color: AppTheme.ink),
           decoration: InputDecoration(
             labelText: column.isRequired ? '${column.name} *' : column.name,
             labelStyle: TextStyle(
@@ -3009,10 +3339,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       case EventCustomColumnType.boolean:
         final value = fieldValues[column.id] as bool? ?? false;
         return SwitchListTile(
-          title: Text(
-            column.name,
-            style: TextStyle(fontFamily: 'Literata'),
-          ),
+          title: Text(column.name, style: TextStyle(fontFamily: 'Literata')),
           value: value,
           onChanged: (newValue) {
             setDialogState(() {
@@ -3101,6 +3428,10 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         },
         onBarcodeScanned: (productData) {
           _addScannedProductToOrder(productData);
+        },
+        onAddNew: () {
+          Navigator.pop(context);
+          _showQuickAddProduct();
         },
       ),
     );
@@ -3317,7 +3648,9 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                             return ListTile(
                               dense: true,
                               selected: isSelected,
-                              selectedTileColor: AppColors.action(context).withValues(alpha: 0.1),
+                              selectedTileColor: AppColors.action(
+                                context,
+                              ).withValues(alpha: 0.1),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(8),
                               ),
@@ -3641,11 +3974,15 @@ class _EventOrderScreenState extends State<EventOrderScreen>
 // Customer picker bottom sheet widget
 class _CustomerPickerSheet extends StatefulWidget {
   final List<CustomerEntity> customers;
+  final String? selectedCustomerId;
   final Function(CustomerEntity customer) onCustomerSelected;
+  final VoidCallback onAddNew;
 
   const _CustomerPickerSheet({
     required this.customers,
     required this.onCustomerSelected,
+    required this.onAddNew,
+    this.selectedCustomerId,
   });
 
   @override
@@ -3655,6 +3992,10 @@ class _CustomerPickerSheet extends StatefulWidget {
 class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
   late List<CustomerEntity> _filteredCustomers;
   final _searchController = TextEditingController();
+
+  late final AppLocalizations _l = AppLocalizations.of(
+    LanguageService.instance.currentLanguage,
+  );
 
   @override
   void initState() {
@@ -3686,241 +4027,287 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
     });
   }
 
+  bool _isSelected(CustomerEntity c) =>
+      widget.selectedCustomerId != null &&
+      widget.selectedCustomerId == (c.serverId ?? 'local_${c.id}');
+
   @override
   Widget build(BuildContext context) {
+    final accent = AppColors.action(context);
     return GlassDraggableSheet(
       initialChildSize: 0.68,
       minChildSize: 0.4,
       maxChildSize: 0.9,
       builder: (_, controller) => Column(
-          children: [
-            const GlassSheetHandle(),
-            // Header
-            Padding(
-              padding: EdgeInsets.all(20),
-              child: Row(
-                children: [
-                  Container(
-                    padding: EdgeInsets.all(10),
+        children: [
+          const GlassSheetHandle(),
+          // Header
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 12, 0),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [accent, accent.withValues(alpha: 0.8)],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.person_rounded,
+                    color: AppTheme.white,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _l.selectCustomer,
+                        style: TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.accent(context),
+                        ),
+                      ),
+                      Text(
+                        '${widget.customers.length} ${_l.customersAvailableSuffix}',
+                        style: TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 13,
+                          color: AppColors.mutedText(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Material(
+                  color: AppColors.card(context),
+                  shape: CircleBorder(
+                    side: BorderSide(
+                      color: accent.withValues(alpha: 0.85),
+                      width: 1.4,
+                    ),
+                  ),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: widget.onAddNew,
+                    child: SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: Icon(Icons.add, color: accent, size: 20),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: Container(
+                    padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: AppColors.accentSoft(context, 0.1),
-                      borderRadius: BorderRadius.circular(12),
+                      color: AppColors.chipFill(context),
+                      shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      Icons.person_outline,
-                      color: AppColors.accent(context),
-                      size: 22,
+                      Icons.close,
+                      size: 20,
+                      color: AppColors.secondaryText(context),
                     ),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Select Customer',
-                          style: TextStyle(
-                            fontFamily: 'Literata',
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.ink,
-                          ),
-                        ),
-                        Text(
-                          'Choose from existing customers',
-                          style: TextStyle(
-                            fontFamily: 'Literata',
-                            fontSize: 12,
-                            color: AppTheme.grey600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-            // Search bar
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
+          ),
+          const SizedBox(height: 16),
+          // Search bar
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.chipFill(context),
+                borderRadius: BorderRadius.circular(14),
+              ),
               child: TextField(
                 controller: _searchController,
                 onChanged: _filterCustomers,
-                style: TextStyle(fontFamily: 'Literata', fontSize: 14),
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 14,
+                  color: AppColors.primaryText(context),
+                ),
                 decoration: InputDecoration(
-                  hintText: 'Search by name, phone or address',
-                  hintStyle: TextStyle(color: AppTheme.grey),
+                  hintText: _l.searchCustomerHint,
+                  hintStyle: TextStyle(
+                    color: AppColors.mutedText(context),
+                    fontFamily: 'Literata',
+                  ),
                   prefixIcon: Icon(
-                    Icons.search,
-                    color: AppColors.accent(context),
+                    Icons.search_rounded,
+                    color: AppColors.mutedText(context),
                   ),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
-                          icon: Icon(Icons.clear, size: 20),
+                          icon: const Icon(Icons.clear, size: 20),
                           onPressed: () {
                             _searchController.clear();
                             _filterCustomers('');
                           },
                         )
                       : null,
-                  filled: true,
-                  fillColor: AppColors.scaffold(context),
+                  border: InputBorder.none,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 14,
                   ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            // Customers list
-            Expanded(
-              child: _filteredCustomers.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.person_outline,
-                            size: 48,
-                            color: AppTheme.grey400,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'No customers found',
-                            style: TextStyle(
-                              fontFamily: 'Literata',
-                              color: AppTheme.grey600,
-                            ),
-                          ),
-                        ],
+          ),
+          const SizedBox(height: 16),
+          Container(height: 1, color: AppColors.border(context)),
+          // Customers list
+          Expanded(
+            child: _filteredCustomers.isEmpty
+                ? ListView(
+                    controller: controller,
+                    children: [
+                      const SizedBox(height: 48),
+                      Icon(
+                        Icons.person_off_outlined,
+                        size: 56,
+                        color: AppColors.mutedText(context),
                       ),
-                    )
-                  : ListView.builder(
-                      controller: controller,
-                      padding: EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: _filteredCustomers.length,
-                      itemBuilder: (context, index) {
-                        final customer = _filteredCustomers[index];
-                        return Container(
-                          margin: EdgeInsets.only(bottom: 8),
-                          decoration: BoxDecoration(
-                            color: AppColors.card(context),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: AppColors.border(context),
-                              width: 1,
+                      const SizedBox(height: 12),
+                      Center(
+                        child: Text(
+                          _l.noCustomersFound,
+                          style: TextStyle(
+                            fontFamily: 'Literata',
+                            color: AppColors.secondaryText(context),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: widget.onAddNew,
+                          icon: const Icon(Icons.add_rounded),
+                          label: Text(
+                            _l.addNewCustomer,
+                            style: const TextStyle(
+                              fontFamily: 'Literata',
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                          child: Material(
-                            color: AppTheme.transparent,
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(12),
-                              onTap: () => widget.onCustomerSelected(customer),
-                              child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: Row(
-                                  children: [
-                                    CircleAvatar(
-                                      backgroundColor: AppColors.action(context),
-                                      child: Text(
-                                        customer.name.isNotEmpty
-                                            ? customer.name[0].toUpperCase()
-                                            : '?',
-                                        style: const TextStyle(
-                                          color: AppTheme.white,
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 16,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            customer.name,
-                                            style: const TextStyle(
-                                              fontFamily: 'Literata',
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 15,
-                                              color: AppTheme.ink,
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Row(
-                                            children: [
-                                              Icon(
-                                                Icons.phone,
-                                                size: 12,
-                                                color: AppTheme.grey,
-                                              ),
-                                              const SizedBox(width: 4),
-                                              Text(
-                                                customer.mobile.isNotEmpty
-                                                    ? customer.mobile
-                                                    : '-',
-                                                style: TextStyle(
-                                                  fontFamily: 'Literata',
-                                                  color: AppTheme.grey600,
-                                                  fontSize: 12,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          if (customer.address?.isNotEmpty ==
-                                              true) ...[
-                                            const SizedBox(height: 2),
-                                            Row(
-                                              children: [
-                                                Icon(
-                                                  Icons.location_on,
-                                                  size: 12,
-                                                  color: AppTheme.grey,
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Expanded(
-                                                  child: Text(
-                                                    customer.address!,
-                                                    style: TextStyle(
-                                                      fontFamily: 'Literata',
-                                                      color: AppTheme.grey,
-                                                      fontSize: 11,
-                                                    ),
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Icon(
-                                      Icons.chevron_right,
-                                      color: AppTheme.grey400,
-                                    ),
-                                  ],
-                                ),
+                        ),
+                      ),
+                    ],
+                  )
+                : ListView.separated(
+                    controller: controller,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    itemCount: _filteredCustomers.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) {
+                      final customer = _filteredCustomers[index];
+                      final selected = _isSelected(customer);
+                      return Material(
+                        color: AppTheme.transparent,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => widget.onCustomerSelected(customer),
+                          child: Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? accent.withValues(alpha: 0.08)
+                                  : AppColors.scaffold(context),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: selected
+                                    ? accent
+                                    : AppColors.border(context),
+                                width: selected ? 1.5 : 1,
                               ),
                             ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: accent.withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      customer.name.isNotEmpty
+                                          ? customer.name[0].toUpperCase()
+                                          : '?',
+                                      style: TextStyle(
+                                        color: accent,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 20,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        customer.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily: 'Literata',
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 15,
+                                          color: AppColors.primaryText(context),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        customerSubtitle(
+                                          mobile: customer.mobile,
+                                          address: customer.address,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily: 'Literata',
+                                          fontSize: 12,
+                                          color: AppColors.mutedText(context),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (selected)
+                                  Icon(
+                                    Icons.check_circle,
+                                    color: accent,
+                                    size: 22,
+                                  ),
+                              ],
+                            ),
                           ),
-                        );
-                      },
-                    ),
-            ),
-          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -3938,12 +4325,14 @@ class _ProductSelectionSheet extends StatefulWidget {
   )
   onProductSelected;
   final Function(Map<String, dynamic> productData) onBarcodeScanned;
+  final VoidCallback onAddNew;
 
   const _ProductSelectionSheet({
     required this.products,
     required this.productByIndexNo,
     required this.onProductSelected,
     required this.onBarcodeScanned,
+    required this.onAddNew,
   });
 
   @override
@@ -3957,6 +4346,10 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
   final _quantityController = TextEditingController(text: '1');
   final _rateController = TextEditingController();
   final _discountController = TextEditingController(text: '0');
+
+  late final AppLocalizations _l = AppLocalizations.of(
+    LanguageService.instance.currentLanguage,
+  );
 
   ProductEntity? _selectedProduct;
   String _searchQuery = '';
@@ -4079,24 +4472,46 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Add Products',
+                      Text(
+                        _l.selectProduct,
                         style: TextStyle(
                           fontFamily: 'Literata',
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.ink,
+                          color: AppColors.accent(context),
                         ),
                       ),
                       Text(
-                        'Quick add by code or search',
+                        '${widget.products.length} ${_l.productsAvailableSuffix}',
                         style: TextStyle(
                           fontFamily: 'Literata',
                           fontSize: 12,
-                          color: AppTheme.grey600,
+                          color: AppColors.mutedText(context),
                         ),
                       ),
                     ],
+                  ),
+                ),
+                Material(
+                  color: AppColors.card(context),
+                  shape: CircleBorder(
+                    side: BorderSide(
+                      color: AppColors.action(context).withValues(alpha: 0.85),
+                      width: 1.4,
+                    ),
+                  ),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: widget.onAddNew,
+                    child: SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: Icon(
+                        Icons.add,
+                        color: AppColors.action(context),
+                        size: 20,
+                      ),
+                    ),
                   ),
                 ),
                 IconButton(
@@ -4115,9 +4530,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
               decoration: BoxDecoration(
                 color: AppColors.scaffold(context),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.accentSoft(context, 0.2),
-                ),
+                border: Border.all(color: AppColors.accentSoft(context, 0.2)),
               ),
               child: Row(
                 children: [
@@ -4215,33 +4628,44 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
           SizedBox(height: 12),
           // Search field
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (value) => setState(() => _searchQuery = value),
-              style: TextStyle(fontFamily: 'Literata', fontSize: 14),
-              decoration: InputDecoration(
-                hintText: 'Search products by name...',
-                hintStyle: TextStyle(color: AppTheme.grey),
-                prefixIcon: Icon(Icons.search, color: AppColors.accent(context)),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: Icon(Icons.clear, size: 20),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _searchQuery = '');
-                        },
-                      )
-                    : null,
-                filled: true,
-                fillColor: AppColors.scaffold(context),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 14,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.chipFill(context),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (value) => setState(() => _searchQuery = value),
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 14,
+                  color: AppColors.primaryText(context),
                 ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
+                decoration: InputDecoration(
+                  hintText: _l.searchByProduct,
+                  hintStyle: TextStyle(
+                    color: AppColors.mutedText(context),
+                    fontFamily: 'Literata',
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    color: AppColors.mutedText(context),
+                  ),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear, size: 20),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                 ),
               ),
             ),
@@ -4261,7 +4685,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'No products found',
+                          _l.noProductsFound,
                           style: TextStyle(
                             fontFamily: 'Literata',
                             color: AppTheme.grey600,
@@ -4282,9 +4706,11 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                         margin: EdgeInsets.only(bottom: 8),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? AppColors.chipFill(context)
-                              : AppTheme.white,
-                          borderRadius: BorderRadius.circular(12),
+                              ? AppColors.action(
+                                  context,
+                                ).withValues(alpha: 0.08)
+                              : AppColors.scaffold(context),
+                          borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: isSelected
                                 ? AppColors.action(context)
@@ -4295,7 +4721,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                         child: Material(
                           color: AppTheme.transparent,
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(14),
                             onTap: () => _selectProduct(product),
                             child: Padding(
                               padding: EdgeInsets.all(12),
@@ -4349,7 +4775,9 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                                                 fontFamily: 'Literata',
                                                 fontWeight: FontWeight.w700,
                                                 fontSize: 13,
-                                                color: AppColors.accent(context),
+                                                color: AppColors.accent(
+                                                  context,
+                                                ),
                                               ),
                                             ),
                                             const SizedBox(width: 8),
@@ -4417,9 +4845,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
               decoration: BoxDecoration(
                 color: AppColors.accentSoft(context, 0.1),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: AppColors.accentSoft(context, 0.3),
-                ),
+                border: Border.all(color: AppColors.accentSoft(context, 0.3)),
               ),
               child: Row(
                 children: [
@@ -4548,9 +4974,9 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
               child: ElevatedButton.icon(
                 onPressed: _addProduct,
                 icon: const Icon(Icons.add_shopping_cart),
-                label: const Text(
-                  'Add to Order',
-                  style: TextStyle(
+                label: Text(
+                  _l.addToOrder,
+                  style: const TextStyle(
                     fontFamily: 'Literata',
                     fontWeight: FontWeight.w600,
                   ),

@@ -1338,4 +1338,34 @@ class HindiLocalization {
       'इस पेपर चौड़ाई के लिए बारकोड बहुत लंबा है। छोटा बारकोड या QR कोड चुनें।';
   static const String labelsSentToPrinter =
       'लेबल प्रिंटर को भेजे गए';
+  static const String customerPickerHint =
+      'मौजूदा ग्राहक चुनें या नया जोड़ें';
+  static const String enterCustomerManually =
+      'विवरण हाथ से भरें';
+  static const String hideCustomerDetails =
+      'विवरण छुपाएं';
+  static const String customerNotLinked =
+      'सहेजे गए ग्राहक से जुड़ा नहीं';
+  static const String customerAddedSuccessfully =
+      'ग्राहक सफलतापूर्वक जोड़ा गया';
+  static const String errorAddingCustomer =
+      'ग्राहक जोड़ने में त्रुटि';
+  static const String errorAddingProduct =
+      'उत्पाद जोड़ने में त्रुटि';
+  static const String customersAvailableSuffix =
+      'ग्राहक उपलब्ध';
+  static const String productsAvailableSuffix =
+      'उत्पाद उपलब्ध';
+  static const String productPickerHint =
+      'स्टॉक से चुनने के लिए टैप करें, या नया आइटम जोड़ें';
+  static const String addToOrder =
+      'ऑर्डर में जोड़ें';
+  static const String searchCustomerHint =
+      'नाम, फोन या पते से खोजें';
+  static const String addedToOrderToast =
+      'ऑर्डर में जोड़ा गया';
+  static const String dashEventsBooked = 'बुक किया गया';
+  static const String dashEventsAdvance = 'अग्रिम';
+  static const String dashEventsDue = 'बकाया';
+  static const String dashEventsBookings = 'बुकिंग';
 }

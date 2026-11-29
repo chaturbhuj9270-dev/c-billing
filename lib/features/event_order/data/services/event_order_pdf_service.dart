@@ -78,7 +78,10 @@ class EventOrderPdfService {
     final chargesTotal =
         order.eventCharges +
         order.subEvents.fold<double>(0.0, (t, e) => t + e.charges);
-    final itemsSubtotal = order.items.fold<double>(0.0, (t, i) => t + i.subtotal);
+    final itemsSubtotal = order.items.fold<double>(
+      0.0,
+      (t, i) => t + i.subtotal,
+    );
     final itemsDiscount = order.items.fold<double>(
       0.0,
       (t, i) => t + i.discountAmount,
@@ -182,7 +185,10 @@ class EventOrderPdfService {
     final accentColor = PdfColor.fromHex('#4A4A4A');
     final lightBg = PdfColor.fromHex('#F8F9FA');
     final borderSide = pw.BorderSide(color: primaryColor, width: 0.8);
-    final thinBorder = pw.BorderSide(color: PdfColor.fromInt(AppTheme.grey400.toARGB32()), width: 0.5);
+    final thinBorder = pw.BorderSide(
+      color: PdfColor.fromInt(AppTheme.grey400.toARGB32()),
+      width: 0.5,
+    );
 
     // Calculate totals
     final subEventsTotal = order.subEvents.fold(
@@ -250,7 +256,9 @@ class EventOrderPdfService {
                           shopDetails.address,
                           style: pw.TextStyle(
                             fontSize: 7,
-                            color: PdfColor.fromInt(AppTheme.grey300.toARGB32()),
+                            color: PdfColor.fromInt(
+                              AppTheme.grey300.toARGB32(),
+                            ),
                           ),
                           maxLines: 1,
                         ),
@@ -261,7 +269,9 @@ class EventOrderPdfService {
                               shopDetails.phone,
                               style: pw.TextStyle(
                                 fontSize: 7,
-                                color: PdfColor.fromInt(AppTheme.grey300.toARGB32()),
+                                color: PdfColor.fromInt(
+                                  AppTheme.grey300.toARGB32(),
+                                ),
                               ),
                             ),
                           if (shopDetails.phone.isNotEmpty &&
@@ -271,7 +281,9 @@ class EventOrderPdfService {
                               ' | ',
                               style: pw.TextStyle(
                                 fontSize: 7,
-                                color: PdfColor.fromInt(AppTheme.grey.toARGB32()),
+                                color: PdfColor.fromInt(
+                                  AppTheme.grey.toARGB32(),
+                                ),
                               ),
                             ),
                           if (shopDetails.email != null &&
@@ -280,7 +292,9 @@ class EventOrderPdfService {
                               shopDetails.email!,
                               style: pw.TextStyle(
                                 fontSize: 7,
-                                color: PdfColor.fromInt(AppTheme.grey300.toARGB32()),
+                                color: PdfColor.fromInt(
+                                  AppTheme.grey300.toARGB32(),
+                                ),
                               ),
                             ),
                         ],
@@ -330,7 +344,9 @@ class EventOrderPdfService {
                           'GSTIN',
                           style: pw.TextStyle(
                             fontSize: 5,
-                            color: PdfColor.fromInt(AppTheme.grey400.toARGB32()),
+                            color: PdfColor.fromInt(
+                              AppTheme.grey400.toARGB32(),
+                            ),
                           ),
                         ),
                         pw.Text(
@@ -467,7 +483,9 @@ class EventOrderPdfService {
                             style: pw.TextStyle(
                               fontSize: 6,
                               fontWeight: pw.FontWeight.bold,
-                              color: PdfColor.fromInt(AppTheme.white.toARGB32()),
+                              color: PdfColor.fromInt(
+                                AppTheme.white.toARGB32(),
+                              ),
                             ),
                           ),
                         ),
@@ -497,7 +515,9 @@ class EventOrderPdfService {
                                       ' | ',
                                       style: pw.TextStyle(
                                         fontSize: 8,
-                                        color: PdfColor.fromInt(AppTheme.grey.toARGB32()),
+                                        color: PdfColor.fromInt(
+                                          AppTheme.grey.toARGB32(),
+                                        ),
                                       ),
                                     ),
                                   if (order.customerAddress != null &&
@@ -534,7 +554,9 @@ class EventOrderPdfService {
                               'Loc: ${order.eventLocation}',
                               style: pw.TextStyle(
                                 fontSize: 7,
-                                color: PdfColor.fromInt(AppTheme.grey700.toARGB32()),
+                                color: PdfColor.fromInt(
+                                  AppTheme.grey700.toARGB32(),
+                                ),
                               ),
                               maxLines: 1,
                               textAlign: pw.TextAlign.right,
@@ -605,7 +627,9 @@ class EventOrderPdfService {
                               'Amount: ',
                               style: pw.TextStyle(
                                 fontSize: 7,
-                                color: PdfColor.fromInt(AppTheme.grey600.toARGB32()),
+                                color: PdfColor.fromInt(
+                                  AppTheme.grey600.toARGB32(),
+                                ),
                               ),
                             ),
                             pw.Expanded(
@@ -626,7 +650,9 @@ class EventOrderPdfService {
                             'Desc: ${order.description}',
                             style: pw.TextStyle(
                               fontSize: 7,
-                              color: PdfColor.fromInt(AppTheme.grey700.toARGB32()),
+                              color: PdfColor.fromInt(
+                                AppTheme.grey700.toARGB32(),
+                              ),
                             ),
                             maxLines: 2,
                           ),
@@ -637,7 +663,9 @@ class EventOrderPdfService {
                             'Notes: ${order.notes}',
                             style: pw.TextStyle(
                               fontSize: 7,
-                              color: PdfColor.fromInt(AppTheme.grey700.toARGB32()),
+                              color: PdfColor.fromInt(
+                                AppTheme.grey700.toARGB32(),
+                              ),
                             ),
                             maxLines: 2,
                           ),
@@ -649,7 +677,9 @@ class EventOrderPdfService {
                             'T&C: ${shopDetails.termsAndConditions}',
                             style: pw.TextStyle(
                               fontSize: 6,
-                              color: PdfColor.fromInt(AppTheme.grey600.toARGB32()),
+                              color: PdfColor.fromInt(
+                                AppTheme.grey600.toARGB32(),
+                              ),
                             ),
                             maxLines: 2,
                           ),
@@ -689,7 +719,9 @@ class EventOrderPdfService {
                               _buildCompactSummaryLine(
                                 'Advance',
                                 order.advanceAmount,
-                                color: PdfColor.fromInt(AppTheme.green700.toARGB32()),
+                                color: PdfColor.fromInt(
+                                  AppTheme.green700.toARGB32(),
+                                ),
                               ),
                             ],
                           ),
@@ -704,7 +736,9 @@ class EventOrderPdfService {
                                 vertical: 4,
                               ),
                               decoration: pw.BoxDecoration(
-                                color: PdfColor.fromInt(AppTheme.grey200.toARGB32()),
+                                color: PdfColor.fromInt(
+                                  AppTheme.grey200.toARGB32(),
+                                ),
                                 borderRadius: pw.BorderRadius.circular(2),
                               ),
                               child: pw.Column(
@@ -735,8 +769,12 @@ class EventOrderPdfService {
                               ),
                               decoration: pw.BoxDecoration(
                                 color: balanceDue > 0
-                                    ? PdfColor.fromInt(AppTheme.orange100.toARGB32())
-                                    : PdfColor.fromInt(AppTheme.green100.toARGB32()),
+                                    ? PdfColor.fromInt(
+                                        AppTheme.orange100.toARGB32(),
+                                      )
+                                    : PdfColor.fromInt(
+                                        AppTheme.green100.toARGB32(),
+                                      ),
                                 borderRadius: pw.BorderRadius.circular(2),
                               ),
                               child: pw.Column(
@@ -748,8 +786,12 @@ class EventOrderPdfService {
                                       fontSize: 6,
                                       fontWeight: pw.FontWeight.bold,
                                       color: balanceDue > 0
-                                          ? PdfColor.fromInt(AppTheme.orange800.toARGB32())
-                                          : PdfColor.fromInt(AppTheme.green800.toARGB32()),
+                                          ? PdfColor.fromInt(
+                                              AppTheme.orange800.toARGB32(),
+                                            )
+                                          : PdfColor.fromInt(
+                                              AppTheme.green800.toARGB32(),
+                                            ),
                                     ),
                                   ),
                                   pw.Text(
@@ -758,8 +800,12 @@ class EventOrderPdfService {
                                       fontSize: 10,
                                       fontWeight: pw.FontWeight.bold,
                                       color: balanceDue > 0
-                                          ? PdfColor.fromInt(AppTheme.orange900.toARGB32())
-                                          : PdfColor.fromInt(AppTheme.green900.toARGB32()),
+                                          ? PdfColor.fromInt(
+                                              AppTheme.orange900.toARGB32(),
+                                            )
+                                          : PdfColor.fromInt(
+                                              AppTheme.green900.toARGB32(),
+                                            ),
                                     ),
                                   ),
                                 ],
@@ -824,7 +870,9 @@ class EventOrderPdfService {
                                   'Scan to Pay',
                                   style: pw.TextStyle(
                                     fontSize: 5,
-                                    color: PdfColor.fromInt(AppTheme.grey600.toARGB32()),
+                                    color: PdfColor.fromInt(
+                                      AppTheme.grey600.toARGB32(),
+                                    ),
                                   ),
                                 ),
                               ],
@@ -884,7 +932,9 @@ class EventOrderPdfService {
                                 'Bank Details Not Available',
                                 style: pw.TextStyle(
                                   fontSize: 7,
-                                  color: PdfColor.fromInt(AppTheme.grey.toARGB32()),
+                                  color: PdfColor.fromInt(
+                                    AppTheme.grey.toARGB32(),
+                                  ),
                                 ),
                               ),
                             ),
@@ -908,7 +958,9 @@ class EventOrderPdfService {
                           decoration: pw.BoxDecoration(
                             border: pw.Border(
                               bottom: pw.BorderSide(
-                                color: PdfColor.fromInt(AppTheme.grey.toARGB32()),
+                                color: PdfColor.fromInt(
+                                  AppTheme.grey.toARGB32(),
+                                ),
                                 width: 0.5,
                               ),
                             ),
@@ -950,7 +1002,9 @@ class EventOrderPdfService {
                           decoration: pw.BoxDecoration(
                             border: pw.Border(
                               bottom: pw.BorderSide(
-                                color: PdfColor.fromInt(AppTheme.grey.toARGB32()),
+                                color: PdfColor.fromInt(
+                                  AppTheme.grey.toARGB32(),
+                                ),
                                 width: 0.5,
                               ),
                             ),
@@ -1005,7 +1059,10 @@ class EventOrderPdfService {
         children: [
           pw.Text(
             label,
-            style: pw.TextStyle(fontSize: 7, color: color ?? PdfColor.fromInt(AppTheme.grey700.toARGB32())),
+            style: pw.TextStyle(
+              fontSize: 7,
+              color: color ?? PdfColor.fromInt(AppTheme.grey700.toARGB32()),
+            ),
           ),
           pw.Text(
             'Rs. ${amount.toStringAsFixed(0)}',
@@ -1095,7 +1152,9 @@ class EventOrderPdfService {
             children: [
               // Header
               pw.TableRow(
-                decoration: pw.BoxDecoration(color: PdfColor.fromInt(AppTheme.grey200.toARGB32())),
+                decoration: pw.BoxDecoration(
+                  color: PdfColor.fromInt(AppTheme.grey200.toARGB32()),
+                ),
                 children: [
                   _buildTableCellCompact('Sr', isHeader: true),
                   _buildTableCellCompact(
@@ -1114,7 +1173,9 @@ class EventOrderPdfService {
               // Main Event
               if (mainEventCharges > 0)
                 pw.TableRow(
-                  decoration: pw.BoxDecoration(color: PdfColor.fromInt(AppTheme.amber50.toARGB32())),
+                  decoration: pw.BoxDecoration(
+                    color: PdfColor.fromInt(AppTheme.amber50.toARGB32()),
+                  ),
                   children: [
                     _buildTableCellCompact('1', isHeader: true),
                     _buildTableCellCompact(
@@ -1139,7 +1200,9 @@ class EventOrderPdfService {
                 final srNo = mainEventCharges > 0 ? idx + 2 : idx + 1;
                 return pw.TableRow(
                   decoration: pw.BoxDecoration(
-                    color: idx % 2 == 0 ? PdfColor.fromInt(AppTheme.white.toARGB32()) : PdfColor.fromInt(AppTheme.grey50.toARGB32()),
+                    color: idx % 2 == 0
+                        ? PdfColor.fromInt(AppTheme.white.toARGB32())
+                        : PdfColor.fromInt(AppTheme.grey50.toARGB32()),
                   ),
                   children: [
                     _buildTableCellCompact('$srNo'),
@@ -1157,7 +1220,9 @@ class EventOrderPdfService {
               }),
               // Total
               pw.TableRow(
-                decoration: pw.BoxDecoration(color: PdfColor.fromInt(AppTheme.blue100.toARGB32())),
+                decoration: pw.BoxDecoration(
+                  color: PdfColor.fromInt(AppTheme.blue100.toARGB32()),
+                ),
                 children: [
                   _buildTableCellCompact(''),
                   _buildTableCellCompact(
@@ -1255,7 +1320,9 @@ class EventOrderPdfService {
             children: [
               // Header
               pw.TableRow(
-                decoration: pw.BoxDecoration(color: PdfColor.fromInt(AppTheme.grey200.toARGB32())),
+                decoration: pw.BoxDecoration(
+                  color: PdfColor.fromInt(AppTheme.grey200.toARGB32()),
+                ),
                 children: [
                   _buildTableCellCompact('Sr', isHeader: true),
                   _buildTableCellCompact(
@@ -1283,7 +1350,9 @@ class EventOrderPdfService {
                 final item = entry.value;
                 return pw.TableRow(
                   decoration: pw.BoxDecoration(
-                    color: idx % 2 == 0 ? PdfColor.fromInt(AppTheme.white.toARGB32()) : PdfColor.fromInt(AppTheme.grey50.toARGB32()),
+                    color: idx % 2 == 0
+                        ? PdfColor.fromInt(AppTheme.white.toARGB32())
+                        : PdfColor.fromInt(AppTheme.grey50.toARGB32()),
                   ),
                   children: [
                     _buildTableCellCompact('${idx + 1}'),
@@ -1310,7 +1379,9 @@ class EventOrderPdfService {
               }),
               // Total
               pw.TableRow(
-                decoration: pw.BoxDecoration(color: PdfColor.fromInt(AppTheme.green100.toARGB32())),
+                decoration: pw.BoxDecoration(
+                  color: PdfColor.fromInt(AppTheme.green100.toARGB32()),
+                ),
                 children: [
                   _buildTableCellCompact(''),
                   _buildTableCellCompact(

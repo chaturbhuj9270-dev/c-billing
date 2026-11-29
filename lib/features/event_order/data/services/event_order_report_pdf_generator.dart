@@ -153,7 +153,9 @@ class EventOrderReportPdfGenerator {
               ),
               cellStyle: const pw.TextStyle(fontSize: 7.5),
               headerDecoration: pw.BoxDecoration(color: _primaryColor),
-              oddRowDecoration: pw.BoxDecoration(color: PdfColor.fromInt(AppTheme.grey50.toARGB32())),
+              oddRowDecoration: pw.BoxDecoration(
+                color: PdfColor.fromInt(AppTheme.grey50.toARGB32()),
+              ),
               cellHeight: 18,
               columnWidths: columnWidths,
               data: data,
@@ -303,7 +305,11 @@ class EventOrderReportPdfGenerator {
                 child: pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.end,
                   children: [
-                    _buildMiniStat('Total', '$totalOrders', PdfColor.fromInt(AppTheme.white.toARGB32())),
+                    _buildMiniStat(
+                      'Total',
+                      '$totalOrders',
+                      PdfColor.fromInt(AppTheme.white.toARGB32()),
+                    ),
                     pw.SizedBox(width: 4),
                     _buildMiniStat(
                       'CNF',
@@ -311,11 +317,23 @@ class EventOrderReportPdfGenerator {
                       PdfColor.fromInt(AppTheme.green200.toARGB32()),
                     ),
                     pw.SizedBox(width: 4),
-                    _buildMiniStat('PND', '$pendingCount', PdfColor.fromInt(AppTheme.orange200.toARGB32())),
+                    _buildMiniStat(
+                      'PND',
+                      '$pendingCount',
+                      PdfColor.fromInt(AppTheme.orange200.toARGB32()),
+                    ),
                     pw.SizedBox(width: 4),
-                    _buildMiniStat('DLV', '$deliveredCount', PdfColor.fromInt(AppTheme.blue200.toARGB32())),
+                    _buildMiniStat(
+                      'DLV',
+                      '$deliveredCount',
+                      PdfColor.fromInt(AppTheme.blue200.toARGB32()),
+                    ),
                     pw.SizedBox(width: 4),
-                    _buildMiniStat('CNL', '$cancelledCount', PdfColor.fromInt(AppTheme.red200.toARGB32())),
+                    _buildMiniStat(
+                      'CNL',
+                      '$cancelledCount',
+                      PdfColor.fromInt(AppTheme.red200.toARGB32()),
+                    ),
                   ],
                 ),
               ),
@@ -334,7 +352,10 @@ class EventOrderReportPdfGenerator {
             ),
             child: pw.Text(
               'Filter: $filterDescription',
-              style: pw.TextStyle(fontSize: 7, color: PdfColor.fromInt(AppTheme.grey700.toARGB32())),
+              style: pw.TextStyle(
+                fontSize: 7,
+                color: PdfColor.fromInt(AppTheme.grey700.toARGB32()),
+              ),
             ),
           ),
         ],

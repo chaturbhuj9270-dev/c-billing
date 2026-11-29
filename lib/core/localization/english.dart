@@ -1331,4 +1331,34 @@ class EnglishLocalization {
       'Barcode is too long for this paper width. Use a shorter barcode or a QR code.';
   static const String labelsSentToPrinter =
       'Labels sent to printer';
+  static const String customerPickerHint =
+      'Choose an existing customer or add a new one';
+  static const String enterCustomerManually =
+      'Enter details manually';
+  static const String hideCustomerDetails =
+      'Hide details';
+  static const String customerNotLinked =
+      'Not linked to a saved customer';
+  static const String customerAddedSuccessfully =
+      'Customer added successfully';
+  static const String errorAddingCustomer =
+      'Error adding customer';
+  static const String errorAddingProduct =
+      'Error adding product';
+  static const String customersAvailableSuffix =
+      'customers available';
+  static const String productsAvailableSuffix =
+      'products available';
+  static const String productPickerHint =
+      'Tap to choose from stock, or add a new item';
+  static const String addToOrder =
+      'Add to Order';
+  static const String searchCustomerHint =
+      'Search by name, phone or address';
+  static const String addedToOrderToast =
+      'Added to order';
+  static const String dashEventsBooked = 'Booked';
+  static const String dashEventsAdvance = 'Advance';
+  static const String dashEventsDue = 'Due';
+  static const String dashEventsBookings = 'bookings';
 }

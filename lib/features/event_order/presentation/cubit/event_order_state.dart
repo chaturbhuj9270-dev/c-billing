@@ -47,10 +47,7 @@ class EventOrderError extends EventOrderState {
   final String message;
   final List<EventOrder>? previousOrders;
 
-  const EventOrderError({
-    required this.message,
-    this.previousOrders,
-  });
+  const EventOrderError({required this.message, this.previousOrders});
 
   @override
   List<Object?> get props => [message, previousOrders];
@@ -66,10 +63,7 @@ class EventOrderSaved extends EventOrderState {
   final EventOrder order;
   final bool isNew;
 
-  const EventOrderSaved({
-    required this.order,
-    required this.isNew,
-  });
+  const EventOrderSaved({required this.order, required this.isNew});
 
   @override
   List<Object?> get props => [order, isNew];

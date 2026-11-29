@@ -1338,4 +1338,34 @@ class MarathiLocalization {
       'या पेपर रुंदीसाठी बारकोड खूप लांब आहे. लहान बारकोड किंवा QR कोड निवडा.';
   static const String labelsSentToPrinter =
       'लेबल प्रिंटरला पाठवले';
+  static const String customerPickerHint =
+      'विद्यमान ग्राहक निवडा किंवा नवीन जोडा';
+  static const String enterCustomerManually =
+      'तपशील स्वतः टाका';
+  static const String hideCustomerDetails =
+      'तपशील लपवा';
+  static const String customerNotLinked =
+      'जतन केलेल्या ग्राहकाशी जोडलेले नाही';
+  static const String customerAddedSuccessfully =
+      'ग्राहक यशस्वीरित्या जोडला';
+  static const String errorAddingCustomer =
+      'ग्राहक जोडताना त्रुटी';
+  static const String errorAddingProduct =
+      'उत्पादन जोडताना त्रुटी';
+  static const String customersAvailableSuffix =
+      'ग्राहक उपलब्ध';
+  static const String productsAvailableSuffix =
+      'उत्पादने उपलब्ध';
+  static const String productPickerHint =
+      'स्टॉकमधून निवडण्यासाठी टॅप करा, किंवा नवीन आयटम जोडा';
+  static const String addToOrder =
+      'ऑर्डरमध्ये जोडा';
+  static const String searchCustomerHint =
+      'नाव, फोन किंवा पत्त्याने शोधा';
+  static const String addedToOrderToast =
+      'ऑर्डरमध्ये जोडले';
+  static const String dashEventsBooked = 'बुक केलेले';
+  static const String dashEventsAdvance = 'आगाऊ';
+  static const String dashEventsDue = 'बाकी';
+  static const String dashEventsBookings = 'बुकिंग';
 }

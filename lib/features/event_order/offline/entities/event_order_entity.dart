@@ -7,13 +7,13 @@ import '../../domain/entities/order_item.dart';
 enum EventOrderSyncStatus {
   // Newly created locally, not yet on server
   newRecord,
-  
+
   // Modified locally after sync
   updated,
-  
+
   // Marked for deletion, pending server delete
   deleted,
-  
+
   // Fully synced with server
   synced,
 }
@@ -27,7 +27,7 @@ class SubEventEmbedded {
   String? notes;
   // Custom data stored as JSON string
   String? customDataJson;
-  
+
   SubEventEmbedded({
     this.id,
     this.name,
@@ -36,7 +36,7 @@ class SubEventEmbedded {
     this.notes,
     this.customDataJson,
   });
-  
+
   SubEvent toDomain() {
     Map<String, dynamic> customData = {};
     if (customDataJson != null && customDataJson!.isNotEmpty) {
@@ -53,7 +53,7 @@ class SubEventEmbedded {
       customData: customData,
     );
   }
-  
+
   static SubEventEmbedded fromDomain(SubEvent subEvent) {
     return SubEventEmbedded(
       id: subEvent.id,
@@ -61,7 +61,9 @@ class SubEventEmbedded {
       date: subEvent.date,
       charges: subEvent.charges,
       notes: subEvent.notes,
-      customDataJson: subEvent.customData.isNotEmpty ? jsonEncode(subEvent.customData) : null,
+      customDataJson: subEvent.customData.isNotEmpty
+          ? jsonEncode(subEvent.customData)
+          : null,
     );
   }
 }
@@ -83,7 +85,7 @@ class OrderItemEmbedded {
   double taxAmount;
   double subtotal;
   double total;
-  
+
   OrderItemEmbedded({
     this.id,
     this.productId,
@@ -101,7 +103,7 @@ class OrderItemEmbedded {
     this.subtotal = 0.0,
     this.total = 0.0,
   });
-  
+
   OrderItem toDomain() {
     return OrderItem(
       id: id ?? '',
@@ -121,7 +123,7 @@ class OrderItemEmbedded {
       total: total,
     );
   }
-  
+
   static OrderItemEmbedded fromDomain(OrderItem item) {
     return OrderItemEmbedded(
       id: item.id,
@@ -147,76 +149,76 @@ class OrderItemEmbedded {
 class EventOrderEntity {
   // Local row id
   int id = 0;
-  
+
   // Server-side ID
   String? serverId;
-  
+
   // Order type (0 = event, 1 = salesOrder)
   int orderType;
-  
+
   // Customer ID
   String? customerId;
-  
+
   // Customer name
   String customerName;
-  
+
   // Customer contact
   String customerContact;
-  
+
   // Customer address
   String? customerAddress;
-  
+
   // Order name
   String orderName;
-  
+
   // Description
   String? description;
-  
+
   // Event/Delivery date
   DateTime eventDate;
-  
+
   // Event/Order location
   String? eventLocation;
-  
+
   // Sub-events (for event type)
   List<SubEventEmbedded> subEvents;
-  
+
   // Order items (for sales order type)
   List<OrderItemEmbedded> items;
-  
+
   // Event-level charges (separate from sub-events/products)
   double eventCharges;
-  
+
   // Total amount
   double totalAmount;
-  
+
   // Advance amount
   double advanceAmount;
-  
+
   // Remaining amount
   double remainingAmount;
-  
+
   // Notes
   String? notes;
-  
+
   // Status (0=pending, 1=confirmed, 2=inProgress, 3=delivered, 4=cancelled, 5=convertedToBill)
   int status;
-  
+
   // Converted bill ID
   String? convertedBillId;
-  
+
   // Custom data stored as JSON string
   String? customDataJson;
-  
+
   // Created timestamp
   DateTime createdAt;
-  
+
   // Updated timestamp
   DateTime updatedAt;
-  
+
   // Sync status
   EventOrderSyncStatus syncStatus;
-  
+
   EventOrderEntity({
     this.serverId,
     this.orderType = 0,
@@ -242,7 +244,7 @@ class EventOrderEntity {
     required this.updatedAt,
     this.syncStatus = EventOrderSyncStatus.newRecord,
   });
-  
+
   // Default constructor for creating new entity
   EventOrderEntity.create({
     this.serverId,
@@ -273,7 +275,7 @@ class EventOrderEntity {
        items = items ?? [],
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
-  
+
   // Convert to domain entity
   EventOrder toDomain() {
     Map<String, dynamic> customData = {};
@@ -308,7 +310,7 @@ class EventOrderEntity {
       isSynced: syncStatus == EventOrderSyncStatus.synced,
     );
   }
-  
+
   // Create from domain entity
   static EventOrderEntity fromDomain(EventOrder order) {
     return EventOrderEntity(
@@ -322,7 +324,9 @@ class EventOrderEntity {
       description: order.description,
       eventDate: order.eventDate,
       eventLocation: order.eventLocation,
-      subEvents: order.subEvents.map((e) => SubEventEmbedded.fromDomain(e)).toList(),
+      subEvents: order.subEvents
+          .map((e) => SubEventEmbedded.fromDomain(e))
+          .toList(),
       items: order.items.map((e) => OrderItemEmbedded.fromDomain(e)).toList(),
       eventCharges: order.eventCharges,
       totalAmount: order.totalAmount,
@@ -331,7 +335,9 @@ class EventOrderEntity {
       notes: order.notes,
       status: order.status.index,
       convertedBillId: order.convertedBillId,
-      customDataJson: order.customData.isNotEmpty ? jsonEncode(order.customData) : null,
+      customDataJson: order.customData.isNotEmpty
+          ? jsonEncode(order.customData)
+          : null,
       createdAt: order.createdAt,
       updatedAt: order.updatedAt,
     );

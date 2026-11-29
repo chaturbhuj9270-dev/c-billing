@@ -6,49 +6,49 @@ import '../../../product/offline/entities/product_entity.dart';
 class OrderItem {
   // Unique identifier for this order item
   final String id;
-  
+
   // Product ID
   final String productId;
-  
+
   // Product name
   final String productName;
-  
+
   // HSN code (if applicable)
   final String? hsnCode;
-  
+
   // Quantity ordered
   final int quantity;
-  
+
   // Rate per unit
   final double rate;
-  
+
   // Discount percentage (0-100)
   final double discountPercent;
-  
+
   // Discount amount
   final double discountAmount;
-  
+
   // CGST percentage
   final double cgstPercent;
-  
+
   // SGST percentage
   final double sgstPercent;
-  
+
   // CGST amount
   final double cgstAmount;
-  
+
   // SGST amount
   final double sgstAmount;
-  
+
   // Total tax amount
   final double taxAmount;
-  
+
   // Subtotal before tax and discount
   final double subtotal;
-  
+
   // Total amount after discount and tax
   final double total;
-  
+
   const OrderItem({
     required this.id,
     required this.productId,
@@ -66,7 +66,7 @@ class OrderItem {
     required this.subtotal,
     required this.total,
   });
-  
+
   // Create from product with calculated values
   factory OrderItem.fromProductData({
     required String id,
@@ -86,7 +86,7 @@ class OrderItem {
     final sgstAmount = afterDiscount * (sgstPercent / 100);
     final taxAmount = cgstAmount + sgstAmount;
     final total = afterDiscount + taxAmount;
-    
+
     return OrderItem(
       id: id,
       productId: productId,
@@ -105,7 +105,7 @@ class OrderItem {
       total: total,
     );
   }
-  
+
   // Create from Product domain entity
   factory OrderItem.fromProduct({
     required Product product,
@@ -115,7 +115,7 @@ class OrderItem {
   }) {
     final uuid = const Uuid();
     final actualRate = rate ?? product.salesPrice;
-    
+
     return OrderItem.fromProductData(
       id: uuid.v4(),
       productId: product.id,
@@ -128,7 +128,7 @@ class OrderItem {
       sgstPercent: product.sgstPercent,
     );
   }
-  
+
   // Create from ProductEntity (offline entity)
   factory OrderItem.fromProductEntity({
     required ProductEntity entity,
@@ -138,7 +138,7 @@ class OrderItem {
   }) {
     final uuid = const Uuid();
     final actualRate = rate ?? entity.salesPrice;
-    
+
     return OrderItem.fromProductData(
       id: uuid.v4(),
       productId: entity.serverId ?? 'local_${entity.id}',
@@ -151,7 +151,7 @@ class OrderItem {
       sgstPercent: entity.sgstPercent,
     );
   }
-  
+
   // Create a copy with updated fields and recalculations
   OrderItem copyWith({
     String? id,
@@ -169,7 +169,7 @@ class OrderItem {
     final newDiscountPercent = discountPercent ?? this.discountPercent;
     final newCgstPercent = cgstPercent ?? this.cgstPercent;
     final newSgstPercent = sgstPercent ?? this.sgstPercent;
-    
+
     final subtotal = newQuantity * newRate;
     final discountAmount = subtotal * (newDiscountPercent / 100);
     final afterDiscount = subtotal - discountAmount;
@@ -177,7 +177,7 @@ class OrderItem {
     final sgstAmount = afterDiscount * (newSgstPercent / 100);
     final taxAmount = cgstAmount + sgstAmount;
     final total = afterDiscount + taxAmount;
-    
+
     return OrderItem(
       id: id ?? this.id,
       productId: productId ?? this.productId,
@@ -196,7 +196,7 @@ class OrderItem {
       total: total,
     );
   }
-  
+
   // Convert to JSON
   Map<String, dynamic> toJson() {
     return {
@@ -217,7 +217,7 @@ class OrderItem {
       'total': total,
     };
   }
-  
+
   // Create from JSON
   factory OrderItem.fromJson(Map<String, dynamic> json) {
     return OrderItem(
@@ -238,13 +238,13 @@ class OrderItem {
       total: (json['total'] as num?)?.toDouble() ?? 0.0,
     );
   }
-  
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
     return other is OrderItem && other.id == id;
   }
-  
+
   @override
   int get hashCode => id.hashCode;
 }

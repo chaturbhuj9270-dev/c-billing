@@ -2259,6 +2259,149 @@ class AppLocalizations {
     }
   }
 
+  String get customerPickerHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.customerPickerHint;
+      case 'Marathi':
+        return MarathiLocalization.customerPickerHint;
+      default:
+        return EnglishLocalization.customerPickerHint;
+    }
+  }
+
+  String get enterCustomerManually {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.enterCustomerManually;
+      case 'Marathi':
+        return MarathiLocalization.enterCustomerManually;
+      default:
+        return EnglishLocalization.enterCustomerManually;
+    }
+  }
+
+  String get hideCustomerDetails {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.hideCustomerDetails;
+      case 'Marathi':
+        return MarathiLocalization.hideCustomerDetails;
+      default:
+        return EnglishLocalization.hideCustomerDetails;
+    }
+  }
+
+  String get customerNotLinked {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.customerNotLinked;
+      case 'Marathi':
+        return MarathiLocalization.customerNotLinked;
+      default:
+        return EnglishLocalization.customerNotLinked;
+    }
+  }
+
+  String get customerAddedSuccessfully {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.customerAddedSuccessfully;
+      case 'Marathi':
+        return MarathiLocalization.customerAddedSuccessfully;
+      default:
+        return EnglishLocalization.customerAddedSuccessfully;
+    }
+  }
+
+  String get errorAddingCustomer {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.errorAddingCustomer;
+      case 'Marathi':
+        return MarathiLocalization.errorAddingCustomer;
+      default:
+        return EnglishLocalization.errorAddingCustomer;
+    }
+  }
+
+  String get errorAddingProduct {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.errorAddingProduct;
+      case 'Marathi':
+        return MarathiLocalization.errorAddingProduct;
+      default:
+        return EnglishLocalization.errorAddingProduct;
+    }
+  }
+
+  String get customersAvailableSuffix {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.customersAvailableSuffix;
+      case 'Marathi':
+        return MarathiLocalization.customersAvailableSuffix;
+      default:
+        return EnglishLocalization.customersAvailableSuffix;
+    }
+  }
+
+  String get productsAvailableSuffix {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.productsAvailableSuffix;
+      case 'Marathi':
+        return MarathiLocalization.productsAvailableSuffix;
+      default:
+        return EnglishLocalization.productsAvailableSuffix;
+    }
+  }
+
+  String get productPickerHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.productPickerHint;
+      case 'Marathi':
+        return MarathiLocalization.productPickerHint;
+      default:
+        return EnglishLocalization.productPickerHint;
+    }
+  }
+
+  String get addToOrder {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.addToOrder;
+      case 'Marathi':
+        return MarathiLocalization.addToOrder;
+      default:
+        return EnglishLocalization.addToOrder;
+    }
+  }
+
+  String get searchCustomerHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.searchCustomerHint;
+      case 'Marathi':
+        return MarathiLocalization.searchCustomerHint;
+      default:
+        return EnglishLocalization.searchCustomerHint;
+    }
+  }
+
+  String get addedToOrderToast {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.addedToOrderToast;
+      case 'Marathi':
+        return MarathiLocalization.addedToOrderToast;
+      default:
+        return EnglishLocalization.addedToOrderToast;
+    }
+  }
+
   String get addCompany {
     switch (languageCode) {
       case 'Hindi':
@@ -11437,6 +11580,50 @@ class AppLocalizations {
         return MarathiLocalization.customerReportSendPdfHint;
       default:
         return EnglishLocalization.customerReportSendPdfHint;
+    }
+  }
+
+  String get dashEventsBooked {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.dashEventsBooked;
+      case 'Marathi':
+        return MarathiLocalization.dashEventsBooked;
+      default:
+        return EnglishLocalization.dashEventsBooked;
+    }
+  }
+
+  String get dashEventsAdvance {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.dashEventsAdvance;
+      case 'Marathi':
+        return MarathiLocalization.dashEventsAdvance;
+      default:
+        return EnglishLocalization.dashEventsAdvance;
+    }
+  }
+
+  String get dashEventsDue {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.dashEventsDue;
+      case 'Marathi':
+        return MarathiLocalization.dashEventsDue;
+      default:
+        return EnglishLocalization.dashEventsDue;
+    }
+  }
+
+  String get dashEventsBookings {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.dashEventsBookings;
+      case 'Marathi':
+        return MarathiLocalization.dashEventsBookings;
+      default:
+        return EnglishLocalization.dashEventsBookings;
     }
   }
 }

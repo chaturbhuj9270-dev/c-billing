@@ -116,72 +116,195 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
           ),
           Expanded(
             child: _isLoading
-          ? Center(child: CircularProgressIndicator(color: _primaryColor))
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Section header
-                  Padding(
-                    padding: EdgeInsets.only(left: 4, bottom: 12),
-                    child: Text(
-                      AppLocalizations.of(
-                        LanguageService.instance.currentLanguage,
-                      ).displayMode,
-                      style: TextStyle(
-                        fontFamily: 'Literata',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.grey600,
-                      ),
-                    ),
-                  ),
-                  // Mode toggle card
-                  Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.card(context),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppTheme.black.withValues(alpha: 0.04),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
+                ? Center(child: CircularProgressIndicator(color: _primaryColor))
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Toggle row
+                        // Section header
                         Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Row(
+                          padding: EdgeInsets.only(left: 4, bottom: 12),
+                          child: Text(
+                            AppLocalizations.of(
+                              LanguageService.instance.currentLanguage,
+                            ).displayMode,
+                            style: TextStyle(
+                              fontFamily: 'Literata',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.grey600,
+                            ),
+                          ),
+                        ),
+                        // Mode toggle card
+                        Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.card(context),
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppTheme.black.withValues(alpha: 0.04),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Column(
                             children: [
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: _showEventMode
-                                        ? [
-                                            _eventColor,
-                                            _eventColor.withValues(alpha: 0.7),
-                                          ]
-                                        : [
-                                            _salesColor,
-                                            _salesColor.withValues(alpha: 0.7),
-                                          ],
-                                  ),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Icon(
-                                  _showEventMode
-                                      ? Icons.celebration_rounded
-                                      : Icons.shopping_bag_rounded,
-                                  color: AppTheme.white,
-                                  size: 22,
+                              // Toggle row
+                              Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: _showEventMode
+                                              ? [
+                                                  _eventColor,
+                                                  _eventColor.withValues(
+                                                    alpha: 0.7,
+                                                  ),
+                                                ]
+                                              : [
+                                                  _salesColor,
+                                                  _salesColor.withValues(
+                                                    alpha: 0.7,
+                                                  ),
+                                                ],
+                                        ),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Icon(
+                                        _showEventMode
+                                            ? Icons.celebration_rounded
+                                            : Icons.shopping_bag_rounded,
+                                        color: AppTheme.white,
+                                        size: 22,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            AppLocalizations.of(
+                                              LanguageService
+                                                  .instance
+                                                  .currentLanguage,
+                                            ).showEvents,
+                                            style: const TextStyle(
+                                              fontFamily: 'Literata',
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppTheme.ink,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            _showEventMode
+                                                ? AppLocalizations.of(
+                                                    LanguageService
+                                                        .instance
+                                                        .currentLanguage,
+                                                  ).eventModeActive
+                                                : AppLocalizations.of(
+                                                    LanguageService
+                                                        .instance
+                                                        .currentLanguage,
+                                                  ).orderModeActive,
+                                            style: TextStyle(
+                                              fontFamily: 'Literata',
+                                              fontSize: 12,
+                                              color: AppTheme.grey600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Switch.adaptive(
+                                      value: _showEventMode,
+                                      onChanged: _onModeChanged,
+                                      activeThumbColor: _eventColor,
+                                      inactiveThumbColor: _salesColor,
+                                      inactiveTrackColor: _salesColor
+                                          .withValues(alpha: 0.3),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(width: 14),
+                              // Divider
+                              Divider(
+                                height: 1,
+                                color: AppColors.chipFill(context),
+                              ),
+                              // Mode description
+                              Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _buildModeInfoRow(
+                                      icon: Icons.celebration_rounded,
+                                      color: _eventColor,
+                                      title: AppLocalizations.of(
+                                        LanguageService
+                                            .instance
+                                            .currentLanguage,
+                                      ).eventModeTitle,
+                                      description: AppLocalizations.of(
+                                        LanguageService
+                                            .instance
+                                            .currentLanguage,
+                                      ).eventModeDescription,
+                                      isActive: _showEventMode,
+                                    ),
+                                    const SizedBox(height: 12),
+                                    _buildModeInfoRow(
+                                      icon: Icons.shopping_bag_rounded,
+                                      color: _salesColor,
+                                      title: AppLocalizations.of(
+                                        LanguageService
+                                            .instance
+                                            .currentLanguage,
+                                      ).orderModeTitle,
+                                      description: AppLocalizations.of(
+                                        LanguageService
+                                            .instance
+                                            .currentLanguage,
+                                      ).orderModeDescription,
+                                      isActive: !_showEventMode,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        // Additional info card
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: _primaryColor.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: _primaryColor.withValues(alpha: 0.2),
+                            ),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.info_outline_rounded,
+                                color: _primaryColor,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,235 +314,136 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                                         LanguageService
                                             .instance
                                             .currentLanguage,
-                                      ).showEvents,
+                                      ).howItWorks,
                                       style: const TextStyle(
                                         fontFamily: 'Literata',
-                                        fontSize: 16,
+                                        fontSize: 14,
                                         fontWeight: FontWeight.w600,
                                         color: AppTheme.ink,
                                       ),
                                     ),
-                                    const SizedBox(height: 2),
+                                    const SizedBox(height: 4),
                                     Text(
-                                      _showEventMode
-                                          ? AppLocalizations.of(
-                                              LanguageService
-                                                  .instance
-                                                  .currentLanguage,
-                                            ).eventModeActive
-                                          : AppLocalizations.of(
-                                              LanguageService
-                                                  .instance
-                                                  .currentLanguage,
-                                            ).orderModeActive,
+                                      AppLocalizations.of(
+                                        LanguageService
+                                            .instance
+                                            .currentLanguage,
+                                      ).settingsDescription,
                                       style: TextStyle(
                                         fontFamily: 'Literata',
                                         fontSize: 12,
-                                        color: AppTheme.grey600,
+                                        color: AppTheme.grey700,
+                                        height: 1.5,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                              Switch.adaptive(
-                                value: _showEventMode,
-                                onChanged: _onModeChanged,
-                                activeThumbColor: _eventColor,
-                                inactiveThumbColor: _salesColor,
-                                inactiveTrackColor: _salesColor.withValues(
-                                  alpha: 0.3,
-                                ),
-                              ),
                             ],
                           ),
                         ),
-                        // Divider
-                        Divider(height: 1, color: AppColors.chipFill(context)),
-                        // Mode description
+                        const SizedBox(height: 24),
+                        // Invoice format (POS printer / normal bill)
+                        _buildInvoiceFormatSection(),
+                        const SizedBox(height: 24),
+                        // Custom Columns Section
                         Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _buildModeInfoRow(
-                                icon: Icons.celebration_rounded,
-                                color: _eventColor,
-                                title: AppLocalizations.of(
-                                  LanguageService.instance.currentLanguage,
-                                ).eventModeTitle,
-                                description: AppLocalizations.of(
-                                  LanguageService.instance.currentLanguage,
-                                ).eventModeDescription,
-                                isActive: _showEventMode,
-                              ),
-                              const SizedBox(height: 12),
-                              _buildModeInfoRow(
-                                icon: Icons.shopping_bag_rounded,
-                                color: _salesColor,
-                                title: AppLocalizations.of(
-                                  LanguageService.instance.currentLanguage,
-                                ).orderModeTitle,
-                                description: AppLocalizations.of(
-                                  LanguageService.instance.currentLanguage,
-                                ).orderModeDescription,
-                                isActive: !_showEventMode,
-                              ),
-                            ],
+                          padding: const EdgeInsets.only(left: 4, bottom: 12),
+                          child: Text(
+                            AppLocalizations.of(
+                              LanguageService.instance.currentLanguage,
+                            ).customFields,
+                            style: TextStyle(
+                              fontFamily: 'Literata',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.grey600,
+                            ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  // Additional info card
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: _primaryColor.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: _primaryColor.withValues(alpha: 0.2),
-                      ),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.info_outline_rounded,
-                          color: _primaryColor,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                AppLocalizations.of(
-                                  LanguageService.instance.currentLanguage,
-                                ).howItWorks,
-                                style: const TextStyle(
-                                  fontFamily: 'Literata',
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppTheme.ink,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                AppLocalizations.of(
-                                  LanguageService.instance.currentLanguage,
-                                ).settingsDescription,
-                                style: TextStyle(
-                                  fontFamily: 'Literata',
-                                  fontSize: 12,
-                                  color: AppTheme.grey700,
-                                  height: 1.5,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  // Invoice format (POS printer / normal bill)
-                  _buildInvoiceFormatSection(),
-                  const SizedBox(height: 24),
-                  // Custom Columns Section
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4, bottom: 12),
-                    child: Text(
-                      AppLocalizations.of(
-                        LanguageService.instance.currentLanguage,
-                      ).customFields,
-                      style: TextStyle(
-                        fontFamily: 'Literata',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.grey600,
-                      ),
-                    ),
-                  ),
-                  // Custom columns navigation card
-                  InkWell(
-                    onTap: () {
-                      showAppPage(
-                        context,
-                        const EventOrderCustomColumnsPage(),
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: AppColors.card(context),
-                        borderRadius: BorderRadius.circular(16),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppTheme.black.withValues(alpha: 0.04),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
+                        // Custom columns navigation card
+                        InkWell(
+                          onTap: () {
+                            showAppPage(
+                              context,
+                              const EventOrderCustomColumnsPage(),
+                            );
+                          },
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            padding: EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: _primaryColor.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(12),
+                              color: AppColors.card(context),
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppTheme.black.withValues(alpha: 0.04),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
                             ),
-                            child: Icon(
-                              Icons.view_column_rounded,
-                              color: _primaryColor,
-                              size: 22,
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            child: Row(
                               children: [
-                                Text(
-                                  AppLocalizations.of(
-                                    LanguageService.instance.currentLanguage,
-                                  ).customFields,
-                                  style: const TextStyle(
-                                    fontFamily: 'Literata',
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppTheme.ink,
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: _primaryColor.withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(
+                                    Icons.view_column_rounded,
+                                    color: _primaryColor,
+                                    size: 22,
                                   ),
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  AppLocalizations.of(
-                                    LanguageService.instance.currentLanguage,
-                                  ).addCustomFieldsDesc,
-                                  style: TextStyle(
-                                    fontFamily: 'Literata',
-                                    fontSize: 12,
-                                    color: AppTheme.grey600,
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        AppLocalizations.of(
+                                          LanguageService
+                                              .instance
+                                              .currentLanguage,
+                                        ).customFields,
+                                        style: const TextStyle(
+                                          fontFamily: 'Literata',
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppTheme.ink,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        AppLocalizations.of(
+                                          LanguageService
+                                              .instance
+                                              .currentLanguage,
+                                        ).addCustomFieldsDesc,
+                                        style: TextStyle(
+                                          fontFamily: 'Literata',
+                                          fontSize: 12,
+                                          color: AppTheme.grey600,
+                                        ),
+                                      ),
+                                    ],
                                   ),
+                                ),
+                                Icon(
+                                  Icons.arrow_forward_ios_rounded,
+                                  color: AppTheme.grey400,
+                                  size: 16,
                                 ),
                               ],
                             ),
                           ),
-                          Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            color: AppTheme.grey400,
-                            size: 16,
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
-            ),
           ),
         ],
       ),
@@ -549,10 +573,14 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
       duration: const Duration(milliseconds: 200),
       padding: EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isActive ? color.withValues(alpha: 0.1) : AppColors.scaffold(context),
+        color: isActive
+            ? color.withValues(alpha: 0.1)
+            : AppColors.scaffold(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: isActive ? color.withValues(alpha: 0.3) : AppColors.border(context),
+          color: isActive
+              ? color.withValues(alpha: 0.3)
+              : AppColors.border(context),
           width: isActive ? 1.5 : 1,
         ),
       ),
