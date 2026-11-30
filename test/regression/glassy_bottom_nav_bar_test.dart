@@ -63,30 +63,24 @@ void main() {
     expect(taps, [2]);
   });
 
-  testWidgets('the bar floats with side margins and rounded-rectangle corners', (tester) async {
-    await tester.pumpWidget(_host(selected: 0, onTap: (_) {}));
-    final bar = find.byType(GlassyBottomNavBar);
-    final decorated = find.descendant(
-      of: bar,
-      matching: find.byWidgetPredicate(
-        (w) =>
-            w is Container &&
-            w.decoration is BoxDecoration &&
-            (w.decoration! as BoxDecoration).borderRadius ==
-                BorderRadius.circular(GlassyBottomNavBar.barRadius),
-      ),
-    );
-    expect(decorated, findsOneWidget);
-    final rect = tester.getRect(decorated);
-    expect(rect.height, GlassyBottomNavBar.barHeight);
-    // Not a full capsule: corners are well under half the height.
-    expect(GlassyBottomNavBar.barRadius, lessThan(rect.height / 2));
-    expect(GlassyBottomNavBar.pillRadius, lessThan(rect.height / 2));
-    // Margin on both sides: narrower than the host.
-    final host = tester.getRect(find.byType(GlassyBottomNavBar));
-    expect(rect.left - host.left, greaterThanOrEqualTo(16));
-    expect(host.right - rect.right, greaterThanOrEqualTo(16));
-  });
+  testWidgets(
+    'the bar floats with side margins and rounded-rectangle corners',
+    (tester) async {
+      await tester.pumpWidget(_host(selected: 0, onTap: (_) {}));
+      final bar = find.byType(GlassyBottomNavBar);
+      final decorated = find.byKey(GlassyBottomNavBar.bodyKey);
+      expect(decorated, findsOneWidget);
+      final rect = tester.getRect(decorated);
+      expect(rect.height, GlassyBottomNavBar.barHeight);
+      // Not a full capsule: corners are well under half the height.
+      expect(GlassyBottomNavBar.barRadius, lessThan(rect.height / 2));
+      expect(GlassyBottomNavBar.pillRadius, lessThan(rect.height / 2));
+      // Margin on both sides: narrower than the host.
+      final host = tester.getRect(find.byType(GlassyBottomNavBar));
+      expect(rect.left - host.left, greaterThanOrEqualTo(16));
+      expect(host.right - rect.right, greaterThanOrEqualTo(16));
+    },
+  );
 
   testWidgets('the selected pill slides to the new tab', (tester) async {
     var selected = 0;
@@ -114,21 +108,7 @@ void main() {
       ),
     );
 
-    Rect pill() {
-      final f = find.descendant(
-        of: find.byType(GlassyBottomNavBar),
-        matching: find.byWidgetPredicate(
-          (w) =>
-              w is DecoratedBox &&
-              w.decoration is BoxDecoration &&
-              (w.decoration as BoxDecoration).border != null &&
-              (w.decoration as BoxDecoration).gradient != null &&
-              (w.decoration as BoxDecoration).boxShadow != null &&
-              (w.decoration as BoxDecoration).boxShadow!.length == 1,
-        ),
-      );
-      return tester.getRect(f.first);
-    }
+    Rect pill() => tester.getRect(find.byKey(GlassyBottomNavBar.pillKey));
 
     final first = pill();
     setHost(() => selected = 3);
@@ -144,12 +124,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _host(
-        selected: 1,
-        onTap: (_) {},
-        theme: ThemeData.dark(),
-        width: 320,
-      ),
+      _host(selected: 1, onTap: (_) {}, theme: ThemeData.dark(), width: 320),
     );
     expect(tester.takeException(), isNull);
     expect(find.text('Customers'), findsOneWidget);
