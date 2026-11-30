@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/theme/app_theme.dart';
-import 'glass_bevel_frame.dart';
 
 // Item definition for [GlassyBottomNavBar].
 class GlassyNavItem {
@@ -20,7 +19,8 @@ class GlassyNavItem {
   });
 }
 
-// Frosted bottom tab bar. Selected tab uses a glass pill that slides horizontally.
+// Floating, fully rounded (iOS style) bottom tab bar on frosted glass.
+// The selected tab sits in a rimmed pill that slides horizontally between tabs.
 class GlassyBottomNavBar extends StatefulWidget {
   final int selectedIndex;
   final ValueChanged<int> onTap;
@@ -34,6 +34,16 @@ class GlassyBottomNavBar extends StatefulWidget {
     required this.items,
     this.accentColor,
   });
+
+  /// Height of the tab row inside the capsule.
+  static const double barHeight = 54;
+
+  /// Corner radius of the bar: a rounded rectangle (about a third of the
+  /// height), not a full capsule, like the iOS-style reference.
+  static const double barRadius = 18;
+
+  /// Corner radius of the selected-tab pill.
+  static const double pillRadius = 14;
 
   @override
   State<GlassyBottomNavBar> createState() => _GlassyBottomNavBarState();
@@ -82,12 +92,13 @@ class _GlassyBottomNavBarState extends State<GlassyBottomNavBar>
   }
 
   double _chipLeft(double index, double slot, double chipWidth, double width) {
-    const inset = 4.0;
+    const inset = 3.0;
     final ideal = (index * slot) + (slot - chipWidth) / 2;
     return ideal.clamp(inset, math.max(inset, width - chipWidth - inset));
   }
 
-  Widget _glassChip({
+  // Stadium highlight behind the selected tab: tinted fill + accent rim.
+  Widget _selectedPill({
     required double left,
     required double top,
     required double width,
@@ -95,67 +106,42 @@ class _GlassyBottomNavBarState extends State<GlassyBottomNavBar>
     required bool isDark,
     required Color themeColor,
   }) {
-    const radius = 14.0;
+    const radius = GlassyBottomNavBar.pillRadius;
     return Positioned(
       left: left,
       top: top,
       width: width,
       height: height,
       child: IgnorePointer(
-        child: isDark
-            ? CustomPaint(
-                foregroundPainter: GlassBevelBorderPainter(
-                  isDark: false,
-                  themeColor: themeColor,
-                  radius: radius,
-                  strokeWidth: 1.4,
-                ),
-                child: const SizedBox.expand(),
-              )
-            : DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(radius),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.black.withValues(alpha: 0.10),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
-                    ),
-                    BoxShadow(
-                      color: AppTheme.white.withValues(alpha: 0.8),
-                      blurRadius: 0,
-                      offset: const Offset(0, -1),
-                    ),
-                  ],
-                ),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(radius),
-                    gradient: glassBevelGradient(false, themeColor),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(1.4),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(radius - 1.4),
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            AppTheme.white.withValues(alpha: 0.96),
-                            AppTheme.white.withValues(alpha: 0.78),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            border: Border.all(
+              color: themeColor.withValues(alpha: isDark ? 0.9 : 0.75),
+              width: 1.3,
+            ),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                themeColor.withValues(alpha: isDark ? 0.26 : 0.16),
+                themeColor.withValues(alpha: isDark ? 0.12 : 0.07),
+              ],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: themeColor.withValues(alpha: isDark ? 0.28 : 0.16),
+                blurRadius: 14,
+                offset: const Offset(0, 3),
               ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  Widget _slidingGlassPill(
+  Widget _slidingPill(
     double width,
     double height,
     bool isDark,
@@ -165,11 +151,10 @@ class _GlassyBottomNavBarState extends State<GlassyBottomNavBar>
     if (count == 0 || width <= 0 || height <= 0) {
       return const SizedBox.shrink();
     }
-    const inset = 4.0;
+    const inset = 3.0;
     final slot = width / count;
     final chipWidth = math.max(0.0, slot - inset * 2);
-    final chipHeight = math.max(0.0, height - 4);
-    final restingTop = (height - chipHeight) / 2;
+    final chipHeight = math.max(0.0, height - inset * 2);
 
     return AnimatedBuilder(
       animation: _slide,
@@ -179,9 +164,9 @@ class _GlassyBottomNavBarState extends State<GlassyBottomNavBar>
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            _glassChip(
+            _selectedPill(
               left: _chipLeft(index, slot, chipWidth, width),
-              top: restingTop,
+              top: inset,
               width: chipWidth,
               height: chipHeight,
               isDark: isDark,
@@ -207,29 +192,27 @@ class _GlassyBottomNavBarState extends State<GlassyBottomNavBar>
     final isDark = AppColors.isDark(context);
     final themeColor = widget.accentColor ?? AppColors.action(context);
 
-    const barRadius = 18.0;
-    final borderColor = isDark
-        ? AppTheme.white.withValues(alpha: 0.28)
-        : AppTheme.black.withValues(alpha: 0.14);
-    final topEdgeColor = isDark
-        ? AppTheme.white.withValues(alpha: 0.45)
-        : AppTheme.white.withValues(alpha: 0.95);
+    const barRadius = GlassyBottomNavBar.barRadius;
+    final rimColor = isDark
+        ? themeColor.withValues(alpha: 0.55)
+        : AppTheme.black.withValues(alpha: 0.12);
 
     return Material(
       type: MaterialType.transparency,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(12, 8, 12, math.max(bottomInset, 8)),
+        // Floats above the bottom edge with space on both sides.
+        padding: EdgeInsets.fromLTRB(16, 6, 16, math.max(bottomInset, 10)),
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(barRadius),
             boxShadow: [
               BoxShadow(
-                color: AppTheme.black.withValues(alpha: isDark ? 0.35 : 0.12),
-                blurRadius: 24,
-                offset: const Offset(0, 8),
+                color: AppTheme.black.withValues(alpha: isDark ? 0.45 : 0.14),
+                blurRadius: 26,
+                offset: const Offset(0, 10),
               ),
               BoxShadow(
-                color: AppTheme.black.withValues(alpha: isDark ? 0.2 : 0.06),
+                color: AppTheme.black.withValues(alpha: isDark ? 0.25 : 0.06),
                 blurRadius: 8,
                 offset: const Offset(0, 2),
               ),
@@ -238,90 +221,58 @@ class _GlassyBottomNavBarState extends State<GlassyBottomNavBar>
           child: ClipRRect(
             borderRadius: BorderRadius.circular(barRadius),
             child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: CustomPaint(
-                foregroundPainter: GlassBevelBorderPainter(
-                  isDark: false,
-                  themeColor: themeColor,
-                  radius: barRadius,
-                  strokeWidth: 1.35,
-                ),
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(barRadius),
-                    // Uniform border only — Flutter rejects radius + non-uniform Border.
-                    border: Border.all(color: borderColor, width: 1),
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        AppColors.card(context).withValues(
-                          alpha: isDark ? 0.62 : 0.78,
-                        ),
-                        AppColors.card(context).withValues(
-                          alpha: isDark ? 0.82 : 0.92,
-                        ),
-                      ],
-                    ),
-                  ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    clipBehavior: Clip.hardEdge,
-                    children: [
-                      // Stronger top edge highlight (visible rim).
-                      Positioned(
-                        left: 10,
-                        right: 10,
-                        top: 0.5,
-                        child: IgnorePointer(
-                          child: Container(
-                            height: 1.4,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(2),
-                              color: topEdgeColor,
-                            ),
-                          ),
-                        ),
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                height: GlassyBottomNavBar.barHeight,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(barRadius),
+                  // Uniform border only: Flutter rejects radius + non-uniform Border.
+                  border: Border.all(color: rimColor, width: 1.2),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      AppColors.card(context).withValues(
+                        alpha: isDark ? 0.70 : 0.86,
                       ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 6,
-                        ),
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Positioned.fill(
-                              child: IgnorePointer(
-                                child: LayoutBuilder(
-                                  builder: (context, constraints) {
-                                    return _slidingGlassPill(
-                                      constraints.maxWidth,
-                                      constraints.maxHeight,
-                                      isDark,
-                                      themeColor,
-                                    );
-                                  },
-                                ),
-                              ),
-                            ),
-                            Row(
-                              children: [
-                                for (var i = 0; i < widget.items.length; i++)
-                                  Expanded(
-                                    child: _GlassyNavItemButton(
-                                      item: widget.items[i],
-                                      selected: widget.selectedIndex == i,
-                                      onTap: () => _onItemTap(i),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
+                      AppColors.card(context).withValues(
+                        alpha: isDark ? 0.88 : 0.94,
                       ),
                     ],
                   ),
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            return _slidingPill(
+                              constraints.maxWidth,
+                              constraints.maxHeight,
+                              isDark,
+                              themeColor,
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        for (var i = 0; i < widget.items.length; i++)
+                          Expanded(
+                            child: _GlassyNavItemButton(
+                              item: widget.items[i],
+                              selected: widget.selectedIndex == i,
+                              accent: themeColor,
+                              onTap: () => _onItemTap(i),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -335,44 +286,63 @@ class _GlassyBottomNavBarState extends State<GlassyBottomNavBar>
 class _GlassyNavItemButton extends StatelessWidget {
   final GlassyNavItem item;
   final bool selected;
+  final Color accent;
   final VoidCallback onTap;
 
   const _GlassyNavItemButton({
     required this.item,
     required this.selected,
+    required this.accent,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final iconColor = selected
-        ? (AppColors.isDark(context) ? AppTheme.white : AppColors.action(context))
+    final isDark = AppColors.isDark(context);
+    final color = selected
+        ? (isDark ? AppTheme.white : accent)
         : AppColors.mutedText(context);
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(item.icon, color: iconColor, size: 22),
-            const SizedBox(height: 3),
-            Text(
-              item.label,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: iconColor,
-                fontSize: 10,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                fontFamily: 'Literata',
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: item.label,
+      child: ExcludeSemantics(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedScale(
+                scale: selected ? 1.1 : 1.0,
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutBack,
+                child: Icon(item.icon, color: color, size: 22),
               ),
-            ),
-          ],
+              const SizedBox(height: 2),
+              // Shrinks long labels (e.g. "Dashboard") to stay inside the pill.
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    item.label,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 10,
+                      letterSpacing: 0.3,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      fontFamily: 'Literata',
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
