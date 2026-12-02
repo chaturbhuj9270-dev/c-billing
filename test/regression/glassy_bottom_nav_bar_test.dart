@@ -68,6 +68,7 @@ void main() {
     (tester) async {
       await tester.pumpWidget(_host(selected: 0, onTap: (_) {}));
       final bar = find.byType(GlassyBottomNavBar);
+      expect(bar, findsOneWidget);
       final decorated = find.byKey(GlassyBottomNavBar.bodyKey);
       expect(decorated, findsOneWidget);
       final rect = tester.getRect(decorated);
@@ -76,7 +77,7 @@ void main() {
       expect(GlassyBottomNavBar.barRadius, lessThan(rect.height / 2));
       expect(GlassyBottomNavBar.pillRadius, lessThan(rect.height / 2));
       // Margin on both sides: narrower than the host.
-      final host = tester.getRect(find.byType(GlassyBottomNavBar));
+      final host = tester.getRect(bar);
       expect(rect.left - host.left, greaterThanOrEqualTo(16));
       expect(host.right - rect.right, greaterThanOrEqualTo(16));
     },

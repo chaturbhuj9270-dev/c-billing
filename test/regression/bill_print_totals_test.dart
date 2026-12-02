@@ -28,7 +28,6 @@ class _FakeBill {
   final List<_FakeItem> items;
   final double totalAmount;
   final double finalAmount;
-  final double discountAmount;
   final double paidAmount;
   final double pendingAmount;
   final String? customerId;
@@ -36,11 +35,11 @@ class _FakeBill {
     required this.items,
     required this.totalAmount,
     required this.finalAmount,
-    this.discountAmount = 0,
     this.paidAmount = 0,
     this.pendingAmount = 0,
     this.customerId,
   });
+  // discountAmount is unset → noSuchMethod → null → fromBill treats as 0.
   String get billNumber => 'B-1';
   DateTime get billDate => DateTime(2026, 1, 1);
   String? get customerName => 'Ravi';
