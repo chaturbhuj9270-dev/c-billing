@@ -400,8 +400,11 @@ class BillEntity {
     List<BillItemEmbedded> billItems = [];
     if (data['items'] != null) {
       billItems = (data['items'] as List)
+          .whereType<Map>()
           .map(
-            (item) => BillItemEmbedded.fromJson(item as Map<String, dynamic>),
+            (item) => BillItemEmbedded.fromJson(
+              Map<String, dynamic>.from(item),
+            ),
           )
           .toList();
     }

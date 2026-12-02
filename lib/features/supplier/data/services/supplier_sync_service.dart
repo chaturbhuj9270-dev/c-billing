@@ -123,6 +123,11 @@ class SupplierSyncService extends ChangeNotifier {
     _status = SupplierSyncServiceStatus.idle;
   }
 
+  /// Drop the incremental cursor so the next pull is a full collection read.
+  void invalidatePullCursor() {
+    _lastSyncTime = null;
+  }
+
   // Perform initial sync - download all suppliers if local database is empty
   Future<void> _initialSync() async {
     // Add a small delay to ensure authentication is fully ready

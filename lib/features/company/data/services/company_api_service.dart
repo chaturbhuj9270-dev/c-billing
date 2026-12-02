@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:c_billing/core/access/tenant_context.dart';
+import 'package:c_billing/core/services/sync_query_helper.dart';
 
 // API service for Company Firebase operations Handles all server-side CRUD for sync
 class CompanyApiService {
@@ -78,11 +79,9 @@ class CompanyApiService {
 
   // Get companies updated since a specific time Used for delta sync
   Future<List<Map<String, dynamic>>> getCompaniesSince(DateTime since) async {
-    final snapshot = await _companiesRef
-        .where('updatedAt', isGreaterThan: Timestamp.fromDate(since))
-        .get();
-
-    return snapshot.docs.map((doc) => {...doc.data(), 'id': doc.id}).toList();
+    // Dual-type query (Timestamp + ISO string) so other devices' edits are not
+    // silently missed — same path as every other synced collection.
+    return SyncQueryHelper.fetchChanged(_companiesRef, since: since);
   }
 
   // Check if user is authenticated

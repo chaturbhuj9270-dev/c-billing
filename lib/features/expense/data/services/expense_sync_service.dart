@@ -134,6 +134,11 @@ class ExpenseSyncService extends ChangeNotifier {
     _status = ExpenseSyncServiceStatus.idle;
   }
 
+  /// Drop the incremental cursor so the next pull is a full collection read.
+  void invalidatePullCursor() {
+    _lastSyncTime = null;
+  }
+
   // Dispose resources
   @override
   void dispose() {

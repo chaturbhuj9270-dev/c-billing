@@ -38,6 +38,21 @@ class SyncQueryHelper {
     return since;
   }
 
+  /// Cursor for an incremental pull.
+  ///
+  /// When the local DB holds **zero** rows for this collection, always return
+  /// null (full pull). An empty device that already advanced `lastSyncTime`
+  /// after a first empty sync would otherwise keep using an incremental
+  /// `updatedAt` filter and can permanently miss documents that another
+  /// device wrote (clock skew, ISO vs Timestamp mismatch, or missing field).
+  static DateTime? pullSince({
+    required int localCount,
+    DateTime? lastSync,
+  }) {
+    if (localCount <= 0) return null;
+    return effectiveSince(lastSync);
+  }
+
   /// Fetch documents changed after [since]. With no cursor, fetches everything
   /// (no orderBy, so documents lacking [field] are not dropped).
   static Future<List<Map<String, dynamic>>> fetchChanged(

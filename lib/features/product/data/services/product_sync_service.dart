@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../offline/controllers/product_offline_controller.dart';
 import 'product_api_service.dart';
+import '../../../../core/services/sync_query_helper.dart';
 
 // Sync status for tracking sync state
 enum ProductSyncStatus { idle, syncing, success, failed }
@@ -131,6 +132,11 @@ class ProductSyncService extends ChangeNotifier {
     _lastError = null;
     _isSyncing = false;
     _status = ProductSyncStatus.idle;
+  }
+
+  /// Drop the incremental cursor so the next pull is a full collection read.
+  void invalidatePullCursor() {
+    _lastSyncTime = null;
   }
 
   @override
@@ -350,8 +356,11 @@ class ProductSyncService extends ChangeNotifier {
   // Pull changes from server Merges into the local database using serverId, only updates changed records
   Future<int> _pullServerChanges() async {
     try {
-      // Get last sync time for incremental sync
-      final lastSync = _lastSyncTime;
+      final localCount = await _offlineController.getTotalCount();
+      final lastSync = SyncQueryHelper.pullSince(
+        localCount: localCount,
+        lastSync: _lastSyncTime,
+      );
 
       // Fetch products from server (with optional since parameter)
       final serverProducts = await _apiService.getProducts(

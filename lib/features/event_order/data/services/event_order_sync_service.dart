@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../offline/controllers/event_order_offline_controller.dart';
 import '../../offline/entities/event_order_entity.dart';
 import 'event_order_api_service.dart';
+import '../../../../core/services/sync_query_helper.dart';
 
 // Helper to parse DateTime from Firestore Timestamp or ISO8601 string
 DateTime? _parseDateTime(dynamic value) {
@@ -131,6 +132,11 @@ class EventOrderSyncService extends ChangeNotifier {
     _lastError = null;
     _isSyncing = false;
     _status = EventOrderSyncStatusIndicator.idle;
+  }
+
+  /// Drop the incremental cursor so the next pull is a full collection read.
+  void invalidatePullCursor() {
+    _lastSyncTime = null;
   }
 
   // Dispose resources
@@ -341,8 +347,11 @@ class EventOrderSyncService extends ChangeNotifier {
   // Pull changes from server
   Future<int> _pullServerChanges() async {
     try {
-      // Get last sync time for incremental sync
-      final lastSync = _lastSyncTime;
+      final localCount = await _offlineController.getTotalCount();
+      final lastSync = SyncQueryHelper.pullSince(
+        localCount: localCount,
+        lastSync: _lastSyncTime,
+      );
 
       // Fetch orders from server (with optional since parameter)
       final serverOrders = await _apiService.getEventOrders(

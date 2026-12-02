@@ -137,6 +137,11 @@ class PurchaseSyncService extends ChangeNotifier {
     _status = PurchaseSyncServiceStatus.idle;
   }
 
+  /// Drop the incremental cursor so the next pull is a full collection read.
+  void invalidatePullCursor() {
+    _lastSyncTime = null;
+  }
+
   @override
   void dispose() {
     _connectivitySubscription?.cancel();

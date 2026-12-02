@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
+import '../../../../core/services/sync_query_helper.dart';
 import '../../offline/controllers/bill_offline_controller.dart';
 import '../../offline/entities/bill_entity.dart';
 import 'bill_api_service.dart';
@@ -59,6 +60,9 @@ class BillSyncService extends ChangeNotifier {
   // Mutex to prevent concurrent sync operations
   bool _isSyncing = false;
   bool _initialized = false;
+  /// Set when syncNow/forceFullRefresh is requested while a sync is already
+  /// running so the missed request runs once the mutex clears.
+  bool _rerunAfter = false;
 
   BillSyncService._({
     BillOfflineController? offlineController,
@@ -121,7 +125,14 @@ class BillSyncService extends ChangeNotifier {
     _lastSyncTime = null;
     _lastError = null;
     _isSyncing = false;
+    _rerunAfter = false;
     _status = BillSyncServiceStatus.idle;
+  }
+
+  /// Drop the incremental cursor so the next pull is a full collection read.
+  /// Used when LiveSync reconcile sees serverCount > localCount.
+  void invalidatePullCursor() {
+    _lastSyncTime = null;
   }
 
   // Initial sync logic - downloads all bills if local DB is empty
@@ -188,9 +199,12 @@ class BillSyncService extends ChangeNotifier {
       );
     }
 
-    // Prevent concurrent syncs
+    // Prevent concurrent syncs — queue one follow-up so a write/pull that
+    // landed mid-flight is not dropped (LiveSync also sets rerun; this covers
+    // direct syncNow callers such as connectivity / list refresh).
     if (_isSyncing) {
-      debugPrint('[BillSync] Sync already in progress, skipping');
+      _rerunAfter = true;
+      debugPrint('[BillSync] Sync already in progress, queued rerun');
       return BillSyncResult(
         success: false,
         errorMessage: 'Sync already in progress',
@@ -216,6 +230,11 @@ class BillSyncService extends ChangeNotifier {
       if (!_isConnected(connectivityResults)) {
         throw Exception('No network connection');
       }
+
+      debugPrint(
+        '[BillSync] syncNow owner=${_apiService.debugOwnerId} '
+        'cursor=$_lastSyncTime',
+      );
 
       // Step 1: Push local changes to server
       final unsyncedBills = await _offlineController.getUnsyncedBills();
@@ -314,14 +333,29 @@ class BillSyncService extends ChangeNotifier {
       );
     } finally {
       _isSyncing = false;
+      if (_rerunAfter) {
+        _rerunAfter = false;
+        Future.microtask(() => unawaited(syncNow()));
+      }
     }
   }
 
   // Pull changes from server
   Future<int> _pullServerChanges() async {
     try {
-      // Get last sync time for incremental sync
-      final lastSync = _lastSyncTime;
+      // Empty local DB => full pull. Never trust an incremental cursor when
+      // this device holds nothing (cross-device gap after an empty first sync).
+      final localCount = await _offlineController.getTotalCount();
+      final lastSync = SyncQueryHelper.pullSince(
+        localCount: localCount,
+        lastSync: _lastSyncTime,
+      );
+      if (localCount == 0 && _lastSyncTime != null) {
+        debugPrint(
+          '[BillSync] Local bills empty — forcing full pull '
+          '(discarded cursor=$_lastSyncTime)',
+        );
+      }
 
       // Fetch bills from server (with optional since parameter)
       final serverBills = await _apiService.getBills(updatedSince: lastSync);
@@ -342,10 +376,14 @@ class BillSyncService extends ChangeNotifier {
 
   // Force full refresh from server (downloads all bills)
   Future<BillSyncResult> forceFullRefresh() async {
-    for (var i = 0; i < 25 && _isSyncing; i++) {
+    for (var i = 0; i < 50 && _isSyncing; i++) {
       await Future.delayed(const Duration(milliseconds: 200));
     }
     if (_isSyncing) {
+      // Do not drop the login/full pull — finish with a queued syncNow that
+      // will full-pull when local is still empty (see _pullServerChanges).
+      _rerunAfter = true;
+      _lastSyncTime = null;
       return BillSyncResult(
         success: false,
         errorMessage: 'Sync already in progress',
@@ -450,6 +488,10 @@ class BillSyncService extends ChangeNotifier {
       );
     } finally {
       _isSyncing = false;
+      if (_rerunAfter) {
+        _rerunAfter = false;
+        Future.microtask(() => unawaited(syncNow()));
+      }
     }
   }
 

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:ui';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/live_refresh_mixin.dart';
+import '../../../../core/services/live_sync_policy.dart';
 import '../../../../core/services/live_sync_service.dart';
 import 'package:intl/intl.dart';
 import '../../../customer/presentation/pages/enhanced_customer_page.dart';
@@ -179,7 +181,12 @@ class _InsightTone {
 }
 
 class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, LiveRefreshMixin<_OptimizedDashboardView> {
+  /// Shell stays mounted after login, so other devices' edits reach the home
+  /// dashboard without requiring a tab switch or app restart.
+  @override
+  Set<String> get liveRefreshEntities => LiveSyncPolicy.shellWatchEntities;
+
   int _selectedIndex = AccessControlService.instance.canAccessShellIndex(2)
       ? 2
       : AccessControlService.instance.firstAllowedShellIndex();
@@ -3472,17 +3479,21 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      color: AppColors.onAccentMuted(context),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      fontFamily: 'Literata',
+                  Expanded(
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: AppColors.onAccentMuted(context),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        fontFamily: 'Literata',
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
@@ -3496,21 +3507,28 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
               const SizedBox(height: 12),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
-                child: Text(
-                  amount,
+                child: FittedBox(
                   key: ValueKey(amount),
-                  style: const TextStyle(
-                    color: AppTheme.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    fontFamily: 'Literata',
-                    letterSpacing: -0.5,
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    amount,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      color: AppTheme.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      fontFamily: 'Literata',
+                      letterSpacing: -0.5,
+                    ),
                   ),
                 ),
               ),
               SizedBox(height: 6),
               Text(
                 subtitle,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: AppColors.onAccentMuted(context),
                   fontSize: 10,

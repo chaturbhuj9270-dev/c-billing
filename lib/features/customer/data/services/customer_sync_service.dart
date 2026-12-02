@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../offline/controllers/customer_offline_controller.dart';
 import 'customer_api_service.dart';
+import '../../../../core/services/sync_query_helper.dart';
 
 // Sync status for tracking sync state
 enum SyncStatus { idle, syncing, success, failed }
@@ -122,6 +123,11 @@ class CustomerSyncService extends ChangeNotifier {
     _lastError = null;
     _isSyncing = false;
     _status = SyncStatus.idle;
+  }
+
+  /// Drop the incremental cursor so the next pull is a full collection read.
+  void invalidatePullCursor() {
+    _lastSyncTime = null;
   }
 
   // Dispose resources
@@ -280,8 +286,11 @@ class CustomerSyncService extends ChangeNotifier {
   // Pull changes from server
   Future<int> _pullServerChanges() async {
     try {
-      // Get last sync time for incremental sync
-      final lastSync = _lastSyncTime;
+      final localCount = await _offlineController.getTotalCount();
+      final lastSync = SyncQueryHelper.pullSince(
+        localCount: localCount,
+        lastSync: _lastSyncTime,
+      );
 
       // Fetch customers from server (with optional since parameter)
       final serverCustomers = await _apiService.getCustomers(

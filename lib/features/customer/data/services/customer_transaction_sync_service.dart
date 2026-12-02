@@ -5,6 +5,7 @@ import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../offline/controllers/customer_transaction_offline_controller.dart';
 import '../../offline/entities/customer_transaction_entity.dart';
 import 'customer_transaction_api_service.dart';
+import '../../../../core/services/sync_query_helper.dart';
 
 // Sync status for tracking sync state
 enum CustomerTransactionSyncStatus { idle, syncing, success, failed }
@@ -129,6 +130,11 @@ class CustomerTransactionSyncService extends ChangeNotifier {
     _lastError = null;
     _isSyncing = false;
     _status = CustomerTransactionSyncStatus.idle;
+  }
+
+  /// Drop the incremental cursor so the next pull is a full collection read.
+  void invalidatePullCursor() {
+    _lastSyncTime = null;
   }
 
   // Dispose resources
@@ -297,8 +303,11 @@ class CustomerTransactionSyncService extends ChangeNotifier {
   // Pull changes from server
   Future<int> _pullServerChanges() async {
     try {
-      // Get last sync time for incremental sync
-      final lastSync = _lastSyncTime;
+      final localCount = await _offlineController.getTotalCount();
+      final lastSync = SyncQueryHelper.pullSince(
+        localCount: localCount,
+        lastSync: _lastSyncTime,
+      );
 
       // Fetch transactions from server (with optional since parameter)
       final serverTransactions = await _apiService.getTransactions(

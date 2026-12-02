@@ -18,8 +18,11 @@ class BillApiService {
     return _instance!;
   }
 
-  // Get current user ID
+  // Get current user ID (shop owner — employees resolve to tenant owner).
   String? get _userId => TenantContext.dataOwnerIdOrNull;
+
+  /// Debug / diagnostics: which Firestore owner path this API writes/reads.
+  String? get debugOwnerId => _userId;
 
   // Get bills collection reference
   CollectionReference<Map<String, dynamic>> get _billsCollection {

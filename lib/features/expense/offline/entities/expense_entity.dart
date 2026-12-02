@@ -1,3 +1,4 @@
+import 'package:c_billing/core/utils/date_time_parser.dart';
 
 // Expense category enum for filtering
 enum ExpenseCategory {
@@ -168,17 +169,12 @@ class ExpenseEntity {
       vendorName: json['vendorName'] as String?,
       receiptNumber: json['receiptNumber'] as String?,
       isRecurring: json['isRecurring'] as bool? ?? false,
-      expenseDate: json['expenseDate'] != null
-          ? DateTime.parse(json['expenseDate'] as String)
-          : DateTime.now(),
+      expenseDate: parseFlexibleDateTimeOrNow(json['expenseDate']),
       notes: json['notes'] as String?,
       syncStatus: ExpenseSyncStatus.synced,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
-          : DateTime.now(),
-      updatedAt: json['updatedAt'] != null
-          ? DateTime.parse(json['updatedAt'] as String)
-          : DateTime.now(),
+      createdAt: parseFlexibleDateTimeOrNow(json['createdAt']),
+      // Timestamp or ISO — a hard cast to String skipped every remote update.
+      updatedAt: parseFlexibleDateTimeOrNow(json['updatedAt']),
     );
   }
 

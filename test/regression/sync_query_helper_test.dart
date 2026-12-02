@@ -18,4 +18,26 @@ void main() {
     final recent = DateTime.now().add(const Duration(seconds: 1));
     expect(SyncQueryHelper.effectiveSince(recent), recent);
   });
+
+  test('empty local DB always forces full pull (cross-device gap)', () {
+    SyncQueryHelper.beginSession('user-b');
+    final recent = DateTime.now().add(const Duration(seconds: 1));
+    expect(
+      SyncQueryHelper.pullSince(localCount: 0, lastSync: recent),
+      isNull,
+    );
+    expect(
+      SyncQueryHelper.pullSince(localCount: 0, lastSync: null),
+      isNull,
+    );
+  });
+
+  test('non-empty local DB keeps a valid session cursor', () {
+    SyncQueryHelper.beginSession('user-c');
+    final recent = DateTime.now().add(const Duration(seconds: 1));
+    expect(
+      SyncQueryHelper.pullSince(localCount: 3, lastSync: recent),
+      recent,
+    );
+  });
 }

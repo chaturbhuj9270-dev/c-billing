@@ -475,6 +475,7 @@ class BillOfflineController extends ChangeNotifier {
 
   // Import bills from server (for initial sync or refresh)
   Future<void> importFromServer(List<Map<String, dynamic>> serverBills) async {
+    var wrote = 0;
     await _db.transaction(() async {
       for (final billData in serverBills) {
         final serverId = billData['id'] as String?;
@@ -511,19 +512,28 @@ class BillOfflineController extends ChangeNotifier {
                 updated.paymentStatus = existing.paymentStatus;
               }
               await _db.saveBill(updated);
+              wrote++;
             }
           }
         } else {
           // Create new
           final newBill = BillEntity.fromServer(billData);
           await _db.saveBill(newBill);
+          wrote++;
         }
       }
     });
 
     notifyListeners();
+    // Remote imports must refresh Net Sales / sales cards without app restart.
+    // BillSyncService also notifies; this covers any other caller. Debounced
+    // in OptimizedDashboardCubit.
+    if (wrote > 0) {
+      DashboardRefreshService.instance.notifyDataChanged(DataChangeType.bill);
+    }
     debugPrint(
-      '[BillOffline] Imported ${serverBills.length} bills from server',
+      '[BillOffline] Imported ${serverBills.length} bills from server '
+      '($wrote written)',
     );
   }
 

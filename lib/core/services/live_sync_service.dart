@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:drift/drift.dart' show TableInfo, TableUpdateQuery, UpdateKind, Variable;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/widgets.dart';
@@ -19,6 +20,7 @@ import '../../features/supplier/data/services/supplier_sync_service.dart';
 import '../access/tenant_context.dart';
 import '../database/app_database.dart';
 import 'dashboard_refresh_service.dart';
+import 'live_sync_policy.dart';
 import 'local_database.dart';
 import 'sync_query_helper.dart';
 
@@ -31,11 +33,14 @@ import 'sync_query_helper.dart';
 ///    then every [_slowRetry] while anything is still pending.
 ///  * PULL (screens): a screen that shows synced data registers the entities it
 ///    needs with [watchScreen] (see LiveRefreshMixin). While such a screen is
-///    open and the app is in the foreground those entities are pulled every
-///    [_screenRefreshEvery] (delta query) and checked for deletions.
+///    open and the app is interactive those entities are pulled every
+///    [LiveSyncPolicy.screenRefreshEvery] (delta query) and checked for
+///    deletions. The main dashboard shell also watches so home stays fresh
+///    without switching tabs.
 ///  * DELETES: a one-read `count()` check detects documents removed on another
 ///    device and removes the orphaned, already-synced local rows.
-///  * RESUME: when the app returns to the foreground everything is re-synced.
+///  * RESUME / RECONNECT: when the app returns to an interactive state or the
+///    network comes back, everything is re-synced.
 ///
 /// Pulls/pushes still go through the existing, tested sync services; this class
 /// only decides *when* to run them.
@@ -43,8 +48,6 @@ class LiveSyncService with WidgetsBindingObserver {
   LiveSyncService._();
   static final LiveSyncService instance = LiveSyncService._();
 
-  static const Duration _localDebounce = Duration(milliseconds: 500);
-  static const Duration _screenRefreshEvery = Duration(seconds: 45);
   static const Duration _slowRetry = Duration(seconds: 30);
   static const List<Duration> _retryBackoff = [
     Duration(seconds: 2),
@@ -53,10 +56,13 @@ class LiveSyncService with WidgetsBindingObserver {
   ];
 
   final List<_LiveEntity> _entities = [];
+  final Connectivity _connectivity = Connectivity();
   StreamSubscription<User?>? _authSub;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   Timer? _screenTimer;
   Timer? _startRetryTimer;
-  bool _foreground = true;
+  bool _interactive = true;
+  bool _wasOffline = false;
   DateTime? _lastScreenRefresh;
   final Map<String, int> _watched = {};
   String? _uid;
@@ -96,21 +102,45 @@ class LiveSyncService with WidgetsBindingObserver {
     _authSub ??= FirebaseAuth.instance.authStateChanges().listen((u) {
       if (u == null) stop();
     });
+    _connectivitySub?.cancel();
+    _connectivitySub = _connectivity.onConnectivityChanged.listen(_onConnectivity);
+    unawaited(_seedConnectivityState());
     if (!_observing) {
       WidgetsBinding.instance.addObserver(this);
       _observing = true;
     }
-    if (_watched.isNotEmpty) _ensureScreenTimer();
+    if (_watched.isNotEmpty) {
+      _ensureScreenTimer();
+      // watchScreen may have registered before start() (dashboard mounts while
+      // syncAfterLogin is still wiring). Kick an immediate pull so Device B
+      // does not wait up to screenRefreshEvery for the first delta.
+      unawaited(_refreshWatched());
+    }
 
     // Let the initial full syncs finish first, then verify deletions.
     Timer(const Duration(seconds: 20), () => unawaited(_reconcileAll()));
-    debugPrint('[LiveSync] Started for ${user.uid} (${_entities.length} entities)');
+    debugPrint(
+      '[LiveSync] Started for ${user.uid} '
+      'owner=${TenantContext.dataOwnerIdOrNull} '
+      '(${_entities.length} entities)',
+    );
+  }
+
+  Future<void> _seedConnectivityState() async {
+    try {
+      final results = await _connectivity.checkConnectivity();
+      _wasOffline = !results.any((r) => r != ConnectivityResult.none);
+    } catch (_) {
+      // Keep prior flag; reconnect handler is best-effort.
+    }
   }
 
   void stop() {
     _startRetryTimer?.cancel();
     _screenTimer?.cancel();
     _screenTimer = null;
+    _connectivitySub?.cancel();
+    _connectivitySub = null;
     for (final entity in _entities) {
       entity.dispose();
     }
@@ -122,21 +152,34 @@ class LiveSyncService with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _foreground = state == AppLifecycleState.resumed;
-    if (state != AppLifecycleState.resumed || _uid == null) return;
+    final allowPulls = LiveSyncPolicy.allowsPulls(state);
+    final becameInteractive = allowPulls && !_interactive;
+    _interactive = allowPulls;
+    if (!becameInteractive || _uid == null) return;
     final now = DateTime.now();
     if (_lastResume != null &&
-        now.difference(_lastResume!) < const Duration(seconds: 10)) {
+        now.difference(_lastResume!) < LiveSyncPolicy.resumeDebounce) {
       return;
     }
     _lastResume = now;
-    unawaited(_onResume());
+    unawaited(_refreshAllEntities(reason: 'lifecycle'));
   }
 
-  Future<void> _onResume() async {
-    final uid = _uid;
-    if (uid == null) return;
-    debugPrint('[LiveSync] App resumed - refreshing all entities');
+  void _onConnectivity(List<ConnectivityResult> results) {
+    final online = results.any((r) => r != ConnectivityResult.none);
+    if (!online) {
+      _wasOffline = true;
+      return;
+    }
+    if (!_wasOffline || _uid == null) return;
+    _wasOffline = false;
+    debugPrint('[LiveSync] Network restored - refreshing all entities');
+    unawaited(_refreshAllEntities(reason: 'reconnect'));
+  }
+
+  Future<void> _refreshAllEntities({required String reason}) async {
+    if (_uid == null) return;
+    debugPrint('[LiveSync] Full refresh ($reason)');
     for (final entity in _entities) {
       unawaited(_runSync(entity));
       await Future<void>.delayed(const Duration(milliseconds: 150));
@@ -147,8 +190,8 @@ class LiveSyncService with WidgetsBindingObserver {
   // ───────────────────────── remote → local (screens) ─────────────────────────
 
   /// Registers the entities (e.g. `customers`, `bills`) that the calling screen
-  /// shows. While at least one screen is registered and the app is in the
-  /// foreground they are refreshed every [_screenRefreshEvery]. Returns the
+  /// shows. While at least one screen is registered and the app is interactive
+  /// they are refreshed every [LiveSyncPolicy.screenRefreshEvery]. Returns the
   /// function that unregisters the screen (call it from `dispose`).
   VoidCallback watchScreen(Set<String> entityNames) {
     for (final name in entityNames) {
@@ -156,7 +199,9 @@ class LiveSyncService with WidgetsBindingObserver {
     }
     _ensureScreenTimer();
     // Opening a screen shows fresh data right away (rate limited).
-    unawaited(_refreshWatched(minGap: const Duration(seconds: 10)));
+    unawaited(
+      _refreshWatched(minGap: LiveSyncPolicy.screenOpenMinGap),
+    );
 
     var released = false;
     return () {
@@ -180,7 +225,7 @@ class LiveSyncService with WidgetsBindingObserver {
   void _ensureScreenTimer() {
     if (_screenTimer != null || _watched.isEmpty) return;
     _screenTimer = Timer.periodic(
-      _screenRefreshEvery,
+      LiveSyncPolicy.screenRefreshEvery,
       (_) => unawaited(_refreshWatched()),
     );
   }
@@ -190,9 +235,9 @@ class LiveSyncService with WidgetsBindingObserver {
   /// changes do not repeat the same queries.
   Future<void> refreshNow(
     Set<String> entityNames, {
-    Duration minGap = const Duration(seconds: 8),
+    Duration minGap = LiveSyncPolicy.tabSwitchMinGap,
   }) async {
-    if (_uid == null || !_foreground || entityNames.isEmpty) return;
+    if (_uid == null || !_interactive || entityNames.isEmpty) return;
     final now = DateTime.now();
     final targets = [
       for (final entity in _entities)
@@ -205,7 +250,7 @@ class LiveSyncService with WidgetsBindingObserver {
   }
 
   Future<void> _refreshWatched({Duration? minGap}) async {
-    if (_uid == null || !_foreground || _watched.isEmpty) return;
+    if (_uid == null || !_interactive || _watched.isEmpty) return;
     final now = DateTime.now();
     if (minGap != null &&
         _lastScreenRefresh != null &&
@@ -248,15 +293,27 @@ class LiveSyncService with WidgetsBindingObserver {
 
   void _onLocalWrite(_LiveEntity entity) {
     // Writes made by the sync itself (marking synced / importing) must not
-    // re-trigger a sync. User writes during a sync are caught in _afterSync.
-    if (entity.isSyncing()) return;
+    // re-trigger a sync. User writes during a sync are queued via [rerun] and
+    // also re-checked for pending rows in _afterSync.
+    if (entity.isSyncing()) {
+      entity.rerun = true;
+      return;
+    }
     entity.retries = 0;
     entity.localTimer?.cancel();
-    entity.localTimer = Timer(_localDebounce, () => unawaited(_pushIfPending(entity)));
+    entity.localTimer = Timer(
+      LiveSyncPolicy.localPushDebounce,
+      () => unawaited(_pushIfPending(entity)),
+    );
   }
 
   Future<void> _pushIfPending(_LiveEntity entity) async {
-    if (_uid == null || entity.isSyncing()) return;
+    if (_uid == null) return;
+    if (entity.isSyncing()) {
+      // Debounced push fired while a sync was still running — do not drop it.
+      entity.rerun = true;
+      return;
+    }
     try {
       if (await entity.pending() <= 0) return;
     } catch (_) {
@@ -373,7 +430,11 @@ class LiveSyncService with WidgetsBindingObserver {
         return;
       }
       if (serverCount > localCount) {
-        // Missing locally: a delta pull will fetch it.
+        // Missing locally: drop the incremental cursor first. A stale
+        // lastSyncTime after an empty first sync can make delta pulls miss
+        // every document (ISO vs Timestamp / clock skew), leaving Device B
+        // permanently empty while reconcile keeps "trying".
+        entity.invalidateCursor?.call();
         unawaited(_runSync(entity));
         return;
       }
@@ -465,6 +526,7 @@ class LiveSyncService with WidgetsBindingObserver {
         isSyncing: () => CustomerSyncService.instance.isSyncing,
         sync: () => CustomerSyncService.instance.syncNow(),
         pending: () => CustomerSyncService.instance.getPendingSyncCount(),
+        invalidateCursor: CustomerSyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.customer,
       ),
       _LiveEntity(
@@ -480,6 +542,8 @@ class LiveSyncService with WidgetsBindingObserver {
         sync: () => CustomerTransactionSyncService.instance.syncNow(),
         pending: () =>
             CustomerTransactionSyncService.instance.getPendingSyncCount(),
+        invalidateCursor:
+            CustomerTransactionSyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.customer,
       ),
       _LiveEntity(
@@ -493,6 +557,7 @@ class LiveSyncService with WidgetsBindingObserver {
         isSyncing: () => SupplierSyncService.instance.isSyncing,
         sync: () => SupplierSyncService.instance.syncNow(),
         pending: () => SupplierSyncService.instance.getPendingSyncCount(),
+        invalidateCursor: SupplierSyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.supplier,
       ),
       _LiveEntity(
@@ -506,6 +571,7 @@ class LiveSyncService with WidgetsBindingObserver {
         isSyncing: () => CompanySyncService.instance.isSyncing,
         sync: () => CompanySyncService.instance.syncNow(),
         pending: () => CompanySyncService.instance.getPendingSyncCount(),
+        invalidateCursor: CompanySyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.company,
       ),
       _LiveEntity(
@@ -519,6 +585,7 @@ class LiveSyncService with WidgetsBindingObserver {
         isSyncing: () => ProductSyncService.instance.isSyncing,
         sync: () => ProductSyncService.instance.syncNow(),
         pending: () => ProductSyncService.instance.getPendingSyncCount(),
+        invalidateCursor: ProductSyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.product,
       ),
       _LiveEntity(
@@ -532,6 +599,7 @@ class LiveSyncService with WidgetsBindingObserver {
         isSyncing: () => PurchaseSyncService.instance.isSyncing,
         sync: () => PurchaseSyncService.instance.syncNow(),
         pending: () => PurchaseSyncService.instance.getPendingSyncCount(),
+        invalidateCursor: PurchaseSyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.purchase,
       ),
       _LiveEntity(
@@ -545,6 +613,8 @@ class LiveSyncService with WidgetsBindingObserver {
         isSyncing: () => PurchaseBatchSyncService.instance.isSyncing,
         sync: () => PurchaseBatchSyncService.instance.syncNow(),
         pending: () => PurchaseBatchSyncService.instance.getPendingSyncCount(),
+        invalidateCursor:
+            PurchaseBatchSyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.purchase,
       ),
       _LiveEntity(
@@ -558,6 +628,7 @@ class LiveSyncService with WidgetsBindingObserver {
         isSyncing: () => BillSyncService.instance.isSyncing,
         sync: () => BillSyncService.instance.syncNow(),
         pending: () => BillSyncService.instance.getPendingSyncCount(),
+        invalidateCursor: BillSyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.bill,
       ),
       _LiveEntity(
@@ -571,6 +642,7 @@ class LiveSyncService with WidgetsBindingObserver {
         isSyncing: () => EventOrderSyncService.instance.isSyncing,
         sync: () => EventOrderSyncService.instance.syncNow(),
         pending: () => EventOrderSyncService.instance.getPendingSyncCount(),
+        invalidateCursor: EventOrderSyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.eventOrder,
       ),
       _LiveEntity(
@@ -586,6 +658,7 @@ class LiveSyncService with WidgetsBindingObserver {
         pending: () async =>
             (await ExpenseOfflineController.instance.getPendingSyncExpenses())
                 .length,
+        invalidateCursor: ExpenseSyncService.instance.invalidatePullCursor,
         changeType: null,
       ),
     ];
@@ -605,6 +678,7 @@ class _LiveEntity {
     required Future<Object?> Function() sync,
     required this.pending,
     required this.changeType,
+    this.invalidateCursor,
     this.cursorField = 'updatedAt',
   }) : _sync = sync;
 
@@ -626,6 +700,7 @@ class _LiveEntity {
   final bool Function() isSyncing;
   final Future<Object?> Function() _sync;
   final Future<int> Function() pending;
+  final VoidCallback? invalidateCursor;
   final DataChangeType? changeType;
 
   Future<void> sync() async {

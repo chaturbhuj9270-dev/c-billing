@@ -141,6 +141,11 @@ class PurchaseBatchSyncService extends ChangeNotifier {
     _status = PurchaseBatchSyncServiceStatus.idle;
   }
 
+  /// Drop the incremental cursor so the next pull is a full collection read.
+  void invalidatePullCursor() {
+    _lastSyncTime = null;
+  }
+
   // Perform initial sync - download all batches if local database is empty
   Future<void> _initialSync() async {
     try {
