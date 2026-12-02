@@ -39,6 +39,22 @@ void main() {
     });
   });
 
+  group('tryParseLocalId', () {
+    test('parses local_N and numeric ids; leaves server UUIDs unresolved', () {
+      expect(EventOrderCancelMath.tryParseLocalId('local_42'), 42);
+      expect(EventOrderCancelMath.tryParseLocalId('17'), 17);
+      // Synced domain ids are Firestore ids — must NOT become 0.
+      expect(
+        EventOrderCancelMath.tryParseLocalId(
+          'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+        ),
+        isNull,
+      );
+      expect(EventOrderCancelMath.tryParseLocalId('local_'), isNull);
+      expect(EventOrderCancelMath.tryParseLocalId(''), isNull);
+    });
+  });
+
   group('advance refund money model', () {
     test('refundable advance nets out prior credits', () {
       expect(

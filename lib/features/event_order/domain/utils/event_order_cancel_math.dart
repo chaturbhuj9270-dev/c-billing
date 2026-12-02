@@ -58,4 +58,17 @@ abstract final class EventOrderCancelMath {
   /// Non-empty trimmed reason is required to cancel.
   static bool isReasonValid(String? reason) =>
       reason != null && reason.trim().isNotEmpty;
+
+  /// Parse a Drift local row id from a domain [EventOrder.id] when possible.
+  ///
+  /// Domain ids are `local_<driftId>` for never-synced rows, or the Firestore
+  /// server id once synced (`toDomain` prefers serverId). Returns null for a
+  /// server UUID so callers can resolve via `getEventOrderByServerId` — never
+  /// fall back to `0` (that silently cancelled nothing).
+  static int? tryParseLocalId(String domainId) {
+    if (domainId.startsWith('local_')) {
+      return int.tryParse(domainId.substring(6));
+    }
+    return int.tryParse(domainId);
+  }
 }

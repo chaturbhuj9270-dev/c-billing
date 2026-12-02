@@ -48,6 +48,12 @@ class EventOrderCubit extends Cubit<EventOrderState> {
         orders = entities.map((e) => e.toDomain()).toList();
       }
 
+      // Status must apply on top of type/search (previously ignored when
+      // filterType was also set, so a Pending chip kept cancelled cards).
+      if (filterStatus != null) {
+        orders = orders.where((o) => o.status == filterStatus).toList();
+      }
+
       emit(
         EventOrderLoaded(
           orders: orders,
@@ -238,23 +244,68 @@ class EventOrderCubit extends Cubit<EventOrderState> {
     await updateEventOrder(id: id, status: status);
   }
 
+  /// Resolves a domain [EventOrder.id] (`local_N` or Firestore server id) to
+  /// the Drift local row id used by the offline controller.
+  Future<int?> resolveLocalOrderId(String orderId) async {
+    final parsed = EventOrderCancelMath.tryParseLocalId(orderId);
+    if (parsed != null) return parsed;
+    final byServer = await _controller.getEventOrderByServerId(orderId);
+    return byServer?.id;
+  }
+
   /// Cancel an event / sales order with a required reason.
   ///
-  /// When [refundAdvance] is true and prepaid advance remains, credits the
+  /// [orderId] is the domain id (`local_N` or server id). When
+  /// [refundAdvance] is true and prepaid advance remains, credits the
   /// customer ledger through [CustomerTransactionOfflineController] only
   /// (never from the event offline controller).
-  Future<void> cancelEventOrder({
-    required int id,
+  ///
+  /// Returns true when the order was cancelled (and optional refund applied).
+  Future<bool> cancelEventOrder({
+    required String orderId,
     required String reason,
     bool refundAdvance = true,
   }) async {
+    final prior = state is EventOrderLoaded
+        ? state as EventOrderLoaded
+        : null;
     emit(const EventOrderSaving());
 
     try {
+      final id = await resolveLocalOrderId(orderId);
+      if (id == null) {
+        emit(
+          EventOrderError(
+            message: 'Order not found',
+            previousOrders: prior?.orders,
+          ),
+        );
+        if (prior != null) {
+          await loadEventOrders(
+            filterType: prior.filterType,
+            filterStatus: prior.filterStatus,
+            searchQuery: prior.searchQuery,
+          );
+        }
+        return false;
+      }
+
       final before = await _controller.getEventOrderById(id);
       if (before == null) {
-        emit(const EventOrderError(message: 'Order not found'));
-        return;
+        emit(
+          EventOrderError(
+            message: 'Order not found',
+            previousOrders: prior?.orders,
+          ),
+        );
+        if (prior != null) {
+          await loadEventOrders(
+            filterType: prior.filterType,
+            filterStatus: prior.filterStatus,
+            searchQuery: prior.searchQuery,
+          );
+        }
+        return false;
       }
 
       final refundable = EventOrderCancelMath.refundableAdvance(
@@ -270,8 +321,20 @@ class EventOrderCubit extends Cubit<EventOrderState> {
       );
 
       if (entity == null) {
-        emit(const EventOrderError(message: 'Order not found'));
-        return;
+        emit(
+          EventOrderError(
+            message: 'Order not found',
+            previousOrders: prior?.orders,
+          ),
+        );
+        if (prior != null) {
+          await loadEventOrders(
+            filterType: prior.filterType,
+            filterStatus: prior.filterStatus,
+            searchQuery: prior.searchQuery,
+          );
+        }
+        return false;
       }
 
       if (shouldRefund) {
@@ -308,10 +371,28 @@ class EventOrderCubit extends Cubit<EventOrderState> {
       DashboardRefreshService.instance.notifyDataChanged(
         DataChangeType.customer,
       );
-      await loadEventOrders();
+      await loadEventOrders(
+        filterType: prior?.filterType,
+        filterStatus: prior?.filterStatus,
+        searchQuery: prior?.searchQuery,
+      );
+      return true;
     } catch (e) {
       debugPrint('[EventOrderCubit] Error cancelling order: $e');
-      emit(EventOrderError(message: e.toString()));
+      emit(
+        EventOrderError(
+          message: e.toString(),
+          previousOrders: prior?.orders,
+        ),
+      );
+      if (prior != null) {
+        await loadEventOrders(
+          filterType: prior.filterType,
+          filterStatus: prior.filterStatus,
+          searchQuery: prior.searchQuery,
+        );
+      }
+      return false;
     }
   }
 

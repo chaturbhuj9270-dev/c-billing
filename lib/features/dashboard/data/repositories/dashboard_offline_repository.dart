@@ -158,12 +158,19 @@ class DashboardOfflineRepository {
       final discountRatio = bill.totalAmount > 0
           ? bill.discountAmount / bill.totalAmount
           : 0.0;
-      // What the customer was actually charged per unit of selling price. Same
-      // ratio the customer ledger refund uses, so dashboard and ledger agree.
-      final chargeRatio = SaleReturnMath.chargeRatio(
-        totalAmount: bill.totalAmount,
+      // Same ratio processReturn / itemChargeRatio uses (excludes labour extras).
+      final chargeRatio = bill.itemChargeRatio;
+      final returnedAndNet = SaleReturnMath.billReturnedAndNet(
         finalAmount: bill.finalAmount,
+        chargeRatio: chargeRatio,
+        lines: bill.items.map(
+          (item) => (
+            sellingPrice: item.sellingPrice,
+            returnedQuantity: item.returnedQuantity,
+          ),
+        ),
       );
+      totalReturns += returnedAndNet.returned;
 
       // Sum up quantities from all items, accounting for returns
       for (final item in bill.items) {
@@ -174,15 +181,7 @@ class DashboardOfflineRepository {
         itemsSold += qty.round(); // Round for dashboard display
         returnedItems += returnedQty.round(); // Round for dashboard display
 
-        // Return amount = returnedQty × sellingPrice × (1 - discountRatio)
-        final returnAmount = SaleReturnMath.returnedValue(
-          sellingPrice: item.sellingPrice,
-          returnedQuantity: returnedQty,
-          chargeRatio: chargeRatio,
-        );
-        totalReturns += returnAmount;
-
-        // Profit from net sold items only
+        // Profit from net sold items only (discount-only ratio, unchanged).
         final netRevenue = netSoldQty * item.sellingPrice * (1 - discountRatio);
         final netCost = netSoldQty * item.purchasePrice;
         netProfit += (netRevenue - netCost);

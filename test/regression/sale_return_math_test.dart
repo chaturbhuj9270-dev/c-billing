@@ -66,4 +66,37 @@ void main() {
     );
     expect(SaleReturnMath.netSales(finalAmount: 100, returnedValue: 130), 0.0);
   });
+
+  test('billReturnedAndNet drops net sales when returnedQuantity rises', () {
+    // Same shape the dashboard uses after a return bill.
+    const finalAmt = 900.0;
+    const ratio = 0.9; // 1000 list → 900 charged
+    final before = SaleReturnMath.billReturnedAndNet(
+      finalAmount: finalAmt,
+      chargeRatio: ratio,
+      lines: const [(sellingPrice: 250, returnedQuantity: 0)],
+    );
+    final after = SaleReturnMath.billReturnedAndNet(
+      finalAmount: finalAmt,
+      chargeRatio: ratio,
+      lines: const [(sellingPrice: 250, returnedQuantity: 1)],
+    );
+    expect(before.net, closeTo(900, 0.001));
+    expect(after.returned, closeTo(225, 0.001));
+    expect(after.net, closeTo(675, 0.001));
+    expect(after.net, lessThan(before.net));
+  });
+
+  test('full return via billReturnedAndNet nets to zero', () {
+    final result = SaleReturnMath.billReturnedAndNet(
+      finalAmount: 900,
+      chargeRatio: 0.9,
+      lines: const [
+        (sellingPrice: 250, returnedQuantity: 2),
+        (sellingPrice: 250, returnedQuantity: 2),
+      ],
+    );
+    expect(result.returned, closeTo(900, 0.01));
+    expect(result.net, 0.0);
+  });
 }

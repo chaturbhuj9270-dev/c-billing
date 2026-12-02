@@ -3944,6 +3944,12 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     final entities = _tabEntities[index];
     if (entities == null) return;
     unawaited(LiveSyncService.instance.refreshNow(entities));
+    // Re-read local Net Sales / Returns after a return bill (or any other
+    // edit) even if the Drift watch frame was missed while on another tab.
+    if (index == WebShell.dashboard && mounted) {
+      unawaited(context.read<OptimizedDashboardCubit>().refresh());
+      _loadExpandableSectionData();
+    }
   }
 
 

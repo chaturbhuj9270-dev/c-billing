@@ -1113,6 +1113,7 @@ class EnglishLocalization {
   static const String syncing = 'Syncing...';
   static const String sales = 'Sales';
   static const String confirmed = 'Confirmed';
+  static const String cancelled = 'Cancelled';
   static const String subEventsCount = 'sub-events';
   static const String productsCount = 'products';
   static const String displayMode = 'Display Mode';
@@ -1392,5 +1393,6 @@ class EnglishLocalization {
   static const String orderCancelled = 'Order cancelled';
   static const String orderCancelledWithRefund =
       'Order cancelled. Advance credited to customer.';
+  static const String failedToCancelOrder = 'Could not cancel order';
   static const String cancellationReasonLabel = 'Cancellation reason';
 }

@@ -10716,6 +10716,17 @@ class AppLocalizations {
     }
   }
 
+  String get cancelled {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.cancelled;
+      case 'Marathi':
+        return MarathiLocalization.cancelled;
+      default:
+        return EnglishLocalization.cancelled;
+    }
+  }
+
   String get subEventsCount {
     switch (languageCode) {
       case 'Hindi':
@@ -11932,6 +11943,17 @@ class AppLocalizations {
         return MarathiLocalization.orderCancelledWithRefund;
       default:
         return EnglishLocalization.orderCancelledWithRefund;
+    }
+  }
+
+  String get failedToCancelOrder {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.failedToCancelOrder;
+      case 'Marathi':
+        return MarathiLocalization.failedToCancelOrder;
+      default:
+        return EnglishLocalization.failedToCancelOrder;
     }
   }
 

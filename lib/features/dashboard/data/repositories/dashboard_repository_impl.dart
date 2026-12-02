@@ -74,8 +74,10 @@ class DashboardRepositoryImpl implements DashboardRepositoryInterface {
     // Clean up any existing watcher for this cacheKey to prevent stale streams
     await _cleanupWatcher(cacheKey);
 
-    // Create fresh broadcast controller
-    _controllers[cacheKey] = StreamController<DashboardSummary>.broadcast();
+    // Single-subscription controller buffers events until `await for` below
+    // attaches. A broadcast controller dropped early bill-update events
+    // (e.g. right after a return), so Net Sales stayed stale.
+    _controllers[cacheKey] = StreamController<DashboardSummary>();
 
     // 1. Emit cached data immediately if available
     final cached = await _cacheDataSource.getCached(params);
@@ -94,7 +96,7 @@ class DashboardRepositoryImpl implements DashboardRepositoryInterface {
       if (cached == null) rethrow;
     }
 
-    // 3. Start reactive Local watcher
+    // 3. Pipe local table watches into the controller (may buffer until step 4)
     final localStream = _localDataSource.watchDashboardSummary(params: params);
     _localWatchSubs[cacheKey] = localStream.listen(
       (summary) async {

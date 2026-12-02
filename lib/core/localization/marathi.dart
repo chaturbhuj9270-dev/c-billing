@@ -1121,6 +1121,7 @@ class MarathiLocalization {
   static const String syncing = 'सिंक होत आहे...';
   static const String sales = 'विक्री';
   static const String confirmed = 'पुष्टी';
+  static const String cancelled = 'रद्द';
   static const String subEventsCount = 'उप-कार्यक्रम';
   static const String productsCount = 'उत्पादने';
   static const String displayMode = 'प्रदर्शन मोड';
@@ -1399,5 +1400,6 @@ class MarathiLocalization {
   static const String orderCancelled = 'ऑर्डर रद्द झाला';
   static const String orderCancelledWithRefund =
       'ऑर्डर रद्द. आगाऊ ग्राहक खात्यात जमा.';
+  static const String failedToCancelOrder = 'ऑर्डर रद्द होऊ शकला नाही';
   static const String cancellationReasonLabel = 'रद्द करण्याचे कारण';
 }

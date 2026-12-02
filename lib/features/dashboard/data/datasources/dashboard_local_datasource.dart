@@ -99,9 +99,9 @@ class DashboardLocalDataSource {
     final totalCollectedAmount =
         (results[12] as double) + eventOrderData.totalAdvance;
 
-    // Net Sales = Gross Sales - Returns (invoices only; events/orders have
-    // their own card so the sales-after-returns rules stay untouched).
-    final netSales = salesData.grossSales - salesData.totalReturns;
+    // Net Sales = per-bill SaleReturnMath.netSales (invoices only; events/orders
+    // have their own card so the sales-after-returns rules stay untouched).
+    final netSales = salesData.netSales;
 
     // Profit = Revenue from sold (non-returned) items - Cost of sold
     // (non-returned) items, plus the margin of events/orders booked in the
@@ -251,6 +251,7 @@ class DashboardLocalDataSource {
 
     double grossSales = 0;
     double totalReturns = 0;
+    double netSales = 0;
     double netProfit = 0;
     double periodPending = 0;
     int totalItemsSold = 0;
@@ -264,8 +265,20 @@ class DashboardLocalDataSource {
         periodPending += bill.pendingAmount;
       }
 
-      // Match live return math: item charge ratio (discount/tax, excludes extras).
+      // Match processReturn / ledger: item charge ratio (excludes labour extras).
       final chargeRatio = bill.itemChargeRatio;
+      final returnedAndNet = SaleReturnMath.billReturnedAndNet(
+        finalAmount: bill.finalAmount,
+        chargeRatio: chargeRatio,
+        lines: bill.items.map(
+          (item) => (
+            sellingPrice: item.sellingPrice,
+            returnedQuantity: item.returnedQuantity,
+          ),
+        ),
+      );
+      totalReturns += returnedAndNet.returned;
+      netSales += returnedAndNet.net;
 
       for (final item in bill.items) {
         final qty = item.quantity;
@@ -278,14 +291,7 @@ class DashboardLocalDataSource {
         totalReturnedItems += returnedQty
             .round(); // Round for dashboard display
 
-        // Return amount = returnedQty × sellingPrice × (1 - discountRatio) This accounts for the proportional discount that was applied at sale
-        final returnAmount = SaleReturnMath.returnedValue(
-          sellingPrice: sellingPrice,
-          returnedQuantity: returnedQty,
-          chargeRatio: chargeRatio,
-        );
-        totalReturns += returnAmount;
-
+        // Profit still uses net sold qty × charge ratio (discount/tax only).
         final netRevenue = netSoldQty * sellingPrice * chargeRatio;
         final netCost = netSoldQty * purchasePrice;
         netProfit += (netRevenue - netCost);
@@ -295,6 +301,7 @@ class DashboardLocalDataSource {
     return _SalesResult(
       grossSales: grossSales,
       totalReturns: totalReturns,
+      netSales: netSales,
       netProfit: netProfit,
       periodPending: periodPending,
       billCount: bills.length,
@@ -567,6 +574,7 @@ class DashboardLocalDataSource {
 class _SalesResult {
   final double grossSales;
   final double totalReturns;
+  final double netSales;
   final double netProfit;
   final double periodPending;
   final int billCount;
@@ -576,6 +584,7 @@ class _SalesResult {
   const _SalesResult({
     required this.grossSales,
     required this.totalReturns,
+    required this.netSales,
     required this.netProfit,
     required this.periodPending,
     required this.billCount,

@@ -632,26 +632,19 @@ class _BillsListPageState extends State<BillsListPage>
 
   void _calculateFilteredStats() {
     // Sales after returns: a return never changes the invoice amount itself.
+    // Same itemChargeRatio the dashboard / processReturn ledger refund use.
     _filteredSales = _filteredBills.fold(0.0, (total, bill) {
-      final ratio = SaleReturnMath.chargeRatio(
-        totalAmount: bill.totalAmount,
+      final result = SaleReturnMath.billReturnedAndNet(
         finalAmount: bill.finalAmount,
+        chargeRatio: bill.itemChargeRatio,
+        lines: bill.items.map(
+          (item) => (
+            sellingPrice: item.sellingPrice,
+            returnedQuantity: item.returnedQuantity,
+          ),
+        ),
       );
-      final returned = bill.items.fold<double>(
-        0.0,
-        (s, item) =>
-            s +
-            SaleReturnMath.returnedValue(
-              sellingPrice: item.sellingPrice,
-              returnedQuantity: item.returnedQuantity,
-              chargeRatio: ratio,
-            ),
-      );
-      return total +
-          SaleReturnMath.netSales(
-            finalAmount: bill.finalAmount,
-            returnedValue: returned,
-          );
+      return total + result.net;
     });
     _filteredProfit = _filteredBills
         .where((b) => !b.returnStatus)

@@ -834,7 +834,9 @@
       "name": "Sales figures after returns (dashboard, chart, invoices header)",
       "files": [
         "lib/features/billing/domain/sale_return_math.dart",
+        "lib/features/billing/offline/controllers/bill_offline_controller.dart",
         "lib/features/dashboard/data/repositories/dashboard_offline_repository.dart",
+        "lib/features/dashboard/data/repositories/dashboard_repository_impl.dart",
         "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
         "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
         "lib/features/dashboard/presentation/widgets/sales_analysis_chart.dart",
@@ -842,26 +844,39 @@
       ],
       "invariants": [
         "A sale return never changes Bill.finalAmount; it raises returnedQuantity on the items. Every 'sales' figure (dashboard Total Sales card, Sales Analysis chart, Invoices header total) must therefore subtract the returned value, so Sales drops after a return.",
-        "The returned value uses SaleReturnMath (finalAmount / totalAmount ratio) - the SAME ratio InventoryIntegrationService.processReturn uses for the customer ledger refund - so dashboard, invoices and customer ledger agree, also for bills with exclusive tax / charges.",
-        "Dashboard Returns, Net Sales and profit cards keep their meaning; profit still uses the discount-only ratio.",
+        "The returned value uses SaleReturnMath with Bill.itemChargeRatio / BillEntity.itemChargeRatio ((finalAmount - extras) / totalAmount) - the SAME ratio InventoryIntegrationService.processReturn uses for the customer ledger refund - so dashboard, invoices and customer ledger agree, also for bills with exclusive tax / charges.",
+        "Dashboard Returns, Net Sales and profit cards keep their meaning; profit still uses the discount-only ratio. Net Sales is SaleReturnMath.billReturnedAndNet (per bill, never below zero).",
+        "After a return, BillOfflineController.updateBill notifies DataChangeType.bill via DashboardRefreshService, and switching back to the dashboard tab calls OptimizedDashboardCubit.refresh() so Net Sales updates without pull-to-refresh. DashboardRepositoryImpl watch uses a single-subscription controller so early bill-update events are not dropped.",
         "Reporting only: these files never write the customer ledger or bills (ledger stays in CustomerTransactionOfflineController)."
       ],
       "anchors": [
         {
           "file": "lib/features/billing/domain/sale_return_math.dart",
-          "contains": "class SaleReturnMath"
+          "contains": "billReturnedAndNet"
+        },
+        {
+          "file": "lib/features/billing/offline/controllers/bill_offline_controller.dart",
+          "contains": "DashboardRefreshService.instance.notifyDataChanged(DataChangeType.bill)"
         },
         {
           "file": "lib/features/dashboard/data/repositories/dashboard_offline_repository.dart",
-          "contains": "SaleReturnMath.returnedValue"
+          "contains": "SaleReturnMath.billReturnedAndNet"
         },
         {
           "file": "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
-          "contains": "SaleReturnMath.returnedValue"
+          "contains": "SaleReturnMath.billReturnedAndNet"
+        },
+        {
+          "file": "lib/features/dashboard/data/repositories/dashboard_repository_impl.dart",
+          "contains": "StreamController<DashboardSummary>()"
         },
         {
           "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
           "contains": "_formatAmount(data.netSales)"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "OptimizedDashboardCubit>().refresh()"
         },
         {
           "file": "lib/features/dashboard/presentation/widgets/sales_analysis_chart.dart",
@@ -869,7 +884,7 @@
         },
         {
           "file": "lib/features/billing/presentation/pages/bills_list_page.dart",
-          "contains": "SaleReturnMath.netSales"
+          "contains": "SaleReturnMath.billReturnedAndNet"
         }
       ],
       "forbidden": [
@@ -877,6 +892,11 @@
           "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
           "contains": "_formatAmount(data.totalSales)",
           "why": "gross sales ignore returns; the Sales card must show sales after returns"
+        },
+        {
+          "file": "lib/features/dashboard/data/repositories/dashboard_repository_impl.dart",
+          "contains": "StreamController<DashboardSummary>.broadcast()",
+          "why": "broadcast drops early return-bill updates before await for attaches; Net Sales stayed stale"
         }
       ],
       "tests": [
@@ -1634,12 +1654,18 @@
         "Advance return (optional, default on when advance remains): EventOrderCubit credits the customer via CustomerTransactionOfflineController.addEventAdvanceRefundTransaction (negative adjustment, referenceType event_order) then marks refundedAdvanceAmount on the order. AdvanceAmount is kept for audit. Forfeiture (refund unchecked) writes no ledger row.",
         "Money model: cancel removes remaining from display pending (EventOrderMath skips cancelled); advance refund is a ledger credit equal to refundable advance. Event figures never include cancelled orders, so the credit does not double-count with Collected / due.",
         "New fields cancellationReason and refundedAdvanceAmount sync through EventOrderSyncService and are optional for old rows (default reason null, refunded 0).",
-        "List UI: cancel action on open orders prompts for reason (required) and advance-return checkbox when refundable advance > 0; cancelled cards can show the stored reason."
+        "List UI: cancel action on open orders prompts for reason (required) and advance-return checkbox when refundable advance > 0; cancelled cards can show the stored reason.",
+        "Cancel resolves Drift local id from domain id via EventOrderCancelMath.tryParseLocalId (local_N / numeric) or getEventOrderByServerId (Firestore id). Never int.tryParse(serverId) ?? 0. Dialog awaits cancelEventOrder and toasts success only when it returns true; dashboard gets notifyDataChanged(eventOrder + customer) after a successful cancel.",
+        "A Cancelled status filter chip sits next to Pending / Confirmed (mobile scroll + desktop stat bar) and uses the same _onStatusFilterChanged(OrderStatus.cancelled) path."
       ],
       "anchors": [
         {
           "file": "lib/features/event_order/domain/utils/event_order_cancel_math.dart",
           "contains": "ledgerCreditDelta"
+        },
+        {
+          "file": "lib/features/event_order/domain/utils/event_order_cancel_math.dart",
+          "contains": "tryParseLocalId"
         },
         {
           "file": "lib/features/event_order/offline/controllers/event_order_offline_controller.dart",
@@ -1650,6 +1676,10 @@
           "contains": "addEventAdvanceRefundTransaction"
         },
         {
+          "file": "lib/features/event_order/presentation/cubit/event_order_cubit.dart",
+          "contains": "resolveLocalOrderId"
+        },
+        {
           "file": "lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart",
           "contains": "addEventAdvanceRefundTransaction"
         },
@@ -1658,8 +1688,16 @@
           "contains": "_confirmCancel"
         },
         {
+          "file": "lib/features/event_order/presentation/pages/event_order_list_page.dart",
+          "contains": "orderId: order.id"
+        },
+        {
           "file": "lib/core/database/app_database.dart",
           "contains": "cancellationReason"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_list_page.dart",
+          "contains": "_onStatusFilterChanged(context, OrderStatus.cancelled)"
         }
       ],
       "forbidden": [
@@ -1677,6 +1715,11 @@
           "file": "lib/features/event_order/domain/utils/event_order_cancel_math.dart",
           "contains": "CustomerTransactionOfflineController",
           "why": "cancel math is pure Dart with no DB/Firebase"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_list_page.dart",
+          "contains": "int.tryParse(orderId) ?? 0",
+          "why": "synced order ids are Firestore UUIDs; falling back to 0 made cancel a no-op while the toast still said success"
         }
       ],
       "tests": [

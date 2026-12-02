@@ -287,6 +287,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         int salesCount = 0;
         int pendingCount = 0;
         int confirmedCount = 0;
+        int cancelledCount = 0;
 
         if (state is EventOrderLoaded) {
           final orders = state.orders;
@@ -302,6 +303,9 @@ class _EventOrderListPageState extends State<EventOrderListPage>
               .length;
           confirmedCount = orders
               .where((o) => o.status == OrderStatus.confirmed)
+              .length;
+          cancelledCount = orders
+              .where((o) => o.status == OrderStatus.cancelled)
               .length;
         }
 
@@ -355,6 +359,16 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             isActive: _selectedStatus == OrderStatus.confirmed,
             onTap: () => _onStatusFilterChanged(context, OrderStatus.confirmed),
           ),
+          _buildStatCard(
+            expand: expand,
+            title: l10n.cancelled,
+            value: cancelledCount,
+            icon: Icons.cancel_rounded,
+            gradient: [AppTheme.toneRose, AppTheme.red],
+            isActive: _selectedStatus == OrderStatus.cancelled,
+            onTap: () =>
+                _onStatusFilterChanged(context, OrderStatus.cancelled),
+          ),
         ];
 
         if (widget.isEmbedded && DesktopCanvas.isDesktopPlatform) {
@@ -394,6 +408,13 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                   selected: _selectedStatus == OrderStatus.confirmed,
                   onTap: () =>
                       _onStatusFilterChanged(context, OrderStatus.confirmed),
+                ),
+                DesktopStat(
+                  value: '$cancelledCount',
+                  label: l10n.cancelled,
+                  selected: _selectedStatus == OrderStatus.cancelled,
+                  onTap: () =>
+                      _onStatusFilterChanged(context, OrderStatus.cancelled),
                 ),
               ],
             ),
@@ -1915,7 +1936,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
               ),
             ),
             ElevatedButton(
-              onPressed: () {
+              onPressed: () async {
                 final reason = reasonController.text.trim();
                 if (!EventOrderCancelMath.isReasonValid(reason)) {
                   setDialogState(
@@ -1924,21 +1945,26 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                   return;
                 }
                 Navigator.pop(ctx);
-                final orderId = order.id;
-                final localId = orderId.startsWith('local_')
-                    ? int.parse(orderId.substring(6))
-                    : int.tryParse(orderId) ?? 0;
-                context.read<EventOrderCubit>().cancelEventOrder(
-                      id: localId,
+                // Pass domain id (local_N or Firestore server id). Cubit
+                // resolves the Drift row — never int.tryParse(uuid) ?? 0.
+                final ok = await context.read<EventOrderCubit>().cancelEventOrder(
+                      orderId: order.id,
                       reason: reason,
                       refundAdvance: refundAdvance,
                     );
-                if (context.mounted) {
+                if (!context.mounted) return;
+                if (ok) {
                   GlassyToast.show(
                     context,
                     refundAdvance && refundable > EventOrderCancelMath.epsilon
                         ? l10n.orderCancelledWithRefund
                         : l10n.orderCancelled,
+                  );
+                } else {
+                  GlassyToast.show(
+                    context,
+                    l10n.failedToCancelOrder,
+                    isError: true,
                   );
                 }
               },
@@ -1991,14 +2017,21 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             ),
           ),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(ctx);
-              // Extract local ID from order ID
-              final orderId = order.id;
-              final localId = orderId.startsWith('local_')
-                  ? int.parse(orderId.substring(6))
-                  : int.tryParse(orderId) ?? 0;
-              context.read<EventOrderCubit>().deleteEventOrder(localId);
+              final cubit = context.read<EventOrderCubit>();
+              final localId = await cubit.resolveLocalOrderId(order.id);
+              if (localId == null) {
+                if (context.mounted) {
+                  GlassyToast.show(
+                    context,
+                    'Order not found',
+                    isError: true,
+                  );
+                }
+                return;
+              }
+              await cubit.deleteEventOrder(localId);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.red,

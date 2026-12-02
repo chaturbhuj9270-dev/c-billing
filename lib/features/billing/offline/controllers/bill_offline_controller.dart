@@ -329,6 +329,10 @@ class BillOfflineController extends ChangeNotifier {
       '[BillOffline] Bill updated: $id, status: ${newSyncStatus.name}',
     );
     notifyListeners();
+    // Returns (and payment edits) change dashboard Net Sales / Returns —
+    // same bridge deleteBill already uses. Drift watchers alone can miss a
+    // frame when the broadcast listener is not ready yet.
+    DashboardRefreshService.instance.notifyDataChanged(DataChangeType.bill);
     return updated;
   }
 
