@@ -23,20 +23,23 @@ import 'dashboard_refresh_service.dart';
 import 'live_sync_policy.dart';
 import 'local_database.dart';
 import 'sync_query_helper.dart';
+import 'sync_signal_policy.dart';
+import 'sync_signal_service.dart';
 
 /// Keeps every device (and the web app) in step with Firestore without any
-/// paid service and without background polling or listeners.
+/// paid service and without blind multi-collection polling.
 ///
 ///  * PUSH: any local write (Drift table update) triggers that entity's
 ///    `syncNow()` after a short debounce, so edits reach Firestore (and so the
 ///    web) within about a second. Failed pushes are retried with back-off and
-///    then every [_slowRetry] while anything is still pending.
+///    then every [_slowRetry] while anything is still pending. Successful
+///    pushes bump `users/{ownerId}/syncMeta/clock` (debounced).
 ///  * PULL (screens): a screen that shows synced data registers the entities it
-///    needs with [watchScreen] (see LiveRefreshMixin). While such a screen is
-///    open and the app is interactive those entities are pulled every
-///    [LiveSyncPolicy.screenRefreshEvery] (delta query) and checked for
-///    deletions. The main dashboard shell also watches so home stays fresh
-///    without switching tabs.
+///    needs with [watchScreen] (see LiveRefreshMixin). Collection deltas run
+///    when the syncMeta clock revision advances (another device wrote) — not
+///    on a blind timer. Screen open / tab switch / resume may still force a
+///    light refresh for UX. The only Firestore listener is the single clock
+///    doc (never on bills/customers/products/…).
 ///  * DELETES: a one-read `count()` check detects documents removed on another
 ///    device and removes the orphaned, already-synced local rows.
 ///  * RESUME / RECONNECT: when the app returns to an interactive state or the
@@ -59,7 +62,7 @@ class LiveSyncService with WidgetsBindingObserver {
   final Connectivity _connectivity = Connectivity();
   StreamSubscription<User?>? _authSub;
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
-  Timer? _screenTimer;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _clockSub;
   Timer? _startRetryTimer;
   bool _interactive = true;
   bool _wasOffline = false;
@@ -69,6 +72,8 @@ class LiveSyncService with WidgetsBindingObserver {
   bool _observing = false;
   DateTime? _lastResume;
   int _startAttempts = 0;
+  int _lastSeenRevision = 0;
+  bool _clockSeeded = false;
 
   bool get isRunning => _uid != null && _entities.isNotEmpty;
 
@@ -92,6 +97,8 @@ class LiveSyncService with WidgetsBindingObserver {
     stop();
     _uid = user.uid;
     SyncQueryHelper.beginSession(user.uid);
+    // Ensure a writer token exists for this session before listening.
+    SyncSignalService.instance.writerToken;
 
     _entities.addAll(_buildEntities());
     for (final entity in _entities) {
@@ -100,20 +107,23 @@ class LiveSyncService with WidgetsBindingObserver {
     }
 
     _authSub ??= FirebaseAuth.instance.authStateChanges().listen((u) {
-      if (u == null) stop();
+      if (u == null) {
+        stop();
+        SyncSignalService.instance.resetSession();
+      }
     });
     _connectivitySub?.cancel();
     _connectivitySub = _connectivity.onConnectivityChanged.listen(_onConnectivity);
     unawaited(_seedConnectivityState());
+    _attachClockListener();
     if (!_observing) {
       WidgetsBinding.instance.addObserver(this);
       _observing = true;
     }
     if (_watched.isNotEmpty) {
-      _ensureScreenTimer();
       // watchScreen may have registered before start() (dashboard mounts while
-      // syncAfterLogin is still wiring). Kick an immediate pull so Device B
-      // does not wait up to screenRefreshEvery for the first delta.
+      // syncAfterLogin is still wiring). Kick an immediate pull so a cold /
+      // empty device does not wait for the first remote clock bump.
       unawaited(_refreshWatched());
     }
 
@@ -122,7 +132,7 @@ class LiveSyncService with WidgetsBindingObserver {
     debugPrint(
       '[LiveSync] Started for ${user.uid} '
       'owner=${TenantContext.dataOwnerIdOrNull} '
-      '(${_entities.length} entities)',
+      '(${_entities.length} entities, syncMeta clock)',
     );
   }
 
@@ -137,8 +147,8 @@ class LiveSyncService with WidgetsBindingObserver {
 
   void stop() {
     _startRetryTimer?.cancel();
-    _screenTimer?.cancel();
-    _screenTimer = null;
+    _clockSub?.cancel();
+    _clockSub = null;
     _connectivitySub?.cancel();
     _connectivitySub = null;
     for (final entity in _entities) {
@@ -146,6 +156,10 @@ class LiveSyncService with WidgetsBindingObserver {
     }
     _entities.clear();
     _uid = null;
+    _lastSeenRevision = 0;
+    _clockSeeded = false;
+    // Keep SyncSignalService.writerToken across start()/stop() rewires so a
+    // bump from sync-service initialize() is still recognized as ours.
   }
 
   // ───────────────────────── lifecycle ─────────────────────────
@@ -190,14 +204,13 @@ class LiveSyncService with WidgetsBindingObserver {
   // ───────────────────────── remote → local (screens) ─────────────────────────
 
   /// Registers the entities (e.g. `customers`, `bills`) that the calling screen
-  /// shows. While at least one screen is registered and the app is interactive
-  /// they are refreshed every [LiveSyncPolicy.screenRefreshEvery]. Returns the
-  /// function that unregisters the screen (call it from `dispose`).
+  /// shows. While registered, a remote `syncMeta/clock` bump refreshes the
+  /// intersection of watched + dirty entities. Opening a screen still forces
+  /// one light pull (rate limited). Returns the unregister callback.
   VoidCallback watchScreen(Set<String> entityNames) {
     for (final name in entityNames) {
       _watched[name] = (_watched[name] ?? 0) + 1;
     }
-    _ensureScreenTimer();
     // Opening a screen shows fresh data right away (rate limited).
     unawaited(
       _refreshWatched(minGap: LiveSyncPolicy.screenOpenMinGap),
@@ -215,19 +228,64 @@ class LiveSyncService with WidgetsBindingObserver {
           _watched[name] = left;
         }
       }
-      if (_watched.isEmpty) {
-        _screenTimer?.cancel();
-        _screenTimer = null;
-      }
     };
   }
 
-  void _ensureScreenTimer() {
-    if (_screenTimer != null || _watched.isEmpty) return;
-    _screenTimer = Timer.periodic(
-      LiveSyncPolicy.screenRefreshEvery,
-      (_) => unawaited(_refreshWatched()),
+  /// Single-doc listener on `users/{ownerId}/syncMeta/clock` — never on data
+  /// collections. Cheaper than polling every watched collection every 30s.
+  void _attachClockListener() {
+    _clockSub?.cancel();
+    _clockSub = null;
+    _clockSeeded = false;
+    _lastSeenRevision = 0;
+    final stream = SyncSignalService.instance.clockSnapshots();
+    if (stream == null) {
+      debugPrint('[LiveSync] No owner id yet — syncMeta clock not attached');
+      return;
+    }
+    _clockSub = stream.listen(
+      _onClockSnapshot,
+      onError: (Object e) {
+        debugPrint('[LiveSync] syncMeta clock listener error: $e');
+      },
     );
+  }
+
+  void _onClockSnapshot(DocumentSnapshot<Map<String, dynamic>> snap) {
+    if (_uid == null || !_interactive) return;
+    final data = snap.data();
+    final rev = SyncSignalPolicy.parseRevision(data?['revision']);
+    if (!_clockSeeded) {
+      // First event is the current clock — remember it; do not thrash pulls
+      // (screen-open / start already kicked a refresh when watched).
+      _clockSeeded = true;
+      _lastSeenRevision = rev;
+      return;
+    }
+
+    final writer = data?['writerToken']?.toString();
+    final shouldPull = SyncSignalPolicy.shouldPullCollections(
+      incomingRevision: rev,
+      lastSeenRevision: _lastSeenRevision,
+      writerToken: writer,
+      localWriterToken: SyncSignalService.instance.writerToken,
+    );
+    _lastSeenRevision = rev > _lastSeenRevision ? rev : _lastSeenRevision;
+    if (!shouldPull) return;
+
+    final dirty = SyncSignalPolicy.parseDirtyEntities(data);
+    final targets = SyncSignalPolicy.entitiesToRefresh(
+      watched: _watched.keys.toSet(),
+      dirtyFromClock: dirty,
+    );
+    if (targets.isEmpty) {
+      // Nothing registered yet (e.g. splash) — still remember revision.
+      return;
+    }
+    debugPrint(
+      '[LiveSync] Remote clock rev=$rev dirty=$dirty → refresh $targets',
+    );
+    unawaited(_refreshEntitiesByName(targets));
   }
 
   /// Pulls [entityNames] right away, e.g. when the user switches tab. Each
@@ -262,6 +320,14 @@ class LiveSyncService with WidgetsBindingObserver {
     await _refreshEntities([
       for (final entity in _entities)
         if (_watched.containsKey(entity.name)) entity,
+    ]);
+  }
+
+  Future<void> _refreshEntitiesByName(Set<String> names) async {
+    if (names.isEmpty) return;
+    await _refreshEntities([
+      for (final entity in _entities)
+        if (names.contains(entity.name)) entity,
     ]);
   }
 

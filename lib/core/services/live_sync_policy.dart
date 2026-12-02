@@ -4,10 +4,18 @@ import 'package:flutter/widgets.dart';
 ///
 /// Kept free of Firebase so regression tests can lock cross-device pull
 /// behaviour without a device or network.
+///
+/// Cross-device pulls are **signal-driven**: open screens register entities via
+/// [shellWatchEntities] / LiveRefreshMixin, but collection deltas run when the
+/// shop `syncMeta/clock` revision advances (another device pushed), not on a
+/// blind multi-collection timer. Tab switch / resume / screen-open may still
+/// force a light refresh for UX.
 class LiveSyncPolicy {
   LiveSyncPolicy._();
 
-  /// How often open screens pull deltas while the app is interactive.
+  /// Legacy name kept for registry/tests: minimum gap between *forced*
+  /// screen-open refreshes (not a blind collection poll interval).
+  /// Signal-driven pulls use [SyncSignalPolicy]; this bounds UX force-refreshes.
   static const Duration screenRefreshEvery = Duration(seconds: 30);
 
   /// Min gap before a newly opened screen triggers another pull.
@@ -22,8 +30,8 @@ class LiveSyncPolicy {
   /// Ignore rapid resume events (e.g. desktop focus flicker).
   static const Duration resumeDebounce = Duration(seconds: 10);
 
-  /// Collections the main shell must keep fresh so the home dashboard and
-  /// unfocused-but-open desktop windows still see other devices' edits.
+  /// Collections the main shell must keep registered so a remote clock bump
+  /// can refresh the home dashboard without requiring a tab switch.
   static const Set<String> shellWatchEntities = {
     'customers',
     'customer_transactions',
@@ -39,7 +47,8 @@ class LiveSyncPolicy {
 
   /// Pulls stay on while the UI is visible — including desktop `inactive`
   /// (window open but not focused). Only pause when the app is truly
-  /// backgrounded / detached (no collection listeners; cost stays bounded).
+  /// backgrounded / detached (no data-collection listeners; cost stays
+  /// bounded to the single syncMeta clock doc).
   static bool allowsPulls(AppLifecycleState state) {
     switch (state) {
       case AppLifecycleState.resumed:

@@ -6,6 +6,7 @@ import '../../offline/controllers/event_order_offline_controller.dart';
 import '../../offline/entities/event_order_entity.dart';
 import 'event_order_api_service.dart';
 import '../../../../core/services/sync_query_helper.dart';
+import '../../../../core/services/sync_signal_service.dart';
 
 // Helper to parse DateTime from Firestore Timestamp or ISO8601 string
 DateTime? _parseDateTime(dynamic value) {
@@ -216,6 +217,10 @@ class EventOrderSyncService extends ChangeNotifier {
       _lastSyncTime = DateTime.now();
       _lastError = null;
       notifyListeners();
+
+      if (uploadedCount > 0) {
+        SyncSignalService.instance.bump(dirtyEntities: const {'eventOrders'});
+      }
 
       return EventOrderSyncResult(
         success: true,

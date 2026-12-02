@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
+import '../../../../core/services/sync_query_helper.dart';
+import '../../../../core/services/sync_signal_service.dart';
 import '../../offline/controllers/company_offline_controller.dart';
 import '../../offline/entities/company_entity.dart';
 import 'company_api_service.dart';
@@ -305,6 +307,10 @@ class CompanySyncService extends ChangeNotifier {
       _status = CompanySyncServiceStatus.success;
       notifyListeners();
 
+      if (createdCount > 0 || updatedCount > 0 || deletedCount > 0) {
+        SyncSignalService.instance.bump(dirtyEntities: const {'companies'});
+      }
+
       final result = CompanySyncResult(
         success: true,
         createdCount: createdCount,
@@ -344,13 +350,27 @@ class CompanySyncService extends ChangeNotifier {
     }
   }
 
-  // Pull changes from server
+  // Pull changes from server (delta via SyncQueryHelper when local has rows).
   Future<int> _pullServerChanges() async {
     try {
-      // Fetch all companies from server
-      final serverCompanies = await _apiService.getCompanies();
+      final localCount = await _offlineController.getTotalCount();
+      final lastSync = SyncQueryHelper.pullSince(
+        localCount: localCount,
+        lastSync: _lastSyncTime,
+      );
+      if (localCount == 0 && _lastSyncTime != null) {
+        debugPrint(
+          '[CompanySync] Local companies empty — forcing full pull '
+          '(discarded cursor=$_lastSyncTime)',
+        );
+      }
+
+      final serverCompanies = lastSync == null
+          ? await _apiService.getCompanies()
+          : await _apiService.getCompaniesSince(lastSync);
       debugPrint(
-        '[CompanySync] Received ${serverCompanies.length} companies from server',
+        '[CompanySync] Received ${serverCompanies.length} companies from server '
+        '(since=$lastSync)',
       );
 
       if (serverCompanies.isNotEmpty) {

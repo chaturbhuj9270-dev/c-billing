@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../offline/controllers/expense_offline_controller.dart';
 import '../../offline/entities/expense_entity.dart';
 import 'package:c_billing/core/access/tenant_context.dart';
+import 'package:c_billing/core/services/sync_signal_service.dart';
 
 // Sync status for tracking sync state
 enum ExpenseSyncServiceStatus { idle, syncing, success, failed }
@@ -303,6 +304,10 @@ class ExpenseSyncService extends ChangeNotifier {
       _lastSyncTime = DateTime.now();
       _lastError = null;
       _status = ExpenseSyncServiceStatus.success;
+
+      if (created > 0 || updated > 0 || deleted > 0) {
+        SyncSignalService.instance.bump(dirtyEntities: const {'expenses'});
+      }
 
       final result = ExpenseSyncResult(
         success: true,

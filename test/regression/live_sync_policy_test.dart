@@ -35,7 +35,9 @@ void main() {
     );
   });
 
-  test('pull cadence stays within cost budget (no sub-15s screen polling)', () {
+  test('UX force-refresh gaps stay within cost budget', () {
+    // screenRefreshEvery is retained as a named budget constant; collection
+    // pulls are signal-driven via syncMeta/clock, not a blind Timer.periodic.
     expect(
       LiveSyncPolicy.screenRefreshEvery.inSeconds,
       greaterThanOrEqualTo(15),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
+import '../../../../core/services/sync_signal_service.dart';
 import '../../offline/controllers/product_offline_controller.dart';
 import 'product_api_service.dart';
 import '../../../../core/services/sync_query_helper.dart';
@@ -228,6 +229,10 @@ class ProductSyncService extends ChangeNotifier {
       );
 
       notifyListeners();
+
+      if (createdCount > 0 || updatedCount > 0 || deletedCount > 0) {
+        SyncSignalService.instance.bump(dirtyEntities: const {'products'});
+      }
 
       // Notify dashboard to refresh if any data was synced
       if (createdCount > 0 ||

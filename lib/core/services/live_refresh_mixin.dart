@@ -4,12 +4,12 @@ import 'live_sync_service.dart';
 
 /// Keeps a screen's data fresh while it is open.
 ///
-/// While the screen is mounted and the app is interactive (resumed or inactive
-/// but still visible), the entities returned by [liveRefreshEntities] are
-/// pulled from Firestore about every 30 seconds (cheap incremental query) and
-/// checked for deletions made on other devices. The screen keeps reading from
-/// the local database, so it updates through its existing streams. Nothing
-/// runs when the screen is closed.
+/// While the screen is mounted, the entities returned by [liveRefreshEntities]
+/// are registered with [LiveSyncService.watchScreen]. Collection pulls run
+/// when the shop `syncMeta/clock` advances (another device wrote), plus one
+/// light pull when the screen opens. The screen keeps reading from the local
+/// database, so it updates through its existing streams. Nothing runs when
+/// the screen is closed. There is no blind multi-collection timer.
 ///
 /// Entity names: customers, customer_transactions, suppliers, companies,
 /// products, purchases, purchaseBatches, bills, eventOrders, expenses.

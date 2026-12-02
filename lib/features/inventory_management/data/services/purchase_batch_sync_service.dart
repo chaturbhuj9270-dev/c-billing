@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
+import '../../../../core/services/sync_signal_service.dart';
 import '../../offline/controllers/purchase_batch_offline_controller.dart';
 import '../../offline/entities/purchase_batch_entity.dart';
 import 'purchase_batch_api_service.dart';
@@ -339,6 +340,12 @@ class PurchaseBatchSyncService extends ChangeNotifier {
       if (pullOk) _lastSyncTime = syncStartedAt;
       _status = PurchaseBatchSyncServiceStatus.success;
       notifyListeners();
+
+      if (createdCount > 0 || updatedCount > 0 || deletedCount > 0) {
+        SyncSignalService.instance.bump(
+          dirtyEntities: const {'purchaseBatches'},
+        );
+      }
 
       // Notify dashboard to refresh if any data was synced (affects low stock calculation)
       if (createdCount > 0 ||

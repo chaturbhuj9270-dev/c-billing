@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
+import '../../../../core/services/sync_signal_service.dart';
 import '../../offline/controllers/purchase_offline_controller.dart';
 import '../../offline/entities/purchase_entity.dart';
 import 'purchase_api_service.dart';
@@ -294,6 +295,10 @@ class PurchaseSyncService extends ChangeNotifier {
       if (pullOk) _lastSyncTime = syncStartedAt;
       _status = PurchaseSyncServiceStatus.success;
       notifyListeners();
+
+      if (createdCount > 0 || updatedCount > 0 || deletedCount > 0) {
+        SyncSignalService.instance.bump(dirtyEntities: const {'purchases'});
+      }
 
       // Notify dashboard to refresh if any data was synced
       if (createdCount > 0 ||

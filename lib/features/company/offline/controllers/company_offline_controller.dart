@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/local_store.dart';
@@ -311,6 +312,17 @@ class CompanyOfflineController extends ChangeNotifier {
             '[CompanyOffline] Added new company: $companyName ($serverId)',
           );
         } else if (existing.syncStatus == CompanySyncStatus.synced) {
+          // Skip Drift write when the server copy is not newer (idle re-pulls
+          // and unchanged delta hits must not thrash table watchers).
+          final rawUpdatedAt = data['updatedAt'];
+          final serverUpdatedAt = rawUpdatedAt is Timestamp
+              ? rawUpdatedAt.toDate()
+              : DateTime.tryParse(rawUpdatedAt?.toString() ?? '');
+          if (serverUpdatedAt != null &&
+              !serverUpdatedAt.isAfter(existing.updatedAt)) {
+            skippedCount++;
+            continue;
+          }
           final updated = CompanyEntity.fromServer(data);
           updated.id = existing.id;
           await _db.saveCompany(updated);

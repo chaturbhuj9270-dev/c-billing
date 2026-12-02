@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
+import '../../../../core/services/sync_signal_service.dart';
 import '../../offline/controllers/customer_offline_controller.dart';
 import 'customer_api_service.dart';
 import '../../../../core/services/sync_query_helper.dart';
@@ -207,6 +208,10 @@ class CustomerSyncService extends ChangeNotifier {
       _lastSyncTime = DateTime.now();
       _lastError = null;
       notifyListeners();
+
+      if (uploadedCount > 0) {
+        SyncSignalService.instance.bump(dirtyEntities: const {'customers'});
+      }
 
       // Notify dashboard to refresh if any data was synced
       if (uploadedCount > 0 || downloadedCount > 0) {

@@ -3,6 +3,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/services/sync_query_helper.dart';
+import '../../../../core/services/sync_signal_service.dart';
 import '../../offline/controllers/bill_offline_controller.dart';
 import '../../offline/entities/bill_entity.dart';
 import 'bill_api_service.dart';
@@ -297,6 +298,10 @@ class BillSyncService extends ChangeNotifier {
       _status = BillSyncServiceStatus.success;
       _lastSyncTime = DateTime.now();
       notifyListeners();
+
+      if (created > 0 || updated > 0 || deleted > 0) {
+        SyncSignalService.instance.bump(dirtyEntities: const {'bills'});
+      }
 
       // Notify dashboard to refresh if any data was synced
       if (created > 0 || updated > 0 || deleted > 0 || downloaded > 0) {

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
+import '../../../../core/services/sync_signal_service.dart';
 import '../../offline/controllers/supplier_offline_controller.dart';
 import 'supplier_api_service.dart';
 
@@ -336,6 +337,10 @@ class SupplierSyncService extends ChangeNotifier {
       stopwatch.stop();
       _lastSyncTime = DateTime.now();
       _status = SupplierSyncServiceStatus.success;
+
+      if (created > 0 || updated > 0 || deleted > 0) {
+        SyncSignalService.instance.bump(dirtyEntities: const {'suppliers'});
+      }
       _lastError = null;
 
       final result = SupplierSyncResult(
