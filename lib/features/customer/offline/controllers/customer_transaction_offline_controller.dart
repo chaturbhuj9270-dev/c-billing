@@ -601,6 +601,64 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
     return transaction;
   }
 
+  /// Credit a cancelled event / order advance back onto the customer ledger.
+  ///
+  /// The advance never lived on the ledger while the order was open (it only
+  /// reduced the order's remaining). Cancelling already drops the remaining
+  /// from display pending via EventOrderMath. Crediting [amount] here (as a
+  /// negative adjustment) returns prepaid money as customer credit without
+  /// double-counting against event figures. Call ONLY from the cancel flow;
+  /// never from event booking / receive-payment-on-event paths.
+  Future<CustomerTransactionEntity> addEventAdvanceRefundTransaction({
+    required String customerId,
+    required String customerName,
+    required double amount,
+    required String eventOrderId,
+    String? description,
+  }) async {
+    if (amount <= 0.009) {
+      throw ArgumentError('Event advance refund amount must be positive');
+    }
+    debugPrint(
+      '[TransactionOffline] Event advance refund: $amount for $customerId '
+      '(order $eventOrderId)',
+    );
+
+    final customer = await _getCustomerByIdOrServerId(customerId);
+    final currentPending = customer?.currentPendingAmount ?? 0.0;
+    // Negative adjustment = credit (reduces what the customer owes).
+    final creditAmount = -amount;
+    final newPending = currentPending + creditAmount;
+    final now = DateTime.now();
+    final transaction = CustomerTransactionEntity(
+      customerId: customerId,
+      customerName: customer?.name ?? customerName,
+      transactionType: TransactionType.adjustment,
+      amount: creditAmount,
+      balanceAfter: newPending,
+      referenceId: eventOrderId,
+      referenceType: 'event_order',
+      description: description ?? 'Event cancel advance refund',
+      transactionDate: now,
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    await _db.transaction(() async {
+      await _db.saveTransaction(transaction);
+      if (customer != null) {
+        customer.currentPendingAmount = newPending;
+        customer.updatedAt = DateTime.now();
+        customer.isSynced = false;
+        await _db.saveCustomer(customer);
+      }
+    });
+
+    notifyListeners();
+    DashboardRefreshService.instance.notifyDataChanged(DataChangeType.customer);
+    return transaction;
+  }
+
   // ==================== READ ====================
 
   /// Public alias set for finance/bills/events lookups (serverId / local_N / N).

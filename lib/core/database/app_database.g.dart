@@ -10967,6 +10967,29 @@ class $EventOrderRecordsTable extends EventOrderRecords
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _cancellationReasonMeta =
+      const VerificationMeta('cancellationReason');
+  @override
+  late final GeneratedColumn<String> cancellationReason =
+      GeneratedColumn<String>(
+        'cancellation_reason',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _refundedAdvanceAmountMeta =
+      const VerificationMeta('refundedAdvanceAmount');
+  @override
+  late final GeneratedColumn<double> refundedAdvanceAmount =
+      GeneratedColumn<double>(
+        'refunded_advance_amount',
+        aliasedName,
+        false,
+        type: DriftSqlType.double,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(0.0),
+      );
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
   late final GeneratedColumn<int> status = GeneratedColumn<int>(
@@ -11052,6 +11075,8 @@ class $EventOrderRecordsTable extends EventOrderRecords
     advanceAmount,
     remainingAmount,
     notes,
+    cancellationReason,
+    refundedAdvanceAmount,
     status,
     convertedBillId,
     customDataJson,
@@ -11208,6 +11233,24 @@ class $EventOrderRecordsTable extends EventOrderRecords
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('cancellation_reason')) {
+      context.handle(
+        _cancellationReasonMeta,
+        cancellationReason.isAcceptableOrUnknown(
+          data['cancellation_reason']!,
+          _cancellationReasonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('refunded_advance_amount')) {
+      context.handle(
+        _refundedAdvanceAmountMeta,
+        refundedAdvanceAmount.isAcceptableOrUnknown(
+          data['refunded_advance_amount']!,
+          _refundedAdvanceAmountMeta,
+        ),
+      );
+    }
     if (data.containsKey('status')) {
       context.handle(
         _statusMeta,
@@ -11337,6 +11380,14 @@ class $EventOrderRecordsTable extends EventOrderRecords
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      cancellationReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cancellation_reason'],
+      ),
+      refundedAdvanceAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}refunded_advance_amount'],
+      )!,
       status: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}status'],
@@ -11390,6 +11441,8 @@ class EventOrderRecord extends DataClass
   final double advanceAmount;
   final double remainingAmount;
   final String? notes;
+  final String? cancellationReason;
+  final double refundedAdvanceAmount;
   final int status;
   final String? convertedBillId;
   final String? customDataJson;
@@ -11415,6 +11468,8 @@ class EventOrderRecord extends DataClass
     required this.advanceAmount,
     required this.remainingAmount,
     this.notes,
+    this.cancellationReason,
+    required this.refundedAdvanceAmount,
     required this.status,
     this.convertedBillId,
     this.customDataJson,
@@ -11455,6 +11510,10 @@ class EventOrderRecord extends DataClass
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
     }
+    if (!nullToAbsent || cancellationReason != null) {
+      map['cancellation_reason'] = Variable<String>(cancellationReason);
+    }
+    map['refunded_advance_amount'] = Variable<double>(refundedAdvanceAmount);
     map['status'] = Variable<int>(status);
     if (!nullToAbsent || convertedBillId != null) {
       map['converted_bill_id'] = Variable<String>(convertedBillId);
@@ -11500,6 +11559,10 @@ class EventOrderRecord extends DataClass
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
+      cancellationReason: cancellationReason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cancellationReason),
+      refundedAdvanceAmount: Value(refundedAdvanceAmount),
       status: Value(status),
       convertedBillId: convertedBillId == null && nullToAbsent
           ? const Value.absent()
@@ -11537,6 +11600,12 @@ class EventOrderRecord extends DataClass
       advanceAmount: serializer.fromJson<double>(json['advanceAmount']),
       remainingAmount: serializer.fromJson<double>(json['remainingAmount']),
       notes: serializer.fromJson<String?>(json['notes']),
+      cancellationReason: serializer.fromJson<String?>(
+        json['cancellationReason'],
+      ),
+      refundedAdvanceAmount: serializer.fromJson<double>(
+        json['refundedAdvanceAmount'],
+      ),
       status: serializer.fromJson<int>(json['status']),
       convertedBillId: serializer.fromJson<String?>(json['convertedBillId']),
       customDataJson: serializer.fromJson<String?>(json['customDataJson']),
@@ -11567,6 +11636,8 @@ class EventOrderRecord extends DataClass
       'advanceAmount': serializer.toJson<double>(advanceAmount),
       'remainingAmount': serializer.toJson<double>(remainingAmount),
       'notes': serializer.toJson<String?>(notes),
+      'cancellationReason': serializer.toJson<String?>(cancellationReason),
+      'refundedAdvanceAmount': serializer.toJson<double>(refundedAdvanceAmount),
       'status': serializer.toJson<int>(status),
       'convertedBillId': serializer.toJson<String?>(convertedBillId),
       'customDataJson': serializer.toJson<String?>(customDataJson),
@@ -11595,6 +11666,8 @@ class EventOrderRecord extends DataClass
     double? advanceAmount,
     double? remainingAmount,
     Value<String?> notes = const Value.absent(),
+    Value<String?> cancellationReason = const Value.absent(),
+    double? refundedAdvanceAmount,
     int? status,
     Value<String?> convertedBillId = const Value.absent(),
     Value<String?> customDataJson = const Value.absent(),
@@ -11624,6 +11697,10 @@ class EventOrderRecord extends DataClass
     advanceAmount: advanceAmount ?? this.advanceAmount,
     remainingAmount: remainingAmount ?? this.remainingAmount,
     notes: notes.present ? notes.value : this.notes,
+    cancellationReason: cancellationReason.present
+        ? cancellationReason.value
+        : this.cancellationReason,
+    refundedAdvanceAmount: refundedAdvanceAmount ?? this.refundedAdvanceAmount,
     status: status ?? this.status,
     convertedBillId: convertedBillId.present
         ? convertedBillId.value
@@ -11677,6 +11754,12 @@ class EventOrderRecord extends DataClass
           ? data.remainingAmount.value
           : this.remainingAmount,
       notes: data.notes.present ? data.notes.value : this.notes,
+      cancellationReason: data.cancellationReason.present
+          ? data.cancellationReason.value
+          : this.cancellationReason,
+      refundedAdvanceAmount: data.refundedAdvanceAmount.present
+          ? data.refundedAdvanceAmount.value
+          : this.refundedAdvanceAmount,
       status: data.status.present ? data.status.value : this.status,
       convertedBillId: data.convertedBillId.present
           ? data.convertedBillId.value
@@ -11713,6 +11796,8 @@ class EventOrderRecord extends DataClass
           ..write('advanceAmount: $advanceAmount, ')
           ..write('remainingAmount: $remainingAmount, ')
           ..write('notes: $notes, ')
+          ..write('cancellationReason: $cancellationReason, ')
+          ..write('refundedAdvanceAmount: $refundedAdvanceAmount, ')
           ..write('status: $status, ')
           ..write('convertedBillId: $convertedBillId, ')
           ..write('customDataJson: $customDataJson, ')
@@ -11743,6 +11828,8 @@ class EventOrderRecord extends DataClass
     advanceAmount,
     remainingAmount,
     notes,
+    cancellationReason,
+    refundedAdvanceAmount,
     status,
     convertedBillId,
     customDataJson,
@@ -11772,6 +11859,8 @@ class EventOrderRecord extends DataClass
           other.advanceAmount == this.advanceAmount &&
           other.remainingAmount == this.remainingAmount &&
           other.notes == this.notes &&
+          other.cancellationReason == this.cancellationReason &&
+          other.refundedAdvanceAmount == this.refundedAdvanceAmount &&
           other.status == this.status &&
           other.convertedBillId == this.convertedBillId &&
           other.customDataJson == this.customDataJson &&
@@ -11799,6 +11888,8 @@ class EventOrderRecordsCompanion extends UpdateCompanion<EventOrderRecord> {
   final Value<double> advanceAmount;
   final Value<double> remainingAmount;
   final Value<String?> notes;
+  final Value<String?> cancellationReason;
+  final Value<double> refundedAdvanceAmount;
   final Value<int> status;
   final Value<String?> convertedBillId;
   final Value<String?> customDataJson;
@@ -11824,6 +11915,8 @@ class EventOrderRecordsCompanion extends UpdateCompanion<EventOrderRecord> {
     this.advanceAmount = const Value.absent(),
     this.remainingAmount = const Value.absent(),
     this.notes = const Value.absent(),
+    this.cancellationReason = const Value.absent(),
+    this.refundedAdvanceAmount = const Value.absent(),
     this.status = const Value.absent(),
     this.convertedBillId = const Value.absent(),
     this.customDataJson = const Value.absent(),
@@ -11850,6 +11943,8 @@ class EventOrderRecordsCompanion extends UpdateCompanion<EventOrderRecord> {
     this.advanceAmount = const Value.absent(),
     this.remainingAmount = const Value.absent(),
     this.notes = const Value.absent(),
+    this.cancellationReason = const Value.absent(),
+    this.refundedAdvanceAmount = const Value.absent(),
     this.status = const Value.absent(),
     this.convertedBillId = const Value.absent(),
     this.customDataJson = const Value.absent(),
@@ -11879,6 +11974,8 @@ class EventOrderRecordsCompanion extends UpdateCompanion<EventOrderRecord> {
     Expression<double>? advanceAmount,
     Expression<double>? remainingAmount,
     Expression<String>? notes,
+    Expression<String>? cancellationReason,
+    Expression<double>? refundedAdvanceAmount,
     Expression<int>? status,
     Expression<String>? convertedBillId,
     Expression<String>? customDataJson,
@@ -11905,6 +12002,9 @@ class EventOrderRecordsCompanion extends UpdateCompanion<EventOrderRecord> {
       if (advanceAmount != null) 'advance_amount': advanceAmount,
       if (remainingAmount != null) 'remaining_amount': remainingAmount,
       if (notes != null) 'notes': notes,
+      if (cancellationReason != null) 'cancellation_reason': cancellationReason,
+      if (refundedAdvanceAmount != null)
+        'refunded_advance_amount': refundedAdvanceAmount,
       if (status != null) 'status': status,
       if (convertedBillId != null) 'converted_bill_id': convertedBillId,
       if (customDataJson != null) 'custom_data_json': customDataJson,
@@ -11933,6 +12033,8 @@ class EventOrderRecordsCompanion extends UpdateCompanion<EventOrderRecord> {
     Value<double>? advanceAmount,
     Value<double>? remainingAmount,
     Value<String?>? notes,
+    Value<String?>? cancellationReason,
+    Value<double>? refundedAdvanceAmount,
     Value<int>? status,
     Value<String?>? convertedBillId,
     Value<String?>? customDataJson,
@@ -11959,6 +12061,9 @@ class EventOrderRecordsCompanion extends UpdateCompanion<EventOrderRecord> {
       advanceAmount: advanceAmount ?? this.advanceAmount,
       remainingAmount: remainingAmount ?? this.remainingAmount,
       notes: notes ?? this.notes,
+      cancellationReason: cancellationReason ?? this.cancellationReason,
+      refundedAdvanceAmount:
+          refundedAdvanceAmount ?? this.refundedAdvanceAmount,
       status: status ?? this.status,
       convertedBillId: convertedBillId ?? this.convertedBillId,
       customDataJson: customDataJson ?? this.customDataJson,
@@ -12025,6 +12130,14 @@ class EventOrderRecordsCompanion extends UpdateCompanion<EventOrderRecord> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (cancellationReason.present) {
+      map['cancellation_reason'] = Variable<String>(cancellationReason.value);
+    }
+    if (refundedAdvanceAmount.present) {
+      map['refunded_advance_amount'] = Variable<double>(
+        refundedAdvanceAmount.value,
+      );
+    }
     if (status.present) {
       map['status'] = Variable<int>(status.value);
     }
@@ -12067,6 +12180,8 @@ class EventOrderRecordsCompanion extends UpdateCompanion<EventOrderRecord> {
           ..write('advanceAmount: $advanceAmount, ')
           ..write('remainingAmount: $remainingAmount, ')
           ..write('notes: $notes, ')
+          ..write('cancellationReason: $cancellationReason, ')
+          ..write('refundedAdvanceAmount: $refundedAdvanceAmount, ')
           ..write('status: $status, ')
           ..write('convertedBillId: $convertedBillId, ')
           ..write('customDataJson: $customDataJson, ')
@@ -21851,6 +21966,8 @@ typedef $$EventOrderRecordsTableCreateCompanionBuilder =
       Value<double> advanceAmount,
       Value<double> remainingAmount,
       Value<String?> notes,
+      Value<String?> cancellationReason,
+      Value<double> refundedAdvanceAmount,
       Value<int> status,
       Value<String?> convertedBillId,
       Value<String?> customDataJson,
@@ -21878,6 +21995,8 @@ typedef $$EventOrderRecordsTableUpdateCompanionBuilder =
       Value<double> advanceAmount,
       Value<double> remainingAmount,
       Value<String?> notes,
+      Value<String?> cancellationReason,
+      Value<double> refundedAdvanceAmount,
       Value<int> status,
       Value<String?> convertedBillId,
       Value<String?> customDataJson,
@@ -21982,6 +22101,16 @@ class $$EventOrderRecordsTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get cancellationReason => $composableBuilder(
+    column: $table.cancellationReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get refundedAdvanceAmount => $composableBuilder(
+    column: $table.refundedAdvanceAmount,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -22115,6 +22244,16 @@ class $$EventOrderRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get cancellationReason => $composableBuilder(
+    column: $table.cancellationReason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get refundedAdvanceAmount => $composableBuilder(
+    column: $table.refundedAdvanceAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get status => $composableBuilder(
     column: $table.status,
     builder: (column) => ColumnOrderings(column),
@@ -22231,6 +22370,16 @@ class $$EventOrderRecordsTableAnnotationComposer
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
 
+  GeneratedColumn<String> get cancellationReason => $composableBuilder(
+    column: $table.cancellationReason,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get refundedAdvanceAmount => $composableBuilder(
+    column: $table.refundedAdvanceAmount,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
 
@@ -22314,6 +22463,8 @@ class $$EventOrderRecordsTableTableManager
                 Value<double> advanceAmount = const Value.absent(),
                 Value<double> remainingAmount = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> cancellationReason = const Value.absent(),
+                Value<double> refundedAdvanceAmount = const Value.absent(),
                 Value<int> status = const Value.absent(),
                 Value<String?> convertedBillId = const Value.absent(),
                 Value<String?> customDataJson = const Value.absent(),
@@ -22339,6 +22490,8 @@ class $$EventOrderRecordsTableTableManager
                 advanceAmount: advanceAmount,
                 remainingAmount: remainingAmount,
                 notes: notes,
+                cancellationReason: cancellationReason,
+                refundedAdvanceAmount: refundedAdvanceAmount,
                 status: status,
                 convertedBillId: convertedBillId,
                 customDataJson: customDataJson,
@@ -22366,6 +22519,8 @@ class $$EventOrderRecordsTableTableManager
                 Value<double> advanceAmount = const Value.absent(),
                 Value<double> remainingAmount = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> cancellationReason = const Value.absent(),
+                Value<double> refundedAdvanceAmount = const Value.absent(),
                 Value<int> status = const Value.absent(),
                 Value<String?> convertedBillId = const Value.absent(),
                 Value<String?> customDataJson = const Value.absent(),
@@ -22391,6 +22546,8 @@ class $$EventOrderRecordsTableTableManager
                 advanceAmount: advanceAmount,
                 remainingAmount: remainingAmount,
                 notes: notes,
+                cancellationReason: cancellationReason,
+                refundedAdvanceAmount: refundedAdvanceAmount,
                 status: status,
                 convertedBillId: convertedBillId,
                 customDataJson: customDataJson,

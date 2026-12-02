@@ -10916,6 +10916,28 @@ class AppLocalizations {
     }
   }
 
+  String get noExpensesToReport {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.noExpensesToReport;
+      case 'Marathi':
+        return MarathiLocalization.noExpensesToReport;
+      default:
+        return EnglishLocalization.noExpensesToReport;
+    }
+  }
+
+  String get generatingExpenseReport {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.generatingExpenseReport;
+      case 'Marathi':
+        return MarathiLocalization.generatingExpenseReport;
+      default:
+        return EnglishLocalization.generatingExpenseReport;
+    }
+  }
+
   String get returnedBillsOnly {
     switch (languageCode) {
       case 'Hindi':
@@ -11800,6 +11822,127 @@ class AppLocalizations {
         return MarathiLocalization.expYesterday;
       default:
         return EnglishLocalization.expYesterday;
+    }
+  }
+
+  String get cancelOrder {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.cancelOrder;
+      case 'Marathi':
+        return MarathiLocalization.cancelOrder;
+      default:
+        return EnglishLocalization.cancelOrder;
+    }
+  }
+
+  String get cancelOrderTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.cancelOrderTitle;
+      case 'Marathi':
+        return MarathiLocalization.cancelOrderTitle;
+      default:
+        return EnglishLocalization.cancelOrderTitle;
+    }
+  }
+
+  String get cancelOrderReasonLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.cancelOrderReasonLabel;
+      case 'Marathi':
+        return MarathiLocalization.cancelOrderReasonLabel;
+      default:
+        return EnglishLocalization.cancelOrderReasonLabel;
+    }
+  }
+
+  String get cancelOrderReasonHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.cancelOrderReasonHint;
+      case 'Marathi':
+        return MarathiLocalization.cancelOrderReasonHint;
+      default:
+        return EnglishLocalization.cancelOrderReasonHint;
+    }
+  }
+
+  String get cancelOrderReasonRequired {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.cancelOrderReasonRequired;
+      case 'Marathi':
+        return MarathiLocalization.cancelOrderReasonRequired;
+      default:
+        return EnglishLocalization.cancelOrderReasonRequired;
+    }
+  }
+
+  String get cancelOrderConfirm {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.cancelOrderConfirm;
+      case 'Marathi':
+        return MarathiLocalization.cancelOrderConfirm;
+      default:
+        return EnglishLocalization.cancelOrderConfirm;
+    }
+  }
+
+  String get returnAdvanceToCustomer {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.returnAdvanceToCustomer;
+      case 'Marathi':
+        return MarathiLocalization.returnAdvanceToCustomer;
+      default:
+        return EnglishLocalization.returnAdvanceToCustomer;
+    }
+  }
+
+  String get returnAdvanceHelp {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.returnAdvanceHelp;
+      case 'Marathi':
+        return MarathiLocalization.returnAdvanceHelp;
+      default:
+        return EnglishLocalization.returnAdvanceHelp;
+    }
+  }
+
+  String get orderCancelled {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.orderCancelled;
+      case 'Marathi':
+        return MarathiLocalization.orderCancelled;
+      default:
+        return EnglishLocalization.orderCancelled;
+    }
+  }
+
+  String get orderCancelledWithRefund {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.orderCancelledWithRefund;
+      case 'Marathi':
+        return MarathiLocalization.orderCancelledWithRefund;
+      default:
+        return EnglishLocalization.orderCancelledWithRefund;
+    }
+  }
+
+  String get cancellationReasonLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.cancellationReasonLabel;
+      case 'Marathi':
+        return MarathiLocalization.cancellationReasonLabel;
+      default:
+        return EnglishLocalization.cancellationReasonLabel;
     }
   }
 }

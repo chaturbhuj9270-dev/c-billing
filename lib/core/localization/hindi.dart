@@ -1149,6 +1149,8 @@ class HindiLocalization {
   static const String noBillDataForReport = 'रिपोर्ट के लिए कोई बिल डेटा नहीं';
   static const String generatingBillReport = 'बिल रिपोर्ट बना रहे हैं...';
   static const String failedToGenerateReport = 'रिपोर्ट बनाने में विफल';
+  static const String noExpensesToReport = 'इस चयन के लिए रिपोर्ट में कोई खर्च नहीं';
+  static const String generatingExpenseReport = 'खर्च रिपोर्ट बना रहे हैं...';
 
   // Filter Labels
   static const String returnedBillsOnly = 'केवल वापस किए गए बिल';
@@ -1384,4 +1386,18 @@ class HindiLocalization {
   static const String expPaidHow = 'कैसे भुगतान किया';
   static const String expTitleHint = 'किसके लिए? जैसे बिजली बिल';
   static const String expYesterday = 'कल';
+  static const String cancelOrder = 'ऑर्डर रद्द करें';
+  static const String cancelOrderTitle = 'ऑर्डर रद्द करें?';
+  static const String cancelOrderReasonLabel = 'रद्द करने का कारण';
+  static const String cancelOrderReasonHint =
+      'जैसे ग्राहक ने रद्द किया, तारीख बदली…';
+  static const String cancelOrderReasonRequired = 'कृपया कारण लिखें';
+  static const String cancelOrderConfirm = 'ऑर्डर रद्द करें';
+  static const String returnAdvanceToCustomer = 'अग्रिम राशि ग्राहक को लौटाएँ';
+  static const String returnAdvanceHelp =
+      'अग्रिम राशि ग्राहक खाते में जमा होगी। रद्द करने से बकाया हट जाता है; खुले ऑर्डर पर अग्रिम खाता बही में नहीं था।';
+  static const String orderCancelled = 'ऑर्डर रद्द हो गया';
+  static const String orderCancelledWithRefund =
+      'ऑर्डर रद्द। अग्रिम ग्राहक खाते में जमा।';
+  static const String cancellationReasonLabel = 'रद्द करने का कारण';
 }

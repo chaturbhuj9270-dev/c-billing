@@ -328,6 +328,8 @@ class EventOrderSyncService extends ChangeNotifier {
       'advanceAmount': order.advanceAmount,
       'remainingAmount': order.remainingAmount,
       'notes': order.notes,
+      'cancellationReason': order.cancellationReason,
+      'refundedAdvanceAmount': order.refundedAdvanceAmount,
       'status': order.status,
       'convertedBillId': order.convertedBillId,
       'customDataJson': order.customDataJson,
@@ -453,6 +455,9 @@ class EventOrderSyncService extends ChangeNotifier {
       advanceAmount: (data['advanceAmount'] as num?)?.toDouble() ?? 0.0,
       remainingAmount: (data['remainingAmount'] as num?)?.toDouble() ?? 0.0,
       notes: data['notes'] as String?,
+      cancellationReason: data['cancellationReason'] as String?,
+      refundedAdvanceAmount:
+          (data['refundedAdvanceAmount'] as num?)?.toDouble() ?? 0.0,
       status: (data['status'] as num?)?.toInt() ?? 0,
       convertedBillId: data['convertedBillId'] as String?,
       customDataJson: data['customDataJson'] as String?,

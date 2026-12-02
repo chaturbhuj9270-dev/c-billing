@@ -11,6 +11,7 @@ import 'package:pdf/pdf.dart' show PdfPageFormat;
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/language_service.dart';
 import '../../domain/entities/event_order.dart';
+import '../../domain/utils/event_order_cancel_math.dart';
 import '../cubit/event_order_cubit.dart';
 import '../cubit/event_order_state.dart';
 import '../../data/services/event_order_pdf_service.dart';
@@ -1038,6 +1039,15 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                       onTap: () => _printOrder(context, order),
                     ),
                     const Spacer(),
+                    if (EventOrderCancelMath.canCancel(order.status))
+                      _buildIconAction(
+                        icon: Icons.cancel_outlined,
+                        tooltip: AppLocalizations.of(
+                          LanguageService.instance.currentLanguage,
+                        ).cancelOrder,
+                        color: AppTheme.orange,
+                        onTap: () => _confirmCancel(context, order),
+                      ),
                     _buildIconAction(
                       icon: Icons.delete_outline_rounded,
                       tooltip: 'Delete',
@@ -1050,6 +1060,20 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                     ),
                   ],
                 ),
+                if (order.isCancelled &&
+                    (order.cancellationReason?.trim().isNotEmpty ?? false)) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    '${AppLocalizations.of(LanguageService.instance.currentLanguage).cancellationReasonLabel}: ${order.cancellationReason}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontFamily: 'Literata',
+                      color: AppColors.mutedText(context),
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ],
             ),
           ),
@@ -1782,6 +1806,162 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         setState(() => _processingOrderId = null);
       }
     }
+  }
+
+  void _confirmCancel(BuildContext context, EventOrder order) {
+    final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
+    final reasonController = TextEditingController();
+    final refundable = EventOrderCancelMath.refundableAdvance(
+      advanceAmount: order.advanceAmount,
+      refundedAdvanceAmount: order.refundedAdvanceAmount,
+    );
+    var refundAdvance = refundable > EventOrderCancelMath.epsilon;
+    String? reasonError;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppColors.card(context),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Text(
+            l10n.cancelOrderTitle,
+            style: const TextStyle(
+              fontFamily: 'Literata',
+              fontWeight: FontWeight.bold,
+              color: AppTheme.ink,
+            ),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '"${order.orderName}"',
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.grey700,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  l10n.cancelOrderReasonLabel,
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontSize: 13,
+                    color: AppTheme.grey700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: reasonController,
+                  maxLines: 3,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    hintText: l10n.cancelOrderReasonHint,
+                    errorText: reasonError,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onChanged: (_) {
+                    if (reasonError != null) {
+                      setDialogState(() => reasonError = null);
+                    }
+                  },
+                ),
+                if (refundable > EventOrderCancelMath.epsilon) ...[
+                  const SizedBox(height: 12),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: refundAdvance,
+                    onChanged: (v) =>
+                        setDialogState(() => refundAdvance = v ?? true),
+                    title: Text(
+                      '${l10n.returnAdvanceToCustomer} (₹${refundable.toStringAsFixed(0)})',
+                      style: const TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: Text(
+                      l10n.returnAdvanceHelp,
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 11,
+                        color: AppTheme.grey600,
+                      ),
+                    ),
+                    controlAffinity: ListTileControlAffinity.leading,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(
+                l10n.cancel,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  color: AppTheme.grey600,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final reason = reasonController.text.trim();
+                if (!EventOrderCancelMath.isReasonValid(reason)) {
+                  setDialogState(
+                    () => reasonError = l10n.cancelOrderReasonRequired,
+                  );
+                  return;
+                }
+                Navigator.pop(ctx);
+                final orderId = order.id;
+                final localId = orderId.startsWith('local_')
+                    ? int.parse(orderId.substring(6))
+                    : int.tryParse(orderId) ?? 0;
+                context.read<EventOrderCubit>().cancelEventOrder(
+                      id: localId,
+                      reason: reason,
+                      refundAdvance: refundAdvance,
+                    );
+                if (context.mounted) {
+                  GlassyToast.show(
+                    context,
+                    refundAdvance && refundable > EventOrderCancelMath.epsilon
+                        ? l10n.orderCancelledWithRefund
+                        : l10n.orderCancelled,
+                  );
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.orange,
+                foregroundColor: AppTheme.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(
+                l10n.cancelOrderConfirm,
+                style: const TextStyle(
+                  fontFamily: 'Literata',
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _confirmDelete(BuildContext context, EventOrder order) {

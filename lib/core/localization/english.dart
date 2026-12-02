@@ -1141,6 +1141,8 @@ class EnglishLocalization {
   static const String noBillDataForReport = 'No bill data to generate report';
   static const String generatingBillReport = 'Generating bill report...';
   static const String failedToGenerateReport = 'Failed to generate report';
+  static const String noExpensesToReport = 'No expenses to report for this selection';
+  static const String generatingExpenseReport = 'Generating expenses report...';
 
   // Filter Labels
   static const String returnedBillsOnly = 'Returned Bills Only';
@@ -1377,4 +1379,18 @@ class EnglishLocalization {
   static const String expPaidHow = 'Paid how';
   static const String expTitleHint = 'What was it for? e.g. Electricity bill';
   static const String expYesterday = 'Yesterday';
+  static const String cancelOrder = 'Cancel order';
+  static const String cancelOrderTitle = 'Cancel order?';
+  static const String cancelOrderReasonLabel = 'Reason for cancellation';
+  static const String cancelOrderReasonHint =
+      'e.g. Customer cancelled, date changed…';
+  static const String cancelOrderReasonRequired = 'Please enter a reason';
+  static const String cancelOrderConfirm = 'Cancel order';
+  static const String returnAdvanceToCustomer = 'Return advance to customer';
+  static const String returnAdvanceHelp =
+      'Credits the prepaid advance to the customer ledger. The due is removed by cancelling; the advance was never on the ledger while the order was open.';
+  static const String orderCancelled = 'Order cancelled';
+  static const String orderCancelledWithRefund =
+      'Order cancelled. Advance credited to customer.';
+  static const String cancellationReasonLabel = 'Cancellation reason';
 }

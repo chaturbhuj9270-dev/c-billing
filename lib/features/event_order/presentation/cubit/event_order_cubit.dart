@@ -1,10 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
+import '../../../customer/data/services/customer_transaction_sync_service.dart';
+import '../../../customer/offline/controllers/customer_transaction_offline_controller.dart';
 import '../../data/services/event_order_sync_service.dart';
 import '../../domain/entities/event_order.dart';
 import '../../domain/entities/sub_event.dart';
 import '../../domain/entities/order_item.dart';
+import '../../domain/utils/event_order_cancel_math.dart';
 import '../../offline/controllers/event_order_offline_controller.dart';
 import 'event_order_state.dart';
 
@@ -233,6 +236,83 @@ class EventOrderCubit extends Cubit<EventOrderState> {
   // Update order status
   Future<void> updateOrderStatus(int id, OrderStatus status) async {
     await updateEventOrder(id: id, status: status);
+  }
+
+  /// Cancel an event / sales order with a required reason.
+  ///
+  /// When [refundAdvance] is true and prepaid advance remains, credits the
+  /// customer ledger through [CustomerTransactionOfflineController] only
+  /// (never from the event offline controller).
+  Future<void> cancelEventOrder({
+    required int id,
+    required String reason,
+    bool refundAdvance = true,
+  }) async {
+    emit(const EventOrderSaving());
+
+    try {
+      final before = await _controller.getEventOrderById(id);
+      if (before == null) {
+        emit(const EventOrderError(message: 'Order not found'));
+        return;
+      }
+
+      final refundable = EventOrderCancelMath.refundableAdvance(
+        advanceAmount: before.advanceAmount,
+        refundedAdvanceAmount: before.refundedAdvanceAmount,
+      );
+      final shouldRefund =
+          refundAdvance && refundable > EventOrderCancelMath.epsilon;
+
+      var entity = await _controller.cancelEventOrder(
+        id: id,
+        reason: reason,
+      );
+
+      if (entity == null) {
+        emit(const EventOrderError(message: 'Order not found'));
+        return;
+      }
+
+      if (shouldRefund) {
+        final customerId = entity.customerId;
+        if (customerId != null && customerId.isNotEmpty) {
+          final orderRef = entity.serverId ?? 'local_${entity.id}';
+          await CustomerTransactionOfflineController.instance
+              .addEventAdvanceRefundTransaction(
+            customerId: customerId,
+            customerName: entity.customerName,
+            amount: refundable,
+            eventOrderId: orderRef,
+            description:
+                'Event cancel advance refund: ${entity.orderName} — ${reason.trim()}',
+          );
+          entity = await _controller.markAdvanceRefunded(
+                id: id,
+                amount: refundable,
+              ) ??
+              entity;
+          CustomerTransactionSyncService.instance.syncNow();
+        } else {
+          debugPrint(
+            '[EventOrderCubit] Cancel refund skipped: order $id has no customerId',
+          );
+        }
+      }
+
+      emit(EventOrderSaved(order: entity.toDomain(), isNew: false));
+      EventOrderSyncService.instance.syncNow();
+      DashboardRefreshService.instance.notifyDataChanged(
+        DataChangeType.eventOrder,
+      );
+      DashboardRefreshService.instance.notifyDataChanged(
+        DataChangeType.customer,
+      );
+      await loadEventOrders();
+    } catch (e) {
+      debugPrint('[EventOrderCubit] Error cancelling order: $e');
+      emit(EventOrderError(message: e.toString()));
+    }
   }
 
   // Get pending orders for customer

@@ -1151,25 +1151,16 @@ class _PurchasePageState extends State<PurchasePage>
         if (sheetContext.mounted) {
           Navigator.pop(sheetContext);
         }
-        // Stream auto-updates products, just wait a tick for UI
-        await Future.delayed(const Duration(milliseconds: 100));
-        // Select the newly added product (last one in list)
-        if (_products.isNotEmpty) {
-          setState(() {
-            _selectedProduct = _products.last;
-            _priceController.text = _selectedProduct!.purchasePrice.toString();
-            _salesPriceController.text = _selectedProduct!.salesPrice
-                .toString();
-            _seedPurchaseGstFromProduct(_selectedProduct!);
-            // Auto-populate company and supplier from the newly created product
-            if (selectedCompany != null) {
-              _selectedCompany = selectedCompany;
-            }
-            if (selectedSupplier != null) {
-              _selectedSupplier = selectedSupplier;
-            }
-          });
-        }
+        // Select exactly the product that was just created (not "the last
+        // one in the list": the stream order / timing is not guaranteed).
+        final created = Product.fromProductEntity(newProduct);
+        setState(() {
+          _selectNewlyAddedProduct(
+            created,
+            company: selectedCompany,
+            supplier: selectedSupplier,
+          );
+        });
         if (mounted) {
           GlassyToast.show(context, '#${newProduct.indexNo}');
         }
@@ -2533,6 +2524,52 @@ class _PurchasePageState extends State<PurchasePage>
       return asDouble.round().clamp(1, 999999);
     }
     return int.tryParse(raw) ?? 1;
+  }
+
+  /// Auto-selects a product that was just created from this screen, applying
+  /// the same defaults as picking it from the product list (pack defaults,
+  /// prices, GST, company, supplier). Call inside setState.
+  void _selectNewlyAddedProduct(
+    Product product, {
+    Map<String, dynamic>? company,
+    Map<String, dynamic>? supplier,
+  }) {
+    // The local-db stream may not have delivered the new row yet; make sure
+    // the list (and the picker) already contains it.
+    if (!_products.any((p) => p.id == product.id)) {
+      _products = [product, ..._products];
+      _filteredProducts = _products;
+    }
+
+    _selectedProduct = product;
+    _applyProductPackDefaults(product);
+    _fillPricesForSelectedProduct(product);
+    _seedPurchaseGstFromProduct(product);
+
+    // Company: the one chosen while creating, else match by name.
+    if (company != null && company.isNotEmpty) {
+      _selectedCompany = company;
+    } else if (product.companyName.isNotEmpty) {
+      final match = _companies.firstWhere(
+        (c) =>
+            (c['companyName'] as String?)?.toLowerCase() ==
+            product.companyName.toLowerCase(),
+        orElse: () => <String, dynamic>{},
+      );
+      if (match.isNotEmpty) _selectedCompany = match;
+    }
+
+    // Supplier: the one chosen while creating, else the product's default.
+    if (supplier != null && supplier.isNotEmpty) {
+      _selectedSupplier = supplier;
+    } else if (product.defaultSupplierId != null &&
+        product.defaultSupplierId!.isNotEmpty) {
+      final match = _suppliers.firstWhere(
+        (s) => s['id'] == product.defaultSupplierId,
+        orElse: () => <String, dynamic>{},
+      );
+      if (match.isNotEmpty) _selectedSupplier = match;
+    }
   }
 
   void _seedPurchaseGstFromProduct(Product product) {

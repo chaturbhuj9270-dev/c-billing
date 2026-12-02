@@ -12,7 +12,7 @@
         "lib/features/customer/domain/receive_payment_split.dart"
       ],
       "invariants": [
-        "Ledger rows and the customer's pending amount are written ONLY through CustomerTransactionOfflineController (addBillTransaction / addPaymentTransaction / addReturnTransaction). Never also write the same event straight to Firestore (CustomerTransactionService.receivePayment / recordBillGenerated): that duplicated rows and doubled the balance.",
+        "Ledger rows and the customer's pending amount are written ONLY through CustomerTransactionOfflineController (addBillTransaction / addPaymentTransaction / addReturnTransaction / addAdjustmentTransaction / addEventAdvanceRefundTransaction). Never also write the same event straight to Firestore (CustomerTransactionService.receivePayment / recordBillGenerated): that duplicated rows and doubled the balance. Event booking still does not write the ledger; only an event-cancel advance return may credit via addEventAdvanceRefundTransaction.",
         "Receive Payment is hidden when pending <= 0 and the amount can never exceed pending (button gate, sheet validator, save guard). Pending here = invoice (ledger) balance + open event dues: a payment first settles the invoice balance through addPaymentTransaction (never above the ledger pending, so the ledger is never driven below zero), the rest settles open events oldest first by raising their advance (ReceivePaymentSplit). No ledger row is written for the event part.",
         "Every 'Bill Created' ledger row shows Bill Total / Received / Pending taken from the bill itself.",
         "The duplicate-entry repair only matches rows with the legacy wording AND a same-amount original within 3 minutes.",
@@ -1234,19 +1234,20 @@
     },
     {
       "id": "local-db-schema",
-      "name": "Local database schema v18 (merged theme + transaction branches)",
+      "name": "Local database schema v19 (event cancel fields + prior merges)",
       "files": [
         "lib/core/database/app_database.dart",
         "lib/core/database/entity_mappers.dart"
       ],
       "invariants": [
-        "schemaVersion is 18. Upgrades only ADD missing tables/columns (_ensureTables, _addColumnIfMissing, _addMissingColumns); customers, suppliers and companies are never recreated with alterTable.",
-        "Stock quantities are REAL and map to double entities (fractional stock); mappers must not round them."
+        "schemaVersion is 19. Upgrades only ADD missing tables/columns (_ensureTables, _addColumnIfMissing, _addMissingColumns); customers, suppliers and companies are never recreated with alterTable.",
+        "Stock quantities are REAL and map to double entities (fractional stock); mappers must not round them.",
+        "v19 adds event_orders.cancellation_reason (nullable TEXT) and refunded_advance_amount (REAL default 0) via the guarded _addMissingColumns sweep."
       ],
       "anchors": [
         {
           "file": "lib/core/database/app_database.dart",
-          "contains": "int get schemaVersion => 18;"
+          "contains": "int get schemaVersion => 19;"
         },
         {
           "file": "lib/core/database/app_database.dart",
@@ -1539,7 +1540,8 @@
         "Dashboard: Collected = ledger payments in the period + advances on orders booked in the period; Pending (period) = bill pending + event due booked in the period; Profit includes event profit; Sales / Net Sales stay invoices only (sales-after-returns rules unchanged). An Events & Orders card (booked, bookings count, advance, due) sits under the sales cards on mobile, desktop and web.",
         "The dashboard refreshes on saving an event: EventOrderCubit notifies DataChangeType.eventOrder and the datasource watches eventOrderRecords (no polling).",
         "DashboardSummary.eventOrdersProfit is optional (default 0) and part of props / copyWith / toJson / fromJson so old caches still load.",
-        "An event due can be collected from the customer's Receive Payment sheet: after the invoice balance, the payment raises the advance of open events (oldest first) and notes the receipt on the order; the order syncs through EventOrderSyncService. The ledger is not written for that part (the due is already inside pending)."
+        "An event due can be collected from the customer's Receive Payment sheet: after the invoice balance, the payment raises the advance of open events (oldest first) and notes the receipt on the order; the order syncs through EventOrderSyncService. The ledger is not written for that part (the due is already inside pending).",
+        "Cancelling an order (status cancelled + required cancellationReason) drops its remaining from display pending via EventOrderMath.countsInBooks. Returning prepaid advance credits the customer ledger only through CustomerTransactionOfflineController.addEventAdvanceRefundTransaction (negative adjustment, referenceType event_order); the order stores refundedAdvanceAmount for audit. That credit does not double-count with EventOrderMath because cancelled orders are skipped. Booking / receive-payment-on-event paths still never write the ledger."
       ],
       "anchors": [
         {
@@ -1608,7 +1610,77 @@
       ],
       "tests": [
         "test/regression/event_order_math_test.dart",
-        "test/regression/receive_payment_split_test.dart"
+        "test/regression/receive_payment_split_test.dart",
+        "test/regression/event_order_cancel_math_test.dart"
+      ]
+    },
+    {
+      "id": "event-order-cancel",
+      "name": "Cancel event / sales order with reason and optional advance return",
+      "files": [
+        "lib/features/event_order/domain/utils/event_order_cancel_math.dart",
+        "lib/features/event_order/domain/entities/event_order.dart",
+        "lib/features/event_order/offline/entities/event_order_entity.dart",
+        "lib/features/event_order/offline/controllers/event_order_offline_controller.dart",
+        "lib/features/event_order/presentation/cubit/event_order_cubit.dart",
+        "lib/features/event_order/presentation/pages/event_order_list_page.dart",
+        "lib/features/event_order/data/services/event_order_sync_service.dart",
+        "lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart",
+        "lib/core/database/app_database.dart"
+      ],
+      "invariants": [
+        "Cancel requires a non-empty cancellationReason stored on the order; converted-to-bill and already-cancelled orders cannot be cancelled again (EventOrderCancelMath.canCancel).",
+        "Cancel updates only the order row in EventOrderOfflineController (status + reason; markAdvanceRefunded after a successful ledger credit). That controller never calls addPaymentTransaction / addBillTransaction / addEventAdvanceRefundTransaction.",
+        "Advance return (optional, default on when advance remains): EventOrderCubit credits the customer via CustomerTransactionOfflineController.addEventAdvanceRefundTransaction (negative adjustment, referenceType event_order) then marks refundedAdvanceAmount on the order. AdvanceAmount is kept for audit. Forfeiture (refund unchecked) writes no ledger row.",
+        "Money model: cancel removes remaining from display pending (EventOrderMath skips cancelled); advance refund is a ledger credit equal to refundable advance. Event figures never include cancelled orders, so the credit does not double-count with Collected / due.",
+        "New fields cancellationReason and refundedAdvanceAmount sync through EventOrderSyncService and are optional for old rows (default reason null, refunded 0).",
+        "List UI: cancel action on open orders prompts for reason (required) and advance-return checkbox when refundable advance > 0; cancelled cards can show the stored reason."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/event_order/domain/utils/event_order_cancel_math.dart",
+          "contains": "ledgerCreditDelta"
+        },
+        {
+          "file": "lib/features/event_order/offline/controllers/event_order_offline_controller.dart",
+          "contains": "Future<EventOrderEntity?> cancelEventOrder"
+        },
+        {
+          "file": "lib/features/event_order/presentation/cubit/event_order_cubit.dart",
+          "contains": "addEventAdvanceRefundTransaction"
+        },
+        {
+          "file": "lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart",
+          "contains": "addEventAdvanceRefundTransaction"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_list_page.dart",
+          "contains": "_confirmCancel"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "cancellationReason"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/event_order/offline/controllers/event_order_offline_controller.dart",
+          "contains": "addEventAdvanceRefundTransaction",
+          "why": "ledger credit for cancel refund must stay in CustomerTransactionOfflineController / EventOrderCubit, not the event offline controller"
+        },
+        {
+          "file": "lib/features/event_order/offline/controllers/event_order_offline_controller.dart",
+          "contains": "addPaymentTransaction",
+          "why": "event booking/cancel must not post a ledger payment"
+        },
+        {
+          "file": "lib/features/event_order/domain/utils/event_order_cancel_math.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "cancel math is pure Dart with no DB/Firebase"
+        }
+      ],
+      "tests": [
+        "test/regression/event_order_cancel_math_test.dart"
       ]
     },
     {
@@ -1616,6 +1688,7 @@
       "name": "Expenses: screen, dashboard cards and books",
       "files": [
         "lib/features/expense/domain/expense_math.dart",
+        "lib/features/expense/domain/expense_report.dart",
         "lib/features/expense/presentation/pages/expenses_page.dart",
         "lib/features/expense/offline/controllers/expense_offline_controller.dart",
         "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
@@ -1628,7 +1701,8 @@
         "The expenses screen uses the same ExpenseMath for the total, category cards and the Paid via (payment method) breakdown; old rows without a payment method group as 'Other'.",
         "Add/Edit expense sheet: amount-first card with Today / Yesterday / date chips, category tiles, title + 'Paid to' with quick-pick chips from earlier expenses, payment chips, collapsible more details (receipt, description, notes, recurring). Amount must be greater than 0; title is required; clearing an optional field really clears it (controller treats '' as clear).",
         "The details sheet shows receipt and notes and has Edit and Delete buttons. Swipe-to-delete, long-press edit, search, date and category filters, pull-to-refresh and sync keep working.",
-        "Expenses stay synced (ExpenseSyncService) and the screen keeps LiveRefreshMixin with liveRefreshEntities {'expenses'}."
+        "Expenses stay synced (ExpenseSyncService) and the screen keeps LiveRefreshMixin with liveRefreshEntities {'expenses'}.",
+        "Report: a Report button (PDF / Excel) next to the search box builds ExpenseReport.build from exactly the expenses on screen (date + category + search filters), through the shared UnifiedReportExportService and FilePreviewPage. Rows are newest first, followed by TOTAL, BY CATEGORY and PAID VIA sections that use ExpenseMath so they equal the screen and dashboard totals; deleted expenses are excluded. Generating a report is read-only (no ledger, no DB write). The Reports hub 'Expenses' report is unchanged."
       ],
       "anchors": [
         {
@@ -1638,6 +1712,18 @@
         {
           "file": "lib/features/expense/domain/expense_math.dart",
           "contains": "profitAfterExpenses"
+        },
+        {
+          "file": "lib/features/expense/domain/expense_report.dart",
+          "contains": "static UnifiedReportTable build"
+        },
+        {
+          "file": "lib/features/expense/presentation/pages/expenses_page.dart",
+          "contains": "ExpenseReport.build("
+        },
+        {
+          "file": "lib/features/expense/presentation/pages/expenses_page.dart",
+          "contains": "UnifiedReportExportService.instance.export"
         },
         {
           "file": "lib/features/expense/presentation/pages/expenses_page.dart",
@@ -1679,6 +1765,11 @@
           "why": "expenses are not customer ledger rows"
         },
         {
+          "file": "lib/features/expense/domain/expense_report.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "the expense report is read-only and never touches a customer ledger"
+        },
+        {
           "file": "lib/features/expense/presentation/pages/expenses_page.dart",
           "contains": "CustomerTransactionOfflineController",
           "why": "expenses must not write a customer ledger"
@@ -1700,7 +1791,37 @@
         }
       ],
       "tests": [
-        "test/regression/expense_math_test.dart"
+        "test/regression/expense_math_test.dart",
+        "test/regression/expense_report_test.dart"
+      ]
+    },
+    {
+      "id": "purchase-quick-add-product",
+      "name": "Purchase screen: product created from the screen is auto-selected",
+      "files": [
+        "lib/features/inventory_management/presentation/pages/purchase_page.dart"
+      ],
+      "invariants": [
+        "After a product is added from the purchase screen (+ button) the exact product that was created is selected (built from the entity returned by ProductOfflineController.addProduct), with the same defaults as picking it from the list: pack defaults, purchase / sales price, GST + HSN, company and supplier. It is never 'the last item of _products' (stream order / timing is not guaranteed).",
+        "The product is added to _products immediately if the local stream has not delivered it yet, so the picker also shows it.",
+        "Selecting a product only fills the form. Stock and the supplier ledger are still changed only by the purchase save flow."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_selectNewlyAddedProduct("
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "Product.fromProductEntity(newProduct)"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_selectedProduct = _products.last",
+          "why": "selects the wrong product when the stream is late or ordered newest-first"
+        }
       ]
     }
   ]

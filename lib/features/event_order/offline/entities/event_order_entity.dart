@@ -201,6 +201,12 @@ class EventOrderEntity {
   // Notes
   String? notes;
 
+  // Why the order was cancelled (required when status is cancelled)
+  String? cancellationReason;
+
+  // Advance credited to the customer ledger on cancel (0 if not refunded)
+  double refundedAdvanceAmount;
+
   // Status (0=pending, 1=confirmed, 2=inProgress, 3=delivered, 4=cancelled, 5=convertedToBill)
   int status;
 
@@ -237,6 +243,8 @@ class EventOrderEntity {
     this.advanceAmount = 0.0,
     this.remainingAmount = 0.0,
     this.notes,
+    this.cancellationReason,
+    this.refundedAdvanceAmount = 0.0,
     this.status = 0,
     this.convertedBillId,
     this.customDataJson,
@@ -264,6 +272,8 @@ class EventOrderEntity {
     this.advanceAmount = 0.0,
     this.remainingAmount = 0.0,
     this.notes,
+    this.cancellationReason,
+    this.refundedAdvanceAmount = 0.0,
     this.status = 0,
     this.convertedBillId,
     this.customDataJson,
@@ -302,6 +312,8 @@ class EventOrderEntity {
       advanceAmount: advanceAmount,
       remainingAmount: remainingAmount,
       notes: notes,
+      cancellationReason: cancellationReason,
+      refundedAdvanceAmount: refundedAdvanceAmount,
       status: OrderStatus.values[status],
       convertedBillId: convertedBillId,
       customData: customData,
@@ -333,6 +345,8 @@ class EventOrderEntity {
       advanceAmount: order.advanceAmount,
       remainingAmount: order.remainingAmount,
       notes: order.notes,
+      cancellationReason: order.cancellationReason,
+      refundedAdvanceAmount: order.refundedAdvanceAmount,
       status: order.status.index,
       convertedBillId: order.convertedBillId,
       customDataJson: order.customData.isNotEmpty

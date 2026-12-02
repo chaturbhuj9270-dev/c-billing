@@ -102,6 +102,14 @@ class EventOrder {
   // Additional notes
   final String? notes;
 
+  // Required when status is cancelled (why the booking was cancelled)
+  final String? cancellationReason;
+
+  // Advance credited back to the customer ledger on cancel (0 if forfeited /
+  // not refunded). Advance itself stays on the order for audit; EventOrderMath
+  // skips cancelled orders so this does not double-count with the ledger credit.
+  final double refundedAdvanceAmount;
+
   // Current status of the order
   final OrderStatus status;
 
@@ -136,8 +144,10 @@ class EventOrder {
     this.eventCharges = 0.0,
     required this.totalAmount,
     this.advanceAmount = 0.0,
-    required this.remainingAmount,
+    required     this.remainingAmount,
     this.notes,
+    this.cancellationReason,
+    this.refundedAdvanceAmount = 0.0,
     this.status = OrderStatus.pending,
     this.convertedBillId,
     this.customData = const {},
@@ -193,6 +203,8 @@ class EventOrder {
     double? advanceAmount,
     double? remainingAmount,
     String? notes,
+    String? cancellationReason,
+    double? refundedAdvanceAmount,
     OrderStatus? status,
     String? convertedBillId,
     Map<String, dynamic>? customData,
@@ -218,6 +230,9 @@ class EventOrder {
       advanceAmount: advanceAmount ?? this.advanceAmount,
       remainingAmount: remainingAmount ?? this.remainingAmount,
       notes: notes ?? this.notes,
+      cancellationReason: cancellationReason ?? this.cancellationReason,
+      refundedAdvanceAmount:
+          refundedAdvanceAmount ?? this.refundedAdvanceAmount,
       status: status ?? this.status,
       convertedBillId: convertedBillId ?? this.convertedBillId,
       customData: customData ?? this.customData,
@@ -247,6 +262,8 @@ class EventOrder {
       'advanceAmount': advanceAmount,
       'remainingAmount': remainingAmount,
       'notes': notes,
+      'cancellationReason': cancellationReason,
+      'refundedAdvanceAmount': refundedAdvanceAmount,
       'status': status.index,
       'convertedBillId': convertedBillId,
       'customData': customData,
@@ -283,6 +300,9 @@ class EventOrder {
       advanceAmount: (json['advanceAmount'] as num?)?.toDouble() ?? 0.0,
       remainingAmount: (json['remainingAmount'] as num?)?.toDouble() ?? 0.0,
       notes: json['notes'] as String?,
+      cancellationReason: json['cancellationReason'] as String?,
+      refundedAdvanceAmount:
+          (json['refundedAdvanceAmount'] as num?)?.toDouble() ?? 0.0,
       status: OrderStatus.values[json['status'] as int? ?? 0],
       convertedBillId: json['convertedBillId'] as String?,
       customData: (json['customData'] as Map<String, dynamic>?) ?? {},

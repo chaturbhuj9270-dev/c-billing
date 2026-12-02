@@ -34,7 +34,9 @@ class EventOrderFigures {
 /// `ledger pending + due of open events/orders`. The event's total, advance and
 /// due live on the order itself, so they are NOT written as customer ledger rows
 /// (that would count the same money twice and break across devices). Anything a
-/// customer pays later is a normal ledger payment.
+/// customer pays later is a normal ledger payment. Cancelling drops the due via
+/// [countsInBooks]; returning a prepaid advance is a separate ledger credit
+/// (see `EventOrderCancelMath`) so it never double-counts with these figures.
 abstract final class EventOrderMath {
   /// A cancelled order never happened; a converted order is already a bill and
   /// is counted in sales there. Neither belongs in event figures or dues.

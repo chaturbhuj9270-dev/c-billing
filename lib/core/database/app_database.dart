@@ -295,6 +295,9 @@ class EventOrderRecords extends Table {
   RealColumn get advanceAmount => real().withDefault(const Constant(0))();
   RealColumn get remainingAmount => real().withDefault(const Constant(0))();
   TextColumn get notes => text().nullable()();
+  TextColumn get cancellationReason => text().nullable()();
+  RealColumn get refundedAdvanceAmount =>
+      real().withDefault(const Constant(0.0))();
   IntColumn get status => integer().withDefault(const Constant(0))();
   TextColumn get convertedBillId => text().nullable()();
   TextColumn get customDataJson => text().nullable()();
@@ -452,8 +455,10 @@ class AppDatabase extends _$AppDatabase {
   // (plain guarded ADD COLUMN, default '').
   // v18: employees table + GST / pack / payment-mode columns (guarded sweep in
   // _addMissingColumns, never a table copy for customers/suppliers/companies).
+  // v19: event_orders.cancellation_reason + refunded_advance_amount (guarded
+  // ADD COLUMN via _addMissingColumns).
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   /// Adds [column] to [table] only when it is missing (idempotent, keeps data).
   Future<void> _addColumnIfMissing(
@@ -574,7 +579,8 @@ class AppDatabase extends _$AppDatabase {
         // v18: employees + GST / pack / payment-mode columns from the
         // employee line merged with the ledger line. Must run before any
         // table copy below so the copy never selects a missing column.
-        if (from < 18) {
+        // v19: event cancel reason / refunded advance (same guarded sweep).
+        if (from < 18 || from < 19) {
           await _addMissingColumns(m);
         }
         if (from < 12) {

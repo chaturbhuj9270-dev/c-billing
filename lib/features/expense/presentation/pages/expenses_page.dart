@@ -1,5 +1,8 @@
 import 'package:c_billing/core/services/live_refresh_mixin.dart';
 import 'dart:async';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../domain/expense_math.dart';
@@ -18,6 +21,10 @@ import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
+import 'package:c_billing/common_widgets/file_preview_page.dart';
+import 'package:c_billing/features/reports/data/services/unified_report_export_service.dart';
+import 'package:c_billing/features/reports/domain/models/unified_report_kind.dart';
+import '../../domain/expense_report.dart';
 import 'package:c_billing/core/services/language_service.dart';
 
 // Lets the desktop shell header open the add-expense sheet.
@@ -54,6 +61,7 @@ class _ExpensesPageState extends State<ExpensesPage>
   DateTime? _customStartDate;
   DateTime? _customEndDate;
   String _searchQuery = '';
+  bool _reporting = false;
 
   // Stats
   double _totalExpenses = 0;
@@ -183,7 +191,9 @@ class _ExpensesPageState extends State<ExpensesPage>
           Expanded(
             child: _isLoading
                 ? Center(
-                    child: CircularProgressIndicator(color: AppColors.accent(context)),
+                    child: CircularProgressIndicator(
+                      color: AppColors.accent(context),
+                    ),
                   )
                 : SlideTransition(
                     position: _offsetAnimation,
@@ -201,8 +211,7 @@ class _ExpensesPageState extends State<ExpensesPage>
           ),
         ],
       ),
-      floatingActionButton:
-          widget.isEmbedded && DesktopCanvas.isDesktopPlatform
+      floatingActionButton: widget.isEmbedded && DesktopCanvas.isDesktopPlatform
           ? null
           : _buildAddExpenseFAB(),
     );
@@ -212,62 +221,181 @@ class _ExpensesPageState extends State<ExpensesPage>
     return Column(
       children: [
         if (!widget.isEmbedded)
-        AppTopBar(
-          title: 'Expenses',
-          showBack: !widget.isEmbedded,
-          actions: [
-            AppTopBar.action(
-              icon: Icons.sync_rounded,
-              onTap: () {
-                ExpenseSyncService.instance.syncNow();
-                _loadExpenses();
-              },
-            ),
-          ],
-        ),
+          AppTopBar(
+            title: 'Expenses',
+            showBack: !widget.isEmbedded,
+            actions: [
+              AppTopBar.action(
+                icon: Icons.sync_rounded,
+                onTap: () {
+                  ExpenseSyncService.instance.syncNow();
+                  _loadExpenses();
+                },
+              ),
+            ],
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Container(
-            height: 44,
-            decoration: BoxDecoration(
-              color: AppColors.inputFill(context),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.border(context)),
-            ),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (value) {
-                setState(() => _searchQuery = value);
-                _loadExpenses();
-              },
-              style: TextStyle(
-                color: AppColors.primaryText(context),
-                fontSize: 14,
-                fontFamily: 'Literata',
-              ),
-              decoration: InputDecoration(
-                hintText: 'Search expenses...',
-                hintStyle: TextStyle(
-                  color: AppColors.mutedText(context),
-                  fontSize: 14,
-                  fontFamily: 'Literata',
-                ),
-                prefixIcon: Icon(
-                  Icons.search_rounded,
-                  color: AppColors.mutedText(context),
-                  size: 20,
-                ),
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-              ),
-            ),
+          child: Row(
+            children: [
+              Expanded(child: _buildSearchField()),
+              const SizedBox(width: 8),
+              _buildReportButton(),
+            ],
           ),
         ),
       ],
     );
+  }
+
+  // Search box (unchanged behaviour: filters the list as you type).
+  Widget _buildSearchField() {
+    return Container(
+      height: 44,
+      decoration: BoxDecoration(
+        color: AppColors.inputFill(context),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border(context)),
+      ),
+      child: TextField(
+        controller: _searchController,
+        onChanged: (value) {
+          setState(() => _searchQuery = value);
+          _loadExpenses();
+        },
+        style: TextStyle(
+          color: AppColors.primaryText(context),
+          fontSize: 14,
+          fontFamily: 'Literata',
+        ),
+        decoration: InputDecoration(
+          hintText: 'Search expenses...',
+          hintStyle: TextStyle(
+            color: AppColors.mutedText(context),
+            fontSize: 14,
+            fontFamily: 'Literata',
+          ),
+          prefixIcon: Icon(
+            Icons.search_rounded,
+            color: AppColors.mutedText(context),
+            size: 20,
+          ),
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 12,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Report button: PDF or Excel of exactly what the screen is showing.
+  Widget _buildReportButton() {
+    final accent = AppColors.action(context);
+    return PopupMenuButton<UnifiedExportFormat>(
+      tooltip: _t.generateReport,
+      enabled: !_reporting,
+      onSelected: _generateReport,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      itemBuilder: (context) => [
+        for (final format in UnifiedExportFormat.values)
+          PopupMenuItem<UnifiedExportFormat>(
+            value: format,
+            child: Row(
+              children: [
+                Icon(format.icon, size: 20, color: accent),
+                const SizedBox(width: 10),
+                Text(
+                  format.label,
+                  style: const TextStyle(fontFamily: 'Literata'),
+                ),
+              ],
+            ),
+          ),
+      ],
+      child: Container(
+        width: 44,
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: accent.withValues(alpha: 0.45)),
+        ),
+        child: _reporting
+            ? SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2, color: accent),
+              )
+            : Icon(Icons.summarize_rounded, color: accent, size: 22),
+      ),
+    );
+  }
+
+  // Builds the report from the filtered list on screen (date + category +
+  // search) with the existing PDF / Excel export and preview. Read-only.
+  Future<void> _generateReport(UnifiedExportFormat format) async {
+    if (_reporting) return;
+    final active = _expenses.where(ExpenseMath.isActive).toList();
+    if (active.isEmpty) {
+      GlassyToast.show(context, _t.noExpensesToReport, isError: true);
+      return;
+    }
+    setState(() => _reporting = true);
+    GlassyToast.show(context, _t.generatingExpenseReport);
+    try {
+      final table = ExpenseReport.build(
+        active,
+        filterLabel: _getDateFilterLabel(),
+        category: _selectedCategory,
+        search: _searchQuery,
+      );
+      final result = await UnifiedReportExportService.instance.export(
+        table: table,
+        format: format,
+      );
+
+      File? file;
+      if (!kIsWeb) {
+        final dir = await getTemporaryDirectory();
+        file = File('${dir.path}/${result.fileName}');
+        await file.writeAsBytes(result.bytes, flush: true);
+      }
+      if (!mounted) return;
+      GlassyToast.dismiss();
+
+      await FilePreviewPage.open(
+        context,
+        file: file,
+        bytes: result.bytes,
+        fileName: result.fileName,
+        fileType: format == UnifiedExportFormat.pdf
+            ? FilePreviewType.pdf
+            : FilePreviewType.csv,
+        subtitle: table.filterDescription,
+        details: FilePreviewDetails(
+          title: _t.reportPreview,
+          documentNo: table.title,
+          dateLabel: table.filterDescription,
+          itemsQty: '${active.length}',
+          amount: table.summaryLine,
+        ),
+      );
+    } catch (e, st) {
+      debugPrint('[Expenses] Report failed: $e\n$st');
+      if (mounted) {
+        GlassyToast.dismiss();
+        GlassyToast.show(
+          context,
+          '${_t.failedToGenerateReport}: $e',
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _reporting = false);
+    }
   }
 
   Widget _buildSummarySection() {
@@ -760,67 +888,67 @@ class _ExpensesPageState extends State<ExpensesPage>
     return PullToRefresh(
       onRefresh: _onPullRefresh,
       child: ListView.builder(
-      physics: AppScrollPhysics.alwaysScrollable(),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
-      itemCount: sortedDates.length,
-      itemBuilder: (context, index) {
-        final dateKey = sortedDates[index];
-        final expenses = groupedExpenses[dateKey]!;
-        final dayTotal = expenses.fold(0.0, (total, e) => total + e.amount);
+        physics: AppScrollPhysics.alwaysScrollable(),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+        itemCount: sortedDates.length,
+        itemBuilder: (context, index) {
+          final dateKey = sortedDates[index];
+          final expenses = groupedExpenses[dateKey]!;
+          final dayTotal = expenses.fold(0.0, (total, e) => total + e.amount);
 
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Date header
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    dateKey,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.grey600,
-                      fontFamily: 'Literata',
-                    ),
-                  ),
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.accentSoft(context, 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '₹${_formatAmount(dayTotal)}',
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Date header
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      dateKey,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.accent(context),
+                        color: AppTheme.grey600,
                         fontFamily: 'Literata',
                       ),
                     ),
-                  ),
-                ],
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.accentSoft(context, 0.1),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        '₹${_formatAmount(dayTotal)}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.accent(context),
+                          fontFamily: 'Literata',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            // Expense cards
-            ...expenses.map(
-              (expense) => _ExpenseCard(
-                expense: expense,
-                onTap: () => _showExpenseDetails(expense),
-                onEdit: () => _showEditExpenseSheet(expense),
-                onDelete: () => _deleteExpense(expense),
+              // Expense cards
+              ...expenses.map(
+                (expense) => _ExpenseCard(
+                  expense: expense,
+                  onTap: () => _showExpenseDetails(expense),
+                  onEdit: () => _showEditExpenseSheet(expense),
+                  onDelete: () => _deleteExpense(expense),
+                ),
               ),
-            ),
-          ],
-        );
-      },
-    ),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -1169,7 +1297,9 @@ class _CategoryFilterChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: isSelected ? AppColors.action(context) : AppTheme.grey600,
+                color: isSelected
+                    ? AppColors.action(context)
+                    : AppTheme.grey600,
                 fontFamily: 'Literata',
               ),
             ),
@@ -1643,7 +1773,10 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
                 width: tileWidth,
-                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 10,
+                  horizontal: 4,
+                ),
                 decoration: BoxDecoration(
                   color: selected
                       ? AppColors.action(context).withValues(alpha: 0.12)
@@ -1746,7 +1879,11 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
           runSpacing: 8,
           children: [
             for (final value in values)
-              _pickChip(label: value, selected: false, onTap: () => onTap(value)),
+              _pickChip(
+                label: value,
+                selected: false,
+                onTap: () => onTap(value),
+              ),
           ],
         ),
       ],
@@ -2109,7 +2246,11 @@ class _ExpenseDetailsSheet extends StatelessWidget {
           if (_has(expense.vendorName))
             _buildDetailRow(context, 'Vendor', expense.vendorName!),
           if (_has(expense.receiptNumber))
-            _buildDetailRow(context, t.expReceiptNumber, expense.receiptNumber!),
+            _buildDetailRow(
+              context,
+              t.expReceiptNumber,
+              expense.receiptNumber!,
+            ),
           if (_has(expense.description))
             _buildDetailRow(context, 'Description', expense.description!),
           if (_has(expense.notes))

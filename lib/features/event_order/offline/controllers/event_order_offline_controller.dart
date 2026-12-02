@@ -9,6 +9,7 @@ import '../entities/event_order_entity.dart';
 import '../../domain/entities/event_order.dart';
 import '../../domain/entities/sub_event.dart';
 import '../../domain/entities/order_item.dart';
+import '../../domain/utils/event_order_cancel_math.dart';
 
 // Helper to parse DateTime from Firestore Timestamp or ISO8601 string
 DateTime? _parseDateTime(dynamic value) {
@@ -405,6 +406,67 @@ class EventOrderOfflineController extends ChangeNotifier {
     return existing;
   }
 
+  /// Cancel an event / sales order with a required reason.
+  ///
+  /// Updates only the order row (status + reason). Does **not** write the
+  /// customer ledger — booking never put the advance on the ledger, and the due
+  /// drops out of display pending via `EventOrderMath.countsInBooks`. The cubit
+  /// posts any advance credit through the customer transaction offline
+  /// controller, then calls [markAdvanceRefunded], so the ledger is never
+  /// double-written from this controller (registry: no payment / bill ledger
+  /// writes here).
+  Future<EventOrderEntity?> cancelEventOrder({
+    required int id,
+    required String reason,
+  }) async {
+    final trimmed = reason.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError('Cancellation reason is required');
+    }
+
+    final existing = await getEventOrderById(id);
+    if (existing == null) {
+      debugPrint('[EventOrderOffline] Order not found for cancel: $id');
+      return null;
+    }
+    if (!EventOrderCancelMath.canCancelIndex(existing.status)) {
+      throw StateError('Order cannot be cancelled in its current status');
+    }
+
+    existing.status = OrderStatus.cancelled.index;
+    existing.cancellationReason = trimmed;
+    existing.updatedAt = DateTime.now();
+    if (existing.syncStatus == EventOrderSyncStatus.synced) {
+      existing.syncStatus = EventOrderSyncStatus.updated;
+    }
+
+    await _db.saveEventOrder(existing);
+    debugPrint('[EventOrderOffline] Order cancelled: $id');
+    notifyListeners();
+    return existing;
+  }
+
+  /// Records that [amount] of prepaid advance was credited on the ledger after
+  /// cancel. Call only after the cubit's ledger credit for the advance succeeds.
+  Future<EventOrderEntity?> markAdvanceRefunded({
+    required int id,
+    required double amount,
+  }) async {
+    if (amount <= EventOrderCancelMath.epsilon) return getEventOrderById(id);
+
+    final existing = await getEventOrderById(id);
+    if (existing == null) return null;
+
+    existing.refundedAdvanceAmount = existing.refundedAdvanceAmount + amount;
+    existing.updatedAt = DateTime.now();
+    if (existing.syncStatus == EventOrderSyncStatus.synced) {
+      existing.syncStatus = EventOrderSyncStatus.updated;
+    }
+    await _db.saveEventOrder(existing);
+    notifyListeners();
+    return existing;
+  }
+
   // ==================== DELETE ====================
 
   // Soft delete an event order (mark as deleted for sync)
@@ -616,6 +678,11 @@ class EventOrderOfflineController extends ChangeNotifier {
         (data['remainingAmount'] as num?)?.toDouble() ??
         existing.remainingAmount;
     existing.notes = data['notes'] as String? ?? existing.notes;
+    existing.cancellationReason =
+        data['cancellationReason'] as String? ?? existing.cancellationReason;
+    existing.refundedAdvanceAmount =
+        (data['refundedAdvanceAmount'] as num?)?.toDouble() ??
+        existing.refundedAdvanceAmount;
     existing.status = (data['status'] as num?)?.toInt() ?? existing.status;
     existing.convertedBillId =
         data['convertedBillId'] as String? ?? existing.convertedBillId;

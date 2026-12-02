@@ -1149,6 +1149,8 @@ class MarathiLocalization {
   static const String noBillDataForReport = 'अहवालासाठी बिल डेटा नाही';
   static const String generatingBillReport = 'बिल अहवाल तयार करत आहे...';
   static const String failedToGenerateReport = 'अहवाल तयार करण्यात अयशस्वी';
+  static const String noExpensesToReport = 'या निवडीसाठी अहवालात कोणताही खर्च नाही';
+  static const String generatingExpenseReport = 'खर्च अहवाल तयार करत आहे...';
 
   // Filter Labels
   static const String returnedBillsOnly = 'फक्त परत केलेली बिले';
@@ -1384,4 +1386,18 @@ class MarathiLocalization {
   static const String expPaidHow = 'कसे दिले';
   static const String expTitleHint = 'कशासाठी? उदा. वीज बिल';
   static const String expYesterday = 'काल';
+  static const String cancelOrder = 'ऑर्डर रद्द करा';
+  static const String cancelOrderTitle = 'ऑर्डर रद्द करायचा?';
+  static const String cancelOrderReasonLabel = 'रद्द करण्याचे कारण';
+  static const String cancelOrderReasonHint =
+      'उदा. ग्राहकाने रद्द केले, तारीख बदलली…';
+  static const String cancelOrderReasonRequired = 'कृपया कारण लिहा';
+  static const String cancelOrderConfirm = 'ऑर्डर रद्द करा';
+  static const String returnAdvanceToCustomer = 'आगाऊ रक्कम ग्राहकाला परत करा';
+  static const String returnAdvanceHelp =
+      'आगाऊ रक्कम ग्राहक खात्यात जमा होईल. रद्द केल्याने बाकी हटते; खुले ऑर्डर असताना आगाऊ खातेवहीत नव्हते.';
+  static const String orderCancelled = 'ऑर्डर रद्द झाला';
+  static const String orderCancelledWithRefund =
+      'ऑर्डर रद्द. आगाऊ ग्राहक खात्यात जमा.';
+  static const String cancellationReasonLabel = 'रद्द करण्याचे कारण';
 }
