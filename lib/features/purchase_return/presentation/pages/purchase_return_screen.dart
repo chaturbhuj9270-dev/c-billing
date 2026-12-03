@@ -18,6 +18,8 @@ import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/common_widgets/pull_to_refresh.dart';
+import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 
 // ────────────────────────────────────────────────────────── A premium Purchase Return screen with: - Tab bar: New Return | Return History - Searchable supplier dropdown - Date pi...
 
@@ -1823,50 +1825,61 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
       );
     }
     if (_returnHistory.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: AppColors.accentSoft(context, 0.1),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Icon(
-                Icons.history,
-                size: 48,
-                color: AppColors.accentSoft(context, 0.3),
-              ),
+      return PullToRefresh(
+        onRefresh: () => PullToRefresh.syncAndReload(
+          entities: const {'purchases', 'purchaseBatches', 'products'},
+          reload: _loadReturnHistory,
+        ),
+        child: PullToRefresh.scrollableEmpty(
+          child: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentSoft(context, 0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Icon(
+                    Icons.history,
+                    size: 48,
+                    color: AppColors.accentSoft(context, 0.3),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  _localizations.noReturnsYet,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    fontFamily: 'Literata',
+                    color: AppTheme.grey700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  _localizations.processFirstReturn,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontFamily: 'Literata',
+                    color: AppTheme.grey,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            Text(
-              _localizations.noReturnsYet,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'Literata',
-                color: AppTheme.grey700,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              _localizations.processFirstReturn,
-              style: TextStyle(
-                fontSize: 13,
-                fontFamily: 'Literata',
-                color: AppTheme.grey,
-              ),
-            ),
-          ],
+          ),
         ),
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: _loadReturnHistory,
-      color: AppColors.accent(context),
+    return PullToRefresh(
+      onRefresh: () => PullToRefresh.syncAndReload(
+        entities: const {'purchases', 'purchaseBatches', 'products'},
+        reload: _loadReturnHistory,
+      ),
       child: ListView.builder(
+        physics: AppScrollPhysics.alwaysScrollable(),
         padding: const EdgeInsets.all(16),
         itemCount: _returnHistory.length,
         itemBuilder: (_, i) => _buildHistoryCard(_returnHistory[i]),

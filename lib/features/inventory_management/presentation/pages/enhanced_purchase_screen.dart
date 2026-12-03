@@ -33,6 +33,7 @@ import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/common_widgets/glass_icon_fab.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
+import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 
 // Lets the dashboard download button trigger the visible purchase report.
 class PurchaseScreenActions {
@@ -1391,14 +1392,10 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                             customStartDate: _customStartDate,
                             customEndDate: _customEndDate,
                             onRefresh: () async {
-                              try {
-                                await PurchaseSyncService.instance.syncNow();
-                              } catch (_) {}
-                              try {
-                                await PurchaseBatchSyncService.instance
-                                    .syncNow();
-                              } catch (_) {}
-                              await _loadPurchasesFromLocal();
+                              await PullToRefresh.syncAndReload(
+                                entities: liveRefreshEntities,
+                                reload: _loadPurchasesFromLocal,
+                              );
                             },
                             onPurchaseTap: _showPurchaseDetails,
                             onPurchaseLongPress: _showPurchaseContextMenu,

@@ -197,7 +197,7 @@
         "After a successful create/update/delete push, SyncSignalService.bump debounces (~400ms) and writes users/{ownerId}/syncMeta/clock (revision increment + dirtyEntities list + dirty map + writerToken). The dirty field is replaced via update() (not nested-merge accumulation). Other devices pull watched∩dirty collections only when that revision advances from another writer.",
         "Push is immediate: a local Drift write triggers that entity's syncNow() after ~0.5s; failures retry after 2s, 5s, 15s and then every 30 seconds while anything is still pending. A write that lands while that entity is already syncing sets rerun so it is pushed again right after.",
         "Pull while a screen is open: screens that show synced data use LiveRefreshMixin (liveRefreshEntities) so LiveSyncService.watchScreen registers those entities for signal-driven refresh and does one light pull when the screen opens. A new synced screen must add the mixin.",
-        "The main dashboard shell (_OptimizedDashboardViewState) also uses LiveRefreshMixin with LiveSyncPolicy.shellWatchEntities (home-relevant subset: customers, customer_transactions, products, bills, eventOrders, expenses — not suppliers/companies/purchases/purchaseBatches) so home cards receive remote clock bumps without a tab switch. Masters pull on tab enter via _refreshTabData.",
+        "The main dashboard shell (_OptimizedDashboardViewState) keeps LiveRefreshMixin but registers an empty liveRefreshEntities set — it does NOT continuously watch LiveSyncPolicy.shellWatchEntities for clock-driven pulls (that caused visible multi-second home UI refresh churn). Home pulls happen on tab enter (_refreshTabData / _tabEntities) and pull-to-refresh (refreshNow(LiveSyncPolicy.shellWatchEntities) + cubit refresh force:true). Masters still pull on their tab enter. Other module screens keep their own LiveRefreshMixin watches.",
         "Switching a dashboard / web-shell tab pulls the latest data for that tab's collections (OptimizedDashboard _refreshTabData -> LiveSyncService.refreshNow, rate limited per collection). A new tab must be added to _tabEntities.",
         "On resume / network reconnect LiveSyncService soft-refreshes watched entities only (shared _lastSoftWave gate: resumeDebounce / resumePullMinGap) and does NOT run count() reconcile on that wave. Session start schedules a watched-only reconcile after sessionReconcileDelay; remote clock dirty targets may still schedule reconcile. LiveSync listens to connectivity itself; SyncCostGate.liveSyncOwnsReconnect suppresses duplicate per-*SyncService connectivity syncNow waves. Pulls are NOT paused for AppLifecycleState.inactive (unfocused but visible desktop windows).",
         "LiveSyncService reconcile counts and lists users/{TenantContext.dataOwnerIdOrNull}/..., the same owner path the sync API services write. Using the employee's own auth uid counted an empty folder and could delete the employee's local rows.",
@@ -329,7 +329,15 @@
         },
         {
           "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "liveRefreshEntities => const <String>{}"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
           "contains": "LiveSyncPolicy.shellWatchEntities"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "refresh(force: true)"
         },
         {
           "file": "lib/features/company/data/services/company_api_service.dart",
@@ -478,6 +486,11 @@
           "file": "lib/core/services/live_sync_policy.dart",
           "contains": "'suppliers',\n    'companies',\n    'products',\n    'purchases',\n    'purchaseBatches',\n    'bills',\n    'eventOrders',\n    'expenses',",
           "why": "shell must not watch all 10 collections; masters pull on tab enter for ₹50-100/month budget"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "liveRefreshEntities => LiveSyncPolicy.shellWatchEntities",
+          "why": "continuous shell watch pulled home collections on every clock bump and dimmed dashboard cards every few seconds"
         },
         {
           "file": "lib/core/services/live_sync_service.dart",
@@ -1056,7 +1069,7 @@
         "A sale return never changes Bill.finalAmount; it raises returnedQuantity on the items. Every 'sales' figure (dashboard Total Sales card, Sales Analysis chart, Invoices header total) must therefore subtract the returned value, so Sales drops after a return.",
         "The returned value uses SaleReturnMath with Bill.itemChargeRatio / BillEntity.itemChargeRatio ((finalAmount - extras) / totalAmount) - the SAME ratio InventoryIntegrationService.processReturn uses for the customer ledger refund - so dashboard, invoices and customer ledger agree, also for bills with exclusive tax / charges.",
         "Dashboard Returns, Net Sales and profit cards keep their meaning; profit still uses the discount-only ratio. Net Sales is SaleReturnMath.billReturnedAndNet (per bill, never below zero).",
-        "After a return, BillOfflineController.updateBill notifies DataChangeType.bill via DashboardRefreshService, and switching back to the dashboard tab calls OptimizedDashboardCubit.refresh() so Net Sales updates without pull-to-refresh. DashboardRepositoryImpl watch uses a single-subscription controller so early bill-update events are not dropped.",
+        "After a return, BillOfflineController.updateBill notifies DataChangeType.bill via DashboardRefreshService, and switching back to the dashboard tab calls OptimizedDashboardCubit.refresh(force: true) so Net Sales updates without pull-to-refresh. DashboardRepositoryImpl watch uses a single-subscription controller so early bill-update events are not dropped.",
         "Reporting only: these files never write the customer ledger or bills (ledger stays in CustomerTransactionOfflineController)."
       ],
       "anchors": [
@@ -1086,7 +1099,7 @@
         },
         {
           "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
-          "contains": "OptimizedDashboardCubit>().refresh()"
+          "contains": "OptimizedDashboardCubit>().refresh(force: true)"
         },
         {
           "file": "lib/features/dashboard/presentation/widgets/sales_analysis_chart.dart",
@@ -2442,6 +2455,142 @@
       ],
       "tests": [
         "test/regression/active_session_policy_test.dart"
+      ]
+    },
+    {
+      "id": "dashboard-refresh-control",
+      "name": "Dashboard home refresh: pull-to-refresh + tab enter (no few-second auto refresh)",
+      "files": [
+        "lib/core/services/dashboard_ui_refresh_policy.dart",
+        "lib/features/dashboard/presentation/cubit/optimized_dashboard_cubit.dart",
+        "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+        "lib/core/services/live_sync_policy.dart"
+      ],
+      "invariants": [
+        "Dashboard home does not continuously register LiveSyncPolicy.shellWatchEntities via LiveRefreshMixin (liveRefreshEntities is empty). Clock-driven multi-collection pulls while idling on home are not used for the shell.",
+        "Primary UX refresh triggers are pull-to-refresh (RefreshIndicator → LiveSyncService.refreshNow(shellWatchEntities) + OptimizedDashboardCubit.refresh(force: true) + expandable reload force) and tab enter (_refreshTabData → refreshNow + cubit/expandable force:true).",
+        "Automatic UI updates from Drift watches and DashboardRefreshService are rate-limited by DashboardUiRefreshPolicy.autoUiMinGap (≥30s). Forced refreshes (pull, tab, Retry, filter) bypass the gap. Forced refreshes may show isRefreshing dimming; auto ones must not flicker every few seconds.",
+        "LiveSync cross-device syncMeta/clock, per-module LiveRefreshMixin screens, soft resume, SyncCostGate, glassy bottom nav, network yellow dot, Net Sales after returns (tab-enter force refresh), and ledger single-writer rules remain unchanged."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/services/dashboard_ui_refresh_policy.dart",
+          "contains": "autoUiMinGap"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "liveRefreshEntities => const <String>{}"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "LiveSyncPolicy.shellWatchEntities"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "refresh(force: true)"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/cubit/optimized_dashboard_cubit.dart",
+          "contains": "DashboardUiRefreshPolicy.shouldApplyAutoUiRefresh"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "_refreshTabData"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "liveRefreshEntities => LiveSyncPolicy.shellWatchEntities",
+          "why": "re-enabling continuous shell watch brings back home refresh churn"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/cubit/optimized_dashboard_cubit.dart",
+          "contains": "Timer.periodic",
+          "why": "dashboard must not poll on a timer"
+        }
+      ],
+      "tests": [
+        "test/regression/dashboard_ui_refresh_policy_test.dart"
+      ]
+    },
+    {
+      "id": "app-pull-to-refresh",
+      "name": "App-wide pull-to-refresh (no short-interval auto UI poll)",
+      "files": [
+        "lib/common_widgets/pull_to_refresh.dart",
+        "lib/core/services/live_sync_policy.dart",
+        "lib/features/dashboard/data/datasources/dashboard_firebase_datasource.dart",
+        "lib/features/customer/presentation/pages/enhanced_customer_page.dart",
+        "lib/features/supplier/presentation/pages/enhanced_supplier_page.dart",
+        "lib/features/company/presentation/pages/enhanced_company_page.dart",
+        "lib/features/billing/presentation/pages/bills_list_page.dart",
+        "lib/features/expense/presentation/pages/expenses_page.dart",
+        "lib/features/event_order/presentation/pages/event_order_list_page.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+        "lib/features/availability/presentation/pages/availability_page.dart",
+        "lib/features/reports/presentation/pages/unified_reports_page.dart",
+        "lib/features/customer/presentation/pages/customer_transactions_page.dart",
+        "lib/features/customer/presentation/pages/customer_finance_page.dart",
+        "lib/features/customer/presentation/pages/customer_details_page.dart",
+        "lib/features/purchase_return/presentation/pages/purchase_return_screen.dart"
+      ],
+      "invariants": [
+        "No blind ~30s Timer.periodic or Future.delayed loop refreshes synced list UIs. LiveSyncPolicy.screenRefreshEvery is a budget constant only — never used as Timer.periodic.",
+        "Primary list/content pages use PullToRefresh/RefreshIndicator; onRefresh lightly pulls via LiveSyncService.refreshNow(..., minGap: Duration.zero) (PullToRefresh.syncAndReload or equivalent) then reloads local UI.",
+        "Customers / suppliers / companies do not full-collection Firestore .get() on every open or pull; screen-open uses LiveRefreshMixin and pull uses LiveSync + local reload.",
+        "LiveRefreshMixin syncMeta/clock watches, dashboard empty shellWatchEntities, tab-switch refreshNow, offline-first, ledger single-writer (CustomerTransactionOfflineController), and SyncCostGate remain unchanged."
+      ],
+      "anchors": [
+        {
+          "file": "lib/common_widgets/pull_to_refresh.dart",
+          "contains": "syncAndReload"
+        },
+        {
+          "file": "lib/common_widgets/pull_to_refresh.dart",
+          "contains": "minGap: Duration.zero"
+        },
+        {
+          "file": "lib/core/services/live_sync_policy.dart",
+          "contains": "there is no blind multi-collection poll"
+        },
+        {
+          "file": "lib/features/dashboard/data/datasources/dashboard_firebase_datasource.dart",
+          "contains": "no periodic poll"
+        },
+        {
+          "file": "lib/features/customer/presentation/pages/enhanced_customer_page.dart",
+          "contains": "_onPullRefresh"
+        },
+        {
+          "file": "lib/features/reports/presentation/pages/unified_reports_page.dart",
+          "contains": "_onPullRefresh"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/bills_list_page.dart",
+          "contains": "PullToRefresh.syncAndReload"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/dashboard/data/datasources/dashboard_firebase_datasource.dart",
+          "contains": "Future.delayed(const Duration(seconds: 30))",
+          "why": "legacy 30s dashboard Firebase poll must not return"
+        },
+        {
+          "file": "lib/common_widgets/pull_to_refresh.dart",
+          "contains": "Timer.periodic",
+          "why": "pull helper must not introduce polling"
+        },
+        {
+          "file": "lib/features/customer/presentation/pages/enhanced_customer_page.dart",
+          "contains": "collection('customers')\n          .get()",
+          "why": "customer list must not full-get on open/pull"
+        }
+      ],
+      "tests": [
+        "test/regression/pull_to_refresh_sync_test.dart"
       ]
     }
   ]

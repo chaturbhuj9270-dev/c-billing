@@ -13,12 +13,14 @@ import 'package:flutter/widgets.dart';
 class LiveSyncPolicy {
   LiveSyncPolicy._();
 
-  /// Legacy name kept for registry/tests: minimum gap between *forced*
-  /// screen-open refreshes (not a blind collection poll interval).
-  /// Signal-driven pulls use [SyncSignalPolicy]; this bounds UX force-refreshes.
+  /// Legacy budget constant retained for registry/tests. **Not** a
+  /// `Timer.periodic` interval — there is no blind multi-collection poll.
+  /// Signal-driven pulls use [SyncSignalPolicy]; UX force-refreshes use
+  /// [screenOpenMinGap] / [tabSwitchMinGap] / pull-to-refresh (`Duration.zero`).
   static const Duration screenRefreshEvery = Duration(seconds: 45);
 
   /// Min gap before a newly opened screen triggers another pull.
+  /// Revisit-within-gap is intentional; there is no background ~30s timer.
   static const Duration screenOpenMinGap = Duration(seconds: 30);
 
   /// Min gap per collection when switching dashboard / web-shell tabs.
@@ -44,11 +46,12 @@ class LiveSyncPolicy {
   /// Lets initial syncs finish; avoids a 10-collection count storm at login.
   static const Duration sessionReconcileDelay = Duration(minutes: 2);
 
-  /// Home-relevant collections the main shell keeps registered so a remote
-  /// clock bump can refresh dashboard cards without a tab switch.
-  /// Masters (suppliers / companies / purchases / purchaseBatches) pull on
-  /// tab enter via OptimizedDashboard `_refreshTabData` instead — watching
-  /// all 10 on every home clock bump was a major idle-cost driver.
+  /// Home-relevant collections pulled when the user opens/returns to the
+  /// dashboard tab or uses pull-to-refresh on home. The shell does **not**
+  /// keep these registered for continuous clock-driven pulls (that caused
+  /// visible multi-second UI refresh churn). Masters (suppliers / companies /
+  /// purchases / purchaseBatches) still pull only on their tab enter via
+  /// OptimizedDashboard `_refreshTabData`.
   static const Set<String> shellWatchEntities = {
     'customers',
     'customer_transactions',

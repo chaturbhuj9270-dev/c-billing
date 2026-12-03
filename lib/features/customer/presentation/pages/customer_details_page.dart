@@ -16,7 +16,9 @@ import 'package:c_billing/features/customer/data/services/customer_transaction_s
 import 'package:c_billing/features/billing/data/services/bill_sync_service.dart';
 import 'package:c_billing/features/customer/data/services/customer_sync_service.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
+import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 
 // Page to display customer details, pending balance, and transaction history Also provides functionality to receive payments
@@ -293,9 +295,18 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                 ],
               ),
             )
-          : RefreshIndicator(
-              onRefresh: _loadData,
+          : PullToRefresh(
+              onRefresh: () => PullToRefresh.syncAndReload(
+                entities: const {
+                  'customers',
+                  'customer_transactions',
+                  'bills',
+                  'eventOrders',
+                },
+                reload: () => _loadData(),
+              ),
               child: CustomScrollView(
+                physics: AppScrollPhysics.alwaysScrollable(),
                 slivers: [
                   // Customer Info Card
                   SliverToBoxAdapter(child: _buildCustomerInfoCard()),

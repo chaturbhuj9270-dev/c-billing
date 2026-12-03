@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
+import '../../../../core/services/dashboard_ui_refresh_policy.dart';
 import '../../domain/entities/dashboard_summary.dart';
 import '../../domain/repositories/dashboard_repository_interface.dart';
 import '../../data/repositories/dashboard_repository_impl.dart';
@@ -18,6 +19,10 @@ class OptimizedDashboardCubit extends Cubit<OptimizedDashboardState> {
 
   // Debounce timer for rapid successive updates
   Timer? _debounceTimer;
+
+  /// Last time an automatic (non-forced) UI refresh was applied. Used so
+  /// Drift / DashboardRefreshService noise cannot dim cards every few seconds.
+  DateTime? _lastAutoUiRefreshAt;
 
   OptimizedDashboardCubit({DashboardRepositoryImpl? repository})
     : _repository = repository ?? DashboardRepositoryImpl(),
@@ -116,28 +121,49 @@ class OptimizedDashboardCubit extends Cubit<OptimizedDashboardState> {
           lastUpdated: DateTime.now(),
         ),
       );
+      _lastAutoUiRefreshAt = DateTime.now();
     } catch (e) {
       _handleError(e);
     }
   }
 
-  // Force refresh from the local database (called by pull-to-refresh or DashboardRefreshService) Debounced to coalesce rapid successive data changes
+  /// Force refresh from the local database.
+  ///
+  /// [force] true: pull-to-refresh, tab enter, Retry — always runs and may
+  /// show the refreshing dim. false: background Drift / DashboardRefreshService
+  /// — rate-limited so home does not flicker every few seconds.
   Completer<void>? _refreshCompleter;
+  bool _pendingForce = false;
 
-  Future<void> refresh() async {
+  Future<void> refresh({bool force = false}) async {
+    if (force) _pendingForce = true;
+
+    final allow = DashboardUiRefreshPolicy.shouldApplyAutoUiRefresh(
+      now: DateTime.now(),
+      lastAppliedAt: _lastAutoUiRefreshAt,
+      force: force || _pendingForce,
+    );
+    if (!allow) {
+      return;
+    }
+
     // Debounce rapid refresh calls (e.g., multiple data changes in quick succession)
     _debounceTimer?.cancel();
 
     // Reuse existing completer if a refresh is already pending
     _refreshCompleter ??= Completer<void>();
     final completer = _refreshCompleter!;
+    final runForced = force || _pendingForce;
 
     _debounceTimer = Timer(const Duration(milliseconds: 200), () async {
+      final forced = runForced || _pendingForce;
+      _pendingForce = false;
       try {
         // Mark as refreshing but keep existing data visible. Do not cast to
         // DashboardReadyState — Retry / pull-to-refresh after a failed refresh
         // lands here while state is DashboardErrorState with cached data.
-        if (state.hasData) {
+        // Only show the dimming indicator for user-driven (forced) refreshes.
+        if (state.hasData && forced) {
           emit(
             DashboardReadyState(
               params: state.params,
@@ -147,7 +173,8 @@ class OptimizedDashboardCubit extends Cubit<OptimizedDashboardState> {
             ),
           );
         }
-        await _refreshData(showRefreshIndicator: true);
+        await _refreshData(showRefreshIndicator: forced);
+        _lastAutoUiRefreshAt = DateTime.now();
       } catch (e) {
         _handleError(e);
       } finally {
@@ -194,6 +221,7 @@ class OptimizedDashboardCubit extends Cubit<OptimizedDashboardState> {
 
     // Fetch fresh data from the local database
     await _refreshData(showRefreshIndicator: true);
+    _lastAutoUiRefreshAt = DateTime.now();
 
     // Re-subscribe with new params
     _subscribeToRealtimeUpdates();
@@ -233,6 +261,7 @@ class OptimizedDashboardCubit extends Cubit<OptimizedDashboardState> {
     }
 
     await _refreshData(showRefreshIndicator: true);
+    _lastAutoUiRefreshAt = DateTime.now();
 
     // Re-subscribe with new params
     _subscribeToRealtimeUpdates();
@@ -266,8 +295,16 @@ class OptimizedDashboardCubit extends Cubit<OptimizedDashboardState> {
         .watchDashboardSummary(params: state.params)
         .listen(
           (data) {
+            final allow = DashboardUiRefreshPolicy.shouldApplyAutoUiRefresh(
+              now: DateTime.now(),
+              lastAppliedAt: _lastAutoUiRefreshAt,
+              force: false,
+            );
+            if (!allow) return;
+
             // Only emit if data actually changed (Equatable comparison)
             if (data != state.data) {
+              _lastAutoUiRefreshAt = DateTime.now();
               emit(
                 DashboardReadyState(
                   params: state.params,
@@ -294,7 +331,8 @@ class OptimizedDashboardCubit extends Cubit<OptimizedDashboardState> {
           debugPrint(
             '[DashboardCubit] External refresh requested via DashboardRefreshService',
           );
-          refresh();
+          // Rate-limited: tab enter / pull-to-refresh use force:true.
+          unawaited(refresh(force: false));
         });
   }
 

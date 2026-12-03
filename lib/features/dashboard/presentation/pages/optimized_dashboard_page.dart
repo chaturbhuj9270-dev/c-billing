@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:ui';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/services/dashboard_ui_refresh_policy.dart';
 import '../../../../core/services/live_refresh_mixin.dart';
 import '../../../../core/services/live_sync_policy.dart';
 import '../../../../core/services/live_sync_service.dart';
@@ -185,10 +186,11 @@ class _InsightTone {
 
 class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     with TickerProviderStateMixin, LiveRefreshMixin<_OptimizedDashboardView> {
-  /// Shell stays mounted after login, so other devices' edits reach the home
-  /// dashboard without requiring a tab switch or app restart.
+  /// Home does not continuously register [LiveSyncPolicy.shellWatchEntities]
+  /// for clock-driven pulls — that rebuilt cards every few seconds. Pull-to-
+  /// refresh and tab enter pull that set (and [_tabEntities]) instead.
   @override
-  Set<String> get liveRefreshEntities => LiveSyncPolicy.shellWatchEntities;
+  Set<String> get liveRefreshEntities => const <String>{};
 
   int _selectedIndex = AccessControlService.instance.canAccessShellIndex(2)
       ? 2
@@ -220,7 +222,9 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
   int _lowStockTotal = 0;
   int _upcomingEventsTotal = 0;
   bool _expandableReloadQueued = false;
+  bool _expandableReloadForce = false;
   Future<void>? _expandableLoadFuture;
+  DateTime? _lastExpandableReloadAt;
   static const int _insightPreviewLimit = 5;
   static const int _insightFetchCap = 10000;
 
@@ -277,8 +281,9 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
   // Called when data changes in other pages (customers, suppliers, etc.)
   void _onDataChanged() {
     if (mounted) {
-      // Cubit handles its own refresh via DashboardRefreshService subscription. Here we only reload expandable section data (quick insights).
-      _loadExpandableSectionData();
+      // Cubit handles its own refresh via DashboardRefreshService subscription.
+      // Quick insights: rate-limited so home does not rebuild every few seconds.
+      _loadExpandableSectionData(force: false);
     }
   }
 
@@ -293,17 +298,31 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
   }
 
   // Load data for all expandable sections in parallel.
-  // Callers (pull-to-refresh) can await this and still see a follow-up reload
-  // if another refresh was queued while the first was in flight.
-  Future<void> _loadExpandableSectionData() {
+  // Callers (pull-to-refresh / tab enter) pass force:true. Background
+  // DashboardRefreshService noise is rate-limited.
+  Future<void> _loadExpandableSectionData({bool force = false}) {
+    if (force) _expandableReloadForce = true;
+
+    final allow = DashboardUiRefreshPolicy.shouldApplyAutoUiRefresh(
+      now: DateTime.now(),
+      lastAppliedAt: _lastExpandableReloadAt,
+      force: force || _expandableReloadForce,
+    );
+    if (!allow) {
+      return Future<void>.value();
+    }
+
     if (_expandableLoadFuture != null) {
       _expandableReloadQueued = true;
+      if (force) _expandableReloadForce = true;
       return _expandableLoadFuture!;
     }
 
     late final Future<void> future;
     future = () async {
       if (!mounted) return;
+      final runForced = _expandableReloadForce;
+      _expandableReloadForce = false;
 
       try {
         // High fetch cap so badge totals match the same source as the list.
@@ -327,6 +346,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
           _upcomingEvents = results[3].take(_insightPreviewLimit).toList();
           _salesChartReloadToken++;
         });
+        _lastExpandableReloadAt = DateTime.now();
       } catch (e, stackTrace) {
         debugPrint(
           '[OptimizedDashboardPage] Error loading expandable data: $e',
@@ -338,7 +358,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         }
         if (_expandableReloadQueued && mounted) {
           _expandableReloadQueued = false;
-          await _loadExpandableSectionData();
+          await _loadExpandableSectionData(force: runForced);
         }
       }
     }();
@@ -826,8 +846,15 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
           opacity: _fadeAnimation,
           child: RefreshIndicator(
             onRefresh: () async {
-              await context.read<OptimizedDashboardCubit>().refresh();
-              await _loadExpandableSectionData();
+              // Light one-shot sync for home entities, then re-read local cards.
+              await LiveSyncService.instance.refreshNow(
+                LiveSyncPolicy.shellWatchEntities,
+                minGap: Duration.zero,
+              );
+              await context
+                  .read<OptimizedDashboardCubit>()
+                  .refresh(force: true);
+              await _loadExpandableSectionData(force: true);
             },
             color: AppColors.accent(context),
             child: _buildContent(state),
@@ -2996,8 +3023,9 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
           ),
           if (state.canRetry)
             TextButton(
-              onPressed: () =>
-                  context.read<OptimizedDashboardCubit>().refresh(),
+              onPressed: () => context
+                  .read<OptimizedDashboardCubit>()
+                  .refresh(force: true),
               child: Text(_localizations.retry),
             ),
         ],
@@ -3952,10 +3980,11 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
 
   // Which synced collections each tab shows. Switching to a tab pulls the
   // latest changes (e.g. made on the web or another device) for just those.
+  // Home is not continuously watched; this map (and pull-to-refresh) is the
+  // primary way dashboard collections re-pull while the shell is open.
   static const Map<int, Set<String>> _tabEntities = {
-    // Home: same home-relevant set as LiveSyncPolicy.shellWatchEntities, plus
-    // purchases/batches when the user explicitly opens/returns to dashboard
-    // (shell no longer watches those masters on every remote clock bump).
+    // Home: LiveSyncPolicy.shellWatchEntities plus purchases/batches when the
+    // user explicitly opens/returns to dashboard.
     WebShell.dashboard: {
       'bills',
       'customers',
@@ -3999,8 +4028,10 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     // Re-read local Net Sales / Returns after a return bill (or any other
     // edit) even if the Drift watch frame was missed while on another tab.
     if (index == WebShell.dashboard && mounted) {
-      unawaited(context.read<OptimizedDashboardCubit>().refresh());
-      _loadExpandableSectionData();
+      unawaited(
+        context.read<OptimizedDashboardCubit>().refresh(force: true),
+      );
+      unawaited(_loadExpandableSectionData(force: true));
     }
   }
 

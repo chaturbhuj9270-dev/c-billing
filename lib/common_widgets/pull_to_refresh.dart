@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
+import 'package:c_billing/core/services/live_sync_service.dart';
 
 /// Standard pull-to-refresh wrapper used across list screens.
 ///
@@ -32,6 +33,22 @@ class PullToRefresh extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// Dashboard-style pull: one light LiveSync pull (no min-gap), then reload
+  /// local UI data. Prefer this over full-collection Firestore `.get()` or
+  /// bare `*SyncService.syncNow()` on list screens.
+  static Future<void> syncAndReload({
+    required Set<String> entities,
+    required Future<void> Function() reload,
+  }) async {
+    try {
+      await LiveSyncService.instance.refreshNow(
+        entities,
+        minGap: Duration.zero,
+      );
+    } catch (_) {}
+    await reload();
   }
 
   @override

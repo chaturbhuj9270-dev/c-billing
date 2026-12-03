@@ -2,7 +2,6 @@ import '../../../../core/services/live_refresh_mixin.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../core/services/communication_service.dart';
 import '../../../../core/services/session_manager.dart';
 import '../../../../core/services/language_service.dart';
@@ -22,6 +21,7 @@ import 'package:c_billing/common_widgets/master_data_form.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
+import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 
 // Lets the desktop shell header open the add-company sheet.
 class CompanyScreenActions {
@@ -76,7 +76,6 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
 
   // Services
   final _auth = FirebaseAuth.instance;
-  late final FirebaseFirestore _firestore;
   late AppLocalizations _localizations;
   late SessionManager _sessionManager;
   final _cacheDataSource = CompanyCacheDataSource();
@@ -84,7 +83,6 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
   @override
   void initState() {
     super.initState();
-    _firestore = FirebaseFirestore.instance;
     _sessionManager = SessionManager();
     _localizations = AppLocalizations.of(
       LanguageService.instance.currentLanguage,
@@ -109,7 +107,7 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
     _checkUserAuthentication();
     _setupLocalStream();
     _loadLocalCompanies();
-    _fetchFromFirebase();
+    // Cross-device pull is LiveRefreshMixin (screen open) + pull-to-refresh.
 
     // Start animation after frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -208,36 +206,15 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
     };
   }
 
-  // ━━━ DATA: Firebase Fetch (background) ━━━
+  // ━━━ DATA: pull-to-refresh (LiveSync + local reload) ━━━
 
-  Future<void> _fetchFromFirebase() async {
-    try {
-      final currentUser = _auth.currentUser;
-      if (currentUser == null) return;
-
-      final snapshot = await _firestore
-          .collection('users')
-          .doc(currentUser.uid)
-          .collection('companies')
-          .orderBy('createdAt', descending: true)
-          .get();
-
-      if (!mounted || _isNavigatingAway) return;
-
-      final freshCompanies = snapshot.docs
-          .map((doc) => {...doc.data(), 'id': doc.id})
-          .toList();
-
-      // Import to the local database
-      await CompanyOfflineController.instance.importFromServer(freshCompanies);
-
-      // Trigger background sync
-      CompanySyncService.instance.syncNow();
-
-      // Cache for next time
-      _cacheDataSource.saveCompanies(freshCompanies);
-    } catch (e) {
-      debugPrint('[EnhancedCompany] Firebase fetch error: $e');
+  Future<void> _onPullRefresh() async {
+    await PullToRefresh.syncAndReload(
+      entities: liveRefreshEntities,
+      reload: _loadLocalCompanies,
+    );
+    if (mounted && _companies.isNotEmpty) {
+      _cacheDataSource.saveCompanies(_companies);
     }
   }
 
@@ -788,7 +765,7 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
                     searchQuery: _searchQuery,
                     sortField: _sortField,
                     sortAscending: _sortAscending,
-                    onRefresh: _fetchFromFirebase,
+                    onRefresh: _onPullRefresh,
                     onCompanyTap: _showEditCompanySheet,
                     onCompanyLongPress: _showContextMenu,
                     emptyTitle: _localizations.noCompaniesYet,

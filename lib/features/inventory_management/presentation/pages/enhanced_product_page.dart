@@ -37,6 +37,7 @@ import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
+import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 
 // Lets the desktop shell header open the add-product sheet.
 class ProductScreenActions {
@@ -304,8 +305,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
   // ━━━ REFRESH ━━━
 
   Future<void> _onRefresh() async {
-    await _reloadFromLocal();
-    ProductSyncService.instance.syncNow();
+    await PullToRefresh.syncAndReload(
+      entities: liveRefreshEntities,
+      reload: _reloadFromLocal,
+    );
   }
 
   // ━━━ BUILD ━━━

@@ -859,10 +859,10 @@ class _ExpensesPageState extends State<ExpensesPage>
   }
 
   Future<void> _onPullRefresh() async {
-    try {
-      await ExpenseSyncService.instance.syncNow();
-    } catch (_) {}
-    await _loadExpenses();
+    await PullToRefresh.syncAndReload(
+      entities: liveRefreshEntities,
+      reload: _loadExpenses,
+    );
   }
 
   Widget _buildExpensesList() {

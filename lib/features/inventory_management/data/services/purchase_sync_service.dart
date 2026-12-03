@@ -124,8 +124,8 @@ class PurchaseSyncService extends ChangeNotifier {
       }
     });
 
-    // No background polling: LiveSyncService pushes right after local saves and
-    // visible screens refresh on a short interval (see LiveRefreshMixin).
+    // No background polling: LiveSyncService pushes right after local saves;
+    // open screens pull via syncMeta/clock + LiveRefreshMixin / pull-to-refresh.
 
     // Initial sync
     _checkAndSync();

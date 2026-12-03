@@ -7,9 +7,12 @@ import 'package:path_provider/path_provider.dart';
 
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/file_preview_page.dart';
+import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/common_widgets/range_calendar_sheet.dart';
 import 'package:c_billing/core/access/access_control_service.dart';
+import 'package:c_billing/core/services/live_sync_policy.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 
@@ -290,20 +293,36 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
     );
   }
 
+  Future<void> _onPullRefresh() => PullToRefresh.syncAndReload(
+        entities: {
+          ...LiveSyncPolicy.shellWatchEntities,
+          'suppliers',
+          'purchases',
+          'purchaseBatches',
+        },
+        reload: () async {
+          if (mounted) setState(() {});
+        },
+      );
+
   Widget _buildPhoneLayout() {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-      children: [
-        if (widget.isEmbedded) ...[
-          _buildEmbeddedHeader(compact: true),
-          const SizedBox(height: 8),
+    return PullToRefresh(
+      onRefresh: _onPullRefresh,
+      child: ListView(
+        physics: AppScrollPhysics.alwaysScrollable(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+        children: [
+          if (widget.isEmbedded) ...[
+            _buildEmbeddedHeader(compact: true),
+            const SizedBox(height: 8),
+          ],
+          _buildChooserPanel(scrollable: false),
+          const SizedBox(height: 20),
+          _buildConfigBody(),
+          const SizedBox(height: 20),
+          _buildActionButtons(fullWidth: true),
         ],
-        _buildChooserPanel(scrollable: false),
-        const SizedBox(height: 20),
-        _buildConfigBody(),
-        const SizedBox(height: 20),
-        _buildActionButtons(fullWidth: true),
-      ],
+      ),
     );
   }
 
@@ -392,9 +411,13 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
           )
         else if (scrollable)
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
-              children: _buildGroupedReportTiles(kinds),
+            child: PullToRefresh(
+              onRefresh: _onPullRefresh,
+              child: ListView(
+                physics: AppScrollPhysics.alwaysScrollable(),
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
+                children: _buildGroupedReportTiles(kinds),
+              ),
             ),
           )
         else

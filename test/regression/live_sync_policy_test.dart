@@ -17,7 +17,8 @@ void main() {
     });
   });
 
-  test('shell watches home-relevant collections only (not all masters)', () {
+  test('shellWatchEntities lists home-relevant collections only (not all masters)', () {
+    // Used for dashboard tab enter / pull-to-refresh — not continuous shell watch.
     expect(
       LiveSyncPolicy.shellWatchEntities,
       containsAll([
@@ -42,8 +43,9 @@ void main() {
   });
 
   test('UX force-refresh gaps stay within aggressive monthly cost budget', () {
-    // screenRefreshEvery is retained as a named budget constant; collection
-    // pulls are signal-driven via syncMeta/clock, not a blind Timer.periodic.
+    // screenRefreshEvery is a named budget constant only — never Timer.periodic.
+    // Collection pulls are signal-driven via syncMeta/clock; pull-to-refresh
+    // uses refreshNow(..., minGap: Duration.zero).
     expect(
       LiveSyncPolicy.screenRefreshEvery.inSeconds,
       greaterThanOrEqualTo(30),
@@ -67,7 +69,7 @@ void main() {
     expect(LiveSyncPolicy.localPushDebounce.inMilliseconds, equals(500));
   });
 
-  test('shell watch includes bills so home dashboard can pull sales', () {
+  test('shellWatchEntities includes bills so home tab/pull can refresh sales', () {
     expect(LiveSyncPolicy.shellWatchEntities.contains('bills'), isTrue);
   });
 }

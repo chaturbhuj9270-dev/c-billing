@@ -541,7 +541,15 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
     return amount.toStringAsFixed(0);
   }
 
-  Future<void> _onPullRefresh() => _loadData();
+  Future<void> _onPullRefresh() => PullToRefresh.syncAndReload(
+        entities: const {
+          'bills',
+          'eventOrders',
+          'customers',
+          'customer_transactions',
+        },
+        reload: () => _loadData(),
+      );
 
   Widget _buildBillsList() {
     if (_bills.isEmpty) {

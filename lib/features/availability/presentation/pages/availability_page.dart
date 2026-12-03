@@ -1109,10 +1109,10 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
           ? Center(child: CircularProgressIndicator(color: AppColors.action(context)))
           : PullToRefresh(
               onRefresh: () async {
-                try {
-                  await ProductSyncService.instance.syncNow();
-                } catch (_) {}
-                await _loadProducts();
+                await PullToRefresh.syncAndReload(
+                  entities: const {'products', 'purchaseBatches'},
+                  reload: _loadProducts,
+                );
               },
               child: CustomScrollView(
                 physics: AppScrollPhysics.alwaysScrollable(),

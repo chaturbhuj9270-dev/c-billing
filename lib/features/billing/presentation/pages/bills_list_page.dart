@@ -1312,10 +1312,10 @@ class _BillsListPageState extends State<BillsListPage>
   }
 
   Future<void> _onPullRefresh() async {
-    try {
-      await BillSyncService.instance.syncNow();
-    } catch (_) {}
-    await _loadBills();
+    await PullToRefresh.syncAndReload(
+      entities: liveRefreshEntities,
+      reload: _loadBills,
+    );
   }
 
   Widget _buildBillsList() {

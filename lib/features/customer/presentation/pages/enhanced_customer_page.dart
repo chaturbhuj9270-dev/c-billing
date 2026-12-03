@@ -35,6 +35,7 @@ import 'package:c_billing/common_widgets/app_pill_button.dart';
 import 'package:c_billing/common_widgets/glass_icon_fab.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/common_widgets/master_data_form.dart' show isValidGstin;
+import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 
 // Lets the desktop shell header open the add-customer sheet.
 class CustomerScreenActions {
@@ -155,7 +156,8 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
     _setupLocalStream();
     _setupEventOrderStream();
     _loadLocalCustomers();
-    _fetchFromFirebase();
+    // Cross-device pull is LiveRefreshMixin (screen open) + pull-to-refresh;
+    // do not full-collection .get() on every open.
 
     // Start animation after frame
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -317,80 +319,15 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
     };
   }
 
-  // ━━━ DATA: Firebase fetch + import into the local database ━━━
+  // ━━━ DATA: pull-to-refresh (LiveSync + local reload) ━━━
 
-  Future<void> _fetchFromFirebase() async {
-    try {
-      final currentUser = _auth.currentUser;
-      if (currentUser == null) return;
-
-      final snapshot = await _firestore
-          .collection('users')
-          .doc(currentUser.uid)
-          .collection('customers')
-          .get();
-
-      debugPrint('[EnhancedCustomer] Firebase: ${snapshot.docs.length} docs');
-
-      final serverList = snapshot.docs
-          .where((doc) {
-            final data = doc.data();
-            return data['isActive'] != false;
-          })
-          .map((doc) {
-            final data = doc.data();
-            final firstName = (data['firstName'] ?? '').toString();
-            final middleName = (data['middleName'] ?? '').toString();
-            final lastName = (data['lastName'] ?? '').toString();
-            final fullName = [
-              firstName,
-              middleName,
-              lastName,
-            ].where((s) => s.isNotEmpty).join(' ');
-
-            return <String, dynamic>{
-              'id': doc.id,
-              'name': fullName,
-              'mobile': data['contact'] ?? '',
-              'address': data['address'] ?? '',
-              'email': data['email'] ?? '',
-              'gstin': data['gstin'] ?? data['gst'] ?? '',
-              'birthDate': data['birthDate'],
-              'currentPendingAmount':
-                  data['currentPendingAmount'] ?? data['pendingBalance'] ?? 0,
-              'totalPurchases':
-                  data['totalPurchaseAmount'] ?? data['totalPurchases'] ?? 0,
-              'updatedAt': data['updatedAt'] is Timestamp
-                  ? (data['updatedAt'] as Timestamp).toDate().toIso8601String()
-                  : data['updatedAt']?.toString() ?? '',
-              'createdAt': data['createdAt'] is Timestamp
-                  ? (data['createdAt'] as Timestamp).toDate().toIso8601String()
-                  : data['createdAt']?.toString() ?? '',
-            };
-          })
-          .toList();
-
-      // Import into the local database — the stream listener auto-updates the UI
-      await CustomerOfflineController.instance.importFromServer(serverList);
-
-      // Trigger background sync for any local-only records
-      CustomerSyncService.instance.syncNow();
-
-      // Cache for next time
-      if (_customers.isNotEmpty) {
-        _cacheDataSource.saveCustomers(_customers);
-      }
-    } catch (e) {
-      debugPrint('[EnhancedCustomer] Firebase fetch error: $e');
-      if (mounted && _customers.isEmpty) {
-        GlassyToast.show(
-          context,
-          '${_localizations.errorLoadingCustomers}: $e',
-          isError: true,
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+  Future<void> _onPullRefresh() async {
+    await PullToRefresh.syncAndReload(
+      entities: liveRefreshEntities,
+      reload: _loadLocalCustomers,
+    );
+    if (mounted && _customers.isNotEmpty) {
+      _cacheDataSource.saveCustomers(_customers);
     }
   }
 
@@ -478,7 +415,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
                   'gstin': gstin,
                   'updatedAt': FieldValue.serverTimestamp(),
                 });
-            _fetchFromFirebase();
+            await _loadLocalCustomers();
           }
         }
         DashboardRefreshService.instance.notifyDataChanged(
@@ -685,7 +622,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
                 .collection('customers')
                 .doc(serverId)
                 .delete();
-            _fetchFromFirebase();
+            await _loadLocalCustomers();
           }
         }
       }
@@ -719,7 +656,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
       ),
     ).then((_) {
       _isNavigatingAway = false;
-      _fetchFromFirebase();
+      _loadLocalCustomers();
     });
   }
 
@@ -841,7 +778,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
                             dateFilter: _dateFilter,
                             customStartDate: _customStartDate,
                             customEndDate: _customEndDate,
-                            onRefresh: _fetchFromFirebase,
+                            onRefresh: _onPullRefresh,
                             onCustomerTap: _showCustomerDetails,
                             onCustomerLongPress: _showCustomerContextMenu,
                             onFinanceTap: _openCustomerFinance,

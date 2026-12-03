@@ -160,13 +160,15 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                 child: Builder(
                   builder: (context) => PullToRefresh(
                     onRefresh: () async {
-                      try {
-                        await EventOrderSyncService.instance.syncNow();
-                      } catch (_) {}
-                      if (!context.mounted) return;
-                      await context.read<EventOrderCubit>().loadEventOrders(
-                        filterType: _selectedType,
-                        searchQuery: _searchQuery,
+                      await PullToRefresh.syncAndReload(
+                        entities: liveRefreshEntities,
+                        reload: () async {
+                          if (!mounted) return;
+                          await context.read<EventOrderCubit>().loadEventOrders(
+                            filterType: _selectedType,
+                            searchQuery: _searchQuery,
+                          );
+                        },
                       );
                     },
                     child: CustomScrollView(

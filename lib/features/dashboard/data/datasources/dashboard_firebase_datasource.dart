@@ -147,7 +147,8 @@ class DashboardFirebaseDataSource {
     }
   }
 
-  // Stream dashboard data using Firestore snapshots for real-time updates
+  // Legacy one-shot fetch only — no periodic poll. Active dashboard uses
+  // offline Drift + LiveSync (pull-to-refresh / tab enter), not this stream.
   Stream<DashboardSummary> watchDashboardData({
     required DashboardParams params,
   }) async* {
@@ -155,19 +156,7 @@ class DashboardFirebaseDataSource {
     if (userRef == null) {
       throw Exception('User not authenticated');
     }
-
-    // First emit cached data if available (handled by repository) Then stream real-time updates
-
-    // For simplicity, we'll poll every 30 seconds In production, consider using Firestore snapshots for specific collections
-    while (true) {
-      try {
-        yield await fetchDashboardData(params: params);
-        await Future.delayed(const Duration(seconds: 30));
-      } catch (e) {
-        debugPrint('[DashboardFirebaseDataSource] Stream error: $e');
-        await Future.delayed(const Duration(seconds: 5));
-      }
-    }
+    yield await fetchDashboardData(params: params);
   }
 
   // Get bills with optional date filtering Note: billDate is stored as ISO8601 string in Firestore

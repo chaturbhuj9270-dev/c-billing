@@ -24,6 +24,7 @@ import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/range_calendar_sheet.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
+import 'package:c_billing/core/services/live_sync_service.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
@@ -109,10 +110,13 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
 
   // Sync transactions from server, then load from local storage
   Future<void> _syncAndLoadTransactions() async {
-    // Prefer incremental sync; if local ledger is empty after login wipe,
+    // Prefer LiveSync light pull; if local ledger is empty after login wipe,
     // force a full server pull so macOS/desktop shows pending entries.
     try {
-      await CustomerTransactionSyncService.instance.syncNow();
+      await LiveSyncService.instance.refreshNow(
+        liveRefreshEntities,
+        minGap: Duration.zero,
+      );
       final key = widget.customerId.isNotEmpty
           ? widget.customerId
           : widget.customerLocalId;
