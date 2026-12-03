@@ -1,5 +1,6 @@
 import 'dart:convert';
 import '../../domain/entities/event_order.dart';
+import '../../domain/entities/event_service_charge.dart';
 import '../../domain/entities/sub_event.dart';
 import '../../domain/entities/order_item.dart';
 
@@ -189,6 +190,9 @@ class EventOrderEntity {
   // Event-level charges (separate from sub-events/products)
   double eventCharges;
 
+  // Named other service charges (JSON list of {id, description, amount})
+  List<EventServiceCharge> serviceCharges;
+
   // Total amount
   double totalAmount;
 
@@ -239,6 +243,7 @@ class EventOrderEntity {
     required this.subEvents,
     required this.items,
     this.eventCharges = 0.0,
+    List<EventServiceCharge>? serviceCharges,
     this.totalAmount = 0.0,
     this.advanceAmount = 0.0,
     this.remainingAmount = 0.0,
@@ -251,7 +256,7 @@ class EventOrderEntity {
     required this.createdAt,
     required this.updatedAt,
     this.syncStatus = EventOrderSyncStatus.newRecord,
-  });
+  }) : serviceCharges = serviceCharges ?? [];
 
   // Default constructor for creating new entity
   EventOrderEntity.create({
@@ -268,6 +273,7 @@ class EventOrderEntity {
     List<SubEventEmbedded>? subEvents,
     List<OrderItemEmbedded>? items,
     this.eventCharges = 0.0,
+    List<EventServiceCharge>? serviceCharges,
     this.totalAmount = 0.0,
     this.advanceAmount = 0.0,
     this.remainingAmount = 0.0,
@@ -283,6 +289,7 @@ class EventOrderEntity {
   }) : eventDate = eventDate ?? DateTime.now(),
        subEvents = subEvents ?? [],
        items = items ?? [],
+       serviceCharges = serviceCharges ?? [],
        createdAt = createdAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
 
@@ -308,6 +315,7 @@ class EventOrderEntity {
       subEvents: subEvents.map((e) => e.toDomain()).toList(),
       items: items.map((e) => e.toDomain()).toList(),
       eventCharges: eventCharges,
+      serviceCharges: List<EventServiceCharge>.from(serviceCharges),
       totalAmount: totalAmount,
       advanceAmount: advanceAmount,
       remainingAmount: remainingAmount,
@@ -341,6 +349,7 @@ class EventOrderEntity {
           .toList(),
       items: order.items.map((e) => OrderItemEmbedded.fromDomain(e)).toList(),
       eventCharges: order.eventCharges,
+      serviceCharges: List<EventServiceCharge>.from(order.serviceCharges),
       totalAmount: order.totalAmount,
       advanceAmount: order.advanceAmount,
       remainingAmount: order.remainingAmount,

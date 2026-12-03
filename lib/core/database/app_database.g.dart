@@ -10922,6 +10922,18 @@ class $EventOrderRecordsTable extends EventOrderRecords
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _serviceChargesJsonMeta =
+      const VerificationMeta('serviceChargesJson');
+  @override
+  late final GeneratedColumn<String> serviceChargesJson =
+      GeneratedColumn<String>(
+        'service_charges_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      );
   static const VerificationMeta _totalAmountMeta = const VerificationMeta(
     'totalAmount',
   );
@@ -11071,6 +11083,7 @@ class $EventOrderRecordsTable extends EventOrderRecords
     subEventsJson,
     itemsJson,
     eventCharges,
+    serviceChargesJson,
     totalAmount,
     advanceAmount,
     remainingAmount,
@@ -11197,6 +11210,15 @@ class $EventOrderRecordsTable extends EventOrderRecords
         eventCharges.isAcceptableOrUnknown(
           data['event_charges']!,
           _eventChargesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('service_charges_json')) {
+      context.handle(
+        _serviceChargesJsonMeta,
+        serviceChargesJson.isAcceptableOrUnknown(
+          data['service_charges_json']!,
+          _serviceChargesJsonMeta,
         ),
       );
     }
@@ -11364,6 +11386,10 @@ class $EventOrderRecordsTable extends EventOrderRecords
         DriftSqlType.double,
         data['${effectivePrefix}event_charges'],
       )!,
+      serviceChargesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}service_charges_json'],
+      )!,
       totalAmount: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}total_amount'],
@@ -11437,6 +11463,7 @@ class EventOrderRecord extends DataClass
   final String subEventsJson;
   final String itemsJson;
   final double eventCharges;
+  final String serviceChargesJson;
   final double totalAmount;
   final double advanceAmount;
   final double remainingAmount;
@@ -11464,6 +11491,7 @@ class EventOrderRecord extends DataClass
     required this.subEventsJson,
     required this.itemsJson,
     required this.eventCharges,
+    required this.serviceChargesJson,
     required this.totalAmount,
     required this.advanceAmount,
     required this.remainingAmount,
@@ -11504,6 +11532,7 @@ class EventOrderRecord extends DataClass
     map['sub_events_json'] = Variable<String>(subEventsJson);
     map['items_json'] = Variable<String>(itemsJson);
     map['event_charges'] = Variable<double>(eventCharges);
+    map['service_charges_json'] = Variable<String>(serviceChargesJson);
     map['total_amount'] = Variable<double>(totalAmount);
     map['advance_amount'] = Variable<double>(advanceAmount);
     map['remaining_amount'] = Variable<double>(remainingAmount);
@@ -11553,6 +11582,7 @@ class EventOrderRecord extends DataClass
       subEventsJson: Value(subEventsJson),
       itemsJson: Value(itemsJson),
       eventCharges: Value(eventCharges),
+      serviceChargesJson: Value(serviceChargesJson),
       totalAmount: Value(totalAmount),
       advanceAmount: Value(advanceAmount),
       remainingAmount: Value(remainingAmount),
@@ -11596,6 +11626,9 @@ class EventOrderRecord extends DataClass
       subEventsJson: serializer.fromJson<String>(json['subEventsJson']),
       itemsJson: serializer.fromJson<String>(json['itemsJson']),
       eventCharges: serializer.fromJson<double>(json['eventCharges']),
+      serviceChargesJson: serializer.fromJson<String>(
+        json['serviceChargesJson'],
+      ),
       totalAmount: serializer.fromJson<double>(json['totalAmount']),
       advanceAmount: serializer.fromJson<double>(json['advanceAmount']),
       remainingAmount: serializer.fromJson<double>(json['remainingAmount']),
@@ -11632,6 +11665,7 @@ class EventOrderRecord extends DataClass
       'subEventsJson': serializer.toJson<String>(subEventsJson),
       'itemsJson': serializer.toJson<String>(itemsJson),
       'eventCharges': serializer.toJson<double>(eventCharges),
+      'serviceChargesJson': serializer.toJson<String>(serviceChargesJson),
       'totalAmount': serializer.toJson<double>(totalAmount),
       'advanceAmount': serializer.toJson<double>(advanceAmount),
       'remainingAmount': serializer.toJson<double>(remainingAmount),
@@ -11662,6 +11696,7 @@ class EventOrderRecord extends DataClass
     String? subEventsJson,
     String? itemsJson,
     double? eventCharges,
+    String? serviceChargesJson,
     double? totalAmount,
     double? advanceAmount,
     double? remainingAmount,
@@ -11693,6 +11728,7 @@ class EventOrderRecord extends DataClass
     subEventsJson: subEventsJson ?? this.subEventsJson,
     itemsJson: itemsJson ?? this.itemsJson,
     eventCharges: eventCharges ?? this.eventCharges,
+    serviceChargesJson: serviceChargesJson ?? this.serviceChargesJson,
     totalAmount: totalAmount ?? this.totalAmount,
     advanceAmount: advanceAmount ?? this.advanceAmount,
     remainingAmount: remainingAmount ?? this.remainingAmount,
@@ -11744,6 +11780,9 @@ class EventOrderRecord extends DataClass
       eventCharges: data.eventCharges.present
           ? data.eventCharges.value
           : this.eventCharges,
+      serviceChargesJson: data.serviceChargesJson.present
+          ? data.serviceChargesJson.value
+          : this.serviceChargesJson,
       totalAmount: data.totalAmount.present
           ? data.totalAmount.value
           : this.totalAmount,
@@ -11792,6 +11831,7 @@ class EventOrderRecord extends DataClass
           ..write('subEventsJson: $subEventsJson, ')
           ..write('itemsJson: $itemsJson, ')
           ..write('eventCharges: $eventCharges, ')
+          ..write('serviceChargesJson: $serviceChargesJson, ')
           ..write('totalAmount: $totalAmount, ')
           ..write('advanceAmount: $advanceAmount, ')
           ..write('remainingAmount: $remainingAmount, ')
@@ -11824,6 +11864,7 @@ class EventOrderRecord extends DataClass
     subEventsJson,
     itemsJson,
     eventCharges,
+    serviceChargesJson,
     totalAmount,
     advanceAmount,
     remainingAmount,
@@ -11855,6 +11896,7 @@ class EventOrderRecord extends DataClass
           other.subEventsJson == this.subEventsJson &&
           other.itemsJson == this.itemsJson &&
           other.eventCharges == this.eventCharges &&
+          other.serviceChargesJson == this.serviceChargesJson &&
           other.totalAmount == this.totalAmount &&
           other.advanceAmount == this.advanceAmount &&
           other.remainingAmount == this.remainingAmount &&
@@ -11884,6 +11926,7 @@ class EventOrderRecordsCompanion extends UpdateCompanion<EventOrderRecord> {
   final Value<String> subEventsJson;
   final Value<String> itemsJson;
   final Value<double> eventCharges;
+  final Value<String> serviceChargesJson;
   final Value<double> totalAmount;
   final Value<double> advanceAmount;
   final Value<double> remainingAmount;
@@ -11911,6 +11954,7 @@ class EventOrderRecordsCompanion extends UpdateCompanion<EventOrderRecord> {
     this.subEventsJson = const Value.absent(),
     this.itemsJson = const Value.absent(),
     this.eventCharges = const Value.absent(),
+    this.serviceChargesJson = const Value.absent(),
     this.totalAmount = const Value.absent(),
     this.advanceAmount = const Value.absent(),
     this.remainingAmount = const Value.absent(),
@@ -11939,6 +11983,7 @@ class EventOrderRecordsCompanion extends UpdateCompanion<EventOrderRecord> {
     this.subEventsJson = const Value.absent(),
     this.itemsJson = const Value.absent(),
     this.eventCharges = const Value.absent(),
+    this.serviceChargesJson = const Value.absent(),
     this.totalAmount = const Value.absent(),
     this.advanceAmount = const Value.absent(),
     this.remainingAmount = const Value.absent(),
@@ -11970,6 +12015,7 @@ class EventOrderRecordsCompanion extends UpdateCompanion<EventOrderRecord> {
     Expression<String>? subEventsJson,
     Expression<String>? itemsJson,
     Expression<double>? eventCharges,
+    Expression<String>? serviceChargesJson,
     Expression<double>? totalAmount,
     Expression<double>? advanceAmount,
     Expression<double>? remainingAmount,
@@ -11998,6 +12044,8 @@ class EventOrderRecordsCompanion extends UpdateCompanion<EventOrderRecord> {
       if (subEventsJson != null) 'sub_events_json': subEventsJson,
       if (itemsJson != null) 'items_json': itemsJson,
       if (eventCharges != null) 'event_charges': eventCharges,
+      if (serviceChargesJson != null)
+        'service_charges_json': serviceChargesJson,
       if (totalAmount != null) 'total_amount': totalAmount,
       if (advanceAmount != null) 'advance_amount': advanceAmount,
       if (remainingAmount != null) 'remaining_amount': remainingAmount,
@@ -12029,6 +12077,7 @@ class EventOrderRecordsCompanion extends UpdateCompanion<EventOrderRecord> {
     Value<String>? subEventsJson,
     Value<String>? itemsJson,
     Value<double>? eventCharges,
+    Value<String>? serviceChargesJson,
     Value<double>? totalAmount,
     Value<double>? advanceAmount,
     Value<double>? remainingAmount,
@@ -12057,6 +12106,7 @@ class EventOrderRecordsCompanion extends UpdateCompanion<EventOrderRecord> {
       subEventsJson: subEventsJson ?? this.subEventsJson,
       itemsJson: itemsJson ?? this.itemsJson,
       eventCharges: eventCharges ?? this.eventCharges,
+      serviceChargesJson: serviceChargesJson ?? this.serviceChargesJson,
       totalAmount: totalAmount ?? this.totalAmount,
       advanceAmount: advanceAmount ?? this.advanceAmount,
       remainingAmount: remainingAmount ?? this.remainingAmount,
@@ -12118,6 +12168,9 @@ class EventOrderRecordsCompanion extends UpdateCompanion<EventOrderRecord> {
     if (eventCharges.present) {
       map['event_charges'] = Variable<double>(eventCharges.value);
     }
+    if (serviceChargesJson.present) {
+      map['service_charges_json'] = Variable<String>(serviceChargesJson.value);
+    }
     if (totalAmount.present) {
       map['total_amount'] = Variable<double>(totalAmount.value);
     }
@@ -12176,6 +12229,7 @@ class EventOrderRecordsCompanion extends UpdateCompanion<EventOrderRecord> {
           ..write('subEventsJson: $subEventsJson, ')
           ..write('itemsJson: $itemsJson, ')
           ..write('eventCharges: $eventCharges, ')
+          ..write('serviceChargesJson: $serviceChargesJson, ')
           ..write('totalAmount: $totalAmount, ')
           ..write('advanceAmount: $advanceAmount, ')
           ..write('remainingAmount: $remainingAmount, ')
@@ -21962,6 +22016,7 @@ typedef $$EventOrderRecordsTableCreateCompanionBuilder =
       Value<String> subEventsJson,
       Value<String> itemsJson,
       Value<double> eventCharges,
+      Value<String> serviceChargesJson,
       Value<double> totalAmount,
       Value<double> advanceAmount,
       Value<double> remainingAmount,
@@ -21991,6 +22046,7 @@ typedef $$EventOrderRecordsTableUpdateCompanionBuilder =
       Value<String> subEventsJson,
       Value<String> itemsJson,
       Value<double> eventCharges,
+      Value<String> serviceChargesJson,
       Value<double> totalAmount,
       Value<double> advanceAmount,
       Value<double> remainingAmount,
@@ -22081,6 +22137,11 @@ class $$EventOrderRecordsTableFilterComposer
 
   ColumnFilters<double> get eventCharges => $composableBuilder(
     column: $table.eventCharges,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serviceChargesJson => $composableBuilder(
+    column: $table.serviceChargesJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -22224,6 +22285,11 @@ class $$EventOrderRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get serviceChargesJson => $composableBuilder(
+    column: $table.serviceChargesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get totalAmount => $composableBuilder(
     column: $table.totalAmount,
     builder: (column) => ColumnOrderings(column),
@@ -22352,6 +22418,11 @@ class $$EventOrderRecordsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get serviceChargesJson => $composableBuilder(
+    column: $table.serviceChargesJson,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<double> get totalAmount => $composableBuilder(
     column: $table.totalAmount,
     builder: (column) => column,
@@ -22459,6 +22530,7 @@ class $$EventOrderRecordsTableTableManager
                 Value<String> subEventsJson = const Value.absent(),
                 Value<String> itemsJson = const Value.absent(),
                 Value<double> eventCharges = const Value.absent(),
+                Value<String> serviceChargesJson = const Value.absent(),
                 Value<double> totalAmount = const Value.absent(),
                 Value<double> advanceAmount = const Value.absent(),
                 Value<double> remainingAmount = const Value.absent(),
@@ -22486,6 +22558,7 @@ class $$EventOrderRecordsTableTableManager
                 subEventsJson: subEventsJson,
                 itemsJson: itemsJson,
                 eventCharges: eventCharges,
+                serviceChargesJson: serviceChargesJson,
                 totalAmount: totalAmount,
                 advanceAmount: advanceAmount,
                 remainingAmount: remainingAmount,
@@ -22515,6 +22588,7 @@ class $$EventOrderRecordsTableTableManager
                 Value<String> subEventsJson = const Value.absent(),
                 Value<String> itemsJson = const Value.absent(),
                 Value<double> eventCharges = const Value.absent(),
+                Value<String> serviceChargesJson = const Value.absent(),
                 Value<double> totalAmount = const Value.absent(),
                 Value<double> advanceAmount = const Value.absent(),
                 Value<double> remainingAmount = const Value.absent(),
@@ -22542,6 +22616,7 @@ class $$EventOrderRecordsTableTableManager
                 subEventsJson: subEventsJson,
                 itemsJson: itemsJson,
                 eventCharges: eventCharges,
+                serviceChargesJson: serviceChargesJson,
                 totalAmount: totalAmount,
                 advanceAmount: advanceAmount,
                 remainingAmount: remainingAmount,

@@ -291,6 +291,9 @@ class EventOrderRecords extends Table {
   TextColumn get subEventsJson => text().withDefault(const Constant('[]'))();
   TextColumn get itemsJson => text().withDefault(const Constant('[]'))();
   RealColumn get eventCharges => real().withDefault(const Constant(0))();
+  // JSON list of {id, description, amount} — other service charges
+  TextColumn get serviceChargesJson =>
+      text().withDefault(const Constant('[]'))();
   RealColumn get totalAmount => real().withDefault(const Constant(0))();
   RealColumn get advanceAmount => real().withDefault(const Constant(0))();
   RealColumn get remainingAmount => real().withDefault(const Constant(0))();
@@ -457,8 +460,9 @@ class AppDatabase extends _$AppDatabase {
   // _addMissingColumns, never a table copy for customers/suppliers/companies).
   // v19: event_orders.cancellation_reason + refunded_advance_amount (guarded
   // ADD COLUMN via _addMissingColumns).
+  // v20: event_orders.service_charges_json (named other service charges).
   @override
-  int get schemaVersion => 19;
+  int get schemaVersion => 20;
 
   /// Adds [column] to [table] only when it is missing (idempotent, keeps data).
   Future<void> _addColumnIfMissing(
@@ -580,7 +584,8 @@ class AppDatabase extends _$AppDatabase {
         // employee line merged with the ledger line. Must run before any
         // table copy below so the copy never selects a missing column.
         // v19: event cancel reason / refunded advance (same guarded sweep).
-        if (from < 18 || from < 19) {
+        // v20: event_orders.service_charges_json (same guarded sweep).
+        if (from < 18 || from < 19 || from < 20) {
           await _addMissingColumns(m);
         }
         if (from < 12) {

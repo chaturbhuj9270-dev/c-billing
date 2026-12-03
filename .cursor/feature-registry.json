@@ -670,8 +670,8 @@
       ],
       "invariants": [
         "Default format is 'normal' (the original A4 invoice) so existing users see no change until they pick POS.",
-        "POS maps the order onto PrintBillData (event charges, sub-events, items, discount, GST, advance paid, balance due) and renders with the billing POS receipt.",
-        "Totals in POS must equal the A4 invoice: event charges + sub-event charges + sum(item.total); balance = total - advance.",
+        "POS maps the order onto PrintBillData (event charges, sub-events, named other service charges, items, discount, GST, advance paid, balance due) and renders with the billing POS receipt.",
+        "Totals in POS must equal the A4 invoice: event charges + sub-event charges + sum(valid serviceCharges) + sum(item.total); balance = total - advance.",
         "All share / print / preview entry points go through EventOrderPdfService.generateEventOrderPdf so they honour the setting."
       ],
       "anchors": [
@@ -686,6 +686,10 @@
         {
           "file": "lib/features/event_order/data/services/event_order_pdf_service.dart",
           "contains": "generateA4EventOrderPdf"
+        },
+        {
+          "file": "lib/features/event_order/data/services/event_order_pdf_service.dart",
+          "contains": "_buildServiceChargesTableCompact"
         },
         {
           "file": "lib/features/event_order/presentation/pages/event_order_settings_page.dart",
@@ -1371,20 +1375,21 @@
     },
     {
       "id": "local-db-schema",
-      "name": "Local database schema v19 (event cancel fields + prior merges)",
+      "name": "Local database schema v20 (event service charges + prior merges)",
       "files": [
         "lib/core/database/app_database.dart",
         "lib/core/database/entity_mappers.dart"
       ],
       "invariants": [
-        "schemaVersion is 19. Upgrades only ADD missing tables/columns (_ensureTables, _addColumnIfMissing, _addMissingColumns); customers, suppliers and companies are never recreated with alterTable.",
+        "schemaVersion is 20. Upgrades only ADD missing tables/columns (_ensureTables, _addColumnIfMissing, _addMissingColumns); customers, suppliers and companies are never recreated with alterTable.",
         "Stock quantities are REAL and map to double entities (fractional stock); mappers must not round them.",
-        "v19 adds event_orders.cancellation_reason (nullable TEXT) and refunded_advance_amount (REAL default 0) via the guarded _addMissingColumns sweep."
+        "v19 adds event_orders.cancellation_reason (nullable TEXT) and refunded_advance_amount (REAL default 0) via the guarded _addMissingColumns sweep.",
+        "v20 adds event_orders.service_charges_json (TEXT default '[]') via the guarded _addMissingColumns sweep."
       ],
       "anchors": [
         {
           "file": "lib/core/database/app_database.dart",
-          "contains": "int get schemaVersion => 19;"
+          "contains": "int get schemaVersion => 20;"
         },
         {
           "file": "lib/core/database/app_database.dart",
@@ -1393,6 +1398,10 @@
         {
           "file": "lib/core/database/app_database.dart",
           "contains": "_ensureTables"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "serviceChargesJson"
         }
       ],
       "forbidden": [
@@ -1673,7 +1682,7 @@
       "invariants": [
         "A customer's pending = ledger pending + remaining amount of open events/orders (not cancelled, not converted to a bill). The event total, advance and due live on the order; they are NOT written as customer ledger rows, because the same money would then be counted twice (and an event's local id differs per device until it syncs). Money a customer pays later is a normal ledger payment.",
         "Products sold on an event/order are part of the order total, so they raise the customer's due and the event figures; stock is only deducted when an order becomes a bill.",
-        "Event figures use EventOrderMath: orders BOOKED (createdAt) inside the dashboard filter period, cancelled and converted orders skipped, due = booked - advance, profit = service charges (event charges + sub events) + product margin (selling value after discount, before tax, minus purchase cost). The datasource and DashboardOfflineRepository both use it so they cannot drift.",
+        "Event figures use EventOrderMath: orders BOOKED (createdAt) inside the dashboard filter period, cancelled and converted orders skipped, due = booked - advance, profit = service charges (event charges + sub events + named other serviceCharges) + product margin (selling value after discount, before tax, minus purchase cost). The datasource and DashboardOfflineRepository both use it so they cannot drift. Named other service charges are part of order.totalAmount / remainingAmount (and thus customer pending); booking still never writes the ledger.",
         "Dashboard: Collected = ledger payments in the period + advances on orders booked in the period; Pending (period) = bill pending + event due booked in the period; Profit includes event profit; Sales / Net Sales stay invoices only (sales-after-returns rules unchanged). An Events & Orders card (booked, bookings count, advance, due) sits under the sales cards on mobile, desktop and web.",
         "The dashboard refreshes on saving an event: EventOrderCubit notifies DataChangeType.eventOrder and the datasource watches eventOrderRecords (no polling).",
         "DashboardSummary.eventOrdersProfit is optional (default 0) and part of props / copyWith / toJson / fromJson so old caches still load.",
@@ -2027,6 +2036,168 @@
       ],
       "tests": [
         "test/regression/network_status_policy_test.dart"
+      ]
+    },
+    {
+      "id": "event-order-service-charges",
+      "name": "Event / sales order named other service charges (like billing)",
+      "files": [
+        "lib/features/event_order/domain/entities/event_service_charge.dart",
+        "lib/features/event_order/domain/entities/event_order.dart",
+        "lib/features/event_order/domain/utils/event_order_math.dart",
+        "lib/features/event_order/offline/entities/event_order_entity.dart",
+        "lib/features/event_order/offline/controllers/event_order_offline_controller.dart",
+        "lib/features/event_order/presentation/cubit/event_order_cubit.dart",
+        "lib/features/event_order/presentation/pages/event_order_screen.dart",
+        "lib/features/event_order/data/services/event_order_sync_service.dart",
+        "lib/features/event_order/data/services/event_order_pdf_service.dart",
+        "lib/core/database/app_database.dart",
+        "lib/core/database/entity_codec.dart",
+        "lib/core/database/entity_mappers.dart"
+      ],
+      "invariants": [
+        "Named other service charges (description + amount) can be added on both event and sales-order create/edit; they are optional and default to an empty list so existing orders are unchanged.",
+        "Totals use EventOrderMath.computeTotalAmount: events = eventCharges + subEvents + items + serviceCharges; sales orders = items + serviceCharges. due = total - advance. Profit includes valid serviceCharges as full margin.",
+        "Charges persist in Drift service_charges_json and sync as Firestore serviceCharges on the same eventOrders document (no new collection). Old rows without the field decode to [].",
+        "Booking / receive-payment-on-event / cancel paths still never write the customer ledger for these charges; remaining lives on the order. Converted orders drop out of EventOrderMath so charges are not double-counted with a later bill.",
+        "Invoice (POS createPrintData + A4) lists each valid charge and includes them in grand total; EventOrderReportPdfGenerator uses order.totalAmount so reports pick them up automatically.",
+        "Add-charge UI uses a full screen that owns and disposes its own TextEditingControllers (_AddEventServiceChargePage), matching billing's crash-safe pattern."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/event_order/domain/entities/event_service_charge.dart",
+          "contains": "class EventServiceCharge"
+        },
+        {
+          "file": "lib/features/event_order/domain/utils/event_order_math.dart",
+          "contains": "static double computeTotalAmount"
+        },
+        {
+          "file": "lib/features/event_order/domain/utils/event_order_math.dart",
+          "contains": "serviceChargesTotal(order.serviceCharges)"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "_buildServiceChargesSection"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "_AddEventServiceChargePage"
+        },
+        {
+          "file": "lib/features/event_order/data/services/event_order_sync_service.dart",
+          "contains": "'serviceCharges':"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "serviceChargesJson"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "otherServiceCharges"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/event_order/offline/controllers/event_order_offline_controller.dart",
+          "contains": "addBillTransaction",
+          "why": "service charges must not create a bill ledger row on booking"
+        },
+        {
+          "file": "lib/features/event_order/offline/controllers/event_order_offline_controller.dart",
+          "contains": "addPaymentTransaction",
+          "why": "service charges must not write a payment ledger row on booking"
+        },
+        {
+          "file": "lib/features/event_order/data/services/event_order_sync_service.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling in sync services"
+        }
+      ],
+      "tests": [
+        "test/regression/event_order_service_charges_test.dart",
+        "test/regression/event_order_math_test.dart",
+        "test/regression/event_order_print_test.dart"
+      ]
+    },
+    {
+      "id": "event-order-qr-print",
+      "name": "Event / sales order View QR (advance/pending/total) + advance ≤ total + print",
+      "files": [
+        "lib/features/event_order/domain/utils/event_order_math.dart",
+        "lib/features/event_order/presentation/widgets/event_order_payment_qr_sheet.dart",
+        "lib/features/event_order/presentation/pages/event_order_list_page.dart",
+        "lib/features/event_order/presentation/pages/event_order_screen.dart",
+        "lib/features/event_order/data/services/event_order_pdf_service.dart",
+        "lib/core/localization/english.dart",
+        "lib/core/localization/hindi.dart",
+        "lib/core/localization/marathi.dart",
+        "lib/core/localization/app_localizations.dart"
+      ],
+      "invariants": [
+        "Advance must never exceed total (EventOrderMath.isAdvanceWithinTotal). Save is blocked with advanceCannotExceedTotal toast; typing over total caps the field like billing received amount. Total includes named service charges via computeTotalAmount.",
+        "View QR on list card, edit header and invoice FilePreviewPage opens showEventOrderPaymentQrSheet with Advance / Pending / Total chips (only positive amounts). QR encodes UPI am= for the selected amount via buildUpiPaymentUri — same helpers as billing.",
+        "Event QR is view-only: it does not call CustomerTransactionOfflineController, does not change advance/remaining, and has no Payment Received ledger write (unlike bill QR).",
+        "Print stays on list + edit + preview via EventOrderPdfService.printOrder / generateEventOrderPdf (POS or Normal from settings). Default format and POS totals rules of event-order-invoice are unchanged.",
+        "Cancel / advance refund / receive-payment settle paths and event-order-ledger money model are unchanged."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/event_order/domain/utils/event_order_math.dart",
+          "contains": "static bool isAdvanceWithinTotal"
+        },
+        {
+          "file": "lib/features/event_order/domain/utils/event_order_math.dart",
+          "contains": "static List<String> qrAmountKinds"
+        },
+        {
+          "file": "lib/features/event_order/presentation/widgets/event_order_payment_qr_sheet.dart",
+          "contains": "showEventOrderPaymentQrSheet"
+        },
+        {
+          "file": "lib/features/event_order/presentation/widgets/event_order_payment_qr_sheet.dart",
+          "contains": "EventOrderQrAmountKind"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_list_page.dart",
+          "contains": "showEventOrderPaymentQrSheet"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "advanceCannotExceedTotal"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "_viewPaymentQr"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "advanceCannotExceedTotal"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "selectQrAmount"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/event_order/presentation/widgets/event_order_payment_qr_sheet.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "View QR must not write customer ledger"
+        },
+        {
+          "file": "lib/features/event_order/presentation/widgets/event_order_payment_qr_sheet.dart",
+          "contains": "addPaymentTransaction",
+          "why": "View QR must not post a payment ledger row"
+        },
+        {
+          "file": "lib/features/event_order/presentation/widgets/event_order_payment_qr_sheet.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling"
+        }
+      ],
+      "tests": [
+        "test/regression/event_order_advance_validation_test.dart"
       ]
     }
   ]

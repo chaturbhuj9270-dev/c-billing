@@ -8,11 +8,14 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/language_service.dart';
 import '../../../../core/services/event_order_settings_service.dart';
 import '../../domain/entities/event_order.dart';
+import '../../domain/entities/event_service_charge.dart';
 import '../../domain/entities/sub_event.dart';
 import '../../domain/entities/order_item.dart';
+import '../../domain/utils/event_order_math.dart';
 import '../cubit/event_order_cubit.dart';
 import '../../domain/utils/event_order_quick_add_logic.dart';
 import '../widgets/quick_add_order_sheets.dart';
+import '../widgets/event_order_payment_qr_sheet.dart';
 import '../../data/services/event_order_pdf_service.dart';
 import '../../../shop/data/repositories/shop_repository.dart';
 import '../../../customer/offline/controllers/customer_offline_controller.dart';
@@ -75,8 +78,10 @@ class _EventOrderScreenState extends State<EventOrderScreen>
   TimeOfDay _eventTime = const TimeOfDay(hour: 10, minute: 0);
   List<SubEvent> _subEvents = [];
   List<OrderItem> _orderItems = [];
+  final List<EventServiceCharge> _serviceCharges = [];
   String? _selectedCustomerId;
   bool _isLoading = false;
+  bool _advanceExceedsTotal = false;
 
   // Customer search
   List<CustomerEntity> _customers = [];
@@ -164,6 +169,9 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     _locationController.text = order.eventLocation ?? '';
     _subEvents = List.from(order.subEvents);
     _orderItems = List.from(order.items);
+    _serviceCharges
+      ..clear()
+      ..addAll(order.serviceCharges);
     _advanceController.text = order.advanceAmount.toStringAsFixed(0);
     _eventChargesController.text = order.eventCharges.toStringAsFixed(0);
     _notesController.text = order.notes ?? '';
@@ -273,20 +281,54 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     return double.tryParse(_eventChargesController.text) ?? 0.0;
   }
 
-  double get _totalAmount {
-    if (_orderType == OrderType.event) {
-      // Events can have event charges, sub-events and products
-      return _eventCharges + _subEventsTotal + _productsTotal;
-    } else {
-      return _productsTotal;
-    }
-  }
+  double get _serviceChargesTotal =>
+      EventOrderMath.serviceChargesTotal(_serviceCharges);
+
+  double get _totalAmount => EventOrderMath.computeTotalAmount(
+        orderType: _orderType,
+        eventCharges: _eventCharges,
+        subEvents: _subEvents,
+        items: _orderItems,
+        serviceCharges: _serviceCharges,
+      );
 
   double get _advanceAmount {
     return double.tryParse(_advanceController.text) ?? 0.0;
   }
 
-  double get _remainingAmount => _totalAmount - _advanceAmount;
+  double get _remainingAmount => EventOrderMath.computeRemainingAmount(
+        totalAmount: _totalAmount,
+        advanceAmount: _advanceAmount,
+      );
+
+  bool get _advanceIsInvalid => !EventOrderMath.isAdvanceWithinTotal(
+        advanceAmount: _advanceAmount,
+        totalAmount: _totalAmount,
+      );
+
+  void _onAdvanceChanged(String value) {
+    final parsed = double.tryParse(value) ?? 0.0;
+    final total = _totalAmount;
+    final exceeds = !EventOrderMath.isAdvanceWithinTotal(
+      advanceAmount: parsed,
+      totalAmount: total,
+    );
+    if (exceeds) {
+      // Cap like billing received amount — advance can never exceed total.
+      final capped = EventOrderMath.clampAdvanceAmount(
+        advanceAmount: parsed,
+        totalAmount: total,
+      );
+      final text = capped == capped.roundToDouble()
+          ? capped.toStringAsFixed(0)
+          : capped.toStringAsFixed(2);
+      _advanceController.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    }
+    setState(() => _advanceExceedsTotal = exceeds);
+  }
 
   @override
   void dispose() {
@@ -338,18 +380,28 @@ class _EventOrderScreenState extends State<EventOrderScreen>
   }
 
   Future<void> _saveOrder() async {
+    final l10n = AppLocalizations.of(
+      LanguageService.instance.currentLanguage,
+    );
     // The customer name field can be collapsed under the picker; open it so
     // the validation message is visible.
     if (_customerNameController.text.trim().isEmpty) {
       setState(() => _customerFieldsOpen = true);
-      _showErrorSnackBar(
-        AppLocalizations.of(
-          LanguageService.instance.currentLanguage,
-        ).customerNameRequired,
-      );
+      _showErrorSnackBar(l10n.customerNameRequired);
       return;
     }
     if (!_formKey.currentState!.validate()) return;
+
+    // Advance must never exceed total (includes named service charges).
+    if (_advanceIsInvalid) {
+      setState(() => _advanceExceedsTotal = true);
+      GlassyToast.show(
+        context,
+        l10n.advanceCannotExceedTotal,
+        isError: true,
+      );
+      return;
+    }
 
     // Products and sub-events are optional - removed validation
 
@@ -394,6 +446,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
           subEvents: _subEvents,
           items: _orderItems,
           eventCharges: _eventCharges,
+          serviceCharges: List<EventServiceCharge>.from(_serviceCharges),
           advanceAmount: _advanceAmount,
           notes: _notesController.text.trim().isEmpty
               ? null
@@ -420,6 +473,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
           subEvents: _subEvents,
           items: _orderItems,
           eventCharges: _eventCharges,
+          serviceCharges: List<EventServiceCharge>.from(_serviceCharges),
           advanceAmount: _advanceAmount,
           notes: _notesController.text.trim().isEmpty
               ? null
@@ -512,7 +566,9 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         _buildSubEventsSection(),
         const SizedBox(height: 16),
         _buildEventProductsSection(),
-        if (_subEvents.isNotEmpty || _orderItems.isNotEmpty) ...[
+        if (_subEvents.isNotEmpty ||
+            _orderItems.isNotEmpty ||
+            _serviceCharges.isNotEmpty) ...[
           const SizedBox(height: 16),
           _buildGrandTotalSection(),
         ],
@@ -527,6 +583,8 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         _buildEventChargesSection(),
         const SizedBox(height: 16),
       ],
+      _buildServiceChargesSection(),
+      const SizedBox(height: 16),
       _buildAdvanceSection(),
       const SizedBox(height: 16),
       _buildNotesSection(),
@@ -661,6 +719,10 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                 : 'Customer → products → payment'),
       actions: [
         if (_isEditing && widget.existingOrder != null) ...[
+          AppTopBar.action(
+            icon: Icons.qr_code_2_rounded,
+            onTap: _isPdfLoading ? null : _viewPaymentQr,
+          ),
           AppTopBar.action(
             icon: Icons.share_rounded,
             onTap: _isPdfLoading ? null : _shareOrder,
@@ -1665,6 +1727,15 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             ),
             const SizedBox(height: 10),
           ],
+          if (_serviceCharges.isNotEmpty) ...[
+            _buildTotalRow(
+              'Services (${_serviceCharges.length})',
+              _serviceChargesTotal,
+              Icons.handyman_outlined,
+              AppColors.secondaryText(context),
+            ),
+            const SizedBox(height: 10),
+          ],
           if (hasSubEvents && hasProducts)
             Divider(height: 20, color: AppColors.border(context)),
           Row(
@@ -2326,7 +2397,142 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     );
   }
 
+  Future<void> _openAddServiceChargePage() async {
+    final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
+    final result = await showAppPage<_EventServiceChargeDraft>(
+      context,
+      _AddEventServiceChargePage(l10n: l10n),
+    );
+    if (result == null || !mounted) return;
+    if (result.description.isEmpty || result.amount <= 0) return;
+    setState(() {
+      _serviceCharges.add(
+        EventServiceCharge(
+          id: 'svc_${DateTime.now().millisecondsSinceEpoch}',
+          description: result.description,
+          amount: result.amount,
+        ),
+      );
+    });
+  }
+
+  Widget _buildServiceChargesSection() {
+    final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
+    final dark = AppColors.isDark(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: dark
+            ? AppTheme.darkCard.withValues(alpha: 0.9)
+            : AppTheme.white.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.handyman_outlined,
+                size: 18,
+                color: AppColors.action(context),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n.otherServiceCharges,
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryText(context),
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _openAddServiceChargePage,
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(l10n.add),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.action(context),
+                ),
+              ),
+            ],
+          ),
+          if (_serviceCharges.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 2),
+              child: Text(
+                l10n.optionalServiceChargesHint,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 12,
+                  color: AppColors.secondaryText(context),
+                ),
+              ),
+            )
+          else ...[
+            const SizedBox(height: 8),
+            for (var i = 0; i < _serviceCharges.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _serviceCharges[i].description,
+                        style: TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primaryText(context),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '₹${_serviceCharges[i].amount.toStringAsFixed(2)}',
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.accent(context),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: l10n.remove,
+                      onPressed: () {
+                        setState(() => _serviceCharges.removeAt(i));
+                      },
+                      icon: const Icon(Icons.close, size: 18),
+                      color: AppTheme.red,
+                    ),
+                  ],
+                ),
+              ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                '${l10n.servicesTotal}  ₹${_serviceChargesTotal.toStringAsFixed(2)}',
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.secondaryText(context),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildAdvanceSection() {
+    final l10n = AppLocalizations.of(
+      LanguageService.instance.currentLanguage,
+    );
     return _buildSectionCard(
       title: 'Advance Payment',
       icon: Icons.account_balance_wallet,
@@ -2335,8 +2541,11 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         controller: _advanceController,
         label: 'Advance Amount Received',
         icon: Icons.currency_rupee,
-        keyboardType: TextInputType.number,
-        onChanged: (_) => setState(() {}),
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        errorText: (_advanceExceedsTotal || _advanceIsInvalid)
+            ? l10n.advanceCannotExceedTotal
+            : null,
+        onChanged: _onAdvanceChanged,
       ),
     );
   }
@@ -2711,6 +2920,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     String? Function(String?)? validator,
     void Function(String)? onChanged,
     bool required = false,
+    String? errorText,
   }) {
     final isDark = AppColors.isDark(context);
     return Column(
@@ -2776,6 +2986,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               horizontal: 14,
               vertical: 14,
             ),
+            errorText: errorText,
             errorStyle: const TextStyle(color: AppTheme.error, fontSize: 11),
           ),
         ),
@@ -3928,6 +4139,12 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     );
   }
 
+  Future<void> _viewPaymentQr() async {
+    final order = widget.existingOrder;
+    if (order == null) return;
+    await showEventOrderPaymentQrSheet(context: context, order: order);
+  }
+
   Future<void> _shareOrder() async {
     if (widget.existingOrder == null) return;
 
@@ -4993,6 +5210,152 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _EventServiceChargeDraft {
+  final String description;
+  final double amount;
+
+  const _EventServiceChargeDraft({
+    required this.description,
+    required this.amount,
+  });
+}
+
+/// Full-screen add form (owns its TextEditingControllers) — same pattern as
+/// billing's service-charge page so disposing controllers never crashes.
+class _AddEventServiceChargePage extends StatefulWidget {
+  final AppLocalizations l10n;
+
+  const _AddEventServiceChargePage({required this.l10n});
+
+  @override
+  State<_AddEventServiceChargePage> createState() =>
+      _AddEventServiceChargePageState();
+}
+
+class _AddEventServiceChargePageState extends State<_AddEventServiceChargePage> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _descController;
+  late final TextEditingController _amountController;
+
+  AppLocalizations get _l10n => widget.l10n;
+
+  @override
+  void initState() {
+    super.initState();
+    _descController = TextEditingController();
+    _amountController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _descController.dispose();
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_formKey.currentState?.validate() != true) return;
+    final description = _descController.text.trim();
+    final amount = double.tryParse(_amountController.text.trim()) ?? 0;
+    Navigator.of(context).pop(
+      _EventServiceChargeDraft(description: description, amount: amount),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.scaffold(context),
+      body: Column(
+        children: [
+          AppTopBar(
+            title: _l10n.otherServiceCharges,
+            subtitle: _l10n.addServiceChargeSubtitle,
+            onBack: () => Navigator.of(context).pop(),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      _l10n.addServiceChargeHelp,
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 14,
+                        height: 1.4,
+                        color: AppColors.secondaryText(context),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    TextFormField(
+                      controller: _descController,
+                      textCapitalization: TextCapitalization.sentences,
+                      autofocus: true,
+                      decoration: InputDecoration(
+                        labelText: _l10n.serviceDescription,
+                        hintText: _l10n.serviceDescriptionHint,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) {
+                          return _l10n.enterServiceDescription;
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _amountController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
+                      ],
+                      decoration: InputDecoration(
+                        labelText: _l10n.serviceChargesAmountLabel,
+                        prefixText: '₹ ',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      validator: (v) {
+                        final amount = double.tryParse(v?.trim() ?? '');
+                        if (amount == null || amount <= 0) {
+                          return _l10n.enterValidAmount;
+                        }
+                        return null;
+                      },
+                      onFieldSubmitted: (_) => _submit(),
+                    ),
+                    const SizedBox(height: 28),
+                    FilledButton(
+                      onPressed: _submit,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(_l10n.addServiceCharge),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

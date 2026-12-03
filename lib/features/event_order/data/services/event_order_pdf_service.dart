@@ -70,14 +70,28 @@ class EventOrderPdfService {
         );
       }
     }
+    for (final charge in order.serviceCharges.where((c) => c.isValid)) {
+      items.add(
+        PrintBillItem(
+          name: charge.description,
+          quantity: 1,
+          rate: charge.amount,
+          amount: charge.amount,
+        ),
+      );
+    }
     for (final item in order.items) {
       items.add(PrintBillItem.fromOrderItem(item));
     }
 
-    // Same totals as the A4 invoice.
+    // Same totals as the A4 invoice (includes named other service charges).
     final chargesTotal =
         order.eventCharges +
         order.subEvents.fold<double>(0.0, (t, e) => t + e.charges);
+    final serviceChargesTotal = order.serviceCharges.fold<double>(
+      0.0,
+      (t, c) => t + (c.isValid ? c.amount : 0.0),
+    );
     final itemsSubtotal = order.items.fold<double>(
       0.0,
       (t, i) => t + i.subtotal,
@@ -89,7 +103,7 @@ class EventOrderPdfService {
     final cgst = order.items.fold<double>(0.0, (t, i) => t + i.cgstAmount);
     final sgst = order.items.fold<double>(0.0, (t, i) => t + i.sgstAmount);
     final itemsTotal = order.items.fold<double>(0.0, (t, i) => t + i.total);
-    final grandTotal = chargesTotal + itemsTotal;
+    final grandTotal = chargesTotal + serviceChargesTotal + itemsTotal;
     final balanceDue = grandTotal - order.advanceAmount;
 
     // Effective tax rate on the taxed part of the order (items can differ).
@@ -197,11 +211,15 @@ class EventOrderPdfService {
     );
     final mainEventCharges = order.eventCharges;
     final allEventsTotal = mainEventCharges + subEventsTotal;
+    final serviceChargesTotal = order.serviceCharges.fold(
+      0.0,
+      (total, c) => total + (c.isValid ? c.amount : 0.0),
+    );
     final productsTotal = order.items.fold(
       0.0,
       (total, item) => total + item.total,
     );
-    final grandTotal = allEventsTotal + productsTotal;
+    final grandTotal = allEventsTotal + serviceChargesTotal + productsTotal;
     final balanceDue = grandTotal - order.advanceAmount;
 
     return pw.Container(
@@ -603,6 +621,9 @@ class EventOrderPdfService {
           if (order.items.isNotEmpty)
             _buildProductsTableCompact(order.items, borderSide, thinBorder),
 
+          if (order.serviceCharges.any((c) => c.isValid))
+            _buildServiceChargesTableCompact(order, borderSide, thinBorder),
+
           // ═══════════════════════════════════════════════════════════════ SECTION 6: SUMMARY ROW (Amount Words | Description | Totals) ════════════════════════════════════════════════════...
           pw.Container(
             decoration: pw.BoxDecoration(border: pw.Border(bottom: borderSide)),
@@ -710,6 +731,11 @@ class EventOrderPdfService {
                                 _buildCompactSummaryLine(
                                   'Sub-Events',
                                   subEventsTotal,
+                                ),
+                              if (serviceChargesTotal > 0)
+                                _buildCompactSummaryLine(
+                                  'Other Services',
+                                  serviceChargesTotal,
                                 ),
                               if (order.items.isNotEmpty)
                                 _buildCompactSummaryLine(
@@ -1233,6 +1259,116 @@ class EventOrderPdfService {
                   _buildTableCellCompact(''),
                   _buildTableCellCompact(
                     'Rs. ${allEventsTotal.toStringAsFixed(0)}',
+                    isHeader: true,
+                    align: pw.TextAlign.right,
+                  ),
+                ],
+              ),
+            ],
+          ),
+          pw.Container(
+            width: double.infinity,
+            decoration: pw.BoxDecoration(border: pw.Border(bottom: borderSide)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Named other service charges (labour, delivery, etc.)
+  pw.Widget _buildServiceChargesTableCompact(
+    EventOrder order,
+    pw.BorderSide borderSide,
+    pw.BorderSide thinBorder,
+  ) {
+    final charges = order.serviceCharges.where((c) => c.isValid).toList();
+    final total = charges.fold(0.0, (t, c) => t + c.amount);
+    return pw.Container(
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Container(
+            width: double.infinity,
+            padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: pw.BoxDecoration(
+              color: PdfColor.fromInt(AppTheme.purple.toARGB32()),
+              border: pw.Border(bottom: thinBorder),
+            ),
+            child: pw.Text(
+              'OTHER SERVICE CHARGES',
+              style: pw.TextStyle(
+                fontSize: 9,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColor.fromInt(AppTheme.white.toARGB32()),
+              ),
+            ),
+          ),
+          pw.Table(
+            border: pw.TableBorder(
+              horizontalInside: thinBorder,
+              verticalInside: thinBorder,
+              left: thinBorder,
+              right: thinBorder,
+            ),
+            columnWidths: {
+              0: const pw.FlexColumnWidth(0.4),
+              1: const pw.FlexColumnWidth(5.5),
+              2: const pw.FlexColumnWidth(1.3),
+            },
+            children: [
+              pw.TableRow(
+                decoration: pw.BoxDecoration(
+                  color: PdfColor.fromInt(AppTheme.grey200.toARGB32()),
+                ),
+                children: [
+                  _buildTableCellCompact('Sr', isHeader: true),
+                  _buildTableCellCompact(
+                    'Service',
+                    isHeader: true,
+                    align: pw.TextAlign.left,
+                  ),
+                  _buildTableCellCompact(
+                    'Amount',
+                    isHeader: true,
+                    align: pw.TextAlign.right,
+                  ),
+                ],
+              ),
+              ...charges.asMap().entries.map((entry) {
+                final idx = entry.key;
+                final charge = entry.value;
+                return pw.TableRow(
+                  decoration: pw.BoxDecoration(
+                    color: idx % 2 == 0
+                        ? PdfColor.fromInt(AppTheme.white.toARGB32())
+                        : PdfColor.fromInt(AppTheme.grey50.toARGB32()),
+                  ),
+                  children: [
+                    _buildTableCellCompact('${idx + 1}'),
+                    _buildTableCellCompact(
+                      charge.description,
+                      align: pw.TextAlign.left,
+                    ),
+                    _buildTableCellCompact(
+                      'Rs. ${charge.amount.toStringAsFixed(0)}',
+                      align: pw.TextAlign.right,
+                    ),
+                  ],
+                );
+              }),
+              pw.TableRow(
+                decoration: pw.BoxDecoration(
+                  color: PdfColor.fromInt(AppTheme.grey200.toARGB32()),
+                ),
+                children: [
+                  _buildTableCellCompact(''),
+                  _buildTableCellCompact(
+                    'SERVICES TOTAL',
+                    isHeader: true,
+                    align: pw.TextAlign.right,
+                  ),
+                  _buildTableCellCompact(
+                    'Rs. ${total.toStringAsFixed(0)}',
                     isHeader: true,
                     align: pw.TextAlign.right,
                   ),

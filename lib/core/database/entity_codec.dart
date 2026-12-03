@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../features/billing/domain/entities/bill_extra_charge.dart';
 import '../../features/billing/offline/entities/bill_entity.dart';
+import '../../features/event_order/domain/entities/event_service_charge.dart';
 import '../../features/event_order/offline/entities/event_order_entity.dart';
 
 T enumAt<T>(List<T> values, int index) {
@@ -39,6 +40,27 @@ List<BillExtraCharge> decodeExtraCharges(String? raw) {
         .whereType<Map>()
         .map((e) => BillExtraCharge.fromJson(Map<String, dynamic>.from(e)))
         .where((c) => c.label.trim().isNotEmpty)
+        .toList();
+  } catch (_) {
+    return [];
+  }
+}
+
+String encodeEventServiceCharges(List<EventServiceCharge> charges) {
+  return jsonEncode(charges.map((c) => c.toJson()).toList());
+}
+
+List<EventServiceCharge> decodeEventServiceCharges(String? raw) {
+  if (raw == null || raw.trim().isEmpty) return [];
+  try {
+    final decoded = jsonDecode(raw);
+    if (decoded is! List) return [];
+    return decoded
+        .whereType<Map>()
+        .map(
+          (e) => EventServiceCharge.fromJson(Map<String, dynamic>.from(e)),
+        )
+        .where((c) => c.description.trim().isNotEmpty)
         .toList();
   } catch (_) {
     return [];

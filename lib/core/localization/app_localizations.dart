@@ -6527,6 +6527,83 @@ class AppLocalizations {
     }
   }
 
+  String get noAmountForOrderQr {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.noAmountForOrderQr;
+      case 'Marathi':
+        return MarathiLocalization.noAmountForOrderQr;
+      default:
+        return EnglishLocalization.noAmountForOrderQr;
+    }
+  }
+
+  String get selectQrAmount {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.selectQrAmount;
+      case 'Marathi':
+        return MarathiLocalization.selectQrAmount;
+      default:
+        return EnglishLocalization.selectQrAmount;
+    }
+  }
+
+  String get qrAmountAdvance {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.qrAmountAdvance;
+      case 'Marathi':
+        return MarathiLocalization.qrAmountAdvance;
+      default:
+        return EnglishLocalization.qrAmountAdvance;
+    }
+  }
+
+  String get qrAmountPending {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.qrAmountPending;
+      case 'Marathi':
+        return MarathiLocalization.qrAmountPending;
+      default:
+        return EnglishLocalization.qrAmountPending;
+    }
+  }
+
+  String get qrAmountTotal {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.qrAmountTotal;
+      case 'Marathi':
+        return MarathiLocalization.qrAmountTotal;
+      default:
+        return EnglishLocalization.qrAmountTotal;
+    }
+  }
+
+  String get advanceCannotExceedTotal {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.advanceCannotExceedTotal;
+      case 'Marathi':
+        return MarathiLocalization.advanceCannotExceedTotal;
+      default:
+        return EnglishLocalization.advanceCannotExceedTotal;
+    }
+  }
+
+  String get printOrder {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.printOrder;
+      case 'Marathi':
+        return MarathiLocalization.printOrder;
+      default:
+        return EnglishLocalization.printOrder;
+    }
+  }
+
   String get failedToGenerateQr {
     switch (languageCode) {
       case 'Hindi':
@@ -11987,6 +12064,127 @@ class AppLocalizations {
         return MarathiLocalization.cancellationReasonLabel;
       default:
         return EnglishLocalization.cancellationReasonLabel;
+    }
+  }
+
+  String get otherServiceCharges {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.otherServiceCharges;
+      case 'Marathi':
+        return MarathiLocalization.otherServiceCharges;
+      default:
+        return EnglishLocalization.otherServiceCharges;
+    }
+  }
+
+  String get optionalServiceChargesHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.optionalServiceChargesHint;
+      case 'Marathi':
+        return MarathiLocalization.optionalServiceChargesHint;
+      default:
+        return EnglishLocalization.optionalServiceChargesHint;
+    }
+  }
+
+  String get servicesTotal {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.servicesTotal;
+      case 'Marathi':
+        return MarathiLocalization.servicesTotal;
+      default:
+        return EnglishLocalization.servicesTotal;
+    }
+  }
+
+  String get remove {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.remove;
+      case 'Marathi':
+        return MarathiLocalization.remove;
+      default:
+        return EnglishLocalization.remove;
+    }
+  }
+
+  String get addServiceCharge {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.addServiceCharge;
+      case 'Marathi':
+        return MarathiLocalization.addServiceCharge;
+      default:
+        return EnglishLocalization.addServiceCharge;
+    }
+  }
+
+  String get addServiceChargeSubtitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.addServiceChargeSubtitle;
+      case 'Marathi':
+        return MarathiLocalization.addServiceChargeSubtitle;
+      default:
+        return EnglishLocalization.addServiceChargeSubtitle;
+    }
+  }
+
+  String get addServiceChargeHelp {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.addServiceChargeHelp;
+      case 'Marathi':
+        return MarathiLocalization.addServiceChargeHelp;
+      default:
+        return EnglishLocalization.addServiceChargeHelp;
+    }
+  }
+
+  String get serviceDescription {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.serviceDescription;
+      case 'Marathi':
+        return MarathiLocalization.serviceDescription;
+      default:
+        return EnglishLocalization.serviceDescription;
+    }
+  }
+
+  String get serviceDescriptionHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.serviceDescriptionHint;
+      case 'Marathi':
+        return MarathiLocalization.serviceDescriptionHint;
+      default:
+        return EnglishLocalization.serviceDescriptionHint;
+    }
+  }
+
+  String get serviceChargesAmountLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.serviceChargesAmountLabel;
+      case 'Marathi':
+        return MarathiLocalization.serviceChargesAmountLabel;
+      default:
+        return EnglishLocalization.serviceChargesAmountLabel;
+    }
+  }
+
+  String get enterServiceDescription {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.enterServiceDescription;
+      case 'Marathi':
+        return MarathiLocalization.enterServiceDescription;
+      default:
+        return EnglishLocalization.enterServiceDescription;
     }
   }
 }

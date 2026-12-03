@@ -1,5 +1,6 @@
 import 'sub_event.dart';
 import 'order_item.dart';
+import 'event_service_charge.dart';
 
 // The type of order
 enum OrderType {
@@ -90,7 +91,10 @@ class EventOrder {
   // Event-level charges (separate from sub-events/products)
   final double eventCharges;
 
-  // Total amount (calculated from sub-events or items + event charges)
+  // Named other service charges (labour, delivery, etc.) — included in total
+  final List<EventServiceCharge> serviceCharges;
+
+  // Total amount (calculated from sub-events or items + event charges + services)
   final double totalAmount;
 
   // Advance amount received
@@ -142,6 +146,7 @@ class EventOrder {
     this.subEvents = const [],
     this.items = const [],
     this.eventCharges = 0.0,
+    this.serviceCharges = const [],
     required this.totalAmount,
     this.advanceAmount = 0.0,
     required     this.remainingAmount,
@@ -199,6 +204,7 @@ class EventOrder {
     List<SubEvent>? subEvents,
     List<OrderItem>? items,
     double? eventCharges,
+    List<EventServiceCharge>? serviceCharges,
     double? totalAmount,
     double? advanceAmount,
     double? remainingAmount,
@@ -226,6 +232,7 @@ class EventOrder {
       subEvents: subEvents ?? this.subEvents,
       items: items ?? this.items,
       eventCharges: eventCharges ?? this.eventCharges,
+      serviceCharges: serviceCharges ?? this.serviceCharges,
       totalAmount: totalAmount ?? this.totalAmount,
       advanceAmount: advanceAmount ?? this.advanceAmount,
       remainingAmount: remainingAmount ?? this.remainingAmount,
@@ -258,6 +265,7 @@ class EventOrder {
       'subEvents': subEvents.map((e) => e.toJson()).toList(),
       'items': items.map((e) => e.toJson()).toList(),
       'eventCharges': eventCharges,
+      'serviceCharges': serviceCharges.map((e) => e.toJson()).toList(),
       'totalAmount': totalAmount,
       'advanceAmount': advanceAmount,
       'remainingAmount': remainingAmount,
@@ -296,6 +304,13 @@ class EventOrder {
               .toList() ??
           [],
       eventCharges: (json['eventCharges'] as num?)?.toDouble() ?? 0.0,
+      serviceCharges:
+          (json['serviceCharges'] as List<dynamic>?)
+              ?.map(
+                (e) => EventServiceCharge.fromJson(e as Map<String, dynamic>),
+              )
+              .toList() ??
+          [],
       totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? 0.0,
       advanceAmount: (json['advanceAmount'] as num?)?.toDouble() ?? 0.0,
       remainingAmount: (json['remainingAmount'] as num?)?.toDouble() ?? 0.0,

@@ -1,11 +1,14 @@
 import '../entities/event_order.dart';
+import '../entities/event_service_charge.dart';
+import '../entities/order_item.dart';
+import '../entities/sub_event.dart';
 
 /// Booked / advance / due / profit for a set of events and sales orders.
 class EventOrderFigures {
   /// Active (not cancelled, not converted to a bill) orders counted.
   final int count;
 
-  /// Total booked value (event charges + sub events + products).
+  /// Total booked value (event charges + sub events + products + other services).
   final double booked;
 
   /// Advance money already received on those orders.
@@ -51,12 +54,86 @@ abstract final class EventOrderMath {
     return countsInBooks(OrderStatus.values[statusIndex]);
   }
 
+  /// Sum of valid named other-service charges on an order.
+  static double serviceChargesTotal(
+    Iterable<EventServiceCharge> charges,
+  ) =>
+      charges.fold(0.0, (total, c) => total + (c.isValid ? c.amount : 0.0));
+
+  /// Order total used for due / dashboard / customer pending.
+  ///
+  /// Events: event charges + sub-events + products + other services.
+  /// Sales orders: products + other services (eventCharges stays event-only).
+  static double computeTotalAmount({
+    required OrderType orderType,
+    double eventCharges = 0.0,
+    List<SubEvent> subEvents = const [],
+    List<OrderItem> items = const [],
+    List<EventServiceCharge> serviceCharges = const [],
+  }) {
+    final products = items.fold(0.0, (total, e) => total + e.total);
+    final services = serviceChargesTotal(serviceCharges);
+    if (orderType == OrderType.event) {
+      final subs = subEvents.fold(0.0, (total, e) => total + e.charges);
+      return eventCharges + subs + products + services;
+    }
+    return products + services;
+  }
+
+  /// Advance must never exceed the order total (tiny float epsilon allowed).
+  static bool isAdvanceWithinTotal({
+    required double advanceAmount,
+    required double totalAmount,
+  }) {
+    if (advanceAmount < -0.009) return false;
+    return advanceAmount <= totalAmount + 0.009;
+  }
+
+  /// Caps advance to `[0, totalAmount]` so due never goes negative.
+  static double clampAdvanceAmount({
+    required double advanceAmount,
+    required double totalAmount,
+  }) {
+    if (totalAmount <= 0) return 0.0;
+    if (advanceAmount <= 0) return 0.0;
+    return advanceAmount > totalAmount ? totalAmount : advanceAmount;
+  }
+
+  /// Due after applying a capped advance (`total - advance`).
+  static double computeRemainingAmount({
+    required double totalAmount,
+    required double advanceAmount,
+  }) {
+    final advance = clampAdvanceAmount(
+      advanceAmount: advanceAmount,
+      totalAmount: totalAmount,
+    );
+    return totalAmount - advance;
+  }
+
+  /// Positive money slots for the View QR chooser (advance / due / total).
+  ///
+  /// Returns kind labels only — amounts are read from the order. Empty when
+  /// the order has nothing to collect or show.
+  static List<String> qrAmountKinds({
+    required double totalAmount,
+    required double advanceAmount,
+    required double remainingAmount,
+  }) {
+    final kinds = <String>[];
+    if (advanceAmount > 0.009) kinds.add('advance');
+    if (remainingAmount > 0.009) kinds.add('pending');
+    if (totalAmount > 0.009) kinds.add('total');
+    return kinds;
+  }
+
   /// Profit of one order.
   ///
-  /// Service revenue (event charges + sub events) is all margin. Products earn
-  /// their selling value (after discount, before tax) minus the purchase cost.
-  /// [purchasePriceByProductId] maps a product id (server id or `local_<id>`)
-  /// to its purchase price; an unknown product has cost 0.
+  /// Service revenue (event charges + sub events + other named services) is
+  /// all margin. Products earn their selling value (after discount, before
+  /// tax) minus the purchase cost. [purchasePriceByProductId] maps a product
+  /// id (server id or `local_<id>`) to its purchase price; an unknown product
+  /// has cost 0.
   static double profitOf(
     EventOrder order, {
     Map<String, double> purchasePriceByProductId = const {},
@@ -68,6 +145,7 @@ abstract final class EventOrderMath {
         profit += subEvent.charges;
       }
     }
+    profit += serviceChargesTotal(order.serviceCharges);
     for (final item in order.items) {
       final revenue = item.subtotal - item.discountAmount;
       final cost =

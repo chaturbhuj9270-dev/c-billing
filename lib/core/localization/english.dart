@@ -654,12 +654,21 @@ class EnglishLocalization {
   static const String addUpiIdInShopDetails =
       'Add your UPI ID in Shop Details (Bank Details) to generate amount QR';
   static const String noAmountToCollect = 'No amount to collect for this bill';
+  static const String noAmountForOrderQr =
+      'No amount available to show on QR for this order';
+  static const String selectQrAmount = 'Select amount for QR';
+  static const String qrAmountAdvance = 'Advance amount';
+  static const String qrAmountPending = 'Pending amount';
+  static const String qrAmountTotal = 'Total amount';
+  static const String advanceCannotExceedTotal =
+      'Advance cannot be greater than total amount';
   static const String failedToGenerateQr = 'Failed to generate QR';
   static const String upiIdCopied = 'UPI ID copied';
   static const String paymentReceived = 'Payment Received';
   static const String paymentReceivedReceiptReady =
       'Payment received — opening receipt';
   static const String paymentReceipt = 'Payment receipt';
+  static const String printOrder = 'Print';
   static const String uploadQrCode = 'Upload QR Code';
   static const String removeQrCode = 'Remove';
   static const String qrCodeUploaded = 'QR code uploaded successfully';
@@ -1397,4 +1406,18 @@ class EnglishLocalization {
       'Order cancelled. Advance credited to customer.';
   static const String failedToCancelOrder = 'Could not cancel order';
   static const String cancellationReasonLabel = 'Cancellation reason';
+  static const String otherServiceCharges = 'Other Service Charges';
+  static const String optionalServiceChargesHint =
+      'Optional — labour, delivery, installation, etc.';
+  static const String servicesTotal = 'Services total';
+  static const String remove = 'Remove';
+  static const String addServiceCharge = 'Add Charge';
+  static const String addServiceChargeSubtitle = 'Add to event / order total';
+  static const String addServiceChargeHelp =
+      'Add a service description and its charge. It is included in the booking total and due.';
+  static const String serviceDescription = 'Service Description';
+  static const String serviceDescriptionHint =
+      'e.g. Labour, Delivery, Installation';
+  static const String serviceChargesAmountLabel = 'Charges (₹)';
+  static const String enterServiceDescription = 'Enter service description';
 }

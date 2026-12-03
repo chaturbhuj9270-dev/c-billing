@@ -18,6 +18,7 @@ import '../../data/services/event_order_pdf_service.dart';
 import '../../data/services/event_order_report_pdf_generator.dart';
 import '../../data/services/event_order_sync_service.dart';
 import '../../offline/controllers/event_order_offline_controller.dart';
+import '../widgets/event_order_payment_qr_sheet.dart';
 import '../../../shop/data/repositories/shop_repository.dart';
 import '../../../shop/domain/entities/shop.dart';
 import '../../../../common_widgets/file_preview_page.dart';
@@ -1046,6 +1047,18 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                       onTap: () => _showInvoicePreview(context, order),
                     ),
                     _buildIconAction(
+                      icon: Icons.qr_code_2_rounded,
+                      tooltip: AppLocalizations.of(
+                        LanguageService.instance.currentLanguage,
+                      ).viewQr,
+                      color: AppTheme.blue,
+                      isLoading: isBusy,
+                      onTap: () => showEventOrderPaymentQrSheet(
+                        context: context,
+                        order: order,
+                      ),
+                    ),
+                    _buildIconAction(
                       icon: Icons.share_rounded,
                       tooltip: 'Share',
                       color: _primaryColor,
@@ -1054,7 +1067,9 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                     ),
                     _buildIconAction(
                       icon: Icons.print_rounded,
-                      tooltip: 'Print',
+                      tooltip: AppLocalizations.of(
+                        LanguageService.instance.currentLanguage,
+                      ).printOrder,
                       color: AppTheme.orange,
                       isLoading: isBusy,
                       onTap: () => _printOrder(context, order),
@@ -1654,6 +1669,10 @@ class _EventOrderListPageState extends State<EventOrderListPage>
           fileType: FilePreviewType.pdf,
           subtitle: DateFormat('dd MMM yyyy').format(order.eventDate),
           customerPhone: order.customerContact,
+          onViewPaymentQr: () => showEventOrderPaymentQrSheet(
+            context: context,
+            order: order,
+          ),
           printPageFormat: posFormat ? PdfPageFormat.roll80 : null,
           rebuildPdfForPrint: posFormat
               ? (format) => _pdfService.buildPosPdfBytes(
@@ -1692,7 +1711,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
 
       final title = isEvent ? 'Event Invoice' : 'Order Invoice';
 
-      // Navigate to FilePreviewPage for preview with share/print options
+      // Navigate to FilePreviewPage for preview with share/print/QR options
       debugPrint('[EventOrderList] Opening PDF preview...');
       await FilePreviewPage.open(
         context,
@@ -1701,6 +1720,10 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         fileType: FilePreviewType.pdf,
         subtitle: DateFormat('dd MMM yyyy').format(order.eventDate),
         customerPhone: order.customerContact,
+        onViewPaymentQr: () => showEventOrderPaymentQrSheet(
+          context: context,
+          order: order,
+        ),
         printPageFormat: posFormat ? PdfPageFormat.roll80 : null,
         rebuildPdfForPrint: posFormat
             ? (format) => _pdfService.buildPosPdfBytes(

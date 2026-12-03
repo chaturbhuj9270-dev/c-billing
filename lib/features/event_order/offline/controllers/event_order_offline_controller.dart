@@ -7,9 +7,11 @@ import '../../../../core/services/local_database.dart';
 import '../../../customer/offline/controllers/customer_transaction_offline_controller.dart';
 import '../entities/event_order_entity.dart';
 import '../../domain/entities/event_order.dart';
+import '../../domain/entities/event_service_charge.dart';
 import '../../domain/entities/sub_event.dart';
 import '../../domain/entities/order_item.dart';
 import '../../domain/utils/event_order_cancel_math.dart';
+import '../../domain/utils/event_order_math.dart';
 
 // Helper to parse DateTime from Firestore Timestamp or ISO8601 string
 DateTime? _parseDateTime(dynamic value) {
@@ -56,20 +58,18 @@ class EventOrderOfflineController extends ChangeNotifier {
     List<SubEvent> subEvents = const [],
     List<OrderItem> items = const [],
     double eventCharges = 0.0,
+    List<EventServiceCharge> serviceCharges = const [],
     double advanceAmount = 0.0,
     String? notes,
     Map<String, dynamic>? customData,
   }) async {
-    // Calculate total based on type
-    double totalAmount = 0.0;
-    if (orderType == OrderType.event) {
-      totalAmount =
-          subEvents.fold(0.0, (total, e) => total + e.charges) +
-          eventCharges +
-          items.fold(0.0, (total, e) => total + e.total);
-    } else {
-      totalAmount = items.fold(0.0, (total, e) => total + e.total);
-    }
+    final totalAmount = EventOrderMath.computeTotalAmount(
+      orderType: orderType,
+      eventCharges: eventCharges,
+      subEvents: subEvents,
+      items: items,
+      serviceCharges: serviceCharges,
+    );
 
     final remainingAmount = totalAmount - advanceAmount;
     final now = DateTime.now();
@@ -87,6 +87,7 @@ class EventOrderOfflineController extends ChangeNotifier {
       subEvents: subEvents.map((e) => SubEventEmbedded.fromDomain(e)).toList(),
       items: items.map((e) => OrderItemEmbedded.fromDomain(e)).toList(),
       eventCharges: eventCharges,
+      serviceCharges: List<EventServiceCharge>.from(serviceCharges),
       totalAmount: totalAmount,
       advanceAmount: advanceAmount,
       remainingAmount: remainingAmount,
@@ -334,6 +335,7 @@ class EventOrderOfflineController extends ChangeNotifier {
     List<SubEvent>? subEvents,
     List<OrderItem>? items,
     double? eventCharges,
+    List<EventServiceCharge>? serviceCharges,
     double? advanceAmount,
     String? notes,
     OrderStatus? status,
@@ -367,6 +369,9 @@ class EventOrderOfflineController extends ChangeNotifier {
           .toList();
     }
     if (eventCharges != null) existing.eventCharges = eventCharges;
+    if (serviceCharges != null) {
+      existing.serviceCharges = List<EventServiceCharge>.from(serviceCharges);
+    }
     if (advanceAmount != null) existing.advanceAmount = advanceAmount;
     if (notes != null) existing.notes = notes;
     if (status != null) existing.status = status.index;
@@ -377,18 +382,14 @@ class EventOrderOfflineController extends ChangeNotifier {
           : null;
     }
 
-    // Recalculate totals
-    if (existing.orderType == OrderType.event.index) {
-      existing.totalAmount =
-          existing.subEvents.fold(0.0, (total, e) => total + e.charges) +
-          existing.eventCharges +
-          existing.items.fold(0.0, (total, e) => total + e.total);
-    } else {
-      existing.totalAmount = existing.items.fold(
-        0.0,
-        (total, e) => total + e.total,
-      );
-    }
+    // Recalculate totals (includes named other service charges for both types)
+    existing.totalAmount = EventOrderMath.computeTotalAmount(
+      orderType: OrderType.values[existing.orderType],
+      eventCharges: existing.eventCharges,
+      subEvents: existing.subEvents.map((e) => e.toDomain()).toList(),
+      items: existing.items.map((e) => e.toDomain()).toList(),
+      serviceCharges: existing.serviceCharges,
+    );
     existing.remainingAmount = existing.totalAmount - existing.advanceAmount;
     existing.updatedAt = DateTime.now();
 
@@ -670,6 +671,14 @@ class EventOrderOfflineController extends ChangeNotifier {
     existing.items = items;
     existing.eventCharges =
         (data['eventCharges'] as num?)?.toDouble() ?? existing.eventCharges;
+    if (data['serviceCharges'] is List) {
+      existing.serviceCharges = (data['serviceCharges'] as List)
+          .whereType<Map>()
+          .map(
+            (e) => EventServiceCharge.fromJson(Map<String, dynamic>.from(e)),
+          )
+          .toList();
+    }
     existing.totalAmount =
         (data['totalAmount'] as num?)?.toDouble() ?? existing.totalAmount;
     existing.advanceAmount =

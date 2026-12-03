@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:c_billing/features/dashboard/domain/entities/dashboard_summary.dart';
 import 'package:c_billing/features/event_order/domain/entities/event_order.dart';
+import 'package:c_billing/features/event_order/domain/entities/event_service_charge.dart';
 import 'package:c_billing/features/event_order/domain/entities/order_item.dart';
 import 'package:c_billing/features/event_order/domain/entities/sub_event.dart';
 import 'package:c_billing/features/event_order/domain/utils/event_order_math.dart';
@@ -12,15 +13,19 @@ EventOrder _order({
   double charges = 0,
   List<SubEvent> subEvents = const [],
   List<OrderItem> items = const [],
+  List<EventServiceCharge> serviceCharges = const [],
   double? total,
   double advance = 0,
   DateTime? createdAt,
 }) {
-  final computedTotal =
-      total ??
-      charges +
-          subEvents.fold<double>(0, (t, e) => t + e.charges) +
-          items.fold<double>(0, (t, e) => t + e.total);
+  final computedTotal = total ??
+      EventOrderMath.computeTotalAmount(
+        orderType: type,
+        eventCharges: charges,
+        subEvents: subEvents,
+        items: items,
+        serviceCharges: serviceCharges,
+      );
   final created = createdAt ?? DateTime(2026, 11, 28, 10);
   return EventOrder(
     id: id,
@@ -32,6 +37,7 @@ EventOrder _order({
     subEvents: subEvents,
     items: items,
     eventCharges: charges,
+    serviceCharges: serviceCharges,
     totalAmount: computedTotal,
     advanceAmount: advance,
     remainingAmount: computedTotal - advance,

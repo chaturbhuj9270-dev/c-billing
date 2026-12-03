@@ -658,12 +658,21 @@ class HindiLocalization {
       'राशि वाला QR बनाने के लिए दुकान विवरण (बैंक विवरण) में अपना UPI ID जोड़ें';
   static const String noAmountToCollect =
       'इस बिल के लिए कोई राशि वसूल नहीं करनी है';
+  static const String noAmountForOrderQr =
+      'इस ऑर्डर के लिए QR पर दिखाने की कोई राशि नहीं है';
+  static const String selectQrAmount = 'QR के लिए राशि चुनें';
+  static const String qrAmountAdvance = 'एडवांस राशि';
+  static const String qrAmountPending = 'बकाया राशि';
+  static const String qrAmountTotal = 'कुल राशि';
+  static const String advanceCannotExceedTotal =
+      'एडवांस राशि कुल राशि से अधिक नहीं हो सकती';
   static const String failedToGenerateQr = 'QR बनाने में विफल';
   static const String upiIdCopied = 'UPI ID कॉपी हो गई';
   static const String paymentReceived = 'भुगतान प्राप्त';
   static const String paymentReceivedReceiptReady =
       'भुगतान प्राप्त — रसीद खोली जा रही है';
   static const String paymentReceipt = 'भुगतान रसीद';
+  static const String printOrder = 'प्रिंट';
   static const String uploadQrCode = 'QR कोड अपलोड करें';
   static const String removeQrCode = 'हटाएं';
   static const String qrCodeUploaded = 'QR कोड सफलतापूर्वक अपलोड हुआ';
@@ -1404,4 +1413,19 @@ class HindiLocalization {
       'ऑर्डर रद्द। अग्रिम ग्राहक खाते में जमा।';
   static const String failedToCancelOrder = 'ऑर्डर रद्द नहीं हो सका';
   static const String cancellationReasonLabel = 'रद्द करने का कारण';
+  static const String otherServiceCharges = 'अन्य सेवा शुल्क';
+  static const String optionalServiceChargesHint =
+      'वैकल्पिक — मजदूरी, डिलीवरी, इंस्टॉलेशन आदि';
+  static const String servicesTotal = 'सेवा कुल';
+  static const String remove = 'हटाएं';
+  static const String addServiceCharge = 'शुल्क जोड़ें';
+  static const String addServiceChargeSubtitle =
+      'इवेंट / ऑर्डर कुल में जोड़ें';
+  static const String addServiceChargeHelp =
+      'सेवा का विवरण और शुल्क जोड़ें। यह बुकिंग कुल और बकाया में शामिल होगा।';
+  static const String serviceDescription = 'सेवा विवरण';
+  static const String serviceDescriptionHint =
+      'जैसे मजदूरी, डिलीवरी, इंस्टॉलेशन';
+  static const String serviceChargesAmountLabel = 'शुल्क (₹)';
+  static const String enterServiceDescription = 'सेवा विवरण लिखें';
 }

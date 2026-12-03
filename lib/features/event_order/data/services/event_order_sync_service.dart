@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../domain/entities/event_service_charge.dart';
 import '../../offline/controllers/event_order_offline_controller.dart';
 import '../../offline/entities/event_order_entity.dart';
 import 'event_order_api_service.dart';
@@ -335,6 +336,15 @@ class EventOrderSyncService extends ChangeNotifier {
           )
           .toList(),
       'eventCharges': order.eventCharges,
+      'serviceCharges': order.serviceCharges
+          .map(
+            (c) => {
+              'id': c.id,
+              'description': c.description,
+              'amount': c.amount,
+            },
+          )
+          .toList(),
       'totalAmount': order.totalAmount,
       'advanceAmount': order.advanceAmount,
       'remainingAmount': order.remainingAmount,
@@ -465,6 +475,15 @@ class EventOrderSyncService extends ChangeNotifier {
       subEvents: subEvents,
       items: items,
       eventCharges: (data['eventCharges'] as num?)?.toDouble() ?? 0.0,
+      serviceCharges:
+          (data['serviceCharges'] as List<dynamic>?)
+              ?.whereType<Map>()
+              .map(
+                (e) =>
+                    EventServiceCharge.fromJson(Map<String, dynamic>.from(e)),
+              )
+              .toList() ??
+          const [],
       totalAmount: (data['totalAmount'] as num?)?.toDouble() ?? 0.0,
       advanceAmount: (data['advanceAmount'] as num?)?.toDouble() ?? 0.0,
       remainingAmount: (data['remainingAmount'] as num?)?.toDouble() ?? 0.0,

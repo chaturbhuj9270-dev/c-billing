@@ -5,6 +5,7 @@ import '../../../customer/data/services/customer_transaction_sync_service.dart';
 import '../../../customer/offline/controllers/customer_transaction_offline_controller.dart';
 import '../../data/services/event_order_sync_service.dart';
 import '../../domain/entities/event_order.dart';
+import '../../domain/entities/event_service_charge.dart';
 import '../../domain/entities/sub_event.dart';
 import '../../domain/entities/order_item.dart';
 import '../../domain/utils/event_order_cancel_math.dart';
@@ -101,6 +102,7 @@ class EventOrderCubit extends Cubit<EventOrderState> {
     List<SubEvent> subEvents = const [],
     List<OrderItem> items = const [],
     double eventCharges = 0.0,
+    List<EventServiceCharge> serviceCharges = const [],
     double advanceAmount = 0.0,
     String? notes,
     Map<String, dynamic>? customData,
@@ -121,6 +123,7 @@ class EventOrderCubit extends Cubit<EventOrderState> {
         subEvents: subEvents,
         items: items,
         eventCharges: eventCharges,
+        serviceCharges: serviceCharges,
         advanceAmount: advanceAmount,
         notes: notes,
         customData: customData,
@@ -159,6 +162,7 @@ class EventOrderCubit extends Cubit<EventOrderState> {
     List<SubEvent>? subEvents,
     List<OrderItem>? items,
     double? eventCharges,
+    List<EventServiceCharge>? serviceCharges,
     double? advanceAmount,
     String? notes,
     OrderStatus? status,
@@ -182,6 +186,7 @@ class EventOrderCubit extends Cubit<EventOrderState> {
         subEvents: subEvents,
         items: items,
         eventCharges: eventCharges,
+        serviceCharges: serviceCharges,
         advanceAmount: advanceAmount,
         notes: notes,
         status: status,
