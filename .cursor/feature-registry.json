@@ -187,7 +187,7 @@
         "A newly synced collection needs ALL of: a firestore.rules match block, a sync service, an entry in LiveSyncService, and a registry entry here.",
         "importFromServer must never overwrite rows that have unsynced local changes.",
         "Sync services' initialize() cancels its previous timer/connectivity subscription before creating new ones and runs one initial sync.",
-        "NO Timer.periodic inside *SyncService classes. NO Firestore .snapshots() on data collections (bills/customers/products/…). The only allowed listener is the single syncMeta/clock doc (or a 1-doc cheap poll of that clock). Blind multi-collection pulls on a timer are forbidden.",
+        "NO Timer.periodic inside *SyncService classes. NO Firestore .snapshots() on data collections (bills/customers/products/\u2026). The only allowed listener is the single syncMeta/clock doc (or a 1-doc cheap poll of that clock). Blind multi-collection pulls on a timer are forbidden.",
         "After a successful create/update/delete push, SyncSignalService.bump debounces (~400ms) and merge-writes users/{ownerId}/syncMeta/clock (revision increment + dirty map + writerToken). Other devices pull watched collections only when that revision advances from another writer.",
         "Push is immediate: a local Drift write triggers that entity's syncNow() after ~0.5s; failures retry after 2s, 5s, 15s and then every 30 seconds while anything is still pending. A write that lands while that entity is already syncing sets rerun so it is pushed again right after.",
         "Pull while a screen is open: screens that show synced data use LiveRefreshMixin (liveRefreshEntities) so LiveSyncService.watchScreen registers those entities for signal-driven refresh and does one light pull when the screen opens. A new synced screen must add the mixin.",
@@ -1982,6 +1982,51 @@
           "contains": "_selectedProduct = _products.last",
           "why": "selects the wrong product when the stream is late or ordered newest-first"
         }
+      ]
+    },
+    {
+      "id": "network-status-dot",
+      "name": "Navbar yellow dot for no / poor / lost network",
+      "files": [
+        "lib/core/services/network_status_policy.dart",
+        "lib/core/services/network_status_service.dart",
+        "lib/common_widgets/network_status_dot.dart",
+        "lib/common_widgets/glassy_bottom_nav_bar.dart",
+        "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart"
+      ],
+      "invariants": [
+        "A yellow NetworkStatusDot appears on the floating bottom nav (and the common header for wide/desktop) when NetworkStatusPolicy says offline (no link) or poor (link but reachability failed/timeout). It is hidden when the network is ok.",
+        "NetworkStatusService listens to connectivity_plus and runs a short dns.google probe (2s timeout) only when a link exists; recovery re-probes about every 45s while the yellow dot is showing. It does not write the ledger, open collection snapshots, or change sync cadence.",
+        "GlassyBottomNavBar and tab navigation (onTap / AccessControl / _refreshTabData) are unchanged aside from the overlay indicator."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/services/network_status_policy.dart",
+          "contains": "showYellowDot"
+        },
+        {
+          "file": "lib/common_widgets/glassy_bottom_nav_bar.dart",
+          "contains": "NetworkStatusDot("
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "_buildNetworkStatusAction"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/core/services/network_status_service.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "network UI must not touch the ledger"
+        },
+        {
+          "file": "lib/common_widgets/glassy_bottom_nav_bar.dart",
+          "contains": ".snapshots()",
+          "why": "navbar must not open Firestore listeners"
+        }
+      ],
+      "tests": [
+        "test/regression/network_status_policy_test.dart"
       ]
     }
   ]

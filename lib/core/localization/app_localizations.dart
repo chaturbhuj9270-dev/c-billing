@@ -10693,6 +10693,28 @@ class AppLocalizations {
         return EnglishLocalization.syncing;
     }
   }
+  String get networkLost {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.networkLost;
+      case 'Marathi':
+        return MarathiLocalization.networkLost;
+      default:
+        return EnglishLocalization.networkLost;
+    }
+  }
+
+  String get poorNetwork {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.poorNetwork;
+      case 'Marathi':
+        return MarathiLocalization.poorNetwork;
+      default:
+        return EnglishLocalization.poorNetwork;
+    }
+  }
+
 
   String get sales {
     switch (languageCode) {

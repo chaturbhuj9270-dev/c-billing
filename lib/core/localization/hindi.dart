@@ -1119,6 +1119,8 @@ class HindiLocalization {
   static const String errorLoadingOrders = 'ऑर्डर लोड करने में त्रुटि';
   static const String pleaseTryAgain = 'कृपया पुनः प्रयास करें';
   static const String syncing = 'सिंक हो रहा है...';
+  static const String networkLost = 'नेटवर्क कनेक्शन नहीं';
+  static const String poorNetwork = 'कमज़ोर या अस्थिर नेटवर्क';
   static const String sales = 'बिक्री';
   static const String confirmed = 'पुष्टि';
   static const String cancelled = 'रद्द';

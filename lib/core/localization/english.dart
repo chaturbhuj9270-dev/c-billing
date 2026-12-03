@@ -1111,6 +1111,8 @@ class EnglishLocalization {
   static const String errorLoadingOrders = 'Error loading orders';
   static const String pleaseTryAgain = 'Please try again';
   static const String syncing = 'Syncing...';
+  static const String networkLost = 'No network connection';
+  static const String poorNetwork = 'Poor or unstable network';
   static const String sales = 'Sales';
   static const String confirmed = 'Confirmed';
   static const String cancelled = 'Cancelled';

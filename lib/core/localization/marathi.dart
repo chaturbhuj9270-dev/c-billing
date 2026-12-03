@@ -1119,6 +1119,8 @@ class MarathiLocalization {
   static const String errorLoadingOrders = 'ऑर्डर लोड करताना त्रुटी';
   static const String pleaseTryAgain = 'कृपया पुन्हा प्रयत्न करा';
   static const String syncing = 'सिंक होत आहे...';
+  static const String networkLost = 'नेटवर्क कनेक्शन नाही';
+  static const String poorNetwork = 'कमकुवत किंवा अस्थिर नेटवर्क';
   static const String sales = 'विक्री';
   static const String confirmed = 'पुष्टी';
   static const String cancelled = 'रद्द';

@@ -50,8 +50,11 @@ import '../../../../common_widgets/action_menu.dart';
 import '../../../../common_widgets/app_top_bar.dart';
 import '../../../../common_widgets/glassy_bottom_nav_bar.dart';
 import '../../../../common_widgets/glass_bevel_frame.dart';
+import '../../../../common_widgets/network_status_dot.dart';
 import '../../../../common_widgets/range_calendar_sheet.dart';
 import '../../../../common_widgets/quick_actions_overlay.dart';
+import '../../../../core/services/network_status_policy.dart';
+import '../../../../core/services/network_status_service.dart';
 import '../../../../core/services/theme_service.dart';
 import '../../../../core/access/access_control_service.dart';
 import '../../../employee/presentation/pages/employees_page.dart';
@@ -1402,12 +1405,40 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         ),
       ),
       actions: [
+        // Wide / desktop has no bottom nav — same yellow network warning here.
+        _buildNetworkStatusAction(),
         AppTopBar.action(
           icon: Icons.apps_rounded,
           onTap: () => showQuickActionsSheet(context),
         ),
         _buildHeaderMenu(),
       ],
+    );
+  }
+
+  Widget _buildNetworkStatusAction() {
+    NetworkStatusService.instance.ensureStarted();
+    return ListenableBuilder(
+      listenable: NetworkStatusService.instance,
+      builder: (context, _) {
+        final level = NetworkStatusService.instance.level;
+        if (!NetworkStatusPolicy.showYellowDot(level)) {
+          return const SizedBox.shrink();
+        }
+        final tip = level == NetworkIndicatorLevel.offline
+            ? _localizations.networkLost
+            : _localizations.poorNetwork;
+        return Padding(
+          padding: const EdgeInsets.only(right: 4),
+          child: Center(
+            child: NetworkStatusDot(
+              size: 10,
+              tooltip: tip,
+              semanticsLabel: tip,
+            ),
+          ),
+        );
+      },
     );
   }
 

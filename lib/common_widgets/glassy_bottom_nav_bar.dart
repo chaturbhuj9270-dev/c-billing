@@ -4,7 +4,12 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/localization/app_localizations.dart';
+import '../core/services/language_service.dart';
+import '../core/services/network_status_policy.dart';
+import '../core/services/network_status_service.dart';
 import '../core/theme/app_theme.dart';
+import 'network_status_dot.dart';
 
 // Item definition for [GlassyBottomNavBar].
 class GlassyNavItem {
@@ -63,6 +68,7 @@ class _GlassyBottomNavBarState extends State<GlassyBottomNavBar>
   @override
   void initState() {
     super.initState();
+    NetworkStatusService.instance.ensureStarted();
     _fromIndex = widget.selectedIndex.toDouble();
     _toIndex = widget.selectedIndex.toDouble();
     _controller = AnimationController(
@@ -346,6 +352,30 @@ class _GlassyBottomNavBarState extends State<GlassyBottomNavBar>
                               ),
                             ),
                         ],
+                      ),
+                      // Yellow network warning — top-right of the capsule.
+                      Positioned(
+                        top: 6,
+                        right: 8,
+                        child: ListenableBuilder(
+                          listenable: NetworkStatusService.instance,
+                          builder: (context, _) {
+                            final level = NetworkStatusService.instance.level;
+                            if (!NetworkStatusPolicy.showYellowDot(level)) {
+                              return const SizedBox.shrink();
+                            }
+                            final t = AppLocalizations.of(
+                              LanguageService.instance.currentLanguage,
+                            );
+                            final tip = level == NetworkIndicatorLevel.offline
+                                ? t.networkLost
+                                : t.poorNetwork;
+                            return NetworkStatusDot(
+                              tooltip: tip,
+                              semanticsLabel: tip,
+                            );
+                          },
+                        ),
                       ),
                     ],
                   ),
