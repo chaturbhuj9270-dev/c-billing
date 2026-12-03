@@ -1,4 +1,3 @@
-
 // Local entity for caching shop images locally Stores base64 encoded images for fast loading without network calls
 class ShopImageCacheEntity {
   // Local row id
@@ -37,21 +36,36 @@ class ShopImageCacheEntity {
       (signatureBase64 != null && signatureBase64!.isNotEmpty) ||
       (qrCodeBase64 != null && qrCodeBase64!.isNotEmpty);
 
-  // Create a copy with updated fields
+  /// Create a copy with updated fields.
+  ///
+  /// Image fields need [clear*] / explicit set flags: passing `null` alone used
+  /// to mean "keep previous" via `??`, so Remove Logo never cleared the cache.
   ShopImageCacheEntity copyWith({
     String? userId,
     String? shopLogoBase64,
+    bool clearShopLogoBase64 = false,
     String? signatureBase64,
+    bool clearSignatureBase64 = false,
     String? qrCodeBase64,
+    bool clearQrCodeBase64 = false,
     DateTime? lastSyncedAt,
+    bool clearLastSyncedAt = false,
     DateTime? updatedAt,
   }) {
     return ShopImageCacheEntity(
       userId: userId ?? this.userId,
-      shopLogoBase64: shopLogoBase64 ?? this.shopLogoBase64,
-      signatureBase64: signatureBase64 ?? this.signatureBase64,
-      qrCodeBase64: qrCodeBase64 ?? this.qrCodeBase64,
-      lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
+      shopLogoBase64: clearShopLogoBase64
+          ? null
+          : (shopLogoBase64 ?? this.shopLogoBase64),
+      signatureBase64: clearSignatureBase64
+          ? null
+          : (signatureBase64 ?? this.signatureBase64),
+      qrCodeBase64: clearQrCodeBase64
+          ? null
+          : (qrCodeBase64 ?? this.qrCodeBase64),
+      lastSyncedAt: clearLastSyncedAt
+          ? null
+          : (lastSyncedAt ?? this.lastSyncedAt),
       updatedAt: updatedAt ?? this.updatedAt,
     )..id = id;
   }

@@ -2199,6 +2199,52 @@
       "tests": [
         "test/regression/event_order_advance_validation_test.dart"
       ]
+    },
+    {
+      "id": "shop-image-cache-clear",
+      "name": "Shop logo/signature/QR remove must clear local cache",
+      "files": [
+        "lib/features/shop/offline/",
+        "lib/features/shop/presentation/pages/shop_details_page.dart"
+      ],
+      "invariants": [
+        "ShopImageCacheEntity.copyWith can clear image fields via clearShopLogoBase64 / clearSignatureBase64 / clearQrCodeBase64; null alone must not wipe (keeps prefer-local hydrate for large images omitted from Firestore).",
+        "removeLogo / removeSignature / removeQrCode and applyUiImages must actually clear null/empty image fields in the local Drift cache.",
+        "Save Shop Details must call applyUiImages (exact UI state), never syncFromFirebase — syncFromFirebase prefers keeping local blobs when UI/remote is null and would resurrect a removed logo.",
+        "syncFromFirebase still prefers non-empty local when remote is empty so bill print keeps working when Firestore omitted oversized image fields."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/shop/offline/entities/shop_image_cache_entity.dart",
+          "contains": "clearShopLogoBase64"
+        },
+        {
+          "file": "lib/features/shop/offline/controllers/shop_image_cache_controller.dart",
+          "contains": "applyUiImages"
+        },
+        {
+          "file": "lib/features/shop/offline/controllers/shop_image_cache_controller.dart",
+          "contains": "clearShopLogoBase64: clear"
+        },
+        {
+          "file": "lib/features/shop/presentation/pages/shop_details_page.dart",
+          "contains": "applyUiImages"
+        },
+        {
+          "file": "lib/features/shop/presentation/pages/shop_details_page.dart",
+          "contains": "FieldValue.delete()"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/shop/presentation/pages/shop_details_page.dart",
+          "contains": "syncFromFirebase(\n        userId: currentUser.uid,\n        shopLogoBase64: _shopLogoBase64",
+          "why": "Save must not rehydrate removed images via prefer-local sync"
+        }
+      ],
+      "tests": [
+        "test/regression/shop_image_cache_clear_test.dart"
+      ]
     }
   ]
 }

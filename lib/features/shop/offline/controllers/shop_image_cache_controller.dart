@@ -57,17 +57,35 @@ class ShopImageCacheController {
     }
   }
 
-  // Update specific image in cache
+  /// Apply the Shop Details UI image state exactly.
+  ///
+  /// Null means the user has no image (removed or never set) — clear the
+  /// cache field. Do not use [syncFromFirebase] for this path: that prefers
+  /// keeping local blobs when cloud omits large images.
+  Future<void> applyUiImages({
+    required String userId,
+    String? shopLogoBase64,
+    String? signatureBase64,
+    String? qrCodeBase64,
+  }) async {
+    await updateLogo(userId, shopLogoBase64);
+    await updateSignature(userId, signatureBase64);
+    await updateQrCode(userId, qrCodeBase64);
+  }
+
+  // Update specific image in cache. Null clears the logo.
   Future<void> updateLogo(String userId, String? logoBase64) async {
     final existing = await getCachedImages(userId);
+    final clear = logoBase64 == null || logoBase64.trim().isEmpty;
 
     if (existing != null) {
       final updated = existing.copyWith(
-        shopLogoBase64: logoBase64,
+        shopLogoBase64: clear ? null : logoBase64,
+        clearShopLogoBase64: clear,
         updatedAt: DateTime.now(),
       );
       await _db.saveShopImage(updated);
-    } else {
+    } else if (!clear) {
       final newCache = ShopImageCacheEntity(
         userId: userId,
         shopLogoBase64: logoBase64,
@@ -77,17 +95,19 @@ class ShopImageCacheController {
     }
   }
 
-  // Update signature in cache
+  // Update signature in cache. Null clears the signature.
   Future<void> updateSignature(String userId, String? signatureBase64) async {
     final existing = await getCachedImages(userId);
+    final clear = signatureBase64 == null || signatureBase64.trim().isEmpty;
 
     if (existing != null) {
       final updated = existing.copyWith(
-        signatureBase64: signatureBase64,
+        signatureBase64: clear ? null : signatureBase64,
+        clearSignatureBase64: clear,
         updatedAt: DateTime.now(),
       );
       await _db.saveShopImage(updated);
-    } else {
+    } else if (!clear) {
       final newCache = ShopImageCacheEntity(
         userId: userId,
         signatureBase64: signatureBase64,
@@ -97,17 +117,19 @@ class ShopImageCacheController {
     }
   }
 
-  // Update QR code in cache
+  // Update QR code in cache. Null clears the QR.
   Future<void> updateQrCode(String userId, String? qrCodeBase64) async {
     final existing = await getCachedImages(userId);
+    final clear = qrCodeBase64 == null || qrCodeBase64.trim().isEmpty;
 
     if (existing != null) {
       final updated = existing.copyWith(
-        qrCodeBase64: qrCodeBase64,
+        qrCodeBase64: clear ? null : qrCodeBase64,
+        clearQrCodeBase64: clear,
         updatedAt: DateTime.now(),
       );
       await _db.saveShopImage(updated);
-    } else {
+    } else if (!clear) {
       final newCache = ShopImageCacheEntity(
         userId: userId,
         qrCodeBase64: qrCodeBase64,
@@ -141,6 +163,7 @@ class ShopImageCacheController {
   ///
   /// Important: empty/null Firebase values must NOT wipe images that only
   /// exist locally (large QR/logo often fail Firestore's 1MB doc limit).
+  /// Explicit removals from Shop Details use [removeLogo] / [applyUiImages].
   Future<void> syncFromFirebase({
     required String userId,
     String? shopLogoBase64,

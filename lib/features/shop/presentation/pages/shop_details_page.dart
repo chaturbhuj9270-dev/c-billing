@@ -244,9 +244,10 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
             'updatedAt': FieldValue.serverTimestamp(),
           }, SetOptions(merge: true));
 
-      // Keep local image cache in sync so bills can render QR/logo even when
-      // Firestore omitted large image fields.
-      await ShopImageCacheController.instance.syncFromFirebase(
+      // Apply exact UI image state. Do NOT use syncFromFirebase here: that
+      // prefers keeping local blobs when remote/UI is null, which resurrected
+      // a removed logo and could OOM while rewriting a huge base64 string.
+      await ShopImageCacheController.instance.applyUiImages(
         userId: currentUser.uid,
         shopLogoBase64: _shopLogoBase64,
         signatureBase64: _signatureBase64,
@@ -356,33 +357,37 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
       final currentUser = _auth.currentUser;
       if (currentUser == null) return;
 
-      setState(() => _isUploadingQr = true);
+      if (mounted) setState(() => _isUploadingQr = true);
 
-      // Remove base64 from Firestore
+      if (mounted) {
+        setState(() => _qrCodeBase64 = null);
+      }
+
+      await ShopImageCacheController.instance.removeQrCode(currentUser.uid);
+      ShopRepository.clearSharedCache();
+      ShopRepository().clearCache();
+
       await _firestore
           .collection('users')
           .doc(currentUser.uid)
           .collection('shop_details')
           .doc('main')
-          .update({'qrCodeBase64': FieldValue.delete()});
-
-      // Clear from local cache
-      await ShopImageCacheController.instance.removeQrCode(currentUser.uid);
-
-      // Clear shop repository cache so next bill print gets fresh data
-      ShopRepository.clearSharedCache();
-
-      setState(() {
-        _qrCodeBase64 = null;
-        _isUploadingQr = false;
-      });
+          .set({'qrCodeBase64': FieldValue.delete()}, SetOptions(merge: true));
 
       if (mounted) {
+        setState(() => _isUploadingQr = false);
         GlassyToast.show(context, _localizations.qrCodeRemoved);
       }
     } catch (e) {
       debugPrint('[ERROR] Failed to remove QR code: $e');
-      setState(() => _isUploadingQr = false);
+      if (mounted) {
+        setState(() => _isUploadingQr = false);
+        GlassyToast.show(
+          context,
+          '${_localizations.errorUploadingQrCode}: ${e.toString()}',
+          isError: true,
+        );
+      }
     }
   }
 
@@ -470,33 +475,40 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
       final currentUser = _auth.currentUser;
       if (currentUser == null) return;
 
-      setState(() => _isUploadingLogo = true);
+      if (mounted) setState(() => _isUploadingLogo = true);
 
-      // Remove base64 from Firestore
+      // Clear UI first so Save cannot resurrect the logo from state.
+      if (mounted) {
+        setState(() => _shopLogoBase64 = null);
+      }
+
+      // Clear local cache (must actually null the field — see copyWith clear*)
+      await ShopImageCacheController.instance.removeLogo(currentUser.uid);
+      ShopRepository.clearSharedCache();
+      ShopRepository().clearCache();
+
+      // Remove from Firestore (merge set so missing docs don't throw)
       await _firestore
           .collection('users')
           .doc(currentUser.uid)
           .collection('shop_details')
           .doc('main')
-          .update({'shopLogoBase64': FieldValue.delete()});
-
-      // Clear from local cache
-      await ShopImageCacheController.instance.removeLogo(currentUser.uid);
-
-      // Clear shop repository cache so next bill print gets fresh data
-      ShopRepository.clearSharedCache();
-
-      setState(() {
-        _shopLogoBase64 = null;
-        _isUploadingLogo = false;
-      });
+          .set({'shopLogoBase64': FieldValue.delete()}, SetOptions(merge: true));
 
       if (mounted) {
+        setState(() => _isUploadingLogo = false);
         GlassyToast.show(context, _localizations.logoRemoved);
       }
     } catch (e) {
       debugPrint('[ERROR] Failed to remove logo: $e');
-      setState(() => _isUploadingLogo = false);
+      if (mounted) {
+        setState(() => _isUploadingLogo = false);
+        GlassyToast.show(
+          context,
+          '${_localizations.errorUploadingLogo}: ${e.toString()}',
+          isError: true,
+        );
+      }
     }
   }
 
@@ -643,33 +655,40 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
       final currentUser = _auth.currentUser;
       if (currentUser == null) return;
 
-      setState(() => _isUploadingSignature = true);
+      if (mounted) setState(() => _isUploadingSignature = true);
 
-      // Remove base64 from Firestore
+      if (mounted) {
+        setState(() => _signatureBase64 = null);
+      }
+
+      await ShopImageCacheController.instance.removeSignature(currentUser.uid);
+      ShopRepository.clearSharedCache();
+      ShopRepository().clearCache();
+
       await _firestore
           .collection('users')
           .doc(currentUser.uid)
           .collection('shop_details')
           .doc('main')
-          .update({'signatureBase64': FieldValue.delete()});
-
-      // Clear from local cache
-      await ShopImageCacheController.instance.removeSignature(currentUser.uid);
-
-      // Clear shop repository cache so next bill print gets fresh data
-      ShopRepository.clearSharedCache();
-
-      setState(() {
-        _signatureBase64 = null;
-        _isUploadingSignature = false;
-      });
+          .set(
+            {'signatureBase64': FieldValue.delete()},
+            SetOptions(merge: true),
+          );
 
       if (mounted) {
+        setState(() => _isUploadingSignature = false);
         GlassyToast.show(context, _localizations.signatureRemoved);
       }
     } catch (e) {
       debugPrint('[ERROR] Failed to remove signature: $e');
-      setState(() => _isUploadingSignature = false);
+      if (mounted) {
+        setState(() => _isUploadingSignature = false);
+        GlassyToast.show(
+          context,
+          '${_localizations.errorUploadingSignature}: ${e.toString()}',
+          isError: true,
+        );
+      }
     }
   }
 
