@@ -22,16 +22,33 @@ class SyncQueryHelper {
   static DateTime _sessionStart = DateTime.fromMillisecondsSinceEpoch(0);
 
   /// Call when a user session starts (login / app start with a signed-in user).
-  /// Any `lastSyncTime` captured before this moment belonged to a previous
-  /// session/account and must not be used as an incremental cursor.
+  ///
+  /// Account **switch** (previous uid → new uid) invalidates in-memory cursors
+  /// so one shop never reuses another's. Cold start / same-uid resume keeps
+  /// [_sessionStart] at epoch so **persisted** cursors stay valid — otherwise
+  /// every app open full-downloaded all collections and blew the monthly budget.
   static void beginSession(String? uid) {
     if (uid == null) return;
     if (_sessionUid == uid) return;
+    final previous = _sessionUid;
     _sessionUid = uid;
-    _sessionStart = DateTime.now();
+    if (previous != null && previous != uid) {
+      _sessionStart = DateTime.now();
+    } else {
+      // Cold start or first bind this process — allow restored cursors.
+      _sessionStart = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+    }
   }
 
-  /// Returns null (=> full pull) when [since] predates the current session.
+  /// Test-only: reset session bookkeeping between unit tests.
+  @visibleForTesting
+  static void debugResetSession() {
+    _sessionUid = null;
+    _sessionStart = DateTime.fromMillisecondsSinceEpoch(0);
+  }
+
+  /// Returns null (=> full pull) when [since] is missing or predates an
+  /// account-switch session boundary.
   static DateTime? effectiveSince(DateTime? since) {
     if (since == null) return null;
     if (since.isBefore(_sessionStart)) return null;

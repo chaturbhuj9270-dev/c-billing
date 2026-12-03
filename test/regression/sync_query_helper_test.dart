@@ -3,25 +3,35 @@ import 'package:c_billing/core/services/sync_query_helper.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  setUp(SyncQueryHelper.debugResetSession);
+
   test('no cursor => full pull', () {
     expect(SyncQueryHelper.effectiveSince(null), isNull);
   });
 
-  test('cursor older than this session => full pull', () {
+  test('cold start keeps an older cursor (monthly cost: no full re-download)', () {
     SyncQueryHelper.beginSession('user-a');
-    final old = DateTime.now().subtract(const Duration(days: 1));
+    final old = DateTime.now().toUtc().subtract(const Duration(days: 1));
+    expect(SyncQueryHelper.effectiveSince(old), old);
+  });
+
+  test('account switch => older cursor forces full pull', () {
+    SyncQueryHelper.beginSession('user-a');
+    SyncQueryHelper.beginSession('user-b');
+    final old = DateTime.now().toUtc().subtract(const Duration(days: 1));
     expect(SyncQueryHelper.effectiveSince(old), isNull);
   });
 
-  test('cursor from this session is used as is', () {
+  test('cursor from this process after switch is used as is', () {
     SyncQueryHelper.beginSession('user-a');
-    final recent = DateTime.now().add(const Duration(seconds: 1));
+    SyncQueryHelper.beginSession('user-b');
+    final recent = DateTime.now().toUtc().add(const Duration(seconds: 1));
     expect(SyncQueryHelper.effectiveSince(recent), recent);
   });
 
   test('empty local DB always forces full pull (cross-device gap)', () {
     SyncQueryHelper.beginSession('user-b');
-    final recent = DateTime.now().add(const Duration(seconds: 1));
+    final recent = DateTime.now().toUtc().add(const Duration(seconds: 1));
     expect(
       SyncQueryHelper.pullSince(localCount: 0, lastSync: recent),
       isNull,
@@ -32,9 +42,9 @@ void main() {
     );
   });
 
-  test('non-empty local DB keeps a valid session cursor', () {
+  test('non-empty local DB keeps a valid cold-start cursor', () {
     SyncQueryHelper.beginSession('user-c');
-    final recent = DateTime.now().add(const Duration(seconds: 1));
+    final recent = DateTime.now().toUtc().subtract(const Duration(hours: 2));
     expect(
       SyncQueryHelper.pullSince(localCount: 3, lastSync: recent),
       recent,

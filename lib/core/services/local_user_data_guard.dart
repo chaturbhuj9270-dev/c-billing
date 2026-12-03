@@ -12,6 +12,7 @@ import '../../features/inventory_management/data/datasources/purchase_cache_data
 import '../../features/supplier/data/datasources/supplier_cache_datasource.dart';
 import 'local_database.dart';
 import 'sync_bootstrap.dart';
+import 'sync_cursor_store.dart';
 
 // Ensures the offline SQLite DB + prefs caches belong to the signed-in shop
 // owner. Clears everything when the account changes so a new login never shows
@@ -95,6 +96,7 @@ class LocalUserDataGuard {
     }
 
     SyncBootstrap.resetSyncCursors();
+    await SyncCursorStore.clearAll();
   }
 
   // Call on logout so the next account always triggers a wipe.

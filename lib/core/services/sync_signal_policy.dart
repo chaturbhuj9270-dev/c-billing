@@ -24,18 +24,41 @@ class SyncSignalPolicy {
     return 0;
   }
 
-  /// Dirty entity names from a clock payload `dirty` map (or legacy `entities`).
+  /// Dirty entity names from a clock payload.
+  ///
+  /// Prefer `dirtyEntities` (list) when present — ignore legacy nested `dirty`
+  /// maps that may still hold accumulated keys from older merge-writes. Those
+  /// extras would force every watched collection to pull and recreate the
+  /// ₹/hour cost storm. Fall back to `dirty` / `entities` maps only when the
+  /// list field is absent (older writers).
   static Set<String> parseDirtyEntities(Map<String, dynamic>? data) {
     if (data == null) return const {};
+    final fromList = <String>{};
+    final list = data['dirtyEntities'];
+    if (list is List) {
+      for (final e in list) {
+        final s = e.toString().trim();
+        if (s.isNotEmpty) fromList.add(s);
+      }
+      // List field present (even empty) wins — do not union legacy map keys.
+      return fromList;
+    }
+    final fromMap = <String>{};
     final dirty = data['dirty'];
     if (dirty is Map) {
-      return dirty.keys.map((k) => k.toString()).toSet();
+      for (final k in dirty.keys) {
+        final s = k.toString().trim();
+        if (s.isNotEmpty) fromMap.add(s);
+      }
     }
     final entities = data['entities'];
     if (entities is Map) {
-      return entities.keys.map((k) => k.toString()).toSet();
+      for (final k in entities.keys) {
+        final s = k.toString().trim();
+        if (s.isNotEmpty) fromMap.add(s);
+      }
     }
-    return const {};
+    return fromMap;
   }
 
   /// Whether a clock snapshot should trigger collection pulls.

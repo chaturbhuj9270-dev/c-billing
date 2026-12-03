@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
+import '../../../../core/services/sync_cost_gate.dart';
+import '../../../../core/services/sync_cost_policy.dart';
 import '../../../../core/services/sync_signal_service.dart';
 import '../../offline/controllers/customer_transaction_offline_controller.dart';
 import '../../offline/entities/customer_transaction_entity.dart';
@@ -103,6 +105,11 @@ class CustomerTransactionSyncService extends ChangeNotifier {
       result,
     ) {
       if (_isConnected(result)) {
+        if (!SyncCostPolicy.allowPerServiceConnectivitySync(
+          liveSyncOwnsReconnect: SyncCostGate.liveSyncOwnsReconnect,
+        )) {
+          return;
+        }
         // Back online - trigger sync with delay
         Future.delayed(const Duration(seconds: 3), () {
           if (!_isSyncing) {
@@ -131,6 +138,11 @@ class CustomerTransactionSyncService extends ChangeNotifier {
     _lastError = null;
     _isSyncing = false;
     _status = CustomerTransactionSyncStatus.idle;
+  }
+
+  /// Restore a persisted incremental pull cursor (same shop, cold start).
+  void adoptPullCursor(DateTime? cursor) {
+    _lastSyncTime = cursor;
   }
 
   /// Drop the incremental cursor so the next pull is a full collection read.

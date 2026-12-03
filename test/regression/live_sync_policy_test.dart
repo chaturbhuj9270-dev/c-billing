@@ -17,7 +17,7 @@ void main() {
     });
   });
 
-  test('shell watches every synced collection used on the home dashboard', () {
+  test('shell watches home-relevant collections only (not all masters)', () {
     expect(
       LiveSyncPolicy.shellWatchEntities,
       containsAll([
@@ -25,26 +25,45 @@ void main() {
         'customer_transactions',
         'bills',
         'products',
-        'purchases',
-        'purchaseBatches',
         'eventOrders',
         'expenses',
-        'suppliers',
-        'companies',
       ]),
     );
+    // Masters pull on tab enter — keeping them in the shell forced multi-pull
+    // on every remote clock bump while idling on home.
+    expect(LiveSyncPolicy.shellWatchEntities.contains('suppliers'), isFalse);
+    expect(LiveSyncPolicy.shellWatchEntities.contains('companies'), isFalse);
+    expect(LiveSyncPolicy.shellWatchEntities.contains('purchases'), isFalse);
+    expect(
+      LiveSyncPolicy.shellWatchEntities.contains('purchaseBatches'),
+      isFalse,
+    );
+    expect(LiveSyncPolicy.shellWatchEntities.length, lessThanOrEqualTo(6));
   });
 
-  test('UX force-refresh gaps stay within cost budget', () {
+  test('UX force-refresh gaps stay within aggressive monthly cost budget', () {
     // screenRefreshEvery is retained as a named budget constant; collection
     // pulls are signal-driven via syncMeta/clock, not a blind Timer.periodic.
     expect(
       LiveSyncPolicy.screenRefreshEvery.inSeconds,
+      greaterThanOrEqualTo(30),
+    );
+    expect(LiveSyncPolicy.screenRefreshEvery.inSeconds, lessThanOrEqualTo(60));
+    expect(LiveSyncPolicy.screenOpenMinGap.inSeconds, greaterThanOrEqualTo(20));
+    expect(LiveSyncPolicy.screenOpenMinGap.inSeconds, lessThanOrEqualTo(45));
+    expect(LiveSyncPolicy.tabSwitchMinGap.inSeconds, greaterThanOrEqualTo(15));
+    expect(LiveSyncPolicy.tabSwitchMinGap.inSeconds, lessThanOrEqualTo(40));
+    expect(LiveSyncPolicy.resumeDebounce.inSeconds, greaterThanOrEqualTo(90));
+    expect(LiveSyncPolicy.resumePullMinGap.inSeconds, greaterThanOrEqualTo(60));
+    expect(LiveSyncPolicy.reconcileMinGap.inMinutes, greaterThanOrEqualTo(10));
+    expect(
+      LiveSyncPolicy.cursorInvalidateMinGap.inMinutes,
       greaterThanOrEqualTo(15),
     );
-    expect(LiveSyncPolicy.screenRefreshEvery.inSeconds, lessThanOrEqualTo(45));
-    expect(LiveSyncPolicy.screenOpenMinGap.inSeconds, lessThanOrEqualTo(10));
-    expect(LiveSyncPolicy.tabSwitchMinGap.inSeconds, lessThanOrEqualTo(8));
+    expect(
+      LiveSyncPolicy.sessionReconcileDelay.inSeconds,
+      greaterThanOrEqualTo(60),
+    );
     expect(LiveSyncPolicy.localPushDebounce.inMilliseconds, equals(500));
   });
 

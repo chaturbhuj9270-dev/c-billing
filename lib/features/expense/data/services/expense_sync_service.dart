@@ -5,6 +5,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../offline/controllers/expense_offline_controller.dart';
 import '../../offline/entities/expense_entity.dart';
 import 'package:c_billing/core/access/tenant_context.dart';
+import 'package:c_billing/core/services/sync_cost_gate.dart';
+import 'package:c_billing/core/services/sync_cost_policy.dart';
 import 'package:c_billing/core/services/sync_signal_service.dart';
 
 // Sync status for tracking sync state
@@ -114,6 +116,11 @@ class ExpenseSyncService extends ChangeNotifier {
       results,
     ) {
       if (_isConnected(results)) {
+        if (!SyncCostPolicy.allowPerServiceConnectivitySync(
+          liveSyncOwnsReconnect: SyncCostGate.liveSyncOwnsReconnect,
+        )) {
+          return;
+        }
         debugPrint('[ExpenseSync] Network available - triggering sync');
         syncNow();
       }
@@ -133,6 +140,11 @@ class ExpenseSyncService extends ChangeNotifier {
     _lastError = null;
     _isSyncing = false;
     _status = ExpenseSyncServiceStatus.idle;
+  }
+
+  /// Restore a persisted incremental pull cursor (same shop, cold start).
+  void adoptPullCursor(DateTime? cursor) {
+    _lastSyncTime = cursor;
   }
 
   /// Drop the incremental cursor so the next pull is a full collection read.

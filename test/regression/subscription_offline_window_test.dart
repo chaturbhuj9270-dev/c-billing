@@ -36,4 +36,11 @@ void main() {
     });
     expect(await SubscriptionService.lastKnownWindowOpen('u2'), isFalse);
   });
+
+  test('getSubscriptionAccess cache TTL stays long for monthly CF budget', () {
+    expect(
+      SubscriptionService.accessCacheTtl.inMinutes,
+      greaterThanOrEqualTo(30),
+    );
+  });
 }

@@ -16,30 +16,43 @@ class LiveSyncPolicy {
   /// Legacy name kept for registry/tests: minimum gap between *forced*
   /// screen-open refreshes (not a blind collection poll interval).
   /// Signal-driven pulls use [SyncSignalPolicy]; this bounds UX force-refreshes.
-  static const Duration screenRefreshEvery = Duration(seconds: 30);
+  static const Duration screenRefreshEvery = Duration(seconds: 45);
 
   /// Min gap before a newly opened screen triggers another pull.
-  static const Duration screenOpenMinGap = Duration(seconds: 3);
+  static const Duration screenOpenMinGap = Duration(seconds: 30);
 
   /// Min gap per collection when switching dashboard / web-shell tabs.
-  static const Duration tabSwitchMinGap = Duration(seconds: 3);
+  static const Duration tabSwitchMinGap = Duration(seconds: 25);
 
   /// Debounce before pushing a local Drift write to Firestore.
   static const Duration localPushDebounce = Duration(milliseconds: 500);
 
-  /// Ignore rapid resume events (e.g. desktop focus flicker).
-  static const Duration resumeDebounce = Duration(seconds: 10);
+  /// Ignore rapid resume / reconnect soft-refresh waves (focus flicker,
+  /// connectivity flapping). Shared gate for lifecycle + network restore.
+  static const Duration resumeDebounce = Duration(seconds: 120);
 
-  /// Collections the main shell must keep registered so a remote clock bump
-  /// can refresh the home dashboard without requiring a tab switch.
+  /// Per-entity min gap used on resume / reconnect pulls (soft refresh).
+  static const Duration resumePullMinGap = Duration(seconds: 90);
+
+  /// Min gap between `count()` reconcile checks per collection.
+  static const Duration reconcileMinGap = Duration(minutes: 15);
+
+  /// Min gap before reconcile may wipe an incremental cursor (full pull).
+  static const Duration cursorInvalidateMinGap = Duration(minutes: 30);
+
+  /// Delay after LiveSync start before the first watched-only count reconcile.
+  /// Lets initial syncs finish; avoids a 10-collection count storm at login.
+  static const Duration sessionReconcileDelay = Duration(minutes: 2);
+
+  /// Home-relevant collections the main shell keeps registered so a remote
+  /// clock bump can refresh dashboard cards without a tab switch.
+  /// Masters (suppliers / companies / purchases / purchaseBatches) pull on
+  /// tab enter via OptimizedDashboard `_refreshTabData` instead — watching
+  /// all 10 on every home clock bump was a major idle-cost driver.
   static const Set<String> shellWatchEntities = {
     'customers',
     'customer_transactions',
-    'suppliers',
-    'companies',
     'products',
-    'purchases',
-    'purchaseBatches',
     'bills',
     'eventOrders',
     'expenses',

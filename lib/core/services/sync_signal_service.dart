@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import '../access/tenant_context.dart';
+import 'sync_cost_policy.dart';
 import 'sync_signal_policy.dart';
 
 /// Cheap shop-wide sync clock: one tiny doc under the owner, bumped after a
@@ -87,21 +88,33 @@ class SyncSignalService {
     final ref = _clockRef();
     if (ref == null || dirtyEntities.isEmpty) return;
     try {
+      final dirtyList =
+          SyncCostPolicy.dirtyEntitiesForWrite(dirtyEntities);
       final dirtyMap = <String, dynamic>{
-        for (final name in dirtyEntities) name: true,
+        for (final name in dirtyList) name: true,
       };
-      await ref.set(
-        {
-          'revision': FieldValue.increment(1),
-          'updatedAt': FieldValue.serverTimestamp(),
-          'writerToken': writerToken,
-          'dirty': dirtyMap,
-        },
-        SetOptions(merge: true),
-      );
+      // Prefer update so the `dirty` field is replaced (set+merge nested maps
+      // accumulate keys forever → other devices pull every past collection).
+      // Also write dirtyEntities (list) which merge-set replaces outright.
+      final payload = <String, dynamic>{
+        'revision': FieldValue.increment(1),
+        'updatedAt': FieldValue.serverTimestamp(),
+        'writerToken': writerToken,
+        'dirtyEntities': dirtyList,
+        'dirty': dirtyMap,
+      };
+      try {
+        await ref.update(payload);
+      } on FirebaseException catch (e) {
+        if (e.code == 'not-found') {
+          await ref.set(payload, SetOptions(merge: true));
+        } else {
+          rethrow;
+        }
+      }
       if (kDebugMode) {
         debugPrint(
-          '[SyncSignal] Bumped clock dirty=$dirtyEntities '
+          '[SyncSignal] Bumped clock dirty=$dirtyList '
           'token=${writerToken.substring(0, 8)}…',
         );
       }

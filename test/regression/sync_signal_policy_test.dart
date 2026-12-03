@@ -104,7 +104,13 @@ void main() {
     });
   });
 
-  test('parseDirtyEntities reads dirty map (or legacy entities)', () {
+  test('parseDirtyEntities reads dirtyEntities list, dirty map, or legacy', () {
+    expect(
+      SyncSignalPolicy.parseDirtyEntities({
+        'dirtyEntities': ['bills', 'products'],
+      }),
+      {'bills', 'products'},
+    );
     expect(
       SyncSignalPolicy.parseDirtyEntities({
         'dirty': {'bills': true, 'products': true},
@@ -116,6 +122,31 @@ void main() {
         'entities': {'customers': '2024-01-01'},
       }),
       {'customers'},
+    );
+    // Matching list+map → prefer list (no accumulation).
+    expect(
+      SyncSignalPolicy.parseDirtyEntities({
+        'dirtyEntities': ['bills'],
+        'dirty': {'bills': true},
+      }),
+      {'bills'},
+    );
+    // Accumulated legacy dirty map keys MUST NOT expand the list — that was
+    // the multi-collection pull storm that drove ~₹3/user-hour.
+    expect(
+      SyncSignalPolicy.parseDirtyEntities({
+        'dirtyEntities': ['bills'],
+        'dirty': {'bills': true, 'customers': true, 'products': true},
+      }),
+      {'bills'},
+    );
+    // Empty list present still wins over a fat legacy map.
+    expect(
+      SyncSignalPolicy.parseDirtyEntities({
+        'dirtyEntities': <String>[],
+        'dirty': {'bills': true, 'customers': true},
+      }),
+      isEmpty,
     );
     expect(SyncSignalPolicy.parseDirtyEntities(null), isEmpty);
   });

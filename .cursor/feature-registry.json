@@ -175,6 +175,10 @@
         "lib/core/services/sync_query_helper.dart",
         "lib/core/services/sync_signal_service.dart",
         "lib/core/services/sync_signal_policy.dart",
+        "lib/core/services/sync_cost_policy.dart",
+        "lib/core/services/sync_cost_gate.dart",
+        "lib/core/services/sync_bootstrap_policy.dart",
+        "lib/core/services/sync_cursor_store.dart",
         "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
         "lib/features/company/data/services/company_sync_service.dart",
         "lib/main.dart",
@@ -183,20 +187,22 @@
       ],
       "invariants": [
         "Sync start order is: SyncQueryHelper.beginSession first, all sync services initialize, LiveSyncService.start last. main.dart initializeSyncServices() does this, and SyncBootstrap.startAfterLogin() (used by splash, login, OTP and email verification) does it too, after LocalUserDataGuard wipes a previous account's data. Without LiveSyncService.start local edits are never pushed until the next full sync.",
+        "Post-login sync is fullRefresh only when LocalUserDataGuard wiped data or local core tables are empty; same-shop reopen with local rows uses SyncBootstrapPolicy.incremental (syncNow + SyncCursorStore persisted cursors). forceFullRefresh on every splash was the main monthly-cost driver.",
+        "SyncQueryHelper.beginSession invalidates cursors only on mid-process account switch; cold start keeps persisted cursors (sessionStart at epoch) so reopen does not full-download every collection.",
         "Every incremental pull goes through SyncQueryHelper.fetchChanged (queries both Timestamp and ISO-string typed fields).",
         "A newly synced collection needs ALL of: a firestore.rules match block, a sync service, an entry in LiveSyncService, and a registry entry here.",
         "importFromServer must never overwrite rows that have unsynced local changes.",
         "Sync services' initialize() cancels its previous timer/connectivity subscription before creating new ones and runs one initial sync.",
         "NO Timer.periodic inside *SyncService classes. NO Firestore .snapshots() on data collections (bills/customers/products/\u2026). The only allowed listener is the single syncMeta/clock doc (or a 1-doc cheap poll of that clock). Blind multi-collection pulls on a timer are forbidden.",
-        "After a successful create/update/delete push, SyncSignalService.bump debounces (~400ms) and merge-writes users/{ownerId}/syncMeta/clock (revision increment + dirty map + writerToken). Other devices pull watched collections only when that revision advances from another writer.",
+        "After a successful create/update/delete push, SyncSignalService.bump debounces (~400ms) and writes users/{ownerId}/syncMeta/clock (revision increment + dirtyEntities list + dirty map + writerToken). The dirty field is replaced via update() (not nested-merge accumulation). Other devices pull watched∩dirty collections only when that revision advances from another writer.",
         "Push is immediate: a local Drift write triggers that entity's syncNow() after ~0.5s; failures retry after 2s, 5s, 15s and then every 30 seconds while anything is still pending. A write that lands while that entity is already syncing sets rerun so it is pushed again right after.",
         "Pull while a screen is open: screens that show synced data use LiveRefreshMixin (liveRefreshEntities) so LiveSyncService.watchScreen registers those entities for signal-driven refresh and does one light pull when the screen opens. A new synced screen must add the mixin.",
-        "The main dashboard shell (_OptimizedDashboardViewState) also uses LiveRefreshMixin with LiveSyncPolicy.shellWatchEntities so the home tab and desktop shell receive remote clock bumps without requiring a tab switch.",
+        "The main dashboard shell (_OptimizedDashboardViewState) also uses LiveRefreshMixin with LiveSyncPolicy.shellWatchEntities (home-relevant subset: customers, customer_transactions, products, bills, eventOrders, expenses — not suppliers/companies/purchases/purchaseBatches) so home cards receive remote clock bumps without a tab switch. Masters pull on tab enter via _refreshTabData.",
         "Switching a dashboard / web-shell tab pulls the latest data for that tab's collections (OptimizedDashboard _refreshTabData -> LiveSyncService.refreshNow, rate limited per collection). A new tab must be added to _tabEntities.",
-        "On resume (becoming interactive again) / network reconnect everything is re-synced and deletions made on other devices are reconciled (count() check). LiveSyncService listens to connectivity itself; pulls are NOT paused for AppLifecycleState.inactive (unfocused but visible desktop windows).",
+        "On resume / network reconnect LiveSyncService soft-refreshes watched entities only (shared _lastSoftWave gate: resumeDebounce / resumePullMinGap) and does NOT run count() reconcile on that wave. Session start schedules a watched-only reconcile after sessionReconcileDelay; remote clock dirty targets may still schedule reconcile. LiveSync listens to connectivity itself; SyncCostGate.liveSyncOwnsReconnect suppresses duplicate per-*SyncService connectivity syncNow waves. Pulls are NOT paused for AppLifecycleState.inactive (unfocused but visible desktop windows).",
         "LiveSyncService reconcile counts and lists users/{TenantContext.dataOwnerIdOrNull}/..., the same owner path the sync API services write. Using the employee's own auth uid counted an empty folder and could delete the employee's local rows.",
         "When local count for a collection is 0, pulls ignore lastSyncTime and do a full collection read (SyncQueryHelper.pullSince). An empty device that advanced its cursor after a first empty sync must not permanently miss bills written later on another device.",
-        "When reconcile sees serverCount > localCount it invalidates that entity's pull cursor before syncNow, so the gap is healed with a full pull rather than a stale incremental filter.",
+        "When reconcile sees serverCount > localCount it syncNows to heal the gap; wipe of the incremental cursor (invalidatePullCursor) is rate-limited by cursorInvalidateMinGap so temporary count skew cannot storm full-collection reads.",
         "BillOfflineController.importFromServer notifies DashboardRefreshService (DataChangeType.bill) once per batch that wrote rows, so Net Sales / sales cards refresh after a remote import without app restart.",
         "CompanySync _pullServerChanges uses SyncQueryHelper.pullSince + getCompaniesSince for incremental pulls (full getCompanies only when localCount==0 / no cursor), and importFromServer skips Drift writes when server updatedAt is not newer."
       ],
@@ -358,6 +364,62 @@
           "contains": "FieldValue.increment(1)"
         },
         {
+          "file": "lib/core/services/sync_signal_service.dart",
+          "contains": "dirtyEntities"
+        },
+        {
+          "file": "lib/core/services/sync_signal_service.dart",
+          "contains": "await ref.update(payload)"
+        },
+        {
+          "file": "lib/core/services/live_sync_service.dart",
+          "contains": "_softRefreshWave"
+        },
+        {
+          "file": "lib/core/services/live_sync_service.dart",
+          "contains": "SyncCostGate.liveSyncOwnsReconnect = true"
+        },
+        {
+          "file": "lib/core/services/sync_cost_policy.dart",
+          "contains": "allowPerServiceConnectivitySync"
+        },
+        {
+          "file": "lib/core/services/live_sync_policy.dart",
+          "contains": "reconcileMinGap"
+        },
+        {
+          "file": "lib/core/services/live_sync_policy.dart",
+          "contains": "sessionReconcileDelay"
+        },
+        {
+          "file": "lib/core/services/live_sync_service.dart",
+          "contains": "_reconcileWatched"
+        },
+        {
+          "file": "lib/core/services/live_sync_service.dart",
+          "contains": "_lastSoftWave"
+        },
+        {
+          "file": "lib/core/services/sync_bootstrap.dart",
+          "contains": "PostLoginSyncMode.incremental"
+        },
+        {
+          "file": "lib/core/services/sync_bootstrap.dart",
+          "contains": "persistCursorsFromServices"
+        },
+        {
+          "file": "lib/core/services/sync_cursor_store.dart",
+          "contains": "sync_cursor_v1_"
+        },
+        {
+          "file": "lib/core/services/sync_query_helper.dart",
+          "contains": "debugResetSession"
+        },
+        {
+          "file": "lib/features/billing/data/services/bill_sync_service.dart",
+          "contains": "allowPerServiceConnectivitySync"
+        },
+        {
           "file": "lib/core/services/sync_signal_policy.dart",
           "contains": "shouldPullCollections"
         },
@@ -399,8 +461,33 @@
         },
         {
           "file": "lib/core/services/live_sync_service.dart",
+          "contains": "await _reconcileAll(force: true)",
+          "why": "forced full-collection reconcile on every resume/reconnect caused Firestore cost storms"
+        },
+        {
+          "file": "lib/core/services/live_sync_service.dart",
+          "contains": "Timer(const Duration(seconds: 20), () => unawaited(_reconcileAll()))",
+          "why": "start-of-session all-collection reconcile at 20s burned ~10 count() reads per login; use watched-only after sessionReconcileDelay"
+        },
+        {
+          "file": "lib/core/services/live_sync_service.dart",
+          "contains": "await _reconcileAll(force: false)",
+          "why": "soft resume/reconnect must not count-reconcile every collection; deletes heal via clock dirty + rare watched session pass"
+        },
+        {
+          "file": "lib/core/services/live_sync_policy.dart",
+          "contains": "'suppliers',\n    'companies',\n    'products',\n    'purchases',\n    'purchaseBatches',\n    'bills',\n    'eventOrders',\n    'expenses',",
+          "why": "shell must not watch all 10 collections; masters pull on tab enter for ₹50-100/month budget"
+        },
+        {
+          "file": "lib/core/services/live_sync_service.dart",
           "contains": "_foreground = state == AppLifecycleState.resumed",
           "why": "pausing pulls on inactive blocked cross-device sync on visible but unfocused desktop windows"
+        },
+        {
+          "file": "lib/core/services/sync_signal_service.dart",
+          "contains": "'dirty': dirtyMap,\n        },\n        SetOptions(merge: true),\n      );",
+          "why": "set+merge nested dirty maps accumulated keys forever and forced multi-collection pulls on every bump"
         },
         {
           "file": "lib/features/company/data/services/company_api_service.dart",
@@ -490,8 +577,10 @@
       ],
       "tests": [
         "test/regression/sync_query_helper_test.dart",
+        "test/regression/sync_bootstrap_policy_test.dart",
         "test/regression/live_sync_policy_test.dart",
         "test/regression/sync_signal_policy_test.dart",
+        "test/regression/sync_cost_policy_test.dart",
         "test/regression/expense_entity_sync_parse_test.dart"
       ]
     },
@@ -1097,12 +1186,17 @@
         "The splash/login timeouts never deny access on their own: they use isWithinLastKnownWindow.",
         "A missing signed-in user is only treated as logged out after Firebase Auth has restored its state (_resolveUserId).",
         "accessExpiryFromUserData (client) and resolveSubscriptionAccess (functions/index.js) apply the same rules: subscriptionExpiresAt wins; status 'active' = subscriptionDate (or trialStartedAt/createdAt) + 365 days; otherwise trialExpiresAt, else trialStartedAt/subscriptionDate/createdAt + 30 days. subscriptionDate alone is NOT a paid year unless status is 'active'.",
-        "isWithinLastKnownWindow also checks the Firestore-cached user document, so timeouts on a device that has synced once never show the subscription screen before expiry."
+        "isWithinLastKnownWindow also checks the Firestore-cached user document, so timeouts on a device that has synced once never show the subscription screen before expiry.",
+        "fetchAccessFromApi caches the Cloud Function result in memory for about 45 minutes (force: true bypasses) so splash/login/rechecks do not re-invoke getSubscriptionAccess on every screen."
       ],
       "anchors": [
         {
           "file": "lib/core/services/subscription_service.dart",
           "contains": "isWithinLastKnownWindow"
+        },
+        {
+          "file": "lib/core/services/subscription_service.dart",
+          "contains": "accessCacheTtl"
         },
         {
           "file": "lib/core/services/subscription_service.dart",

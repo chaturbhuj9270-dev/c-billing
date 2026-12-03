@@ -3953,6 +3953,9 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
   // Which synced collections each tab shows. Switching to a tab pulls the
   // latest changes (e.g. made on the web or another device) for just those.
   static const Map<int, Set<String>> _tabEntities = {
+    // Home: same home-relevant set as LiveSyncPolicy.shellWatchEntities, plus
+    // purchases/batches when the user explicitly opens/returns to dashboard
+    // (shell no longer watches those masters on every remote clock bump).
     WebShell.dashboard: {
       'bills',
       'customers',

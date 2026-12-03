@@ -22,6 +22,9 @@ import '../database/app_database.dart';
 import 'dashboard_refresh_service.dart';
 import 'live_sync_policy.dart';
 import 'local_database.dart';
+import 'sync_bootstrap.dart';
+import 'sync_cost_gate.dart';
+import 'sync_cost_policy.dart';
 import 'sync_query_helper.dart';
 import 'sync_signal_policy.dart';
 import 'sync_signal_service.dart';
@@ -40,10 +43,11 @@ import 'sync_signal_service.dart';
 ///    on a blind timer. Screen open / tab switch / resume may still force a
 ///    light refresh for UX. The only Firestore listener is the single clock
 ///    doc (never on bills/customers/products/…).
-///  * DELETES: a one-read `count()` check detects documents removed on another
-///    device and removes the orphaned, already-synced local rows.
+///  * DELETES: a rate-limited `count()` check detects documents removed on
+///    another device and removes the orphaned, already-synced local rows.
 ///  * RESUME / RECONNECT: when the app returns to an interactive state or the
-///    network comes back, everything is re-synced.
+///    network comes back, currently watched entities are soft-refreshed
+///    (debounced) — not a forced full multi-collection storm.
 ///
 /// Pulls/pushes still go through the existing, tested sync services; this class
 /// only decides *when* to run them.
@@ -70,12 +74,19 @@ class LiveSyncService with WidgetsBindingObserver {
   final Map<String, int> _watched = {};
   String? _uid;
   bool _observing = false;
-  DateTime? _lastResume;
+  /// Shared gate for lifecycle resume + connectivity restore so flapping
+  /// cannot stack two soft-refresh waves inside [LiveSyncPolicy.resumeDebounce].
+  DateTime? _lastSoftWave;
+  Timer? _sessionReconcileTimer;
   int _startAttempts = 0;
   int _lastSeenRevision = 0;
   bool _clockSeeded = false;
 
   bool get isRunning => _uid != null && _entities.isNotEmpty;
+
+  /// True while this service owns resume/reconnect pulls (per-service
+  /// connectivity handlers must not also fire syncNow waves).
+  bool get ownsReconnect => isRunning;
 
   /// Safe to call repeatedly (login, splash, hot restart). Restarts only when
   /// the signed-in user changes.
@@ -96,6 +107,7 @@ class LiveSyncService with WidgetsBindingObserver {
 
     stop();
     _uid = user.uid;
+    SyncCostGate.liveSyncOwnsReconnect = true;
     SyncQueryHelper.beginSession(user.uid);
     // Ensure a writer token exists for this session before listening.
     SyncSignalService.instance.writerToken;
@@ -127,8 +139,13 @@ class LiveSyncService with WidgetsBindingObserver {
       unawaited(_refreshWatched());
     }
 
-    // Let the initial full syncs finish first, then verify deletions.
-    Timer(const Duration(seconds: 20), () => unawaited(_reconcileAll()));
+    // Watched-only count reconcile after initial syncs — never all 10
+    // collections on every login (masters heal on tab enter / clock dirty).
+    _sessionReconcileTimer?.cancel();
+    _sessionReconcileTimer = Timer(
+      LiveSyncPolicy.sessionReconcileDelay,
+      () => unawaited(_reconcileWatched()),
+    );
     debugPrint(
       '[LiveSync] Started for ${user.uid} '
       'owner=${TenantContext.dataOwnerIdOrNull} '
@@ -147,6 +164,8 @@ class LiveSyncService with WidgetsBindingObserver {
 
   void stop() {
     _startRetryTimer?.cancel();
+    _sessionReconcileTimer?.cancel();
+    _sessionReconcileTimer = null;
     _clockSub?.cancel();
     _clockSub = null;
     _connectivitySub?.cancel();
@@ -158,6 +177,7 @@ class LiveSyncService with WidgetsBindingObserver {
     _uid = null;
     _lastSeenRevision = 0;
     _clockSeeded = false;
+    SyncCostGate.liveSyncOwnsReconnect = false;
     // Keep SyncSignalService.writerToken across start()/stop() rewires so a
     // bump from sync-service initialize() is still recognized as ours.
   }
@@ -167,16 +187,24 @@ class LiveSyncService with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final allowPulls = LiveSyncPolicy.allowsPulls(state);
+    // Persist pull cursors when leaving the interactive state so the next
+    // cold start can incremental-sync instead of re-downloading everything.
+    if (!allowPulls && _interactive) {
+      unawaited(SyncBootstrap.persistCursorsFromServices());
+    }
     final becameInteractive = allowPulls && !_interactive;
     _interactive = allowPulls;
     if (!becameInteractive || _uid == null) return;
     final now = DateTime.now();
-    if (_lastResume != null &&
-        now.difference(_lastResume!) < LiveSyncPolicy.resumeDebounce) {
+    if (!SyncCostPolicy.allowResumeOrReconnectWave(
+      lastWaveAt: _lastSoftWave,
+      now: now,
+      minGap: LiveSyncPolicy.resumeDebounce,
+    )) {
       return;
     }
-    _lastResume = now;
-    unawaited(_refreshAllEntities(reason: 'lifecycle'));
+    _lastSoftWave = now;
+    unawaited(_softRefreshWave(reason: 'lifecycle'));
   }
 
   void _onConnectivity(List<ConnectivityResult> results) {
@@ -187,18 +215,36 @@ class LiveSyncService with WidgetsBindingObserver {
     }
     if (!_wasOffline || _uid == null) return;
     _wasOffline = false;
-    debugPrint('[LiveSync] Network restored - refreshing all entities');
-    unawaited(_refreshAllEntities(reason: 'reconnect'));
+    final now = DateTime.now();
+    if (!SyncCostPolicy.allowResumeOrReconnectWave(
+      lastWaveAt: _lastSoftWave,
+      now: now,
+      minGap: LiveSyncPolicy.resumeDebounce,
+    )) {
+      debugPrint('[LiveSync] Network restored - reconnect wave skipped (gap)');
+      return;
+    }
+    _lastSoftWave = now;
+    debugPrint('[LiveSync] Network restored - soft refreshing watched entities');
+    unawaited(_softRefreshWave(reason: 'reconnect'));
   }
 
-  Future<void> _refreshAllEntities({required String reason}) async {
+  /// Resume / reconnect: pull watched entities with per-entity gaps.
+  /// No count reconcile here — that runs on remote clock dirty targets and the
+  /// rare session watched-only pass (avoids multi-collection count storms).
+  Future<void> _softRefreshWave({required String reason}) async {
     if (_uid == null) return;
-    debugPrint('[LiveSync] Full refresh ($reason)');
-    for (final entity in _entities) {
-      unawaited(_runSync(entity));
-      await Future<void>.delayed(const Duration(milliseconds: 150));
+    debugPrint('[LiveSync] Soft refresh ($reason)');
+    if (_watched.isNotEmpty) {
+      await _refreshWatched(
+        minGap: LiveSyncPolicy.resumePullMinGap,
+        scheduleReconcile: false,
+      );
+    } else {
+      // Shell not mounted yet — skip a 10-collection storm; start() and
+      // watchScreen will pull once entities are registered.
+      debugPrint('[LiveSync] Soft refresh skipped (nothing watched yet)');
     }
-    await _reconcileAll(force: true);
   }
 
   // ───────────────────────── remote → local (screens) ─────────────────────────
@@ -213,7 +259,10 @@ class LiveSyncService with WidgetsBindingObserver {
     }
     // Opening a screen shows fresh data right away (rate limited).
     unawaited(
-      _refreshWatched(minGap: LiveSyncPolicy.screenOpenMinGap),
+      _refreshWatched(
+        minGap: LiveSyncPolicy.screenOpenMinGap,
+        scheduleReconcile: false,
+      ),
     );
 
     var released = false;
@@ -285,7 +334,7 @@ class LiveSyncService with WidgetsBindingObserver {
     debugPrint(
       '[LiveSync] Remote clock rev=$rev dirty=$dirty → refresh $targets',
     );
-    unawaited(_refreshEntitiesByName(targets));
+    unawaited(_refreshEntitiesByName(targets, scheduleReconcile: true));
   }
 
   /// Pulls [entityNames] right away, e.g. when the user switches tab. Each
@@ -304,10 +353,13 @@ class LiveSyncService with WidgetsBindingObserver {
                 now.difference(entity.lastRefresh!) >= minGap))
           entity,
     ];
-    await _refreshEntities(targets);
+    await _refreshEntities(targets, scheduleReconcile: false);
   }
 
-  Future<void> _refreshWatched({Duration? minGap}) async {
+  Future<void> _refreshWatched({
+    Duration? minGap,
+    bool scheduleReconcile = false,
+  }) async {
     if (_uid == null || !_interactive || _watched.isEmpty) return;
     final now = DateTime.now();
     if (minGap != null &&
@@ -317,21 +369,37 @@ class LiveSyncService with WidgetsBindingObserver {
     }
     _lastScreenRefresh = now;
 
-    await _refreshEntities([
-      for (final entity in _entities)
-        if (_watched.containsKey(entity.name)) entity,
-    ]);
+    final gap = minGap ?? LiveSyncPolicy.screenOpenMinGap;
+    await _refreshEntities(
+      [
+        for (final entity in _entities)
+          if (_watched.containsKey(entity.name) &&
+              (entity.lastRefresh == null ||
+                  now.difference(entity.lastRefresh!) >= gap))
+            entity,
+      ],
+      scheduleReconcile: scheduleReconcile,
+    );
   }
 
-  Future<void> _refreshEntitiesByName(Set<String> names) async {
+  Future<void> _refreshEntitiesByName(
+    Set<String> names, {
+    bool scheduleReconcile = false,
+  }) async {
     if (names.isEmpty) return;
-    await _refreshEntities([
-      for (final entity in _entities)
-        if (names.contains(entity.name)) entity,
-    ]);
+    await _refreshEntities(
+      [
+        for (final entity in _entities)
+          if (names.contains(entity.name)) entity,
+      ],
+      scheduleReconcile: scheduleReconcile,
+    );
   }
 
-  Future<void> _refreshEntities(List<_LiveEntity> targets) async {
+  Future<void> _refreshEntities(
+    List<_LiveEntity> targets, {
+    bool scheduleReconcile = false,
+  }) async {
     if (targets.isEmpty) return;
     final stamp = DateTime.now();
     for (final entity in targets) {
@@ -339,8 +407,9 @@ class LiveSyncService with WidgetsBindingObserver {
       unawaited(_runSync(entity));
       await Future<void>.delayed(const Duration(milliseconds: 150));
     }
-    // Deletions made on another device (cheap count() check, rate limited).
-    Timer(const Duration(seconds: 3), () {
+    // count() reconcile only after remote clock bumps (not every tab/screen).
+    if (!scheduleReconcile) return;
+    Timer(const Duration(seconds: 5), () {
       for (final entity in targets) {
         if (_uid == null) return;
         unawaited(_reconcile(entity));
@@ -450,9 +519,14 @@ class LiveSyncService with WidgetsBindingObserver {
 
   // ───────────────────────── deletes made elsewhere ─────────────────────────
 
-  Future<void> _reconcileAll({bool force = false}) async {
+  /// Count-reconcile only collections currently registered by open screens /
+  /// the home shell. Masters heal when their tab opens or clock marks them dirty.
+  Future<void> _reconcileWatched({bool force = false}) async {
+    if (_uid == null || _watched.isEmpty) return;
+    final names = _watched.keys.toSet();
     for (final entity in List<_LiveEntity>.of(_entities)) {
       if (_uid == null) return;
+      if (!names.contains(entity.name)) continue;
       await _reconcile(entity, force: force);
     }
   }
@@ -464,9 +538,11 @@ class LiveSyncService with WidgetsBindingObserver {
     final uid = _uid;
     if (uid == null || entity.reconciling) return;
     final now = DateTime.now();
-    if (!force &&
-        entity.lastCountCheck != null &&
-        now.difference(entity.lastCountCheck!) < const Duration(seconds: 20)) {
+    final minGap = force
+        ? LiveSyncPolicy.resumePullMinGap
+        : LiveSyncPolicy.reconcileMinGap;
+    if (entity.lastCountCheck != null &&
+        now.difference(entity.lastCountCheck!) < minGap) {
       return;
     }
     entity.reconciling = true;
@@ -496,11 +572,18 @@ class LiveSyncService with WidgetsBindingObserver {
         return;
       }
       if (serverCount > localCount) {
-        // Missing locally: drop the incremental cursor first. A stale
-        // lastSyncTime after an empty first sync can make delta pulls miss
-        // every document (ISO vs Timestamp / clock skew), leaving Device B
-        // permanently empty while reconcile keeps "trying".
-        entity.invalidateCursor?.call();
+        // Missing locally: try incremental first. Only wipe the cursor when
+        // the gap looks stale (empty-device / ISO vs Timestamp miss) — and
+        // rate-limit full-collection invalidation to stop cost storms.
+        final wipeCursor = SyncCostPolicy.shouldInvalidateCursorForCountGap(
+          lastCursorInvalidateAt: entity.lastCursorInvalidate,
+          now: now,
+          minGap: LiveSyncPolicy.cursorInvalidateMinGap,
+        );
+        if (wipeCursor) {
+          entity.lastCursorInvalidate = now;
+          entity.invalidateCursor?.call();
+        }
         unawaited(_runSync(entity));
         return;
       }
@@ -785,6 +868,7 @@ class _LiveEntity {
   DateTime? lastCountCheck;
   DateTime? lastRefresh;
   DateTime? lastIdFetch;
+  DateTime? lastCursorInvalidate;
   int idFetchBackoff = 1;
 
   void dispose() {

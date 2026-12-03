@@ -3,6 +3,8 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/services/sync_query_helper.dart';
+import '../../../../core/services/sync_cost_gate.dart';
+import '../../../../core/services/sync_cost_policy.dart';
 import '../../../../core/services/sync_signal_service.dart';
 import '../../offline/controllers/bill_offline_controller.dart';
 import '../../offline/entities/bill_entity.dart';
@@ -106,6 +108,11 @@ class BillSyncService extends ChangeNotifier {
       results,
     ) {
       if (_isConnected(results)) {
+        if (!SyncCostPolicy.allowPerServiceConnectivitySync(
+          liveSyncOwnsReconnect: SyncCostGate.liveSyncOwnsReconnect,
+        )) {
+          return;
+        }
         debugPrint('[BillSync] Network available - triggering sync');
         Future.delayed(const Duration(seconds: 2), () => syncNow());
       }
@@ -128,6 +135,11 @@ class BillSyncService extends ChangeNotifier {
     _isSyncing = false;
     _rerunAfter = false;
     _status = BillSyncServiceStatus.idle;
+  }
+
+  /// Restore a persisted incremental pull cursor (same shop, cold start).
+  void adoptPullCursor(DateTime? cursor) {
+    _lastSyncTime = cursor;
   }
 
   /// Drop the incremental cursor so the next pull is a full collection read.

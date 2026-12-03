@@ -162,6 +162,13 @@ class SubscriptionService {
   SubscriptionPricing _pricing = SubscriptionPricing.defaults;
   bool _pricingLoaded = false;
 
+  /// In-memory cache for getSubscriptionAccess — splash/login/rechecks share one
+  /// Cloud Function invoke within [accessCacheTtl] instead of re-hitting every time.
+  /// 45m keeps invoke volume tiny for always-on shops (force: true still bypasses).
+  static const Duration accessCacheTtl = Duration(minutes: 45);
+  Map<String, dynamic>? _cachedAccess;
+  DateTime? _cachedAccessAt;
+
   /// Latest known pricing (defaults until [fetchPricing] succeeds).
   SubscriptionPricing get pricing => _pricing;
 
@@ -447,13 +454,26 @@ class SubscriptionService {
   }
 
   /// Ask Cloud Functions for access using **server time + server-written expiry**.
-  Future<Map<String, dynamic>?> fetchAccessFromApi() async {
+  ///
+  /// Cached in memory for [accessCacheTtl] so splash → login → dashboard does
+  /// not invoke the callable (and its Firestore reads) three times in a row.
+  Future<Map<String, dynamic>?> fetchAccessFromApi({bool force = false}) async {
+    final now = DateTime.now();
+    if (!force &&
+        _cachedAccess != null &&
+        _cachedAccessAt != null &&
+        now.difference(_cachedAccessAt!) < accessCacheTtl) {
+      return Map<String, dynamic>.from(_cachedAccess!);
+    }
     try {
       final callable = _functions.httpsCallable('getSubscriptionAccess');
       final result = await callable.call().timeout(const Duration(seconds: 8));
       final raw = result.data;
       if (raw is! Map) return null;
-      return Map<String, dynamic>.from(raw);
+      final mapped = Map<String, dynamic>.from(raw);
+      _cachedAccess = mapped;
+      _cachedAccessAt = now;
+      return Map<String, dynamic>.from(mapped);
     } catch (e) {
       debugPrint('[SubscriptionService] getSubscriptionAccess failed: $e');
       return null;

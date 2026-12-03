@@ -7,6 +7,8 @@ import '../../offline/controllers/event_order_offline_controller.dart';
 import '../../offline/entities/event_order_entity.dart';
 import 'event_order_api_service.dart';
 import '../../../../core/services/sync_query_helper.dart';
+import '../../../../core/services/sync_cost_gate.dart';
+import '../../../../core/services/sync_cost_policy.dart';
 import '../../../../core/services/sync_signal_service.dart';
 
 // Helper to parse DateTime from Firestore Timestamp or ISO8601 string
@@ -108,6 +110,11 @@ class EventOrderSyncService extends ChangeNotifier {
       result,
     ) {
       if (_isConnected(result)) {
+        if (!SyncCostPolicy.allowPerServiceConnectivitySync(
+          liveSyncOwnsReconnect: SyncCostGate.liveSyncOwnsReconnect,
+        )) {
+          return;
+        }
         // Back online - trigger sync with delay
         Future.delayed(const Duration(seconds: 2), () {
           if (!_isSyncing) {
@@ -134,6 +141,11 @@ class EventOrderSyncService extends ChangeNotifier {
     _lastError = null;
     _isSyncing = false;
     _status = EventOrderSyncStatusIndicator.idle;
+  }
+
+  /// Restore a persisted incremental pull cursor (same shop, cold start).
+  void adoptPullCursor(DateTime? cursor) {
+    _lastSyncTime = cursor;
   }
 
   /// Drop the incremental cursor so the next pull is a full collection read.
