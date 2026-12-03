@@ -755,6 +755,13 @@ class MarathiLocalization {
   static const String cBillingAppLogs = 'C-Billing अॅप लॉग्स';
   static const String authError = 'प्रमाणीकरण त्रुटी';
   static const String sessionExpired = 'सत्र संपले. कृपया पुन्हा लॉगिन करा.';
+  static const String alreadyLoggedInTitle = 'आधीच लॉगिन आहे';
+  static String alreadyLoggedInOnDevice(String deviceName) =>
+      'तुम्ही आधीच $deviceName वर लॉगिन आहात. कृपया आधी त्या डिव्हाइसवरून लॉगआउट करा.';
+  static const String unableToVerifyDeviceSession =
+      'डिव्हाइस सत्र सत्यापित करता आले नाही. इंटरनेट कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.';
+  static const String logoutSessionReleaseFailed =
+      'या डिव्हाइसवरून लॉगआउट झाले, पण क्लाउड सत्र रिलीज होऊ शकले नाही. इंटरनेट कनेक्ट करा आणि पुन्हा लॉगआउट करा जेणेकरून दुसरे डिव्हाइस साइन इन करू शकेल.';
   static const String createAccount = 'खाते तयार करा';
   static const String createYourAccount = 'तुमचे खाते तयार करा';
   static const String confirmPassword = 'पासवर्ड पुष्टी करा';

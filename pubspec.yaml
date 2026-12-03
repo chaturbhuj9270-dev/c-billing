@@ -65,6 +65,7 @@ dependencies:
   firebase_crashlytics: ^4.3.10
   # 4.11.x needs archive.decodeLazy which isn't in archive 4.0.9 (pulled by pdf).
   image: 4.8.0
+  device_info_plus: ^12.4.0
 
 dev_dependencies:
   flutter_test:

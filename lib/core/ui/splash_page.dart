@@ -18,7 +18,9 @@ import '../../core/services/biometric_service.dart';
 import '../services/credentials_manager.dart';
 import '../services/language_service.dart';
 import '../services/subscription_service.dart';
+import '../services/active_session_service.dart';
 import '../localization/app_localizations.dart';
+import 'active_session_prompts.dart';
 import 'subscription_screen.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_logo_mark.dart';
@@ -272,6 +274,17 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
             _goToEmailVerification(refreshed.email ?? '');
             return;
           }
+          // Claim now unless OTP is required (OTP page claims after verify).
+          // Claiming before biometric unlock closes the race where another
+          // device could log in while this splash is waiting for fingerprint.
+          final twoStepOn = await TwoStepVerificationService.instance
+              .isEnabledForUid(refreshed.uid);
+          if (!await _passActiveSessionGate(
+            user: refreshed,
+            claimIfAllowed: !twoStepOn,
+          )) {
+            return;
+          }
           if (await _requireLoginOtpIfEnabled(refreshed)) {
             return;
           }
@@ -358,6 +371,14 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
         if (!refreshed.emailVerified) {
           unawaited(_setLoadState(step: 3, progress: 1));
           _goToEmailVerification(refreshed.email ?? email);
+          return;
+        }
+        final twoStepOn = await TwoStepVerificationService.instance
+            .isEnabledForUid(refreshed.uid);
+        if (!await _passActiveSessionGate(
+          user: refreshed,
+          claimIfAllowed: !twoStepOn,
+        )) {
           return;
         }
         if (await _requireLoginOtpIfEnabled(refreshed, emailHint: email)) {
@@ -558,8 +579,45 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     }
   }
 
+  /// Single-device login gate. On block: sign out, clear remember-me, go login.
+  Future<bool> _passActiveSessionGate({
+    required User user,
+    required bool claimIfAllowed,
+  }) async {
+    final gate = await ActiveSessionService.instance.gateLogin(
+      uid: user.uid,
+      claimIfAllowed: claimIfAllowed,
+    );
+    if (gate.isAllowed) return true;
+
+    try {
+      await _credentialsManager.clearCredentials();
+    } catch (e) {
+      debugPrint('[ERROR] Clear credentials after session block: $e');
+    }
+    if (mounted) {
+      await ActiveSessionPrompts.abortLogin(
+        context: context,
+        localizations: _localizations,
+        gate: gate,
+      );
+    }
+    unawaited(_setLoadState(step: 3, progress: 1));
+    _goToLogin();
+    return false;
+  }
+
   Future<void> _navigateToDashboard() async {
     if (!mounted || _didNavigate) return;
+
+    final authed = FirebaseAuth.instance.currentUser;
+    if (authed == null) {
+      _goToLogin();
+      return;
+    }
+    if (!await _passActiveSessionGate(user: authed, claimIfAllowed: true)) {
+      return;
+    }
 
     try {
       await _prepareSession();

@@ -14,6 +14,8 @@ import '../../../../core/services/session_manager.dart';
 import '../../../../core/services/credentials_manager.dart';
 import '../../../../core/services/subscription_service.dart';
 import '../../../../core/services/logout_service.dart';
+import '../../../../core/services/active_session_service.dart';
+import '../../../../core/ui/active_session_prompts.dart';
 import '../../../../core/ui/subscription_screen.dart';
 import 'signup.dart';
 import 'change_password_page.dart';
@@ -224,6 +226,24 @@ class _LoginPageV2State extends State<LoginPageV2>
           // Optional email OTP second factor (flyout setting).
           final twoStepOn = await TwoStepVerificationService.instance
               .isEnabledForUid(refreshed.uid);
+
+          // Single-device gate: conflict check before OTP; claim only when
+          // entering the app (OTP path claims after code verification).
+          final sessionGate = await ActiveSessionService.instance.gateLogin(
+            uid: refreshed.uid,
+            claimIfAllowed: !twoStepOn,
+          );
+          if (!sessionGate.isAllowed) {
+            if (!mounted) return;
+            setState(() => _loading = false);
+            await ActiveSessionPrompts.abortLogin(
+              context: context,
+              localizations: _localizations,
+              gate: sessionGate,
+            );
+            return;
+          }
+
           if (twoStepOn) {
             final credentialsManager = CredentialsManager();
             try {

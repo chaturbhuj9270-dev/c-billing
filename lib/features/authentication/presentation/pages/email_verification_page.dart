@@ -10,7 +10,9 @@ import '../../../../core/services/logout_service.dart';
 import '../../../../core/services/session_manager.dart';
 import '../../../../core/services/subscription_service.dart';
 import '../../../../core/services/local_user_data_guard.dart';
+import '../../../../core/services/active_session_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/ui/active_session_prompts.dart';
 import '../../../../core/ui/glassy_toast.dart';
 import '../../../../core/ui/subscription_screen.dart';
 import '../../../../main.dart' show syncAfterLogin;
@@ -145,6 +147,22 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
 
   Future<void> _continueAfterVerified(User user) async {
     GlassyToast.show(context, _localizations.emailVerifiedSuccess);
+
+    final sessionGate = await ActiveSessionService.instance.gateLogin(
+      uid: user.uid,
+      claimIfAllowed: true,
+    );
+    if (!sessionGate.isAllowed) {
+      if (!mounted) return;
+      await ActiveSessionPrompts.abortLogin(
+        context: context,
+        localizations: _localizations,
+        gate: sessionGate,
+      );
+      if (!mounted) return;
+      await _backToLogin();
+      return;
+    }
 
     final sessionManager = SessionManager();
     sessionManager.initializeSession(user, () {

@@ -747,6 +747,13 @@ class EnglishLocalization {
   static const String cBillingAppLogs = 'C-Billing App Logs';
   static const String authError = 'Auth error';
   static const String sessionExpired = 'Session expired. Please login again.';
+  static const String alreadyLoggedInTitle = 'Already logged in';
+  static String alreadyLoggedInOnDevice(String deviceName) =>
+      'You are already logged in on $deviceName. Please logout from that device first.';
+  static const String unableToVerifyDeviceSession =
+      'Unable to verify device session. Check your internet connection and try again.';
+  static const String logoutSessionReleaseFailed =
+      'Logged out on this device, but the cloud session could not be released. Connect to the internet and log out again so another device can sign in.';
   static const String createAccount = 'Create Account';
   static const String createYourAccount = 'Create your account';
   static const String confirmPassword = 'Confirm Password';

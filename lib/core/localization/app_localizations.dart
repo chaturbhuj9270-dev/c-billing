@@ -7425,6 +7425,50 @@ class AppLocalizations {
     }
   }
 
+  String get alreadyLoggedInTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.alreadyLoggedInTitle;
+      case 'Marathi':
+        return MarathiLocalization.alreadyLoggedInTitle;
+      default:
+        return EnglishLocalization.alreadyLoggedInTitle;
+    }
+  }
+
+  String alreadyLoggedInOnDevice(String deviceName) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.alreadyLoggedInOnDevice(deviceName);
+      case 'Marathi':
+        return MarathiLocalization.alreadyLoggedInOnDevice(deviceName);
+      default:
+        return EnglishLocalization.alreadyLoggedInOnDevice(deviceName);
+    }
+  }
+
+  String get unableToVerifyDeviceSession {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.unableToVerifyDeviceSession;
+      case 'Marathi':
+        return MarathiLocalization.unableToVerifyDeviceSession;
+      default:
+        return EnglishLocalization.unableToVerifyDeviceSession;
+    }
+  }
+
+  String get logoutSessionReleaseFailed {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.logoutSessionReleaseFailed;
+      case 'Marathi':
+        return MarathiLocalization.logoutSessionReleaseFailed;
+      default:
+        return EnglishLocalization.logoutSessionReleaseFailed;
+    }
+  }
+
   String get createAccount {
     switch (languageCode) {
       case 'Hindi':

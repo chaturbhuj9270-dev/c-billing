@@ -752,6 +752,13 @@ class HindiLocalization {
   static const String cBillingAppLogs = 'C-Billing ऐप लॉग्स';
   static const String authError = 'प्रमाणीकरण त्रुटि';
   static const String sessionExpired = 'सत्र समाप्त। कृपया फिर से लॉगिन करें।';
+  static const String alreadyLoggedInTitle = 'पहले से लॉगिन है';
+  static String alreadyLoggedInOnDevice(String deviceName) =>
+      'आप पहले से $deviceName पर लॉगिन हैं। कृपया पहले उस डिवाइस से लॉगआउट करें।';
+  static const String unableToVerifyDeviceSession =
+      'डिवाइस सत्र सत्यापित नहीं हो सका। अपना इंटरनेट कनेक्शन जांचें और फिर कोशिश करें।';
+  static const String logoutSessionReleaseFailed =
+      'इस डिवाइस से लॉगआउट हो गया, लेकिन क्लाउड सत्र रिलीज़ नहीं हो सका। इंटरनेट कनेक्ट करें और फिर लॉगआउट करें ताकि दूसरा डिवाइस साइन इन कर सके।';
   static const String createAccount = 'खाता बनाएं';
   static const String createYourAccount = 'अपना खाता बनाएं';
   static const String confirmPassword = 'पासवर्ड पुष्टि करें';

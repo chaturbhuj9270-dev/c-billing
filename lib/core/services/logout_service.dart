@@ -1,6 +1,10 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:c_billing/core/access/access_control_service.dart';
+import 'package:c_billing/core/localization/app_localizations.dart';
+import 'package:c_billing/core/services/language_service.dart';
+import 'package:c_billing/core/ui/glassy_toast.dart';
+import 'active_session_service.dart';
 import 'local_user_data_guard.dart';
 import 'session_manager.dart';
 import 'credentials_manager.dart';
@@ -27,27 +31,44 @@ class LogoutService {
       SessionManager().endSession();
       debugPrint('[LogoutService] Session ended');
 
-      // 2. Clear access / tenant context
+      // 2. Clear remote single-device session while Auth is still valid
+      var sessionReleased = true;
+      final uid = _auth.currentUser?.uid;
+      if (uid != null) {
+        sessionReleased =
+            await ActiveSessionService.instance.clearIfOwned(uid);
+      }
+
+      // 3. Clear access / tenant context
       AccessControlService.instance.clear();
 
-      // 3. Clear stored credentials
+      // 4. Clear stored credentials
       await CredentialsManager().clearCredentials();
       debugPrint('[LogoutService] Credentials cleared');
 
-      // 4. Clear ALL local database data - THIS IS CRITICAL FOR SECURITY
+      // 5. Clear ALL local database data - THIS IS CRITICAL FOR SECURITY
       await LocalUserDataGuard.clearAllUserData();
       await LocalUserDataGuard.clearBinding();
       debugPrint('[LogoutService] Local data cleared');
 
-      // 5. Clear in-memory sync cursors so next login does a full pull
+      // 6. Clear in-memory sync cursors so next login does a full pull
       SyncBootstrap.resetOnLogout();
 
-      // 6. Sign out from Firebase
+      // 7. Sign out from Firebase
       await _auth.signOut();
       debugPrint('[LogoutService] Firebase sign out complete');
 
-      // 7. Navigate to login screen
+      // 8. Navigate to login screen
       if (context.mounted) {
+        if (!sessionReleased) {
+          final localizations =
+              AppLocalizations(LanguageService.instance.currentLanguage);
+          GlassyToast.show(
+            context,
+            localizations.logoutSessionReleaseFailed,
+            isError: true,
+          );
+        }
         Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil(
           '/',
           (route) => false,
@@ -76,6 +97,10 @@ class LogoutService {
     debugPrint('[LogoutService] Session expired - clearing data');
     
     try {
+      final uid = _auth.currentUser?.uid;
+      if (uid != null) {
+        await ActiveSessionService.instance.clearIfOwned(uid);
+      }
       AccessControlService.instance.clear();
       await LocalUserDataGuard.clearAllUserData();
       await LocalUserDataGuard.clearBinding();

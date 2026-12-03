@@ -166,6 +166,14 @@ service cloud.firestore {
         allow write: if false;
       }
 
+      // Single-device active session (owner or employee auth uid).
+      // Check-at-login only — no remote force-signout of another device.
+      match /session/{docId} {
+        allow read, create, update, delete: if isSignedIn()
+          && request.auth.uid == userId
+          && docId == 'active';
+      }
+
       // Employee roster - members can read (token lookup on bills);
       // owners full write; members may only increment points.
       match /employees/{employeeId} {
