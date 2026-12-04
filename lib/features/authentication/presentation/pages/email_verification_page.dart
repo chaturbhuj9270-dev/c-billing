@@ -154,14 +154,16 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
     );
     if (!sessionGate.isAllowed) {
       if (!mounted) return;
-      await ActiveSessionPrompts.abortLogin(
+      final continued = await ActiveSessionPrompts.handleGateFailure(
         context: context,
         localizations: _localizations,
         gate: sessionGate,
+        uid: user.uid,
       );
-      if (!mounted) return;
-      await _backToLogin();
-      return;
+      if (!continued || !mounted) {
+        if (mounted) await _backToLogin();
+        return;
+      }
     }
 
     final sessionManager = SessionManager();

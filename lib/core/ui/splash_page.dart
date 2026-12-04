@@ -579,7 +579,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     }
   }
 
-  /// Single-device login gate. On block: sign out, clear remember-me, go login.
+  /// Single-device login gate. On block: offer replace-other-device, or abort.
   Future<bool> _passActiveSessionGate({
     required User user,
     required bool claimIfAllowed,
@@ -590,17 +590,19 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     );
     if (gate.isAllowed) return true;
 
+    if (!mounted) return false;
+    final continued = await ActiveSessionPrompts.handleGateFailure(
+      context: context,
+      localizations: _localizations,
+      gate: gate,
+      uid: user.uid,
+    );
+    if (continued) return true;
+
     try {
       await _credentialsManager.clearCredentials();
     } catch (e) {
       debugPrint('[ERROR] Clear credentials after session block: $e');
-    }
-    if (mounted) {
-      await ActiveSessionPrompts.abortLogin(
-        context: context,
-        localizations: _localizations,
-        gate: gate,
-      );
     }
     unawaited(_setLoadState(step: 3, progress: 1));
     _goToLogin();

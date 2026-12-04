@@ -754,7 +754,9 @@ class HindiLocalization {
   static const String sessionExpired = 'सत्र समाप्त। कृपया फिर से लॉगिन करें।';
   static const String alreadyLoggedInTitle = 'पहले से लॉगिन है';
   static String alreadyLoggedInOnDevice(String deviceName) =>
-      'आप पहले से $deviceName पर लॉगिन हैं। कृपया पहले उस डिवाइस से लॉगआउट करें।';
+      'आप पहले से $deviceName पर लॉगिन हैं। पहले वहाँ लॉगआउट करें, या यदि ऐप अनइंस्टॉल/गुम हो गया हो तो यहाँ से उस डिवाइस को साइन आउट करें।';
+  static const String signOutOtherDeviceAndContinue =
+      'दूसरे डिवाइस से साइन आउट करें और जारी रखें';
   static const String unableToVerifyDeviceSession =
       'डिवाइस सत्र सत्यापित नहीं हो सका। अपना इंटरनेट कनेक्शन जांचें और फिर कोशिश करें।';
   static const String logoutSessionReleaseFailed =

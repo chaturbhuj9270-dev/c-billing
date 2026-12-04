@@ -757,7 +757,9 @@ class MarathiLocalization {
   static const String sessionExpired = 'सत्र संपले. कृपया पुन्हा लॉगिन करा.';
   static const String alreadyLoggedInTitle = 'आधीच लॉगिन आहे';
   static String alreadyLoggedInOnDevice(String deviceName) =>
-      'तुम्ही आधीच $deviceName वर लॉगिन आहात. कृपया आधी त्या डिव्हाइसवरून लॉगआउट करा.';
+      'तुम्ही आधीच $deviceName वर लॉगिन आहात. आधी तिथे लॉगआउट करा, किंवा अॅप अनइंस्टॉल/हरवले असल्यास येथून त्या डिव्हाइसला साइन आउट करा.';
+  static const String signOutOtherDeviceAndContinue =
+      'दुसऱ्या डिव्हाइसवरून साइन आउट करा आणि सुरू ठेवा';
   static const String unableToVerifyDeviceSession =
       'डिव्हाइस सत्र सत्यापित करता आले नाही. इंटरनेट कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.';
   static const String logoutSessionReleaseFailed =

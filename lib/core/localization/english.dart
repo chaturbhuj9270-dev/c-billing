@@ -749,7 +749,9 @@ class EnglishLocalization {
   static const String sessionExpired = 'Session expired. Please login again.';
   static const String alreadyLoggedInTitle = 'Already logged in';
   static String alreadyLoggedInOnDevice(String deviceName) =>
-      'You are already logged in on $deviceName. Please logout from that device first.';
+      'You are already logged in on $deviceName. Logout there first, or sign out that device here if it was uninstalled or lost.';
+  static const String signOutOtherDeviceAndContinue =
+      'Sign out other device & continue';
   static const String unableToVerifyDeviceSession =
       'Unable to verify device session. Check your internet connection and try again.';
   static const String logoutSessionReleaseFailed =

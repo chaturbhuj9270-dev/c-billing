@@ -236,12 +236,14 @@ class _LoginPageV2State extends State<LoginPageV2>
           if (!sessionGate.isAllowed) {
             if (!mounted) return;
             setState(() => _loading = false);
-            await ActiveSessionPrompts.abortLogin(
+            final continued = await ActiveSessionPrompts.handleGateFailure(
               context: context,
               localizations: _localizations,
               gate: sessionGate,
+              uid: refreshed.uid,
             );
-            return;
+            if (!continued || !mounted) return;
+            setState(() => _loading = true);
           }
 
           if (twoStepOn) {

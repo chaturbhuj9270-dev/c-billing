@@ -7447,6 +7447,17 @@ class AppLocalizations {
     }
   }
 
+  String get signOutOtherDeviceAndContinue {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.signOutOtherDeviceAndContinue;
+      case 'Marathi':
+        return MarathiLocalization.signOutOtherDeviceAndContinue;
+      default:
+        return EnglishLocalization.signOutOtherDeviceAndContinue;
+    }
+  }
+
   String get unableToVerifyDeviceSession {
     switch (languageCode) {
       case 'Hindi':

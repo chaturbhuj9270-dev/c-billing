@@ -2373,8 +2373,8 @@
         "firestore.rules"
       ],
       "invariants": [
-        "After Firebase Auth succeeds (login, splash restore/auto-login, OTP continue, email verified continue), ActiveSessionService.gateLogin runs BEFORE SyncBootstrap.startAfterLogin / dashboard navigation. A different deviceId with an active session blocks login: Firebase is signed out and a localized prompt names the other device. Same deviceId is allowed and refreshes the session.",
-        "There is no force-takeover and no remote kick of the other device (no session snapshots listener for sign-out). The second device must wait until the first clears its session via logout (or session-expiry clearIfOwned).",
+        "After Firebase Auth succeeds (login, splash restore/auto-login, OTP continue, email verified continue), ActiveSessionService.gateLogin runs BEFORE SyncBootstrap.startAfterLogin / dashboard navigation. A different deviceId with an active session blocks login and shows a localized prompt naming the other device. Same deviceId is allowed and refreshes the session.",
+        "There is no automatic remote kick and no session .snapshots() listener. Default is still logout-on-other-device-first. The blocked dialog also offers an explicit Sign out other device & continue action that calls claimReplacingOtherDevice (needed after uninstall/lost phone when the other device cannot logout).",
         "Active session is stored at users/{uid}/session/active (per authenticated Firebase uid — owner or employee). LogoutService clears it only when ActiveSessionPolicy.shouldClearOnLogout says the local device owns it.",
         "Multi-device data sync (LiveSyncService / SyncBootstrap) is unchanged: after a proper logout on device A, device B may log in, claim the session, and sync normally. No Timer.periodic and no collection .snapshots() were added for this feature.",
         "Subscription gate, LocalUserDataGuard, employee logins, OTP/email verification paths, and splash auto-login still run; the session gate is additive only.",
@@ -2395,6 +2395,18 @@
           "contains": "Future<ActiveSessionGateResult> gateLogin"
         },
         {
+          "file": "lib/core/services/active_session_service.dart",
+          "contains": "claimReplacingOtherDevice"
+        },
+        {
+          "file": "lib/core/ui/active_session_prompts.dart",
+          "contains": "handleGateFailure"
+        },
+        {
+          "file": "lib/core/ui/active_session_prompts.dart",
+          "contains": "signOutOtherDeviceAndContinue"
+        },
+        {
           "file": "lib/core/services/device_identity_service.dart",
           "contains": "DeviceDisplayName.fromParts"
         },
@@ -2409,6 +2421,10 @@
         {
           "file": "lib/features/authentication/presentation/pages/login.dart",
           "contains": "ActiveSessionService.instance.gateLogin"
+        },
+        {
+          "file": "lib/features/authentication/presentation/pages/login.dart",
+          "contains": "handleGateFailure"
         },
         {
           "file": "lib/core/ui/splash_page.dart",
@@ -2427,6 +2443,10 @@
           "contains": "alreadyLoggedInOnDevice"
         },
         {
+          "file": "lib/core/localization/english.dart",
+          "contains": "signOutOtherDeviceAndContinue"
+        },
+        {
           "file": "lib/core/localization/app_localizations.dart",
           "contains": "alreadyLoggedInOnDevice"
         }
@@ -2440,17 +2460,7 @@
         {
           "file": "lib/core/services/active_session_service.dart",
           "contains": ".snapshots()",
-          "why": "no remote force-signout listener; check-at-login is enough"
-        },
-        {
-          "file": "lib/core/ui/splash_page.dart",
-          "contains": "forceTakeover",
-          "why": "this story must not allow force-takeover from a new device"
-        },
-        {
-          "file": "lib/features/authentication/presentation/pages/login.dart",
-          "contains": "forceTakeover",
-          "why": "this story must not allow force-takeover from a new device"
+          "why": "no remote force-signout listener; check-at-login + explicit dialog action is enough"
         }
       ],
       "tests": [

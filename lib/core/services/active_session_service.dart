@@ -102,6 +102,24 @@ class ActiveSessionService {
     return const ActiveSessionGateResult.allowed();
   }
 
+  /// Explicit user action: replace any other device's session with this one.
+  ///
+  /// Used when the previous phone was uninstalled / lost and cannot logout.
+  /// Does not listen for remote kick — only overwrites `session/active`.
+  Future<bool> claimReplacingOtherDevice(String uid) async {
+    if (uid.trim().isEmpty) return false;
+    final identity = await DeviceIdentityService.instance.getIdentity();
+    try {
+      await _writeSession(uid, identity);
+      await _setLocallyClaimedUid(uid);
+      debugPrint('[ActiveSession] replaced other device session for $uid');
+      return true;
+    } catch (e) {
+      debugPrint('[ActiveSession] claimReplacingOtherDevice failed: $e');
+      return false;
+    }
+  }
+
   /// Clear remote session only when it still matches this device.
   ///
   /// Returns `true` when the remote slot is free (deleted, absent, or not
