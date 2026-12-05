@@ -1429,4 +1429,8 @@ class EnglishLocalization {
       'e.g. Labour, Delivery, Installation';
   static const String serviceChargesAmountLabel = 'Charges (₹)';
   static const String enterServiceDescription = 'Enter service description';
+
+  // List-page overview card collapse (not Dashboard)
+  static const String collapseOverview = 'Collapse summary';
+  static const String expandOverview = 'Expand summary';
 }

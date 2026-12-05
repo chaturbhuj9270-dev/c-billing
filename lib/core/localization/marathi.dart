@@ -1437,4 +1437,8 @@ class MarathiLocalization {
       'उदा. मजूर, डिलिव्हरी, इंस्टॉलेशन';
   static const String serviceChargesAmountLabel = 'शुल्क (₹)';
   static const String enterServiceDescription = 'सेवा वर्णन लिहा';
+
+  // List-page overview card collapse (not Dashboard)
+  static const String collapseOverview = 'सारांश संकुचित करा';
+  static const String expandOverview = 'सारांश विस्तृत करा';
 }

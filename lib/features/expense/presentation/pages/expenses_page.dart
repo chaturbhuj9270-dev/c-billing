@@ -9,8 +9,10 @@ import '../../domain/expense_math.dart';
 import '../../offline/controllers/expense_offline_controller.dart';
 import '../../offline/entities/expense_entity.dart';
 import '../../data/services/expense_sync_service.dart';
+import 'package:c_billing/common_widgets/collapsible_overview_card.dart';
 import 'package:c_billing/common_widgets/desktop_stat_bar.dart';
 import 'package:c_billing/common_widgets/range_calendar_sheet.dart';
+import 'package:c_billing/core/services/overview_collapse_prefs.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/ui/sync_status_icon.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
@@ -428,90 +430,95 @@ class _ExpensesPageState extends State<ExpensesPage>
       padding: const EdgeInsets.all(16),
       child: Column(
         children: [
-          // Total expense card
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppColors.action(context),
-                  AppColors.action(context).withValues(alpha: 0.85),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.accentSoft(context, 0.3),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppTheme.white.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.account_balance_wallet_rounded,
-                        color: AppTheme.white,
-                        size: 22,
-                      ),
-                    ),
-                    SizedBox(width: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Total Expenses',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppColors.card(context),
-                            fontFamily: 'Literata',
-                          ),
-                        ),
-                        Text(
-                          _getDateFilterLabel(),
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.white.withValues(alpha: 0.6),
-                            fontFamily: 'Literata',
-                          ),
-                        ),
-                      ],
-                    ),
+          // Total expense card (collapsible — keeps list room on phones)
+          CollapsibleOverviewCard(
+            preferenceKey: OverviewCollapsePrefs.pageExpenses,
+            collapsedTitle: 'Total Expenses',
+            collapsedValue: '₹${_formatAmount(_totalExpenses)}',
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppColors.action(context),
+                    AppColors.action(context).withValues(alpha: 0.85),
                   ],
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  '₹${_formatAmount(_totalExpenses)}',
-                  style: const TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.white,
-                    fontFamily: 'Literata',
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.accentSoft(context, 0.3),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  '${_expenses.length} transactions',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppTheme.white.withValues(alpha: 0.7),
-                    fontFamily: 'Literata',
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppTheme.white.withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.account_balance_wallet_rounded,
+                          color: AppTheme.white,
+                          size: 22,
+                        ),
+                      ),
+                      SizedBox(width: 12),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Total Expenses',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppColors.card(context),
+                              fontFamily: 'Literata',
+                            ),
+                          ),
+                          Text(
+                            _getDateFilterLabel(),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: AppTheme.white.withValues(alpha: 0.6),
+                              fontFamily: 'Literata',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  Text(
+                    '₹${_formatAmount(_totalExpenses)}',
+                    style: const TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.white,
+                      fontFamily: 'Literata',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${_expenses.length} transactions',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppTheme.white.withValues(alpha: 0.7),
+                      fontFamily: 'Literata',
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 16),

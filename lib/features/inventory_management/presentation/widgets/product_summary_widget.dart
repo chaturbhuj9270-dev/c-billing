@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../product/offline/entities/product_entity.dart';
+import 'package:c_billing/common_widgets/collapsible_overview_card.dart';
 import 'package:c_billing/common_widgets/desktop_stat_bar.dart';
+import 'package:c_billing/core/services/overview_collapse_prefs.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 
@@ -56,58 +58,63 @@ class ProductSummaryWidget extends StatelessWidget {
     }
 
     final header = AppColors.headerGradient(context);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [header.first, header.last],
+    return CollapsibleOverviewCard(
+      preferenceKey: OverviewCollapsePrefs.pageProducts,
+      collapsedTitle: 'Products',
+      collapsedValue: '${filtered.length}',
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [header.first, header.last],
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: AppTheme.black.withValues(
+                alpha: AppColors.isDark(context) ? 0.45 : 0.3,
+              ),
+              blurRadius: 12,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(
-              alpha: AppColors.isDark(context) ? 0.45 : 0.3,
+        child: Row(
+          children: [
+            _buildStatItem(
+              icon: Icons.inventory_2_rounded,
+              label: 'Products',
+              value: '${filtered.length}',
             ),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          _buildStatItem(
-            icon: Icons.inventory_2_rounded,
-            label: 'Products',
-            value: '${filtered.length}',
-          ),
-          _buildDivider(),
-          _buildStatItem(
-            icon: Icons.widgets_rounded,
-            label: 'Total Stock',
-            value: '$totalStock',
-          ),
-          _buildDivider(),
-          _buildStatItem(
-            icon: Icons.warning_amber_rounded,
-            label: 'Out of Stock',
-            value: '$outOfStock',
-            valueColor: outOfStock > 0 ? AppTheme.toneRose : null,
-          ),
-          _buildDivider(),
-          Expanded(
-            child: _buildStatItem(
-              icon: unsyncedCount > 0
-                  ? Icons.cloud_upload_rounded
-                  : Icons.cloud_done_rounded,
-              label: 'Cloud',
-              value: unsyncedCount > 0 ? '$unsyncedCount' : '✓',
-              valueColor: unsyncedCount > 0 ? AppTheme.toneAmber : null,
-              isExpanded: true,
+            _buildDivider(),
+            _buildStatItem(
+              icon: Icons.widgets_rounded,
+              label: 'Total Stock',
+              value: '$totalStock',
             ),
-          ),
-        ],
+            _buildDivider(),
+            _buildStatItem(
+              icon: Icons.warning_amber_rounded,
+              label: 'Out of Stock',
+              value: '$outOfStock',
+              valueColor: outOfStock > 0 ? AppTheme.toneRose : null,
+            ),
+            _buildDivider(),
+            Expanded(
+              child: _buildStatItem(
+                icon: unsyncedCount > 0
+                    ? Icons.cloud_upload_rounded
+                    : Icons.cloud_done_rounded,
+                label: 'Cloud',
+                value: unsyncedCount > 0 ? '$unsyncedCount' : '✓',
+                valueColor: unsyncedCount > 0 ? AppTheme.toneAmber : null,
+                isExpanded: true,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

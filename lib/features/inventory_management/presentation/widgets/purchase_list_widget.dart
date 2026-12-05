@@ -7,6 +7,7 @@ import 'purchase_card_widget.dart';
 import 'purchase_filter_widget.dart';
 import 'package:c_billing/common_widgets/desktop_stat_bar.dart';
 import 'package:c_billing/common_widgets/glass_summary_card.dart';
+import 'package:c_billing/core/services/overview_collapse_prefs.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
@@ -552,6 +553,7 @@ class PurchaseSummaryWidget extends StatelessWidget {
     }
 
     return GlassSummaryCard(
+      preferenceKey: OverviewCollapsePrefs.pagePurchase,
       title: localizations.totalValue,
       amount: '₹${_compactAmount(totalAmount)}',
       stats: [

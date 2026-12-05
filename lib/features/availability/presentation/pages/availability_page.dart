@@ -15,6 +15,7 @@ import 'package:c_billing/features/availability/presentation/pages/report_previe
 import 'package:c_billing/features/inventory_management/presentation/pages/purchase_page.dart';
 import 'package:c_billing/common_widgets/desktop_stat_bar.dart';
 import 'package:c_billing/common_widgets/glass_summary_card.dart';
+import 'package:c_billing/core/services/overview_collapse_prefs.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
@@ -1166,6 +1167,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
     return Padding(
       padding: EdgeInsets.fromLTRB(16, widget.isEmbedded ? 8 : 16, 16, 4),
       child: GlassSummaryCard(
+        preferenceKey: OverviewCollapsePrefs.pageAvailability,
         title: _localizations.stockValue,
         amount: '₹${_formatCompactNumber(totalValue)}',
         trailing: Container(

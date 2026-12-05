@@ -28,7 +28,9 @@ import 'package:c_billing/features/billing/presentation/pages/bill_report_settin
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/ui/sync_status_icon.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
+import 'package:c_billing/common_widgets/collapsible_overview_card.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
+import 'package:c_billing/core/services/overview_collapse_prefs.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
@@ -885,36 +887,45 @@ class _BillsListPageState extends State<BillsListPage>
 
   Widget _buildStatsSection() {
     final brand = _brandColor(context);
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border(context)),
-      ),
-      child: Row(
-        children: [
-          _buildStatColumn(
-            '₹${_formatAmount(_filteredSales)}',
-            _localizations.totalSales,
-            brand,
+    final salesValue = '₹${_formatAmount(_filteredSales)}';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      child: CollapsibleOverviewCard(
+        preferenceKey: OverviewCollapsePrefs.pageBills,
+        collapsedTitle: _localizations.totalSales,
+        collapsedValue: salesValue,
+        expandedToggleColor: brand,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(
+            color: AppColors.card(context),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border(context)),
           ),
-          _statDivider(),
-          _buildStatColumn(
-            '₹${_formatAmount(_filteredProfit)}',
-            _localizations.netProfit,
-            brand,
+          child: Row(
+            children: [
+              _buildStatColumn(salesValue, _localizations.totalSales, brand),
+              _statDivider(),
+              _buildStatColumn(
+                '₹${_formatAmount(_filteredProfit)}',
+                _localizations.netProfit,
+                brand,
+              ),
+              _statDivider(),
+              _buildStatColumn(
+                '$_filteredBillsCount',
+                _localizations.bills,
+                brand,
+              ),
+              _statDivider(),
+              _buildStatColumn(
+                '$_filteredReturnedCount',
+                _localizations.returns,
+                brand,
+              ),
+            ],
           ),
-          _statDivider(),
-          _buildStatColumn('$_filteredBillsCount', _localizations.bills, brand),
-          _statDivider(),
-          _buildStatColumn(
-            '$_filteredReturnedCount',
-            _localizations.returns,
-            brand,
-          ),
-        ],
+        ),
       ),
     );
   }

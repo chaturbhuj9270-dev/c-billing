@@ -12242,4 +12242,26 @@ class AppLocalizations {
         return EnglishLocalization.enterServiceDescription;
     }
   }
+
+  String get collapseOverview {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.collapseOverview;
+      case 'Marathi':
+        return MarathiLocalization.collapseOverview;
+      default:
+        return EnglishLocalization.collapseOverview;
+    }
+  }
+
+  String get expandOverview {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.expandOverview;
+      case 'Marathi':
+        return MarathiLocalization.expandOverview;
+      default:
+        return EnglishLocalization.expandOverview;
+    }
+  }
 }

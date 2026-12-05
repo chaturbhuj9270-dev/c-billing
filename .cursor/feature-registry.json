@@ -2602,6 +2602,106 @@
       "tests": [
         "test/regression/pull_to_refresh_sync_test.dart"
       ]
+    },
+    {
+      "id": "collapsible-list-overview",
+      "name": "Collapsible list-page overview cards (not Dashboard)",
+      "files": [
+        "lib/common_widgets/glass_summary_card.dart",
+        "lib/common_widgets/collapsible_overview_card.dart",
+        "lib/core/services/overview_collapse_prefs.dart",
+        "lib/features/customer/presentation/widgets/customer_summary_widget.dart",
+        "lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart",
+        "lib/features/inventory_management/presentation/widgets/product_summary_widget.dart",
+        "lib/features/supplier/presentation/widgets/supplier_summary_widget.dart",
+        "lib/features/company/presentation/widgets/company_summary_widget.dart",
+        "lib/features/availability/presentation/pages/availability_page.dart",
+        "lib/features/expense/presentation/pages/expenses_page.dart",
+        "lib/features/billing/presentation/pages/bills_list_page.dart",
+        "lib/core/localization/english.dart",
+        "lib/core/localization/hindi.dart",
+        "lib/core/localization/marathi.dart",
+        "lib/core/localization/app_localizations.dart"
+      ],
+      "invariants": [
+        "List-page top overview/summary cards (Customers, Purchase, Availability/Stock, Products, Suppliers, Companies, Expenses total card, Bills stats) are collapsible to a one-line title+value bar; Dashboard overview is unchanged and must not use CollapsibleOverviewCard / GlassSummaryCard preferenceKey collapse.",
+        "Default is collapsed (OverviewCollapsePrefs.defaultExpanded / resolveExpanded(null) == false) so list pages free vertical space on first open; expand/collapse is persisted per page via SharedPreferences keys overview_expanded_<pageId>.",
+        "Collapse is UI-only: it does not change amounts, filters, Collect, SMS/WhatsApp, sync, ledger writes (CustomerTransactionOfflineController), pull-to-refresh, or LiveRefreshMixin.",
+        "No Timer.periodic and no Firestore collection .snapshots() are introduced for this feature.",
+        "Expand/collapse tooltips use collapseOverview / expandOverview in english, hindi and marathi localization files."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/services/overview_collapse_prefs.dart",
+          "contains": "defaultExpanded = false"
+        },
+        {
+          "file": "lib/core/services/overview_collapse_prefs.dart",
+          "contains": "overview_expanded_"
+        },
+        {
+          "file": "lib/common_widgets/glass_summary_card.dart",
+          "contains": "preferenceKey"
+        },
+        {
+          "file": "lib/common_widgets/collapsible_overview_card.dart",
+          "contains": "CollapsibleOverviewCard"
+        },
+        {
+          "file": "lib/features/customer/presentation/widgets/customer_summary_widget.dart",
+          "contains": "OverviewCollapsePrefs.pageCustomers"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart",
+          "contains": "OverviewCollapsePrefs.pagePurchase"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "class OptimizedDashboardPage"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "collapseOverview"
+        },
+        {
+          "file": "lib/core/localization/hindi.dart",
+          "contains": "collapseOverview"
+        },
+        {
+          "file": "lib/core/localization/marathi.dart",
+          "contains": "collapseOverview"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "CollapsibleOverviewCard",
+          "why": "Dashboard overview must stay non-collapsible"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "OverviewCollapsePrefs",
+          "why": "Dashboard must not persist overview collapse"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "GlassSummaryCard(",
+          "why": "Dashboard must not adopt list-page GlassSummaryCard collapse"
+        },
+        {
+          "file": "lib/common_widgets/collapsible_overview_card.dart",
+          "contains": "Timer.periodic",
+          "why": "collapse prefs must not poll"
+        },
+        {
+          "file": "lib/common_widgets/glass_summary_card.dart",
+          "contains": ".snapshots()",
+          "why": "summary UI must not add Firestore listeners"
+        }
+      ],
+      "tests": [
+        "test/regression/overview_collapse_prefs_test.dart"
+      ]
     }
   ]
 }

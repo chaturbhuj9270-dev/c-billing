@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:c_billing/common_widgets/desktop_stat_bar.dart';
 import 'package:c_billing/common_widgets/glass_summary_card.dart';
+import 'package:c_billing/core/services/overview_collapse_prefs.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'customer_filter_widget.dart';
@@ -85,6 +86,7 @@ class CustomerSummaryWidget extends StatelessWidget {
     final isDark = AppColors.isDark(context);
 
     return GlassSummaryCard(
+      preferenceKey: OverviewCollapsePrefs.pageCustomers,
       title: pendingLabel,
       amount: totalPending.round() == 0
           ? '₹0'

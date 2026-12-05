@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:c_billing/common_widgets/collapsible_overview_card.dart';
 import 'package:c_billing/common_widgets/desktop_stat_bar.dart';
+import 'package:c_billing/core/services/overview_collapse_prefs.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 
@@ -52,52 +54,57 @@ class SupplierSummaryWidget extends StatelessWidget {
     }
 
     final header = AppColors.headerGradient(context);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [header.first, header.last],
+    return CollapsibleOverviewCard(
+      preferenceKey: OverviewCollapsePrefs.pageSuppliers,
+      collapsedTitle: 'Suppliers',
+      collapsedValue: '${filtered.length}',
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [header.first, header.last],
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: AppTheme.black.withValues(
+                alpha: AppColors.isDark(context) ? 0.45 : 0.3,
+              ),
+              blurRadius: 12,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(
-              alpha: AppColors.isDark(context) ? 0.45 : 0.3,
+        child: Row(
+          children: [
+            _buildStatItem(
+              icon: Icons.local_shipping_rounded,
+              label: 'Suppliers',
+              value: '${filtered.length}',
             ),
-            blurRadius: 12,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          _buildStatItem(
-            icon: Icons.local_shipping_rounded,
-            label: 'Suppliers',
-            value: '${filtered.length}',
-          ),
-          _buildDivider(),
-          _buildStatItem(
-            icon: Icons.check_circle_rounded,
-            label: 'Active',
-            value: '$activeCount',
-            valueColor: activeCount > 0 ? AppTheme.green300 : null,
-          ),
-          _buildDivider(),
-          Expanded(
-            child: _buildStatItem(
-              icon: unsyncedCount > 0
-                  ? Icons.cloud_upload_rounded
-                  : Icons.cloud_done_rounded,
-              label: 'Cloud',
-              value: unsyncedCount > 0 ? '$unsyncedCount' : '✓',
-              valueColor: unsyncedCount > 0 ? AppTheme.toneAmber : null,
-              isExpanded: true,
+            _buildDivider(),
+            _buildStatItem(
+              icon: Icons.check_circle_rounded,
+              label: 'Active',
+              value: '$activeCount',
+              valueColor: activeCount > 0 ? AppTheme.green300 : null,
             ),
-          ),
-        ],
+            _buildDivider(),
+            Expanded(
+              child: _buildStatItem(
+                icon: unsyncedCount > 0
+                    ? Icons.cloud_upload_rounded
+                    : Icons.cloud_done_rounded,
+                label: 'Cloud',
+                value: unsyncedCount > 0 ? '$unsyncedCount' : '✓',
+                valueColor: unsyncedCount > 0 ? AppTheme.toneAmber : null,
+                isExpanded: true,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

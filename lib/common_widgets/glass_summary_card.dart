@@ -2,7 +2,11 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../core/localization/app_localizations.dart';
+import '../core/services/language_service.dart';
+import '../core/services/overview_collapse_prefs.dart';
 import '../core/theme/app_theme.dart';
+import 'collapsible_overview_card.dart';
 import 'glass_bevel_frame.dart';
 
 class GlassSummaryStat {
@@ -13,12 +17,18 @@ class GlassSummaryStat {
 }
 
 /// Summary card styled like [AppTopBar] — frosted bar fill, no light reflections.
-class GlassSummaryCard extends StatelessWidget {
+///
+/// When [preferenceKey] is set (list pages only; never Dashboard), the card
+/// can collapse to a one-line title + amount bar. Default is expanded.
+class GlassSummaryCard extends StatefulWidget {
   final String title;
   final String amount;
   final List<GlassSummaryStat> stats;
   final Widget? trailing;
   final double radius;
+
+  /// [OverviewCollapsePrefs] page id. Null keeps the card always expanded.
+  final String? preferenceKey;
 
   const GlassSummaryCard({
     super.key,
@@ -27,13 +37,80 @@ class GlassSummaryCard extends StatelessWidget {
     required this.stats,
     this.trailing,
     this.radius = 22,
+    this.preferenceKey,
   });
 
   @override
+  State<GlassSummaryCard> createState() => _GlassSummaryCardState();
+}
+
+class _GlassSummaryCardState extends State<GlassSummaryCard> {
+  bool _expanded = OverviewCollapsePrefs.defaultExpanded;
+  bool _loaded = false;
+
+  bool get _collapsible => widget.preferenceKey != null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_collapsible) _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant GlassSummaryCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.preferenceKey != widget.preferenceKey) {
+      _loaded = false;
+      _expanded = OverviewCollapsePrefs.defaultExpanded;
+      if (_collapsible) _load();
+    }
+  }
+
+  Future<void> _load() async {
+    final key = widget.preferenceKey;
+    if (key == null) return;
+    final expanded = await OverviewCollapsePrefs.isExpanded(key);
+    if (!mounted) return;
+    setState(() {
+      _expanded = expanded;
+      _loaded = true;
+    });
+  }
+
+  Future<void> _toggle() async {
+    final key = widget.preferenceKey;
+    if (key == null) return;
+    final next = !_expanded;
+    setState(() => _expanded = next);
+    await OverviewCollapsePrefs.setExpanded(key, next);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (_collapsible) {
+      final expanded = !_loaded || _expanded;
+      if (!expanded) {
+        final l10n =
+            AppLocalizations.of(LanguageService.instance.currentLanguage);
+        return CollapsedOverviewBar(
+          title: widget.title,
+          value: widget.amount,
+          trailing: widget.trailing,
+          tooltip: l10n.expandOverview,
+          onTap: _toggle,
+        );
+      }
+    }
+
+    return _buildExpanded(context);
+  }
+
+  Widget _buildExpanded(BuildContext context) {
     final isDark = AppColors.isDark(context);
     final bar = AppColors.appBar(context);
     final themeColor = Theme.of(context).primaryColor;
+    final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
+    final radius = widget.radius;
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -79,7 +156,7 @@ class GlassSummaryCard extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            title.toUpperCase(),
+                            widget.title.toUpperCase(),
                             style: TextStyle(
                               fontFamily: 'Literata',
                               fontWeight: FontWeight.w600,
@@ -89,7 +166,23 @@ class GlassSummaryCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        trailing ??
+                        if (_collapsible)
+                          Tooltip(
+                            message: l10n.collapseOverview,
+                            child: InkWell(
+                              onTap: _toggle,
+                              customBorder: const CircleBorder(),
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: Icon(
+                                  Icons.keyboard_arrow_up_rounded,
+                                  size: 22,
+                                  color: AppTheme.white.withValues(alpha: 0.95),
+                                ),
+                              ),
+                            ),
+                          ),
+                        widget.trailing ??
                             Container(
                               width: 34,
                               height: 34,
@@ -115,7 +208,7 @@ class GlassSummaryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      amount,
+                      widget.amount,
                       style: const TextStyle(
                         fontFamily: 'Literata',
                         fontWeight: FontWeight.w800,
@@ -124,7 +217,7 @@ class GlassSummaryCard extends StatelessWidget {
                         height: 1.1,
                       ),
                     ),
-                    if (stats.isNotEmpty) ...[
+                    if (widget.stats.isNotEmpty) ...[
                       const SizedBox(height: 14),
                       Container(
                         height: 1,
@@ -133,13 +226,13 @@ class GlassSummaryCard extends StatelessWidget {
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          for (var i = 0; i < stats.length; i++) ...[
+                          for (var i = 0; i < widget.stats.length; i++) ...[
                             if (i > 0) _divider(),
                             Expanded(
                               child: Column(
                                 children: [
                                   Text(
-                                    stats[i].value,
+                                    widget.stats[i].value,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -151,7 +244,7 @@ class GlassSummaryCard extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    stats[i].label,
+                                    widget.stats[i].label,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(

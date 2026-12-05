@@ -1437,4 +1437,8 @@ class HindiLocalization {
       'जैसे मजदूरी, डिलीवरी, इंस्टॉलेशन';
   static const String serviceChargesAmountLabel = 'शुल्क (₹)';
   static const String enterServiceDescription = 'सेवा विवरण लिखें';
+
+  // List-page overview card collapse (not Dashboard)
+  static const String collapseOverview = 'सारांश छोटा करें';
+  static const String expandOverview = 'सारांश बड़ा करें';
 }
