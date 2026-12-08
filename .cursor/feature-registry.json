@@ -96,6 +96,8 @@
       "files": [
         "lib/features/billing/",
         "lib/core/services/inventory_integration_service.dart",
+        "lib/core/utils/product_id_matching.dart",
+        "lib/features/inventory_management/offline/controllers/purchase_batch_offline_controller.dart",
         "lib/features/billing/presentation/pages/return_bill_page.dart",
         "lib/features/billing/offline/entities/bill_entity.dart",
         "lib/features/billing/domain/utils/return_settlement.dart",
@@ -110,7 +112,8 @@
         "A sale return is applied ONCE, locally (InventoryIntegrationService.processReturn); the bill, product stock and ledger rows reach Firestore through their sync services. The return page must not also call BillingService.processReturn: the pushed bill already holds the new returnedQuantity, so the server-side return counted quantity and stock twice.",
         "A return copies each bill line with BillItemEmbedded.copyWith(returnedQuantity:), keeping GST %, HSN, units, unitsPerPack and employeeToken.",
         "A return is settled by ReturnSettlement: the bill's pending is cleared first and only paid money is handed back. Example: customer pending 1000, bill 1200, paid 1000 (bill pending 200) -> return clears 200 from the ledger (balance 1000) and refunds 1000 in cash. The return ledger row amount is the CLEARED part only; paid money handed back never reduces an older pending balance. The Return page, confirmation dialog, success message and printed slip show the cash refund (paid amount) plus 'Cleared from pending'.",
-        "The invoice details dialog shows Paid (stored paid + cash refunded), 'Refunded to customer' and Pending for returned bills; cash refunded = returned value minus the cleared amount in the bill's return ledger rows (CustomerTransactionOfflineController.cashRefundForBill)."
+        "The invoice details dialog shows Paid (stored paid + cash refunded), 'Refunded to customer' and Pending for returned bills; cash refunded = returned value minus the cleared amount in the bill's return ledger rows (CustomerTransactionOfflineController.cashRefundForBill).",
+        "Add-to-bill stock uses resolveEffectiveSaleStock / filterBatchesForProduct (id aliases local_<id>↔id and name(+company) fallback) so Availability-visible batch stock is saleable; effective qty 0 still blocks with out-of-stock. FIFO deduction still goes through InventoryIntegrationService.processBill only."
       ],
       "anchors": [
         {
@@ -128,6 +131,22 @@
         {
           "file": "lib/features/billing/presentation/pages/billing_page.dart",
           "contains": "addBillTransaction"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "resolveEffectiveSaleStock("
+        },
+        {
+          "file": "lib/features/billing/domain/utils/billing_stock_availability.dart",
+          "contains": "double resolveEffectiveSaleStock("
+        },
+        {
+          "file": "lib/core/utils/product_id_matching.dart",
+          "contains": "bool productIdsMatch("
+        },
+        {
+          "file": "lib/features/inventory_management/offline/controllers/purchase_batch_offline_controller.dart",
+          "contains": "_expandProductIdAliases("
         },
         {
           "file": "lib/core/services/inventory_integration_service.dart",
@@ -173,11 +192,17 @@
           "file": "lib/core/services/inventory_integration_service.dart",
           "contains": "amount: customerRefund,",
           "why": "posting the full refund to the ledger also cancelled the customer's older pending amount and showed 0 instead of 1000"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "b.productId == resolved.id && b.quantityRemaining > 0",
+          "why": "exact productId match ignored local_<id>/bare-id/serverId aliases and false-OOS'd real batch stock"
         }
       ],
       "tests": [
         "test/regression/bill_item_return_copy_test.dart",
-        "test/regression/return_settlement_test.dart"
+        "test/regression/return_settlement_test.dart",
+        "test/regression/billing_stock_availability_test.dart"
       ]
     },
     {

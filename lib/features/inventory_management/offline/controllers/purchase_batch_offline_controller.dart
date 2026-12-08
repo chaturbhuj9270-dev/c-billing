@@ -5,6 +5,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/inventory_batch_sort.dart';
 import '../../../../core/services/local_database.dart';
+import '../../../../core/utils/product_id_matching.dart';
 import '../../../../core/utils/qty.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
 import '../../../product/offline/entities/product_entity.dart';
@@ -143,24 +144,41 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
     return null;
   }
 
-  // Get batches by product ID sorted for sale (FIFO or FEFO)
+  // Get batches by product ID sorted for sale (FIFO or FEFO).
+  // Matches local_<id> / bare id / serverId aliases so stock reads agree with Availability.
   Future<List<PurchaseBatchEntity>> getBatchesByProductId(
     String productId, {
     bool onlyWithStock = true,
   }) async {
-    if (onlyWithStock) {
-      final batches = (await _db.loadBatches()).where((batch) {
-        return batch.productId == productId &&
-            batch.syncStatus != BatchSyncStatus.deleted &&
-            !Qty.isConsumed(batch.quantityRemaining);
-      }).toList();
-      batches.sort(InventoryBatchSort.compareEntities);
-      return batches;
-    }
-    final batches = (await _db.loadBatches()).where((batch) {
-      return batch.productId == productId &&
-          batch.syncStatus != BatchSyncStatus.deleted;
+    final all = await _db.loadBatches();
+    final aliases = await _expandProductIdAliases(productId);
+    var batches = all.where((batch) {
+      if (batch.syncStatus == BatchSyncStatus.deleted) return false;
+      if (onlyWithStock && Qty.isConsumed(batch.quantityRemaining)) return false;
+      return aliases.contains(batch.productId);
     }).toList();
+
+    // Orphaned / pre-sync batch keys: same name(+company) as Availability.
+    if (batches.isEmpty) {
+      final product = await _resolveProductEntity(productId);
+      if (product != null) {
+        batches = all.where((batch) {
+          if (batch.syncStatus == BatchSyncStatus.deleted) return false;
+          if (onlyWithStock && Qty.isConsumed(batch.quantityRemaining)) {
+            return false;
+          }
+          return batchBelongsToProduct(
+            batchProductId: batch.productId,
+            productId: productId,
+            productName: product.name,
+            batchProductName: batch.productName,
+            productCompanyName: product.companyName,
+            batchCompanyName: batch.companyName,
+          );
+        }).toList();
+      }
+    }
+
     batches.sort(InventoryBatchSort.compareEntities);
     return batches;
   }
@@ -191,13 +209,7 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
   Future<List<PurchaseBatchEntity>> getAvailableBatchesForProduct(
     String productId,
   ) async {
-    final batches = (await _db.loadBatches()).where((batch) {
-      return batch.productId == productId &&
-          batch.syncStatus != BatchSyncStatus.deleted &&
-          !Qty.isConsumed(batch.quantityRemaining);
-    }).toList();
-    batches.sort(InventoryBatchSort.compareEntities);
-    return batches;
+    return getBatchesByProductId(productId, onlyWithStock: true);
   }
 
   // Get batches by supplier
@@ -815,9 +827,44 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
   Set<String> _productIdsForLookup(ProductEntity product) {
     return {
       product.id.toString(),
+      'local_${product.id}',
       if (product.serverId != null && product.serverId!.isNotEmpty)
         product.serverId!,
     };
+  }
+
+  /// Expand UI / bill product ids to every historical batch key form.
+  Future<Set<String>> _expandProductIdAliases(String productId) async {
+    final aliases = productIdAliases(productId);
+    final product = await _resolveProductEntity(productId);
+    if (product != null) {
+      aliases.addAll(_productIdsForLookup(product));
+    }
+    return aliases;
+  }
+
+  Future<ProductEntity?> _resolveProductEntity(String productId) async {
+    final raw = productId.trim();
+    if (raw.isEmpty) return null;
+    try {
+      if (raw.startsWith('local_')) {
+        final localId = int.tryParse(raw.substring('local_'.length));
+        if (localId != null) {
+          return ProductOfflineController.instance.getProductById(localId);
+        }
+        return null;
+      }
+      final asInt = int.tryParse(raw);
+      if (asInt != null) {
+        return ProductOfflineController.instance.getProductById(asInt);
+      }
+      if (raw.length >= 10) {
+        return ProductOfflineController.instance.getProductByServerId(raw);
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
   }
 
   // Align batch remaining quantities with product.currentStock using FIFO.

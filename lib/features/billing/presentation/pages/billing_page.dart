@@ -61,6 +61,7 @@ import 'package:c_billing/features/quotation/presentation/pages/quotation_list_p
 import 'package:c_billing/features/dashboard/presentation/pages/web_shell.dart';
 import 'package:c_billing/features/billing/presentation/widgets/barcode_scanner_sheet.dart';
 import 'package:c_billing/features/billing/presentation/widgets/billing_add_items_widgets.dart';
+import 'package:c_billing/features/billing/domain/utils/billing_stock_availability.dart';
 import 'package:c_billing/features/billing/presentation/widgets/billing_line_item_widgets.dart';
 import 'package:c_billing/features/billing/presentation/widgets/bill_items_desktop_table.dart';
 import 'package:c_billing/features/customer/offline/controllers/customer_transaction_offline_controller.dart';
@@ -4013,17 +4014,31 @@ class _BillingPageState extends State<BillingPage> {
       return;
     }
 
-    // Check FIFO batch stock first
+    // Check FIFO batch stock first (id aliases + name fallback; matches Availability)
     final productBatches =
-        _availableBatches
-            .where((b) => b.productId == resolved.id && b.quantityRemaining > 0)
-            .toList()
-          ..sort((a, b) => a.purchaseDate.compareTo(b.purchaseDate));
-    final batchStock = productBatches.fold<double>(
-      0.0,
-      (s, b) => s + b.quantityRemaining,
+        filterBatchesForProduct<PurchaseBatchEntity>(
+          batches: _availableBatches.where((b) => b.quantityRemaining > 0),
+          productId: resolved.id,
+          productName: resolved.name,
+          productCompanyName: resolved.companyName,
+          batchProductId: (b) => b.productId,
+          batchProductName: (b) => b.productName,
+          batchCompanyName: (b) => b.companyName,
+        )..sort((a, b) => a.purchaseDate.compareTo(b.purchaseDate));
+    final effectiveStock = resolveEffectiveSaleStock(
+      productId: resolved.id,
+      productCurrentStock: resolved.currentStock,
+      productName: resolved.name,
+      productCompanyName: resolved.companyName,
+      batches: productBatches.map(
+        (b) => BillingStockBatch(
+          productId: b.productId,
+          productName: b.productName,
+          companyName: b.companyName,
+          quantityRemaining: b.quantityRemaining,
+        ),
+      ),
     );
-    final effectiveStock = batchStock > 0 ? batchStock : resolved.currentStock;
 
     if (effectiveStock <= 0) {
       _showSnackbar(

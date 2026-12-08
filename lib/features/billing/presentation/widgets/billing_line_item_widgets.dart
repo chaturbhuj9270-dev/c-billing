@@ -3,10 +3,12 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/pack_unit_conversion.dart';
+import '../../../../core/utils/product_id_matching.dart';
 import '../../../../core/utils/qty.dart';
 import '../../../inventory_management/domain/entities/product.dart';
 import '../../../inventory_management/offline/entities/purchase_batch_entity.dart';
 import '../../domain/entities/bill_item.dart';
+import '../../domain/utils/billing_stock_availability.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 
 // Max available stock for a bill line (batch-aware), same logic as billing page.
@@ -20,14 +22,14 @@ double resolveBillItemMaxStock({
   final realProductId = item.productId.split('_batch_').first;
   Product? product;
   for (final p in products) {
-    if (p.id == realProductId) {
+    if (productIdsMatch(p.id, realProductId)) {
       product = p;
       break;
     }
   }
   if (product == null) {
     for (final p in allProducts) {
-      if (p.id == realProductId) {
+      if (productIdsMatch(p.id, realProductId)) {
         product = p;
         break;
       }
@@ -50,14 +52,20 @@ double resolveBillItemMaxStock({
         : 0.0;
   }
 
-  final batchStock = availableBatches
-      .where(
-        (b) => b.productId == realProductId && b.quantityRemaining > 0,
-      )
-      .fold<double>(0.0, (s, b) => s + b.quantityRemaining);
-  if (batchStock > 0) return batchStock;
-  final productStock = product?.currentStock ?? 0.0;
-  return productStock > 0 ? productStock : 0.0;
+  return resolveEffectiveSaleStock(
+    productId: realProductId,
+    productCurrentStock: product?.currentStock ?? 0.0,
+    productName: product?.name ?? item.productName,
+    productCompanyName: product?.companyName ?? item.companyName,
+    batches: availableBatches.map(
+      (b) => BillingStockBatch(
+        productId: b.productId,
+        productName: b.productName,
+        companyName: b.companyName,
+        quantityRemaining: b.quantityRemaining,
+      ),
+    ),
+  );
 }
 
 /// User-facing stock limit / out-of-stock copy for billing snackbars.

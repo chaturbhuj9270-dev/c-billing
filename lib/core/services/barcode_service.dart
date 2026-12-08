@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:barcode/barcode.dart';
+import '../../features/billing/domain/utils/billing_stock_availability.dart';
 import '../../features/product/offline/controllers/product_offline_controller.dart';
 import '../../features/product/offline/entities/product_entity.dart';
 import '../../features/inventory_management/offline/controllers/purchase_batch_offline_controller.dart';
@@ -533,15 +534,39 @@ class BarcodeService {
 
     final product = result.product!;
     final batch = result.batch;
+    // Keep historical productId form for bill/FIFO keys; stock uses alias-aware lookup.
+    final productKey = product.serverId ?? product.id.toString();
+
+    double availableStock;
+    if (batch != null) {
+      availableStock = batch.quantityRemaining;
+    } else {
+      final batches = await PurchaseBatchOfflineController.instance
+          .getBatchesByProductId(productKey, onlyWithStock: true);
+      availableStock = resolveEffectiveSaleStock(
+        productId: productKey,
+        productCurrentStock: product.currentStock,
+        productName: product.name,
+        productCompanyName: product.companyName,
+        batches: batches.map(
+          (b) => BillingStockBatch(
+            productId: b.productId,
+            productName: b.productName,
+            companyName: b.companyName,
+            quantityRemaining: b.quantityRemaining,
+          ),
+        ),
+      );
+    }
 
     return {
-      'productId': product.serverId ?? product.id.toString(),
+      'productId': productKey,
       'productName': product.name,
       'companyName': product.companyName,
       'unitPrice': batch?.sellingPrice ?? product.salesPrice,
       'purchasePrice': batch?.purchasePrice ?? product.purchasePrice,
       'batchId': batch?.serverId ?? batch?.id.toString(),
-      'availableStock': batch?.quantityRemaining ?? product.currentStock,
+      'availableStock': availableStock,
       'unit': product.unit ?? 'pcs',
       'cgst': product.cgstPercent,
       'sgst': product.sgstPercent,
