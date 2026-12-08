@@ -645,7 +645,9 @@
       ],
       "invariants": [
         "Each per-user collection the app reads or writes has a match block with owner + active-subscription access. Missing block = silent permission-denied and data that never syncs.",
-        "After editing rules the user must deploy them: firebase deploy --only firestore:rules."
+        "After editing rules the user must deploy them: firebase deploy --only firestore:rules.",
+        "hasActiveSubscription requires exists(users/{uid}) and uses hasActiveSubscriptionData: paid via status active / subscriptionExpiresAt; trial via trialExpiresAt / trialStartedAt / createdAt / legacy non-active subscriptionDate (30d). A bare subscriptionDate is never a paid year unless status is active.",
+        "creatingInactiveSubscription rejects client-written paid subscriptionDate and server expiry fields so signup/setInitialSubscription can create trial profiles."
       ],
       "anchors": [
         {
@@ -687,10 +689,30 @@
         {
           "file": "firestore.rules",
           "contains": "match /event_order_settings/"
+        },
+        {
+          "file": "firestore.rules",
+          "contains": "match /shop_details/"
+        },
+        {
+          "file": "firestore.rules",
+          "contains": "function hasActiveSubscriptionData(data)"
+        },
+        {
+          "file": "firestore.rules",
+          "contains": "exists(/databases/$(database)/documents/users/$(userId))"
         }
       ],
-      "forbidden": [],
-      "tests": []
+      "forbidden": [
+        {
+          "file": "firestore.rules",
+          "contains": "|| (data.subscriptionDate is timestamp\n          && request.time < data.subscriptionDate + duration.value(365, 'd'))",
+          "why": "subscriptionDate alone must not grant a paid year; that blocked aligning trial signup with hasActiveSubscription"
+        }
+      ],
+      "tests": [
+        "test/regression/firestore_subscription_access_policy_test.dart"
+      ]
     },
     {
       "id": "list-ordering",
@@ -1229,9 +1251,12 @@
       "name": "Subscription / trial access gate (splash, login, dashboard entry)",
       "files": [
         "lib/core/services/subscription_service.dart",
+        "lib/core/services/firestore_subscription_access_policy.dart",
         "lib/core/ui/splash_page.dart",
         "lib/features/authentication/presentation/pages/login.dart",
-        "functions/index.js"
+        "lib/features/authentication/presentation/pages/signup.dart",
+        "functions/index.js",
+        "firestore.rules"
       ],
       "invariants": [
         "A user with a paid or trial window that has not ended must NOT see the 'Subscription expired' screen because of a slow, failed or timed-out Firestore read.",
@@ -1240,7 +1265,9 @@
         "A missing signed-in user is only treated as logged out after Firebase Auth has restored its state (_resolveUserId).",
         "accessExpiryFromUserData (client) and resolveSubscriptionAccess (functions/index.js) apply the same rules: subscriptionExpiresAt wins; status 'active' = subscriptionDate (or trialStartedAt/createdAt) + 365 days; otherwise trialExpiresAt, else trialStartedAt/subscriptionDate/createdAt + 30 days. subscriptionDate alone is NOT a paid year unless status is 'active'.",
         "isWithinLastKnownWindow also checks the Firestore-cached user document, so timeouts on a device that has synced once never show the subscription screen before expiry.",
-        "fetchAccessFromApi caches the Cloud Function result in memory for about 45 minutes (force: true bypasses) so splash/login/rechecks do not re-invoke getSubscriptionAccess on every screen."
+        "fetchAccessFromApi caches the Cloud Function result in memory for about 45 minutes (force: true bypasses) so splash/login/rechecks do not re-invoke getSubscriptionAccess on every screen.",
+        "Signup creates users/{uid} with subscriptionDate: null + subscriptionStatus trial + trialStartedAt (satisfies creatingInactiveSubscription). Never write a client paid subscriptionDate at signup.",
+        "ensureOwnerProfileForWrites creates a missing owner trial profile before first shop_details writes; it is a no-op when the doc already exists."
       ],
       "anchors": [
         {
@@ -1282,6 +1309,14 @@
         {
           "file": "functions/index.js",
           "contains": "if (subDate && !paidExpires && data.subscriptionStatus === \"active\")"
+        },
+        {
+          "file": "lib/features/authentication/presentation/pages/signup.dart",
+          "contains": "'subscriptionDate': null,"
+        },
+        {
+          "file": "lib/core/services/subscription_service.dart",
+          "contains": "static Future<bool> ensureOwnerProfileForWrites(String userId)"
         }
       ],
       "forbidden": [
@@ -1294,11 +1329,17 @@
           "file": "lib/features/authentication/presentation/pages/login.dart",
           "contains": "onTimeout: () => subscriptionService.hasOfflineEntitlement()",
           "why": "ignores the cached user document and can show the subscription screen to a valid user"
+        },
+        {
+          "file": "lib/features/authentication/presentation/pages/signup.dart",
+          "contains": "'subscriptionDate': FieldValue.serverTimestamp()",
+          "why": "client paid subscriptionDate at signup is denied by creatingInactiveSubscription; first shop_details save then fails hasActiveSubscription"
         }
       ],
       "tests": [
         "test/regression/subscription_offline_window_test.dart",
-        "test/regression/subscription_user_doc_access_test.dart"
+        "test/regression/subscription_user_doc_access_test.dart",
+        "test/regression/firestore_subscription_access_policy_test.dart"
       ]
     },
     {
@@ -2445,7 +2486,8 @@
         "ShopImageCacheEntity.copyWith can clear image fields via clearShopLogoBase64 / clearSignatureBase64 / clearQrCodeBase64; null alone must not wipe (keeps prefer-local hydrate for large images omitted from Firestore).",
         "removeLogo / removeSignature / removeQrCode and applyUiImages must actually clear null/empty image fields in the local Drift cache.",
         "Save Shop Details must call applyUiImages (exact UI state), never syncFromFirebase — syncFromFirebase prefers keeping local blobs when UI/remote is null and would resurrect a removed logo.",
-        "syncFromFirebase still prefers non-empty local when remote is empty so bill print keeps working when Firestore omitted oversized image fields."
+        "syncFromFirebase still prefers non-empty local when remote is empty so bill print keeps working when Firestore omitted oversized image fields.",
+        "Shop Details reads/writes users/{TenantContext.dataOwnerId}/shop_details/main (same owner path as ShopRepository / bills), and Save calls ensureOwnerProfileForWrites before the first cloud write."
       ],
       "anchors": [
         {
@@ -2467,12 +2509,20 @@
         {
           "file": "lib/features/shop/presentation/pages/shop_details_page.dart",
           "contains": "FieldValue.delete()"
+        },
+        {
+          "file": "lib/features/shop/presentation/pages/shop_details_page.dart",
+          "contains": "ensureOwnerProfileForWrites(ownerId)"
+        },
+        {
+          "file": "lib/features/shop/presentation/pages/shop_details_page.dart",
+          "contains": "TenantContext.dataOwnerId"
         }
       ],
       "forbidden": [
         {
           "file": "lib/features/shop/presentation/pages/shop_details_page.dart",
-          "contains": "syncFromFirebase(\n        userId: currentUser.uid,\n        shopLogoBase64: _shopLogoBase64",
+          "contains": "syncFromFirebase(\n        userId: ownerId,\n        shopLogoBase64: _shopLogoBase64",
           "why": "Save must not rehydrate removed images via prefer-local sync"
         }
       ],

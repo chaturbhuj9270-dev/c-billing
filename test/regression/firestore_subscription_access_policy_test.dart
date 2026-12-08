@@ -1,0 +1,120 @@
+import 'package:c_billing/core/services/firestore_subscription_access_policy.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  final now = DateTime(2026, 6, 15);
+
+  group('allowsOwnerProfileCreate (signup / setInitialSubscription)', () {
+    test('trial with null subscriptionDate is allowed', () {
+      expect(
+        FirestoreSubscriptionAccessPolicy.allowsOwnerProfileCreate(
+          hasSubscriptionDateKey: true,
+          subscriptionDate: null,
+          subscriptionStatus: 'trial',
+        ),
+        isTrue,
+      );
+    });
+
+    test('trial with no subscriptionDate key is allowed', () {
+      expect(
+        FirestoreSubscriptionAccessPolicy.allowsOwnerProfileCreate(
+          hasSubscriptionDateKey: false,
+          subscriptionStatus: 'trial',
+        ),
+        isTrue,
+      );
+    });
+
+    test('client-written paid subscriptionDate is denied (the first-time bug)', () {
+      expect(
+        FirestoreSubscriptionAccessPolicy.allowsOwnerProfileCreate(
+          hasSubscriptionDateKey: true,
+          subscriptionDate: now,
+          subscriptionStatus: 'trial',
+        ),
+        isFalse,
+      );
+    });
+
+    test('client-written trialExpiresAt is denied', () {
+      expect(
+        FirestoreSubscriptionAccessPolicy.allowsOwnerProfileCreate(
+          hasSubscriptionDateKey: false,
+          subscriptionStatus: 'trial',
+          hasTrialExpiresAt: true,
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  group('hasActiveSubscriptionData', () {
+    test('missing-equivalent empty doc without trial is denied', () {
+      expect(
+        FirestoreSubscriptionAccessPolicy.hasActiveSubscriptionData(now: now),
+        isFalse,
+      );
+    });
+
+    test('trialStartedAt within 30 days allows writes', () {
+      expect(
+        FirestoreSubscriptionAccessPolicy.hasActiveSubscriptionData(
+          now: now,
+          subscriptionStatus: 'trial',
+          trialStartedAt: DateTime(2026, 6, 1),
+        ),
+        isTrue,
+      );
+    });
+
+    test('legacy trial subscriptionDate is only 30 days, not a paid year', () {
+      expect(
+        FirestoreSubscriptionAccessPolicy.hasActiveSubscriptionData(
+          now: now,
+          subscriptionStatus: 'trial',
+          subscriptionDate: DateTime(2026, 6, 1),
+        ),
+        isTrue,
+      );
+      expect(
+        FirestoreSubscriptionAccessPolicy.hasActiveSubscriptionData(
+          now: now,
+          subscriptionStatus: 'trial',
+          subscriptionDate: DateTime(2026, 1, 1),
+        ),
+        isFalse,
+      );
+    });
+
+    test('active status opens the window', () {
+      expect(
+        FirestoreSubscriptionAccessPolicy.hasActiveSubscriptionData(
+          now: now,
+          subscriptionStatus: 'active',
+        ),
+        isTrue,
+      );
+    });
+
+    test('paid expiry in the future allows writes', () {
+      expect(
+        FirestoreSubscriptionAccessPolicy.hasActiveSubscriptionData(
+          now: now,
+          subscriptionExpiresAt: DateTime(2027, 1, 1),
+        ),
+        isTrue,
+      );
+    });
+
+    test('status trial with no timestamps allows first moments after signup', () {
+      expect(
+        FirestoreSubscriptionAccessPolicy.hasActiveSubscriptionData(
+          now: now,
+          subscriptionStatus: 'trial',
+        ),
+        isTrue,
+      );
+    });
+  });
+}

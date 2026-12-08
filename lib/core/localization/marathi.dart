@@ -639,6 +639,8 @@ class MarathiLocalization {
   static const String ownerName = 'मालकाचे नाव';
   static const String saveShopDetails = 'दुकान तपशील सेव्ह करा';
   static const String shopDetailsSaved = 'दुकान तपशील यशस्वीरीत्या सेव्ह केले';
+  static const String shopDetailsPermissionDenied =
+      'दुकान तपशील सेव्ह करता आले नाही (परवानगी नाकारली). तुम्ही दुकान मालक म्हणून साइन इन आहात आणि ट्रायल किंवा सदस्यता सक्रिय आहे याची खात्री करा.';
 
   // Bank Details
   static const String bankDetails = 'बँक तपशील';

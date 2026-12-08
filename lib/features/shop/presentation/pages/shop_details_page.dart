@@ -8,6 +8,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:signature/signature.dart';
 
 import 'package:c_billing/common_widgets/app_top_bar.dart';
+import 'package:c_billing/core/access/tenant_context.dart';
+import 'package:c_billing/core/services/subscription_service.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
@@ -75,22 +77,25 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
     _loadShopDetails();
   }
 
+  /// Shop data owner path — same as [ShopRepository] / billing print.
+  String get _ownerId => TenantContext.dataOwnerId;
+
   Future<void> _loadShopDetails() async {
     if (mounted) setState(() => _isLoadingDetails = true);
     try {
-      final currentUser = _auth.currentUser;
-      if (currentUser == null) {
+      if (_auth.currentUser == null) {
         throw Exception('User not authenticated');
       }
+      final ownerId = _ownerId;
 
       // Step 1: Load images from local cache FIRST (instant display).
       // Failures here must not block Firestore text/bank fields.
-      await _loadImagesFromCache(currentUser.uid);
+      await _loadImagesFromCache(ownerId);
 
       // Step 2: Fetch from Firebase
       final doc = await _firestore
           .collection('users')
-          .doc(currentUser.uid)
+          .doc(ownerId)
           .collection('shop_details')
           .doc('main')
           .get();
@@ -128,7 +133,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
         // Local image cache sync is best-effort (web Drift can fail).
         try {
           await ShopImageCacheController.instance.syncFromFirebase(
-            userId: currentUser.uid,
+            userId: ownerId,
             shopLogoBase64: firebaseLogo.isEmpty ? null : firebaseLogo,
             signatureBase64:
                 firebaseSignature.isEmpty ? null : firebaseSignature,
@@ -155,6 +160,18 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
     } finally {
       if (mounted) setState(() => _isLoadingDetails = false);
     }
+  }
+
+  String _firestoreErrorMessage(Object e) {
+    if (e is FirebaseException) {
+      final code = e.code.toLowerCase();
+      if (code == 'permission-denied' ||
+          (e.message?.toLowerCase().contains('permission') ?? false)) {
+        return _localizations.shopDetailsPermissionDenied;
+      }
+      return e.message ?? e.code;
+    }
+    return e.toString();
   }
 
   String _stringField(Map<String, dynamic> data, String key) {
@@ -214,17 +231,22 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
     if (mounted) setState(() => _isLoading = true);
 
     try {
-      final currentUser = _auth.currentUser;
-      if (currentUser == null) {
+      if (_auth.currentUser == null) {
         throw Exception('User not authenticated');
       }
+      final ownerId = _ownerId;
+
+      // First-time shops may have Auth + local trial but no users/{uid} doc
+      // (signup used to write a paid subscriptionDate and rules denied create).
+      // Without that profile, shop_details writes fail hasActiveSubscription.
+      await SubscriptionService.ensureOwnerProfileForWrites(ownerId);
 
       // Text/bank fields only — logo/QR/signature are saved by their own
       // upload flows. Re-writing those huge base64 blobs here exceeds
       // Firestore's 1MB document limit and was crashing Save.
       await _firestore
           .collection('users')
-          .doc(currentUser.uid)
+          .doc(ownerId)
           .collection('shop_details')
           .doc('main')
           .set({
@@ -248,7 +270,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
       // prefers keeping local blobs when remote/UI is null, which resurrected
       // a removed logo and could OOM while rewriting a huge base64 string.
       await ShopImageCacheController.instance.applyUiImages(
-        userId: currentUser.uid,
+        userId: ownerId,
         shopLogoBase64: _shopLogoBase64,
         signatureBase64: _signatureBase64,
         qrCodeBase64: _qrCodeBase64,
@@ -264,10 +286,11 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
     } catch (e, st) {
       debugPrint('[ERROR] Failed to save shop details: $e\n$st');
       if (mounted) {
-        final message = e is FirebaseException
-            ? (e.message ?? e.code)
-            : e.toString();
-        GlassyToast.show(context, 'Error: $message', isError: true);
+        GlassyToast.show(
+          context,
+          'Error: ${_firestoreErrorMessage(e)}',
+          isError: true,
+        );
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -287,10 +310,10 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
 
       setState(() => _isUploadingQr = true);
 
-      final currentUser = _auth.currentUser;
-      if (currentUser == null) {
+      if (_auth.currentUser == null) {
         throw Exception('User not authenticated');
       }
+      final ownerId = _ownerId;
 
       final bytes = await pickedFile.readAsBytes();
       // Hard-compress so logo+QR+signature fit in one Firestore doc.
@@ -308,7 +331,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
 
       try {
         await ShopImageCacheController.instance.updateQrCode(
-          currentUser.uid,
+          ownerId,
           base64Image,
         );
       } catch (e) {
@@ -317,9 +340,10 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
 
       var cloudSaved = true;
       try {
+        await SubscriptionService.ensureOwnerProfileForWrites(ownerId);
         await _firestore
             .collection('users')
-            .doc(currentUser.uid)
+            .doc(ownerId)
             .collection('shop_details')
             .doc('main')
             .set({'qrCodeBase64': base64Image}, SetOptions(merge: true));
@@ -354,8 +378,8 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
 
   Future<void> _removeQrCode() async {
     try {
-      final currentUser = _auth.currentUser;
-      if (currentUser == null) return;
+      if (_auth.currentUser == null) return;
+      final ownerId = _ownerId;
 
       if (mounted) setState(() => _isUploadingQr = true);
 
@@ -363,13 +387,13 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
         setState(() => _qrCodeBase64 = null);
       }
 
-      await ShopImageCacheController.instance.removeQrCode(currentUser.uid);
+      await ShopImageCacheController.instance.removeQrCode(ownerId);
       ShopRepository.clearSharedCache();
       ShopRepository().clearCache();
 
       await _firestore
           .collection('users')
-          .doc(currentUser.uid)
+          .doc(ownerId)
           .collection('shop_details')
           .doc('main')
           .set({'qrCodeBase64': FieldValue.delete()}, SetOptions(merge: true));
@@ -406,10 +430,10 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
 
       setState(() => _isUploadingLogo = true);
 
-      final currentUser = _auth.currentUser;
-      if (currentUser == null) {
+      if (_auth.currentUser == null) {
         throw Exception('User not authenticated');
       }
+      final ownerId = _ownerId;
 
       final bytes = await pickedFile.readAsBytes();
       final base64Image = await ShopImageCodec.compressToBase64(
@@ -426,7 +450,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
 
       try {
         await ShopImageCacheController.instance.updateLogo(
-          currentUser.uid,
+          ownerId,
           base64Image,
         );
       } catch (e) {
@@ -435,9 +459,10 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
 
       var cloudSaved = true;
       try {
+        await SubscriptionService.ensureOwnerProfileForWrites(ownerId);
         await _firestore
             .collection('users')
-            .doc(currentUser.uid)
+            .doc(ownerId)
             .collection('shop_details')
             .doc('main')
             .set({'shopLogoBase64': base64Image}, SetOptions(merge: true));
@@ -472,8 +497,8 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
 
   Future<void> _removeLogo() async {
     try {
-      final currentUser = _auth.currentUser;
-      if (currentUser == null) return;
+      if (_auth.currentUser == null) return;
+      final ownerId = _ownerId;
 
       if (mounted) setState(() => _isUploadingLogo = true);
 
@@ -483,14 +508,14 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
       }
 
       // Clear local cache (must actually null the field — see copyWith clear*)
-      await ShopImageCacheController.instance.removeLogo(currentUser.uid);
+      await ShopImageCacheController.instance.removeLogo(ownerId);
       ShopRepository.clearSharedCache();
       ShopRepository().clearCache();
 
       // Remove from Firestore (merge set so missing docs don't throw)
       await _firestore
           .collection('users')
-          .doc(currentUser.uid)
+          .doc(ownerId)
           .collection('shop_details')
           .doc('main')
           .set({'shopLogoBase64': FieldValue.delete()}, SetOptions(merge: true));
@@ -598,10 +623,10 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
     try {
       setState(() => _isUploadingSignature = true);
 
-      final currentUser = _auth.currentUser;
-      if (currentUser == null) {
+      if (_auth.currentUser == null) {
         throw Exception('User not authenticated');
       }
+      final ownerId = _ownerId;
 
       // Export signature to PNG bytes
       final bytes = await controller.toPngBytes();
@@ -613,14 +638,15 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
       final base64Image = base64Encode(bytes);
 
       await ShopImageCacheController.instance.updateSignature(
-        currentUser.uid,
+        ownerId,
         base64Image,
       );
 
       try {
+        await SubscriptionService.ensureOwnerProfileForWrites(ownerId);
         await _firestore
             .collection('users')
-            .doc(currentUser.uid)
+            .doc(ownerId)
             .collection('shop_details')
             .doc('main')
             .set({'signatureBase64': base64Image}, SetOptions(merge: true));
@@ -652,8 +678,8 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
 
   Future<void> _removeSignature() async {
     try {
-      final currentUser = _auth.currentUser;
-      if (currentUser == null) return;
+      if (_auth.currentUser == null) return;
+      final ownerId = _ownerId;
 
       if (mounted) setState(() => _isUploadingSignature = true);
 
@@ -661,13 +687,13 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
         setState(() => _signatureBase64 = null);
       }
 
-      await ShopImageCacheController.instance.removeSignature(currentUser.uid);
+      await ShopImageCacheController.instance.removeSignature(ownerId);
       ShopRepository.clearSharedCache();
       ShopRepository().clearCache();
 
       await _firestore
           .collection('users')
-          .doc(currentUser.uid)
+          .doc(ownerId)
           .collection('shop_details')
           .doc('main')
           .set(

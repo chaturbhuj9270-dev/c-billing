@@ -6361,6 +6361,17 @@ class AppLocalizations {
     }
   }
 
+  String get shopDetailsPermissionDenied {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.shopDetailsPermissionDenied;
+      case 'Marathi':
+        return MarathiLocalization.shopDetailsPermissionDenied;
+      default:
+        return EnglishLocalization.shopDetailsPermissionDenied;
+    }
+  }
+
   // Bank Details
   String get bankDetails {
     switch (languageCode) {

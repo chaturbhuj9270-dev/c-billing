@@ -636,6 +636,8 @@ class HindiLocalization {
   static const String ownerName = 'मालिक का नाम';
   static const String saveShopDetails = 'दुकान विवरण सहेजें';
   static const String shopDetailsSaved = 'दुकान विवरण सफलतापूर्वक सहेजे गए';
+  static const String shopDetailsPermissionDenied =
+      'दुकान विवरण सहेजा नहीं जा सका (अनुमति अस्वीकृत)। सुनिश्चित करें कि आप दुकान के मालिक के रूप में साइन इन हैं और आपका ट्रायल या सदस्यता सक्रिय है।';
 
   // Bank Details
   static const String bankDetails = 'बैंक विवरण';

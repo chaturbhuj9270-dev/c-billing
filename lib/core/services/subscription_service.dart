@@ -634,6 +634,29 @@ class SubscriptionService {
     }
   }
 
+  /// Creates the owner `users/{uid}` trial profile when missing so first-time
+  /// shop_details / settings writes can pass `hasActiveSubscription`.
+  ///
+  /// No-op when the doc already exists (does not rewrite subscription fields).
+  /// Safe for already-broken accounts that entered via Auth-creation trial
+  /// fallback without a Firestore profile.
+  static Future<bool> ensureOwnerProfileForWrites(String userId) async {
+    if (userId.isEmpty) return false;
+    try {
+      final ref = FirebaseFirestore.instance.collection('users').doc(userId);
+      final snap = await ref.get();
+      if (snap.exists) return true;
+      await setInitialSubscription(userId);
+      final again = await ref.get();
+      return again.exists;
+    } catch (e) {
+      debugPrint(
+        '[SubscriptionService] ensureOwnerProfileForWrites failed: $e',
+      );
+      return false;
+    }
+  }
+
   /// Call right after signup so the free month is locked in on-device.
   static Future<void> cacheTrialStartLocally(String userId, {DateTime? start}) async {
     final trialStart = start ?? DateTime.now();

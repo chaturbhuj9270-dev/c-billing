@@ -633,6 +633,8 @@ class EnglishLocalization {
   static const String ownerName = 'Owner Name';
   static const String saveShopDetails = 'Save Shop Details';
   static const String shopDetailsSaved = 'Shop details saved successfully';
+  static const String shopDetailsPermissionDenied =
+      'Could not save shop details (permission denied). Check you are signed in as the shop owner with an active trial or subscription.';
 
   // Bank Details
   static const String bankDetails = 'Bank Details';

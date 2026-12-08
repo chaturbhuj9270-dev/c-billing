@@ -157,6 +157,10 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
             final doc = FirebaseFirestore.instance
                 .collection('users')
                 .doc(currentUser.uid);
+            // Must satisfy creatingInactiveSubscription() in firestore.rules:
+            // never write a paid subscriptionDate from the client. A non-null
+            // subscriptionDate here was denied on create, so first-time shop
+            // details (and every other write) failed hasActiveSubscription.
             await doc.set({
               'firstName': _firstController.text.trim(),
               'middleName': _middleController.text.trim(),
@@ -166,7 +170,7 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
               'contact': contact,
               'createdAt': FieldValue.serverTimestamp(),
               // 30-day free trial — paywall only after trial ends
-              'subscriptionDate': FieldValue.serverTimestamp(),
+              'subscriptionDate': null,
               'subscriptionStatus': 'trial',
               'trialStartedAt': FieldValue.serverTimestamp(),
               'emailVerifiedAtSignup': false,

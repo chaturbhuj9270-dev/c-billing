@@ -82,14 +82,13 @@ service cloud.firestore {
     // Shop/business data access window. Prefer server-written expiresAt
     // fields; fall back to start+duration. An explicit `active` status
     // (incl. console grants before date backfill) also opens the window.
-    function hasActiveSubscription(userId) {
-      let data = get(/databases/$(database)/documents/users/$(userId)).data;
+    // Must match FirestoreSubscriptionAccessPolicy / resolveSubscriptionAccess:
+    // subscriptionDate alone is a 30-day trial start, NOT a paid year, unless
+    // status is active. Missing user docs deny (no get() on absent docs).
+    function hasActiveSubscriptionData(data) {
       let paidByExpiry = data.subscriptionExpiresAt is timestamp
         && request.time < data.subscriptionExpiresAt;
-      let paidActive = data.subscriptionStatus == 'active'
-        || paidByExpiry
-        || (data.subscriptionDate is timestamp
-          && request.time < data.subscriptionDate + duration.value(365, 'd'));
+      let paidActive = data.subscriptionStatus == 'active' || paidByExpiry;
       let trialByExpiry = isUnpaid(data)
         && data.trialExpiresAt is timestamp
         && request.time < data.trialExpiresAt;
@@ -98,6 +97,11 @@ service cloud.firestore {
       let trialByCreated = isUnpaid(data)
         && data.createdAt is timestamp
         && request.time < data.createdAt + duration.value(30, 'd');
+      // Older trial builds wrote subscriptionDate as the trial start.
+      let trialBySubDate = data.subscriptionStatus != 'active'
+        && !(data.subscriptionExpiresAt is timestamp)
+        && data.subscriptionDate is timestamp
+        && request.time < data.subscriptionDate + duration.value(30, 'd');
       // Explicit trial flag with no paid date and no usable timestamps yet
       // (first moments after signup before serverTimestamp resolves).
       let trialByStatus = isUnpaid(data)
@@ -105,7 +109,15 @@ service cloud.firestore {
         && !(data.trialStartedAt is timestamp)
         && !(data.createdAt is timestamp)
         && !(data.trialExpiresAt is timestamp);
-      return paidActive || trialByExpiry || trialByField || trialByCreated || trialByStatus;
+      return paidActive || trialByExpiry || trialByField || trialByCreated
+        || trialBySubDate || trialByStatus;
+    }
+
+    function hasActiveSubscription(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && hasActiveSubscriptionData(
+          get(/databases/$(database)/documents/users/$(userId)).data
+        );
     }
 
     // Public app config (pricing). Clients may read; only Admin SDK may write.
