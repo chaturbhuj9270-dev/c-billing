@@ -16,9 +16,18 @@
         "Receive Payment is hidden when pending <= 0 and the amount can never exceed pending (button gate, sheet validator, save guard). Pending here = invoice (ledger) balance + open event dues: a payment first settles the invoice balance through addPaymentTransaction (never above the ledger pending, so the ledger is never driven below zero), the rest settles open events oldest first by raising their advance (ReceivePaymentSplit). No ledger row is written for the event part.",
         "Every 'Bill Created' ledger row shows Bill Total / Received / Pending taken from the bill itself.",
         "The duplicate-entry repair only matches rows with the legacy wording AND a same-amount original within 3 minutes.",
-        "A Bill Return ledger row reduces pending only by the part of the refund that was still owed on the bill (ReturnSettlement.clearedPending); it can be 0 for a fully paid bill. reconcileBillBalancesFromLedger takes the returned value from the bill lines (_returnedValueOf), not only from return row amounts."
+        "A Bill Return ledger row reduces pending only by the part of the refund that was still owed on the bill (ReturnSettlement.clearedPending); it can be 0 for a fully paid bill. reconcileBillBalancesFromLedger takes the returned value from the bill lines (_returnedValueOf), not only from return row amounts.",
+        "Customers page overview Pending Amount (GlassSummaryCard collapsed and expanded, and desktop stat bar) is sumCustomerOverviewPending: sum of per-customer currentPendingAmount (ledger + open event dues already on the list map) that are > 0 only. Credits/advances (negative) are never netted into the overview total — that produced misleading negative totals. Display-only; ledger writes stay in CustomerTransactionOfflineController. Matches dashboard _getTotalPendingAmount positive-only rule."
       ],
       "anchors": [
+        {
+          "file": "lib/features/customer/domain/customer_overview_pending.dart",
+          "contains": "sumCustomerOverviewPending"
+        },
+        {
+          "file": "lib/features/customer/presentation/widgets/customer_summary_widget.dart",
+          "contains": "sumCustomerOverviewPending(filtered)"
+        },
         {
           "file": "lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart",
           "contains": "findDuplicateBillingEntries"
@@ -67,12 +76,18 @@
           "file": "lib/features/customer/domain/receive_payment_split.dart",
           "contains": "CustomerTransactionOfflineController",
           "why": "the split is pure; the ledger is written only by the page through the controller"
+        },
+        {
+          "file": "lib/features/customer/presentation/widgets/customer_summary_widget.dart",
+          "contains": "total + ((c['currentPendingAmount'] as num?)?.toDouble() ?? 0.0)",
+          "why": "nets credits into overview Pending Amount; use sumCustomerOverviewPending (positive only)"
         }
       ],
       "tests": [
         "test/regression/ledger_duplicates_test.dart",
         "test/regression/return_settlement_test.dart",
-        "test/regression/receive_payment_split_test.dart"
+        "test/regression/receive_payment_split_test.dart",
+        "test/regression/customer_overview_pending_test.dart"
       ]
     },
     {
@@ -1259,6 +1274,93 @@
       "tests": [
         "test/regression/subscription_offline_window_test.dart",
         "test/regression/subscription_user_doc_access_test.dart"
+      ]
+    },
+    {
+      "id": "subscription-ui-theme",
+      "name": "Subscription / payment screens theme-aware contrast (light + dark)",
+      "files": [
+        "lib/core/theme/subscription_ui_colors.dart",
+        "lib/core/ui/subscription_screen.dart",
+        "lib/core/ui/payment_screen.dart"
+      ],
+      "invariants": [
+        "Subscription and payment screen colors come from SubscriptionUiColors (Brightness / Theme.of) — never hardcode a light-sage page (e.g. paletteFFE8E8E4 / #E8E8E4) as the only background while using dark-theme light text tokens.",
+        "The pricing / amount panel uses a solid deep-green gradient with light on-panel text in BOTH themes so white/light copy is never drawn on a translucent sage wash.",
+        "Feature checkmarks, language chip, expiry badge and offer chips remain contrast-safe in dark and light; purchase flows (Cashfree / Play Billing), pricing amounts, entitlement gates and localization keys are unchanged by theme work.",
+        "No Timer.periodic and no collection .snapshots() are added for subscription UI theme."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/theme/subscription_ui_colors.dart",
+          "contains": "class SubscriptionUiColors"
+        },
+        {
+          "file": "lib/core/theme/subscription_ui_colors.dart",
+          "contains": "pricingPanelGradient"
+        },
+        {
+          "file": "lib/core/ui/subscription_screen.dart",
+          "contains": "SubscriptionUiColors.of(context)"
+        },
+        {
+          "file": "lib/core/ui/subscription_screen.dart",
+          "contains": "ui.pricingPanelGradient"
+        },
+        {
+          "file": "lib/core/ui/subscription_screen.dart",
+          "contains": "ui.featureCheck"
+        },
+        {
+          "file": "lib/core/ui/payment_screen.dart",
+          "contains": "ui.pageFill"
+        },
+        {
+          "file": "lib/core/ui/payment_screen.dart",
+          "contains": "ui.pricingPanelGradient"
+        },
+        {
+          "file": "lib/core/ui/subscription_screen.dart",
+          "contains": "_handleSubscribe"
+        },
+        {
+          "file": "lib/core/ui/payment_screen.dart",
+          "contains": "_usePlayBilling"
+        },
+        {
+          "file": "lib/core/ui/payment_screen.dart",
+          "contains": "_useCashfree"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/core/ui/subscription_screen.dart",
+          "contains": "Color(0xFFE8E8E4)",
+          "why": "hardcoded light sage page caused white/light text to vanish in dark theme"
+        },
+        {
+          "file": "lib/core/ui/payment_screen.dart",
+          "contains": "paletteFFE8E8E4",
+          "why": "hardcoded light sage page under dark-theme accent text"
+        },
+        {
+          "file": "lib/core/ui/subscription_screen.dart",
+          "contains": "AppColors.accent(context)",
+          "why": "accent flips to light text in dark mode; must not be used as title/price on light washes"
+        },
+        {
+          "file": "lib/core/theme/subscription_ui_colors.dart",
+          "contains": "Timer.periodic",
+          "why": "theme helpers must stay pure and must not poll Firestore"
+        },
+        {
+          "file": "lib/core/ui/subscription_screen.dart",
+          "contains": ".snapshots()",
+          "why": "subscription UI must not add collection listeners"
+        }
+      ],
+      "tests": [
+        "test/regression/subscription_ui_colors_test.dart"
       ]
     },
     {

@@ -4,6 +4,7 @@ import 'package:c_billing/common_widgets/glass_summary_card.dart';
 import 'package:c_billing/core/services/overview_collapse_prefs.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
+import 'package:c_billing/features/customer/domain/customer_overview_pending.dart';
 import 'customer_filter_widget.dart';
 
 // Summary widget for customer statistics Displays: Total customers, Pending amount, Synced status
@@ -66,11 +67,8 @@ class CustomerSummaryWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final filtered = _filteredCustomers;
-    final totalPending = filtered.fold<double>(
-      0,
-      (total, c) =>
-          total + ((c['currentPendingAmount'] as num?)?.toDouble() ?? 0.0),
-    );
+    // Positive-only: same rule as dashboard total pending. Do not net credits.
+    final totalPending = sumCustomerOverviewPending(filtered);
     final unsyncedCount = filtered.where((c) => c['isSynced'] != true).length;
     final synced = unsyncedCount == 0;
 

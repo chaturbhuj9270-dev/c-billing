@@ -7,6 +7,7 @@ import '../localization/app_localizations.dart';
 import '../services/language_service.dart';
 import '../services/subscription_service.dart';
 import '../theme/app_theme.dart';
+import '../theme/subscription_ui_colors.dart';
 import 'desktop_canvas.dart';
 import 'payment_screen.dart';
 import 'package:c_billing/features/dashboard/presentation/pages/optimized_dashboard_page.dart';
@@ -137,23 +138,16 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         ),
       ];
 
+  SubscriptionUiColors _ui(BuildContext context) =>
+      SubscriptionUiColors.of(context);
+
   BoxDecoration _pageDecoration(BuildContext context) {
-    final dark = AppColors.isDark(context);
+    final ui = _ui(context);
     return BoxDecoration(
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: dark
-            ? const [
-                Color(0xFF0A1210),
-                Color(0xFF0E1A16),
-                Color(0xFF08100E),
-              ]
-            : const [
-                Color(0xFFF4F7F4),
-                Color(0xFFEAF2EC),
-                Color(0xFFF7F8F5),
-              ],
+        colors: ui.pageGradient,
       ),
     );
   }
@@ -175,7 +169,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                 child: _GlowOrb(
                   size: _desktop ? 320 : 220,
                   color: AppColors.action(context).withValues(
-                    alpha: AppColors.isDark(context) ? 0.18 : 0.12,
+                    alpha: _ui(context).isDark ? 0.18 : 0.12,
                   ),
                 ),
               ),
@@ -185,7 +179,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                 child: _GlowOrb(
                   size: _desktop ? 280 : 180,
                   color: AppColors.action(context).withValues(
-                    alpha: AppColors.isDark(context) ? 0.14 : 0.08,
+                    alpha: _ui(context).isDark ? 0.14 : 0.08,
                   ),
                 ),
               ),
@@ -262,7 +256,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   Widget _buildDesktopHeader() {
-    final dark = AppColors.isDark(context);
+    final ui = _ui(context);
     return Row(
       children: [
         ClipRRect(
@@ -282,7 +276,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               Text(
                 'C-Billing',
                 style: TextStyle(
-                  color: AppColors.primaryText(context),
+                  color: ui.title,
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
                   fontFamily: 'Literata',
@@ -293,7 +287,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               Text(
                 _localizations.premiumFinancialSolutions,
                 style: TextStyle(
-                  color: AppColors.mutedText(context),
+                  color: ui.subtitle,
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
                   fontFamily: 'Literata',
@@ -303,12 +297,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             ],
           ),
         ),
-        _buildLanguageChip(compact: true, darkSurface: dark),
+        _buildLanguageChip(compact: true),
       ],
     );
   }
 
   Widget _buildDesktopLeftColumn({required bool fillHeight}) {
+    final ui = _ui(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -317,7 +312,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         Text(
           _localizations.renewToKeepBilling,
           style: TextStyle(
-            color: AppColors.primaryText(context),
+            color: ui.title,
             fontSize: 40,
             fontWeight: FontWeight.w700,
             fontFamily: 'Literata',
@@ -331,7 +326,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           child: Text(
             _localizations.subscriptionEndedRenewBody,
             style: TextStyle(
-              color: AppColors.secondaryText(context),
+              color: ui.body,
               fontSize: 15,
               height: 1.55,
               fontFamily: 'Literata',
@@ -347,7 +342,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   Widget _buildDesktopPricingCard() {
-    final dark = AppColors.isDark(context);
+    final ui = _ui(context);
     return AnimatedBuilder(
       animation: _pulseController,
       builder: (context, child) {
@@ -365,25 +360,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: dark
-                    ? [
-                        const Color(0xFF1A3A2E),
-                        const Color(0xFF143528),
-                        const Color(0xFF0F2A20),
-                      ]
-                    : [
-                        const Color(0xFF1B4A38),
-                        const Color(0xFF164033),
-                        const Color(0xFF12352B),
-                      ],
+                colors: ui.pricingPanelGradient,
               ),
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(
-                color: AppTheme.white.withValues(alpha: 0.14),
-              ),
+              border: Border.all(color: ui.pricingPanelBorder),
               boxShadow: [
                 BoxShadow(
-                  color: AppTheme.black.withValues(alpha: dark ? 0.45 : 0.18),
+                  color: AppTheme.black.withValues(alpha: ui.isDark ? 0.45 : 0.18),
                   blurRadius: 28,
                   offset: const Offset(0, 14),
                 ),
@@ -397,7 +380,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppTheme.white.withValues(alpha: 0.72),
+                    color: ui.onPricingMuted,
                     letterSpacing: 1.6,
                     fontFamily: 'Literata',
                   ),
@@ -414,11 +397,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.white.withValues(alpha: 0.45),
+                            color: ui.onPricingFaint,
                             fontFamily: 'Literata',
                             decoration: TextDecoration.lineThrough,
-                            decorationColor:
-                                AppTheme.white.withValues(alpha: 0.45),
+                            decorationColor: ui.onPricingFaint,
                           ),
                         ),
                       ),
@@ -426,10 +408,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                     ],
                     Text(
                       '₹ ${_pricing.payableAmountDisplay}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 42,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.white,
+                        color: ui.onPricing,
                         fontFamily: 'Literata',
                         height: 1,
                       ),
@@ -442,7 +424,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w500,
-                          color: AppTheme.white.withValues(alpha: 0.7),
+                          color: ui.onPricingMuted,
                           fontFamily: 'Literata',
                         ),
                       ),
@@ -455,7 +437,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.white.withValues(alpha: 0.65),
+                    color: ui.onPricingMuted,
                     fontFamily: 'Literata',
                   ),
                 ),
@@ -473,20 +455,16 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                           vertical: 8,
                         ),
                         decoration: BoxDecoration(
-                          color:
-                              const Color(0xFFC9A227).withValues(alpha: 0.18),
+                          color: ui.goldOfferFill,
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: const Color(0xFFD4AF37)
-                                .withValues(alpha: 0.45),
-                          ),
+                          border: Border.all(color: ui.goldOfferBorder),
                         ),
                         child: Text(
                           _localizations.offerFirst100Users,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: Color(0xFFE8C96A),
+                            color: ui.goldOfferText,
                             fontFamily: 'Literata',
                           ),
                         ),
@@ -502,7 +480,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   Widget _buildDesktopFeaturesCard({required bool fillHeight}) {
-    final dark = AppColors.isDark(context);
+    final ui = _ui(context);
     final featureList = Column(
       mainAxisSize: fillHeight ? MainAxisSize.max : MainAxisSize.min,
       children: [
@@ -510,7 +488,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           if (i > 0)
             Divider(
               height: 1,
-              color: AppColors.border(context).withValues(alpha: 0.55),
+              color: ui.featuresCardBorder.withValues(alpha: 0.55),
             ),
           _buildFeatureRow(_features[i].icon, _features[i].label),
         ],
@@ -520,18 +498,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     return Container(
       padding: const EdgeInsets.fromLTRB(28, 28, 28, 22),
       decoration: BoxDecoration(
-        color: dark
-            ? AppTheme.darkCard.withValues(alpha: 0.92)
-            : AppTheme.white.withValues(alpha: 0.88),
+        color: ui.featuresCard,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: dark
-              ? AppTheme.white.withValues(alpha: 0.08)
-              : AppTheme.white.withValues(alpha: 0.9),
-        ),
+        border: Border.all(color: ui.featuresCardBorder),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.black.withValues(alpha: dark ? 0.35 : 0.08),
+            color: AppTheme.black.withValues(alpha: ui.isDark ? 0.35 : 0.08),
             blurRadius: 28,
             offset: const Offset(0, 14),
           ),
@@ -545,7 +517,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w700,
-              color: AppColors.primaryText(context),
+              color: ui.title,
               fontFamily: 'Literata',
             ),
           ),
@@ -554,7 +526,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             _localizations.everythingIncludedSubtitle,
             style: TextStyle(
               fontSize: 13,
-              color: AppColors.secondaryText(context),
+              color: ui.body,
               fontFamily: 'Literata',
             ),
           ),
@@ -566,7 +538,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   Widget _buildFeatureRow(IconData icon, String label) {
-    final accent = AppColors.actionBright(context);
+    final ui = _ui(context);
+    final accent = ui.featureCheck;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(
@@ -575,7 +548,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.12),
+              color: ui.featureCheckFill,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, size: 20, color: accent),
@@ -587,7 +560,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: AppColors.primaryText(context),
+                color: ui.title,
                 fontFamily: 'Literata',
               ),
             ),
@@ -599,6 +572,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   Widget _buildContactLink() {
+    final ui = _ui(context);
     return InkWell(
       onTap: _callSupport,
       borderRadius: BorderRadius.circular(8),
@@ -610,17 +584,17 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             Icon(
               Icons.help_outline,
               size: 16,
-              color: AppColors.mutedText(context),
+              color: ui.muted,
             ),
             const SizedBox(width: 8),
             Text(
               _localizations.needHelpContactUs,
               style: TextStyle(
                 fontSize: 13,
-                color: AppColors.secondaryText(context),
+                color: ui.body,
                 fontFamily: 'Literata',
                 decoration: TextDecoration.underline,
-                decorationColor: AppColors.mutedText(context),
+                decorationColor: ui.muted,
               ),
             ),
           ],
@@ -630,6 +604,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   Widget _buildMobileLayout() {
+    final ui = _ui(context);
     return SingleChildScrollView(
       child: Column(
         children: [
@@ -649,14 +624,29 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    'C-Billing',
-                    style: TextStyle(
-                      color: AppColors.primaryText(context),
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'Literata',
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'C-Billing',
+                        style: TextStyle(
+                          color: ui.title,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Literata',
+                        ),
+                      ),
+                      Text(
+                        _localizations.premiumFinancialSolutions,
+                        style: TextStyle(
+                          color: ui.subtitle,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'Literata',
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 _buildLanguageChip(compact: true),
@@ -672,7 +662,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               _localizations.renewToKeepBilling,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppColors.primaryText(context),
+                color: ui.title,
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
                 fontFamily: 'Literata',
@@ -687,7 +677,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               _localizations.subscriptionEndedRenewBody,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: AppColors.secondaryText(context),
+                color: ui.body,
                 fontSize: 14,
                 height: 1.5,
                 fontFamily: 'Literata',
@@ -715,16 +705,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   Widget _buildMobileFeaturesCard() {
-    final dark = AppColors.isDark(context);
+    final ui = _ui(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
       decoration: BoxDecoration(
-        color: dark
-            ? AppTheme.darkCard.withValues(alpha: 0.92)
-            : AppTheme.white.withValues(alpha: 0.88),
+        color: ui.featuresCard,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border(context)),
+        border: Border.all(color: ui.featuresCardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -734,7 +722,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: AppColors.primaryText(context),
+              color: ui.title,
               fontFamily: 'Literata',
             ),
           ),
@@ -743,7 +731,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             _localizations.everythingIncludedSubtitle,
             style: TextStyle(
               fontSize: 12,
-              color: AppColors.secondaryText(context),
+              color: ui.body,
               fontFamily: 'Literata',
             ),
           ),
@@ -755,26 +743,17 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     );
   }
 
-  Widget _buildLanguageChip({
-    bool compact = false,
-    bool darkSurface = false,
-  }) {
-    final dark = AppColors.isDark(context) || darkSurface;
+  Widget _buildLanguageChip({bool compact = false}) {
+    final ui = _ui(context);
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 10 : 12,
         vertical: compact ? 4 : 6,
       ),
       decoration: BoxDecoration(
-        color: dark
-            ? AppTheme.white.withValues(alpha: 0.06)
-            : AppTheme.white.withValues(alpha: 0.75),
+        color: ui.languageChipFill,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: dark
-              ? AppTheme.white.withValues(alpha: 0.12)
-              : AppColors.accentSoft(context, 0.2),
-        ),
+        border: Border.all(color: ui.languageChipBorder),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
@@ -783,10 +762,10 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           icon: Icon(
             Icons.language,
             size: 18,
-            color: AppColors.secondaryText(context),
+            color: ui.languageChipIcon,
           ),
           style: TextStyle(
-            color: AppColors.primaryText(context),
+            color: ui.title,
             fontSize: 13,
             fontWeight: FontWeight.w600,
             fontFamily: 'Literata',
@@ -811,16 +790,17 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   Widget _buildExpiryBadge({bool compact = false}) {
+    final ui = _ui(context);
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 14 : 20,
         vertical: compact ? 8 : 10,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.red.withValues(alpha: 0.12),
+        color: ui.expiryFill,
         borderRadius: BorderRadius.circular(30),
         border: Border.all(
-          color: AppTheme.red.withValues(alpha: 0.28),
+          color: ui.expiryBorder,
           width: 1,
         ),
       ),
@@ -830,8 +810,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           Container(
             width: 7,
             height: 7,
-            decoration: const BoxDecoration(
-              color: AppTheme.red,
+            decoration: BoxDecoration(
+              color: ui.expiryText,
               shape: BoxShape.circle,
             ),
           ),
@@ -839,7 +819,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           Text(
             _localizations.subscriptionExpired,
             style: TextStyle(
-              color: AppTheme.red700,
+              color: ui.expiryText,
               fontSize: compact ? 12 : 13,
               fontWeight: FontWeight.w600,
               fontFamily: 'Literata',
@@ -852,13 +832,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   Widget _buildRenewButton({bool desktopStyle = false}) {
-    final dark = AppColors.isDark(context);
-    final bg = desktopStyle
-        ? (dark ? AppColors.actionBright(context) : AppTheme.white)
-        : AppColors.action(context);
-    final fg = desktopStyle
-        ? (dark ? AppTheme.white : const Color(0xFF143F30))
-        : AppTheme.white;
+    final ui = _ui(context);
+    final bg = desktopStyle ? ui.pricingCtaFill : AppColors.action(context);
+    final fg = desktopStyle ? ui.pricingCtaText : AppTheme.white;
 
     return Material(
       color: AppTheme.transparent,
@@ -909,6 +885,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   Widget _buildBottomBranding() {
+    final ui = _ui(context);
     return Column(
       children: [
         Container(
@@ -931,7 +908,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               TextSpan(
                 text: _localizations.poweredBy,
                 style: TextStyle(
-                  color: AppColors.mutedText(context),
+                  color: ui.muted,
                   fontSize: 9.5,
                   fontWeight: FontWeight.w400,
                   fontFamily: 'Literata',
@@ -940,7 +917,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               TextSpan(
                 text: _localizations.chaturbhujSolutions,
                 style: TextStyle(
-                  color: AppColors.primaryText(context),
+                  color: ui.title,
                   fontSize: 9.5,
                   fontWeight: FontWeight.w700,
                   fontFamily: 'Literata',

@@ -15,6 +15,7 @@ import '../../features/dashboard/presentation/pages/optimized_dashboard_page.dar
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/core/theme/subscription_ui_colors.dart';
 
 /// Yearly subscription checkout.
 ///
@@ -374,14 +375,18 @@ class _PaymentScreenState extends State<PaymentScreen>
     GlassyToast.show(context, _localizations.couldNotOpenWhatsApp, isError: true);
   }
 
+  SubscriptionUiColors _ui(BuildContext context) =>
+      SubscriptionUiColors.of(context);
+
   @override
   Widget build(BuildContext context) {
+    final ui = _ui(context);
     return Scaffold(
       backgroundColor: AppColors.scaffold(context),
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(color: AppTheme.paletteFFE8E8E4),
+        decoration: BoxDecoration(color: ui.pageFill),
         child: SafeArea(
           top: false,
           child: FadeTransition(
@@ -435,6 +440,7 @@ class _PaymentScreenState extends State<PaymentScreen>
   }
 
   Widget _buildAmountSection() {
+    final ui = _ui(context);
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
       child: BackdropFilter(
@@ -446,14 +452,11 @@ class _PaymentScreenState extends State<PaymentScreen>
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [
-                AppColors.action(context).withValues(alpha: 0.15),
-                AppTheme.green800.withValues(alpha: 0.08),
-              ],
+              colors: ui.pricingPanelGradient,
             ),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: AppTheme.white.withValues(alpha: 0.5),
+              color: ui.pricingPanelBorder,
               width: 1.5,
             ),
           ),
@@ -463,7 +466,7 @@ class _PaymentScreenState extends State<PaymentScreen>
                 _localizations.amountToPay,
                 style: TextStyle(
                   fontSize: 13,
-                  color: AppColors.accentSoft(context, 0.6),
+                  color: ui.onPricingMuted,
                   fontFamily: 'Literata',
                   letterSpacing: 0.5,
                 ),
@@ -477,7 +480,7 @@ class _PaymentScreenState extends State<PaymentScreen>
                     height: 28,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
-                      color: AppColors.accent(context),
+                      color: ui.onPricing,
                     ),
                   ),
                 )
@@ -488,10 +491,10 @@ class _PaymentScreenState extends State<PaymentScreen>
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.accentSoft(context, 0.45),
+                      color: ui.onPricingFaint,
                       fontFamily: 'Literata',
                       decoration: TextDecoration.lineThrough,
-                      decorationColor: AppColors.accentSoft(context, 0.45),
+                      decorationColor: ui.onPricingFaint,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -503,7 +506,7 @@ class _PaymentScreenState extends State<PaymentScreen>
                   style: TextStyle(
                     fontSize: 42,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.accent(context),
+                    color: ui.onPricing,
                     fontFamily: 'Literata',
                     height: 1,
                   ),
@@ -516,15 +519,15 @@ class _PaymentScreenState extends State<PaymentScreen>
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.accent(context),
+                  color: ui.pricingCtaFill,
                   borderRadius: BorderRadius.circular(15),
                 ),
                 child: Text(
                   _localizations.oneYearSubscription,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.white,
+                    color: ui.pricingCtaText,
                     fontFamily: 'Literata',
                     letterSpacing: 0.5,
                   ),
