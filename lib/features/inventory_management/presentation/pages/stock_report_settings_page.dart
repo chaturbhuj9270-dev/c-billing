@@ -24,7 +24,8 @@ class _StockReportSettingsPageState extends State<StockReportSettingsPage> {
   }
 
   Future<void> _loadColumns() async {
-    await StockReportSettingsService.instance.init();
+    // reload() hydrates from Firestore for the logged-in owner (reinstall-safe).
+    await StockReportSettingsService.instance.reload();
     await StockReportSettingsService.instance.refreshCustomColumns();
     setState(() {
       _columns = List.from(StockReportSettingsService.instance.columns);

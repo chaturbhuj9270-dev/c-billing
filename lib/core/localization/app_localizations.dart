@@ -11246,6 +11246,39 @@ class AppLocalizations {
     }
   }
 
+  String get customColumns {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.customColumns;
+      case 'Marathi':
+        return MarathiLocalization.customColumns;
+      default:
+        return EnglishLocalization.customColumns;
+    }
+  }
+
+  String get noCustomColumnsInBillReport {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.noCustomColumnsInBillReport;
+      case 'Marathi':
+        return MarathiLocalization.noCustomColumnsInBillReport;
+      default:
+        return EnglishLocalization.noCustomColumnsInBillReport;
+    }
+  }
+
+  String get customColumnBillReportDesc {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.customColumnBillReportDesc;
+      case 'Marathi':
+        return MarathiLocalization.customColumnBillReportDesc;
+      default:
+        return EnglishLocalization.customColumnBillReportDesc;
+    }
+  }
+
   String get columnsVisible {
     switch (languageCode) {
       case 'Hindi':

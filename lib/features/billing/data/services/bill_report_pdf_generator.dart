@@ -1,10 +1,16 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../../../../core/services/bill_report_settings_service.dart';
+import '../../../../core/services/product_settings_service.dart';
+import '../../../product/offline/controllers/product_offline_controller.dart';
 import '../../domain/entities/bill.dart';
 import '../../domain/entities/bill_item.dart';
+import '../../domain/utils/bill_report_custom_fields.dart';
+import '../../domain/utils/bill_report_table_columns.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 
 // Fast PDF generator for Bill Reports. Generates reports with columns based on user's Bill Report Settings.
@@ -27,22 +33,38 @@ class BillReportPdfGenerator {
 
       debugPrint('[BillReport] Document created');
 
-      // Initialize report settings - use defaults if init fails
+      // Prefer local settings cache so enabled toggles always reach the PDF
+      // (avoids stale Firestore reload / init timeout dropping columns).
       try {
-        await BillReportSettingsService.instance.init().timeout(
-          const Duration(seconds: 5),
-        );
-        debugPrint('[BillReport] Settings initialized');
+        await BillReportSettingsService.instance
+            .prepareForReportGeneration()
+            .timeout(const Duration(seconds: 5));
+        debugPrint('[BillReport] Settings ready for report');
       } catch (e) {
-        debugPrint('[BillReport] Settings init failed, using defaults: $e');
-        // visibleColumns getter already returns defaults if not initialized
+        debugPrint('[BillReport] Settings prepare failed, using in-memory: $e');
       }
       final visibleColumns = BillReportSettingsService.instance.visibleColumns;
-      debugPrint('[BillReport] Got ${visibleColumns.length} visible columns');
-
+      final itemColumns = BillReportTableColumns.visibleItemColumns(
+        visibleColumns.map(
+          (c) => (id: c.id, name: c.name, isVisible: c.isVisible),
+        ),
+      );
       debugPrint(
         '[BillReport] Visible columns: ${visibleColumns.map((c) => c.id).toList()}',
       );
+      debugPrint(
+        '[BillReport] Item columns on PDF: ${itemColumns.map((c) => c.id).toList()}',
+      );
+
+      // Product custom fields for visible custom_* columns (read-only; same as purchase reports)
+      final needsCustomFields = itemColumns.any(
+        (c) => BillReportCustomFields.isCustomColumnId(c.id),
+      );
+      final customFieldsMap = needsCustomFields
+          ? await _loadProductCustomFields(bills)
+          : const <String, Map<String, dynamic>>{};
+      final customColumnsDef =
+          ProductSettingsService.instance.activeCustomColumns;
 
       // Calculate totals
       int totalItems = 0;
@@ -63,17 +85,11 @@ class BillReportPdfGenerator {
 
       debugPrint('[BillReport] Totals calculated');
 
-      // Build dynamic header based on visible columns For bill report, we show bill-level info first, then expand items
-      final headers = <String>['Sr', 'Bill No', 'Date', 'Customer'];
-
-      // Add item-level columns
-      for (final col in visibleColumns) {
-        if (col.id != 'sr_no') {
-          // Skip sr_no for items
-          headers.add(_getColumnHeader(col.id, col.name));
-        }
-      }
-      headers.add('Bill Total');
+      // Every isVisible settings column (except sr_no) + fixed bill meta columns.
+      final headers = BillReportTableColumns.buildHeaders(
+        itemColumns,
+        headerFor: _getColumnHeader,
+      );
 
       // Build table data - one row per bill item
       final data = <List<String>>[headers];
@@ -89,11 +105,8 @@ class BillReportPdfGenerator {
           row.add(_dateFmt.format(bill.billDate));
           row.add(_truncate(bill.customerName ?? '-', 12));
 
-          // Add empty values for item columns
-          for (final col in visibleColumns) {
-            if (col.id != 'sr_no') {
-              row.add('-');
-            }
+          for (final _ in itemColumns) {
+            row.add('-');
           }
           row.add('Rs.${bill.finalAmount.toStringAsFixed(2)}');
           data.add(row);
@@ -103,6 +116,8 @@ class BillReportPdfGenerator {
         for (int itemIdx = 0; itemIdx < bill.items.length; itemIdx++) {
           srNo++;
           final item = bill.items[itemIdx];
+          final productCustomFields =
+              customFieldsMap[item.productId] ?? const <String, dynamic>{};
           final row = <String>[];
 
           // Bill-level info (only show on first item of each bill)
@@ -118,11 +133,17 @@ class BillReportPdfGenerator {
             row.add(''); // Empty customer
           }
 
-          // Item-level columns based on visibility
-          for (final col in visibleColumns) {
-            if (col.id != 'sr_no') {
-              row.add(_getCellValue(col.id, bill, item));
-            }
+          // Item-level columns — all enabled settings columns
+          for (final col in itemColumns) {
+            row.add(
+              _getCellValue(
+                col.id,
+                bill,
+                item,
+                productCustomFields,
+                customColumnsDef,
+              ),
+            );
           }
 
           // Bill total (only show on first item)
@@ -140,11 +161,8 @@ class BillReportPdfGenerator {
         '[BillReport] Table data built: ${data.length} rows, ${headers.length} columns',
       );
 
-      // Calculate column widths
-      final columnWidths = _calculateColumnWidths(
-        headers.length,
-        visibleColumns,
-      );
+      // Calculate column widths from the same item column list used for headers
+      final columnWidths = _calculateColumnWidths(itemColumns);
 
       // Add page with table
       pdf.addPage(
@@ -296,6 +314,38 @@ class BillReportPdfGenerator {
     return '${text.substring(0, maxLength)}...';
   }
 
+  // Load custom fields for products referenced by bill lines (read-only).
+  static Future<Map<String, Map<String, dynamic>>> _loadProductCustomFields(
+    List<Bill> bills,
+  ) async {
+    final result = <String, Map<String, dynamic>>{};
+    final productIds = <String>{};
+    for (final bill in bills) {
+      for (final item in bill.items) {
+        if (item.productId.isNotEmpty) productIds.add(item.productId);
+      }
+    }
+
+    for (final productId in productIds) {
+      try {
+        final product = await ProductOfflineController.instance
+            .getProductByServerId(productId);
+        if (product != null &&
+            product.customFieldsJson != null &&
+            product.customFieldsJson!.isNotEmpty) {
+          result[productId] =
+              jsonDecode(product.customFieldsJson!) as Map<String, dynamic>;
+        }
+      } catch (e) {
+        debugPrint(
+          '[BillReport] Error loading custom fields for $productId: $e',
+        );
+      }
+    }
+
+    return result;
+  }
+
   // Get column header text
   static String _getColumnHeader(String columnId, String defaultName) {
     switch (columnId) {
@@ -320,12 +370,19 @@ class BillReportPdfGenerator {
       case 'amount':
         return 'Amount';
       default:
+        // Custom columns — use the stored name
         return defaultName;
     }
   }
 
   // Get cell value for a column
-  static String _getCellValue(String columnId, Bill bill, BillItem item) {
+  static String _getCellValue(
+    String columnId,
+    Bill bill,
+    BillItem item,
+    Map<String, dynamic> productCustomFields,
+    List<CustomColumn> customColumnsDef,
+  ) {
     switch (columnId) {
       case 'product_name':
         return _truncate(item.productName, 20);
@@ -351,6 +408,14 @@ class BillReportPdfGenerator {
       case 'amount':
         return item.subtotal.toStringAsFixed(2);
       default:
+        if (BillReportCustomFields.isCustomColumnId(columnId)) {
+          return BillReportCustomFields.resolveCell(
+            columnId: columnId,
+            productCustomFields: productCustomFields,
+            definitions: customColumnsDef,
+            dateFmt: _dateFmt,
+          );
+        }
         return '-';
     }
   }
@@ -380,10 +445,9 @@ class BillReportPdfGenerator {
     return share > 0.005 ? share.toStringAsFixed(2) : '-';
   }
 
-  // Calculate column widths based on visible columns
+  // Calculate column widths based on item columns that appear on the PDF
   static Map<int, pw.TableColumnWidth> _calculateColumnWidths(
-    int totalColumns,
-    List<BillReportColumn> visibleColumns,
+    List<({String id, String name})> itemColumns,
   ) {
     final widths = <int, pw.TableColumnWidth>{};
 
@@ -393,13 +457,10 @@ class BillReportPdfGenerator {
     widths[2] = const pw.FlexColumnWidth(1.2); // Date
     widths[3] = const pw.FlexColumnWidth(1.3); // Customer
 
-    // Dynamic columns based on visible settings
     int colIdx = 4;
-    for (final col in visibleColumns) {
-      if (col.id != 'sr_no') {
-        widths[colIdx] = pw.FlexColumnWidth(_getColumnFlex(col.id));
-        colIdx++;
-      }
+    for (final col in itemColumns) {
+      widths[colIdx] = pw.FlexColumnWidth(_getColumnFlex(col.id));
+      colIdx++;
     }
 
     // Last column: Bill Total

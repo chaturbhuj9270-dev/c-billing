@@ -25,7 +25,8 @@ class _PurchaseReportSettingsPageState
   }
 
   Future<void> _loadColumns() async {
-    await PurchaseReportSettingsService.instance.init();
+    // reload() hydrates from Firestore for the logged-in owner (reinstall-safe).
+    await PurchaseReportSettingsService.instance.reload();
     await PurchaseReportSettingsService.instance.refreshCustomColumns();
     setState(() {
       _columns = List.from(PurchaseReportSettingsService.instance.columns);

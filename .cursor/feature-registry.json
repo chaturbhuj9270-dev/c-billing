@@ -692,6 +692,10 @@
         },
         {
           "file": "firestore.rules",
+          "contains": "match /settings/"
+        },
+        {
+          "file": "firestore.rules",
           "contains": "match /shop_details/"
         },
         {
@@ -2878,6 +2882,203 @@
       ],
       "tests": [
         "test/regression/overview_collapse_prefs_test.dart"
+      ]
+    },
+    {
+      "id": "bill-report-custom-fields",
+      "name": "Bill report product custom-field columns (parity with purchase/stock)",
+      "files": [
+        "lib/core/services/bill_report_settings_service.dart",
+        "lib/features/billing/presentation/pages/bill_report_settings_page.dart",
+        "lib/features/billing/data/services/bill_report_pdf_generator.dart",
+        "lib/features/billing/domain/utils/bill_report_custom_fields.dart",
+        "lib/features/billing/domain/utils/bill_report_table_columns.dart"
+      ],
+      "invariants": [
+        "Bill report column settings expose active product custom columns from ProductSettingsService with ids custom_<id>, defaulting to hidden — same scheme as purchase/stock report settings.",
+        "Built-in bill report columns (sr_no, product_name, hsn_code, company, quantity, unit, rate, discount, tax, amount), filters, PDF totals and SaleReturnMath behaviour stay intact; custom columns are additive.",
+        "Every column with isVisible=true in BillReportSettingsService (built-in and custom_*) appears on the bill report PDF via BillReportTableColumns + prepareForReportGeneration (local prefs preferred over stale cloud).",
+        "Invoice print formatters keep using the known built-in column ids only; enabling a custom column for reports must not remove or rename those print columns.",
+        "No Timer.periodic and no Firestore collection .snapshots() for bill report custom fields."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/services/bill_report_settings_service.dart",
+          "contains": "refreshCustomColumns"
+        },
+        {
+          "file": "lib/core/services/bill_report_settings_service.dart",
+          "contains": "BillReportCustomFields.missingReportColumns"
+        },
+        {
+          "file": "lib/core/services/bill_report_settings_service.dart",
+          "contains": "prepareForReportGeneration"
+        },
+        {
+          "file": "lib/features/billing/domain/utils/bill_report_custom_fields.dart",
+          "contains": "static const String idPrefix = 'custom_'"
+        },
+        {
+          "file": "lib/features/billing/domain/utils/bill_report_table_columns.dart",
+          "contains": "visibleItemColumns"
+        },
+        {
+          "file": "lib/features/billing/data/services/bill_report_pdf_generator.dart",
+          "contains": "BillReportCustomFields.resolveCell"
+        },
+        {
+          "file": "lib/features/billing/data/services/bill_report_pdf_generator.dart",
+          "contains": "prepareForReportGeneration"
+        },
+        {
+          "file": "lib/features/billing/data/services/bill_report_pdf_generator.dart",
+          "contains": "BillReportTableColumns.buildHeaders"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/bill_report_settings_page.dart",
+          "contains": "_localizations.customColumns"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/bill_report_settings_page.dart",
+          "contains": "refreshCustomColumns"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/billing/data/services/bill_report_pdf_generator.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "bill report generation must stay read-only for the ledger"
+        },
+        {
+          "file": "lib/features/billing/data/services/bill_report_pdf_generator.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling in report generation"
+        },
+        {
+          "file": "lib/features/billing/data/services/bill_report_pdf_generator.dart",
+          "contains": ".snapshots()",
+          "why": "no collection listeners in report generation"
+        },
+        {
+          "file": "lib/core/services/bill_report_settings_service.dart",
+          "contains": "Timer.periodic",
+          "why": "settings must not poll"
+        }
+      ],
+      "tests": [
+        "test/regression/bill_report_custom_fields_test.dart",
+        "test/regression/bill_report_table_columns_test.dart"
+      ]
+    },
+    {
+      "id": "report-column-settings-sync",
+      "name": "Bill / purchase / stock report column settings cloud sync (owner-scoped)",
+      "files": [
+        "lib/core/services/report_column_settings_sync.dart",
+        "lib/core/services/bill_report_settings_service.dart",
+        "lib/core/services/purchase_report_settings_service.dart",
+        "lib/core/services/stock_report_settings_service.dart",
+        "lib/features/billing/presentation/pages/bill_report_settings_page.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_report_settings_page.dart",
+        "lib/features/inventory_management/presentation/pages/stock_report_settings_page.dart",
+        "lib/core/ui/splash_page.dart",
+        "lib/features/authentication/presentation/pages/login.dart",
+        "firestore.rules"
+      ],
+      "invariants": [
+        "Bill, purchase and stock report column toggles (including custom_* columns) persist under users/{TenantContext.dataOwnerId}/settings/{bill|purchase|stock}_report_columns with SharedPreferences as a local cache — same spirit as product_settings / event_order_settings.",
+        "After login or splash restore, ProductSettingsService reloads first, then the three report settings services reload from Firestore so a reinstall + same credentials restores columns without asking the user to configure again.",
+        "Report settings pages call reload() before showing toggles so cloud state hydrates even if cold-start init ran before auth.",
+        "refreshCustomColumns only writes when new custom columns were appended — opening settings must not overwrite cloud with defaults.",
+        "Local prefs are saved even when Firestore write fails; no Timer.periodic and no collection .snapshots() for report column settings. This path never writes the customer ledger.",
+        "Bill report settings keep clientUpdatedAtMs on prefs/Firestore; a newer local cache wins over a stale cloud get so splash/background reload cannot clobber enabled columns. Bool visibility is coerced (bool/0/1/string) so merge never throws away a payload.",
+        "Firestore rules already allow users/{userId}/settings/** for owner/member read and owner write under active subscription — no parallel store.",
+        "No LiveSyncService / Drift sync service is required: one-shot get/set like ProductSettingsService is enough."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/services/report_column_settings_sync.dart",
+          "contains": "static const String billReportDocId = 'bill_report_columns'"
+        },
+        {
+          "file": "lib/core/services/report_column_settings_sync.dart",
+          "contains": "localCacheIsNewer"
+        },
+        {
+          "file": "lib/core/services/report_column_settings_sync.dart",
+          "contains": "coerceBool"
+        },
+        {
+          "file": "lib/core/services/bill_report_settings_service.dart",
+          "contains": "clientUpdatedAtMsKey"
+        },
+        {
+          "file": "lib/core/services/bill_report_settings_service.dart",
+          "contains": "TenantContext.dataOwnerIdOrNull"
+        },
+        {
+          "file": "lib/core/services/bill_report_settings_service.dart",
+          "contains": "ReportColumnSettingsSync.settingsCollection"
+        },
+        {
+          "file": "lib/core/services/purchase_report_settings_service.dart",
+          "contains": "TenantContext.dataOwnerIdOrNull"
+        },
+        {
+          "file": "lib/core/services/stock_report_settings_service.dart",
+          "contains": "TenantContext.dataOwnerIdOrNull"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/bill_report_settings_page.dart",
+          "contains": "BillReportSettingsService.instance.reload()"
+        },
+        {
+          "file": "lib/core/ui/splash_page.dart",
+          "contains": "ProductSettingsService.instance.reload()"
+        },
+        {
+          "file": "lib/features/authentication/presentation/pages/login.dart",
+          "contains": "BillReportSettingsService.instance.reload()"
+        },
+        {
+          "file": "firestore.rules",
+          "contains": "match /settings/{document=**}"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/core/services/bill_report_settings_service.dart",
+          "contains": "FirebaseAuth.instance.currentUser",
+          "why": "report settings must use TenantContext owner id, not raw auth uid"
+        },
+        {
+          "file": "lib/core/services/purchase_report_settings_service.dart",
+          "contains": "FirebaseAuth.instance.currentUser",
+          "why": "report settings must use TenantContext owner id, not raw auth uid"
+        },
+        {
+          "file": "lib/core/services/stock_report_settings_service.dart",
+          "contains": "FirebaseAuth.instance.currentUser",
+          "why": "report settings must use TenantContext owner id, not raw auth uid"
+        },
+        {
+          "file": "lib/core/services/bill_report_settings_service.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling for report settings"
+        },
+        {
+          "file": "lib/core/services/bill_report_settings_service.dart",
+          "contains": ".snapshots()",
+          "why": "no collection listeners for report settings"
+        },
+        {
+          "file": "lib/core/services/bill_report_settings_service.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "settings sync must never touch the ledger"
+        }
+      ],
+      "tests": [
+        "test/regression/report_column_settings_sync_test.dart"
       ]
     }
   ]

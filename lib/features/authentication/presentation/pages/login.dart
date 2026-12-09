@@ -288,11 +288,14 @@ class _LoginPageV2State extends State<LoginPageV2>
             return;
           }
 
-          // Reload product settings to fetch custom columns for this user
-          ProductSettingsService.instance.reload();
-          PurchaseReportSettingsService.instance.reload();
-          BillReportSettingsService.instance.reload();
-          StockReportSettingsService.instance.reload();
+          // Hydrate owner-scoped settings from Firestore (reinstall restore).
+          // Product custom columns first so report merges see active custom_*.
+          await ProductSettingsService.instance.reload();
+          await Future.wait([
+            PurchaseReportSettingsService.instance.reload(),
+            BillReportSettingsService.instance.reload(),
+            StockReportSettingsService.instance.reload(),
+          ]);
 
           // Initialize session with 2-hour timeout
           final sessionManager = SessionManager();

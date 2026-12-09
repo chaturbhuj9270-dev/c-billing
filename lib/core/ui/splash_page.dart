@@ -13,6 +13,8 @@ import '../../features/dashboard/presentation/pages/optimized_dashboard_page.dar
 import '../services/two_step_verification_service.dart';
 import '../services/local_user_data_guard.dart';
 import '../services/bill_report_settings_service.dart';
+import '../services/purchase_report_settings_service.dart';
+import '../services/product_settings_service.dart';
 import '../services/stock_report_settings_service.dart';
 import '../../core/services/biometric_service.dart';
 import '../services/credentials_manager.dart';
@@ -476,8 +478,13 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
   void _reloadSettingsInBackground() {
     Future.microtask(() async {
       try {
-        await BillReportSettingsService.instance.reload();
-        await StockReportSettingsService.instance.reload();
+        // Owner-scoped report + product custom columns (survive reinstall).
+        await ProductSettingsService.instance.reload();
+        await Future.wait([
+          BillReportSettingsService.instance.reload(),
+          PurchaseReportSettingsService.instance.reload(),
+          StockReportSettingsService.instance.reload(),
+        ]);
       } catch (e) {
         debugPrint(
           '[DEBUG] Background settings reload error (non-critical): $e',

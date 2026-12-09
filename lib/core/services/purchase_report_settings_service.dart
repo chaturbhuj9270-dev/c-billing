@@ -1,8 +1,9 @@
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:c_billing/core/access/tenant_context.dart';
+import 'package:c_billing/core/services/report_column_settings_sync.dart';
 import 'product_settings_service.dart';
 
 // Model for a report column configuration
@@ -41,41 +42,109 @@ class ReportColumn {
   );
 }
 
-// Service to manage purchase report column visibility settings Stored in Firestore per user with SharedPreferences fallback
+// Service to manage purchase report column visibility settings.
+// Cloud: users/{ownerId}/settings/purchase_report_columns (+ SharedPreferences cache).
 class PurchaseReportSettingsService {
   PurchaseReportSettingsService._();
-  static final PurchaseReportSettingsService instance = PurchaseReportSettingsService._();
+  static final PurchaseReportSettingsService instance =
+      PurchaseReportSettingsService._();
 
-  static const String _prefsKey = 'purchase_report_columns';
-  
+  static const String _prefsPrefix =
+      ReportColumnSettingsSync.purchasePrefsPrefix;
+  static const String _firestoreDocId =
+      ReportColumnSettingsSync.purchaseReportDocId;
+
   // Default columns for purchase report
   static const List<Map<String, dynamic>> _defaultColumns = [
     {'id': 'sr_no', 'name': 'Sr No', 'isDefault': true, 'isVisible': true},
-    {'id': 'product_name', 'name': 'Product Name', 'isDefault': true, 'isVisible': true},
-    {'id': 'hsn_code', 'name': 'HSN Code', 'isDefault': true, 'isVisible': true},
+    {
+      'id': 'product_name',
+      'name': 'Product Name',
+      'isDefault': true,
+      'isVisible': true,
+    },
+    {
+      'id': 'hsn_code',
+      'name': 'HSN Code',
+      'isDefault': true,
+      'isVisible': true,
+    },
     {'id': 'company', 'name': 'Company', 'isDefault': true, 'isVisible': true},
-    {'id': 'supplier', 'name': 'Supplier', 'isDefault': true, 'isVisible': true},
-    {'id': 'purchase_date', 'name': 'Purchase Date', 'isDefault': true, 'isVisible': true},
-    {'id': 'quantity', 'name': 'Quantity', 'isDefault': true, 'isVisible': true},
+    {
+      'id': 'supplier',
+      'name': 'Supplier',
+      'isDefault': true,
+      'isVisible': true,
+    },
+    {
+      'id': 'purchase_date',
+      'name': 'Purchase Date',
+      'isDefault': true,
+      'isVisible': true,
+    },
+    {
+      'id': 'quantity',
+      'name': 'Quantity',
+      'isDefault': true,
+      'isVisible': true,
+    },
     {'id': 'stock', 'name': 'Stock', 'isDefault': true, 'isVisible': true},
-    {'id': 'purchase_price', 'name': 'Purchase Price', 'isDefault': true, 'isVisible': true},
-    {'id': 'selling_price', 'name': 'Selling Price', 'isDefault': true, 'isVisible': false},
+    {
+      'id': 'purchase_price',
+      'name': 'Purchase Price',
+      'isDefault': true,
+      'isVisible': true,
+    },
+    {
+      'id': 'selling_price',
+      'name': 'Selling Price',
+      'isDefault': true,
+      'isVisible': false,
+    },
     {'id': 'total', 'name': 'Total', 'isDefault': true, 'isVisible': true},
     {'id': 'unit', 'name': 'Unit', 'isDefault': true, 'isVisible': false},
-    {'id': 'production_date', 'name': 'Production Date', 'isDefault': true, 'isVisible': false},
-    {'id': 'expiry_date', 'name': 'Expiry Date', 'isDefault': true, 'isVisible': false},
-    {'id': 'warranty', 'name': 'Warranty', 'isDefault': true, 'isVisible': false},
+    {
+      'id': 'production_date',
+      'name': 'Production Date',
+      'isDefault': true,
+      'isVisible': false,
+    },
+    {
+      'id': 'expiry_date',
+      'name': 'Expiry Date',
+      'isDefault': true,
+      'isVisible': false,
+    },
+    {
+      'id': 'warranty',
+      'name': 'Warranty',
+      'isDefault': true,
+      'isVisible': false,
+    },
     {'id': 'notes', 'name': 'Notes', 'isDefault': true, 'isVisible': false},
   ];
 
   List<ReportColumn> _columns = [];
   bool _initialized = false;
+  String? _loadedOwnerId;
+
+  String? get _ownerId => TenantContext.dataOwnerIdOrNull;
+
+  DocumentReference? get _settingsDoc {
+    final ownerId = _ownerId;
+    if (ownerId == null) return null;
+    return FirebaseFirestore.instance
+        .collection('users')
+        .doc(ownerId)
+        .collection(ReportColumnSettingsSync.settingsCollection)
+        .doc(_firestoreDocId);
+  }
 
   // Get all report columns (default + custom)
   List<ReportColumn> get columns => List.unmodifiable(_columns);
 
   // Get only visible columns
-  List<ReportColumn> get visibleColumns => 
+  List<ReportColumn> get visibleColumns =>
       _columns.where((c) => c.isVisible).toList();
 
   // Check if a column is visible by ID
@@ -87,71 +156,80 @@ class PurchaseReportSettingsService {
     return column.isVisible;
   }
 
-  // Initialize the service
+  // Initialize the service (re-loads when tenant/owner changes)
   Future<void> init() async {
-    if (_initialized) return;
+    final ownerId = _ownerId;
+    if (!ReportColumnSettingsSync.needsReload(
+      initialized: _initialized,
+      loadedOwnerId: _loadedOwnerId,
+      currentOwnerId: ownerId,
+    )) {
+      return;
+    }
     await _loadColumns();
+    _loadedOwnerId = ownerId;
     _initialized = true;
   }
 
   // Reload columns (call after login)
   Future<void> reload() async {
     _initialized = false;
-    await _loadColumns();
-    _initialized = true;
+    _loadedOwnerId = null;
+    await init();
   }
 
   // Load columns from Firestore or SharedPreferences
   Future<void> _loadColumns() async {
     try {
-      final user = FirebaseAuth.instance.currentUser;
-      if (user != null) {
-        // Try to load from Firestore
-        final doc = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('settings')
-            .doc('purchase_report_columns')
-            .get();
+      final docRef = _settingsDoc;
+      if (docRef != null) {
+        try {
+          final doc = await docRef
+              .get(const GetOptions(source: Source.serverAndCache))
+              .timeout(const Duration(seconds: 5));
 
-        if (doc.exists && doc.data() != null) {
-          final data = doc.data()!;
-          final savedColumns = (data['columns'] as List<dynamic>?)
-              ?.map((e) => ReportColumn.fromJson(e as Map<String, dynamic>))
-              .toList() ?? [];
-          
-          // Merge with defaults to ensure new columns are included
-          _columns = _mergeWithDefaults(savedColumns);
-          debugPrint('[PurchaseReportSettings] Loaded ${_columns.length} columns from Firestore');
-          
-          // Also save to SharedPreferences as cache
-          await _saveToPrefs();
-          return;
+          if (doc.exists && doc.data() != null) {
+            final data = doc.data()! as Map<String, dynamic>;
+            final savedColumns =
+                (data['columns'] as List<dynamic>?)
+                    ?.map(
+                      (e) => ReportColumn.fromJson(e as Map<String, dynamic>),
+                    )
+                    .toList() ??
+                [];
+
+            _columns = _mergeWithDefaults(savedColumns);
+            debugPrint(
+              '[PurchaseReportSettings] Loaded ${_columns.length} columns from Firestore',
+            );
+            await _saveToPrefs();
+            return;
+          }
+        } catch (e) {
+          debugPrint(
+            '[PurchaseReportSettings] Firestore load failed (using cache): $e',
+          );
         }
       }
 
-      // Fallback to SharedPreferences
-      final prefs = await SharedPreferences.getInstance();
-      final savedJson = prefs.getString(_prefsKey);
-      
-      if (savedJson != null) {
-        final savedData = jsonDecode(savedJson) as Map<String, dynamic>;
-        final savedColumns = (savedData['columns'] as List<dynamic>?)
-            ?.map((e) => ReportColumn.fromJson(e as Map<String, dynamic>))
-            .toList() ?? [];
-        
-        _columns = _mergeWithDefaults(savedColumns);
-        debugPrint('[PurchaseReportSettings] Loaded ${_columns.length} columns from SharedPreferences');
+      final fromPrefs = await _loadFromPrefs();
+      if (fromPrefs != null) {
+        _columns = fromPrefs;
+        debugPrint(
+          '[PurchaseReportSettings] Loaded ${_columns.length} columns from SharedPreferences',
+        );
+        if (docRef != null) {
+          await _saveToFirestore();
+        }
       } else {
-        // Initialize with defaults
         _columns = _defaultColumns
             .map((e) => ReportColumn.fromJson(e))
             .toList();
-        
-        // Add custom columns from ProductSettingsService
         _addCustomColumns();
-        
-        debugPrint('[PurchaseReportSettings] Initialized with ${_columns.length} default columns');
+
+        debugPrint(
+          '[PurchaseReportSettings] Initialized with ${_columns.length} default columns',
+        );
       }
     } catch (e) {
       debugPrint('[PurchaseReportSettings] Error loading columns: $e');
@@ -162,33 +240,16 @@ class PurchaseReportSettingsService {
     }
   }
 
-  // Merge saved columns with defaults (to handle new columns added later)
   List<ReportColumn> _mergeWithDefaults(List<ReportColumn> saved) {
-    final result = <ReportColumn>[];
-    
-    // Add all default columns, using saved visibility if available
-    for (final defaultCol in _defaultColumns) {
-      final savedCol = saved.firstWhere(
-        (c) => c.id == defaultCol['id'],
-        orElse: () => ReportColumn.fromJson(defaultCol),
-      );
-      result.add(savedCol);
-    }
-    
-    // Add any saved non-default columns (custom columns)
-    for (final savedCol in saved) {
-      if (!_defaultColumns.any((d) => d['id'] == savedCol.id)) {
-        result.add(savedCol);
-      }
-    }
-    
-    // Add any new custom columns from ProductSettingsService
+    final merged = ReportColumnSettingsSync.mergeSavedWithDefaults(
+      defaults: _defaultColumns,
+      saved: saved.map((c) => c.toJson()).toList(),
+    );
+    final result = merged.map(ReportColumn.fromJson).toList(growable: true);
     _addCustomColumnsToList(result);
-    
     return result;
   }
 
-  // Add custom columns from ProductSettingsService
   void _addCustomColumns() {
     _addCustomColumnsToList(_columns);
   }
@@ -197,20 +258,28 @@ class PurchaseReportSettingsService {
     final customColumns = ProductSettingsService.instance.activeCustomColumns;
     for (final custom in customColumns) {
       if (!list.any((c) => c.id == 'custom_${custom.id}')) {
-        list.add(ReportColumn(
-          id: 'custom_${custom.id}',
-          name: custom.name,
-          isDefault: false,
-          isVisible: false,
-        ));
+        list.add(
+          ReportColumn(
+            id: 'custom_${custom.id}',
+            name: custom.name,
+            isDefault: false,
+            isVisible: false,
+          ),
+        );
       }
     }
   }
 
   // Refresh custom columns (call when custom columns change)
   Future<void> refreshCustomColumns() async {
+    final before = _columns.length;
     _addCustomColumns();
-    await _saveColumns();
+    if (ReportColumnSettingsSync.shouldPersistAfterRefresh(
+      beforeCount: before,
+      afterCount: _columns.length,
+    )) {
+      await _saveColumns();
+    }
   }
 
   // Update column visibility
@@ -222,35 +291,56 @@ class PurchaseReportSettingsService {
     }
   }
 
-  // Save columns to Firestore and SharedPreferences
   Future<void> _saveColumns() async {
+    await _saveToPrefs();
+    await _saveToFirestore();
+  }
+
+  Future<void> _saveToFirestore() async {
     try {
-      final user = FirebaseAuth.instance.currentUser;
-      if (user != null) {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('settings')
-            .doc('purchase_report_columns')
-            .set({
-          'columns': _columns.map((c) => c.toJson()).toList(),
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
-        debugPrint('[PurchaseReportSettings] Saved to Firestore');
-      }
-      
-      await _saveToPrefs();
+      final docRef = _settingsDoc;
+      if (docRef == null) return;
+      await docRef.set({
+        'columns': _columns.map((c) => c.toJson()).toList(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      debugPrint('[PurchaseReportSettings] Saved to Firestore');
     } catch (e) {
-      debugPrint('[PurchaseReportSettings] Error saving columns: $e');
+      debugPrint('[PurchaseReportSettings] Error saving to Firestore: $e');
+    }
+  }
+
+  Future<List<ReportColumn>?> _loadFromPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final ownerId = _ownerId;
+      final scopedKey = ReportColumnSettingsSync.prefsKey(_prefsPrefix, ownerId);
+      final legacyKey = ReportColumnSettingsSync.legacyPrefsKey(_prefsPrefix);
+      final savedJson = prefs.getString(scopedKey) ?? prefs.getString(legacyKey);
+      if (savedJson == null) return null;
+
+      final savedData = jsonDecode(savedJson) as Map<String, dynamic>;
+      final savedColumns =
+          (savedData['columns'] as List<dynamic>?)
+              ?.map((e) => ReportColumn.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [];
+      return _mergeWithDefaults(savedColumns);
+    } catch (e) {
+      debugPrint('[PurchaseReportSettings] Error loading prefs: $e');
+      return null;
     }
   }
 
   Future<void> _saveToPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_prefsKey, jsonEncode({
-        'columns': _columns.map((c) => c.toJson()).toList(),
-      }));
+      final scopedKey =
+          ReportColumnSettingsSync.prefsKey(_prefsPrefix, _ownerId);
+      await prefs.setString(
+        scopedKey,
+        jsonEncode({'columns': _columns.map((c) => c.toJson()).toList()}),
+      );
     } catch (e) {
       debugPrint('[PurchaseReportSettings] Error saving to prefs: $e');
     }
@@ -258,9 +348,7 @@ class PurchaseReportSettingsService {
 
   // Reset to defaults
   Future<void> resetToDefaults() async {
-    _columns = _defaultColumns
-        .map((e) => ReportColumn.fromJson(e))
-        .toList();
+    _columns = _defaultColumns.map((e) => ReportColumn.fromJson(e)).toList();
     _addCustomColumns();
     await _saveColumns();
   }

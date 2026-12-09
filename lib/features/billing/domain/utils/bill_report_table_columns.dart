@@ -1,0 +1,55 @@
+/// Pure helpers: Bill Report Settings visibility → PDF table headers/cells.
+/// No Firestore / ledger I/O.
+class BillReportTableColumns {
+  BillReportTableColumns._();
+
+  static const List<String> fixedLeadingHeaders = [
+    'Sr',
+    'Bill No',
+    'Date',
+    'Customer',
+  ];
+
+  static const String billTotalHeader = 'Bill Total';
+
+  /// Visible settings columns that become item-level PDF columns.
+  /// [sr_no] is skipped — the report already has a leading Sr column.
+  static List<({String id, String name})> visibleItemColumns(
+    Iterable<({String id, String name, bool isVisible})> columns,
+  ) {
+    return columns
+        .where((c) => c.isVisible && c.id != 'sr_no')
+        .map((c) => (id: c.id, name: c.name))
+        .toList(growable: false);
+  }
+
+  /// Full PDF header row for the bill report table.
+  static List<String> buildHeaders(
+    Iterable<({String id, String name})> itemColumns, {
+    String Function(String id, String name)? headerFor,
+  }) {
+    final headers = <String>[...fixedLeadingHeaders];
+    for (final col in itemColumns) {
+      headers.add(headerFor != null ? headerFor(col.id, col.name) : col.name);
+    }
+    headers.add(billTotalHeader);
+    return headers;
+  }
+
+  /// True when every enabled settings column (except sr_no) appears in [headers].
+  static bool headersContainAllEnabled(
+    Iterable<({String id, String name, bool isVisible})> columns,
+    List<String> headers, {
+    String Function(String id, String name)? headerFor,
+  }) {
+    final expected = buildHeaders(
+      visibleItemColumns(columns),
+      headerFor: headerFor,
+    );
+    if (headers.length != expected.length) return false;
+    for (var i = 0; i < expected.length; i++) {
+      if (headers[i] != expected[i]) return false;
+    }
+    return true;
+  }
+}

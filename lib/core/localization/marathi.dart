@@ -1191,6 +1191,11 @@ class MarathiLocalization {
   static const String settingsResetToDefaults = 'सेटिंग्ज डिफॉल्ट वर रीसेट';
   static const String productInformation = 'उत्पाद माहिती';
   static const String pricingAndAmount = 'किंमत आणि रक्कम';
+  static const String customColumns = 'कस्टम कॉलम';
+  static const String noCustomColumnsInBillReport =
+      'कोणतेही कस्टम कॉलम परिभाषित नाहीत. बिल अहवालात समाविष्ट करण्यासाठी उत्पादन सेटिंग्जमधून कस्टम कॉलम जोडा.';
+  static const String customColumnBillReportDesc =
+      'उत्पादन कस्टम फील्ड (बिल अहवालात दिसते)';
   static const String columnsVisible = 'कॉलम दृश्यमान';
   static const String toggleColumnsDescription =
       'छापलेल्या बिलांवर दाखवण्यासाठी/लपवण्यासाठी कॉलम टॉगल करा';

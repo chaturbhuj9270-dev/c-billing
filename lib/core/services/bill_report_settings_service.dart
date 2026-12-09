@@ -1,8 +1,11 @@
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:c_billing/core/access/tenant_context.dart';
+import 'package:c_billing/core/services/product_settings_service.dart';
+import 'package:c_billing/core/services/report_column_settings_sync.dart';
+import 'package:c_billing/features/billing/domain/utils/bill_report_custom_fields.dart';
 
 // Model for a bill report column configuration
 class BillReportColumn {
@@ -29,8 +32,14 @@ class BillReportColumn {
       BillReportColumn(
         id: json['id'] as String,
         name: json['name'] as String,
-        isDefault: json['isDefault'] as bool? ?? true,
-        isVisible: json['isVisible'] as bool? ?? true,
+        isDefault: ReportColumnSettingsSync.coerceBool(
+          json['isDefault'],
+          fallback: true,
+        ),
+        isVisible: ReportColumnSettingsSync.coerceBool(
+          json['isVisible'],
+          fallback: true,
+        ),
       );
 
   BillReportColumn copyWith({bool? isVisible}) => BillReportColumn(
@@ -41,13 +50,16 @@ class BillReportColumn {
   );
 }
 
-// Service to manage bill print/report column visibility settings Stored in Firestore per user with SharedPreferences fallback
+// Service to manage bill print/report column visibility settings.
+// Cloud: users/{ownerId}/settings/bill_report_columns (+ SharedPreferences cache).
 class BillReportSettingsService {
   BillReportSettingsService._();
   static final BillReportSettingsService instance =
       BillReportSettingsService._();
 
-  static const String _prefsKey = 'bill_report_columns';
+  static const String _prefsPrefix = ReportColumnSettingsSync.billPrefsPrefix;
+  static const String _firestoreDocId =
+      ReportColumnSettingsSync.billReportDocId;
 
   // Default columns for bill/invoice
   static const List<Map<String, dynamic>> _defaultColumns = [
@@ -88,6 +100,20 @@ class BillReportSettingsService {
       .map((e) => BillReportColumn.fromJson(e))
       .toList();
   bool _initialized = false;
+  String? _loadedOwnerId;
+  int? _localUpdatedAtMs;
+
+  String? get _ownerId => TenantContext.dataOwnerIdOrNull;
+
+  DocumentReference? get _settingsDoc {
+    final ownerId = _ownerId;
+    if (ownerId == null) return null;
+    return FirebaseFirestore.instance
+        .collection('users')
+        .doc(ownerId)
+        .collection(ReportColumnSettingsSync.settingsCollection)
+        .doc(_firestoreDocId);
+  }
 
   // Get all report columns
   List<BillReportColumn> get columns => List.unmodifiable(_columns);
@@ -123,37 +149,84 @@ class BillReportSettingsService {
     return column.isVisible;
   }
 
-  // Initialize the service
+  // Initialize the service (re-loads when tenant/owner changes)
   Future<void> init() async {
-    if (_initialized) return;
+    final ownerId = _ownerId;
+    if (!ReportColumnSettingsSync.needsReload(
+      initialized: _initialized,
+      loadedOwnerId: _loadedOwnerId,
+      currentOwnerId: ownerId,
+    )) {
+      return;
+    }
     await _loadColumns();
+    _loadedOwnerId = ownerId;
     _initialized = true;
   }
 
   // Reload columns (call after login)
   Future<void> reload() async {
     _initialized = false;
-    await _loadColumns();
-    _initialized = true;
+    _loadedOwnerId = null;
+    await init();
+  }
+
+  /// Re-hydrate from SharedPreferences before building a bill report PDF.
+  /// Prefers the local cache the settings UI just wrote so a stale/slow
+  /// Firestore reload cannot hide enabled columns on the report.
+  Future<void> prepareForReportGeneration() async {
+    try {
+      final fromPrefs = await _loadFromPrefs();
+      if (fromPrefs != null) {
+        _columns = fromPrefs.columns;
+        _localUpdatedAtMs = fromPrefs.updatedAtMs;
+        _initialized = true;
+        _loadedOwnerId = _ownerId;
+        debugPrint(
+          '[BillReportSettings] prepareForReport: '
+          '${visibleColumns.length} visible from local cache',
+        );
+        return;
+      }
+    } catch (e) {
+      debugPrint('[BillReportSettings] prepareForReport prefs failed: $e');
+    }
+    await init();
   }
 
   // Load columns from Firestore or SharedPreferences
   Future<void> _loadColumns() async {
     try {
-      final user = FirebaseAuth.instance.currentUser;
-      if (user != null) {
-        // Try to load from Firestore with timeout
+      final local = await _loadFromPrefs();
+      final docRef = _settingsDoc;
+      if (docRef != null) {
         try {
-          final doc = await FirebaseFirestore.instance
-              .collection('users')
-              .doc(user.uid)
-              .collection('settings')
-              .doc('bill_report_columns')
+          final doc = await docRef
               .get(const GetOptions(source: Source.serverAndCache))
               .timeout(const Duration(seconds: 5));
 
           if (doc.exists && doc.data() != null) {
-            final data = doc.data()!;
+            final data = doc.data()! as Map<String, dynamic>;
+            final remoteUpdatedAtMs =
+                ReportColumnSettingsSync.readClientUpdatedAtMs(data);
+
+            // Stale cloud must not overwrite a newer local toggle (race with
+            // splash background reload vs settings save).
+            if (local != null &&
+                ReportColumnSettingsSync.localCacheIsNewer(
+                  localUpdatedAtMs: local.updatedAtMs,
+                  remoteUpdatedAtMs: remoteUpdatedAtMs,
+                )) {
+              _columns = local.columns;
+              _localUpdatedAtMs = local.updatedAtMs;
+              debugPrint(
+                '[BillReportSettings] Keeping newer local cache '
+                '(local=${local.updatedAtMs}, remote=$remoteUpdatedAtMs)',
+              );
+              await _saveToFirestore();
+              return;
+            }
+
             final savedColumns =
                 (data['columns'] as List<dynamic>?)
                     ?.map(
@@ -163,13 +236,12 @@ class BillReportSettingsService {
                     .toList() ??
                 [];
 
-            // Merge with defaults to ensure new columns are included
             _columns = _mergeWithDefaults(savedColumns);
+            _localUpdatedAtMs = remoteUpdatedAtMs ??
+                DateTime.now().millisecondsSinceEpoch;
             debugPrint(
               '[BillReportSettings] Loaded ${_columns.length} columns from Firestore',
             );
-
-            // Also save to SharedPreferences as cache
             await _saveToPrefs();
             return;
           }
@@ -177,33 +249,24 @@ class BillReportSettingsService {
           debugPrint(
             '[BillReportSettings] Firestore load failed (using cache): $e',
           );
-          // Continue to SharedPreferences fallback
         }
       }
 
-      // Fallback to SharedPreferences
-      final prefs = await SharedPreferences.getInstance();
-      final savedJson = prefs.getString(_prefsKey);
-
-      if (savedJson != null) {
-        final savedData = jsonDecode(savedJson) as Map<String, dynamic>;
-        final savedColumns =
-            (savedData['columns'] as List<dynamic>?)
-                ?.map(
-                  (e) => BillReportColumn.fromJson(e as Map<String, dynamic>),
-                )
-                .toList() ??
-            [];
-
-        _columns = _mergeWithDefaults(savedColumns);
+      if (local != null) {
+        _columns = local.columns;
+        _localUpdatedAtMs = local.updatedAtMs;
         debugPrint(
           '[BillReportSettings] Loaded ${_columns.length} columns from SharedPreferences',
         );
+        // First login after local-only era: promote cache to cloud.
+        if (docRef != null) {
+          await _saveToFirestore();
+        }
       } else {
-        // Initialize with defaults
         _columns = _defaultColumns
             .map((e) => BillReportColumn.fromJson(e))
             .toList();
+        _addCustomColumns();
 
         debugPrint(
           '[BillReportSettings] Initialized with ${_columns.length} default columns',
@@ -214,30 +277,52 @@ class BillReportSettingsService {
       _columns = _defaultColumns
           .map((e) => BillReportColumn.fromJson(e))
           .toList();
+      _addCustomColumns();
     }
   }
 
-  // Merge saved columns with defaults (to handle new columns added later)
   List<BillReportColumn> _mergeWithDefaults(List<BillReportColumn> saved) {
-    final result = <BillReportColumn>[];
-
-    // Add all default columns, using saved visibility if available
-    for (final defaultCol in _defaultColumns) {
-      final savedCol = saved.firstWhere(
-        (c) => c.id == defaultCol['id'],
-        orElse: () => BillReportColumn.fromJson(defaultCol),
-      );
-      result.add(savedCol);
-    }
-
-    // Add any saved non-default columns (custom columns)
-    for (final savedCol in saved) {
-      if (!_defaultColumns.any((d) => d['id'] == savedCol.id)) {
-        result.add(savedCol);
-      }
-    }
-
+    final merged = ReportColumnSettingsSync.mergeSavedWithDefaults(
+      defaults: _defaultColumns,
+      saved: saved.map((c) => c.toJson()).toList(),
+    );
+    final result =
+        merged.map(BillReportColumn.fromJson).toList(growable: true);
+    _addCustomColumnsToList(result);
     return result;
+  }
+
+  void _addCustomColumns() {
+    _addCustomColumnsToList(_columns);
+  }
+
+  void _addCustomColumnsToList(List<BillReportColumn> list) {
+    final missing = BillReportCustomFields.missingReportColumns(
+      existingIds: list.map((c) => c.id),
+      activeCustomColumns: ProductSettingsService.instance.activeCustomColumns,
+    );
+    for (final custom in missing) {
+      list.add(
+        BillReportColumn(
+          id: custom.id,
+          name: custom.name,
+          isDefault: false,
+          isVisible: false,
+        ),
+      );
+    }
+  }
+
+  /// Refresh custom columns (call when product custom columns change / settings open).
+  Future<void> refreshCustomColumns() async {
+    final before = _columns.length;
+    _addCustomColumns();
+    if (ReportColumnSettingsSync.shouldPersistAfterRefresh(
+      beforeCount: before,
+      afterCount: _columns.length,
+    )) {
+      await _saveColumns();
+    }
   }
 
   // Update column visibility
@@ -249,35 +334,71 @@ class BillReportSettingsService {
     }
   }
 
-  // Save columns to Firestore and SharedPreferences
+  // Save columns to SharedPreferences then Firestore (prefs must not depend on cloud).
   Future<void> _saveColumns() async {
-    try {
-      final user = FirebaseAuth.instance.currentUser;
-      if (user != null) {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('settings')
-            .doc('bill_report_columns')
-            .set({
-              'columns': _columns.map((c) => c.toJson()).toList(),
-              'updatedAt': FieldValue.serverTimestamp(),
-            });
-        debugPrint('[BillReportSettings] Saved to Firestore');
-      }
+    await _saveToPrefs();
+    await _saveToFirestore();
+  }
 
-      await _saveToPrefs();
+  Future<void> _saveToFirestore() async {
+    try {
+      final docRef = _settingsDoc;
+      if (docRef == null) return;
+      final stamp =
+          _localUpdatedAtMs ?? DateTime.now().millisecondsSinceEpoch;
+      _localUpdatedAtMs = stamp;
+      await docRef.set({
+        'columns': _columns.map((c) => c.toJson()).toList(),
+        'updatedAt': FieldValue.serverTimestamp(),
+        ReportColumnSettingsSync.clientUpdatedAtMsKey: stamp,
+      }, SetOptions(merge: true));
+      debugPrint('[BillReportSettings] Saved to Firestore');
     } catch (e) {
-      debugPrint('[BillReportSettings] Error saving columns: $e');
+      debugPrint('[BillReportSettings] Error saving to Firestore: $e');
+    }
+  }
+
+  Future<({List<BillReportColumn> columns, int? updatedAtMs})?>
+      _loadFromPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final ownerId = _ownerId;
+      final scopedKey = ReportColumnSettingsSync.prefsKey(_prefsPrefix, ownerId);
+      final legacyKey = ReportColumnSettingsSync.legacyPrefsKey(_prefsPrefix);
+      final savedJson = prefs.getString(scopedKey) ?? prefs.getString(legacyKey);
+      if (savedJson == null) return null;
+
+      final savedData = jsonDecode(savedJson) as Map<String, dynamic>;
+      final savedColumns =
+          (savedData['columns'] as List<dynamic>?)
+              ?.map(
+                (e) => BillReportColumn.fromJson(e as Map<String, dynamic>),
+              )
+              .toList() ??
+          [];
+      return (
+        columns: _mergeWithDefaults(savedColumns),
+        updatedAtMs: ReportColumnSettingsSync.readClientUpdatedAtMs(savedData),
+      );
+    } catch (e) {
+      debugPrint('[BillReportSettings] Error loading prefs: $e');
+      return null;
     }
   }
 
   Future<void> _saveToPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      final scopedKey =
+          ReportColumnSettingsSync.prefsKey(_prefsPrefix, _ownerId);
+      final stamp = DateTime.now().millisecondsSinceEpoch;
+      _localUpdatedAtMs = stamp;
       await prefs.setString(
-        _prefsKey,
-        jsonEncode({'columns': _columns.map((c) => c.toJson()).toList()}),
+        scopedKey,
+        jsonEncode({
+          'columns': _columns.map((c) => c.toJson()).toList(),
+          ReportColumnSettingsSync.clientUpdatedAtMsKey: stamp,
+        }),
       );
     } catch (e) {
       debugPrint('[BillReportSettings] Error saving to prefs: $e');
@@ -289,6 +410,7 @@ class BillReportSettingsService {
     _columns = _defaultColumns
         .map((e) => BillReportColumn.fromJson(e))
         .toList();
+    _addCustomColumns();
     await _saveColumns();
   }
 }

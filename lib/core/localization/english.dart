@@ -1183,6 +1183,11 @@ class EnglishLocalization {
   static const String settingsResetToDefaults = 'Settings reset to defaults';
   static const String productInformation = 'Product Information';
   static const String pricingAndAmount = 'Pricing & Amount';
+  static const String customColumns = 'Custom Columns';
+  static const String noCustomColumnsInBillReport =
+      'No custom columns defined. Add custom columns from Product Settings to include them in bill reports.';
+  static const String customColumnBillReportDesc =
+      'Product custom field (shown in bill reports)';
   static const String columnsVisible = 'columns visible';
   static const String toggleColumnsDescription =
       'Toggle columns to show/hide on printed bills';

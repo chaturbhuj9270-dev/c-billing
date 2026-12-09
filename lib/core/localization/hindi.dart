@@ -1191,6 +1191,11 @@ class HindiLocalization {
   static const String settingsResetToDefaults = 'सेटिंग्स डिफ़ॉल्ट पर रीसेट';
   static const String productInformation = 'उत्पाद जानकारी';
   static const String pricingAndAmount = 'मूल्य और राशि';
+  static const String customColumns = 'कस्टम कॉलम';
+  static const String noCustomColumnsInBillReport =
+      'कोई कस्टम कॉलम परिभाषित नहीं। बिल रिपोर्ट में शामिल करने के लिए उत्पाद सेटिंग्स से कस्टम कॉलम जोड़ें।';
+  static const String customColumnBillReportDesc =
+      'उत्पाद कस्टम फ़ील्ड (बिल रिपोर्ट में दिखता है)';
   static const String columnsVisible = 'कॉलम दिखाई दे रहे हैं';
   static const String toggleColumnsDescription =
       'प्रिंटेड बिलों पर दिखाने/छिपाने के लिए कॉलम टॉगल करें';

@@ -57,7 +57,9 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
   }
 
   Future<void> _loadColumns() async {
-    await BillReportSettingsService.instance.init();
+    // reload() hydrates from Firestore for the logged-in owner (reinstall-safe).
+    await BillReportSettingsService.instance.reload();
+    await BillReportSettingsService.instance.refreshCustomColumns();
     setState(() {
       _columns = List.from(BillReportSettingsService.instance.columns);
       _isLoading = false;
@@ -192,6 +194,21 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
 
                           const SizedBox(height: 24),
 
+                          // Custom columns (product custom fields) — same pattern as purchase/stock reports
+                          _buildSectionTitle(
+                            _localizations.customColumns,
+                            Icons.tune_rounded,
+                          ),
+                          const SizedBox(height: 12),
+                          if (_columns.any((c) => !c.isDefault))
+                            ..._columns
+                                .where((c) => !c.isDefault)
+                                .map((column) => _buildColumnTile(column))
+                          else
+                            _buildNoCustomColumnsCard(),
+
+                          const SizedBox(height: 24),
+
                           // Info Card
                           _buildInfoCard(),
 
@@ -222,6 +239,37 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
 
   bool _isPricingColumn(String id) {
     return ['rate', 'discount', 'tax', 'amount'].contains(id);
+  }
+
+  Widget _buildNoCustomColumnsCard() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border(context)),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.info_outline_rounded,
+            color: AppTheme.grey400,
+            size: 24,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              _localizations.noCustomColumnsInBillReport,
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontSize: 13,
+                color: AppTheme.grey600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildSummaryCard() {
@@ -518,7 +566,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
       case 'amount':
         return 'Total amount per item';
       default:
-        return 'Custom column';
+        return _localizations.customColumnBillReportDesc;
     }
   }
 }
