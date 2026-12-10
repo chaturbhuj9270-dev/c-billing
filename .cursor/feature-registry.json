@@ -1654,21 +1654,22 @@
     },
     {
       "id": "local-db-schema",
-      "name": "Local database schema v20 (event service charges + prior merges)",
+      "name": "Local database schema v21 (product GST mode overrides + prior merges)",
       "files": [
         "lib/core/database/app_database.dart",
         "lib/core/database/entity_mappers.dart"
       ],
       "invariants": [
-        "schemaVersion is 20. Upgrades only ADD missing tables/columns (_ensureTables, _addColumnIfMissing, _addMissingColumns); customers, suppliers and companies are never recreated with alterTable.",
+        "schemaVersion is 21. Upgrades only ADD missing tables/columns (_ensureTables, _addColumnIfMissing, _addMissingColumns); customers, suppliers and companies are never recreated with alterTable.",
         "Stock quantities are REAL and map to double entities (fractional stock); mappers must not round them.",
         "v19 adds event_orders.cancellation_reason (nullable TEXT) and refunded_advance_amount (REAL default 0) via the guarded _addMissingColumns sweep.",
-        "v20 adds event_orders.service_charges_json (TEXT default '[]') via the guarded _addMissingColumns sweep."
+        "v20 adds event_orders.service_charges_json (TEXT default '[]') via the guarded _addMissingColumns sweep.",
+        "v21 adds products.purchase_tax_inclusive and products.sale_tax_inclusive (nullable BOOL) via the guarded _addMissingColumns sweep."
       ],
       "anchors": [
         {
           "file": "lib/core/database/app_database.dart",
-          "contains": "int get schemaVersion => 20;"
+          "contains": "int get schemaVersion => 21;"
         },
         {
           "file": "lib/core/database/app_database.dart",
@@ -1681,6 +1682,10 @@
         {
           "file": "lib/core/database/app_database.dart",
           "contains": "serviceChargesJson"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "purchaseTaxInclusive"
         }
       ],
       "forbidden": [
@@ -2896,6 +2901,7 @@
       ],
       "invariants": [
         "Bill report column settings expose active product custom columns from ProductSettingsService with ids custom_<id>, defaulting to hidden — same scheme as purchase/stock report settings.",
+        "BillReportPdfGenerator resolves custom_* cells from the product's customFieldsJson via ProductOfflineController (read-only). Report generation never writes the customer ledger or pending amounts.",
         "Built-in bill report columns (sr_no, product_name, hsn_code, company, quantity, unit, rate, discount, tax, amount), filters, PDF totals and SaleReturnMath behaviour stay intact; custom columns are additive.",
         "Every column with isVisible=true in BillReportSettingsService (built-in and custom_*) appears on the bill report PDF via BillReportTableColumns + prepareForReportGeneration (local prefs preferred over stale cloud).",
         "Invoice print formatters keep using the known built-in column ids only; enabling a custom column for reports must not remove or rename those print columns.",
@@ -3079,6 +3085,79 @@
       ],
       "tests": [
         "test/regression/report_column_settings_sync_test.dart"
+      ]
+    },
+    {
+      "id": "gst-inclusive-exclusive",
+      "name": "GST inclusive / exclusive modes for purchase and sale (shop + product + transaction)",
+      "files": [
+        "lib/core/services/gst_mode_resolver.dart",
+        "lib/core/services/gst_settings_service.dart",
+        "lib/features/inventory_management/domain/utils/purchase_tax_calculator.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
+        "lib/features/billing/presentation/pages/billing_page.dart",
+        "lib/features/billing/presentation/pages/bill_settings_page.dart",
+        "lib/core/services/inventory_integration_service.dart"
+      ],
+      "invariants": [
+        "Purchase and Sale both support Including GST (total == price * qty, GST extracted into taxableValue + tax amounts) and Excluding GST (total == price * qty + GST).",
+        "3-tier precedence via GstModeResolver: per-transaction toggle > per-product nullable override (purchaseTaxInclusive / saleTaxInclusive) > shop-level default synced at users/{ownerId}/settings/gst_settings.",
+        "PurchaseEntity always stores the full GST/ITC snapshot (isGstApplied, isTaxInclusive, isInterstate, taxableValue, cgst/sgst/igst amounts, totalTaxAmount, totalAmount, hsnCode, supplierGstin) for the upcoming GST module.",
+        "FIFO batch unit cost for inclusive purchases resolves via GstModeResolver.resolvePurchaseBatchUnitCost (exclusive base for ITC shops when purchaseInclusiveCogsExclusive is true; gross price when disabled).",
+        "Customer ledger write paths (CustomerTransactionOfflineController), SaleReturnMath, ReturnSettlement and BillPrintTotals are unchanged. No Timer.periodic and no collection .snapshots()."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/services/gst_mode_resolver.dart",
+          "contains": "resolvePurchaseMode"
+        },
+        {
+          "file": "lib/core/services/gst_mode_resolver.dart",
+          "contains": "resolvePurchaseBatchUnitCost"
+        },
+        {
+          "file": "lib/core/services/gst_settings_service.dart",
+          "contains": "defaultPurchaseTaxInclusive"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_purchaseGstMode"
+        },
+        {
+          "file": "lib/core/services/inventory_integration_service.dart",
+          "contains": "resolvePurchaseBatchUnitCost"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "GstModeResolver.resolveSaleMode"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "gstMode: GstMode.excludeGst,",
+          "why": "purchase_page must use _purchaseGstMode instead of hardcoding excludeGst"
+        },
+        {
+          "file": "lib/core/services/gst_settings_service.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling for GST settings"
+        },
+        {
+          "file": "lib/core/services/gst_settings_service.dart",
+          "contains": ".snapshots()",
+          "why": "no collection listeners for GST settings"
+        },
+        {
+          "file": "lib/core/services/gst_settings_service.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "GST settings sync must never write the customer ledger"
+        }
+      ],
+      "tests": [
+        "test/regression/gst_inclusive_exclusive_test.dart"
       ]
     }
   ]
