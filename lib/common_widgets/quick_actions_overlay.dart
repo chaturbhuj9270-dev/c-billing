@@ -17,6 +17,7 @@ import '../features/purchase_return/presentation/pages/purchase_return_screen.da
 import '../features/event_order/presentation/pages/event_order_list_page.dart';
 import '../features/quotation/presentation/pages/quotation_list_page.dart';
 import '../features/inventory_management/presentation/pages/barcode_generator_page.dart';
+import '../features/gst/presentation/pages/gst_module_page.dart';
 import '../features/customer/presentation/pages/enhanced_customer_page.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 
@@ -207,6 +208,16 @@ List<QuickActionItem> buildQuickActionItems(
       color: AppTheme.greenAccent,
       gradient: const [AppTheme.teal600, AppTheme.teal900],
       onTap: () => open(const BarcodeGeneratorPage(), WebShell.barcode),
+    ),
+  );
+  add(
+    WebShell.gst,
+    QuickActionItem(
+      icon: Icons.account_balance_rounded,
+      label: l10n.gstModuleTitle,
+      color: AppTheme.greenPrimary,
+      gradient: const [AppTheme.greenPrimary, AppTheme.greenPrimaryDark],
+      onTap: () => open(const GstModulePage(), WebShell.gst),
     ),
   );
   return items;

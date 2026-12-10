@@ -3159,6 +3159,75 @@
       "tests": [
         "test/regression/gst_inclusive_exclusive_test.dart"
       ]
+    },
+    {
+      "id": "gst-module",
+      "name": "GST Module with Summary, Registers & Tally/CA Exports",
+      "description": "Read-only offline-first GST module accessible from Quick Actions, Flyout Menu, and Desktop Side Nav with GSTR-1, GSTR-2 ITC, GSTR-3B, HSN summary, pre-filing audit checks, and multi-format exports (PDF, CA Excel CSV, TallyPrime XML, Tally Excel CSV, GSTR-1 JSON).",
+      "files": [
+        "lib/features/gst/domain/gst_models.dart",
+        "lib/features/gst/domain/gst_summary_engine.dart",
+        "lib/features/gst/data/services/gst_export_service.dart",
+        "lib/features/gst/presentation/pages/gst_module_page.dart",
+        "lib/features/dashboard/presentation/pages/web_shell.dart",
+        "lib/core/access/app_module.dart",
+        "lib/common_widgets/quick_actions_overlay.dart",
+        "lib/features/dashboard/presentation/pages/flyout_menu.dart",
+        "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart"
+      ],
+      "invariants": [
+        "100% read-only and offline-first: aggregates local Drift bills, purchases, and shop details without writing to customer ledger or adding new Firestore collections.",
+        "Net GST payable follows Indian Section 49 IGST-first set-off order (IGST credit offsets IGST -> CGST -> SGST; CGST offsets CGST -> IGST; SGST offsets SGST -> IGST) and reports carry-forward credit when ITC exceeds output tax.",
+        "Sales returns (returnedQuantity) are deducted from Net Output GST and reported as Credit Notes (CDNR/CDNUR) so GST totals stay consistent with Dashboard Net Sales.",
+        "Exports support PDF, CA Excel CSV, TallyPrime XML (<ENVELOPE> balanced Sales/Credit Note/Purchase vouchers), TallyPrime 4.0 Excel CSV, and GSTR-1 Portal JSON.",
+        "GstModulePage uses LiveRefreshMixin watching {'bills', 'purchases'} and PullToRefresh (no Timer.periodic, no Firestore .snapshots())."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/gst/domain/gst_summary_engine.dart",
+          "contains": "computeNetPayable"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_export_service.dart",
+          "contains": "buildTallyXml"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_export_service.dart",
+          "contains": "buildGstr1Json"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": "LiveRefreshMixin"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/web_shell.dart",
+          "contains": "static const int gst = 19;"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "WebShell.gst"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/gst/domain/gst_summary_engine.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "GST module is strictly read-only and must never touch the customer ledger"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling timers in GST module"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": ".snapshots()",
+          "why": "no Firestore collection listeners in GST module"
+        }
+      ],
+      "tests": [
+        "test/regression/gst_module_test.dart"
+      ]
     }
   ]
 }

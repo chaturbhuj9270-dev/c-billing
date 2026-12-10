@@ -18,6 +18,7 @@ import '../../../../common_widgets/glass_bottom_sheet.dart';
 import '../../../shop/presentation/pages/shop_details_page.dart';
 import '../../../expense/presentation/pages/expenses_page.dart';
 import '../../../reports/presentation/pages/unified_reports_page.dart';
+import '../../../gst/presentation/pages/gst_module_page.dart';
 import 'package:c_billing/common_widgets/glass_bevel_frame.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/access/access_control_service.dart';
@@ -88,6 +89,13 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
         color: AppTheme.primary,
         usesBrandAccent: true,
       ),
+      if (access.canAccessShellIndex(WebShell.gst))
+        _MenuItem(
+          icon: Icons.account_balance_rounded,
+          label: _localizations.gstModuleTitle,
+          route: 'Gst',
+          color: AppTheme.greenPrimary,
+        ),
       if (access.canAccessShellIndex(WebShell.shop))
         _MenuItem(
           icon: Icons.storefront_outlined,
@@ -383,6 +391,12 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
         afterClose((ctx) {
           if (WebShell.open(WebShell.reports)) return;
           showAppPage(ctx, const UnifiedReportsPage());
+        });
+        break;
+      case 'Gst':
+        afterClose((ctx) {
+          if (WebShell.open(WebShell.gst)) return;
+          showAppPage(ctx, const GstModulePage());
         });
         break;
       case 'Employees':

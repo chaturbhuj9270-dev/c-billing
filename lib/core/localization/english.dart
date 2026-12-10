@@ -1458,4 +1458,24 @@ class EnglishLocalization {
       'Use exclusive base for stock cost (ITC)';
   static const String useExclusiveCogsForInclusiveHint =
       'When buying Including GST, record stock cost without claimable GST so profit stays accurate';
+
+  // GST Module (Quick Action, Summary & Tally/CA Exports)
+  static const String gstModuleTitle = 'GST & Returns';
+  static const String gstModuleSubtitle = 'GSTR-1, ITC, GSTR-3B & Tally exports';
+  static const String gstTabSummary = 'Summary (3B)';
+  static const String gstTabSales = 'Sales (GSTR-1)';
+  static const String gstTabPurchases = 'Purchases (ITC)';
+  static const String gstTabHsn = 'HSN';
+  static const String gstOutputTax = 'Output GST (Sales)';
+  static const String gstInputItc = 'Input ITC (Purchases)';
+  static const String gstNetPayable = 'Net GST Payable';
+  static const String gstItcCredit = 'ITC Carry-Forward';
+  static const String gstExportReport = 'Export GST Report';
+  static const String gstThisMonth = 'This Month';
+  static const String gstLastMonth = 'Last Month';
+  static const String gstThisQuarter = 'This Quarter';
+  static const String gstThisFy = 'This FY';
+  static const String gstAuditChecks = 'Pre-Filing Checks';
+  static const String gstAllChecksPassed = 'All GST checks look good for this period';
+  static const String gstNoRecordsInPeriod = 'No GST records in this period';
 }

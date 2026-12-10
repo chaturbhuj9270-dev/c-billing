@@ -20,7 +20,8 @@ enum AppModule {
   profile('profile', WebShell.profile, 'Profile'),
   password('password', WebShell.password, 'Change password'),
   employees('employees', WebShell.employees, 'Employees'),
-  reports('reports', WebShell.reports, 'Business reports');
+  reports('reports', WebShell.reports, 'Business reports'),
+  gst('gst', WebShell.gst, 'GST & Returns');
 
   const AppModule(this.key, this.shellIndex, this.label);
 
@@ -44,6 +45,7 @@ enum AppModule {
     AppModule.quotations,
     AppModule.barcode,
     AppModule.expenses,
+    AppModule.gst,
     AppModule.password,
   ];
 

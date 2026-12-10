@@ -1466,4 +1466,24 @@ class HindiLocalization {
       'स्टॉक लागत में GST छोड़कर रखें (ITC)';
   static const String useExclusiveCogsForInclusiveHint =
       'GST सहित खरीद पर क्लेम योग्य GST हटाकर स्टॉक लागत सहेजें ताकि मुनाफा सही रहे';
+
+  // GST Module (Quick Action, Summary & Tally/CA Exports)
+  static const String gstModuleTitle = 'GST और रिटर्न';
+  static const String gstModuleSubtitle = 'GSTR-1, ITC, GSTR-3B व Tally एक्सपोर्ट';
+  static const String gstTabSummary = 'सारांश (3B)';
+  static const String gstTabSales = 'बिक्री (GSTR-1)';
+  static const String gstTabPurchases = 'खरीद (ITC)';
+  static const String gstTabHsn = 'HSN';
+  static const String gstOutputTax = 'आउटपुट GST (बिक्री)';
+  static const String gstInputItc = 'इनपुट ITC (खरीद)';
+  static const String gstNetPayable = 'देय शुद्ध GST';
+  static const String gstItcCredit = 'ITC क्रेडिट शेष';
+  static const String gstExportReport = 'GST रिपोर्ट एक्सपोर्ट';
+  static const String gstThisMonth = 'इस माह';
+  static const String gstLastMonth = 'पिछला माह';
+  static const String gstThisQuarter = 'यह तिमाही';
+  static const String gstThisFy = 'यह वित्त वर्ष';
+  static const String gstAuditChecks = 'फाइलिंग से पहले जांच';
+  static const String gstAllChecksPassed = 'इस अवधि के सभी GST रिकॉर्ड सही हैं';
+  static const String gstNoRecordsInPeriod = 'इस अवधि में कोई GST रिकॉर्ड नहीं है';
 }

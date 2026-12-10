@@ -19,6 +19,7 @@ import '../../../billing/presentation/pages/bills_list_page.dart';
 import '../../../company/presentation/pages/enhanced_company_page.dart';
 import '../../../event_order/presentation/pages/event_order_list_page.dart';
 import '../../../inventory_management/presentation/pages/barcode_generator_page.dart';
+import '../../../gst/presentation/pages/gst_module_page.dart';
 import '../../../inventory_management/presentation/pages/enhanced_product_page.dart';
 import '../../../purchase_return/presentation/pages/purchase_return_screen.dart';
 import '../../../quotation/presentation/pages/quotation_list_page.dart';
@@ -721,6 +722,8 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         return 'Employees';
       case WebShell.reports:
         return 'Business reports';
+      case WebShell.gst:
+        return _localizations.gstModuleTitle;
       default:
         return 'Billing';
     }
@@ -744,6 +747,8 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         return 'Manage staff and their access.';
       case WebShell.reports:
         return 'PDF and Excel for every module';
+      case WebShell.gst:
+        return _localizations.gstModuleSubtitle;
       default:
         return '';
     }
@@ -789,6 +794,8 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         return Icons.groups_rounded;
       case WebShell.reports:
         return Icons.assessment_outlined;
+      case WebShell.gst:
+        return Icons.account_balance_rounded;
       default:
         return Icons.dashboard_rounded;
     }
@@ -834,6 +841,8 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         return const EmployeesPage(isEmbedded: true);
       case WebShell.reports:
         return const UnifiedReportsPage(isEmbedded: true);
+      case WebShell.gst:
+        return const GstModulePage(isEmbedded: true);
       default:
         return const SizedBox.shrink();
     }
@@ -1385,6 +1394,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     add(WebShell.barcode, Icons.barcode_reader, _localizations.barcode);
     add(WebShell.expenses, Icons.account_balance_wallet_outlined, 'Expenses');
     add(WebShell.reports, Icons.assessment_outlined, 'Business reports');
+    add(WebShell.gst, Icons.account_balance_rounded, _localizations.gstModuleTitle);
     if (access.isOwner) {
       items.add(
         item(
@@ -4019,6 +4029,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     WebShell.quotations: {'customers', 'products'},
     WebShell.barcode: {'products'},
     WebShell.expenses: {'expenses'},
+    WebShell.gst: {'bills', 'purchases'},
   };
 
   void _refreshTabData(int index) {
