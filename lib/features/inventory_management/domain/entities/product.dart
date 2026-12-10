@@ -18,6 +18,8 @@ class Product {
   final double cgstPercent;
   final double sgstPercent;
   final String? hsnCode;
+  final bool? purchaseTaxInclusive;
+  final bool? saleTaxInclusive;
   final bool isSynced;
   final String? customFieldsJson;
   final String? unit; // Measurement unit (kg, ltr, pcs, etc.)
@@ -55,6 +57,8 @@ class Product {
     this.cgstPercent = 0.0,
     this.sgstPercent = 0.0,
     this.hsnCode,
+    this.purchaseTaxInclusive,
+    this.saleTaxInclusive,
     this.isSynced = true,
     this.customFieldsJson,
     this.unit,
@@ -117,6 +121,8 @@ class Product {
       cgstPercent: (entity.cgstPercent as num?)?.toDouble() ?? 0.0,
       sgstPercent: (entity.sgstPercent as num?)?.toDouble() ?? 0.0,
       hsnCode: entity.hsnCode as String?,
+      purchaseTaxInclusive: entity.purchaseTaxInclusive as bool?,
+      saleTaxInclusive: entity.saleTaxInclusive as bool?,
       isSynced: entity.syncStatus == SyncStatus.synced,
       customFieldsJson: entity.customFieldsJson as String?,
       unit: entity.unit as String?,
@@ -153,6 +159,12 @@ class Product {
         cgstPercent: ((json['cgstPercent'] ?? 0) as num).toDouble(),
         sgstPercent: ((json['sgstPercent'] ?? 0) as num).toDouble(),
         hsnCode: json['hsnCode'] as String?,
+        purchaseTaxInclusive: json['purchaseTaxInclusive'] is bool
+            ? json['purchaseTaxInclusive'] as bool
+            : null,
+        saleTaxInclusive: json['saleTaxInclusive'] is bool
+            ? json['saleTaxInclusive'] as bool
+            : null,
         customFieldsJson: json['customFieldsJson'] as String?,
         unit: json['unit'] as String?,
         barcode: json['barcode'] as String?,
@@ -204,6 +216,8 @@ class Product {
       'cgstPercent': cgstPercent,
       'sgstPercent': sgstPercent,
       'hsnCode': hsnCode,
+      'purchaseTaxInclusive': purchaseTaxInclusive,
+      'saleTaxInclusive': saleTaxInclusive,
       'customFieldsJson': customFieldsJson,
       'unit': unit,
       'barcode': barcode,
@@ -235,6 +249,8 @@ class Product {
     double? cgstPercent,
     double? sgstPercent,
     String? hsnCode,
+    bool? purchaseTaxInclusive,
+    bool? saleTaxInclusive,
     bool? isSynced,
     String? customFieldsJson,
     String? unit,
@@ -264,6 +280,8 @@ class Product {
       cgstPercent: cgstPercent ?? this.cgstPercent,
       sgstPercent: sgstPercent ?? this.sgstPercent,
       hsnCode: hsnCode ?? this.hsnCode,
+      purchaseTaxInclusive: purchaseTaxInclusive ?? this.purchaseTaxInclusive,
+      saleTaxInclusive: saleTaxInclusive ?? this.saleTaxInclusive,
       isSynced: isSynced ?? this.isSynced,
       customFieldsJson: customFieldsJson ?? this.customFieldsJson,
       unit: unit ?? this.unit,

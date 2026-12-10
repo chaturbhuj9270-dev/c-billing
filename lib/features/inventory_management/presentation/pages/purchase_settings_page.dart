@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:c_billing/core/services/purchase_settings_service.dart';
+import 'package:c_billing/core/services/gst_settings_service.dart';
+import 'package:c_billing/core/services/language_service.dart';
+import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
@@ -18,6 +21,9 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
   late bool _showWarranty;
   late bool _showBatchNumber;
   late bool _useFefo;
+  bool _defaultPurchaseTaxInclusive = false;
+  bool _purchaseInclusiveCogsExclusive = true;
+  late AppLocalizations _localizations;
   late List<String> _availableUnits;
   late String _defaultUnit;
   late List<int> _warrantyOptions;
@@ -34,6 +40,22 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
     _showWarranty = PurchaseSettingsService.instance.showWarranty;
     _showBatchNumber = PurchaseSettingsService.instance.showBatchNumber;
     _useFefo = PurchaseSettingsService.instance.useFefo;
+    _localizations = AppLocalizations.of(
+      LanguageService.instance.currentLanguage,
+    );
+    _defaultPurchaseTaxInclusive =
+        GstSettingsService.instance.defaultPurchaseTaxInclusive;
+    _purchaseInclusiveCogsExclusive =
+        GstSettingsService.instance.purchaseInclusiveCogsExclusive;
+    GstSettingsService.instance.reload().then((_) {
+      if (!mounted) return;
+      setState(() {
+        _defaultPurchaseTaxInclusive =
+            GstSettingsService.instance.defaultPurchaseTaxInclusive;
+        _purchaseInclusiveCogsExclusive =
+            GstSettingsService.instance.purchaseInclusiveCogsExclusive;
+      });
+    });
     _availableUnits = List.from(
       PurchaseSettingsService.instance.availableUnits,
     );
@@ -137,6 +159,95 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                   setState(() => _showBatchNumber = value);
                                   await PurchaseSettingsService.instance
                                       .setShowBatchNumber(value);
+                                },
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 20),
+
+                          _buildSectionCard(
+                            icon: Icons.receipt_long_rounded,
+                            iconColor: AppTheme.blue,
+                            title: _localizations.purchaseGstSettingsTitle,
+                            subtitle:
+                                _localizations.purchaseGstSettingsSubtitle,
+                            children: [
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                children: [
+                                  ChoiceChip(
+                                    label: Text(
+                                      _localizations.excludingGst,
+                                      style: TextStyle(
+                                        fontFamily: 'Literata',
+                                        fontWeight: !_defaultPurchaseTaxInclusive
+                                            ? FontWeight.w600
+                                            : FontWeight.w500,
+                                      ),
+                                    ),
+                                    selected: !_defaultPurchaseTaxInclusive,
+                                    onSelected: (_) async {
+                                      setState(
+                                        () =>
+                                            _defaultPurchaseTaxInclusive = false,
+                                      );
+                                      await GstSettingsService.instance
+                                          .setDefaultPurchaseTaxInclusive(
+                                            false,
+                                          );
+                                    },
+                                  ),
+                                  ChoiceChip(
+                                    label: Text(
+                                      _localizations.includingGst,
+                                      style: TextStyle(
+                                        fontFamily: 'Literata',
+                                        fontWeight: _defaultPurchaseTaxInclusive
+                                            ? FontWeight.w600
+                                            : FontWeight.w500,
+                                      ),
+                                    ),
+                                    selected: _defaultPurchaseTaxInclusive,
+                                    onSelected: (_) async {
+                                      setState(
+                                        () =>
+                                            _defaultPurchaseTaxInclusive = true,
+                                      );
+                                      await GstSettingsService.instance
+                                          .setDefaultPurchaseTaxInclusive(true);
+                                    },
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                _defaultPurchaseTaxInclusive
+                                    ? _localizations.includingGstPurchaseHint
+                                    : _localizations.excludingGstPurchaseHint,
+                                style: TextStyle(
+                                  fontFamily: 'Literata',
+                                  fontSize: 12,
+                                  color: AppTheme.grey600,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              _buildModernToggle(
+                                icon: Icons.calculate_rounded,
+                                iconColor: AppTheme.teal,
+                                title:
+                                    _localizations.useExclusiveCogsForInclusive,
+                                subtitle: _localizations
+                                    .useExclusiveCogsForInclusiveHint,
+                                value: _purchaseInclusiveCogsExclusive,
+                                onChanged: (value) async {
+                                  setState(
+                                    () =>
+                                        _purchaseInclusiveCogsExclusive = value,
+                                  );
+                                  await GstSettingsService.instance
+                                      .setPurchaseInclusiveCogsExclusive(value);
                                 },
                               ),
                             ],

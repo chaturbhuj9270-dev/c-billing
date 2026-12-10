@@ -97,6 +97,9 @@ class ProductRecords extends Table {
   RealColumn get cgstPercent => real().withDefault(const Constant(0))();
   RealColumn get sgstPercent => real().withDefault(const Constant(0))();
   TextColumn get hsnCode => text().nullable()();
+  /// Optional per-product GST mode overrides (`null` = inherit shop default).
+  BoolColumn get purchaseTaxInclusive => boolean().nullable()();
+  BoolColumn get saleTaxInclusive => boolean().nullable()();
   TextColumn get customFieldsJson => text().nullable()();
   TextColumn get size => text().nullable()();
   TextColumn get color => text().nullable()();
@@ -461,8 +464,9 @@ class AppDatabase extends _$AppDatabase {
   // v19: event_orders.cancellation_reason + refunded_advance_amount (guarded
   // ADD COLUMN via _addMissingColumns).
   // v20: event_orders.service_charges_json (named other service charges).
+  // v21: products.purchase_tax_inclusive + sale_tax_inclusive (nullable overrides).
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   /// Adds [column] to [table] only when it is missing (idempotent, keeps data).
   Future<void> _addColumnIfMissing(
@@ -585,7 +589,8 @@ class AppDatabase extends _$AppDatabase {
         // table copy below so the copy never selects a missing column.
         // v19: event cancel reason / refunded advance (same guarded sweep).
         // v20: event_orders.service_charges_json (same guarded sweep).
-        if (from < 18 || from < 19 || from < 20) {
+        // v21: products.purchase_tax_inclusive + sale_tax_inclusive.
+        if (from < 18 || from < 19 || from < 20 || from < 21) {
           await _addMissingColumns(m);
         }
         if (from < 12) {

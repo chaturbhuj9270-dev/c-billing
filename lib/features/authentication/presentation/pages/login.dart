@@ -7,6 +7,7 @@ import '../../../../core/services/language_service.dart';
 import '../../../../core/services/product_settings_service.dart';
 import '../../../../core/services/purchase_report_settings_service.dart';
 import '../../../../core/services/bill_report_settings_service.dart';
+import '../../../../core/services/gst_settings_service.dart';
 import '../../../../core/services/stock_report_settings_service.dart';
 import '../../../../main.dart' show syncAfterLogin;
 import '../../../dashboard/presentation/pages/optimized_dashboard_page.dart';
@@ -295,6 +296,7 @@ class _LoginPageV2State extends State<LoginPageV2>
             PurchaseReportSettingsService.instance.reload(),
             BillReportSettingsService.instance.reload(),
             StockReportSettingsService.instance.reload(),
+            GstSettingsService.instance.reload(),
           ]);
 
           // Initialize session with 2-hour timeout

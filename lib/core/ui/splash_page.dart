@@ -13,6 +13,7 @@ import '../../features/dashboard/presentation/pages/optimized_dashboard_page.dar
 import '../services/two_step_verification_service.dart';
 import '../services/local_user_data_guard.dart';
 import '../services/bill_report_settings_service.dart';
+import '../services/gst_settings_service.dart';
 import '../services/purchase_report_settings_service.dart';
 import '../services/product_settings_service.dart';
 import '../services/stock_report_settings_service.dart';
@@ -484,6 +485,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
           BillReportSettingsService.instance.reload(),
           PurchaseReportSettingsService.instance.reload(),
           StockReportSettingsService.instance.reload(),
+          GstSettingsService.instance.reload(),
         ]);
       } catch (e) {
         debugPrint(

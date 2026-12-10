@@ -15,6 +15,8 @@ import '../../features/billing/domain/utils/bill_ledger_description.dart';
 import '../../features/billing/domain/utils/return_settlement.dart';
 import '../../features/customer/offline/controllers/customer_transaction_offline_controller.dart';
 import '../services/dashboard_refresh_service.dart';
+import '../services/gst_mode_resolver.dart';
+import '../services/gst_settings_service.dart';
 
 // Ties product, purchase, bill, and FIFO stock updates together for UI pages.
 class InventoryIntegrationService {
@@ -119,14 +121,38 @@ class InventoryIntegrationService {
       );
       debugPrint('[Integration] PurchaseEntity created: ${purchaseEntity.id}');
 
-      // 2. Create PurchaseBatch + StockLedger via FIFO (exclusive COGS only)
+      // 2. Create PurchaseBatch + StockLedger via FIFO.
+      // For inclusive GST purchases, store exclusive base as COGS when shop
+      // claims ITC (standard GST accounting); otherwise store entered price.
+      final resolvedTax =
+          taxSnapshot ??
+          PurchaseTaxCalculator.calculate(
+            quantity: quantity,
+            purchasePrice: purchasePrice,
+            cgstPercent: cgstPercent,
+            sgstPercent: sgstPercent,
+            otherTaxPercent: otherTaxPercent,
+            otherTaxName: otherTaxName,
+            isInterstate: isInterstate,
+            isGstApplied: isGstApplied,
+            gstMode: gstMode,
+            hsnCode: hsnCode,
+            supplierGstin: supplierGstin,
+          );
+      final batchUnitCost = GstModeResolver.resolvePurchaseBatchUnitCost(
+        enteredUnitPrice: purchasePrice,
+        quantity: quantity,
+        tax: resolvedTax,
+        useExclusiveCogsForInclusive:
+            GstSettingsService.instance.purchaseInclusiveCogsExclusive,
+      );
       final fifoResult = await _fifoService.processPurchase(
         productId: productId,
         productName: productName,
         companyName: companyName ?? '',
         modelName: modelName,
         category: category,
-        purchasePrice: purchasePrice,
+        purchasePrice: batchUnitCost,
         sellingPrice: salesPrice,
         quantity: quantity,
         purchaseDate: DateTime.now(),

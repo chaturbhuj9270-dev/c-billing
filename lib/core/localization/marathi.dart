@@ -1448,4 +1448,22 @@ class MarathiLocalization {
   // List-page overview card collapse (not Dashboard)
   static const String collapseOverview = 'सारांश संकुचित करा';
   static const String expandOverview = 'सारांश विस्तृत करा';
+
+  // Purchase & Sale GST inclusive/exclusive
+  static const String includingGst = 'GST सहित';
+  static const String excludingGst = 'GST अतिरिक्त';
+  static const String shopDefault = 'दुकान डीफॉल्ट';
+  static const String purchaseGstMode = 'खरेदी GST मोड';
+  static const String saleGstMode = 'विक्री GST मोड';
+  static const String purchaseGstSettingsTitle = 'खरेदी GST डीफॉल्ट';
+  static const String purchaseGstSettingsSubtitle =
+      'खरेदी किमतीत GST समाविष्ट आहे की वेगळा जोडायचा ते निवडा';
+  static const String includingGstPurchaseHint =
+      'एकूण = खरेदी किंमत (ITC साठी GST वेगळा काढला जातो)';
+  static const String excludingGstPurchaseHint =
+      'एकूण = खरेदी किंमत + GST';
+  static const String useExclusiveCogsForInclusive =
+      'स्टॉक किमतीसाठी GST वगळून ठेवा (ITC)';
+  static const String useExclusiveCogsForInclusiveHint =
+      'GST सहित खरेदीवर क्लेम करता येणारा GST वगळून स्टॉक किंमत ठेवा जेणेकरून नफा अचूक राहील';
 }

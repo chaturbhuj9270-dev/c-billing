@@ -1552,6 +1552,8 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     String selectedBaseUnit = defaultBase;
     String? selectedPackUnit;
     bool applyGst = false;
+    bool? purchaseTaxInclusive;
+    bool? saleTaxInclusive;
 
     // Sync CGST and SGST values
     bool isSyncingGst = false;
@@ -1903,6 +1905,20 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           keyboardType: TextInputType.number,
                           maxLength: 8,
                         ),
+                        const SizedBox(height: 12),
+                        _buildProductGstModeSelector(
+                          label: _localizations.purchaseGstMode,
+                          value: purchaseTaxInclusive,
+                          onChanged: (v) =>
+                              setDialogState(() => purchaseTaxInclusive = v),
+                        ),
+                        const SizedBox(height: 10),
+                        _buildProductGstModeSelector(
+                          label: _localizations.saleGstMode,
+                          value: saleTaxInclusive,
+                          onChanged: (v) =>
+                              setDialogState(() => saleTaxInclusive = v),
+                        ),
                       ],
                       const SizedBox(height: 20),
                       FormSectionTitle(_localizations.description),
@@ -1971,6 +1987,8 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                     unitsPerPackController: unitsPerPackController,
                     packSalesPriceController: packSalesPriceController,
                     applyGst: applyGst,
+                    purchaseTaxInclusive: purchaseTaxInclusive,
+                    saleTaxInclusive: saleTaxInclusive,
                     selectedCompany: dialogSelectedCompany,
                     selectedSupplier: dialogSelectedSupplier,
                     customColumns: customColumns,
@@ -2125,6 +2143,8 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     required TextEditingController unitsPerPackController,
     required TextEditingController packSalesPriceController,
     required bool applyGst,
+    bool? purchaseTaxInclusive,
+    bool? saleTaxInclusive,
     Map<String, dynamic>? selectedCompany,
     Map<String, dynamic>? selectedSupplier,
     required List<CustomColumn> customColumns,
@@ -2228,6 +2248,8 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
         cgstPercent: cgstVal,
         sgstPercent: sgstVal,
         hsnCode: hsnVal.isNotEmpty ? hsnVal : null,
+        purchaseTaxInclusive: applyGst ? purchaseTaxInclusive : null,
+        saleTaxInclusive: applyGst ? saleTaxInclusive : null,
         defaultSupplierId: selectedSupplier?['id'],
         defaultSupplierName: selectedSupplier?['fullName'],
         customFieldsJson: customFieldsJson,
@@ -2329,6 +2351,8 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
         product.cgstPercent > 0 ||
         product.sgstPercent > 0 ||
         (product.hsnCode != null && product.hsnCode!.isNotEmpty);
+    bool? purchaseTaxInclusive = product.purchaseTaxInclusive;
+    bool? saleTaxInclusive = product.saleTaxInclusive;
 
     // Sync CGST and SGST values
     bool isSyncingGst = false;
@@ -2592,6 +2616,20 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           keyboardType: TextInputType.number,
                           maxLength: 8,
                         ),
+                        const SizedBox(height: 12),
+                        _buildProductGstModeSelector(
+                          label: _localizations.purchaseGstMode,
+                          value: purchaseTaxInclusive,
+                          onChanged: (v) =>
+                              setDialogState(() => purchaseTaxInclusive = v),
+                        ),
+                        const SizedBox(height: 10),
+                        _buildProductGstModeSelector(
+                          label: _localizations.saleGstMode,
+                          value: saleTaxInclusive,
+                          onChanged: (v) =>
+                              setDialogState(() => saleTaxInclusive = v),
+                        ),
                       ],
                       const SizedBox(height: 12),
                       // Current stock (read-only) — always base units for ledger
@@ -2704,6 +2742,8 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                     unitsPerPackController: unitsPerPackController,
                     packSalesPriceController: packSalesPriceController,
                     applyGst: applyGst,
+                    purchaseTaxInclusive: purchaseTaxInclusive,
+                    saleTaxInclusive: saleTaxInclusive,
                     customColumns: customColumns,
                     customTextControllers: customTextControllers,
                     customFieldValues: customFieldValues,
@@ -2754,6 +2794,8 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     required TextEditingController unitsPerPackController,
     required TextEditingController packSalesPriceController,
     required bool applyGst,
+    bool? purchaseTaxInclusive,
+    bool? saleTaxInclusive,
     required List<CustomColumn> customColumns,
     required Map<String, TextEditingController> customTextControllers,
     required Map<String, dynamic> customFieldValues,
@@ -2847,6 +2889,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
         cgstPercent: cgstVal,
         sgstPercent: sgstVal,
         hsnCode: hsnVal.isNotEmpty ? hsnVal : null,
+        purchaseTaxInclusive: applyGst ? purchaseTaxInclusive : null,
+        clearPurchaseTaxInclusive: !applyGst || purchaseTaxInclusive == null,
+        saleTaxInclusive: applyGst ? saleTaxInclusive : null,
+        clearSaleTaxInclusive: !applyGst || saleTaxInclusive == null,
         customFieldsJson: customFieldsJson,
         size: sizeVal.isNotEmpty ? sizeVal : null,
         color: colorVal.isNotEmpty ? colorVal : null,
@@ -3156,6 +3202,52 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               );
             }).toList(),
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildProductGstModeSelector({
+    required String label,
+    required bool? value,
+    required ValueChanged<bool?> onChanged,
+  }) {
+    final options = <(bool?, String)>[
+      (null, _localizations.shopDefault),
+      (true, _localizations.includingGst),
+      (false, _localizations.excludingGst),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: 'Literata',
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: AppColors.secondaryText(context),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: options.map((opt) {
+            final selected = value == opt.$1;
+            return ChoiceChip(
+              label: Text(
+                opt.$2,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+              selected: selected,
+              onSelected: (_) => onChanged(opt.$1),
+            );
+          }).toList(),
         ),
       ],
     );

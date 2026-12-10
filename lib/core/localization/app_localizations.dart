@@ -12308,4 +12308,125 @@ class AppLocalizations {
         return EnglishLocalization.expandOverview;
     }
   }
+
+  String get includingGst {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.includingGst;
+      case 'Marathi':
+        return MarathiLocalization.includingGst;
+      default:
+        return EnglishLocalization.includingGst;
+    }
+  }
+
+  String get excludingGst {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.excludingGst;
+      case 'Marathi':
+        return MarathiLocalization.excludingGst;
+      default:
+        return EnglishLocalization.excludingGst;
+    }
+  }
+
+  String get shopDefault {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.shopDefault;
+      case 'Marathi':
+        return MarathiLocalization.shopDefault;
+      default:
+        return EnglishLocalization.shopDefault;
+    }
+  }
+
+  String get purchaseGstMode {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.purchaseGstMode;
+      case 'Marathi':
+        return MarathiLocalization.purchaseGstMode;
+      default:
+        return EnglishLocalization.purchaseGstMode;
+    }
+  }
+
+  String get saleGstMode {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.saleGstMode;
+      case 'Marathi':
+        return MarathiLocalization.saleGstMode;
+      default:
+        return EnglishLocalization.saleGstMode;
+    }
+  }
+
+  String get purchaseGstSettingsTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.purchaseGstSettingsTitle;
+      case 'Marathi':
+        return MarathiLocalization.purchaseGstSettingsTitle;
+      default:
+        return EnglishLocalization.purchaseGstSettingsTitle;
+    }
+  }
+
+  String get purchaseGstSettingsSubtitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.purchaseGstSettingsSubtitle;
+      case 'Marathi':
+        return MarathiLocalization.purchaseGstSettingsSubtitle;
+      default:
+        return EnglishLocalization.purchaseGstSettingsSubtitle;
+    }
+  }
+
+  String get includingGstPurchaseHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.includingGstPurchaseHint;
+      case 'Marathi':
+        return MarathiLocalization.includingGstPurchaseHint;
+      default:
+        return EnglishLocalization.includingGstPurchaseHint;
+    }
+  }
+
+  String get excludingGstPurchaseHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.excludingGstPurchaseHint;
+      case 'Marathi':
+        return MarathiLocalization.excludingGstPurchaseHint;
+      default:
+        return EnglishLocalization.excludingGstPurchaseHint;
+    }
+  }
+
+  String get useExclusiveCogsForInclusive {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.useExclusiveCogsForInclusive;
+      case 'Marathi':
+        return MarathiLocalization.useExclusiveCogsForInclusive;
+      default:
+        return EnglishLocalization.useExclusiveCogsForInclusive;
+    }
+  }
+
+  String get useExclusiveCogsForInclusiveHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.useExclusiveCogsForInclusiveHint;
+      case 'Marathi':
+        return MarathiLocalization.useExclusiveCogsForInclusiveHint;
+      default:
+        return EnglishLocalization.useExclusiveCogsForInclusiveHint;
+    }
+  }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
+import 'package:c_billing/core/services/gst_settings_service.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_tax_settings.dart';
@@ -73,8 +74,11 @@ class _BillSettingsPageState extends State<BillSettingsPage>
   }
 
   Future<void> _loadSettings() async {
+    await GstSettingsService.instance.reload();
     final prefs = await SharedPreferences.getInstance();
-    final taxSettings = await BillTaxSettings.load();
+    final taxSettings = (await BillTaxSettings.load()).copyWith(
+      defaultIncludeTax: GstSettingsService.instance.defaultSaleTaxInclusive,
+    );
     setState(() {
       _showCustomerDetails = prefs.getBool(_keyShowCustomerOnBill) ?? true;
       _generateViaContact = prefs.getBool(_keyGenerateViaContact) ?? false;
@@ -108,6 +112,9 @@ class _BillSettingsPageState extends State<BillSettingsPage>
     await prefs.setBool(_keyEnableHoldBill, _enableHoldBill);
     await prefs.setString(_keyBillType, _billType);
     await _taxSettings.save();
+    await GstSettingsService.instance.setDefaultSaleTaxInclusive(
+      _taxSettings.defaultIncludeTax,
+    );
 
     // Notify billing page to reload settings immediately
     DashboardRefreshService.instance.notifyDataChanged(

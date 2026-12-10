@@ -95,6 +95,10 @@ class ProductEntity {
   // HSN code for GST compliance (nullable for backward compatibility)
   String? hsnCode;
 
+  // Optional per-product GST inclusive/exclusive overrides (`null` = shop default)
+  bool? purchaseTaxInclusive;
+  bool? saleTaxInclusive;
+
   // Custom fields JSON string (stores dynamic custom column values) Format: {"column_id": "value", ...}
   String? customFieldsJson;
 
@@ -145,6 +149,8 @@ class ProductEntity {
     this.cgstPercent = 0.0,
     this.sgstPercent = 0.0,
     this.hsnCode,
+    this.purchaseTaxInclusive,
+    this.saleTaxInclusive,
     this.customFieldsJson,
     this.size,
     this.color,
@@ -187,6 +193,8 @@ class ProductEntity {
     double cgstPercent = 0.0,
     double sgstPercent = 0.0,
     String? hsnCode,
+    bool? purchaseTaxInclusive,
+    bool? saleTaxInclusive,
     String? customFieldsJson,
     String? size,
     String? color,
@@ -221,6 +229,8 @@ class ProductEntity {
       cgstPercent: cgstPercent,
       sgstPercent: sgstPercent,
       hsnCode: hsnCode,
+      purchaseTaxInclusive: purchaseTaxInclusive,
+      saleTaxInclusive: saleTaxInclusive,
       customFieldsJson: customFieldsJson,
       size: size,
       color: color,
@@ -259,6 +269,12 @@ class ProductEntity {
       cgstPercent: (data['cgstPercent'] as num?)?.toDouble() ?? 0.0,
       sgstPercent: (data['sgstPercent'] as num?)?.toDouble() ?? 0.0,
       hsnCode: data['hsnCode'] as String?,
+      purchaseTaxInclusive: data['purchaseTaxInclusive'] is bool
+          ? data['purchaseTaxInclusive'] as bool
+          : null,
+      saleTaxInclusive: data['saleTaxInclusive'] is bool
+          ? data['saleTaxInclusive'] as bool
+          : null,
       customFieldsJson: data['customFieldsJson'] as String?,
       size: data['size'] as String?,
       color: data['color'] as String?,
@@ -293,6 +309,8 @@ class ProductEntity {
       'cgstPercent': cgstPercent,
       'sgstPercent': sgstPercent,
       'hsnCode': hsnCode,
+      'purchaseTaxInclusive': purchaseTaxInclusive,
+      'saleTaxInclusive': saleTaxInclusive,
       'customFieldsJson': customFieldsJson,
       'size': size,
       'color': color,
@@ -334,6 +352,8 @@ class ProductEntity {
       'cgstPercent': cgstPercent,
       'sgstPercent': sgstPercent,
       'hsnCode': hsnCode,
+      'purchaseTaxInclusive': purchaseTaxInclusive,
+      'saleTaxInclusive': saleTaxInclusive,
       'size': size,
       'color': color,
       'mrp': mrp,
@@ -370,6 +390,10 @@ class ProductEntity {
     double? cgstPercent,
     double? sgstPercent,
     String? hsnCode,
+    bool? purchaseTaxInclusive,
+    bool? saleTaxInclusive,
+    bool clearPurchaseTaxInclusive = false,
+    bool clearSaleTaxInclusive = false,
     String? customFieldsJson,
     String? size,
     String? color,
@@ -408,6 +432,12 @@ class ProductEntity {
       cgstPercent: cgstPercent ?? this.cgstPercent,
       sgstPercent: sgstPercent ?? this.sgstPercent,
       hsnCode: hsnCode ?? this.hsnCode,
+      purchaseTaxInclusive: clearPurchaseTaxInclusive
+          ? null
+          : (purchaseTaxInclusive ?? this.purchaseTaxInclusive),
+      saleTaxInclusive: clearSaleTaxInclusive
+          ? null
+          : (saleTaxInclusive ?? this.saleTaxInclusive),
       customFieldsJson: customFieldsJson ?? this.customFieldsJson,
       size: size ?? this.size,
       color: color ?? this.color,

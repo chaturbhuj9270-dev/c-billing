@@ -2607,6 +2607,33 @@ class $ProductRecordsTable extends ProductRecords
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _purchaseTaxInclusiveMeta =
+      const VerificationMeta('purchaseTaxInclusive');
+  @override
+  late final GeneratedColumn<bool> purchaseTaxInclusive = GeneratedColumn<bool>(
+    'purchase_tax_inclusive',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("purchase_tax_inclusive" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _saleTaxInclusiveMeta = const VerificationMeta(
+    'saleTaxInclusive',
+  );
+  @override
+  late final GeneratedColumn<bool> saleTaxInclusive = GeneratedColumn<bool>(
+    'sale_tax_inclusive',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sale_tax_inclusive" IN (0, 1))',
+    ),
+  );
   static const VerificationMeta _customFieldsJsonMeta = const VerificationMeta(
     'customFieldsJson',
   );
@@ -2726,6 +2753,8 @@ class $ProductRecordsTable extends ProductRecords
     cgstPercent,
     sgstPercent,
     hsnCode,
+    purchaseTaxInclusive,
+    saleTaxInclusive,
     customFieldsJson,
     size,
     color,
@@ -2918,6 +2947,24 @@ class $ProductRecordsTable extends ProductRecords
         hsnCode.isAcceptableOrUnknown(data['hsn_code']!, _hsnCodeMeta),
       );
     }
+    if (data.containsKey('purchase_tax_inclusive')) {
+      context.handle(
+        _purchaseTaxInclusiveMeta,
+        purchaseTaxInclusive.isAcceptableOrUnknown(
+          data['purchase_tax_inclusive']!,
+          _purchaseTaxInclusiveMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sale_tax_inclusive')) {
+      context.handle(
+        _saleTaxInclusiveMeta,
+        saleTaxInclusive.isAcceptableOrUnknown(
+          data['sale_tax_inclusive']!,
+          _saleTaxInclusiveMeta,
+        ),
+      );
+    }
     if (data.containsKey('custom_fields_json')) {
       context.handle(
         _customFieldsJsonMeta,
@@ -3088,6 +3135,14 @@ class $ProductRecordsTable extends ProductRecords
         DriftSqlType.string,
         data['${effectivePrefix}hsn_code'],
       ),
+      purchaseTaxInclusive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}purchase_tax_inclusive'],
+      ),
+      saleTaxInclusive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sale_tax_inclusive'],
+      ),
       customFieldsJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}custom_fields_json'],
@@ -3159,6 +3214,10 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
   final double cgstPercent;
   final double sgstPercent;
   final String? hsnCode;
+
+  /// Optional per-product GST mode overrides (`null` = inherit shop default).
+  final bool? purchaseTaxInclusive;
+  final bool? saleTaxInclusive;
   final String? customFieldsJson;
   final String? size;
   final String? color;
@@ -3198,6 +3257,8 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     required this.cgstPercent,
     required this.sgstPercent,
     this.hsnCode,
+    this.purchaseTaxInclusive,
+    this.saleTaxInclusive,
     this.customFieldsJson,
     this.size,
     this.color,
@@ -3251,6 +3312,12 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     map['sgst_percent'] = Variable<double>(sgstPercent);
     if (!nullToAbsent || hsnCode != null) {
       map['hsn_code'] = Variable<String>(hsnCode);
+    }
+    if (!nullToAbsent || purchaseTaxInclusive != null) {
+      map['purchase_tax_inclusive'] = Variable<bool>(purchaseTaxInclusive);
+    }
+    if (!nullToAbsent || saleTaxInclusive != null) {
+      map['sale_tax_inclusive'] = Variable<bool>(saleTaxInclusive);
     }
     if (!nullToAbsent || customFieldsJson != null) {
       map['custom_fields_json'] = Variable<String>(customFieldsJson);
@@ -3321,6 +3388,12 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
       hsnCode: hsnCode == null && nullToAbsent
           ? const Value.absent()
           : Value(hsnCode),
+      purchaseTaxInclusive: purchaseTaxInclusive == null && nullToAbsent
+          ? const Value.absent()
+          : Value(purchaseTaxInclusive),
+      saleTaxInclusive: saleTaxInclusive == null && nullToAbsent
+          ? const Value.absent()
+          : Value(saleTaxInclusive),
       customFieldsJson: customFieldsJson == null && nullToAbsent
           ? const Value.absent()
           : Value(customFieldsJson),
@@ -3378,6 +3451,10 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
       cgstPercent: serializer.fromJson<double>(json['cgstPercent']),
       sgstPercent: serializer.fromJson<double>(json['sgstPercent']),
       hsnCode: serializer.fromJson<String?>(json['hsnCode']),
+      purchaseTaxInclusive: serializer.fromJson<bool?>(
+        json['purchaseTaxInclusive'],
+      ),
+      saleTaxInclusive: serializer.fromJson<bool?>(json['saleTaxInclusive']),
       customFieldsJson: serializer.fromJson<String?>(json['customFieldsJson']),
       size: serializer.fromJson<String?>(json['size']),
       color: serializer.fromJson<String?>(json['color']),
@@ -3416,6 +3493,8 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
       'cgstPercent': serializer.toJson<double>(cgstPercent),
       'sgstPercent': serializer.toJson<double>(sgstPercent),
       'hsnCode': serializer.toJson<String?>(hsnCode),
+      'purchaseTaxInclusive': serializer.toJson<bool?>(purchaseTaxInclusive),
+      'saleTaxInclusive': serializer.toJson<bool?>(saleTaxInclusive),
       'customFieldsJson': serializer.toJson<String?>(customFieldsJson),
       'size': serializer.toJson<String?>(size),
       'color': serializer.toJson<String?>(color),
@@ -3452,6 +3531,8 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     double? cgstPercent,
     double? sgstPercent,
     Value<String?> hsnCode = const Value.absent(),
+    Value<bool?> purchaseTaxInclusive = const Value.absent(),
+    Value<bool?> saleTaxInclusive = const Value.absent(),
     Value<String?> customFieldsJson = const Value.absent(),
     Value<String?> size = const Value.absent(),
     Value<String?> color = const Value.absent(),
@@ -3491,6 +3572,12 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     cgstPercent: cgstPercent ?? this.cgstPercent,
     sgstPercent: sgstPercent ?? this.sgstPercent,
     hsnCode: hsnCode.present ? hsnCode.value : this.hsnCode,
+    purchaseTaxInclusive: purchaseTaxInclusive.present
+        ? purchaseTaxInclusive.value
+        : this.purchaseTaxInclusive,
+    saleTaxInclusive: saleTaxInclusive.present
+        ? saleTaxInclusive.value
+        : this.saleTaxInclusive,
     customFieldsJson: customFieldsJson.present
         ? customFieldsJson.value
         : this.customFieldsJson,
@@ -3552,6 +3639,12 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
           ? data.sgstPercent.value
           : this.sgstPercent,
       hsnCode: data.hsnCode.present ? data.hsnCode.value : this.hsnCode,
+      purchaseTaxInclusive: data.purchaseTaxInclusive.present
+          ? data.purchaseTaxInclusive.value
+          : this.purchaseTaxInclusive,
+      saleTaxInclusive: data.saleTaxInclusive.present
+          ? data.saleTaxInclusive.value
+          : this.saleTaxInclusive,
       customFieldsJson: data.customFieldsJson.present
           ? data.customFieldsJson.value
           : this.customFieldsJson,
@@ -3600,6 +3693,8 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
           ..write('cgstPercent: $cgstPercent, ')
           ..write('sgstPercent: $sgstPercent, ')
           ..write('hsnCode: $hsnCode, ')
+          ..write('purchaseTaxInclusive: $purchaseTaxInclusive, ')
+          ..write('saleTaxInclusive: $saleTaxInclusive, ')
           ..write('customFieldsJson: $customFieldsJson, ')
           ..write('size: $size, ')
           ..write('color: $color, ')
@@ -3638,6 +3733,8 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     cgstPercent,
     sgstPercent,
     hsnCode,
+    purchaseTaxInclusive,
+    saleTaxInclusive,
     customFieldsJson,
     size,
     color,
@@ -3675,6 +3772,8 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
           other.cgstPercent == this.cgstPercent &&
           other.sgstPercent == this.sgstPercent &&
           other.hsnCode == this.hsnCode &&
+          other.purchaseTaxInclusive == this.purchaseTaxInclusive &&
+          other.saleTaxInclusive == this.saleTaxInclusive &&
           other.customFieldsJson == this.customFieldsJson &&
           other.size == this.size &&
           other.color == this.color &&
@@ -3710,6 +3809,8 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
   final Value<double> cgstPercent;
   final Value<double> sgstPercent;
   final Value<String?> hsnCode;
+  final Value<bool?> purchaseTaxInclusive;
+  final Value<bool?> saleTaxInclusive;
   final Value<String?> customFieldsJson;
   final Value<String?> size;
   final Value<String?> color;
@@ -3743,6 +3844,8 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     this.cgstPercent = const Value.absent(),
     this.sgstPercent = const Value.absent(),
     this.hsnCode = const Value.absent(),
+    this.purchaseTaxInclusive = const Value.absent(),
+    this.saleTaxInclusive = const Value.absent(),
     this.customFieldsJson = const Value.absent(),
     this.size = const Value.absent(),
     this.color = const Value.absent(),
@@ -3777,6 +3880,8 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     this.cgstPercent = const Value.absent(),
     this.sgstPercent = const Value.absent(),
     this.hsnCode = const Value.absent(),
+    this.purchaseTaxInclusive = const Value.absent(),
+    this.saleTaxInclusive = const Value.absent(),
     this.customFieldsJson = const Value.absent(),
     this.size = const Value.absent(),
     this.color = const Value.absent(),
@@ -3814,6 +3919,8 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     Expression<double>? cgstPercent,
     Expression<double>? sgstPercent,
     Expression<String>? hsnCode,
+    Expression<bool>? purchaseTaxInclusive,
+    Expression<bool>? saleTaxInclusive,
     Expression<String>? customFieldsJson,
     Expression<String>? size,
     Expression<String>? color,
@@ -3849,6 +3956,9 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
       if (cgstPercent != null) 'cgst_percent': cgstPercent,
       if (sgstPercent != null) 'sgst_percent': sgstPercent,
       if (hsnCode != null) 'hsn_code': hsnCode,
+      if (purchaseTaxInclusive != null)
+        'purchase_tax_inclusive': purchaseTaxInclusive,
+      if (saleTaxInclusive != null) 'sale_tax_inclusive': saleTaxInclusive,
       if (customFieldsJson != null) 'custom_fields_json': customFieldsJson,
       if (size != null) 'size': size,
       if (color != null) 'color': color,
@@ -3885,6 +3995,8 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     Value<double>? cgstPercent,
     Value<double>? sgstPercent,
     Value<String?>? hsnCode,
+    Value<bool?>? purchaseTaxInclusive,
+    Value<bool?>? saleTaxInclusive,
     Value<String?>? customFieldsJson,
     Value<String?>? size,
     Value<String?>? color,
@@ -3919,6 +4031,8 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
       cgstPercent: cgstPercent ?? this.cgstPercent,
       sgstPercent: sgstPercent ?? this.sgstPercent,
       hsnCode: hsnCode ?? this.hsnCode,
+      purchaseTaxInclusive: purchaseTaxInclusive ?? this.purchaseTaxInclusive,
+      saleTaxInclusive: saleTaxInclusive ?? this.saleTaxInclusive,
       customFieldsJson: customFieldsJson ?? this.customFieldsJson,
       size: size ?? this.size,
       color: color ?? this.color,
@@ -4005,6 +4119,14 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     if (hsnCode.present) {
       map['hsn_code'] = Variable<String>(hsnCode.value);
     }
+    if (purchaseTaxInclusive.present) {
+      map['purchase_tax_inclusive'] = Variable<bool>(
+        purchaseTaxInclusive.value,
+      );
+    }
+    if (saleTaxInclusive.present) {
+      map['sale_tax_inclusive'] = Variable<bool>(saleTaxInclusive.value);
+    }
     if (customFieldsJson.present) {
       map['custom_fields_json'] = Variable<String>(customFieldsJson.value);
     }
@@ -4061,6 +4183,8 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
           ..write('cgstPercent: $cgstPercent, ')
           ..write('sgstPercent: $sgstPercent, ')
           ..write('hsnCode: $hsnCode, ')
+          ..write('purchaseTaxInclusive: $purchaseTaxInclusive, ')
+          ..write('saleTaxInclusive: $saleTaxInclusive, ')
           ..write('customFieldsJson: $customFieldsJson, ')
           ..write('size: $size, ')
           ..write('color: $color, ')
@@ -18344,6 +18468,8 @@ typedef $$ProductRecordsTableCreateCompanionBuilder =
       Value<double> cgstPercent,
       Value<double> sgstPercent,
       Value<String?> hsnCode,
+      Value<bool?> purchaseTaxInclusive,
+      Value<bool?> saleTaxInclusive,
       Value<String?> customFieldsJson,
       Value<String?> size,
       Value<String?> color,
@@ -18379,6 +18505,8 @@ typedef $$ProductRecordsTableUpdateCompanionBuilder =
       Value<double> cgstPercent,
       Value<double> sgstPercent,
       Value<String?> hsnCode,
+      Value<bool?> purchaseTaxInclusive,
+      Value<bool?> saleTaxInclusive,
       Value<String?> customFieldsJson,
       Value<String?> size,
       Value<String?> color,
@@ -18511,6 +18639,16 @@ class $$ProductRecordsTableFilterComposer
 
   ColumnFilters<String> get hsnCode => $composableBuilder(
     column: $table.hsnCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get purchaseTaxInclusive => $composableBuilder(
+    column: $table.purchaseTaxInclusive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get saleTaxInclusive => $composableBuilder(
+    column: $table.saleTaxInclusive,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -18684,6 +18822,16 @@ class $$ProductRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get purchaseTaxInclusive => $composableBuilder(
+    column: $table.purchaseTaxInclusive,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get saleTaxInclusive => $composableBuilder(
+    column: $table.saleTaxInclusive,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get customFieldsJson => $composableBuilder(
     column: $table.customFieldsJson,
     builder: (column) => ColumnOrderings(column),
@@ -18830,6 +18978,16 @@ class $$ProductRecordsTableAnnotationComposer
   GeneratedColumn<String> get hsnCode =>
       $composableBuilder(column: $table.hsnCode, builder: (column) => column);
 
+  GeneratedColumn<bool> get purchaseTaxInclusive => $composableBuilder(
+    column: $table.purchaseTaxInclusive,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get saleTaxInclusive => $composableBuilder(
+    column: $table.saleTaxInclusive,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get customFieldsJson => $composableBuilder(
     column: $table.customFieldsJson,
     builder: (column) => column,
@@ -18924,6 +19082,8 @@ class $$ProductRecordsTableTableManager
                 Value<double> cgstPercent = const Value.absent(),
                 Value<double> sgstPercent = const Value.absent(),
                 Value<String?> hsnCode = const Value.absent(),
+                Value<bool?> purchaseTaxInclusive = const Value.absent(),
+                Value<bool?> saleTaxInclusive = const Value.absent(),
                 Value<String?> customFieldsJson = const Value.absent(),
                 Value<String?> size = const Value.absent(),
                 Value<String?> color = const Value.absent(),
@@ -18957,6 +19117,8 @@ class $$ProductRecordsTableTableManager
                 cgstPercent: cgstPercent,
                 sgstPercent: sgstPercent,
                 hsnCode: hsnCode,
+                purchaseTaxInclusive: purchaseTaxInclusive,
+                saleTaxInclusive: saleTaxInclusive,
                 customFieldsJson: customFieldsJson,
                 size: size,
                 color: color,
@@ -18992,6 +19154,8 @@ class $$ProductRecordsTableTableManager
                 Value<double> cgstPercent = const Value.absent(),
                 Value<double> sgstPercent = const Value.absent(),
                 Value<String?> hsnCode = const Value.absent(),
+                Value<bool?> purchaseTaxInclusive = const Value.absent(),
+                Value<bool?> saleTaxInclusive = const Value.absent(),
                 Value<String?> customFieldsJson = const Value.absent(),
                 Value<String?> size = const Value.absent(),
                 Value<String?> color = const Value.absent(),
@@ -19025,6 +19189,8 @@ class $$ProductRecordsTableTableManager
                 cgstPercent: cgstPercent,
                 sgstPercent: sgstPercent,
                 hsnCode: hsnCode,
+                purchaseTaxInclusive: purchaseTaxInclusive,
+                saleTaxInclusive: saleTaxInclusive,
                 customFieldsJson: customFieldsJson,
                 size: size,
                 color: color,

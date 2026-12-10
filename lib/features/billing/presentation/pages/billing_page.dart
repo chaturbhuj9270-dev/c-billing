@@ -23,6 +23,8 @@ import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/features/billing/presentation/pages/bill_settings_page.dart';
 import 'package:c_billing/features/billing/presentation/pages/bill_report_settings_page.dart';
+import 'package:c_billing/core/services/gst_mode_resolver.dart';
+import 'package:c_billing/core/services/gst_settings_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:c_billing/features/billing/offline/entities/bill_entity.dart';
 import 'package:c_billing/features/billing/data/services/bill_sync_service.dart';
@@ -180,6 +182,7 @@ class _BillingPageState extends State<BillingPage> {
   // GST/Tax settings
   BillTaxSettings _taxSettings = BillTaxSettings.defaultSettings;
   GstMode _gstMode = GstMode.noGst;
+  bool _userOverrodeGstMode = false;
 
   // Product master tax (CGST/SGST saved at purchase) present on any line item
   bool get _hasItemLevelTax =>
@@ -264,17 +267,21 @@ class _BillingPageState extends State<BillingPage> {
     );
   }
 
-  // When a purchased product carries CGST/SGST, auto-enable sale tax only if GST is on in Bill Settings
+  // When a purchased product carries CGST/SGST, auto-enable sale tax only if GST is on in Bill Settings.
+  // Precedence: manual bill toggle > product override > shop default.
   void _ensureGstModeForProductTax({
     required double cgstPercent,
     required double sgstPercent,
+    bool? saleTaxInclusive,
   }) {
     if (!_showGstOnBill) return;
-    if (_gstMode != GstMode.noGst) return;
+    if (_userOverrodeGstMode) return;
     if (cgstPercent <= 0 && sgstPercent <= 0) return;
-    _gstMode = _taxSettings.defaultIncludeTax
-        ? GstMode.includeGst
-        : GstMode.excludeGst;
+    if (_gstMode != GstMode.noGst && saleTaxInclusive == null) return;
+    _gstMode = GstModeResolver.resolveSaleMode(
+      productInclusive: saleTaxInclusive,
+      shopDefaultInclusive: _taxSettings.defaultIncludeTax,
+    );
   }
 
   @override
@@ -312,8 +319,11 @@ class _BillingPageState extends State<BillingPage> {
   }
 
   Future<void> _loadBillSettings() async {
+    await GstSettingsService.instance.init();
     final prefs = await SharedPreferences.getInstance();
-    final taxSettings = await BillTaxSettings.load();
+    final taxSettings = (await BillTaxSettings.load()).copyWith(
+      defaultIncludeTax: GstSettingsService.instance.defaultSaleTaxInclusive,
+    );
     try {
       final shop = await _shopRepository.getShopDetails();
       _shopGstin = shop.gstNumber;
@@ -1393,7 +1403,11 @@ class _BillingPageState extends State<BillingPage> {
     }
 
     setState(() {
-      _ensureGstModeForProductTax(cgstPercent: cgst, sgstPercent: sgst);
+      _ensureGstModeForProductTax(
+        cgstPercent: cgst,
+        sgstPercent: sgst,
+        saleTaxInclusive: productData['saleTaxInclusive'] as bool?,
+      );
       final existingIndex = _billItems.indexWhere(
         (item) => item.productId == uniqueKey,
       );
@@ -1894,6 +1908,7 @@ class _BillingPageState extends State<BillingPage> {
       _hasPhoneText = false;
       // Reset GST mode to default from settings
       _gstMode = _taxSettings.defaultGstMode;
+      _userOverrodeGstMode = false;
     });
   }
 
@@ -4094,6 +4109,7 @@ class _BillingPageState extends State<BillingPage> {
               _ensureGstModeForProductTax(
                 cgstPercent: resolved.cgstPercent,
                 sgstPercent: resolved.sgstPercent,
+                saleTaxInclusive: resolved.saleTaxInclusive,
               );
               if (existingIndex != -1) {
                 final prev = _billItems[existingIndex];
@@ -4166,6 +4182,7 @@ class _BillingPageState extends State<BillingPage> {
       _ensureGstModeForProductTax(
         cgstPercent: resolved.cgstPercent,
         sgstPercent: resolved.sgstPercent,
+        saleTaxInclusive: resolved.saleTaxInclusive,
       );
       if (existingIndex != -1) {
         final existing = _billItems[existingIndex];
@@ -6534,6 +6551,7 @@ class _BillingPageState extends State<BillingPage> {
       onTap: () {
         setState(() {
           _gstMode = mode;
+          _userOverrodeGstMode = true;
         });
       },
       child: AnimatedContainer(

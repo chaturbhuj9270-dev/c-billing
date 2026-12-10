@@ -6,6 +6,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
 import 'package:c_billing/core/services/purchase_settings_service.dart';
+import 'package:c_billing/core/services/gst_mode_resolver.dart';
+import 'package:c_billing/core/services/gst_settings_service.dart';
 import 'package:c_billing/core/services/product_settings_service.dart';
 import 'package:c_billing/core/services/pack_unit_conversion.dart';
 import 'package:c_billing/core/utils/qty.dart';
@@ -76,9 +78,10 @@ class _PurchasePageState extends State<PurchasePage>
   /// Per-unit (tablet) sale price when buying packs — independent of pack sale price.
   final _unitSalesPriceController = TextEditingController();
 
-  // Purchase GST / ITC (rates seeded from product; batch COGS stays exclusive).
+  // Purchase GST / ITC (rates seeded from product; mode resolves product > shop).
   bool _applyGst = false;
   bool _isInterstate = false;
+  GstMode _purchaseGstMode = GstMode.excludeGst;
   double _purchaseCgstPercent = 0;
   double _purchaseSgstPercent = 0;
   String? _purchaseHsnCode;
@@ -182,6 +185,25 @@ class _PurchasePageState extends State<PurchasePage>
 
     // Initialize selected warranty with default
     _selectedWarranty = PurchaseSettingsService.instance.defaultWarranty;
+
+    // Seed purchase GST mode from synced shop default
+    _purchaseGstMode = GstModeResolver.resolvePurchaseMode(
+      productInclusive: null,
+      shopDefaultInclusive:
+          GstSettingsService.instance.defaultPurchaseTaxInclusive,
+    );
+    GstSettingsService.instance.init().then((_) {
+      if (!mounted) return;
+      if (_selectedProduct == null) {
+        setState(() {
+          _purchaseGstMode = GstModeResolver.resolvePurchaseMode(
+            productInclusive: null,
+            shopDefaultInclusive:
+                GstSettingsService.instance.defaultPurchaseTaxInclusive,
+          );
+        });
+      }
+    });
 
     // Initialize animations
     _animController = AnimationController(
@@ -2577,6 +2599,11 @@ class _PurchasePageState extends State<PurchasePage>
     _purchaseSgstPercent = product.sgstPercent;
     _purchaseHsnCode = product.hsnCode;
     _applyGst = product.cgstPercent > 0 || product.sgstPercent > 0;
+    _purchaseGstMode = GstModeResolver.resolvePurchaseMode(
+      productInclusive: product.purchaseTaxInclusive,
+      shopDefaultInclusive:
+          GstSettingsService.instance.defaultPurchaseTaxInclusive,
+    );
     // Keep interstate as user preference across product picks unless rates are zero.
     if (!_applyGst) _isInterstate = false;
   }
@@ -2592,7 +2619,7 @@ class _PurchasePageState extends State<PurchasePage>
       sgstPercent: _purchaseSgstPercent,
       isInterstate: _isInterstate,
       isGstApplied: _applyGst,
-      gstMode: GstMode.excludeGst,
+      gstMode: _purchaseGstMode,
       hsnCode: _purchaseHsnCode,
     );
   }
@@ -2830,6 +2857,7 @@ class _PurchasePageState extends State<PurchasePage>
             isInterstate: taxSnapshot.isInterstate,
             cgstPercent: _purchaseCgstPercent,
             sgstPercent: _purchaseSgstPercent,
+            gstMode: _purchaseGstMode,
             hsnCode: _purchaseHsnCode,
             taxSnapshot: taxSnapshot,
           );
@@ -2951,6 +2979,11 @@ class _PurchasePageState extends State<PurchasePage>
           _unitSalesPriceController.clear();
           _applyGst = false;
           _isInterstate = false;
+          _purchaseGstMode = GstModeResolver.resolvePurchaseMode(
+            productInclusive: null,
+            shopDefaultInclusive:
+                GstSettingsService.instance.defaultPurchaseTaxInclusive,
+          );
           _purchaseCgstPercent = 0;
           _purchaseSgstPercent = 0;
           _purchaseHsnCode = null;
@@ -4702,7 +4735,57 @@ class _PurchasePageState extends State<PurchasePage>
                 if (!v) _isInterstate = false;
               }),
             ),
-            if (_applyGst)
+            if (_applyGst) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: Text(
+                      _localizations.excludingGst,
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 12,
+                        fontWeight: _purchaseGstMode == GstMode.excludeGst
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                      ),
+                    ),
+                    selected: _purchaseGstMode == GstMode.excludeGst,
+                    onSelected: (_) => setState(
+                      () => _purchaseGstMode = GstMode.excludeGst,
+                    ),
+                  ),
+                  ChoiceChip(
+                    label: Text(
+                      _localizations.includingGst,
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 12,
+                        fontWeight: _purchaseGstMode == GstMode.includeGst
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                      ),
+                    ),
+                    selected: _purchaseGstMode == GstMode.includeGst,
+                    onSelected: (_) => setState(
+                      () => _purchaseGstMode = GstMode.includeGst,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                _purchaseGstMode == GstMode.includeGst
+                    ? _localizations.includingGstPurchaseHint
+                    : _localizations.excludingGstPurchaseHint,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 11,
+                  color: AppTheme.grey600,
+                ),
+              ),
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 title: const Text(
@@ -4720,6 +4803,7 @@ class _PurchasePageState extends State<PurchasePage>
                 value: _isInterstate,
                 onChanged: (v) => setState(() => _isInterstate = v),
               ),
+            ],
           ],
           const SizedBox(height: 16),
           // Invoice total card (taxable + GST when applied)

@@ -1440,4 +1440,22 @@ class EnglishLocalization {
   // List-page overview card collapse (not Dashboard)
   static const String collapseOverview = 'Collapse summary';
   static const String expandOverview = 'Expand summary';
+
+  // Purchase & Sale GST inclusive/exclusive
+  static const String includingGst = 'Including GST';
+  static const String excludingGst = 'Excluding GST';
+  static const String shopDefault = 'Shop Default';
+  static const String purchaseGstMode = 'Purchase GST Mode';
+  static const String saleGstMode = 'Sale GST Mode';
+  static const String purchaseGstSettingsTitle = 'Purchase GST Defaults';
+  static const String purchaseGstSettingsSubtitle =
+      'Choose whether purchase prices include or exclude GST by default';
+  static const String includingGstPurchaseHint =
+      'Total = Purchase price (GST extracted for ITC)';
+  static const String excludingGstPurchaseHint =
+      'Total = Purchase price + GST';
+  static const String useExclusiveCogsForInclusive =
+      'Use exclusive base for stock cost (ITC)';
+  static const String useExclusiveCogsForInclusiveHint =
+      'When buying Including GST, record stock cost without claimable GST so profit stays accurate';
 }
