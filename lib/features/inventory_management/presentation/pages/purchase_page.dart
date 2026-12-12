@@ -3792,18 +3792,19 @@ class _PurchasePageState extends State<PurchasePage>
       title: _localizations.addPurchase,
       subtitle: _localizations.recordNewInventoryPurchase,
       actions: [
-        AppTopBar.action(
-          icon: Icons.barcode_reader,
-          onTap: () async {
-            final result = await showAppPage(
-              context,
-              const InvoiceScannerPage(),
-            );
-            if (result == true && mounted) {
-              setState(() {});
-            }
-          },
-        ),
+        if (InvoiceScannerPage.entryVisible)
+          AppTopBar.action(
+            icon: Icons.barcode_reader,
+            onTap: () async {
+              final result = await showAppPage(
+                context,
+                const InvoiceScannerPage(),
+              );
+              if (result == true && mounted) {
+                setState(() {});
+              }
+            },
+          ),
         AppTopBar.action(
           icon: Icons.settings_rounded,
           onTap: () => showAppPage(context, const PurchaseSettingsPage()),

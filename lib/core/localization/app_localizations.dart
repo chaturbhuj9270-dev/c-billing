@@ -13188,4 +13188,1251 @@ class AppLocalizations {
     }
   }
 
+
+  // Bill PDF labels
+
+  String get pdfBillPropPrefix {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillPropPrefix;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillPropPrefix;
+      default:
+        return EnglishLocalization.pdfBillPropPrefix;
+    }
+  }
+
+  String get pdfBillPhPrefix {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillPhPrefix;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillPhPrefix;
+      default:
+        return EnglishLocalization.pdfBillPhPrefix;
+    }
+  }
+
+  String get pdfBillGstin {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillGstin;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillGstin;
+      default:
+        return EnglishLocalization.pdfBillGstin;
+    }
+  }
+
+  String get pdfBillGstinColon {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillGstinColon;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillGstinColon;
+      default:
+        return EnglishLocalization.pdfBillGstinColon;
+    }
+  }
+
+  String get pdfBillDateColon {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillDateColon;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillDateColon;
+      default:
+        return EnglishLocalization.pdfBillDateColon;
+    }
+  }
+
+  String get pdfBillDate {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillDate;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillDate;
+      default:
+        return EnglishLocalization.pdfBillDate;
+    }
+  }
+
+  String get pdfBillTime {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillTime;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillTime;
+      default:
+        return EnglishLocalization.pdfBillTime;
+    }
+  }
+
+  String get pdfBillTokenColon {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillTokenColon;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillTokenColon;
+      default:
+        return EnglishLocalization.pdfBillTokenColon;
+    }
+  }
+
+  String get pdfBillTitleColon {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillTitleColon;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillTitleColon;
+      default:
+        return EnglishLocalization.pdfBillTitleColon;
+    }
+  }
+
+  String get pdfBillEventDateColon {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillEventDateColon;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillEventDateColon;
+      default:
+        return EnglishLocalization.pdfBillEventDateColon;
+    }
+  }
+
+  String get pdfBillEventDate {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillEventDate;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillEventDate;
+      default:
+        return EnglishLocalization.pdfBillEventDate;
+    }
+  }
+
+  String get pdfBillBillTo {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillBillTo;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillBillTo;
+      default:
+        return EnglishLocalization.pdfBillBillTo;
+    }
+  }
+
+  String get pdfBillCash {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillCash;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillCash;
+      default:
+        return EnglishLocalization.pdfBillCash;
+    }
+  }
+
+  String get pdfBillMobileColon {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillMobileColon;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillMobileColon;
+      default:
+        return EnglishLocalization.pdfBillMobileColon;
+    }
+  }
+
+  String get pdfBillMobilePrefix {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillMobilePrefix;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillMobilePrefix;
+      default:
+        return EnglishLocalization.pdfBillMobilePrefix;
+    }
+  }
+
+  String get pdfBillItem {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillItem;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillItem;
+      default:
+        return EnglishLocalization.pdfBillItem;
+    }
+  }
+
+  String get pdfBillQty {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillQty;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillQty;
+      default:
+        return EnglishLocalization.pdfBillQty;
+    }
+  }
+
+  String get pdfBillRate {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillRate;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillRate;
+      default:
+        return EnglishLocalization.pdfBillRate;
+    }
+  }
+
+  String get pdfBillAmt {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillAmt;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillAmt;
+      default:
+        return EnglishLocalization.pdfBillAmt;
+    }
+  }
+
+  String get pdfBillSr {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillSr;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillSr;
+      default:
+        return EnglishLocalization.pdfBillSr;
+    }
+  }
+
+  String get pdfBillParticulars {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillParticulars;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillParticulars;
+      default:
+        return EnglishLocalization.pdfBillParticulars;
+    }
+  }
+
+  String get pdfBillHsn {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillHsn;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillHsn;
+      default:
+        return EnglishLocalization.pdfBillHsn;
+    }
+  }
+
+  String get pdfBillCompany {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillCompany;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillCompany;
+      default:
+        return EnglishLocalization.pdfBillCompany;
+    }
+  }
+
+  String get pdfBillUnit {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillUnit;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillUnit;
+      default:
+        return EnglishLocalization.pdfBillUnit;
+    }
+  }
+
+  String get pdfBillDisc {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillDisc;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillDisc;
+      default:
+        return EnglishLocalization.pdfBillDisc;
+    }
+  }
+
+  String get pdfBillTax {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillTax;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillTax;
+      default:
+        return EnglishLocalization.pdfBillTax;
+    }
+  }
+
+  String get pdfBillAmount {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillAmount;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillAmount;
+      default:
+        return EnglishLocalization.pdfBillAmount;
+    }
+  }
+
+  String get pdfBillTotalItems {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillTotalItems;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillTotalItems;
+      default:
+        return EnglishLocalization.pdfBillTotalItems;
+    }
+  }
+
+  String get pdfBillQtyLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillQtyLabel;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillQtyLabel;
+      default:
+        return EnglishLocalization.pdfBillQtyLabel;
+    }
+  }
+
+  String get pdfBillReturned {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillReturned;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillReturned;
+      default:
+        return EnglishLocalization.pdfBillReturned;
+    }
+  }
+
+  String get pdfBillSubtotal {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillSubtotal;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillSubtotal;
+      default:
+        return EnglishLocalization.pdfBillSubtotal;
+    }
+  }
+
+  String get pdfBillSubTotal {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillSubTotal;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillSubTotal;
+      default:
+        return EnglishLocalization.pdfBillSubTotal;
+    }
+  }
+
+  String get pdfBillDiscount {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillDiscount;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillDiscount;
+      default:
+        return EnglishLocalization.pdfBillDiscount;
+    }
+  }
+
+  String get pdfBillTotalTax {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillTotalTax;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillTotalTax;
+      default:
+        return EnglishLocalization.pdfBillTotalTax;
+    }
+  }
+
+  String get pdfBillRoundOff {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillRoundOff;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillRoundOff;
+      default:
+        return EnglishLocalization.pdfBillRoundOff;
+    }
+  }
+
+  String get pdfBillPricesInclusiveGst {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillPricesInclusiveGst;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillPricesInclusiveGst;
+      default:
+        return EnglishLocalization.pdfBillPricesInclusiveGst;
+    }
+  }
+
+  String get pdfBillGrandTotal {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillGrandTotal;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillGrandTotal;
+      default:
+        return EnglishLocalization.pdfBillGrandTotal;
+    }
+  }
+
+  String get pdfBillPaid {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillPaid;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillPaid;
+      default:
+        return EnglishLocalization.pdfBillPaid;
+    }
+  }
+
+  String get pdfBillPaidAmount {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillPaidAmount;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillPaidAmount;
+      default:
+        return EnglishLocalization.pdfBillPaidAmount;
+    }
+  }
+
+  String get pdfBillBalanceDue {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillBalanceDue;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillBalanceDue;
+      default:
+        return EnglishLocalization.pdfBillBalanceDue;
+    }
+  }
+
+  String get pdfBillBalanceDueTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillBalanceDueTitle;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillBalanceDueTitle;
+      default:
+        return EnglishLocalization.pdfBillBalanceDueTitle;
+    }
+  }
+
+  String get pdfBillPreviousDue {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillPreviousDue;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillPreviousDue;
+      default:
+        return EnglishLocalization.pdfBillPreviousDue;
+    }
+  }
+
+  String get pdfBillTotalDueTillDate {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillTotalDueTillDate;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillTotalDueTillDate;
+      default:
+        return EnglishLocalization.pdfBillTotalDueTillDate;
+    }
+  }
+
+  String get pdfBillTotalDueAmountTillDate {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillTotalDueAmountTillDate;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillTotalDueAmountTillDate;
+      default:
+        return EnglishLocalization.pdfBillTotalDueAmountTillDate;
+    }
+  }
+
+  String get pdfBillAmountInWords {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillAmountInWords;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillAmountInWords;
+      default:
+        return EnglishLocalization.pdfBillAmountInWords;
+    }
+  }
+
+  String get pdfBillAcPrefix {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillAcPrefix;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillAcPrefix;
+      default:
+        return EnglishLocalization.pdfBillAcPrefix;
+    }
+  }
+
+  String get pdfBillAcNamePrefix {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillAcNamePrefix;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillAcNamePrefix;
+      default:
+        return EnglishLocalization.pdfBillAcNamePrefix;
+    }
+  }
+
+  String get pdfBillNoPrefix {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillNoPrefix;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillNoPrefix;
+      default:
+        return EnglishLocalization.pdfBillNoPrefix;
+    }
+  }
+
+  String get pdfBillAcNoPrefix {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillAcNoPrefix;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillAcNoPrefix;
+      default:
+        return EnglishLocalization.pdfBillAcNoPrefix;
+    }
+  }
+
+  String get pdfBillIfscPrefix {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillIfscPrefix;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillIfscPrefix;
+      default:
+        return EnglishLocalization.pdfBillIfscPrefix;
+    }
+  }
+
+  String get pdfBillTermsAndConditions {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillTermsAndConditions;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillTermsAndConditions;
+      default:
+        return EnglishLocalization.pdfBillTermsAndConditions;
+    }
+  }
+
+  String get pdfBillThankYou {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillThankYou;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillThankYou;
+      default:
+        return EnglishLocalization.pdfBillThankYou;
+    }
+  }
+
+  String get pdfBillPleaseVisitAgain {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillPleaseVisitAgain;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillPleaseVisitAgain;
+      default:
+        return EnglishLocalization.pdfBillPleaseVisitAgain;
+    }
+  }
+
+  String get pdfBillScanToPay {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillScanToPay;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillScanToPay;
+      default:
+        return EnglishLocalization.pdfBillScanToPay;
+    }
+  }
+
+  String get pdfBillAuthorizedSignatory {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillAuthorizedSignatory;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillAuthorizedSignatory;
+      default:
+        return EnglishLocalization.pdfBillAuthorizedSignatory;
+    }
+  }
+
+  String get pdfBillCustomerSignature {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillCustomerSignature;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillCustomerSignature;
+      default:
+        return EnglishLocalization.pdfBillCustomerSignature;
+    }
+  }
+
+  // Free on-device invoice scan (purchase)
+  String get scanInvoiceTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceTitle;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceTitle;
+      default:
+        return EnglishLocalization.scanInvoiceTitle;
+    }
+  }
+
+  String get scanInvoiceSource {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceSource;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceSource;
+      default:
+        return EnglishLocalization.scanInvoiceSource;
+    }
+  }
+
+  String get scanInvoiceNoSource {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceNoSource;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceNoSource;
+      default:
+        return EnglishLocalization.scanInvoiceNoSource;
+    }
+  }
+
+  String get scanInvoiceCamera {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceCamera;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceCamera;
+      default:
+        return EnglishLocalization.scanInvoiceCamera;
+    }
+  }
+
+  String get scanInvoiceGallery {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceGallery;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceGallery;
+      default:
+        return EnglishLocalization.scanInvoiceGallery;
+    }
+  }
+
+  String get scanInvoiceUploadPdf {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceUploadPdf;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceUploadPdf;
+      default:
+        return EnglishLocalization.scanInvoiceUploadPdf;
+    }
+  }
+
+  String get scanInvoiceScanAgain {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceScanAgain;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceScanAgain;
+      default:
+        return EnglishLocalization.scanInvoiceScanAgain;
+    }
+  }
+
+  String get scanInvoiceScanning {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceScanning;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceScanning;
+      default:
+        return EnglishLocalization.scanInvoiceScanning;
+    }
+  }
+
+  String get scanInvoiceScanningHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceScanningHint;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceScanningHint;
+      default:
+        return EnglishLocalization.scanInvoiceScanningHint;
+    }
+  }
+
+  String get scanInvoiceFailed {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceFailed;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceFailed;
+      default:
+        return EnglishLocalization.scanInvoiceFailed;
+    }
+  }
+
+  String get scanInvoicePickFailed {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoicePickFailed;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoicePickFailed;
+      default:
+        return EnglishLocalization.scanInvoicePickFailed;
+    }
+  }
+
+  String get scanInvoiceDetails {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceDetails;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceDetails;
+      default:
+        return EnglishLocalization.scanInvoiceDetails;
+    }
+  }
+
+  String get scanInvoiceNumberLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceNumberLabel;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceNumberLabel;
+      default:
+        return EnglishLocalization.scanInvoiceNumberLabel;
+    }
+  }
+
+  String get scanInvoiceDateLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceDateLabel;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceDateLabel;
+      default:
+        return EnglishLocalization.scanInvoiceDateLabel;
+    }
+  }
+
+  String get scanInvoiceTotalLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceTotalLabel;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceTotalLabel;
+      default:
+        return EnglishLocalization.scanInvoiceTotalLabel;
+    }
+  }
+
+  String get scanInvoiceTaxLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceTaxLabel;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceTaxLabel;
+      default:
+        return EnglishLocalization.scanInvoiceTaxLabel;
+    }
+  }
+
+  String get scanInvoiceDetected {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceDetected;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceDetected;
+      default:
+        return EnglishLocalization.scanInvoiceDetected;
+    }
+  }
+
+  String get scanInvoiceSelectSupplier {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceSelectSupplier;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceSelectSupplier;
+      default:
+        return EnglishLocalization.scanInvoiceSelectSupplier;
+    }
+  }
+
+  String get scanInvoiceSelectCompanyOptional {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceSelectCompanyOptional;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceSelectCompanyOptional;
+      default:
+        return EnglishLocalization.scanInvoiceSelectCompanyOptional;
+    }
+  }
+
+  String get scanInvoiceScannedItems {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceScannedItems;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceScannedItems;
+      default:
+        return EnglishLocalization.scanInvoiceScannedItems;
+    }
+  }
+
+  String get scanInvoiceSelectAll {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceSelectAll;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceSelectAll;
+      default:
+        return EnglishLocalization.scanInvoiceSelectAll;
+    }
+  }
+
+  String get scanInvoiceDeselectAll {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceDeselectAll;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceDeselectAll;
+      default:
+        return EnglishLocalization.scanInvoiceDeselectAll;
+    }
+  }
+
+  String get scanInvoiceMatched {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceMatched;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceMatched;
+      default:
+        return EnglishLocalization.scanInvoiceMatched;
+    }
+  }
+
+  String get scanInvoiceQtyLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceQtyLabel;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceQtyLabel;
+      default:
+        return EnglishLocalization.scanInvoiceQtyLabel;
+    }
+  }
+
+  String get scanInvoiceUnitLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceUnitLabel;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceUnitLabel;
+      default:
+        return EnglishLocalization.scanInvoiceUnitLabel;
+    }
+  }
+
+  String get scanInvoiceCustomFieldsProposed {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceCustomFieldsProposed;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceCustomFieldsProposed;
+      default:
+        return EnglishLocalization.scanInvoiceCustomFieldsProposed;
+    }
+  }
+
+  String get scanInvoiceRemove {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceRemove;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceRemove;
+      default:
+        return EnglishLocalization.scanInvoiceRemove;
+    }
+  }
+
+  String get scanInvoiceEditItem {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceEditItem;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceEditItem;
+      default:
+        return EnglishLocalization.scanInvoiceEditItem;
+    }
+  }
+
+  String get scanInvoiceMatchProduct {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceMatchProduct;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceMatchProduct;
+      default:
+        return EnglishLocalization.scanInvoiceMatchProduct;
+    }
+  }
+
+  String get scanInvoiceMatchProductHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceMatchProductHint;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceMatchProductHint;
+      default:
+        return EnglishLocalization.scanInvoiceMatchProductHint;
+    }
+  }
+
+  String get scanInvoiceNewProduct {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceNewProduct;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceNewProduct;
+      default:
+        return EnglishLocalization.scanInvoiceNewProduct;
+    }
+  }
+
+  String get scanInvoiceProductName {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceProductName;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceProductName;
+      default:
+        return EnglishLocalization.scanInvoiceProductName;
+    }
+  }
+
+  String get scanInvoicePurchasePrice {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoicePurchasePrice;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoicePurchasePrice;
+      default:
+        return EnglishLocalization.scanInvoicePurchasePrice;
+    }
+  }
+
+  String get scanInvoiceSalesPrice {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceSalesPrice;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceSalesPrice;
+      default:
+        return EnglishLocalization.scanInvoiceSalesPrice;
+    }
+  }
+
+  String get scanInvoiceNone {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceNone;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceNone;
+      default:
+        return EnglishLocalization.scanInvoiceNone;
+    }
+  }
+
+  String get scanInvoiceBatchNumber {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceBatchNumber;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceBatchNumber;
+      default:
+        return EnglishLocalization.scanInvoiceBatchNumber;
+    }
+  }
+
+  String get scanInvoiceProductionDate {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceProductionDate;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceProductionDate;
+      default:
+        return EnglishLocalization.scanInvoiceProductionDate;
+    }
+  }
+
+  String get scanInvoiceExpiryDate {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceExpiryDate;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceExpiryDate;
+      default:
+        return EnglishLocalization.scanInvoiceExpiryDate;
+    }
+  }
+
+  String get scanInvoiceNotSet {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceNotSet;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceNotSet;
+      default:
+        return EnglishLocalization.scanInvoiceNotSet;
+    }
+  }
+
+  String get scanInvoiceSaving {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceSaving;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceSaving;
+      default:
+        return EnglishLocalization.scanInvoiceSaving;
+    }
+  }
+
+  String get scanInvoiceSaveToPurchases {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceSaveToPurchases;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceSaveToPurchases;
+      default:
+        return EnglishLocalization.scanInvoiceSaveToPurchases;
+    }
+  }
+
+  String get scanInvoiceNoItemsToSave {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceNoItemsToSave;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceNoItemsToSave;
+      default:
+        return EnglishLocalization.scanInvoiceNoItemsToSave;
+    }
+  }
+
+  String get scanInvoiceNoItemsSelected {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceNoItemsSelected;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceNoItemsSelected;
+      default:
+        return EnglishLocalization.scanInvoiceNoItemsSelected;
+    }
+  }
+
+  String get scanInvoicePurchaseNote {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoicePurchaseNote;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoicePurchaseNote;
+      default:
+        return EnglishLocalization.scanInvoicePurchaseNote;
+    }
+  }
+
+  String get scanInvoiceSaveError {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceSaveError;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceSaveError;
+      default:
+        return EnglishLocalization.scanInvoiceSaveError;
+    }
+  }
+
+  String scanInvoiceSelectedCount(int selected, int total) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceSelectedCount(selected, total);
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceSelectedCount(selected, total);
+      default:
+        return EnglishLocalization.scanInvoiceSelectedCount(selected, total);
+    }
+  }
+
+  String scanInvoiceSaveSuccess(int count) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceSaveSuccess(count);
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceSaveSuccess(count);
+      default:
+        return EnglishLocalization.scanInvoiceSaveSuccess(count);
+    }
+  }
+
+  String scanInvoiceSavePartial(int success, int failed) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceSavePartial(success, failed);
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceSavePartial(success, failed);
+      default:
+        return EnglishLocalization.scanInvoiceSavePartial(success, failed);
+    }
+  }
+
+  String get scanInvoiceReviewSubtitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceReviewSubtitle;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceReviewSubtitle;
+      default:
+        return EnglishLocalization.scanInvoiceReviewSubtitle;
+    }
+  }
+
+  String get scanInvoiceEmptyHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceEmptyHint;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceEmptyHint;
+      default:
+        return EnglishLocalization.scanInvoiceEmptyHint;
+    }
+  }
+
+  String get scanInvoiceEmptySubhint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceEmptySubhint;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceEmptySubhint;
+      default:
+        return EnglishLocalization.scanInvoiceEmptySubhint;
+    }
+  }
+
+  String get scanInvoiceNewBadge {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceNewBadge;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceNewBadge;
+      default:
+        return EnglishLocalization.scanInvoiceNewBadge;
+    }
+  }
+
+  String get scanInvoicePurchaseQty {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoicePurchaseQty;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoicePurchaseQty;
+      default:
+        return EnglishLocalization.scanInvoicePurchaseQty;
+    }
+  }
+
+  String get scanInvoiceAdjustBeforeSave {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceAdjustBeforeSave;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceAdjustBeforeSave;
+      default:
+        return EnglishLocalization.scanInvoiceAdjustBeforeSave;
+    }
+  }
+
+  String scanInvoiceSaveCount(int count) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceSaveCount(count);
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceSaveCount(count);
+      default:
+        return EnglishLocalization.scanInvoiceSaveCount(count);
+    }
+  }
+
+  String get scanInvoiceNoTableFound {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceNoTableFound;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceNoTableFound;
+      default:
+        return EnglishLocalization.scanInvoiceNoTableFound;
+    }
+  }
+
+  String get scanInvoiceTableNoLines {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanInvoiceTableNoLines;
+      case 'Marathi':
+        return MarathiLocalization.scanInvoiceTableNoLines;
+      default:
+        return EnglishLocalization.scanInvoiceTableNoLines;
+    }
+  }
+
 }

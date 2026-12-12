@@ -1540,4 +1540,136 @@ class EnglishLocalization {
   static const String reportGenOpening = 'Opening preview…';
   static const String reportGenAlmostDone = 'Almost done…';
 
+  // Bill PDF labels (English must match prior hard-coded PDF copy)
+  static const String pdfBillPropPrefix = 'Prop: ';
+  static const String pdfBillPhPrefix = 'Ph: ';
+  static const String pdfBillGstin = 'GSTIN';
+  static const String pdfBillGstinColon = 'GSTIN: ';
+  static const String pdfBillDateColon = 'Date:';
+  static const String pdfBillDate = 'Date';
+  static const String pdfBillTime = 'Time';
+  static const String pdfBillTokenColon = 'Token:';
+  static const String pdfBillTitleColon = 'Title:';
+  static const String pdfBillEventDateColon = 'Event Date:';
+  static const String pdfBillEventDate = 'Event Date';
+  static const String pdfBillBillTo = 'BILL TO';
+  static const String pdfBillCash = 'CASH';
+  static const String pdfBillMobileColon = 'Mobile:';
+  static const String pdfBillMobilePrefix = 'Mobile: ';
+  static const String pdfBillItem = 'ITEM';
+  static const String pdfBillQty = 'QTY';
+  static const String pdfBillRate = 'RATE';
+  static const String pdfBillAmt = 'AMT';
+  static const String pdfBillSr = 'Sr.';
+  static const String pdfBillParticulars = 'Particulars';
+  static const String pdfBillHsn = 'HSN';
+  static const String pdfBillCompany = 'Company';
+  static const String pdfBillUnit = 'Unit';
+  static const String pdfBillDisc = 'Disc';
+  static const String pdfBillTax = 'Tax';
+  static const String pdfBillAmount = 'Amount';
+  static const String pdfBillTotalItems = 'Total Items';
+  static const String pdfBillQtyLabel = 'Qty';
+  static const String pdfBillReturned = 'Returned';
+  static const String pdfBillSubtotal = 'Subtotal';
+  static const String pdfBillSubTotal = 'Sub Total';
+  static const String pdfBillDiscount = 'Discount';
+  static const String pdfBillTotalTax = 'Total Tax';
+  static const String pdfBillRoundOff = 'Round off';
+  static const String pdfBillPricesInclusiveGst = '* Prices inclusive of GST';
+  static const String pdfBillGrandTotal = 'GRAND TOTAL';
+  static const String pdfBillPaid = 'PAID';
+  static const String pdfBillPaidAmount = 'Paid Amount';
+  static const String pdfBillBalanceDue = 'BALANCE DUE';
+  static const String pdfBillBalanceDueTitle = 'Balance Due';
+  static const String pdfBillPreviousDue = 'PREVIOUS DUE';
+  static const String pdfBillTotalDueTillDate = 'TOTAL DUE (TILL DATE)';
+  static const String pdfBillTotalDueAmountTillDate =
+      'TOTAL DUE AMOUNT (TILL DATE)';
+  static const String pdfBillAmountInWords = 'Amount in Words:';
+  static const String pdfBillAcPrefix = 'AC: ';
+  static const String pdfBillAcNamePrefix = 'A/C Name: ';
+  static const String pdfBillNoPrefix = 'No: ';
+  static const String pdfBillAcNoPrefix = 'A/C No: ';
+  static const String pdfBillIfscPrefix = 'IFSC: ';
+  static const String pdfBillTermsAndConditions = 'Terms & Conditions:';
+  static const String pdfBillThankYou = '*** THANK YOU ***';
+  static const String pdfBillPleaseVisitAgain = 'Please Visit Again!';
+  static const String pdfBillScanToPay = 'Scan to Pay';
+  static const String pdfBillAuthorizedSignatory = 'Authorized Signatory';
+  static const String pdfBillCustomerSignature = 'Customer Signature';
+
+  // Free on-device invoice scan (purchase)
+  static const String scanInvoiceTitle = 'Scan Invoice';
+  static const String scanInvoiceSource = 'Invoice source';
+  static const String scanInvoiceNoSource = 'No image or PDF selected';
+  static const String scanInvoiceCamera = 'Camera';
+  static const String scanInvoiceGallery = 'Gallery';
+  static const String scanInvoiceUploadPdf = 'PDF';
+  static const String scanInvoiceScanAgain = 'Scan Again';
+  static const String scanInvoiceScanning = 'Reading invoice on device...';
+  static const String scanInvoiceScanningHint =
+      'Please wait while text is extracted';
+  static const String scanInvoiceFailed = 'Failed to scan invoice';
+  static const String scanInvoicePickFailed = 'Failed to pick image';
+  static const String scanInvoiceDetails = 'Invoice Details';
+  static const String scanInvoiceNumberLabel = 'Invoice #';
+  static const String scanInvoiceDateLabel = 'Date';
+  static const String scanInvoiceTotalLabel = 'Total';
+  static const String scanInvoiceTaxLabel = 'Tax';
+  static const String scanInvoiceDetected = 'Detected';
+  static const String scanInvoiceSelectSupplier = 'Please select a supplier';
+  static const String scanInvoiceSelectCompanyOptional =
+      'Select Company (Optional)';
+  static const String scanInvoiceScannedItems = 'Scanned Items';
+  static const String scanInvoiceSelectAll = 'Select All';
+  static const String scanInvoiceDeselectAll = 'Deselect All';
+  static const String scanInvoiceMatched = 'Matched';
+  static const String scanInvoiceQtyLabel = 'Qty';
+  static const String scanInvoiceUnitLabel = 'Unit';
+  static const String scanInvoiceCustomFieldsProposed = 'Proposed custom fields';
+  static const String scanInvoiceRemove = 'Remove';
+  static const String scanInvoiceEditItem = 'Edit Item';
+  static const String scanInvoiceMatchProduct = 'Match Product';
+  static const String scanInvoiceMatchProductHint =
+      'Link to existing product for stock update';
+  static const String scanInvoiceNewProduct = '-- New Product --';
+  static const String scanInvoiceProductName = 'Product Name';
+  static const String scanInvoicePurchasePrice = 'Purchase Price';
+  static const String scanInvoiceSalesPrice = 'Sales Price';
+  static const String scanInvoiceNone = '-- None --';
+  static const String scanInvoiceBatchNumber = 'Batch Number';
+  static const String scanInvoiceProductionDate = 'Production Date';
+  static const String scanInvoiceExpiryDate = 'Expiry Date';
+  static const String scanInvoiceNotSet = 'Not set';
+  static const String scanInvoiceSaving = 'Saving...';
+  static const String scanInvoiceSaveToPurchases = 'Save to Purchases';
+  static const String scanInvoiceNoItemsToSave = 'No items to save';
+  static const String scanInvoiceNoItemsSelected = 'No items selected';
+  static const String scanInvoicePurchaseNote = 'Scanned from invoice';
+  static const String scanInvoiceSaveError = 'Error saving purchases';
+
+  static String scanInvoiceSelectedCount(int selected, int total) =>
+      '$selected/$total selected';
+  static String scanInvoiceSaveSuccess(int count) =>
+      'Successfully saved $count items to purchase records';
+  static String scanInvoiceSavePartial(int success, int failed) =>
+      'Saved $success items, $failed failed';
+
+  static const String scanInvoiceReviewSubtitle = 'Review scanned products';
+  static const String scanInvoiceEmptyHint =
+      'Capture or upload a supplier invoice';
+  static const String scanInvoiceEmptySubhint =
+      'Use Camera, Gallery or PDF — then review lines before saving stock';
+  static const String scanInvoiceNewBadge = 'New';
+  static const String scanInvoicePurchaseQty = 'Purchase quantity';
+  static const String scanInvoiceAdjustBeforeSave =
+      'Adjust qty & rate before save';
+  static String scanInvoiceSaveCount(int count) => 'Save ($count)';
+
+  static const String scanInvoiceNoTableFound =
+      'No product table found. Scan an invoice that has a clear item table (Item Description / Qty / Rate or List Price).';
+  static const String scanInvoiceTableNoLines =
+      'No line items could be read from the product table. Check the image is sharp and the full table is visible.';
+
 }

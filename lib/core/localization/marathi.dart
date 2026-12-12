@@ -1547,4 +1547,135 @@ class MarathiLocalization {
   static const String reportGenOpening = 'पूर्वावलोकन उघडत आहे…';
   static const String reportGenAlmostDone = 'जवळजवळ पूर्ण…';
 
+  // Bill PDF labels
+  static const String pdfBillPropPrefix = 'मालक: ';
+  static const String pdfBillPhPrefix = 'फोन: ';
+  static const String pdfBillGstin = 'GSTIN';
+  static const String pdfBillGstinColon = 'GSTIN: ';
+  static const String pdfBillDateColon = 'दिनांक:';
+  static const String pdfBillDate = 'दिनांक';
+  static const String pdfBillTime = 'वेळ';
+  static const String pdfBillTokenColon = 'टोकन:';
+  static const String pdfBillTitleColon = 'शीर्षक:';
+  static const String pdfBillEventDateColon = 'इव्हेंट दिनांक:';
+  static const String pdfBillEventDate = 'इव्हेंट दिनांक';
+  static const String pdfBillBillTo = 'बिल प्राप्तकर्ता';
+  static const String pdfBillCash = 'रोख';
+  static const String pdfBillMobileColon = 'मोबाइल:';
+  static const String pdfBillMobilePrefix = 'मोबाइल: ';
+  static const String pdfBillItem = 'वस्तू';
+  static const String pdfBillQty = 'प्रमाण';
+  static const String pdfBillRate = 'दर';
+  static const String pdfBillAmt = 'रक्कम';
+  static const String pdfBillSr = 'क्र.';
+  static const String pdfBillParticulars = 'तपशील';
+  static const String pdfBillHsn = 'HSN';
+  static const String pdfBillCompany = 'कंपनी';
+  static const String pdfBillUnit = 'एकक';
+  static const String pdfBillDisc = 'सूट';
+  static const String pdfBillTax = 'कर';
+  static const String pdfBillAmount = 'रक्कम';
+  static const String pdfBillTotalItems = 'एकूण वस्तू';
+  static const String pdfBillQtyLabel = 'प्रमाण';
+  static const String pdfBillReturned = 'परतावा';
+  static const String pdfBillSubtotal = 'उप-एकूण';
+  static const String pdfBillSubTotal = 'उप-एकूण';
+  static const String pdfBillDiscount = 'सूट';
+  static const String pdfBillTotalTax = 'एकूण कर';
+  static const String pdfBillRoundOff = 'राउंड ऑफ';
+  static const String pdfBillPricesInclusiveGst = '* किंमतींमध्ये GST समाविष्ट';
+  static const String pdfBillGrandTotal = 'एकूण रक्कम';
+  static const String pdfBillPaid = 'भरले';
+  static const String pdfBillPaidAmount = 'भरलेली रक्कम';
+  static const String pdfBillBalanceDue = 'थकबाकी';
+  static const String pdfBillBalanceDueTitle = 'थकबाकी';
+  static const String pdfBillPreviousDue = 'मागील थकबाकी';
+  static const String pdfBillTotalDueTillDate = 'एकूण थकबाकी (आजपर्यंत)';
+  static const String pdfBillTotalDueAmountTillDate =
+      'एकूण थकबाकी रक्कम (आजपर्यंत)';
+  static const String pdfBillAmountInWords = 'अक्षरी रक्कम:';
+  static const String pdfBillAcPrefix = 'खाते: ';
+  static const String pdfBillAcNamePrefix = 'खाते नाव: ';
+  static const String pdfBillNoPrefix = 'क्र: ';
+  static const String pdfBillAcNoPrefix = 'खाते क्र: ';
+  static const String pdfBillIfscPrefix = 'IFSC: ';
+  static const String pdfBillTermsAndConditions = 'अटी व शर्ती:';
+  static const String pdfBillThankYou = '*** धन्यवाद ***';
+  static const String pdfBillPleaseVisitAgain = 'पुन्हा भेट द्या!';
+  static const String pdfBillScanToPay = 'पेमेंटसाठी स्कॅन करा';
+  static const String pdfBillAuthorizedSignatory = 'अधिकृत सही';
+  static const String pdfBillCustomerSignature = 'ग्राहक सही';
+
+  // Free on-device invoice scan (purchase)
+  static const String scanInvoiceTitle = 'इनव्हॉइस स्कॅन करा';
+  static const String scanInvoiceSource = 'इनव्हॉइस स्रोत';
+  static const String scanInvoiceNoSource = 'कोणतीही प्रतिमा किंवा PDF निवडलेली नाही';
+  static const String scanInvoiceCamera = 'कॅमेरा';
+  static const String scanInvoiceGallery = 'गॅलरी';
+  static const String scanInvoiceUploadPdf = 'PDF';
+  static const String scanInvoiceScanAgain = 'पुन्हा स्कॅन करा';
+  static const String scanInvoiceScanning = 'डिव्हाइसवर इनव्हॉइस वाचत आहे...';
+  static const String scanInvoiceScanningHint = 'कृपया प्रतीक्षा करा';
+  static const String scanInvoiceFailed = 'इनव्हॉइस स्कॅन अयशस्वी';
+  static const String scanInvoicePickFailed = 'प्रतिमा निवडणे अयशस्वी';
+  static const String scanInvoiceDetails = 'इनव्हॉइस तपशील';
+  static const String scanInvoiceNumberLabel = 'इनव्हॉइस #';
+  static const String scanInvoiceDateLabel = 'तारीख';
+  static const String scanInvoiceTotalLabel = 'एकूण';
+  static const String scanInvoiceTaxLabel = 'कर';
+  static const String scanInvoiceDetected = 'आढळले';
+  static const String scanInvoiceSelectSupplier = 'कृपया पुरवठादार निवडा';
+  static const String scanInvoiceSelectCompanyOptional =
+      'कंपनी निवडा (पर्यायी)';
+  static const String scanInvoiceScannedItems = 'स्कॅन केलेले आयटम';
+  static const String scanInvoiceSelectAll = 'सर्व निवडा';
+  static const String scanInvoiceDeselectAll = 'सर्व काढा';
+  static const String scanInvoiceMatched = 'जुळले';
+  static const String scanInvoiceQtyLabel = 'नग';
+  static const String scanInvoiceUnitLabel = 'युनिट';
+  static const String scanInvoiceCustomFieldsProposed = 'प्रस्तावित सानुकूल फील्ड';
+  static const String scanInvoiceRemove = 'काढा';
+  static const String scanInvoiceEditItem = 'आयटम संपादित करा';
+  static const String scanInvoiceMatchProduct = 'उत्पाद जुळवा';
+  static const String scanInvoiceMatchProductHint =
+      'स्टॉक अपडेटसाठी विद्यमान उत्पादाला जोडा';
+  static const String scanInvoiceNewProduct = '-- नवीन उत्पाद --';
+  static const String scanInvoiceProductName = 'उत्पाद नाव';
+  static const String scanInvoicePurchasePrice = 'खरेदी किंमत';
+  static const String scanInvoiceSalesPrice = 'विक्री किंमत';
+  static const String scanInvoiceNone = '-- काहीही नाही --';
+  static const String scanInvoiceBatchNumber = 'बॅच क्रमांक';
+  static const String scanInvoiceProductionDate = 'उत्पादन तारीख';
+  static const String scanInvoiceExpiryDate = 'समाप्ती तारीख';
+  static const String scanInvoiceNotSet = 'सेट नाही';
+  static const String scanInvoiceSaving = 'जतन करत आहे...';
+  static const String scanInvoiceSaveToPurchases = 'खरेदीमध्ये जतन करा';
+  static const String scanInvoiceNoItemsToSave = 'जतन करण्यासाठी आयटम नाहीत';
+  static const String scanInvoiceNoItemsSelected = 'कोणतेही आयटम निवडलेले नाहीत';
+  static const String scanInvoicePurchaseNote = 'इनव्हॉइसवरून स्कॅन केले';
+  static const String scanInvoiceSaveError = 'खरेदी जतन करताना त्रुटी';
+
+  static String scanInvoiceSelectedCount(int selected, int total) =>
+      '$selected/$total निवडले';
+  static String scanInvoiceSaveSuccess(int count) =>
+      '$count आयटम यशस्वीरित्या खरेदी नोंदीत जतन केले';
+  static String scanInvoiceSavePartial(int success, int failed) =>
+      '$success आयटम जतन, $failed अयशस्वी';
+
+  static const String scanInvoiceReviewSubtitle = 'स्कॅन केलेली उत्पादे तपासा';
+  static const String scanInvoiceEmptyHint =
+      'पुरवठादार इनव्हॉइस कॅप्चर किंवा अपलोड करा';
+  static const String scanInvoiceEmptySubhint =
+      'कॅमेरा, गॅलरी किंवा PDF वापरा — स्टॉक जतन करण्यापूर्वी ओळी तपासा';
+  static const String scanInvoiceNewBadge = 'नवीन';
+  static const String scanInvoicePurchaseQty = 'खरेदी प्रमाण';
+  static const String scanInvoiceAdjustBeforeSave =
+      'जतन करण्यापूर्वी प्रमाण व दर समायोजित करा';
+  static String scanInvoiceSaveCount(int count) => 'जतन ($count)';
+
+  static const String scanInvoiceNoTableFound =
+      'उत्पाद सारणी सापडली नाही. स्पष्ट आयटम सारणी (वर्णन / नग / दर) असलेले इनव्हॉइस स्कॅन करा.';
+  static const String scanInvoiceTableNoLines =
+      'उत्पाद सारणीतून ओळी वाचता आल्या नाहीत. प्रतिमा स्पष्ट असावी आणि संपूर्ण सारणी दिसली पाहिजे.';
+
 }

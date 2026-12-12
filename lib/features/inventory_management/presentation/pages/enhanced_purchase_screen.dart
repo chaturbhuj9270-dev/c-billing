@@ -1625,15 +1625,17 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
           title: _localizations.purchase,
           subtitle: _localizations.trackPurchases,
           actions: [
-            AppTopBar.action(
-              icon: Icons.document_scanner_rounded,
-              onTap: () async {
-                final result = await showAppPage(context, InvoiceScannerPage());
-                if (result == true && mounted) {
-                  setState(() {});
-                }
-              },
-            ),
+            if (InvoiceScannerPage.entryVisible)
+              AppTopBar.action(
+                icon: Icons.document_scanner_rounded,
+                onTap: () async {
+                  final result =
+                      await showAppPage(context, const InvoiceScannerPage());
+                  if (result == true && mounted) {
+                    setState(() {});
+                  }
+                },
+              ),
             AppTopBar.action(
               icon: Icons.description_rounded,
               onTap: _generatePurchaseReport,

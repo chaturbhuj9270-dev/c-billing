@@ -1,0 +1,264 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+/// Renders Hindi / Marathi (Devanagari) for [package:pdf].
+///
+/// The PDF library's built-in Helvetica / Literata fonts have no Devanagari
+/// glyphs (Gboard Marathi names print as □□□). Complex-script shaping is also
+/// missing, so we draw the string with Flutter's text engine and embed a PNG.
+class IndicPdfText {
+  IndicPdfText._();
+
+  /// Devanagari block used by Hindi and Marathi (Gboard).
+  static final RegExp _devanagari = RegExp(r'[\u0900-\u097F]');
+
+  /// Default line-height factor used when rasterizing and when capping
+  /// [pw.Image] height so Indic glyphs match surrounding [pw.Text].
+  static const double defaultLineHeight = 1.25;
+
+  static bool needsImage(String text) => _devanagari.hasMatch(text);
+
+  /// PDF-pt display height for an Indic PNG so it matches Helvetica at
+  /// [fontSize] (with optional [height] multiplier from [pw.TextStyle]).
+  static double displayHeightFor(
+    double fontSize, {
+    double height = defaultLineHeight,
+  }) =>
+      fontSize * height;
+
+  /// Cache key: same string at different sizes/weights must not collide.
+  static String cacheKey(
+    String text,
+    double fontSize,
+    FontWeight fontWeight,
+  ) =>
+      '${text.trim()}|${fontSize.toStringAsFixed(2)}|${fontWeight.value}';
+
+  /// Map [pw.FontWeight] → Flutter [FontWeight] for rasterization.
+  static FontWeight flutterWeight(pw.FontWeight? weight) {
+    if (weight == pw.FontWeight.bold) return FontWeight.w700;
+    return FontWeight.w400;
+  }
+
+  /// Rasterize [text] with Flutter shaping. Returns null on failure.
+  static Future<Uint8List?> renderPng(
+    String text, {
+    double maxWidth = 400,
+    double fontSize = 11,
+    FontWeight fontWeight = FontWeight.w400,
+    Color color = const Color(0xFF212121),
+    double pixelRatio = 2.5,
+    double height = defaultLineHeight,
+  }) async {
+    try {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: TextStyle(
+            color: color,
+            fontSize: fontSize,
+            fontWeight: fontWeight,
+            height: height,
+          ),
+        ),
+        textDirection: ui.TextDirection.ltr,
+        maxLines: 8,
+        ellipsis: '…',
+      )..layout(maxWidth: maxWidth);
+      final w = (painter.width * pixelRatio).ceil().clamp(1, 4000);
+      final h = (painter.height * pixelRatio).ceil().clamp(1, 4000);
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder)..scale(pixelRatio);
+      painter.paint(canvas, Offset.zero);
+      final image = await recorder.endRecording().toImage(w, h);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      return data?.buffer.asUint8List();
+    } catch (e, st) {
+      debugPrint('[IndicPdfText] render failed: $e\n$st');
+      return null;
+    }
+  }
+}
+
+/// Pre-renders Devanagari strings once, then builds sync [pw.Widget]s in PDF
+/// page builders (which cannot await).
+class IndicPdfTextCache {
+  IndicPdfTextCache();
+
+  /// Keyed by [IndicPdfText.cacheKey] (text + fontSize + weight).
+  final Map<String, Uint8List> _png = {};
+
+  /// Fallback when a call site asks for a size that was not warmed (e.g. GST
+  /// tally warms at 8pt but paints some rows at 7.5). Height is still capped
+  /// to the requested [pw.TextStyle.fontSize].
+  final Map<String, Uint8List> _anySize = {};
+
+  /// How many times [text] returned a PNG image (for regression tests).
+  @visibleForTesting
+  static int debugImageHits = 0;
+
+  /// Last resolved display height used for an Indic image (tests).
+  @visibleForTesting
+  static double? debugLastDisplayHeight;
+
+  /// Pre-render every unique Devanagari string in [texts].
+  ///
+  /// Pass [fontSizes] / [fontWeights] so POS rows at 8pt and shop titles at
+  /// 11pt+ each get a matching raster (avoids huge glyphs from a single 11pt
+  /// PNG placed with [BoxFit.contain] and no height cap).
+  Future<void> warm(
+    Iterable<String> texts, {
+    double maxWidth = 420,
+    double fontSize = 11,
+    FontWeight fontWeight = FontWeight.w400,
+    Iterable<double>? fontSizes,
+    Iterable<FontWeight>? fontWeights,
+  }) async {
+    final unique = <String>{};
+    for (final raw in texts) {
+      final t = raw.trim();
+      if (t.isEmpty || !IndicPdfText.needsImage(t)) continue;
+      unique.add(t);
+    }
+    if (unique.isEmpty) return;
+
+    final sizes = <double>{
+      ...(fontSizes ?? const <double>[]),
+      fontSize,
+    };
+    final weights = <FontWeight>{
+      ...(fontWeights ?? const <FontWeight>[]),
+      fontWeight,
+    };
+
+    for (final size in sizes) {
+      for (final weight in weights) {
+        for (final t in unique) {
+          final key = IndicPdfText.cacheKey(t, size, weight);
+          if (_png.containsKey(key)) continue;
+          final bytes = await IndicPdfText.renderPng(
+            t,
+            maxWidth: maxWidth,
+            fontSize: size,
+            fontWeight: weight,
+          );
+          if (bytes != null) {
+            _png[key] = bytes;
+            _anySize[t] = bytes;
+          }
+        }
+      }
+    }
+  }
+
+  /// Prefer a PNG for Devanagari; otherwise a normal [pw.Text].
+  /// Non-Devanagari still goes through [asciiSafe] so ₹ etc. stay printable.
+  ///
+  /// Honors [style.fontSize] / [style.fontWeight]: looks up a matching cache
+  /// entry and caps image height to [IndicPdfText.displayHeightFor] so glyphs
+  /// match surrounding Helvetica labels.
+  pw.Widget text(
+    String raw, {
+    pw.TextStyle? style,
+    pw.TextAlign? textAlign,
+    int? maxLines,
+    double? maxWidth,
+    String Function(String)? asciiSafe,
+  }) {
+    final t = raw.trim().isEmpty ? raw : raw;
+    final safe = asciiSafe != null ? asciiSafe(t) : t;
+    if (!IndicPdfText.needsImage(t)) {
+      return pw.Text(
+        safe,
+        style: style,
+        textAlign: textAlign,
+        maxLines: maxLines,
+      );
+    }
+
+    final fontSize = style?.fontSize ?? 11.0;
+    final lineHeight = style?.height ?? IndicPdfText.defaultLineHeight;
+    final weight = IndicPdfText.flutterWeight(style?.fontWeight);
+    final trimmed = t.trim();
+    final png = _png[IndicPdfText.cacheKey(trimmed, fontSize, weight)] ??
+        _anySize[trimmed];
+
+    if (png == null) {
+      // Fallback: strip Indic rather than emit □□□ boxes.
+      final stripped = t.replaceAll(RegExp(r'[\u0900-\u097F]'), '').trim();
+      return pw.Text(
+        stripped.isEmpty
+            ? '-'
+            : (asciiSafe != null ? asciiSafe(stripped) : stripped),
+        style: style,
+        textAlign: textAlign,
+        maxLines: maxLines,
+      );
+    }
+
+    debugImageHits++;
+    final displayHeight = IndicPdfText.displayHeightFor(
+      fontSize,
+      height: lineHeight,
+    );
+    debugLastDisplayHeight = displayHeight;
+
+    final alignment = textAlign == pw.TextAlign.right
+        ? pw.Alignment.centerRight
+        : textAlign == pw.TextAlign.center
+            ? pw.Alignment.center
+            : pw.Alignment.centerLeft;
+
+    // BoxFit.fitHeight alone sets width = height * aspect and overflows
+    // pw.Row / Expanded (pdf Flex asserts childSize <= maxChildExtent). Cap
+    // width from PNG IHDR + layout constraints; use contain inside the box.
+    final natural = _naturalSize(png, displayHeight);
+
+    return pw.LayoutBuilder(
+      builder: (context, constraints) {
+        final constraintMax = constraints?.maxWidth;
+        final cap = maxWidth ??
+            (constraintMax != null && constraintMax.isFinite
+                ? constraintMax
+                : null);
+        final width = cap == null
+            ? natural.width
+            : (natural.width < cap ? natural.width : cap);
+        return pw.SizedBox(
+          width: width,
+          height: displayHeight,
+          child: pw.Image(
+            pw.MemoryImage(png),
+            width: width,
+            height: displayHeight,
+            fit: pw.BoxFit.contain,
+            alignment: alignment,
+          ),
+        );
+      },
+    );
+  }
+
+  /// PDF-pt size for [png] at [displayHeight], preserving aspect ratio.
+  static Size _naturalSize(Uint8List png, double displayHeight) {
+    final px = _pngPixelSize(png);
+    if (px == null || px.height <= 0) {
+      return Size(displayHeight * 4, displayHeight);
+    }
+    final aspect = px.width / px.height;
+    return Size(displayHeight * aspect, displayHeight);
+  }
+
+  /// Read IHDR width/height from a PNG byte buffer.
+  static Size? _pngPixelSize(Uint8List png) {
+    if (png.length < 24) return null;
+    if (png[0] != 0x89 || png[1] != 0x50) return null;
+    final w = (png[16] << 24) | (png[17] << 16) | (png[18] << 8) | png[19];
+    final h = (png[20] << 24) | (png[21] << 16) | (png[22] << 8) | png[23];
+    if (w <= 0 || h <= 0) return null;
+    return Size(w.toDouble(), h.toDouble());
+  }
+}

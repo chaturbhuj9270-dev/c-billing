@@ -3,12 +3,17 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../../../../core/printing/indic_pdf_text.dart';
 import '../../domain/gst_tally_models.dart';
 
-/// Pure-Dart "GST Report - Shop Summary" A4 PDF for the shop owner and CA,
+/// "GST Report - Shop Summary" A4 PDF for the shop owner and CA,
 /// rendered from [GstTallyReport] (read-only; no Drift/Firestore/ledger access).
+/// Devanagari shop/party names (Gboard Marathi) are drawn via [IndicPdfTextCache].
 class GstTallyPdfBuilder {
   GstTallyPdfBuilder._();
+
+  /// Set for the duration of [build] so register tables can render Marathi.
+  static IndicPdfTextCache? _activeIndic;
 
   static const String title = 'GST Report - Shop Summary';
   static const String subtitle =
@@ -131,6 +136,19 @@ class GstTallyPdfBuilder {
         ? '(enter your GSTIN)'
         : report.shopGstin!.trim();
     final periodText = '${formatDate(report.from)} to ${formatDate(report.to)}';
+
+    final indic = IndicPdfTextCache();
+    await indic.warm([
+      shop,
+      // Meta row paints the full composite; warm it so Marathi shop names
+      // do not fall through to Helvetica / strip in Expanded cells.
+      'Shop name: $shop',
+      for (final s in report.sales) s.customerName,
+      for (final p in report.purchases) p.supplierName,
+      for (final e in report.expenses) ...[e.category, e.description],
+      for (final s in report.salaries) s.employeeName,
+    ], fontSize: 8, fontSizes: const [8, 9.5, 11]);
+    _activeIndic = indic;
 
     const metaStyle = pw.TextStyle(fontSize: 9.5);
     final sectionBarStyle = pw.TextStyle(
@@ -407,7 +425,11 @@ class GstTallyPdfBuilder {
       ),
     );
 
-    return doc.save();
+    try {
+      return await doc.save();
+    } finally {
+      _activeIndic = null;
+    }
   }
 
   /// MultiPage splits vertical Flex/Container children across pages; a
@@ -417,13 +439,18 @@ class GstTallyPdfBuilder {
     children: [pw.Expanded(child: child)],
   );
 
-  static pw.Widget _metaRow(String left, String right, pw.TextStyle style) =>
-      pw.Row(
-        children: [
-          pw.Expanded(child: pw.Text(left, style: style)),
-          pw.Expanded(child: pw.Text(right, style: style)),
-        ],
-      );
+  static pw.Widget _metaRow(String left, String right, pw.TextStyle style) {
+    final indic = _activeIndic;
+    pw.Widget side(String text) => indic == null
+        ? pw.Text(text, style: style)
+        : indic.text(text, style: style);
+    return pw.Row(
+      children: [
+        pw.Expanded(child: side(left)),
+        pw.Expanded(child: side(right)),
+      ],
+    );
+  }
 
   static pw.Widget _highlightBox(
     GstTallyReport report,
@@ -517,26 +544,29 @@ class GstTallyPdfBuilder {
     Set<int> leftAligned = const {0},
     double fontSize = 8.5,
   }) {
+    final indic = _activeIndic;
     pw.Widget cell(
       String text,
       int col, {
       bool bold = false,
       bool header = false,
-    }) =>
-        pw.Padding(
-          padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 2.6),
-          child: pw.Text(
-            text,
-            textAlign: leftAligned.contains(col)
-                ? pw.TextAlign.left
-                : pw.TextAlign.right,
-            style: pw.TextStyle(
-              fontSize: fontSize,
-              fontWeight: bold || header ? pw.FontWeight.bold : pw.FontWeight.normal,
-              color: header ? PdfColors.white : PdfColors.black,
-            ),
-          ),
-        );
+    }) {
+      final style = pw.TextStyle(
+        fontSize: fontSize,
+        fontWeight: bold || header ? pw.FontWeight.bold : pw.FontWeight.normal,
+        color: header ? PdfColors.white : PdfColors.black,
+      );
+      final align = leftAligned.contains(col)
+          ? pw.TextAlign.left
+          : pw.TextAlign.right;
+      final child = indic == null || header
+          ? pw.Text(text, textAlign: align, style: style)
+          : indic.text(text, textAlign: align, style: style);
+      return pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 2.6),
+        child: child,
+      );
+    }
 
     return pw.Table(
       border: pw.TableBorder.all(color: _border, width: 0.5),

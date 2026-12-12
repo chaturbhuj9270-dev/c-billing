@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'package:c_billing/core/printing/indic_pdf_text.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import '../../domain/models/unified_report_kind.dart';
 
@@ -55,31 +56,76 @@ class UnifiedReportExportService {
     }
   }
 
-  /// Helvetica (default pdf font) has no Unicode — strip ₹ / · / etc.
+  /// Helvetica-safe punctuation. Keeps Devanagari (Marathi/Hindi from Gboard)
+  /// so [IndicPdfTextCache] can render those cells as images instead of □□□.
   static String _pdfSafe(String input) {
-    return input
+    final cleaned = input
         .replaceAll('₹', 'Rs ')
         .replaceAll('·', '-')
         .replaceAll('–', '-')
         .replaceAll('—', '-')
-        .replaceAll('…', '...')
-        .replaceAll(RegExp(r'[^\x09\x0A\x0D\x20-\x7E]'), '');
+        .replaceAll('…', '...');
+    if (IndicPdfText.needsImage(cleaned)) {
+      return cleaned.replaceAll(
+        RegExp(r'[^\x09\x0A\x0D\x20-\x7E\u0900-\u097F]'),
+        '',
+      );
+    }
+    return cleaned.replaceAll(RegExp(r'[^\x09\x0A\x0D\x20-\x7E]'), '');
   }
 
   Future<Uint8List> _toPdf(UnifiedReportTable table) async {
-    final pdf = pw.Document();
     final now = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
     final headers = table.headers.map(_pdfSafe).toList();
-    final rows = table.rows
-        .map((r) => r.map(_pdfSafe).toList())
-        .toList();
-    final data = <List<String>>[headers, ...rows];
+    final rows =
+        table.rows.map((r) => r.map(_pdfSafe).toList()).toList(growable: false);
     final summary = table.summaryLine == null
         ? null
         : _pdfSafe(table.summaryLine!);
     final filter = _pdfSafe(table.filterDescription);
     final title = _pdfSafe(table.title);
 
+    final cache = IndicPdfTextCache();
+    await cache.warm(
+      [
+        title,
+        filter,
+        ?summary,
+        ...headers,
+        for (final row in rows) ...row,
+      ],
+      fontSize: 8,
+    );
+
+    pw.Widget cell(
+      String text, {
+      bool header = false,
+    }) {
+      return pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+        child: cache.text(
+          text,
+          style: pw.TextStyle(
+            fontSize: header ? 8 : 7,
+            fontWeight: header ? pw.FontWeight.bold : pw.FontWeight.normal,
+          ),
+          asciiSafe: _pdfSafe,
+        ),
+      );
+    }
+
+    pw.TableRow tableRow(List<String> cols, {bool header = false}) {
+      return pw.TableRow(
+        decoration: header
+            ? pw.BoxDecoration(
+                color: PdfColor.fromInt(AppTheme.grey300.toARGB32()),
+              )
+            : null,
+        children: [for (final c in cols) cell(c, header: header)],
+      );
+    }
+
+    final pdf = pw.Document();
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4.landscape,
@@ -90,18 +136,25 @@ class UnifiedReportExportService {
             pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
-                pw.Text(
-                  title,
-                  style: pw.TextStyle(
-                    fontSize: 16,
-                    fontWeight: pw.FontWeight.bold,
+                pw.Expanded(
+                  child: cache.text(
+                    title,
+                    style: pw.TextStyle(
+                      fontSize: 16,
+                      fontWeight: pw.FontWeight.bold,
+                    ),
+                    asciiSafe: _pdfSafe,
                   ),
                 ),
                 pw.Text(now, style: const pw.TextStyle(fontSize: 10)),
               ],
             ),
             pw.SizedBox(height: 4),
-            pw.Text(filter, style: const pw.TextStyle(fontSize: 9)),
+            cache.text(
+              filter,
+              style: const pw.TextStyle(fontSize: 9),
+              asciiSafe: _pdfSafe,
+            ),
             pw.SizedBox(height: 6),
             pw.Divider(thickness: 1.2),
             pw.SizedBox(height: 6),
@@ -119,11 +172,15 @@ class UnifiedReportExportService {
                   style: const pw.TextStyle(fontSize: 8),
                 ),
                 if (summary != null && summary.isNotEmpty)
-                  pw.Text(
-                    summary,
-                    style: pw.TextStyle(
-                      fontSize: 8,
-                      fontWeight: pw.FontWeight.bold,
+                  pw.Expanded(
+                    child: cache.text(
+                      summary,
+                      style: pw.TextStyle(
+                        fontSize: 8,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                      textAlign: pw.TextAlign.right,
+                      asciiSafe: _pdfSafe,
                     ),
                   ),
               ],
@@ -142,21 +199,15 @@ class UnifiedReportExportService {
               ),
             )
           else
-            pw.TableHelper.fromTextArray(
-              headerStyle: pw.TextStyle(
-                fontSize: 8,
-                fontWeight: pw.FontWeight.bold,
+            pw.Table(
+              border: pw.TableBorder.all(
+                color: PdfColors.grey400,
+                width: 0.4,
               ),
-              cellStyle: const pw.TextStyle(fontSize: 7),
-              headerDecoration: pw.BoxDecoration(
-                color: PdfColor.fromInt(AppTheme.grey300.toARGB32()),
-              ),
-              cellHeight: 18,
-              cellAlignments: {
-                for (var i = 0; i < headers.length; i++)
-                  i: pw.Alignment.centerLeft,
-              },
-              data: data,
+              children: [
+                tableRow(headers, header: true),
+                for (final row in rows) tableRow(row),
+              ],
             ),
         ],
       ),
@@ -172,6 +223,7 @@ class UnifiedReportExportService {
   }
 
   /// UTF-8 BOM CSV — opens cleanly in Excel / Google Sheets / Numbers.
+  /// Keeps Marathi/Hindi characters (UTF-8); Excel needs the BOM.
   Uint8List _toExcelCsv(UnifiedReportTable table) {
     final buf = StringBuffer();
     buf.write('\uFEFF'); // BOM for Excel

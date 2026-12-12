@@ -764,7 +764,9 @@
       "files": [
         "lib/core/printing/",
         "lib/features/billing/presentation/pages/bill_settings_page.dart",
-        "lib/features/quotation/"
+        "lib/features/quotation/",
+        "lib/features/reports/data/services/unified_report_export_service.dart",
+        "lib/features/gst/data/services/gst_tally_pdf_builder.dart"
       ],
       "invariants": [
         "PdfBillService.resolvePdfFormat order: formatOverride, then quotation_type for quotations, then bill_type. Default 'pos'.",
@@ -772,12 +774,48 @@
         "The payment QR amount for non-bill documents is qrAmountOverride (e.g. balance due).",
         "Printed Subtotal = products + service-charge lines + extra-charge lines (computeBillPrintTotals), so Subtotal - Discount + exclusive tax + Round off == Grand Total. Never print bill.totalAmount alone as Subtotal.",
         "Customer 'TOTAL DUE (till date)' comes from CustomerDueResolver (local customer.currentPendingAmount, read-only, no Firestore reads, no ledger writes). Walk-ins / lookup failures fall back to the bill's own pending.",
-        "A long shop name must always print in full: POS PDF shrinks the font (posShopNameFontSize) with no maxLines cap; thermal falls back from double-size to full-width normal text (layoutThermalShopName)."
+        "A long shop name must always print in full: POS PDF shrinks the font (posShopNameFontSize) with no maxLines cap; thermal falls back from double-size to full-width normal text (layoutThermalShopName).",
+        "Marathi/Hindi (Devanagari) names typed via Gboard must not print as □□□: PdfBillService warms IndicPdfTextCache and uses _t() for shop/customer/product free text so Flutter shapes the script into a PNG. English bills stay pw.Text. No Timer.periodic.",
+        "IndicPdfTextCache must stay reachable when package:pdf runs the page build at Document.save(): generateBillPdf / generateNormalBillPdf capture the cache in a local and assign _indic = indic inside the page build closure. Never clear _indic in a finally that runs before save() — that regresses to Helvetica □□□ on Customer and other free text.",
+        "Indic PNG glyphs must match surrounding pw.Text size: warm/render honor fontSize (+ weight) in the cache key; IndicPdfTextCache.text caps image height to style.fontSize * lineHeight and width to min(aspect*height, layout maxWidth) with BoxFit.contain. Never use uncapped BoxFit.fitHeight alone in a Row/Expanded — that overflows pdf Flex (childSize <= maxChildExtent) and breaks Normal A4 / Marathi bill+report save.",
+        "POS/Normal bill PDF chrome labels (Customer, Mobile, Date, ITEM/QTY/RATE/AMT, Subtotal, GRAND TOTAL, PAID, Bank Details, Terms, Thank you, Scan to Pay, etc.) come from PrintBillLabels ← AppLocalizations(LanguageService.currentLanguage). English string values stay identical to the prior hard-coded copy. Thermal ESC/POS stays Latin-1 English."
       ],
       "anchors": [
         {
           "file": "lib/core/printing/services/pdf_bill_service.dart",
           "contains": "resolvePdfFormat"
+        },
+        {
+          "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "contains": "_warmIndic"
+        },
+        {
+          "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "contains": "_indic = indic"
+        },
+        {
+          "file": "lib/core/printing/indic_pdf_text.dart",
+          "contains": "needsImage"
+        },
+        {
+          "file": "lib/core/printing/indic_pdf_text.dart",
+          "contains": "displayHeightFor"
+        },
+        {
+          "file": "lib/core/printing/indic_pdf_text.dart",
+          "contains": "cacheKey"
+        },
+        {
+          "file": "lib/core/printing/print_bill_labels.dart",
+          "contains": "PrintBillLabels"
+        },
+        {
+          "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "contains": "PrintBillLabels.current"
+        },
+        {
+          "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "contains": "fontSizes:"
         },
         {
           "file": "lib/core/printing/services/pdf_bill_service.dart",
@@ -821,11 +859,22 @@
           "file": "lib/core/printing/models/print_bill_data.dart",
           "contains": "subtotal: bill.totalAmount as double",
           "why": "printed Subtotal would omit service/extra charge lines"
+        },
+        {
+          "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "contains": "} finally {\n      _indic = null;",
+          "why": "clearing Indic cache before Document.save() makes Marathi print as Helvetica □□□"
+        },
+        {
+          "file": "lib/core/printing/indic_pdf_text.dart",
+          "contains": "fit: pw.BoxFit.fitHeight",
+          "why": "fitHeight sets width=height*aspect and overflows pw.Row/Expanded (pdf Flex childSize assert) — breaks Marathi Normal bill/report save"
         }
       ],
       "tests": [
         "test/regression/print_bill_data_test.dart",
-        "test/regression/bill_print_totals_test.dart"
+        "test/regression/bill_print_totals_test.dart",
+        "test/regression/indic_pdf_text_test.dart"
       ]
     },
     {
@@ -3286,6 +3335,10 @@
         },
         {
           "file": "lib/features/gst/data/services/gst_tally_pdf_builder.dart",
+          "contains": "IndicPdfTextCache"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_tally_pdf_builder.dart",
           "contains": "itcUsedAgainstOutput"
         },
         {
@@ -3570,6 +3623,105 @@
         "test/regression/gst_tally_report_engine_test.dart",
         "test/regression/gst_tally_expense_category_test.dart",
         "test/regression/gst_monthly_set_off_test.dart"
+      ]
+    },
+    {
+      "id": "purchase-invoice-scan",
+      "name": "Free on-device purchase invoice scan (OCR → review → processPurchase)",
+      "files": [
+        "lib/core/services/invoice_scanner_service.dart",
+        "lib/core/services/invoice_ocr/",
+        "lib/features/inventory_management/presentation/pages/invoice_scanner_page.dart"
+      ],
+      "invariants": [
+        "Invoice scanning uses free on-device OCR only (google_mlkit_text_recognition + local heuristic parser). No Gemini / google_generative_ai / paid cloud AI in this path.",
+        "Confirm saves each selected line via InventoryIntegrationService.processPurchase only (purchase row + FIFO batch + stock ledger). It never calls CustomerTransactionOfflineController.",
+        "Unknown bill labels become ProductSettingsService custom columns (text) and are stored on new products as customFieldsJson using the same field-id scheme as BillReportCustomFields (report column id = custom_<id>).",
+        "PDF is an optional input: pick → Printing.raster pages → OCR → merge into one ScannedInvoiceData. Camera and gallery image scan remain available.",
+        "Manual PurchasePage save semantics are unchanged; user must review/edit scanned lines before stock is touched.",
+        "Line items are read from a product table only (Item Description/Particulars + Qty + Rate/List Price). If no table is detected, scanning shows a clear no-table message instead of inventing free-form items. Tax Summary rows are never imported as products.",
+        "Purchase / Enhanced Purchase top-bar scan icons are gated by InvoiceScannerPage.entryVisible (currently false) so the unfinished OCR path is hidden without deleting the feature code."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/inventory_management/presentation/pages/invoice_scanner_page.dart",
+          "contains": "static const bool entryVisible = false"
+        },
+        {
+          "file": "lib/core/services/invoice_scanner_service.dart",
+          "contains": "OnDeviceInvoiceOcr"
+        },
+        {
+          "file": "lib/core/services/invoice_scanner_service.dart",
+          "contains": "scanPdf"
+        },
+        {
+          "file": "lib/core/services/invoice_ocr/invoice_text_parser.dart",
+          "contains": "class InvoiceTextParser"
+        },
+        {
+          "file": "lib/core/services/invoice_ocr/invoice_text_parser.dart",
+          "contains": "parseWithMeta"
+        },
+        {
+          "file": "lib/core/services/invoice_ocr/invoice_text_parser.dart",
+          "contains": "_parseDenseGstRow"
+        },
+        {
+          "file": "lib/core/services/invoice_ocr/invoice_custom_fields.dart",
+          "contains": "ensureColumnsAndValues"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/invoice_scanner_page.dart",
+          "contains": "InventoryIntegrationService.instance.processPurchase"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/invoice_scanner_page.dart",
+          "contains": "customFieldsJson"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/invoice_scanner_page.dart",
+          "contains": "scanInvoiceUploadPdf"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/invoice_scanner_page.dart",
+          "contains": "_buildProductCard"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/invoice_scanner_page.dart",
+          "contains": "_buildSelectionBar"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/core/services/invoice_scanner_service.dart",
+          "contains": "google_generative_ai",
+          "why": "paid / cloud Gemini must not return to free invoice scan"
+        },
+        {
+          "file": "lib/core/services/invoice_scanner_service.dart",
+          "contains": "GenerativeModel",
+          "why": "Gemini model must not be used for invoice scan"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/invoice_scanner_page.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "purchase scan must not write customer ledger / pending"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/invoice_scanner_page.dart",
+          "contains": "Configure Gemini API Key",
+          "why": "API-key gate removed; scanning is free on-device"
+        },
+        {
+          "file": "pubspec.yaml",
+          "contains": "google_generative_ai",
+          "why": "Gemini dependency removed with free OCR path"
+        }
+      ],
+      "tests": [
+        "test/regression/invoice_text_parser_test.dart",
+        "test/regression/purchase_invoice_scan_path_test.dart"
       ]
     }
   ]
