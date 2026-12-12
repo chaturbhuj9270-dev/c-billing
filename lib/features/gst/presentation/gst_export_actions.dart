@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -10,7 +9,10 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 
 import '../../../common_widgets/file_preview_page.dart';
+import '../../../common_widgets/report_generation_progress.dart';
 import '../../../common_widgets/web_pdf_view.dart';
+import '../../../core/localization/app_localizations.dart';
+import '../../../core/services/language_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/glassy_toast.dart';
 import '../data/services/gst_export_service.dart';
@@ -79,9 +81,9 @@ class GstExportActions {
                 ctx,
                 icon: Icons.picture_as_pdf_rounded,
                 color: isDark ? AppTheme.toneRose : Colors.red.shade600,
-                title: 'CA Monthly Report (PDF)',
+                title: 'CA Report (PDF)',
                 subtitle:
-                    'Shop summary: sales, purchases, expenses, salary & set-off',
+                    'Shop summary for ${report.period.label}: sales, purchases, expenses, salary & set-off',
                 onTap: () {
                   Navigator.pop(ctx);
                   export(
@@ -251,24 +253,41 @@ class GstExportActions {
     GstTallyReport? tallyReport,
   }) async {
     onExportingChanged(true);
+    final loc = AppLocalizations(LanguageService.instance.currentLanguage);
+    final progress = ReportGenerationProgress.show(
+      context,
+      title: loc.reportGenProgressTitle,
+      initialLabel: loc.reportGenPreparing,
+    );
     try {
       final fileName = GstExportService.suggestedFileName(report, format);
 
       if (format == GstExportFormat.pdf) {
+        progress.update(0.2, loc.reportGenPreparing);
+        await Future<void>.delayed(Duration.zero);
+        final rupeeFont =
+            tallyReport != null ? await _loadRupeeFont() : null;
+        if (!context.mounted) return;
+        progress.update(0.45, loc.reportGenBuilding);
+        await Future<void>.delayed(Duration.zero);
         final bytes = tallyReport != null
             ? await GstExportService.buildTallyShopSummaryPdf(
                 tallyReport,
-                rupeeFont: await _loadRupeeFont(),
+                rupeeFont: rupeeFont,
               )
             : await GstExportService.buildPdf(report);
         if (!context.mounted) return;
         File? file;
         if (!kIsWeb) {
+          progress.update(0.8, loc.reportGenSaving);
+          await Future<void>.delayed(Duration.zero);
           final dir = await getTemporaryDirectory();
           file = File('${dir.path}/$fileName');
           await file.writeAsBytes(bytes, flush: true);
         }
         if (!context.mounted) return;
+        progress.update(0.95, loc.reportGenOpening);
+        progress.close();
         await Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => FilePreviewPage(
@@ -282,6 +301,8 @@ class GstExportActions {
         );
       } else if (format == GstExportFormat.excelCsv ||
           format == GstExportFormat.tallyCsv) {
+        progress.update(0.35, loc.reportGenBuilding);
+        await Future<void>.delayed(Duration.zero);
         final csv = format == GstExportFormat.excelCsv
             ? (tallyReport != null
                 ? GstExportService.buildTallyShopSummaryCsv(tallyReport)
@@ -290,11 +311,15 @@ class GstExportActions {
         final bytes = Uint8List.fromList(utf8.encode(csv));
         File? file;
         if (!kIsWeb) {
+          progress.update(0.8, loc.reportGenSaving);
+          await Future<void>.delayed(Duration.zero);
           final dir = await getTemporaryDirectory();
           file = File('${dir.path}/$fileName');
           await file.writeAsBytes(bytes, flush: true);
         }
         if (!context.mounted) return;
+        progress.update(0.95, loc.reportGenOpening);
+        progress.close();
         await Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => FilePreviewPage(
@@ -307,30 +332,40 @@ class GstExportActions {
           ),
         );
       } else {
+        progress.update(0.4, loc.reportGenBuilding);
+        await Future<void>.delayed(Duration.zero);
         final content = format == GstExportFormat.tallyXml
             ? GstExportService.buildTallyXml(report)
             : GstExportService.buildGstr1Json(report);
         final bytes = Uint8List.fromList(utf8.encode(content));
         if (kIsWeb) {
+          progress.update(0.9, loc.reportGenAlmostDone);
           final mime = format == GstExportFormat.tallyXml
               ? 'application/xml'
               : 'application/json';
           downloadWebBytes(bytes, fileName, mime);
+          progress.close();
           if (context.mounted) {
             GlassyToast.show(context, 'Downloaded $fileName');
           }
         } else {
+          progress.update(0.8, loc.reportGenSaving);
+          await Future<void>.delayed(Duration.zero);
           final dir = await getTemporaryDirectory();
           final file = File('${dir.path}/$fileName');
           await file.writeAsBytes(bytes, flush: true);
+          progress.update(0.95, loc.reportGenAlmostDone);
+          progress.close();
           await Share.shareXFiles([XFile(file.path)], subject: fileName);
         }
       }
     } catch (e) {
+      progress.close();
       if (context.mounted) {
         GlassyToast.show(context, 'Export failed: $e', isError: true);
       }
     } finally {
+      progress.close();
       onExportingChanged(false);
     }
   }

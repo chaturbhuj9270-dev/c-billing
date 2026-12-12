@@ -893,6 +893,7 @@
         "FilePreviewPage's existing WhatsApp/Share behaviour is unchanged unless whatsAppMessage is passed. WhatsApp (2.26) ignores the caption of a PDF shared from another app, so the reminder message is PRINTED INSIDE the PDF (buildPdf(message:)) and the single PDF attachment carries both. On Android: (1) tapping WhatsApp opens the customer's chat with the PDF attached (native share intent, jid + shortcut id, c_billing/whatsapp channel); (2) when the user returns to the preview within 15 minutes (or taps WhatsApp again) the chat opens via wa.me with the message typed in. Step 2 is optional because the PDF already contains the message. Do NOT launch the PDF share and the wa.me link together (startActivities): WhatsApp reorders them and shows its contact picker. Never block the user with a dialog on return. If WhatsApp cannot be opened the share sheet gets the PDF + message; web/desktop save the PDF and open wa.me with the message.",
         "The Android FileProvider (billing_fileprovider) and the WhatsApp <queries> entries must stay, otherwise the direct chat silently falls back to the share sheet.",
         "The report preview renders PDF pages at a low fixed dpi (renderDpi: 130). A 300 dpi A4 bitmap is ~35 MB and gets the app killed (black screen / restart) while the user is in WhatsApp. Other previews keep the adaptive default.",
+        "FilePreviewPage PDF preview supports pinch-to-zoom via InteractiveViewer (min 0.5, max 3, constrained:false Column of pages so ListView cannot steal the scale gesture; +/- toolbar still works). WhatsApp/Share/print/renderDpi behaviour is unchanged; CSV still zooms via cell scaling.",
         "User text lives in all three localization files (customerPendingReport, customerReportFailed, customerPendingWhatsAppMessage, ...).",
         "The report reads only this customer's open bills / events with one SQL query each (loadOpenBillsForCustomers / loadOpenEventOrdersForCustomers). The local database runs on the UI isolate, so loading every bill with its items per customer id made generation slow and time out.",
         "MainActivity.shareableUri copies files outside the FileProvider folders into cache first. Dart's temp folder is the app's code_cache, which the provider cannot share; without the copy the direct chat share silently failed and the generic share sheet (Gmail/WhatsApp/...) appeared.",
@@ -914,6 +915,14 @@
         {
           "file": "lib/common_widgets/file_preview_page.dart",
           "contains": "_sendToCustomerChat"
+        },
+        {
+          "file": "lib/common_widgets/file_preview_page.dart",
+          "contains": "_buildZoomControls()"
+        },
+        {
+          "file": "lib/common_widgets/file_preview_page.dart",
+          "contains": "InteractiveViewer("
         },
         {
           "file": "lib/core/services/whatsapp_share_service.dart",
@@ -3190,13 +3199,17 @@
         "lib/features/gst/data/services/gst_tally_csv_builder.dart",
         "lib/features/gst/domain/gst_monthly_rollup.dart",
         "lib/features/gst/domain/gst_home_figures.dart",
-        "lib/features/gst/data/services/gst_data_loader.dart"
+        "lib/features/gst/data/services/gst_data_loader.dart",
+        "lib/common_widgets/report_generation_progress.dart"
       ],
       "invariants": [
         "GSTR-3B is monthly: for a period spanning more than one calendar month (Quarter / FY / multi-month Custom), GstSummaryEngine.build uses computeMonthlyNetPayable (per-month set-off, ITC carry-forward chained month to month). Cash payable = sum of monthly cash; carry-forward = credit left after the last month; output / ITC totals stay period sums. A single-month period still uses one computeNetPayable call, identical to before.",
         "GstPurchaseInput.claimItc defaults to true; GstSummaryEngine ITC totals (itcTotals, set-off) include only claimItc purchases, while every GST purchase is still listed in purchaseRows (GSTR-2 register), gstPurchaseEntries and the supplier-GSTIN audit. GstDataLoader passes PurchaseEntity.claimItc.",
         "My GST home hero (GST TO PAY IN CASH, carry-forward box), 'How we got this' bars and Sales / Purchases cards come from GstHomeFigures.resolve: the GstTallyReport when loaded and not composition (same numbers as the shop-summary PDF), else the GstSummaryReport. Purchases card = all GST purchase invoice totals (including Claim ITC = No). Fix-issues, deadline, tax details and exports keep their existing sources.",
         "GstModulePage._selectPreset updates _period with setState before loading so the pill and subtitle change immediately; a load sequence guard (_loadSeq) drops results from superseded period taps.",
+        "Top period pills (Month / 3 months / Full year / Custom) always stay visible while data reloads. On preset change, _report and _tallyReport are cleared immediately and _canExport is true only when the loaded GstSummaryReport.period (and tally from/to) sameCalendarRange-match the selected _period — so share/export never ships a stale current-month report after the user taps a wider filter. Export file names use GstPeriod.exportFileTag (MMYYYY for one month, YYYYMMDD_YYYYMMDD for multi-month).",
+        "GstExportActions.export shows ReportGenerationProgress (determinate LinearProgressIndicator with stage labels Preparing / Building / Saving / Opening). Progress advances only at real pipeline steps — no Timer.periodic fake animation. Export formats, tally vs summary PDF/CSV choice, FilePreviewPage open, and Share/download behaviour are unchanged.",
+        "Period bar includes Month, Last month, 3 months, Full year and Custom. An empty period (no GST sales/purchases/expenses/salary) shows gstNoRecordsInPeriod + gstEmptyPeriodHint instead of ₹0 hero cards; exporting a NIL report asks gstExportNilTitle first. BillEntity.fromMap falls back billDate → createdAt → now so a missing billDate cannot re-date past invoices into today.",
         "100% read-only and offline-first: aggregates local Drift bills, purchases, expenses, salary slips, and shop details without writing to the customer ledger. Payroll/expense GST fields are owned by their modules; GST screens never mutate them.",
         "PDF and CA Excel CSV exports from GstModulePage render the 'GST Report - Shop Summary' (cash payable box, sections 1-6, sales/purchase/expense/salary registers, notes) via GstExportService.buildTallyShopSummaryPdf / buildTallyShopSummaryCsv when a tally report is loaded; screens with only a GstSummaryReport fall back to buildPdf / buildCaSummaryCsv. Section 3 'Less: ITC used' is output minus cash payable per head.",
         "Net GST payable follows Indian Section 49 IGST-first set-off order (IGST credit offsets IGST -> CGST -> SGST; CGST offsets CGST -> IGST; SGST offsets SGST -> IGST) and reports carry-forward credit when ITC exceeds output tax.",
@@ -3225,11 +3238,23 @@
         },
         {
           "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": "_canExport"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
           "contains": "GstFixIssuesPage"
         },
         {
           "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
           "contains": "GstTaxDetailsPage"
+        },
+        {
+          "file": "lib/features/gst/domain/gst_models.dart",
+          "contains": "sameCalendarRange"
+        },
+        {
+          "file": "lib/features/gst/domain/gst_models.dart",
+          "contains": "exportFileTag"
         },
         {
           "file": "lib/features/dashboard/presentation/pages/web_shell.dart",
@@ -3280,6 +3305,14 @@
           "contains": ": await GstExportService.buildPdf(report)"
         },
         {
+          "file": "lib/features/gst/presentation/gst_export_actions.dart",
+          "contains": "ReportGenerationProgress.show"
+        },
+        {
+          "file": "lib/common_widgets/report_generation_progress.dart",
+          "contains": "LinearProgressIndicator"
+        },
+        {
           "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
           "contains": "tallyReport: _tallyReport"
         },
@@ -3309,7 +3342,27 @@
         },
         {
           "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
-          "contains": "setState(() => _period = GstPeriod.fromPreset(preset));"
+          "contains": "_period = GstPeriod.fromPreset(preset);"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": "_report = null;"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": "GstPeriodPreset.lastMonth"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": "_exportWithNilGuard"
+        },
+        {
+          "file": "lib/features/gst/domain/gst_tally_models.dart",
+          "contains": "bool get hasActivity"
+        },
+        {
+          "file": "lib/features/billing/offline/entities/bill_entity.dart",
+          "contains": "_parseDateTimeHelper(data['billDate']) ??\n          _parseDateTimeHelper(data['createdAt']) ??\n          now"
         },
         {
           "file": "lib/features/gst/domain/gst_home_figures.dart",
@@ -3356,12 +3409,18 @@
           "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
           "contains": "_rs(report.itcTotals.invoiceTotal)",
           "why": "Purchases card shows all GST purchases via GstHomeFigures, not ITC-only totals"
+        },
+        {
+          "file": "lib/common_widgets/report_generation_progress.dart",
+          "contains": "Timer.periodic",
+          "why": "progress bar advances only at real export steps — no fake polling"
         }
       ],
       "tests": [
         "test/regression/gst_module_test.dart",
         "test/regression/gst_tally_pdf_test.dart",
-        "test/regression/gst_monthly_set_off_test.dart"
+        "test/regression/gst_monthly_set_off_test.dart",
+        "test/regression/report_generation_progress_test.dart"
       ]
     },
     {

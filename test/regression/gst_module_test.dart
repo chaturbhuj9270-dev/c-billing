@@ -1,9 +1,20 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:c_billing/core/utils/money_paise.dart';
 import 'package:c_billing/features/gst/data/services/gst_export_service.dart';
 import 'package:c_billing/features/gst/domain/gst_models.dart';
 import 'package:c_billing/features/gst/domain/gst_summary_engine.dart';
+import 'package:c_billing/features/gst/domain/gst_tally_models.dart';
+import 'package:c_billing/features/gst/domain/gst_tally_report_engine.dart';
+
+GstSummaryReport _emptySummary(GstPeriod period) => GstSummaryEngine.build(
+      period: period,
+      shopName: 'Test Shop',
+      shopGstin: null,
+      sales: const [],
+      purchases: const [],
+    );
 
 void main() {
   group('GstPeriod presets', () {
@@ -29,6 +40,114 @@ void main() {
       );
       expect(dec.gstr3bDueDate, DateTime(2027, 1, 20));
       expect(dec.fp, '122026');
+    });
+
+    test('sameCalendarRange distinguishes Month from Quarter / Full year', () {
+      final now = DateTime(2026, 12, 12);
+      final month = GstPeriod.fromPreset(GstPeriodPreset.thisMonth, now: now);
+      final quarter = GstPeriod.fromPreset(GstPeriodPreset.thisQuarter, now: now);
+      final fy = GstPeriod.fromPreset(GstPeriodPreset.thisFy, now: now);
+      expect(month.sameCalendarRange(month), isTrue);
+      expect(month.sameCalendarRange(quarter), isFalse);
+      expect(month.sameCalendarRange(fy), isFalse);
+      expect(quarter.sameCalendarRange(fy), isFalse);
+    });
+
+    test('exportFileTag uses FP for one month and from_to for multi-month', () {
+      final now = DateTime(2026, 12, 12);
+      final month = GstPeriod.fromPreset(GstPeriodPreset.thisMonth, now: now);
+      final fy = GstPeriod.fromPreset(GstPeriodPreset.thisFy, now: now);
+      expect(month.exportFileTag, '122026');
+      expect(fy.exportFileTag, '20260401_20270331');
+      expect(
+        GstExportService.suggestedFileName(
+          _emptySummary(month),
+          GstExportFormat.pdf,
+        ),
+        'GST_Summary_122026.pdf',
+      );
+      expect(
+        GstExportService.suggestedFileName(
+          _emptySummary(fy),
+          GstExportFormat.pdf,
+        ),
+        'GST_Summary_20260401_20270331.pdf',
+      );
+    });
+
+    test('lastMonth and custom October cover full calendar months', () {
+      final now = DateTime(2026, 12, 12);
+      final last = GstPeriod.fromPreset(GstPeriodPreset.lastMonth, now: now);
+      expect(last.start, DateTime(2026, 11, 1));
+      expect(last.end.month, 11);
+      expect(last.end.day, 30);
+      expect(last.fp, '112026');
+
+      final oct = GstPeriod.fromPreset(
+        GstPeriodPreset.custom,
+        customStart: DateTime(2026, 10, 1),
+        customEnd: DateTime(2026, 10, 31),
+      );
+      expect(oct.start, DateTime(2026, 10, 1));
+      expect(oct.end.day, 31);
+      expect(oct.end.hour, 23);
+      expect(oct.exportFileTag, '102026');
+      expect(_emptySummary(oct).hasGstActivity, isFalse);
+      expect(_emptySummary(oct).hasNonGstOnlySales, isFalse);
+    });
+
+    test('custom October keeps Oct bills and excludes December', () {
+      final oct = GstPeriod.fromPreset(
+        GstPeriodPreset.custom,
+        customStart: DateTime(2026, 10, 1),
+        customEnd: DateTime(2026, 10, 31),
+      );
+      final r = GstTallyReportEngine.build(
+        from: oct.start,
+        to: oct.end,
+        shopName: 'Test',
+        sales: [
+          GstTallySaleLine(
+            date: DateTime(2026, 10, 1, 0, 5),
+            invoiceNumber: 'O1',
+            customerName: 'A',
+            isInterstate: false,
+            taxablePaise: toPaise(1000),
+            ratePercent: 18,
+            cgstPaise: toPaise(90),
+            sgstPaise: toPaise(90),
+            igstPaise: 0,
+          ),
+          GstTallySaleLine(
+            date: DateTime(2026, 10, 31, 23, 55),
+            invoiceNumber: 'O2',
+            customerName: 'B',
+            isInterstate: false,
+            taxablePaise: toPaise(2000),
+            ratePercent: 18,
+            cgstPaise: toPaise(180),
+            sgstPaise: toPaise(180),
+            igstPaise: 0,
+          ),
+          GstTallySaleLine(
+            date: DateTime(2026, 12, 5),
+            invoiceNumber: 'D1',
+            customerName: 'C',
+            isInterstate: false,
+            taxablePaise: toPaise(5000),
+            ratePercent: 18,
+            cgstPaise: toPaise(450),
+            sgstPaise: toPaise(450),
+            igstPaise: 0,
+          ),
+        ],
+        purchases: const [],
+        expenses: const [],
+        salaries: const [],
+      );
+      expect(r.hasActivity, isTrue);
+      expect(r.sales.map((s) => s.invoiceNumber), ['O1', 'O2']);
+      expect(r.outputTax.totalGstPaise, toPaise(540));
     });
   });
 

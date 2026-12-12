@@ -12628,6 +12628,61 @@ class AppLocalizations {
     }
   }
 
+  String get gstEmptyPeriodHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstEmptyPeriodHint;
+      case 'Marathi':
+        return MarathiLocalization.gstEmptyPeriodHint;
+      default:
+        return EnglishLocalization.gstEmptyPeriodHint;
+    }
+  }
+
+  String get gstNonGstOnlyHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstNonGstOnlyHint;
+      case 'Marathi':
+        return MarathiLocalization.gstNonGstOnlyHint;
+      default:
+        return EnglishLocalization.gstNonGstOnlyHint;
+    }
+  }
+
+  String get gstExportNilTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstExportNilTitle;
+      case 'Marathi':
+        return MarathiLocalization.gstExportNilTitle;
+      default:
+        return EnglishLocalization.gstExportNilTitle;
+    }
+  }
+
+  String get gstExportNilBody {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstExportNilBody;
+      case 'Marathi':
+        return MarathiLocalization.gstExportNilBody;
+      default:
+        return EnglishLocalization.gstExportNilBody;
+    }
+  }
+
+  String get gstExportNilConfirm {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstExportNilConfirm;
+      case 'Marathi':
+        return MarathiLocalization.gstExportNilConfirm;
+      default:
+        return EnglishLocalization.gstExportNilConfirm;
+    }
+  }
+
   String get gstHowWeGotThis {
     switch (languageCode) {
       case 'Hindi':
@@ -13064,6 +13119,72 @@ class AppLocalizations {
         return MarathiLocalization.gstCompositionNote;
       default:
         return EnglishLocalization.gstCompositionNote;
+    }
+  }
+
+  String get reportGenProgressTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.reportGenProgressTitle;
+      case 'Marathi':
+        return MarathiLocalization.reportGenProgressTitle;
+      default:
+        return EnglishLocalization.reportGenProgressTitle;
+    }
+  }
+
+  String get reportGenPreparing {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.reportGenPreparing;
+      case 'Marathi':
+        return MarathiLocalization.reportGenPreparing;
+      default:
+        return EnglishLocalization.reportGenPreparing;
+    }
+  }
+
+  String get reportGenBuilding {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.reportGenBuilding;
+      case 'Marathi':
+        return MarathiLocalization.reportGenBuilding;
+      default:
+        return EnglishLocalization.reportGenBuilding;
+    }
+  }
+
+  String get reportGenSaving {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.reportGenSaving;
+      case 'Marathi':
+        return MarathiLocalization.reportGenSaving;
+      default:
+        return EnglishLocalization.reportGenSaving;
+    }
+  }
+
+  String get reportGenOpening {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.reportGenOpening;
+      case 'Marathi':
+        return MarathiLocalization.reportGenOpening;
+      default:
+        return EnglishLocalization.reportGenOpening;
+    }
+  }
+
+  String get reportGenAlmostDone {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.reportGenAlmostDone;
+      case 'Marathi':
+        return MarathiLocalization.reportGenAlmostDone;
+      default:
+        return EnglishLocalization.reportGenAlmostDone;
     }
   }
 

@@ -453,7 +453,12 @@ class BillEntity {
       discountAmount: (data['discountAmount'] as num?)?.toDouble() ?? 0.0,
       discountPercent: (data['discountPercent'] as num?)?.toDouble() ?? 0.0,
       finalAmount: finalAmount,
-      billDate: _parseDateTimeHelper(data['billDate']) ?? now,
+      // Prefer billDate; if missing/unparseable, keep the original createdAt
+      // so a re-sync does not re-date old invoices into "today" (which made
+      // past-month GST reports look empty).
+      billDate: _parseDateTimeHelper(data['billDate']) ??
+          _parseDateTimeHelper(data['createdAt']) ??
+          now,
       notes: data['notes'] as String?,
       returnStatus: data['returnStatus'] as bool? ?? false,
       returnDate: _parseDateTimeHelper(data['returnDate']),

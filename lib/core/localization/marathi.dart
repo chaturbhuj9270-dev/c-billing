@@ -1486,6 +1486,14 @@ class MarathiLocalization {
   static const String gstAuditChecks = 'फायलिंगपूर्वी दुरुस्त करा';
   static const String gstAllChecksPassed = 'या कालावधीसाठी सर्व तयार दिसते';
   static const String gstNoRecordsInPeriod = 'या कालावधीत अजून GST बिल नाहीत';
+  static const String gstEmptyPeriodHint =
+      'या कालावधीत कोणतीही GST विक्री, खरेदी, खर्च किंवा पगार नाही. बिले दुसऱ्या महिन्यात असतील तर Month, Last month किंवा 3 months वापरा.';
+  static const String gstNonGstOnlyHint =
+      'या कालावधीतील काही बिले GSTशिवाय सेव्ह आहेत, म्हणून ती या GST अहवालात नाहीत.';
+  static const String gstExportNilTitle = 'NIL अहवाल निर्यात करायचा?';
+  static const String gstExportNilBody =
+      'या कालावधीत GST क्रियाकलाप नाही. तरीही CA साठी NIL (शून्य) अहवाल पाठवायचा?';
+  static const String gstExportNilConfirm = 'NIL निर्यात करा';
   static const String gstHowWeGotThis = 'हे आकडे कसे आले';
   static const String gstSeeTaxDetails = 'पूर्ण कर तपशील पहा (CA साठी)';
   static const String gstFixTheseNow = 'आता दुरुस्त करा';
@@ -1531,5 +1539,12 @@ class MarathiLocalization {
   static const String salaryMarkedPaid = 'पगार पेमेंट म्हणून चिन्हांकित';
   static const String gstCompositionNote =
       'कंपोझिशन डीलर CMP-08 तिमाही भरतात; हा GSTR-3B शैली अहवाल वापरला जात नाही.';
+
+  static const String reportGenProgressTitle = 'अहवाल तयार होत आहे';
+  static const String reportGenPreparing = 'डेटा तयार होत आहे…';
+  static const String reportGenBuilding = 'दस्तऐवज तयार होत आहे…';
+  static const String reportGenSaving = 'फाईल सेव्ह होत आहे…';
+  static const String reportGenOpening = 'पूर्वावलोकन उघडत आहे…';
+  static const String reportGenAlmostDone = 'जवळजवळ पूर्ण…';
 
 }

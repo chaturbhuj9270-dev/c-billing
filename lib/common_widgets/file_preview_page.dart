@@ -224,11 +224,21 @@ class _FilePreviewPageState extends State<FilePreviewPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _pdfScrollController.addListener(_onPdfScroll);
+    _transformationController.addListener(_onTransformationChanged);
     // Load after the first frame — PDF raster uses MediaQuery, which is not
     // safe to depend on during initState (causes "Unable to load preview").
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _loadFile();
     });
+  }
+
+  /// Keeps the % label in sync when the user pinches (InteractiveViewer).
+  void _onTransformationChanged() {
+    final scale = _transformationController.value.getMaxScaleOnAxis();
+    final clamped = scale.clamp(_minZoom, _maxZoom);
+    if ((clamped - _zoomLevel).abs() < 0.01) return;
+    if (!mounted) return;
+    setState(() => _zoomLevel = clamped);
   }
 
   void _onPdfScroll() {
@@ -246,6 +256,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _pdfScrollController.removeListener(_onPdfScroll);
+    _transformationController.removeListener(_onTransformationChanged);
     _transformationController.dispose();
     _pdfScrollController.dispose();
     super.dispose();
@@ -922,7 +933,8 @@ class _FilePreviewPageState extends State<FilePreviewPage>
         child: Column(
           children: [
             _buildHeader(),
-            if (widget.fileType == FilePreviewType.csv) _buildZoomControls(),
+            // Zoom for CSV (cell scale) and PDF (InteractiveViewer + buttons).
+            if (!_isLoading && _errorMessage == null) _buildZoomControls(),
             Expanded(
               child: ColoredBox(
                 color: AppColors.scaffold(context),
@@ -1717,24 +1729,57 @@ class _FilePreviewPageState extends State<FilePreviewPage>
       );
     }
 
+    // Pinch-zoom must own gestures: a ListView inside InteractiveViewer steals
+    // the scale gesture. Use constrained:false + Column so pinch zooms and
+    // one-finger drag pans (scrolls) the document.
     final pages = LayoutBuilder(
       builder: (context, constraints) {
-        return ListView.builder(
-          controller: _pdfScrollController,
-          padding: EdgeInsets.symmetric(
-            vertical: widget.fitPage ? 0 : 16,
-            horizontal: widget.fitPage ? 0 : 12,
+        final pageChildren = <Widget>[
+          for (var i = 0; i < _renderedPages.length; i++)
+            if (_renderedPages[i] == null)
+              _buildPagePlaceholder(i + 1)
+            else
+              _buildPdfPage(
+                _renderedPages[i]!,
+                i + 1,
+                viewportWidth: constraints.maxWidth,
+              ),
+        ];
+
+        final fittedChildren = widget.fitPage
+            ? [
+                for (final child in pageChildren)
+                  SizedBox(
+                    width: constraints.maxWidth,
+                    height: constraints.maxHeight,
+                    child: child,
+                  ),
+              ]
+            : pageChildren;
+
+        return InteractiveViewer(
+          transformationController: _transformationController,
+          minScale: _minZoom,
+          maxScale: _maxZoom,
+          // false = child keeps its size; pinch zooms, drag pans (scrolls).
+          constrained: false,
+          panEnabled: true,
+          scaleEnabled: true,
+          boundaryMargin: const EdgeInsets.all(120),
+          clipBehavior: Clip.hardEdge,
+          child: SizedBox(
+            width: constraints.maxWidth,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                vertical: widget.fitPage ? 0 : 16,
+                horizontal: widget.fitPage ? 0 : 12,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: fittedChildren,
+              ),
+            ),
           ),
-          itemCount: _renderedPages.length,
-          itemBuilder: (context, index) {
-            final pageBytes = _renderedPages[index];
-            if (pageBytes == null) {
-              return _buildPagePlaceholder(index + 1);
-            }
-            final page = _buildPdfPage(pageBytes, index + 1);
-            if (!widget.fitPage) return page;
-            return SizedBox(height: constraints.maxHeight, child: page);
-          },
         );
       },
     );
@@ -1781,6 +1826,16 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AppColors.accent(context),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      '·  pinch to zoom',
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.mutedText(context),
                       ),
                     ),
                   ],
@@ -1911,7 +1966,11 @@ class _FilePreviewPageState extends State<FilePreviewPage>
     );
   }
 
-  Widget _buildPdfPage(Uint8List pageBytes, int pageNumber) {
+  Widget _buildPdfPage(
+    Uint8List pageBytes,
+    int pageNumber, {
+    double? viewportWidth,
+  }) {
     Widget paperImage({required BoxFit fit, double? width, double? height}) {
       return DecoratedBox(
         decoration: BoxDecoration(
@@ -1952,14 +2011,12 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
+                  // Zoom is applied by InteractiveViewer; keep page fitted.
                   return Center(
-                    child: Transform.scale(
-                      scale: widget.presentedAsDialog ? _zoomLevel : 1.0,
-                      child: paperImage(
-                        fit: BoxFit.contain,
-                        width: constraints.maxWidth,
-                        height: constraints.maxHeight,
-                      ),
+                    child: paperImage(
+                      fit: BoxFit.contain,
+                      width: constraints.maxWidth,
+                      height: constraints.maxHeight,
                     ),
                   );
                 },
@@ -1982,11 +2039,15 @@ class _FilePreviewPageState extends State<FilePreviewPage>
       );
     }
 
+    final pageWidth = viewportWidth != null
+        ? (viewportWidth - 24).clamp(120.0, 4000.0)
+        : null;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       child: Column(
         children: [
-          paperImage(fit: BoxFit.fitWidth),
+          paperImage(fit: BoxFit.fitWidth, width: pageWidth),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 6),

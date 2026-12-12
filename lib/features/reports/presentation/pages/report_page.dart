@@ -1223,15 +1223,6 @@ class _ReportPageState extends State<ReportPage>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                width: 40,
-                height: 40,
-                child: CircularProgressIndicator(
-                  strokeWidth: 3,
-                  valueColor: AlwaysStoppedAnimation(AppColors.action(context)),
-                ),
-              ),
-              const SizedBox(height: 16),
               Text(
                 'Generating Report...',
                 style: TextStyle(
@@ -1241,7 +1232,19 @@ class _ReportPageState extends State<ReportPage>
                   color: AppColors.action(context),
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: 220,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: LinearProgressIndicator(
+                    minHeight: 8,
+                    backgroundColor: AppColors.border(context),
+                    color: AppColors.action(context),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
               Text(
                 'Analyzing ${_filter.presetLabel.toLowerCase()} data',
                 style: TextStyle(

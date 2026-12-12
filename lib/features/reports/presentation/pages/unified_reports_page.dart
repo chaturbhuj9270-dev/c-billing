@@ -9,7 +9,10 @@ import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/file_preview_page.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/common_widgets/range_calendar_sheet.dart';
+import 'package:c_billing/common_widgets/report_generation_progress.dart';
 import 'package:c_billing/core/access/access_control_service.dart';
+import 'package:c_billing/core/localization/app_localizations.dart';
+import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/services/live_sync_policy.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
@@ -176,34 +179,43 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
     }
     if (_generating) return;
     setState(() => _generating = true);
-    GlassyToast.show(
+    final loc = AppLocalizations(LanguageService.instance.currentLanguage);
+    final progress = ReportGenerationProgress.show(
       context,
-      'Preparing ${kind.title} (${_format.label})…',
-      icon: Icons.hourglass_top_rounded,
+      title: loc.reportGenProgressTitle,
+      initialLabel: '${loc.reportGenPreparing} (${kind.title})',
     );
 
     try {
+      progress.update(0.25, loc.reportGenPreparing);
+      await Future<void>.delayed(Duration.zero);
       final table = await UnifiedReportDataService.instance.build(
         kind: kind,
         start: _range.start,
         end: _range.end,
       );
+      if (!mounted) return;
+      progress.update(0.55, loc.reportGenBuilding);
+      await Future<void>.delayed(Duration.zero);
       final result = await UnifiedReportExportService.instance.export(
         table: table,
         format: _format,
       );
 
       if (!mounted) return;
-      GlassyToast.dismiss();
 
       final isPdf = _format == UnifiedExportFormat.pdf;
       File? file;
       if (!kIsWeb) {
+        progress.update(0.8, loc.reportGenSaving);
+        await Future<void>.delayed(Duration.zero);
         final dir = await getTemporaryDirectory();
         file = File('${dir.path}/${result.fileName}');
         await file.writeAsBytes(result.bytes, flush: true);
       }
       if (!mounted) return;
+      progress.update(0.95, loc.reportGenOpening);
+      progress.close();
 
       await FilePreviewPage.open(
         context,
@@ -222,8 +234,8 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
       );
     } catch (e, st) {
       debugPrint('[UnifiedReports] generate failed: $e\n$st');
+      progress.close();
       if (mounted) {
-        GlassyToast.dismiss();
         GlassyToast.show(
           context,
           'Could not generate report: $e',
@@ -231,6 +243,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
         );
       }
     } finally {
+      progress.close();
       if (mounted) setState(() => _generating = false);
     }
   }

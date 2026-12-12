@@ -54,6 +54,79 @@ class _GstModulePageState extends State<GstModulePage>
     _load();
   }
 
+  /// Export is allowed only when loaded data matches the selected top filter.
+  /// Prevents sharing a stale "this month" PDF after tapping Full year / 3 months.
+  bool get _canExport {
+    final report = _report;
+    if (_loading || _exporting || report == null) return false;
+    if (!report.period.sameCalendarRange(_period)) return false;
+    final tally = _tallyReport;
+    if (tally == null) return true;
+    return _sameDay(tally.from, _period.start) &&
+        _sameDay(tally.to, _period.end);
+  }
+
+  /// Period has no GST sales/purchases/expenses/salary — UI should not look
+  /// like a failed generation of a full shop summary.
+  bool get _periodHasActivity {
+    final tally = _tallyReport;
+    if (tally != null) return tally.hasActivity;
+    final report = _report;
+    if (report == null) return false;
+    return report.hasGstActivity;
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  Future<void> _exportWithNilGuard({
+    required GstSummaryReport report,
+    required bool openSheet,
+  }) async {
+    if (!_canExport) return;
+    if (!_periodHasActivity) {
+      final loc = AppLocalizations(LanguageService.instance.currentLanguage);
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(loc.gstExportNilTitle),
+          content: Text(loc.gstExportNilBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(loc.gstExportNilConfirm),
+            ),
+          ],
+        ),
+      );
+      if (go != true || !mounted) return;
+    }
+    if (openSheet) {
+      await GstExportActions.showSheet(
+        context: context,
+        report: report,
+        tallyReport: _tallyReport,
+        onExportingChanged: (v) {
+          if (mounted) setState(() => _exporting = v);
+        },
+      );
+    } else {
+      await GstExportActions.export(
+        context,
+        report,
+        GstExportFormat.pdf,
+        (v) {
+          if (mounted) setState(() => _exporting = v);
+        },
+        tallyReport: _tallyReport,
+      );
+    }
+  }
+
   Future<void> _load() async {
     final seq = ++_loadSeq;
     final period = _period;
@@ -101,9 +174,18 @@ class _GstModulePageState extends State<GstModulePage>
           customStart: picked.start,
           customEnd: picked.end,
         );
+        // Drop stale month data immediately so share cannot export the old range.
+        _report = null;
+        _tallyReport = null;
+        _loading = true;
       });
     } else {
-      setState(() => _period = GstPeriod.fromPreset(preset));
+      setState(() {
+        _period = GstPeriod.fromPreset(preset);
+        _report = null;
+        _tallyReport = null;
+        _loading = true;
+      });
     }
     await _load();
   }
@@ -139,63 +221,81 @@ class _GstModulePageState extends State<GstModulePage>
         ? null
         : GstHomeFigures.resolve(report, _tallyReport);
 
+    // Period pills stay mounted while loading so Month / 3 months / Full year
+    // remain tappable; export is gated by [_canExport] so a stale month report
+    // cannot be shared after the top filter changes.
     final body = Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720),
-        child: _loading
-            ? Center(
-                child: CircularProgressIndicator(
-                  color: AppColors.actionBright(context),
-                ),
-              )
-            : report == null
-                ? Center(
-                    child: Text(
-                      loc.gstNoRecordsInPeriod,
-                      style: TextStyle(color: AppColors.secondaryText(context)),
-                    ),
-                  )
-                : RefreshIndicator(
-                    color: AppColors.actionBright(context),
-                    onRefresh: _onRefresh,
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(14, 8, 14, 28),
-                      children: [
-                        _periodBar(loc),
-                        const SizedBox(height: 12),
-                        if (_tallyReport?.isComposition == true) ...[
-                          _compositionBanner(loc),
-                          const SizedBox(height: 12),
-                        ],
-                        _heroCard(figures!, loc),
-                        const SizedBox(height: 12),
-                        _fixCard(report, loc),
-                        const SizedBox(height: 12),
-                        _howWeGotThis(figures, loc),
-                        const SizedBox(height: 12),
-                        _salesPurchaseRow(figures, loc),
-                        if (_tallyReport != null &&
-                            !_tallyReport!.isComposition) ...[
-                          const SizedBox(height: 12),
-                          _tallyProfitCard(_tallyReport!, loc),
-                        ],
-                        const SizedBox(height: 12),
-                        _deadlineCard(report, loc),
-                        const SizedBox(height: 16),
-                        _footerActions(report, loc),
-                        const SizedBox(height: 12),
-                        Text(
-                          loc.gstDisclaimer,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppColors.secondaryText(context),
-                            height: 1.35,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+              child: _periodBar(loc),
+            ),
+            Expanded(
+              child: _loading
+                  ? Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.actionBright(context),
+                      ),
+                    )
+                  : report == null
+                      ? Center(
+                          child: Text(
+                            loc.gstNoRecordsInPeriod,
+                            style: TextStyle(
+                              color: AppColors.secondaryText(context),
+                            ),
+                          ),
+                        )
+                      : RefreshIndicator(
+                          color: AppColors.actionBright(context),
+                          onRefresh: _onRefresh,
+                          child: ListView(
+                            padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
+                            children: [
+                              if (_tallyReport?.isComposition == true) ...[
+                                _compositionBanner(loc),
+                                const SizedBox(height: 12),
+                              ],
+                              if (!_periodHasActivity) ...[
+                                _emptyPeriodCard(report, loc),
+                                const SizedBox(height: 12),
+                              ] else ...[
+                                _heroCard(figures!, loc),
+                                const SizedBox(height: 12),
+                                _fixCard(report, loc),
+                                const SizedBox(height: 12),
+                                _howWeGotThis(figures, loc),
+                                const SizedBox(height: 12),
+                                _salesPurchaseRow(figures, loc),
+                                if (_tallyReport != null &&
+                                    !_tallyReport!.isComposition) ...[
+                                  const SizedBox(height: 12),
+                                  _tallyProfitCard(_tallyReport!, loc),
+                                ],
+                                const SizedBox(height: 12),
+                              ],
+                              _deadlineCard(report, loc),
+                              const SizedBox(height: 16),
+                              _footerActions(report, loc),
+                              const SizedBox(height: 12),
+                              Text(
+                                loc.gstDisclaimer,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.secondaryText(context),
+                                  height: 1.35,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
+            ),
+          ],
+        ),
       ),
     );
 
@@ -214,16 +314,12 @@ class _GstModulePageState extends State<GstModulePage>
             actions: [
               AppTopBar.action(
                 icon: Icons.ios_share_rounded,
-                isLoading: _exporting,
-                onTap: report == null
+                isLoading: _exporting || _loading,
+                onTap: !_canExport
                     ? null
-                    : () => GstExportActions.showSheet(
-                          context: context,
-                          report: report,
-                          tallyReport: _tallyReport,
-                          onExportingChanged: (v) {
-                            if (mounted) setState(() => _exporting = v);
-                          },
+                    : () => _exportWithNilGuard(
+                          report: report!,
+                          openSheet: true,
                         ),
               ),
             ],
@@ -242,25 +338,30 @@ class _GstModulePageState extends State<GstModulePage>
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border(context)),
       ),
-      child: Row(
-        children: [
-          _periodPill(GstPeriodPreset.thisMonth, loc.gstThisMonth),
-          _periodPill(GstPeriodPreset.thisQuarter, loc.gstThisQuarter),
-          _periodPill(GstPeriodPreset.thisFy, loc.gstThisFy),
-          _periodPill(GstPeriodPreset.custom, 'Custom'),
-        ],
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            _periodPill(GstPeriodPreset.thisMonth, loc.gstThisMonth),
+            _periodPill(GstPeriodPreset.lastMonth, loc.gstLastMonth),
+            _periodPill(GstPeriodPreset.thisQuarter, loc.gstThisQuarter),
+            _periodPill(GstPeriodPreset.thisFy, loc.gstThisFy),
+            _periodPill(GstPeriodPreset.custom, 'Custom'),
+          ],
+        ),
       ),
     );
   }
 
   Widget _periodPill(GstPeriodPreset preset, String label) {
     final active = _period.preset == preset;
-    return Expanded(
+    return Padding(
+      padding: const EdgeInsets.only(right: 2),
       child: GestureDetector(
         onTap: () => _selectPreset(preset),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(
             color: active ? AppColors.action(context) : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
@@ -275,6 +376,59 @@ class _GstModulePageState extends State<GstModulePage>
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _emptyPeriodCard(GstSummaryReport report, AppLocalizations loc) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border(context)),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            Icons.inbox_outlined,
+            size: 36,
+            color: AppColors.secondaryText(context),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            loc.gstNoRecordsInPeriod,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+              color: AppColors.primaryText(context),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            loc.gstEmptyPeriodHint,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5,
+              height: 1.35,
+              color: AppColors.secondaryText(context),
+            ),
+          ),
+          if (report.hasNonGstOnlySales) ...[
+            const SizedBox(height: 10),
+            Text(
+              loc.gstNonGstOnlyHint,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.35,
+                color: AppColors.actionBright(context),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -833,18 +987,10 @@ class _GstModulePageState extends State<GstModulePage>
                 borderRadius: BorderRadius.circular(14),
               ),
             ),
-            onPressed: _exporting
+            onPressed: !_canExport
                 ? null
-                : () => GstExportActions.export(
-                      context,
-                      report,
-                      GstExportFormat.pdf,
-                      (v) {
-                        if (mounted) setState(() => _exporting = v);
-                      },
-                      tallyReport: _tallyReport,
-                    ),
-            icon: _exporting
+                : () => _exportWithNilGuard(report: report, openSheet: false),
+            icon: (_exporting || _loading)
                 ? const SizedBox(
                     width: 16,
                     height: 16,
@@ -862,16 +1008,9 @@ class _GstModulePageState extends State<GstModulePage>
         ),
         const SizedBox(height: 8),
         TextButton(
-          onPressed: _exporting
+          onPressed: !_canExport
               ? null
-              : () => GstExportActions.showSheet(
-                    context: context,
-                    report: report,
-                    tallyReport: _tallyReport,
-                    onExportingChanged: (v) {
-                      if (mounted) setState(() => _exporting = v);
-                    },
-                  ),
+              : () => _exportWithNilGuard(report: report, openSheet: true),
           child: Text(
             'Excel / Tally / JSON formats',
             style: TextStyle(

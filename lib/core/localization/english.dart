@@ -1478,6 +1478,14 @@ class EnglishLocalization {
   static const String gstAuditChecks = 'Things to fix before filing';
   static const String gstAllChecksPassed = 'Everything looks ready for this period';
   static const String gstNoRecordsInPeriod = 'No GST bills in this period yet';
+  static const String gstEmptyPeriodHint =
+      'This period has no GST sales, purchases, expenses or salary slips. Try Month, Last month or 3 months if your bills are in another month.';
+  static const String gstNonGstOnlyHint =
+      'Some bills in this period were saved without GST, so they are not in this GST report.';
+  static const String gstExportNilTitle = 'Export a NIL report?';
+  static const String gstExportNilBody =
+      'There is no GST activity in this period. Export a NIL (all-zero) report for your CA anyway?';
+  static const String gstExportNilConfirm = 'Export NIL';
   static const String gstHowWeGotThis = 'How we got this';
   static const String gstSeeTaxDetails = 'See full tax details (for my CA)';
   static const String gstFixTheseNow = 'Fix these now';
@@ -1523,5 +1531,13 @@ class EnglishLocalization {
   static const String salaryMarkedPaid = 'Salary marked as paid';
   static const String gstCompositionNote =
       'Composition dealers file CMP-08 quarterly and do not use this GSTR-3B style report.';
+
+  // Report generation progress (GST + Business reports)
+  static const String reportGenProgressTitle = 'Generating report';
+  static const String reportGenPreparing = 'Preparing data…';
+  static const String reportGenBuilding = 'Building document…';
+  static const String reportGenSaving = 'Saving file…';
+  static const String reportGenOpening = 'Opening preview…';
+  static const String reportGenAlmostDone = 'Almost done…';
 
 }

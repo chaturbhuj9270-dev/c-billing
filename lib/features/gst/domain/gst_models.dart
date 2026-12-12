@@ -40,6 +40,24 @@ class GstPeriod {
     return due.difference(start).inDays;
   }
 
+  /// True when [other] covers the same calendar days (time-of-day ignored).
+  /// Used so exports never leave with a stale Month report after the user
+  /// taps Quarter / Full year / Custom.
+  bool sameCalendarRange(GstPeriod other) =>
+      _sameDay(start, other.start) && _sameDay(end, other.end);
+
+  /// File-name tag: `MMYYYY` for a single calendar month, else `YYYYMMDD_YYYYMMDD`
+  /// so multi-month CA exports are not mislabelled as one filing period.
+  String get exportFileTag {
+    if (start.year == end.year && start.month == end.month) return fp;
+    String ymd(DateTime d) =>
+        '${d.year}${d.month.toString().padLeft(2, '0')}${d.day.toString().padLeft(2, '0')}';
+    return '${ymd(start)}_${ymd(end)}';
+  }
+
+  static bool _sameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
   /// Builds a [GstPeriod] for an Indian GST filing preset.
   /// Indian Financial Year runs April 1 to March 31; QRMP quarters are
   /// Q1 (Apr-Jun), Q2 (Jul-Sep), Q3 (Oct-Dec), Q4 (Jan-Mar).
@@ -578,4 +596,13 @@ class GstSummaryReport {
     required this.totalPurchaseEntries,
     required this.gstPurchaseEntries,
   });
+
+  /// GST sales or purchase rows in this period (non-GST bills are excluded
+  /// from GST totals and from the shop-summary PDF).
+  bool get hasGstActivity =>
+      gstSalesInvoices > 0 || gstPurchaseEntries > 0;
+
+  /// Bills exist in the period but GST was off — explain why the PDF is ₹0.
+  bool get hasNonGstOnlySales =>
+      totalSalesInvoices > 0 && gstSalesInvoices == 0;
 }

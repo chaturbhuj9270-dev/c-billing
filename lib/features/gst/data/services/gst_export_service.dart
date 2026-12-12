@@ -28,18 +28,20 @@ class GstExportService {
   GstExportService._();
 
   static String suggestedFileName(GstSummaryReport report, GstExportFormat format) {
-    final fp = report.period.fp;
+    // Single-month → MMYYYY (portal FP). Multi-month → full from_to dates so
+    // a Full year / Quarter export is never misnamed as one filing month.
+    final tag = report.period.exportFileTag;
     switch (format) {
       case GstExportFormat.pdf:
-        return 'GST_Summary_$fp.pdf';
+        return 'GST_Summary_$tag.pdf';
       case GstExportFormat.excelCsv:
-        return 'GST_CA_Summary_$fp.csv';
+        return 'GST_CA_Summary_$tag.csv';
       case GstExportFormat.tallyXml:
-        return 'TallyPrime_Vouchers_$fp.xml';
+        return 'TallyPrime_Vouchers_$tag.xml';
       case GstExportFormat.tallyCsv:
-        return 'Tally_Excel_Vouchers_$fp.csv';
+        return 'Tally_Excel_Vouchers_$tag.csv';
       case GstExportFormat.gstr1Json:
-        return 'GSTR1_${report.shopGstin ?? 'NOGSTIN'}_$fp.json';
+        return 'GSTR1_${report.shopGstin ?? 'NOGSTIN'}_$tag.json';
     }
   }
 

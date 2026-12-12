@@ -257,6 +257,14 @@ class GstTallyReport {
 
   bool get isComposition => registrationType == GstRegistrationType.composition;
 
+  /// True when the period has any GST sales, purchases, expenses or salary lines.
+  /// Used so My GST can show an empty-period state instead of a misleading ₹0 PDF.
+  bool get hasActivity =>
+      sales.isNotEmpty ||
+      purchases.isNotEmpty ||
+      expenses.isNotEmpty ||
+      salaries.isNotEmpty;
+
   double get profitPercentOfSales => outputTax.taxablePaise == 0
       ? 0
       : (netProfitPaise * 10000 / outputTax.taxablePaise) / 100.0;
