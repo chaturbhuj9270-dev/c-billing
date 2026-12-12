@@ -242,6 +242,10 @@ service cloud.firestore {
       match /expenses/{document=**} {
         allow read, write: if isOwnerOrMember(userId) && hasActiveSubscription(userId);
       }
+      // Salary slips — owner-managed payroll snapshots for GST tally reports.
+      match /salary_slips/{document=**} {
+        allow read, write: if isOwner(userId) && hasActiveSubscription(userId);
+      }
       // Single sync clock doc (revision bump after push). Not a data collection.
       // Owner + employees under the same owner path may read/write so Device B
       // sees Device A / staff edits without multi-collection polling.

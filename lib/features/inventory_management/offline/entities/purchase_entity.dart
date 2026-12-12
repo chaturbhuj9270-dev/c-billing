@@ -115,6 +115,9 @@ class PurchaseEntity {
   String? hsnCode;
   String? supplierGstin;
 
+  /// Claim ITC on this purchase (default true preserves prior GST ITC behaviour).
+  bool claimItc;
+
   // Sync status for delta sync
   PurchaseSyncStatus syncStatus;
 
@@ -157,6 +160,7 @@ class PurchaseEntity {
     this.totalTaxAmount = 0,
     this.hsnCode,
     this.supplierGstin,
+    this.claimItc = true,
     this.syncStatus = PurchaseSyncStatus.newRecord,
     required this.createdAt,
     required this.updatedAt,
@@ -186,6 +190,7 @@ class PurchaseEntity {
     int? warrantyMonths,
     String? notes,
     PurchaseTaxResult? tax,
+    bool claimItc = true,
     PurchaseSyncStatus syncStatus = PurchaseSyncStatus.newRecord,
   }) {
     final now = DateTime.now();
@@ -228,6 +233,7 @@ class PurchaseEntity {
       totalTaxAmount: taxResult.totalTaxAmount,
       hsnCode: taxResult.hsnCode,
       supplierGstin: taxResult.supplierGstin,
+      claimItc: claimItc,
       syncStatus: syncStatus,
       createdAt: now,
       updatedAt: now,
@@ -278,6 +284,8 @@ class PurchaseEntity {
       totalTaxAmount: _asDouble(data['totalTaxAmount']),
       hsnCode: data['hsnCode'] as String?,
       supplierGstin: data['supplierGstin'] as String?,
+      // Missing claimItc on old remote rows = claim ITC (prior behaviour).
+      claimItc: _asBool(data['claimItc'], true),
       syncStatus: PurchaseSyncStatus.synced,
       createdAt: _parseDateTime(data['createdAt']) ?? now,
       updatedAt: _parseDateTime(data['updatedAt']) ?? now,
@@ -319,6 +327,7 @@ class PurchaseEntity {
       'totalTaxAmount': totalTaxAmount,
       'hsnCode': hsnCode,
       'supplierGstin': supplierGstin,
+      'claimItc': claimItc,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };
@@ -360,6 +369,7 @@ class PurchaseEntity {
       'totalTaxAmount': totalTaxAmount,
       'hsnCode': hsnCode,
       'supplierGstin': supplierGstin,
+      'claimItc': claimItc,
       'syncStatus': syncStatus.name,
       'isSynced': syncStatus == PurchaseSyncStatus.synced,
       'createdAt': createdAt,
@@ -402,6 +412,7 @@ class PurchaseEntity {
     double? totalTaxAmount,
     String? hsnCode,
     String? supplierGstin,
+    bool? claimItc,
     PurchaseSyncStatus? syncStatus,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -439,6 +450,7 @@ class PurchaseEntity {
       totalTaxAmount: totalTaxAmount ?? this.totalTaxAmount,
       hsnCode: hsnCode ?? this.hsnCode,
       supplierGstin: supplierGstin ?? this.supplierGstin,
+      claimItc: claimItc ?? this.claimItc,
       syncStatus: syncStatus ?? this.syncStatus,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? DateTime.now(),

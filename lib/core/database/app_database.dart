@@ -156,6 +156,8 @@ class PurchaseRecords extends Table {
   RealColumn get totalTaxAmount => real().withDefault(const Constant(0))();
   TextColumn get hsnCode => text().nullable()();
   TextColumn get supplierGstin => text().nullable()();
+  /// Claim input tax credit on this purchase (default true = prior ITC behaviour).
+  BoolColumn get claimItc => boolean().withDefault(const Constant(true))();
   IntColumn get syncStatus => integer()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -363,6 +365,47 @@ class ExpenseRecords extends Table {
   BoolColumn get isRecurring => boolean().withDefault(const Constant(false))();
   DateTimeColumn get expenseDate => dateTime()();
   TextColumn get notes => text().nullable()();
+  // Optional expense GST / ITC (defaults keep legacy amount-only behaviour).
+  BoolColumn get isGstApplied => boolean().withDefault(const Constant(false))();
+  BoolColumn get isInterstate => boolean().withDefault(const Constant(false))();
+  RealColumn get taxableValue => real().withDefault(const Constant(0))();
+  RealColumn get gstRate => real().withDefault(const Constant(0))();
+  RealColumn get cgstAmount => real().withDefault(const Constant(0))();
+  RealColumn get sgstAmount => real().withDefault(const Constant(0))();
+  RealColumn get igstAmount => real().withDefault(const Constant(0))();
+  TextColumn get supplierGstin => text().nullable()();
+  /// Old expenses default false so they do not invent ITC.
+  BoolColumn get claimItc => boolean().withDefault(const Constant(false))();
+  IntColumn get syncStatus => integer()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+}
+
+@DataClassName('SalarySlipRecord')
+class SalarySlipRecords extends Table {
+  @override
+  String get tableName => 'salary_slips';
+
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get serverId => text().nullable()();
+  TextColumn get employeeId => text()();
+  TextColumn get employeeName => text().withDefault(const Constant(''))();
+  IntColumn get periodYear => integer()();
+  IntColumn get periodMonth => integer()();
+  RealColumn get grossAmount => real().withDefault(const Constant(0))();
+  RealColumn get employeePf => real().withDefault(const Constant(0))();
+  RealColumn get employeeEsi => real().withDefault(const Constant(0))();
+  RealColumn get tds => real().withDefault(const Constant(0))();
+  RealColumn get employerPf => real().withDefault(const Constant(0))();
+  RealColumn get employerEsi => real().withDefault(const Constant(0))();
+  RealColumn get netAmount => real().withDefault(const Constant(0))();
+  /// paid | unpaid
+  TextColumn get paymentStatus =>
+      text().withDefault(const Constant('unpaid'))();
+  /// cash | online (nullable until payment marked done)
+  TextColumn get paymentType => text().nullable()();
+  DateTimeColumn get paidAt => dateTime().nullable()();
+  TextColumn get notes => text().nullable()();
   IntColumn get syncStatus => integer()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -445,6 +488,7 @@ class EmployeeRecords extends Table {
     EventOrderRecords,
     QuotationRecords,
     ExpenseRecords,
+    SalarySlipRecords,
     ShopImageRecords,
     CustomerTransactionRecords,
     EmployeeRecords,
@@ -465,8 +509,11 @@ class AppDatabase extends _$AppDatabase {
   // ADD COLUMN via _addMissingColumns).
   // v20: event_orders.service_charges_json (named other service charges).
   // v21: products.purchase_tax_inclusive + sale_tax_inclusive (nullable overrides).
+  // v22: purchases.claim_itc; expense GST/ITC columns; salary_slips table
+  // (guarded _ensureTables + _addMissingColumns; never alterTable customers/
+  // suppliers/companies).
   @override
-  int get schemaVersion => 21;
+  int get schemaVersion => 22;
 
   /// Adds [column] to [table] only when it is missing (idempotent, keeps data).
   Future<void> _addColumnIfMissing(
@@ -590,7 +637,12 @@ class AppDatabase extends _$AppDatabase {
         // v19: event cancel reason / refunded advance (same guarded sweep).
         // v20: event_orders.service_charges_json (same guarded sweep).
         // v21: products.purchase_tax_inclusive + sale_tax_inclusive.
-        if (from < 18 || from < 19 || from < 20 || from < 21) {
+        // v22: purchases.claim_itc + expense GST columns + salary_slips.
+        if (from < 18 ||
+            from < 19 ||
+            from < 20 ||
+            from < 21 ||
+            from < 22) {
           await _addMissingColumns(m);
         }
         if (from < 12) {
@@ -728,6 +780,7 @@ class AppDatabase extends _$AppDatabase {
       await delete(eventOrderRecords).go();
       await delete(quotationRecords).go();
       await delete(expenseRecords).go();
+      await delete(salarySlipRecords).go();
       await delete(shopImageRecords).go();
       await delete(customerTransactionRecords).go();
       await delete(employeeRecords).go();

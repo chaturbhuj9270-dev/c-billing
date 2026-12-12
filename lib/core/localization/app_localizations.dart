@@ -12627,4 +12627,444 @@ class AppLocalizations {
         return EnglishLocalization.gstNoRecordsInPeriod;
     }
   }
+
+  String get gstHowWeGotThis {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstHowWeGotThis;
+      case 'Marathi':
+        return MarathiLocalization.gstHowWeGotThis;
+      default:
+        return EnglishLocalization.gstHowWeGotThis;
+    }
+  }
+
+  String get gstSeeTaxDetails {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstSeeTaxDetails;
+      case 'Marathi':
+        return MarathiLocalization.gstSeeTaxDetails;
+      default:
+        return EnglishLocalization.gstSeeTaxDetails;
+    }
+  }
+
+  String get gstFixTheseNow {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstFixTheseNow;
+      case 'Marathi':
+        return MarathiLocalization.gstFixTheseNow;
+      default:
+        return EnglishLocalization.gstFixTheseNow;
+    }
+  }
+
+  String get gstMustFix {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstMustFix;
+      case 'Marathi':
+        return MarathiLocalization.gstMustFix;
+      default:
+        return EnglishLocalization.gstMustFix;
+    }
+  }
+
+  String get gstShouldFix {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstShouldFix;
+      case 'Marathi':
+        return MarathiLocalization.gstShouldFix;
+      default:
+        return EnglishLocalization.gstShouldFix;
+    }
+  }
+
+  String get gstProtectsItc {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstProtectsItc;
+      case 'Marathi':
+        return MarathiLocalization.gstProtectsItc;
+      default:
+        return EnglishLocalization.gstProtectsItc;
+    }
+  }
+
+  String get gstFilingDue {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstFilingDue;
+      case 'Marathi':
+        return MarathiLocalization.gstFilingDue;
+      default:
+        return EnglishLocalization.gstFilingDue;
+    }
+  }
+
+  String get gstDaysLeft {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstDaysLeft;
+      case 'Marathi':
+        return MarathiLocalization.gstDaysLeft;
+      default:
+        return EnglishLocalization.gstDaysLeft;
+    }
+  }
+
+  String get gstSimpleWords {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstSimpleWords;
+      case 'Marathi':
+        return MarathiLocalization.gstSimpleWords;
+      default:
+        return EnglishLocalization.gstSimpleWords;
+    }
+  }
+
+  String get gstCaTerms {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstCaTerms;
+      case 'Marathi':
+        return MarathiLocalization.gstCaTerms;
+      default:
+        return EnglishLocalization.gstCaTerms;
+    }
+  }
+
+  String get gstTaxDetailsTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstTaxDetailsTitle;
+      case 'Marathi':
+        return MarathiLocalization.gstTaxDetailsTitle;
+      default:
+        return EnglishLocalization.gstTaxDetailsTitle;
+    }
+  }
+
+  String get gstFixIssuesTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstFixIssuesTitle;
+      case 'Marathi':
+        return MarathiLocalization.gstFixIssuesTitle;
+      default:
+        return EnglishLocalization.gstFixIssuesTitle;
+    }
+  }
+
+  String get gstDisclaimer {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstDisclaimer;
+      case 'Marathi':
+        return MarathiLocalization.gstDisclaimer;
+      default:
+        return EnglishLocalization.gstDisclaimer;
+    }
+  }
+  String get claimItc {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.claimItc;
+      case 'Marathi':
+        return MarathiLocalization.claimItc;
+      default:
+        return EnglishLocalization.claimItc;
+    }
+  }
+
+  String get claimItcHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.claimItcHint;
+      case 'Marathi':
+        return MarathiLocalization.claimItcHint;
+      default:
+        return EnglishLocalization.claimItcHint;
+    }
+  }
+
+  String get compositionDealer {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.compositionDealer;
+      case 'Marathi':
+        return MarathiLocalization.compositionDealer;
+      default:
+        return EnglishLocalization.compositionDealer;
+    }
+  }
+
+  String get compositionDealerHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.compositionDealerHint;
+      case 'Marathi':
+        return MarathiLocalization.compositionDealerHint;
+      default:
+        return EnglishLocalization.compositionDealerHint;
+    }
+  }
+
+  String get expenseApplyGst {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.expenseApplyGst;
+      case 'Marathi':
+        return MarathiLocalization.expenseApplyGst;
+      default:
+        return EnglishLocalization.expenseApplyGst;
+    }
+  }
+
+  String get expenseInterstateGst {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.expenseInterstateGst;
+      case 'Marathi':
+        return MarathiLocalization.expenseInterstateGst;
+      default:
+        return EnglishLocalization.expenseInterstateGst;
+    }
+  }
+
+  String get expenseGstRate {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.expenseGstRate;
+      case 'Marathi':
+        return MarathiLocalization.expenseGstRate;
+      default:
+        return EnglishLocalization.expenseGstRate;
+    }
+  }
+
+  String get expenseSupplierGstin {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.expenseSupplierGstin;
+      case 'Marathi':
+        return MarathiLocalization.expenseSupplierGstin;
+      default:
+        return EnglishLocalization.expenseSupplierGstin;
+    }
+  }
+
+  String get salarySlipsTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.salarySlipsTitle;
+      case 'Marathi':
+        return MarathiLocalization.salarySlipsTitle;
+      default:
+        return EnglishLocalization.salarySlipsTitle;
+    }
+  }
+
+  String get generateSalarySlip {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.generateSalarySlip;
+      case 'Marathi':
+        return MarathiLocalization.generateSalarySlip;
+      default:
+        return EnglishLocalization.generateSalarySlip;
+    }
+  }
+
+  String get salaryPeriod {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.salaryPeriod;
+      case 'Marathi':
+        return MarathiLocalization.salaryPeriod;
+      default:
+        return EnglishLocalization.salaryPeriod;
+    }
+  }
+
+  String get changeSalaryPeriod {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.changeSalaryPeriod;
+      case 'Marathi':
+        return MarathiLocalization.changeSalaryPeriod;
+      default:
+        return EnglishLocalization.changeSalaryPeriod;
+    }
+  }
+
+  String get salaryPaymentDone {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.salaryPaymentDone;
+      case 'Marathi':
+        return MarathiLocalization.salaryPaymentDone;
+      default:
+        return EnglishLocalization.salaryPaymentDone;
+    }
+  }
+
+  String get salaryUnpaid {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.salaryUnpaid;
+      case 'Marathi':
+        return MarathiLocalization.salaryUnpaid;
+      default:
+        return EnglishLocalization.salaryUnpaid;
+    }
+  }
+
+  String get salaryPayCash {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.salaryPayCash;
+      case 'Marathi':
+        return MarathiLocalization.salaryPayCash;
+      default:
+        return EnglishLocalization.salaryPayCash;
+    }
+  }
+
+  String get salaryPayOnline {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.salaryPayOnline;
+      case 'Marathi':
+        return MarathiLocalization.salaryPayOnline;
+      default:
+        return EnglishLocalization.salaryPayOnline;
+    }
+  }
+
+  String get salaryGrossRequired {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.salaryGrossRequired;
+      case 'Marathi':
+        return MarathiLocalization.salaryGrossRequired;
+      default:
+        return EnglishLocalization.salaryGrossRequired;
+    }
+  }
+
+  String get salarySlipCreated {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.salarySlipCreated;
+      case 'Marathi':
+        return MarathiLocalization.salarySlipCreated;
+      default:
+        return EnglishLocalization.salarySlipCreated;
+    }
+  }
+
+  String get noSalarySlipsYet {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.noSalarySlipsYet;
+      case 'Marathi':
+        return MarathiLocalization.noSalarySlipsYet;
+      default:
+        return EnglishLocalization.noSalarySlipsYet;
+    }
+  }
+
+  String get salaryEmployeePf {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.salaryEmployeePf;
+      case 'Marathi':
+        return MarathiLocalization.salaryEmployeePf;
+      default:
+        return EnglishLocalization.salaryEmployeePf;
+    }
+  }
+
+  String get salaryEmployeeEsi {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.salaryEmployeeEsi;
+      case 'Marathi':
+        return MarathiLocalization.salaryEmployeeEsi;
+      default:
+        return EnglishLocalization.salaryEmployeeEsi;
+    }
+  }
+
+  String get salaryTds {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.salaryTds;
+      case 'Marathi':
+        return MarathiLocalization.salaryTds;
+      default:
+        return EnglishLocalization.salaryTds;
+    }
+  }
+
+  String get salaryEmployerPf {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.salaryEmployerPf;
+      case 'Marathi':
+        return MarathiLocalization.salaryEmployerPf;
+      default:
+        return EnglishLocalization.salaryEmployerPf;
+    }
+  }
+
+  String get salaryEmployerEsi {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.salaryEmployerEsi;
+      case 'Marathi':
+        return MarathiLocalization.salaryEmployerEsi;
+      default:
+        return EnglishLocalization.salaryEmployerEsi;
+    }
+  }
+
+  String get markSalaryPaid {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.markSalaryPaid;
+      case 'Marathi':
+        return MarathiLocalization.markSalaryPaid;
+      default:
+        return EnglishLocalization.markSalaryPaid;
+    }
+  }
+
+  String get salaryMarkedPaid {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.salaryMarkedPaid;
+      case 'Marathi':
+        return MarathiLocalization.salaryMarkedPaid;
+      default:
+        return EnglishLocalization.salaryMarkedPaid;
+    }
+  }
+
+  String get gstCompositionNote {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstCompositionNote;
+      case 'Marathi':
+        return MarathiLocalization.gstCompositionNote;
+      default:
+        return EnglishLocalization.gstCompositionNote;
+    }
+  }
+
 }

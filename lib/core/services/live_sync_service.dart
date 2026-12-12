@@ -11,6 +11,8 @@ import '../../features/company/data/services/company_sync_service.dart';
 import '../../features/customer/data/services/customer_sync_service.dart';
 import '../../features/customer/data/services/customer_transaction_sync_service.dart';
 import '../../features/event_order/data/services/event_order_sync_service.dart';
+import '../../features/employee/data/services/salary_slip_sync_service.dart';
+import '../../features/employee/offline/controllers/salary_slip_offline_controller.dart';
 import '../../features/expense/data/services/expense_sync_service.dart';
 import '../../features/expense/offline/controllers/expense_offline_controller.dart';
 import '../../features/inventory_management/data/services/purchase_batch_sync_service.dart';
@@ -808,6 +810,21 @@ class LiveSyncService with WidgetsBindingObserver {
             (await ExpenseOfflineController.instance.getPendingSyncExpenses())
                 .length,
         invalidateCursor: ExpenseSyncService.instance.invalidatePullCursor,
+        changeType: null,
+      ),
+      _LiveEntity(
+        name: 'salary_slips',
+        collection: 'salary_slips',
+        table: 'salary_slips',
+        liveWhere: _liveByStatus,
+        syncedWhere: _syncedByStatus,
+        tableOf: (db) => db.salarySlipRecords,
+        serviceListenable: SalarySlipSyncService.instance,
+        isSyncing: () => SalarySlipSyncService.instance.isSyncing,
+        sync: () => SalarySlipSyncService.instance.syncNow(),
+        pending: () async =>
+            (await SalarySlipOfflineController.instance.getPendingSync()).length,
+        invalidateCursor: SalarySlipSyncService.instance.invalidatePullCursor,
         changeType: null,
       ),
     ];

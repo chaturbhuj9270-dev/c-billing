@@ -1468,22 +1468,68 @@ class HindiLocalization {
       'GST सहित खरीद पर क्लेम योग्य GST हटाकर स्टॉक लागत सहेजें ताकि मुनाफा सही रहे';
 
   // GST Module (Quick Action, Summary & Tally/CA Exports)
-  static const String gstModuleTitle = 'GST और रिटर्न';
-  static const String gstModuleSubtitle = 'GSTR-1, ITC, GSTR-3B व Tally एक्सपोर्ट';
-  static const String gstTabSummary = 'सारांश (3B)';
-  static const String gstTabSales = 'बिक्री (GSTR-1)';
-  static const String gstTabPurchases = 'खरीद (ITC)';
-  static const String gstTabHsn = 'HSN';
-  static const String gstOutputTax = 'आउटपुट GST (बिक्री)';
-  static const String gstInputItc = 'इनपुट ITC (खरीद)';
-  static const String gstNetPayable = 'देय शुद्ध GST';
-  static const String gstItcCredit = 'ITC क्रेडिट शेष';
-  static const String gstExportReport = 'GST रिपोर्ट एक्सपोर्ट';
-  static const String gstThisMonth = 'इस माह';
-  static const String gstLastMonth = 'पिछला माह';
-  static const String gstThisQuarter = 'यह तिमाही';
-  static const String gstThisFy = 'यह वित्त वर्ष';
-  static const String gstAuditChecks = 'फाइलिंग से पहले जांच';
-  static const String gstAllChecksPassed = 'इस अवधि के सभी GST रिकॉर्ड सही हैं';
-  static const String gstNoRecordsInPeriod = 'इस अवधि में कोई GST रिकॉर्ड नहीं है';
+  static const String gstModuleTitle = 'मेरा GST';
+  static const String gstModuleSubtitle = 'आप और आपके CA के लिए सरल GST सारांश';
+  static const String gstTabSummary = 'अवलोकन';
+  static const String gstTabSales = 'सेल्स बिल';
+  static const String gstTabPurchases = 'परचेस बिल';
+  static const String gstTabHsn = 'प्रोडक्ट कोड';
+  static const String gstOutputTax = 'एकत्रित GST';
+  static const String gstInputItc = 'परचेस पर चुकाया GST';
+  static const String gstNetPayable = 'नकद में देय GST';
+  static const String gstItcCredit = 'अगले महीने के लिए बचा';
+  static const String gstExportReport = 'CA को रिपोर्ट भेजें';
+  static const String gstThisMonth = 'महीना';
+  static const String gstLastMonth = 'पिछला महीना';
+  static const String gstThisQuarter = '3 महीने';
+  static const String gstThisFy = 'पूरा वर्ष';
+  static const String gstAuditChecks = 'फाइलिंग से पहले ठीक करें';
+  static const String gstAllChecksPassed = 'इस अवधि के लिए सब तैयार दिखता है';
+  static const String gstNoRecordsInPeriod = 'इस अवधि में अभी कोई GST बिल नहीं';
+  static const String gstHowWeGotThis = 'यह आंकड़ा कैसे बना';
+  static const String gstSeeTaxDetails = 'पूरा टैक्स विवरण देखें (CA के लिए)';
+  static const String gstFixTheseNow = 'अभी ठीक करें';
+  static const String gstMustFix = 'ज़रूरी';
+  static const String gstShouldFix = 'ठीक करें';
+  static const String gstProtectsItc = 'आपकी टैक्स बचत सुरक्षित करता है';
+  static const String gstFilingDue = 'GSTR-3B जमा करें';
+  static const String gstDaysLeft = 'दिन बाकी';
+  static const String gstSimpleWords = 'सरल शब्द';
+  static const String gstCaTerms = 'CA शब्द';
+  static const String gstTaxDetailsTitle = 'टैक्स विवरण';
+  static const String gstFixIssuesTitle = 'फाइलिंग से पहले ठीक करें';
+  static const String gstDisclaimer =
+      'यह रिपोर्ट मार्गदर्शन है, टैक्स सलाह नहीं। GSTR-3B दाखिल करने से पहले अपने CA से पुष्टि करें।';
+
+  static const String claimItc = 'ITC क्लेम करें';
+  static const String claimItcHint =
+      'इस GST को इनपुट टैक्स क्रेडिट में शामिल करें और लाभ के लिए खरीद लागत घटाएँ';
+  static const String compositionDealer = 'कंपोज़िशन डीलर';
+  static const String compositionDealerHint =
+      'कंपोज़िशन दुकानें CMP-08 भरती हैं; GSTR-3B शैली की रिपोर्ट नहीं';
+  static const String expenseApplyGst = 'इस खर्च पर GST लगाएँ';
+  static const String expenseInterstateGst = 'अंतरराज्यीय (IGST)';
+  static const String expenseGstRate = 'GST दर';
+  static const String expenseSupplierGstin = 'सप्लायर GSTIN (वैकल्पिक)';
+  static const String salarySlipsTitle = 'सैलरी स्लिप';
+  static const String generateSalarySlip = 'सैलरी स्लिप बनाएँ';
+  static const String salaryPeriod = 'सैलरी महीना';
+  static const String changeSalaryPeriod = 'महीना बदलें';
+  static const String salaryPaymentDone = 'भुगतान हो गया';
+  static const String salaryUnpaid = 'अवैतनिक';
+  static const String salaryPayCash = 'नकद';
+  static const String salaryPayOnline = 'ऑनलाइन';
+  static const String salaryGrossRequired = 'पहले सैलरी राशि दर्ज करें';
+  static const String salarySlipCreated = 'सैलरी स्लिप बन गई';
+  static const String noSalarySlipsYet = 'अभी कोई सैलरी स्लिप नहीं';
+  static const String salaryEmployeePf = 'कर्मचारी PF (₹)';
+  static const String salaryEmployeeEsi = 'कर्मचारी ESI (₹)';
+  static const String salaryTds = 'TDS (₹)';
+  static const String salaryEmployerPf = 'नियोक्ता PF (₹)';
+  static const String salaryEmployerEsi = 'नियोक्ता ESI (₹)';
+  static const String markSalaryPaid = 'भुगतान चिह्नित करें';
+  static const String salaryMarkedPaid = 'सैलरी भुगतान के रूप में चिह्नित';
+  static const String gstCompositionNote =
+      'कंपोज़िशन डीलर CMP-08 तिमाही भरते हैं; यह GSTR-3B शैली रिपोर्ट नहीं चलती।';
+
 }

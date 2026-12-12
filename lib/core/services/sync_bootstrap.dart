@@ -8,6 +8,7 @@ import '../../features/company/data/services/company_sync_service.dart';
 import '../../features/customer/data/services/customer_sync_service.dart';
 import '../../features/customer/data/services/customer_transaction_sync_service.dart';
 import '../../features/event_order/data/services/event_order_sync_service.dart';
+import '../../features/employee/data/services/salary_slip_sync_service.dart';
 import '../../features/expense/data/services/expense_sync_service.dart';
 import '../../features/inventory_management/data/services/purchase_batch_sync_service.dart';
 import '../../features/inventory_management/data/services/purchase_sync_service.dart';
@@ -55,6 +56,7 @@ class SyncBootstrap {
     BillSyncService.instance.initialize(runInitialSync: runInitialSync);
     EventOrderSyncService.instance.initialize(runInitialSync: runInitialSync);
     ExpenseSyncService.instance.initialize(runInitialSync: runInitialSync);
+    SalarySlipSyncService.instance.initialize(runInitialSync: runInitialSync);
     _initialized = true;
     debugPrint('[SyncBootstrap] Sync services initialized');
   }
@@ -123,6 +125,7 @@ class SyncBootstrap {
       'bills': BillSyncService.instance.lastSyncTime,
       'event_orders': EventOrderSyncService.instance.lastSyncTime,
       'expenses': ExpenseSyncService.instance.lastSyncTime,
+      'salary_slips': SalarySlipSyncService.instance.lastSyncTime,
     };
     for (final entry in pairs.entries) {
       if (entry.value != null) {
@@ -164,6 +167,9 @@ class SyncBootstrap {
     ExpenseSyncService.instance.adoptPullCursor(
       await SyncCursorStore.read(ownerId, 'expenses'),
     );
+    SalarySlipSyncService.instance.adoptPullCursor(
+      await SyncCursorStore.read(ownerId, 'salary_slips'),
+    );
   }
 
   static Future<void> _runFullRefreshJobs() async {
@@ -180,6 +186,7 @@ class SyncBootstrap {
       'bills': () => BillSyncService.instance.forceFullRefresh(),
       'event_orders': () => EventOrderSyncService.instance.forceFullRefresh(),
       'expenses': () => ExpenseSyncService.instance.forceFullSync(),
+      'salary_slips': () => SalarySlipSyncService.instance.forceFullSync(),
     };
     await _runJobs(jobs);
   }
@@ -197,6 +204,7 @@ class SyncBootstrap {
       'bills': () => BillSyncService.instance.syncNow(),
       'event_orders': () => EventOrderSyncService.instance.syncNow(),
       'expenses': () => ExpenseSyncService.instance.syncNow(),
+      'salary_slips': () => SalarySlipSyncService.instance.syncNow(),
     };
     await _runJobs(jobs);
   }
@@ -271,6 +279,7 @@ class SyncBootstrap {
     BillSyncService.instance.resetSyncState();
     EventOrderSyncService.instance.resetSyncState();
     ExpenseSyncService.instance.resetSyncState();
+    SalarySlipSyncService.instance.resetSyncState();
   }
 
   static bool _anySyncing() {
@@ -283,7 +292,8 @@ class SyncBootstrap {
         PurchaseBatchSyncService.instance.isSyncing ||
         BillSyncService.instance.isSyncing ||
         EventOrderSyncService.instance.isSyncing ||
-        ExpenseSyncService.instance.isSyncing;
+        ExpenseSyncService.instance.isSyncing ||
+        SalarySlipSyncService.instance.isSyncing;
   }
 
   static Future<void> _waitForSyncIdle({

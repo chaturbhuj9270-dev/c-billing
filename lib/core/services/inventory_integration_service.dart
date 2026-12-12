@@ -85,6 +85,7 @@ class InventoryIntegrationService {
     GstMode gstMode = GstMode.excludeGst,
     String? hsnCode,
     String? supplierGstin,
+    bool claimItc = true,
     PurchaseTaxResult? taxSnapshot,
   }) async {
     try {
@@ -117,6 +118,7 @@ class InventoryIntegrationService {
         gstMode: gstMode,
         hsnCode: hsnCode,
         supplierGstin: supplierGstin,
+        claimItc: claimItc,
         taxSnapshot: taxSnapshot,
       );
       debugPrint('[Integration] PurchaseEntity created: ${purchaseEntity.id}');

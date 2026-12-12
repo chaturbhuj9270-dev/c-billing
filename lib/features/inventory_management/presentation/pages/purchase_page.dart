@@ -81,6 +81,8 @@ class _PurchasePageState extends State<PurchasePage>
   // Purchase GST / ITC (rates seeded from product; mode resolves product > shop).
   bool _applyGst = false;
   bool _isInterstate = false;
+  /// Claim ITC on this purchase (default on = prior behaviour).
+  bool _claimItc = true;
   GstMode _purchaseGstMode = GstMode.excludeGst;
   double _purchaseCgstPercent = 0;
   double _purchaseSgstPercent = 0;
@@ -2859,6 +2861,7 @@ class _PurchasePageState extends State<PurchasePage>
             sgstPercent: _purchaseSgstPercent,
             gstMode: _purchaseGstMode,
             hsnCode: _purchaseHsnCode,
+            claimItc: _claimItc,
             taxSnapshot: taxSnapshot,
           );
 
@@ -2979,6 +2982,7 @@ class _PurchasePageState extends State<PurchasePage>
           _unitSalesPriceController.clear();
           _applyGst = false;
           _isInterstate = false;
+          _claimItc = true;
           _purchaseGstMode = GstModeResolver.resolvePurchaseMode(
             productInclusive: null,
             shopDefaultInclusive:
@@ -4802,6 +4806,23 @@ class _PurchasePageState extends State<PurchasePage>
                 ),
                 value: _isInterstate,
                 onChanged: (v) => setState(() => _isInterstate = v),
+              ),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  _localizations.claimItc,
+                  style: const TextStyle(
+                    fontFamily: 'Literata',
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
+                subtitle: Text(
+                  _localizations.claimItcHint,
+                  style: const TextStyle(fontFamily: 'Literata', fontSize: 12),
+                ),
+                value: _claimItc,
+                onChanged: (v) => setState(() => _claimItc = v),
               ),
             ],
           ],

@@ -13,7 +13,12 @@ import '../../../../core/access/access_control_service.dart';
 import '../../../../core/access/app_module.dart';
 import '../../../../core/ui/glassy_toast.dart';
 import '../../data/repositories/employee_repository.dart';
+import '../../data/services/salary_slip_sync_service.dart';
 import '../../domain/entities/employee.dart';
+import '../../offline/controllers/salary_slip_offline_controller.dart';
+import '../../offline/entities/salary_slip_entity.dart';
+import 'package:c_billing/core/localization/app_localizations.dart';
+import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 
 class EmployeeScreenActions {
@@ -1092,6 +1097,11 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet> {
   String? _govIdType;
   bool _saving = false;
   final _dateFmt = DateFormat('dd MMM yyyy');
+  List<SalarySlipEntity> _salarySlips = [];
+  bool _loadingSlips = false;
+
+  AppLocalizations get _loc =>
+      AppLocalizations(LanguageService.instance.currentLanguage);
 
   @override
   void initState() {
@@ -1123,6 +1133,291 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet> {
       _modules.remove(AppModule.billing.key);
     }
     _active = e?.active ?? true;
+    if (e != null) {
+      _loadSalarySlips();
+    }
+  }
+
+  Future<void> _loadSalarySlips() async {
+    final e = widget.existing;
+    if (e == null) return;
+    setState(() => _loadingSlips = true);
+    try {
+      final slips =
+          await SalarySlipOfflineController.instance.getByEmployee(e.id);
+      if (!mounted) return;
+      setState(() {
+        _salarySlips = slips;
+        _loadingSlips = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingSlips = false);
+    }
+  }
+
+  Future<void> _generateSalarySlip() async {
+    final e = widget.existing;
+    if (e == null) return;
+    final salaryRaw = _salaryCtrl.text.trim();
+    final gross = salaryRaw.isEmpty
+        ? (e.salary ?? 0)
+        : (double.tryParse(salaryRaw) ?? e.salary ?? 0);
+    if (gross <= 0) {
+      GlassyToast.show(context, _loc.salaryGrossRequired, isError: true);
+      return;
+    }
+
+    var paymentDone = false;
+    var paymentType = 'cash';
+    final now = DateTime.now();
+    var period = DateTime(now.year, now.month, 1);
+    final empPfCtrl = TextEditingController(text: '0');
+    final empEsiCtrl = TextEditingController(text: '0');
+    final tdsCtrl = TextEditingController(text: '0');
+    final erPfCtrl = TextEditingController(text: '0');
+    final erEsiCtrl = TextEditingController(text: '0');
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setLocal) {
+            return AlertDialog(
+              title: Text(_loc.generateSalarySlip),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      '${_loc.salaryPeriod}: ${DateFormat('MMMM yyyy').format(period)}',
+                    ),
+                    TextButton(
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: ctx,
+                          initialDate: period,
+                          firstDate: DateTime(2020),
+                          lastDate:
+                              DateTime.now().add(const Duration(days: 365)),
+                          helpText: _loc.salaryPeriod,
+                        );
+                        if (picked != null) {
+                          setLocal(() {
+                            period = DateTime(picked.year, picked.month, 1);
+                          });
+                        }
+                      },
+                      child: Text(_loc.changeSalaryPeriod),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: empPfCtrl,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                      ],
+                      decoration: InputDecoration(
+                        labelText: _loc.salaryEmployeePf,
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: empEsiCtrl,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                      ],
+                      decoration: InputDecoration(
+                        labelText: _loc.salaryEmployeeEsi,
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: tdsCtrl,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                      ],
+                      decoration: InputDecoration(
+                        labelText: _loc.salaryTds,
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: erPfCtrl,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                      ],
+                      decoration: InputDecoration(
+                        labelText: _loc.salaryEmployerPf,
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: erEsiCtrl,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                      ],
+                      decoration: InputDecoration(
+                        labelText: _loc.salaryEmployerEsi,
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(_loc.salaryPaymentDone),
+                      value: paymentDone,
+                      onChanged: (v) => setLocal(() => paymentDone = v),
+                    ),
+                    if (paymentDone)
+                      SegmentedButton<String>(
+                        segments: [
+                          ButtonSegment(
+                            value: 'cash',
+                            label: Text(_loc.salaryPayCash),
+                          ),
+                          ButtonSegment(
+                            value: 'online',
+                            label: Text(_loc.salaryPayOnline),
+                          ),
+                        ],
+                        selected: {paymentType},
+                        onSelectionChanged: (s) =>
+                            setLocal(() => paymentType = s.first),
+                      ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: Text(_loc.cancel),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: Text(_loc.generateSalarySlip),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    double parseAmt(TextEditingController c) =>
+        double.tryParse(c.text.trim()) ?? 0;
+    final employeePf = parseAmt(empPfCtrl);
+    final employeeEsi = parseAmt(empEsiCtrl);
+    final tds = parseAmt(tdsCtrl);
+    final employerPf = parseAmt(erPfCtrl);
+    final employerEsi = parseAmt(erEsiCtrl);
+    empPfCtrl.dispose();
+    empEsiCtrl.dispose();
+    tdsCtrl.dispose();
+    erPfCtrl.dispose();
+    erEsiCtrl.dispose();
+
+    if (confirmed != true || !mounted) return;
+
+    final slip = SalarySlipEntity.create(
+      employeeId: e.id,
+      employeeName: e.displayName,
+      periodYear: period.year,
+      periodMonth: period.month,
+      grossAmount: gross,
+      employeePf: employeePf,
+      employeeEsi: employeeEsi,
+      tds: tds,
+      employerPf: employerPf,
+      employerEsi: employerEsi,
+      paymentDone: paymentDone,
+      paymentType: paymentType,
+    );
+    await SalarySlipOfflineController.instance.addSalarySlip(slip);
+    SalarySlipSyncService.instance.syncNow();
+    await _loadSalarySlips();
+    if (mounted) {
+      GlassyToast.show(context, _loc.salarySlipCreated);
+    }
+  }
+
+  Future<void> _markSalarySlipPaid(SalarySlipEntity slip) async {
+    var paymentType = slip.paymentType ?? 'cash';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setLocal) {
+            return AlertDialog(
+              title: Text(_loc.markSalaryPaid),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(slip.monthLabel),
+                  const SizedBox(height: 12),
+                  SegmentedButton<String>(
+                    segments: [
+                      ButtonSegment(
+                        value: 'cash',
+                        label: Text(_loc.salaryPayCash),
+                      ),
+                      ButtonSegment(
+                        value: 'online',
+                        label: Text(_loc.salaryPayOnline),
+                      ),
+                    ],
+                    selected: {paymentType},
+                    onSelectionChanged: (s) =>
+                        setLocal(() => paymentType = s.first),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: Text(_loc.cancel),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: Text(_loc.markSalaryPaid),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
+
+    final updated = slip.copyWith(
+      paymentStatus: 'paid',
+      paymentType: paymentType,
+      paidAt: DateTime.now(),
+    );
+    await SalarySlipOfflineController.instance.updateSalarySlip(updated);
+    SalarySlipSyncService.instance.syncNow();
+    await _loadSalarySlips();
+    if (mounted) {
+      GlassyToast.show(context, _loc.salaryMarkedPaid);
+    }
   }
 
   @override
@@ -1436,6 +1731,71 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet> {
                 border: OutlineInputBorder(),
               ),
             ),
+            if (widget.existing != null) ...[
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _loc.salarySlipsTitle,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: _saving ? null : _generateSalarySlip,
+                    icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                    label: Text(_loc.generateSalarySlip),
+                  ),
+                ],
+              ),
+              if (_loadingSlips)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: LinearProgressIndicator(),
+                )
+              else if (_salarySlips.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    _loc.noSalarySlipsYet,
+                    style: TextStyle(color: AppColors.mutedText(context)),
+                  ),
+                )
+              else
+                ..._salarySlips.take(6).map((s) {
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    title: Text(s.monthLabel),
+                    subtitle: Text(
+                      s.paymentDone
+                          ? '${_loc.salaryPaymentDone} · ${s.paymentType ?? 'cash'}'
+                          : _loc.salaryUnpaid,
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '₹${s.netAmount.toStringAsFixed(0)}',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        if (!s.paymentDone) ...[
+                          const SizedBox(width: 8),
+                          TextButton(
+                            onPressed: _saving
+                                ? null
+                                : () => _markSalarySlipPaid(s),
+                            child: Text(_loc.markSalaryPaid),
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                }),
+            ],
             const SizedBox(height: 12),
             InkWell(
               onTap: _saving

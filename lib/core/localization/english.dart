@@ -1460,22 +1460,68 @@ class EnglishLocalization {
       'When buying Including GST, record stock cost without claimable GST so profit stays accurate';
 
   // GST Module (Quick Action, Summary & Tally/CA Exports)
-  static const String gstModuleTitle = 'GST & Returns';
-  static const String gstModuleSubtitle = 'GSTR-1, ITC, GSTR-3B & Tally exports';
-  static const String gstTabSummary = 'Summary (3B)';
-  static const String gstTabSales = 'Sales (GSTR-1)';
-  static const String gstTabPurchases = 'Purchases (ITC)';
-  static const String gstTabHsn = 'HSN';
-  static const String gstOutputTax = 'Output GST (Sales)';
-  static const String gstInputItc = 'Input ITC (Purchases)';
-  static const String gstNetPayable = 'Net GST Payable';
-  static const String gstItcCredit = 'ITC Carry-Forward';
-  static const String gstExportReport = 'Export GST Report';
-  static const String gstThisMonth = 'This Month';
-  static const String gstLastMonth = 'Last Month';
-  static const String gstThisQuarter = 'This Quarter';
-  static const String gstThisFy = 'This FY';
-  static const String gstAuditChecks = 'Pre-Filing Checks';
-  static const String gstAllChecksPassed = 'All GST checks look good for this period';
-  static const String gstNoRecordsInPeriod = 'No GST records in this period';
+  static const String gstModuleTitle = 'My GST';
+  static const String gstModuleSubtitle = 'Simple GST summary for you and your CA';
+  static const String gstTabSummary = 'Overview';
+  static const String gstTabSales = 'Sales bills';
+  static const String gstTabPurchases = 'Purchase bills';
+  static const String gstTabHsn = 'Product codes';
+  static const String gstOutputTax = 'GST collected';
+  static const String gstInputItc = 'GST paid on purchases';
+  static const String gstNetPayable = 'GST to pay in cash';
+  static const String gstItcCredit = 'Saved for next month';
+  static const String gstExportReport = 'Send report to my CA';
+  static const String gstThisMonth = 'Month';
+  static const String gstLastMonth = 'Last month';
+  static const String gstThisQuarter = '3 months';
+  static const String gstThisFy = 'Full year';
+  static const String gstAuditChecks = 'Things to fix before filing';
+  static const String gstAllChecksPassed = 'Everything looks ready for this period';
+  static const String gstNoRecordsInPeriod = 'No GST bills in this period yet';
+  static const String gstHowWeGotThis = 'How we got this';
+  static const String gstSeeTaxDetails = 'See full tax details (for my CA)';
+  static const String gstFixTheseNow = 'Fix these now';
+  static const String gstMustFix = 'Must fix';
+  static const String gstShouldFix = 'Should fix';
+  static const String gstProtectsItc = 'Protects your tax savings';
+  static const String gstFilingDue = 'File GSTR-3B by';
+  static const String gstDaysLeft = 'days left';
+  static const String gstSimpleWords = 'Simple words';
+  static const String gstCaTerms = 'CA terms';
+  static const String gstTaxDetailsTitle = 'Tax details';
+  static const String gstFixIssuesTitle = 'Fix before filing';
+  static const String gstDisclaimer =
+      'This report is a guide and not tax advice. Please confirm with your CA before filing GSTR-3B.';
+
+  static const String claimItc = 'Claim ITC';
+  static const String claimItcHint =
+      'Include this GST in input tax credit and reduce purchase cost for profit';
+  static const String compositionDealer = 'Composition dealer';
+  static const String compositionDealerHint =
+      'Composition shops file CMP-08; GSTR-3B style tally report is not used';
+  static const String expenseApplyGst = 'Apply GST on this expense';
+  static const String expenseInterstateGst = 'Interstate (IGST)';
+  static const String expenseGstRate = 'GST rate';
+  static const String expenseSupplierGstin = 'Supplier GSTIN (optional)';
+  static const String salarySlipsTitle = 'Salary slips';
+  static const String generateSalarySlip = 'Generate salary slip';
+  static const String salaryPeriod = 'Salary month';
+  static const String changeSalaryPeriod = 'Change month';
+  static const String salaryPaymentDone = 'Payment done';
+  static const String salaryUnpaid = 'Unpaid';
+  static const String salaryPayCash = 'Cash';
+  static const String salaryPayOnline = 'Online';
+  static const String salaryGrossRequired = 'Enter salary amount first';
+  static const String salarySlipCreated = 'Salary slip created';
+  static const String noSalarySlipsYet = 'No salary slips yet';
+  static const String salaryEmployeePf = 'Employee PF (₹)';
+  static const String salaryEmployeeEsi = 'Employee ESI (₹)';
+  static const String salaryTds = 'TDS (₹)';
+  static const String salaryEmployerPf = 'Employer PF (₹)';
+  static const String salaryEmployerEsi = 'Employer ESI (₹)';
+  static const String markSalaryPaid = 'Mark paid';
+  static const String salaryMarkedPaid = 'Salary marked as paid';
+  static const String gstCompositionNote =
+      'Composition dealers file CMP-08 quarterly and do not use this GSTR-3B style report.';
+
 }

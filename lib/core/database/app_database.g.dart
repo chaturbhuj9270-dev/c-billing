@@ -4595,6 +4595,21 @@ class $PurchaseRecordsTable extends PurchaseRecords
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _claimItcMeta = const VerificationMeta(
+    'claimItc',
+  );
+  @override
+  late final GeneratedColumn<bool> claimItc = GeneratedColumn<bool>(
+    'claim_itc',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("claim_itc" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
   static const VerificationMeta _syncStatusMeta = const VerificationMeta(
     'syncStatus',
   );
@@ -4663,6 +4678,7 @@ class $PurchaseRecordsTable extends PurchaseRecords
     totalTaxAmount,
     hsnCode,
     supplierGstin,
+    claimItc,
     syncStatus,
     createdAt,
     updatedAt,
@@ -4933,6 +4949,12 @@ class $PurchaseRecordsTable extends PurchaseRecords
         ),
       );
     }
+    if (data.containsKey('claim_itc')) {
+      context.handle(
+        _claimItcMeta,
+        claimItc.isAcceptableOrUnknown(data['claim_itc']!, _claimItcMeta),
+      );
+    }
     if (data.containsKey('sync_status')) {
       context.handle(
         _syncStatusMeta,
@@ -5098,6 +5120,10 @@ class $PurchaseRecordsTable extends PurchaseRecords
         DriftSqlType.string,
         data['${effectivePrefix}supplier_gstin'],
       ),
+      claimItc: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}claim_itc'],
+      )!,
       syncStatus: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}sync_status'],
@@ -5155,6 +5181,9 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
   final double totalTaxAmount;
   final String? hsnCode;
   final String? supplierGstin;
+
+  /// Claim input tax credit on this purchase (default true = prior ITC behaviour).
+  final bool claimItc;
   final int syncStatus;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -5192,6 +5221,7 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
     required this.totalTaxAmount,
     this.hsnCode,
     this.supplierGstin,
+    required this.claimItc,
     required this.syncStatus,
     required this.createdAt,
     required this.updatedAt,
@@ -5256,6 +5286,7 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
     if (!nullToAbsent || supplierGstin != null) {
       map['supplier_gstin'] = Variable<String>(supplierGstin);
     }
+    map['claim_itc'] = Variable<bool>(claimItc);
     map['sync_status'] = Variable<int>(syncStatus);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -5321,6 +5352,7 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
       supplierGstin: supplierGstin == null && nullToAbsent
           ? const Value.absent()
           : Value(supplierGstin),
+      claimItc: Value(claimItc),
       syncStatus: Value(syncStatus),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -5366,6 +5398,7 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
       totalTaxAmount: serializer.fromJson<double>(json['totalTaxAmount']),
       hsnCode: serializer.fromJson<String?>(json['hsnCode']),
       supplierGstin: serializer.fromJson<String?>(json['supplierGstin']),
+      claimItc: serializer.fromJson<bool>(json['claimItc']),
       syncStatus: serializer.fromJson<int>(json['syncStatus']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -5408,6 +5441,7 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
       'totalTaxAmount': serializer.toJson<double>(totalTaxAmount),
       'hsnCode': serializer.toJson<String?>(hsnCode),
       'supplierGstin': serializer.toJson<String?>(supplierGstin),
+      'claimItc': serializer.toJson<bool>(claimItc),
       'syncStatus': serializer.toJson<int>(syncStatus),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -5448,6 +5482,7 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
     double? totalTaxAmount,
     Value<String?> hsnCode = const Value.absent(),
     Value<String?> supplierGstin = const Value.absent(),
+    bool? claimItc,
     int? syncStatus,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -5491,6 +5526,7 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
     supplierGstin: supplierGstin.present
         ? supplierGstin.value
         : this.supplierGstin,
+    claimItc: claimItc ?? this.claimItc,
     syncStatus: syncStatus ?? this.syncStatus,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -5580,6 +5616,7 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
       supplierGstin: data.supplierGstin.present
           ? data.supplierGstin.value
           : this.supplierGstin,
+      claimItc: data.claimItc.present ? data.claimItc.value : this.claimItc,
       syncStatus: data.syncStatus.present
           ? data.syncStatus.value
           : this.syncStatus,
@@ -5624,6 +5661,7 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
           ..write('totalTaxAmount: $totalTaxAmount, ')
           ..write('hsnCode: $hsnCode, ')
           ..write('supplierGstin: $supplierGstin, ')
+          ..write('claimItc: $claimItc, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -5666,6 +5704,7 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
     totalTaxAmount,
     hsnCode,
     supplierGstin,
+    claimItc,
     syncStatus,
     createdAt,
     updatedAt,
@@ -5707,6 +5746,7 @@ class PurchaseRecord extends DataClass implements Insertable<PurchaseRecord> {
           other.totalTaxAmount == this.totalTaxAmount &&
           other.hsnCode == this.hsnCode &&
           other.supplierGstin == this.supplierGstin &&
+          other.claimItc == this.claimItc &&
           other.syncStatus == this.syncStatus &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -5746,6 +5786,7 @@ class PurchaseRecordsCompanion extends UpdateCompanion<PurchaseRecord> {
   final Value<double> totalTaxAmount;
   final Value<String?> hsnCode;
   final Value<String?> supplierGstin;
+  final Value<bool> claimItc;
   final Value<int> syncStatus;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -5783,6 +5824,7 @@ class PurchaseRecordsCompanion extends UpdateCompanion<PurchaseRecord> {
     this.totalTaxAmount = const Value.absent(),
     this.hsnCode = const Value.absent(),
     this.supplierGstin = const Value.absent(),
+    this.claimItc = const Value.absent(),
     this.syncStatus = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -5821,6 +5863,7 @@ class PurchaseRecordsCompanion extends UpdateCompanion<PurchaseRecord> {
     this.totalTaxAmount = const Value.absent(),
     this.hsnCode = const Value.absent(),
     this.supplierGstin = const Value.absent(),
+    this.claimItc = const Value.absent(),
     required int syncStatus,
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -5862,6 +5905,7 @@ class PurchaseRecordsCompanion extends UpdateCompanion<PurchaseRecord> {
     Expression<double>? totalTaxAmount,
     Expression<String>? hsnCode,
     Expression<String>? supplierGstin,
+    Expression<bool>? claimItc,
     Expression<int>? syncStatus,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -5900,6 +5944,7 @@ class PurchaseRecordsCompanion extends UpdateCompanion<PurchaseRecord> {
       if (totalTaxAmount != null) 'total_tax_amount': totalTaxAmount,
       if (hsnCode != null) 'hsn_code': hsnCode,
       if (supplierGstin != null) 'supplier_gstin': supplierGstin,
+      if (claimItc != null) 'claim_itc': claimItc,
       if (syncStatus != null) 'sync_status': syncStatus,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -5940,6 +5985,7 @@ class PurchaseRecordsCompanion extends UpdateCompanion<PurchaseRecord> {
     Value<double>? totalTaxAmount,
     Value<String?>? hsnCode,
     Value<String?>? supplierGstin,
+    Value<bool>? claimItc,
     Value<int>? syncStatus,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -5978,6 +6024,7 @@ class PurchaseRecordsCompanion extends UpdateCompanion<PurchaseRecord> {
       totalTaxAmount: totalTaxAmount ?? this.totalTaxAmount,
       hsnCode: hsnCode ?? this.hsnCode,
       supplierGstin: supplierGstin ?? this.supplierGstin,
+      claimItc: claimItc ?? this.claimItc,
       syncStatus: syncStatus ?? this.syncStatus,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -6086,6 +6133,9 @@ class PurchaseRecordsCompanion extends UpdateCompanion<PurchaseRecord> {
     if (supplierGstin.present) {
       map['supplier_gstin'] = Variable<String>(supplierGstin.value);
     }
+    if (claimItc.present) {
+      map['claim_itc'] = Variable<bool>(claimItc.value);
+    }
     if (syncStatus.present) {
       map['sync_status'] = Variable<int>(syncStatus.value);
     }
@@ -6134,6 +6184,7 @@ class PurchaseRecordsCompanion extends UpdateCompanion<PurchaseRecord> {
           ..write('totalTaxAmount: $totalTaxAmount, ')
           ..write('hsnCode: $hsnCode, ')
           ..write('supplierGstin: $supplierGstin, ')
+          ..write('claimItc: $claimItc, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -14008,6 +14059,122 @@ class $ExpenseRecordsTable extends ExpenseRecords
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _isGstAppliedMeta = const VerificationMeta(
+    'isGstApplied',
+  );
+  @override
+  late final GeneratedColumn<bool> isGstApplied = GeneratedColumn<bool>(
+    'is_gst_applied',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_gst_applied" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _isInterstateMeta = const VerificationMeta(
+    'isInterstate',
+  );
+  @override
+  late final GeneratedColumn<bool> isInterstate = GeneratedColumn<bool>(
+    'is_interstate',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_interstate" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _taxableValueMeta = const VerificationMeta(
+    'taxableValue',
+  );
+  @override
+  late final GeneratedColumn<double> taxableValue = GeneratedColumn<double>(
+    'taxable_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _gstRateMeta = const VerificationMeta(
+    'gstRate',
+  );
+  @override
+  late final GeneratedColumn<double> gstRate = GeneratedColumn<double>(
+    'gst_rate',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _cgstAmountMeta = const VerificationMeta(
+    'cgstAmount',
+  );
+  @override
+  late final GeneratedColumn<double> cgstAmount = GeneratedColumn<double>(
+    'cgst_amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _sgstAmountMeta = const VerificationMeta(
+    'sgstAmount',
+  );
+  @override
+  late final GeneratedColumn<double> sgstAmount = GeneratedColumn<double>(
+    'sgst_amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _igstAmountMeta = const VerificationMeta(
+    'igstAmount',
+  );
+  @override
+  late final GeneratedColumn<double> igstAmount = GeneratedColumn<double>(
+    'igst_amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _supplierGstinMeta = const VerificationMeta(
+    'supplierGstin',
+  );
+  @override
+  late final GeneratedColumn<String> supplierGstin = GeneratedColumn<String>(
+    'supplier_gstin',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _claimItcMeta = const VerificationMeta(
+    'claimItc',
+  );
+  @override
+  late final GeneratedColumn<bool> claimItc = GeneratedColumn<bool>(
+    'claim_itc',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("claim_itc" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _syncStatusMeta = const VerificationMeta(
     'syncStatus',
   );
@@ -14055,6 +14222,15 @@ class $ExpenseRecordsTable extends ExpenseRecords
     isRecurring,
     expenseDate,
     notes,
+    isGstApplied,
+    isInterstate,
+    taxableValue,
+    gstRate,
+    cgstAmount,
+    sgstAmount,
+    igstAmount,
+    supplierGstin,
+    claimItc,
     syncStatus,
     createdAt,
     updatedAt,
@@ -14161,6 +14337,72 @@ class $ExpenseRecordsTable extends ExpenseRecords
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('is_gst_applied')) {
+      context.handle(
+        _isGstAppliedMeta,
+        isGstApplied.isAcceptableOrUnknown(
+          data['is_gst_applied']!,
+          _isGstAppliedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_interstate')) {
+      context.handle(
+        _isInterstateMeta,
+        isInterstate.isAcceptableOrUnknown(
+          data['is_interstate']!,
+          _isInterstateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('taxable_value')) {
+      context.handle(
+        _taxableValueMeta,
+        taxableValue.isAcceptableOrUnknown(
+          data['taxable_value']!,
+          _taxableValueMeta,
+        ),
+      );
+    }
+    if (data.containsKey('gst_rate')) {
+      context.handle(
+        _gstRateMeta,
+        gstRate.isAcceptableOrUnknown(data['gst_rate']!, _gstRateMeta),
+      );
+    }
+    if (data.containsKey('cgst_amount')) {
+      context.handle(
+        _cgstAmountMeta,
+        cgstAmount.isAcceptableOrUnknown(data['cgst_amount']!, _cgstAmountMeta),
+      );
+    }
+    if (data.containsKey('sgst_amount')) {
+      context.handle(
+        _sgstAmountMeta,
+        sgstAmount.isAcceptableOrUnknown(data['sgst_amount']!, _sgstAmountMeta),
+      );
+    }
+    if (data.containsKey('igst_amount')) {
+      context.handle(
+        _igstAmountMeta,
+        igstAmount.isAcceptableOrUnknown(data['igst_amount']!, _igstAmountMeta),
+      );
+    }
+    if (data.containsKey('supplier_gstin')) {
+      context.handle(
+        _supplierGstinMeta,
+        supplierGstin.isAcceptableOrUnknown(
+          data['supplier_gstin']!,
+          _supplierGstinMeta,
+        ),
+      );
+    }
+    if (data.containsKey('claim_itc')) {
+      context.handle(
+        _claimItcMeta,
+        claimItc.isAcceptableOrUnknown(data['claim_itc']!, _claimItcMeta),
+      );
+    }
     if (data.containsKey('sync_status')) {
       context.handle(
         _syncStatusMeta,
@@ -14242,6 +14484,42 @@ class $ExpenseRecordsTable extends ExpenseRecords
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      isGstApplied: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_gst_applied'],
+      )!,
+      isInterstate: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_interstate'],
+      )!,
+      taxableValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}taxable_value'],
+      )!,
+      gstRate: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}gst_rate'],
+      )!,
+      cgstAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}cgst_amount'],
+      )!,
+      sgstAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}sgst_amount'],
+      )!,
+      igstAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}igst_amount'],
+      )!,
+      supplierGstin: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}supplier_gstin'],
+      ),
+      claimItc: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}claim_itc'],
+      )!,
       syncStatus: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}sync_status'],
@@ -14276,6 +14554,17 @@ class ExpenseRecord extends DataClass implements Insertable<ExpenseRecord> {
   final bool isRecurring;
   final DateTime expenseDate;
   final String? notes;
+  final bool isGstApplied;
+  final bool isInterstate;
+  final double taxableValue;
+  final double gstRate;
+  final double cgstAmount;
+  final double sgstAmount;
+  final double igstAmount;
+  final String? supplierGstin;
+
+  /// Old expenses default false so they do not invent ITC.
+  final bool claimItc;
   final int syncStatus;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -14292,6 +14581,15 @@ class ExpenseRecord extends DataClass implements Insertable<ExpenseRecord> {
     required this.isRecurring,
     required this.expenseDate,
     this.notes,
+    required this.isGstApplied,
+    required this.isInterstate,
+    required this.taxableValue,
+    required this.gstRate,
+    required this.cgstAmount,
+    required this.sgstAmount,
+    required this.igstAmount,
+    this.supplierGstin,
+    required this.claimItc,
     required this.syncStatus,
     required this.createdAt,
     required this.updatedAt,
@@ -14323,6 +14621,17 @@ class ExpenseRecord extends DataClass implements Insertable<ExpenseRecord> {
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
     }
+    map['is_gst_applied'] = Variable<bool>(isGstApplied);
+    map['is_interstate'] = Variable<bool>(isInterstate);
+    map['taxable_value'] = Variable<double>(taxableValue);
+    map['gst_rate'] = Variable<double>(gstRate);
+    map['cgst_amount'] = Variable<double>(cgstAmount);
+    map['sgst_amount'] = Variable<double>(sgstAmount);
+    map['igst_amount'] = Variable<double>(igstAmount);
+    if (!nullToAbsent || supplierGstin != null) {
+      map['supplier_gstin'] = Variable<String>(supplierGstin);
+    }
+    map['claim_itc'] = Variable<bool>(claimItc);
     map['sync_status'] = Variable<int>(syncStatus);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -14355,6 +14664,17 @@ class ExpenseRecord extends DataClass implements Insertable<ExpenseRecord> {
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
+      isGstApplied: Value(isGstApplied),
+      isInterstate: Value(isInterstate),
+      taxableValue: Value(taxableValue),
+      gstRate: Value(gstRate),
+      cgstAmount: Value(cgstAmount),
+      sgstAmount: Value(sgstAmount),
+      igstAmount: Value(igstAmount),
+      supplierGstin: supplierGstin == null && nullToAbsent
+          ? const Value.absent()
+          : Value(supplierGstin),
+      claimItc: Value(claimItc),
       syncStatus: Value(syncStatus),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -14379,6 +14699,15 @@ class ExpenseRecord extends DataClass implements Insertable<ExpenseRecord> {
       isRecurring: serializer.fromJson<bool>(json['isRecurring']),
       expenseDate: serializer.fromJson<DateTime>(json['expenseDate']),
       notes: serializer.fromJson<String?>(json['notes']),
+      isGstApplied: serializer.fromJson<bool>(json['isGstApplied']),
+      isInterstate: serializer.fromJson<bool>(json['isInterstate']),
+      taxableValue: serializer.fromJson<double>(json['taxableValue']),
+      gstRate: serializer.fromJson<double>(json['gstRate']),
+      cgstAmount: serializer.fromJson<double>(json['cgstAmount']),
+      sgstAmount: serializer.fromJson<double>(json['sgstAmount']),
+      igstAmount: serializer.fromJson<double>(json['igstAmount']),
+      supplierGstin: serializer.fromJson<String?>(json['supplierGstin']),
+      claimItc: serializer.fromJson<bool>(json['claimItc']),
       syncStatus: serializer.fromJson<int>(json['syncStatus']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -14400,6 +14729,15 @@ class ExpenseRecord extends DataClass implements Insertable<ExpenseRecord> {
       'isRecurring': serializer.toJson<bool>(isRecurring),
       'expenseDate': serializer.toJson<DateTime>(expenseDate),
       'notes': serializer.toJson<String?>(notes),
+      'isGstApplied': serializer.toJson<bool>(isGstApplied),
+      'isInterstate': serializer.toJson<bool>(isInterstate),
+      'taxableValue': serializer.toJson<double>(taxableValue),
+      'gstRate': serializer.toJson<double>(gstRate),
+      'cgstAmount': serializer.toJson<double>(cgstAmount),
+      'sgstAmount': serializer.toJson<double>(sgstAmount),
+      'igstAmount': serializer.toJson<double>(igstAmount),
+      'supplierGstin': serializer.toJson<String?>(supplierGstin),
+      'claimItc': serializer.toJson<bool>(claimItc),
       'syncStatus': serializer.toJson<int>(syncStatus),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -14419,6 +14757,15 @@ class ExpenseRecord extends DataClass implements Insertable<ExpenseRecord> {
     bool? isRecurring,
     DateTime? expenseDate,
     Value<String?> notes = const Value.absent(),
+    bool? isGstApplied,
+    bool? isInterstate,
+    double? taxableValue,
+    double? gstRate,
+    double? cgstAmount,
+    double? sgstAmount,
+    double? igstAmount,
+    Value<String?> supplierGstin = const Value.absent(),
+    bool? claimItc,
     int? syncStatus,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -14439,6 +14786,17 @@ class ExpenseRecord extends DataClass implements Insertable<ExpenseRecord> {
     isRecurring: isRecurring ?? this.isRecurring,
     expenseDate: expenseDate ?? this.expenseDate,
     notes: notes.present ? notes.value : this.notes,
+    isGstApplied: isGstApplied ?? this.isGstApplied,
+    isInterstate: isInterstate ?? this.isInterstate,
+    taxableValue: taxableValue ?? this.taxableValue,
+    gstRate: gstRate ?? this.gstRate,
+    cgstAmount: cgstAmount ?? this.cgstAmount,
+    sgstAmount: sgstAmount ?? this.sgstAmount,
+    igstAmount: igstAmount ?? this.igstAmount,
+    supplierGstin: supplierGstin.present
+        ? supplierGstin.value
+        : this.supplierGstin,
+    claimItc: claimItc ?? this.claimItc,
     syncStatus: syncStatus ?? this.syncStatus,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -14469,6 +14827,29 @@ class ExpenseRecord extends DataClass implements Insertable<ExpenseRecord> {
           ? data.expenseDate.value
           : this.expenseDate,
       notes: data.notes.present ? data.notes.value : this.notes,
+      isGstApplied: data.isGstApplied.present
+          ? data.isGstApplied.value
+          : this.isGstApplied,
+      isInterstate: data.isInterstate.present
+          ? data.isInterstate.value
+          : this.isInterstate,
+      taxableValue: data.taxableValue.present
+          ? data.taxableValue.value
+          : this.taxableValue,
+      gstRate: data.gstRate.present ? data.gstRate.value : this.gstRate,
+      cgstAmount: data.cgstAmount.present
+          ? data.cgstAmount.value
+          : this.cgstAmount,
+      sgstAmount: data.sgstAmount.present
+          ? data.sgstAmount.value
+          : this.sgstAmount,
+      igstAmount: data.igstAmount.present
+          ? data.igstAmount.value
+          : this.igstAmount,
+      supplierGstin: data.supplierGstin.present
+          ? data.supplierGstin.value
+          : this.supplierGstin,
+      claimItc: data.claimItc.present ? data.claimItc.value : this.claimItc,
       syncStatus: data.syncStatus.present
           ? data.syncStatus.value
           : this.syncStatus,
@@ -14492,6 +14873,15 @@ class ExpenseRecord extends DataClass implements Insertable<ExpenseRecord> {
           ..write('isRecurring: $isRecurring, ')
           ..write('expenseDate: $expenseDate, ')
           ..write('notes: $notes, ')
+          ..write('isGstApplied: $isGstApplied, ')
+          ..write('isInterstate: $isInterstate, ')
+          ..write('taxableValue: $taxableValue, ')
+          ..write('gstRate: $gstRate, ')
+          ..write('cgstAmount: $cgstAmount, ')
+          ..write('sgstAmount: $sgstAmount, ')
+          ..write('igstAmount: $igstAmount, ')
+          ..write('supplierGstin: $supplierGstin, ')
+          ..write('claimItc: $claimItc, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -14500,7 +14890,7 @@ class ExpenseRecord extends DataClass implements Insertable<ExpenseRecord> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     serverId,
     title,
@@ -14513,10 +14903,19 @@ class ExpenseRecord extends DataClass implements Insertable<ExpenseRecord> {
     isRecurring,
     expenseDate,
     notes,
+    isGstApplied,
+    isInterstate,
+    taxableValue,
+    gstRate,
+    cgstAmount,
+    sgstAmount,
+    igstAmount,
+    supplierGstin,
+    claimItc,
     syncStatus,
     createdAt,
     updatedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -14533,6 +14932,15 @@ class ExpenseRecord extends DataClass implements Insertable<ExpenseRecord> {
           other.isRecurring == this.isRecurring &&
           other.expenseDate == this.expenseDate &&
           other.notes == this.notes &&
+          other.isGstApplied == this.isGstApplied &&
+          other.isInterstate == this.isInterstate &&
+          other.taxableValue == this.taxableValue &&
+          other.gstRate == this.gstRate &&
+          other.cgstAmount == this.cgstAmount &&
+          other.sgstAmount == this.sgstAmount &&
+          other.igstAmount == this.igstAmount &&
+          other.supplierGstin == this.supplierGstin &&
+          other.claimItc == this.claimItc &&
           other.syncStatus == this.syncStatus &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -14551,6 +14959,15 @@ class ExpenseRecordsCompanion extends UpdateCompanion<ExpenseRecord> {
   final Value<bool> isRecurring;
   final Value<DateTime> expenseDate;
   final Value<String?> notes;
+  final Value<bool> isGstApplied;
+  final Value<bool> isInterstate;
+  final Value<double> taxableValue;
+  final Value<double> gstRate;
+  final Value<double> cgstAmount;
+  final Value<double> sgstAmount;
+  final Value<double> igstAmount;
+  final Value<String?> supplierGstin;
+  final Value<bool> claimItc;
   final Value<int> syncStatus;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -14567,6 +14984,15 @@ class ExpenseRecordsCompanion extends UpdateCompanion<ExpenseRecord> {
     this.isRecurring = const Value.absent(),
     this.expenseDate = const Value.absent(),
     this.notes = const Value.absent(),
+    this.isGstApplied = const Value.absent(),
+    this.isInterstate = const Value.absent(),
+    this.taxableValue = const Value.absent(),
+    this.gstRate = const Value.absent(),
+    this.cgstAmount = const Value.absent(),
+    this.sgstAmount = const Value.absent(),
+    this.igstAmount = const Value.absent(),
+    this.supplierGstin = const Value.absent(),
+    this.claimItc = const Value.absent(),
     this.syncStatus = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -14584,6 +15010,15 @@ class ExpenseRecordsCompanion extends UpdateCompanion<ExpenseRecord> {
     this.isRecurring = const Value.absent(),
     required DateTime expenseDate,
     this.notes = const Value.absent(),
+    this.isGstApplied = const Value.absent(),
+    this.isInterstate = const Value.absent(),
+    this.taxableValue = const Value.absent(),
+    this.gstRate = const Value.absent(),
+    this.cgstAmount = const Value.absent(),
+    this.sgstAmount = const Value.absent(),
+    this.igstAmount = const Value.absent(),
+    this.supplierGstin = const Value.absent(),
+    this.claimItc = const Value.absent(),
     required int syncStatus,
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -14606,6 +15041,15 @@ class ExpenseRecordsCompanion extends UpdateCompanion<ExpenseRecord> {
     Expression<bool>? isRecurring,
     Expression<DateTime>? expenseDate,
     Expression<String>? notes,
+    Expression<bool>? isGstApplied,
+    Expression<bool>? isInterstate,
+    Expression<double>? taxableValue,
+    Expression<double>? gstRate,
+    Expression<double>? cgstAmount,
+    Expression<double>? sgstAmount,
+    Expression<double>? igstAmount,
+    Expression<String>? supplierGstin,
+    Expression<bool>? claimItc,
     Expression<int>? syncStatus,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -14623,6 +15067,15 @@ class ExpenseRecordsCompanion extends UpdateCompanion<ExpenseRecord> {
       if (isRecurring != null) 'is_recurring': isRecurring,
       if (expenseDate != null) 'expense_date': expenseDate,
       if (notes != null) 'notes': notes,
+      if (isGstApplied != null) 'is_gst_applied': isGstApplied,
+      if (isInterstate != null) 'is_interstate': isInterstate,
+      if (taxableValue != null) 'taxable_value': taxableValue,
+      if (gstRate != null) 'gst_rate': gstRate,
+      if (cgstAmount != null) 'cgst_amount': cgstAmount,
+      if (sgstAmount != null) 'sgst_amount': sgstAmount,
+      if (igstAmount != null) 'igst_amount': igstAmount,
+      if (supplierGstin != null) 'supplier_gstin': supplierGstin,
+      if (claimItc != null) 'claim_itc': claimItc,
       if (syncStatus != null) 'sync_status': syncStatus,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -14642,6 +15095,15 @@ class ExpenseRecordsCompanion extends UpdateCompanion<ExpenseRecord> {
     Value<bool>? isRecurring,
     Value<DateTime>? expenseDate,
     Value<String?>? notes,
+    Value<bool>? isGstApplied,
+    Value<bool>? isInterstate,
+    Value<double>? taxableValue,
+    Value<double>? gstRate,
+    Value<double>? cgstAmount,
+    Value<double>? sgstAmount,
+    Value<double>? igstAmount,
+    Value<String?>? supplierGstin,
+    Value<bool>? claimItc,
     Value<int>? syncStatus,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -14659,6 +15121,15 @@ class ExpenseRecordsCompanion extends UpdateCompanion<ExpenseRecord> {
       isRecurring: isRecurring ?? this.isRecurring,
       expenseDate: expenseDate ?? this.expenseDate,
       notes: notes ?? this.notes,
+      isGstApplied: isGstApplied ?? this.isGstApplied,
+      isInterstate: isInterstate ?? this.isInterstate,
+      taxableValue: taxableValue ?? this.taxableValue,
+      gstRate: gstRate ?? this.gstRate,
+      cgstAmount: cgstAmount ?? this.cgstAmount,
+      sgstAmount: sgstAmount ?? this.sgstAmount,
+      igstAmount: igstAmount ?? this.igstAmount,
+      supplierGstin: supplierGstin ?? this.supplierGstin,
+      claimItc: claimItc ?? this.claimItc,
       syncStatus: syncStatus ?? this.syncStatus,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -14704,6 +15175,33 @@ class ExpenseRecordsCompanion extends UpdateCompanion<ExpenseRecord> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (isGstApplied.present) {
+      map['is_gst_applied'] = Variable<bool>(isGstApplied.value);
+    }
+    if (isInterstate.present) {
+      map['is_interstate'] = Variable<bool>(isInterstate.value);
+    }
+    if (taxableValue.present) {
+      map['taxable_value'] = Variable<double>(taxableValue.value);
+    }
+    if (gstRate.present) {
+      map['gst_rate'] = Variable<double>(gstRate.value);
+    }
+    if (cgstAmount.present) {
+      map['cgst_amount'] = Variable<double>(cgstAmount.value);
+    }
+    if (sgstAmount.present) {
+      map['sgst_amount'] = Variable<double>(sgstAmount.value);
+    }
+    if (igstAmount.present) {
+      map['igst_amount'] = Variable<double>(igstAmount.value);
+    }
+    if (supplierGstin.present) {
+      map['supplier_gstin'] = Variable<String>(supplierGstin.value);
+    }
+    if (claimItc.present) {
+      map['claim_itc'] = Variable<bool>(claimItc.value);
+    }
     if (syncStatus.present) {
       map['sync_status'] = Variable<int>(syncStatus.value);
     }
@@ -14730,6 +15228,1123 @@ class ExpenseRecordsCompanion extends UpdateCompanion<ExpenseRecord> {
           ..write('receiptNumber: $receiptNumber, ')
           ..write('isRecurring: $isRecurring, ')
           ..write('expenseDate: $expenseDate, ')
+          ..write('notes: $notes, ')
+          ..write('isGstApplied: $isGstApplied, ')
+          ..write('isInterstate: $isInterstate, ')
+          ..write('taxableValue: $taxableValue, ')
+          ..write('gstRate: $gstRate, ')
+          ..write('cgstAmount: $cgstAmount, ')
+          ..write('sgstAmount: $sgstAmount, ')
+          ..write('igstAmount: $igstAmount, ')
+          ..write('supplierGstin: $supplierGstin, ')
+          ..write('claimItc: $claimItc, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SalarySlipRecordsTable extends SalarySlipRecords
+    with TableInfo<$SalarySlipRecordsTable, SalarySlipRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SalarySlipRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _serverIdMeta = const VerificationMeta(
+    'serverId',
+  );
+  @override
+  late final GeneratedColumn<String> serverId = GeneratedColumn<String>(
+    'server_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _employeeIdMeta = const VerificationMeta(
+    'employeeId',
+  );
+  @override
+  late final GeneratedColumn<String> employeeId = GeneratedColumn<String>(
+    'employee_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _employeeNameMeta = const VerificationMeta(
+    'employeeName',
+  );
+  @override
+  late final GeneratedColumn<String> employeeName = GeneratedColumn<String>(
+    'employee_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _periodYearMeta = const VerificationMeta(
+    'periodYear',
+  );
+  @override
+  late final GeneratedColumn<int> periodYear = GeneratedColumn<int>(
+    'period_year',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _periodMonthMeta = const VerificationMeta(
+    'periodMonth',
+  );
+  @override
+  late final GeneratedColumn<int> periodMonth = GeneratedColumn<int>(
+    'period_month',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _grossAmountMeta = const VerificationMeta(
+    'grossAmount',
+  );
+  @override
+  late final GeneratedColumn<double> grossAmount = GeneratedColumn<double>(
+    'gross_amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _employeePfMeta = const VerificationMeta(
+    'employeePf',
+  );
+  @override
+  late final GeneratedColumn<double> employeePf = GeneratedColumn<double>(
+    'employee_pf',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _employeeEsiMeta = const VerificationMeta(
+    'employeeEsi',
+  );
+  @override
+  late final GeneratedColumn<double> employeeEsi = GeneratedColumn<double>(
+    'employee_esi',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _tdsMeta = const VerificationMeta('tds');
+  @override
+  late final GeneratedColumn<double> tds = GeneratedColumn<double>(
+    'tds',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _employerPfMeta = const VerificationMeta(
+    'employerPf',
+  );
+  @override
+  late final GeneratedColumn<double> employerPf = GeneratedColumn<double>(
+    'employer_pf',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _employerEsiMeta = const VerificationMeta(
+    'employerEsi',
+  );
+  @override
+  late final GeneratedColumn<double> employerEsi = GeneratedColumn<double>(
+    'employer_esi',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _netAmountMeta = const VerificationMeta(
+    'netAmount',
+  );
+  @override
+  late final GeneratedColumn<double> netAmount = GeneratedColumn<double>(
+    'net_amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _paymentStatusMeta = const VerificationMeta(
+    'paymentStatus',
+  );
+  @override
+  late final GeneratedColumn<String> paymentStatus = GeneratedColumn<String>(
+    'payment_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('unpaid'),
+  );
+  static const VerificationMeta _paymentTypeMeta = const VerificationMeta(
+    'paymentType',
+  );
+  @override
+  late final GeneratedColumn<String> paymentType = GeneratedColumn<String>(
+    'payment_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paidAtMeta = const VerificationMeta('paidAt');
+  @override
+  late final GeneratedColumn<DateTime> paidAt = GeneratedColumn<DateTime>(
+    'paid_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncStatusMeta = const VerificationMeta(
+    'syncStatus',
+  );
+  @override
+  late final GeneratedColumn<int> syncStatus = GeneratedColumn<int>(
+    'sync_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    serverId,
+    employeeId,
+    employeeName,
+    periodYear,
+    periodMonth,
+    grossAmount,
+    employeePf,
+    employeeEsi,
+    tds,
+    employerPf,
+    employerEsi,
+    netAmount,
+    paymentStatus,
+    paymentType,
+    paidAt,
+    notes,
+    syncStatus,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'salary_slips';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SalarySlipRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('server_id')) {
+      context.handle(
+        _serverIdMeta,
+        serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
+      );
+    }
+    if (data.containsKey('employee_id')) {
+      context.handle(
+        _employeeIdMeta,
+        employeeId.isAcceptableOrUnknown(data['employee_id']!, _employeeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_employeeIdMeta);
+    }
+    if (data.containsKey('employee_name')) {
+      context.handle(
+        _employeeNameMeta,
+        employeeName.isAcceptableOrUnknown(
+          data['employee_name']!,
+          _employeeNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('period_year')) {
+      context.handle(
+        _periodYearMeta,
+        periodYear.isAcceptableOrUnknown(data['period_year']!, _periodYearMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_periodYearMeta);
+    }
+    if (data.containsKey('period_month')) {
+      context.handle(
+        _periodMonthMeta,
+        periodMonth.isAcceptableOrUnknown(
+          data['period_month']!,
+          _periodMonthMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_periodMonthMeta);
+    }
+    if (data.containsKey('gross_amount')) {
+      context.handle(
+        _grossAmountMeta,
+        grossAmount.isAcceptableOrUnknown(
+          data['gross_amount']!,
+          _grossAmountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('employee_pf')) {
+      context.handle(
+        _employeePfMeta,
+        employeePf.isAcceptableOrUnknown(data['employee_pf']!, _employeePfMeta),
+      );
+    }
+    if (data.containsKey('employee_esi')) {
+      context.handle(
+        _employeeEsiMeta,
+        employeeEsi.isAcceptableOrUnknown(
+          data['employee_esi']!,
+          _employeeEsiMeta,
+        ),
+      );
+    }
+    if (data.containsKey('tds')) {
+      context.handle(
+        _tdsMeta,
+        tds.isAcceptableOrUnknown(data['tds']!, _tdsMeta),
+      );
+    }
+    if (data.containsKey('employer_pf')) {
+      context.handle(
+        _employerPfMeta,
+        employerPf.isAcceptableOrUnknown(data['employer_pf']!, _employerPfMeta),
+      );
+    }
+    if (data.containsKey('employer_esi')) {
+      context.handle(
+        _employerEsiMeta,
+        employerEsi.isAcceptableOrUnknown(
+          data['employer_esi']!,
+          _employerEsiMeta,
+        ),
+      );
+    }
+    if (data.containsKey('net_amount')) {
+      context.handle(
+        _netAmountMeta,
+        netAmount.isAcceptableOrUnknown(data['net_amount']!, _netAmountMeta),
+      );
+    }
+    if (data.containsKey('payment_status')) {
+      context.handle(
+        _paymentStatusMeta,
+        paymentStatus.isAcceptableOrUnknown(
+          data['payment_status']!,
+          _paymentStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payment_type')) {
+      context.handle(
+        _paymentTypeMeta,
+        paymentType.isAcceptableOrUnknown(
+          data['payment_type']!,
+          _paymentTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('paid_at')) {
+      context.handle(
+        _paidAtMeta,
+        paidAt.isAcceptableOrUnknown(data['paid_at']!, _paidAtMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('sync_status')) {
+      context.handle(
+        _syncStatusMeta,
+        syncStatus.isAcceptableOrUnknown(data['sync_status']!, _syncStatusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_syncStatusMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SalarySlipRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SalarySlipRecord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      serverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_id'],
+      ),
+      employeeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}employee_id'],
+      )!,
+      employeeName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}employee_name'],
+      )!,
+      periodYear: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}period_year'],
+      )!,
+      periodMonth: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}period_month'],
+      )!,
+      grossAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}gross_amount'],
+      )!,
+      employeePf: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}employee_pf'],
+      )!,
+      employeeEsi: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}employee_esi'],
+      )!,
+      tds: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}tds'],
+      )!,
+      employerPf: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}employer_pf'],
+      )!,
+      employerEsi: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}employer_esi'],
+      )!,
+      netAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}net_amount'],
+      )!,
+      paymentStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payment_status'],
+      )!,
+      paymentType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payment_type'],
+      ),
+      paidAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}paid_at'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      syncStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sync_status'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SalarySlipRecordsTable createAlias(String alias) {
+    return $SalarySlipRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class SalarySlipRecord extends DataClass
+    implements Insertable<SalarySlipRecord> {
+  final int id;
+  final String? serverId;
+  final String employeeId;
+  final String employeeName;
+  final int periodYear;
+  final int periodMonth;
+  final double grossAmount;
+  final double employeePf;
+  final double employeeEsi;
+  final double tds;
+  final double employerPf;
+  final double employerEsi;
+  final double netAmount;
+
+  /// paid | unpaid
+  final String paymentStatus;
+
+  /// cash | online (nullable until payment marked done)
+  final String? paymentType;
+  final DateTime? paidAt;
+  final String? notes;
+  final int syncStatus;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const SalarySlipRecord({
+    required this.id,
+    this.serverId,
+    required this.employeeId,
+    required this.employeeName,
+    required this.periodYear,
+    required this.periodMonth,
+    required this.grossAmount,
+    required this.employeePf,
+    required this.employeeEsi,
+    required this.tds,
+    required this.employerPf,
+    required this.employerEsi,
+    required this.netAmount,
+    required this.paymentStatus,
+    this.paymentType,
+    this.paidAt,
+    this.notes,
+    required this.syncStatus,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || serverId != null) {
+      map['server_id'] = Variable<String>(serverId);
+    }
+    map['employee_id'] = Variable<String>(employeeId);
+    map['employee_name'] = Variable<String>(employeeName);
+    map['period_year'] = Variable<int>(periodYear);
+    map['period_month'] = Variable<int>(periodMonth);
+    map['gross_amount'] = Variable<double>(grossAmount);
+    map['employee_pf'] = Variable<double>(employeePf);
+    map['employee_esi'] = Variable<double>(employeeEsi);
+    map['tds'] = Variable<double>(tds);
+    map['employer_pf'] = Variable<double>(employerPf);
+    map['employer_esi'] = Variable<double>(employerEsi);
+    map['net_amount'] = Variable<double>(netAmount);
+    map['payment_status'] = Variable<String>(paymentStatus);
+    if (!nullToAbsent || paymentType != null) {
+      map['payment_type'] = Variable<String>(paymentType);
+    }
+    if (!nullToAbsent || paidAt != null) {
+      map['paid_at'] = Variable<DateTime>(paidAt);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['sync_status'] = Variable<int>(syncStatus);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  SalarySlipRecordsCompanion toCompanion(bool nullToAbsent) {
+    return SalarySlipRecordsCompanion(
+      id: Value(id),
+      serverId: serverId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverId),
+      employeeId: Value(employeeId),
+      employeeName: Value(employeeName),
+      periodYear: Value(periodYear),
+      periodMonth: Value(periodMonth),
+      grossAmount: Value(grossAmount),
+      employeePf: Value(employeePf),
+      employeeEsi: Value(employeeEsi),
+      tds: Value(tds),
+      employerPf: Value(employerPf),
+      employerEsi: Value(employerEsi),
+      netAmount: Value(netAmount),
+      paymentStatus: Value(paymentStatus),
+      paymentType: paymentType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paymentType),
+      paidAt: paidAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paidAt),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      syncStatus: Value(syncStatus),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory SalarySlipRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SalarySlipRecord(
+      id: serializer.fromJson<int>(json['id']),
+      serverId: serializer.fromJson<String?>(json['serverId']),
+      employeeId: serializer.fromJson<String>(json['employeeId']),
+      employeeName: serializer.fromJson<String>(json['employeeName']),
+      periodYear: serializer.fromJson<int>(json['periodYear']),
+      periodMonth: serializer.fromJson<int>(json['periodMonth']),
+      grossAmount: serializer.fromJson<double>(json['grossAmount']),
+      employeePf: serializer.fromJson<double>(json['employeePf']),
+      employeeEsi: serializer.fromJson<double>(json['employeeEsi']),
+      tds: serializer.fromJson<double>(json['tds']),
+      employerPf: serializer.fromJson<double>(json['employerPf']),
+      employerEsi: serializer.fromJson<double>(json['employerEsi']),
+      netAmount: serializer.fromJson<double>(json['netAmount']),
+      paymentStatus: serializer.fromJson<String>(json['paymentStatus']),
+      paymentType: serializer.fromJson<String?>(json['paymentType']),
+      paidAt: serializer.fromJson<DateTime?>(json['paidAt']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      syncStatus: serializer.fromJson<int>(json['syncStatus']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'serverId': serializer.toJson<String?>(serverId),
+      'employeeId': serializer.toJson<String>(employeeId),
+      'employeeName': serializer.toJson<String>(employeeName),
+      'periodYear': serializer.toJson<int>(periodYear),
+      'periodMonth': serializer.toJson<int>(periodMonth),
+      'grossAmount': serializer.toJson<double>(grossAmount),
+      'employeePf': serializer.toJson<double>(employeePf),
+      'employeeEsi': serializer.toJson<double>(employeeEsi),
+      'tds': serializer.toJson<double>(tds),
+      'employerPf': serializer.toJson<double>(employerPf),
+      'employerEsi': serializer.toJson<double>(employerEsi),
+      'netAmount': serializer.toJson<double>(netAmount),
+      'paymentStatus': serializer.toJson<String>(paymentStatus),
+      'paymentType': serializer.toJson<String?>(paymentType),
+      'paidAt': serializer.toJson<DateTime?>(paidAt),
+      'notes': serializer.toJson<String?>(notes),
+      'syncStatus': serializer.toJson<int>(syncStatus),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  SalarySlipRecord copyWith({
+    int? id,
+    Value<String?> serverId = const Value.absent(),
+    String? employeeId,
+    String? employeeName,
+    int? periodYear,
+    int? periodMonth,
+    double? grossAmount,
+    double? employeePf,
+    double? employeeEsi,
+    double? tds,
+    double? employerPf,
+    double? employerEsi,
+    double? netAmount,
+    String? paymentStatus,
+    Value<String?> paymentType = const Value.absent(),
+    Value<DateTime?> paidAt = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
+    int? syncStatus,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => SalarySlipRecord(
+    id: id ?? this.id,
+    serverId: serverId.present ? serverId.value : this.serverId,
+    employeeId: employeeId ?? this.employeeId,
+    employeeName: employeeName ?? this.employeeName,
+    periodYear: periodYear ?? this.periodYear,
+    periodMonth: periodMonth ?? this.periodMonth,
+    grossAmount: grossAmount ?? this.grossAmount,
+    employeePf: employeePf ?? this.employeePf,
+    employeeEsi: employeeEsi ?? this.employeeEsi,
+    tds: tds ?? this.tds,
+    employerPf: employerPf ?? this.employerPf,
+    employerEsi: employerEsi ?? this.employerEsi,
+    netAmount: netAmount ?? this.netAmount,
+    paymentStatus: paymentStatus ?? this.paymentStatus,
+    paymentType: paymentType.present ? paymentType.value : this.paymentType,
+    paidAt: paidAt.present ? paidAt.value : this.paidAt,
+    notes: notes.present ? notes.value : this.notes,
+    syncStatus: syncStatus ?? this.syncStatus,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  SalarySlipRecord copyWithCompanion(SalarySlipRecordsCompanion data) {
+    return SalarySlipRecord(
+      id: data.id.present ? data.id.value : this.id,
+      serverId: data.serverId.present ? data.serverId.value : this.serverId,
+      employeeId: data.employeeId.present
+          ? data.employeeId.value
+          : this.employeeId,
+      employeeName: data.employeeName.present
+          ? data.employeeName.value
+          : this.employeeName,
+      periodYear: data.periodYear.present
+          ? data.periodYear.value
+          : this.periodYear,
+      periodMonth: data.periodMonth.present
+          ? data.periodMonth.value
+          : this.periodMonth,
+      grossAmount: data.grossAmount.present
+          ? data.grossAmount.value
+          : this.grossAmount,
+      employeePf: data.employeePf.present
+          ? data.employeePf.value
+          : this.employeePf,
+      employeeEsi: data.employeeEsi.present
+          ? data.employeeEsi.value
+          : this.employeeEsi,
+      tds: data.tds.present ? data.tds.value : this.tds,
+      employerPf: data.employerPf.present
+          ? data.employerPf.value
+          : this.employerPf,
+      employerEsi: data.employerEsi.present
+          ? data.employerEsi.value
+          : this.employerEsi,
+      netAmount: data.netAmount.present ? data.netAmount.value : this.netAmount,
+      paymentStatus: data.paymentStatus.present
+          ? data.paymentStatus.value
+          : this.paymentStatus,
+      paymentType: data.paymentType.present
+          ? data.paymentType.value
+          : this.paymentType,
+      paidAt: data.paidAt.present ? data.paidAt.value : this.paidAt,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      syncStatus: data.syncStatus.present
+          ? data.syncStatus.value
+          : this.syncStatus,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SalarySlipRecord(')
+          ..write('id: $id, ')
+          ..write('serverId: $serverId, ')
+          ..write('employeeId: $employeeId, ')
+          ..write('employeeName: $employeeName, ')
+          ..write('periodYear: $periodYear, ')
+          ..write('periodMonth: $periodMonth, ')
+          ..write('grossAmount: $grossAmount, ')
+          ..write('employeePf: $employeePf, ')
+          ..write('employeeEsi: $employeeEsi, ')
+          ..write('tds: $tds, ')
+          ..write('employerPf: $employerPf, ')
+          ..write('employerEsi: $employerEsi, ')
+          ..write('netAmount: $netAmount, ')
+          ..write('paymentStatus: $paymentStatus, ')
+          ..write('paymentType: $paymentType, ')
+          ..write('paidAt: $paidAt, ')
+          ..write('notes: $notes, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    serverId,
+    employeeId,
+    employeeName,
+    periodYear,
+    periodMonth,
+    grossAmount,
+    employeePf,
+    employeeEsi,
+    tds,
+    employerPf,
+    employerEsi,
+    netAmount,
+    paymentStatus,
+    paymentType,
+    paidAt,
+    notes,
+    syncStatus,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SalarySlipRecord &&
+          other.id == this.id &&
+          other.serverId == this.serverId &&
+          other.employeeId == this.employeeId &&
+          other.employeeName == this.employeeName &&
+          other.periodYear == this.periodYear &&
+          other.periodMonth == this.periodMonth &&
+          other.grossAmount == this.grossAmount &&
+          other.employeePf == this.employeePf &&
+          other.employeeEsi == this.employeeEsi &&
+          other.tds == this.tds &&
+          other.employerPf == this.employerPf &&
+          other.employerEsi == this.employerEsi &&
+          other.netAmount == this.netAmount &&
+          other.paymentStatus == this.paymentStatus &&
+          other.paymentType == this.paymentType &&
+          other.paidAt == this.paidAt &&
+          other.notes == this.notes &&
+          other.syncStatus == this.syncStatus &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class SalarySlipRecordsCompanion extends UpdateCompanion<SalarySlipRecord> {
+  final Value<int> id;
+  final Value<String?> serverId;
+  final Value<String> employeeId;
+  final Value<String> employeeName;
+  final Value<int> periodYear;
+  final Value<int> periodMonth;
+  final Value<double> grossAmount;
+  final Value<double> employeePf;
+  final Value<double> employeeEsi;
+  final Value<double> tds;
+  final Value<double> employerPf;
+  final Value<double> employerEsi;
+  final Value<double> netAmount;
+  final Value<String> paymentStatus;
+  final Value<String?> paymentType;
+  final Value<DateTime?> paidAt;
+  final Value<String?> notes;
+  final Value<int> syncStatus;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  const SalarySlipRecordsCompanion({
+    this.id = const Value.absent(),
+    this.serverId = const Value.absent(),
+    this.employeeId = const Value.absent(),
+    this.employeeName = const Value.absent(),
+    this.periodYear = const Value.absent(),
+    this.periodMonth = const Value.absent(),
+    this.grossAmount = const Value.absent(),
+    this.employeePf = const Value.absent(),
+    this.employeeEsi = const Value.absent(),
+    this.tds = const Value.absent(),
+    this.employerPf = const Value.absent(),
+    this.employerEsi = const Value.absent(),
+    this.netAmount = const Value.absent(),
+    this.paymentStatus = const Value.absent(),
+    this.paymentType = const Value.absent(),
+    this.paidAt = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  SalarySlipRecordsCompanion.insert({
+    this.id = const Value.absent(),
+    this.serverId = const Value.absent(),
+    required String employeeId,
+    this.employeeName = const Value.absent(),
+    required int periodYear,
+    required int periodMonth,
+    this.grossAmount = const Value.absent(),
+    this.employeePf = const Value.absent(),
+    this.employeeEsi = const Value.absent(),
+    this.tds = const Value.absent(),
+    this.employerPf = const Value.absent(),
+    this.employerEsi = const Value.absent(),
+    this.netAmount = const Value.absent(),
+    this.paymentStatus = const Value.absent(),
+    this.paymentType = const Value.absent(),
+    this.paidAt = const Value.absent(),
+    this.notes = const Value.absent(),
+    required int syncStatus,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+  }) : employeeId = Value(employeeId),
+       periodYear = Value(periodYear),
+       periodMonth = Value(periodMonth),
+       syncStatus = Value(syncStatus),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<SalarySlipRecord> custom({
+    Expression<int>? id,
+    Expression<String>? serverId,
+    Expression<String>? employeeId,
+    Expression<String>? employeeName,
+    Expression<int>? periodYear,
+    Expression<int>? periodMonth,
+    Expression<double>? grossAmount,
+    Expression<double>? employeePf,
+    Expression<double>? employeeEsi,
+    Expression<double>? tds,
+    Expression<double>? employerPf,
+    Expression<double>? employerEsi,
+    Expression<double>? netAmount,
+    Expression<String>? paymentStatus,
+    Expression<String>? paymentType,
+    Expression<DateTime>? paidAt,
+    Expression<String>? notes,
+    Expression<int>? syncStatus,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (serverId != null) 'server_id': serverId,
+      if (employeeId != null) 'employee_id': employeeId,
+      if (employeeName != null) 'employee_name': employeeName,
+      if (periodYear != null) 'period_year': periodYear,
+      if (periodMonth != null) 'period_month': periodMonth,
+      if (grossAmount != null) 'gross_amount': grossAmount,
+      if (employeePf != null) 'employee_pf': employeePf,
+      if (employeeEsi != null) 'employee_esi': employeeEsi,
+      if (tds != null) 'tds': tds,
+      if (employerPf != null) 'employer_pf': employerPf,
+      if (employerEsi != null) 'employer_esi': employerEsi,
+      if (netAmount != null) 'net_amount': netAmount,
+      if (paymentStatus != null) 'payment_status': paymentStatus,
+      if (paymentType != null) 'payment_type': paymentType,
+      if (paidAt != null) 'paid_at': paidAt,
+      if (notes != null) 'notes': notes,
+      if (syncStatus != null) 'sync_status': syncStatus,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  SalarySlipRecordsCompanion copyWith({
+    Value<int>? id,
+    Value<String?>? serverId,
+    Value<String>? employeeId,
+    Value<String>? employeeName,
+    Value<int>? periodYear,
+    Value<int>? periodMonth,
+    Value<double>? grossAmount,
+    Value<double>? employeePf,
+    Value<double>? employeeEsi,
+    Value<double>? tds,
+    Value<double>? employerPf,
+    Value<double>? employerEsi,
+    Value<double>? netAmount,
+    Value<String>? paymentStatus,
+    Value<String?>? paymentType,
+    Value<DateTime?>? paidAt,
+    Value<String?>? notes,
+    Value<int>? syncStatus,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+  }) {
+    return SalarySlipRecordsCompanion(
+      id: id ?? this.id,
+      serverId: serverId ?? this.serverId,
+      employeeId: employeeId ?? this.employeeId,
+      employeeName: employeeName ?? this.employeeName,
+      periodYear: periodYear ?? this.periodYear,
+      periodMonth: periodMonth ?? this.periodMonth,
+      grossAmount: grossAmount ?? this.grossAmount,
+      employeePf: employeePf ?? this.employeePf,
+      employeeEsi: employeeEsi ?? this.employeeEsi,
+      tds: tds ?? this.tds,
+      employerPf: employerPf ?? this.employerPf,
+      employerEsi: employerEsi ?? this.employerEsi,
+      netAmount: netAmount ?? this.netAmount,
+      paymentStatus: paymentStatus ?? this.paymentStatus,
+      paymentType: paymentType ?? this.paymentType,
+      paidAt: paidAt ?? this.paidAt,
+      notes: notes ?? this.notes,
+      syncStatus: syncStatus ?? this.syncStatus,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (serverId.present) {
+      map['server_id'] = Variable<String>(serverId.value);
+    }
+    if (employeeId.present) {
+      map['employee_id'] = Variable<String>(employeeId.value);
+    }
+    if (employeeName.present) {
+      map['employee_name'] = Variable<String>(employeeName.value);
+    }
+    if (periodYear.present) {
+      map['period_year'] = Variable<int>(periodYear.value);
+    }
+    if (periodMonth.present) {
+      map['period_month'] = Variable<int>(periodMonth.value);
+    }
+    if (grossAmount.present) {
+      map['gross_amount'] = Variable<double>(grossAmount.value);
+    }
+    if (employeePf.present) {
+      map['employee_pf'] = Variable<double>(employeePf.value);
+    }
+    if (employeeEsi.present) {
+      map['employee_esi'] = Variable<double>(employeeEsi.value);
+    }
+    if (tds.present) {
+      map['tds'] = Variable<double>(tds.value);
+    }
+    if (employerPf.present) {
+      map['employer_pf'] = Variable<double>(employerPf.value);
+    }
+    if (employerEsi.present) {
+      map['employer_esi'] = Variable<double>(employerEsi.value);
+    }
+    if (netAmount.present) {
+      map['net_amount'] = Variable<double>(netAmount.value);
+    }
+    if (paymentStatus.present) {
+      map['payment_status'] = Variable<String>(paymentStatus.value);
+    }
+    if (paymentType.present) {
+      map['payment_type'] = Variable<String>(paymentType.value);
+    }
+    if (paidAt.present) {
+      map['paid_at'] = Variable<DateTime>(paidAt.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (syncStatus.present) {
+      map['sync_status'] = Variable<int>(syncStatus.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SalarySlipRecordsCompanion(')
+          ..write('id: $id, ')
+          ..write('serverId: $serverId, ')
+          ..write('employeeId: $employeeId, ')
+          ..write('employeeName: $employeeName, ')
+          ..write('periodYear: $periodYear, ')
+          ..write('periodMonth: $periodMonth, ')
+          ..write('grossAmount: $grossAmount, ')
+          ..write('employeePf: $employeePf, ')
+          ..write('employeeEsi: $employeeEsi, ')
+          ..write('tds: $tds, ')
+          ..write('employerPf: $employerPf, ')
+          ..write('employerEsi: $employerEsi, ')
+          ..write('netAmount: $netAmount, ')
+          ..write('paymentStatus: $paymentStatus, ')
+          ..write('paymentType: $paymentType, ')
+          ..write('paidAt: $paidAt, ')
           ..write('notes: $notes, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('createdAt: $createdAt, ')
@@ -17305,6 +18920,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $ExpenseRecordsTable expenseRecords = $ExpenseRecordsTable(this);
+  late final $SalarySlipRecordsTable salarySlipRecords =
+      $SalarySlipRecordsTable(this);
   late final $ShopImageRecordsTable shopImageRecords = $ShopImageRecordsTable(
     this,
   );
@@ -17329,6 +18946,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     eventOrderRecords,
     quotationRecords,
     expenseRecords,
+    salarySlipRecords,
     shopImageRecords,
     customerTransactionRecords,
     employeeRecords,
@@ -19261,6 +20879,7 @@ typedef $$PurchaseRecordsTableCreateCompanionBuilder =
       Value<double> totalTaxAmount,
       Value<String?> hsnCode,
       Value<String?> supplierGstin,
+      Value<bool> claimItc,
       required int syncStatus,
       required DateTime createdAt,
       required DateTime updatedAt,
@@ -19300,6 +20919,7 @@ typedef $$PurchaseRecordsTableUpdateCompanionBuilder =
       Value<double> totalTaxAmount,
       Value<String?> hsnCode,
       Value<String?> supplierGstin,
+      Value<bool> claimItc,
       Value<int> syncStatus,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -19476,6 +21096,11 @@ class $$PurchaseRecordsTableFilterComposer
 
   ColumnFilters<String> get supplierGstin => $composableBuilder(
     column: $table.supplierGstin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get claimItc => $composableBuilder(
+    column: $table.claimItc,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -19669,6 +21294,11 @@ class $$PurchaseRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get claimItc => $composableBuilder(
+    column: $table.claimItc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get syncStatus => $composableBuilder(
     column: $table.syncStatus,
     builder: (column) => ColumnOrderings(column),
@@ -19843,6 +21473,9 @@ class $$PurchaseRecordsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<bool> get claimItc =>
+      $composableBuilder(column: $table.claimItc, builder: (column) => column);
+
   GeneratedColumn<int> get syncStatus => $composableBuilder(
     column: $table.syncStatus,
     builder: (column) => column,
@@ -19925,6 +21558,7 @@ class $$PurchaseRecordsTableTableManager
                 Value<double> totalTaxAmount = const Value.absent(),
                 Value<String?> hsnCode = const Value.absent(),
                 Value<String?> supplierGstin = const Value.absent(),
+                Value<bool> claimItc = const Value.absent(),
                 Value<int> syncStatus = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -19962,6 +21596,7 @@ class $$PurchaseRecordsTableTableManager
                 totalTaxAmount: totalTaxAmount,
                 hsnCode: hsnCode,
                 supplierGstin: supplierGstin,
+                claimItc: claimItc,
                 syncStatus: syncStatus,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -20001,6 +21636,7 @@ class $$PurchaseRecordsTableTableManager
                 Value<double> totalTaxAmount = const Value.absent(),
                 Value<String?> hsnCode = const Value.absent(),
                 Value<String?> supplierGstin = const Value.absent(),
+                Value<bool> claimItc = const Value.absent(),
                 required int syncStatus,
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -20038,6 +21674,7 @@ class $$PurchaseRecordsTableTableManager
                 totalTaxAmount: totalTaxAmount,
                 hsnCode: hsnCode,
                 supplierGstin: supplierGstin,
+                claimItc: claimItc,
                 syncStatus: syncStatus,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -23495,6 +25132,15 @@ typedef $$ExpenseRecordsTableCreateCompanionBuilder =
       Value<bool> isRecurring,
       required DateTime expenseDate,
       Value<String?> notes,
+      Value<bool> isGstApplied,
+      Value<bool> isInterstate,
+      Value<double> taxableValue,
+      Value<double> gstRate,
+      Value<double> cgstAmount,
+      Value<double> sgstAmount,
+      Value<double> igstAmount,
+      Value<String?> supplierGstin,
+      Value<bool> claimItc,
       required int syncStatus,
       required DateTime createdAt,
       required DateTime updatedAt,
@@ -23513,6 +25159,15 @@ typedef $$ExpenseRecordsTableUpdateCompanionBuilder =
       Value<bool> isRecurring,
       Value<DateTime> expenseDate,
       Value<String?> notes,
+      Value<bool> isGstApplied,
+      Value<bool> isInterstate,
+      Value<double> taxableValue,
+      Value<double> gstRate,
+      Value<double> cgstAmount,
+      Value<double> sgstAmount,
+      Value<double> igstAmount,
+      Value<String?> supplierGstin,
+      Value<bool> claimItc,
       Value<int> syncStatus,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -23584,6 +25239,51 @@ class $$ExpenseRecordsTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isGstApplied => $composableBuilder(
+    column: $table.isGstApplied,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isInterstate => $composableBuilder(
+    column: $table.isInterstate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get taxableValue => $composableBuilder(
+    column: $table.taxableValue,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get gstRate => $composableBuilder(
+    column: $table.gstRate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get cgstAmount => $composableBuilder(
+    column: $table.cgstAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get sgstAmount => $composableBuilder(
+    column: $table.sgstAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get igstAmount => $composableBuilder(
+    column: $table.igstAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get supplierGstin => $composableBuilder(
+    column: $table.supplierGstin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get claimItc => $composableBuilder(
+    column: $table.claimItc,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -23672,6 +25372,51 @@ class $$ExpenseRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isGstApplied => $composableBuilder(
+    column: $table.isGstApplied,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isInterstate => $composableBuilder(
+    column: $table.isInterstate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get taxableValue => $composableBuilder(
+    column: $table.taxableValue,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get gstRate => $composableBuilder(
+    column: $table.gstRate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get cgstAmount => $composableBuilder(
+    column: $table.cgstAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get sgstAmount => $composableBuilder(
+    column: $table.sgstAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get igstAmount => $composableBuilder(
+    column: $table.igstAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get supplierGstin => $composableBuilder(
+    column: $table.supplierGstin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get claimItc => $composableBuilder(
+    column: $table.claimItc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get syncStatus => $composableBuilder(
     column: $table.syncStatus,
     builder: (column) => ColumnOrderings(column),
@@ -23745,6 +25490,47 @@ class $$ExpenseRecordsTableAnnotationComposer
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
 
+  GeneratedColumn<bool> get isGstApplied => $composableBuilder(
+    column: $table.isGstApplied,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isInterstate => $composableBuilder(
+    column: $table.isInterstate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get taxableValue => $composableBuilder(
+    column: $table.taxableValue,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get gstRate =>
+      $composableBuilder(column: $table.gstRate, builder: (column) => column);
+
+  GeneratedColumn<double> get cgstAmount => $composableBuilder(
+    column: $table.cgstAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get sgstAmount => $composableBuilder(
+    column: $table.sgstAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get igstAmount => $composableBuilder(
+    column: $table.igstAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get supplierGstin => $composableBuilder(
+    column: $table.supplierGstin,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get claimItc =>
+      $composableBuilder(column: $table.claimItc, builder: (column) => column);
+
   GeneratedColumn<int> get syncStatus => $composableBuilder(
     column: $table.syncStatus,
     builder: (column) => column,
@@ -23802,6 +25588,15 @@ class $$ExpenseRecordsTableTableManager
                 Value<bool> isRecurring = const Value.absent(),
                 Value<DateTime> expenseDate = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<bool> isGstApplied = const Value.absent(),
+                Value<bool> isInterstate = const Value.absent(),
+                Value<double> taxableValue = const Value.absent(),
+                Value<double> gstRate = const Value.absent(),
+                Value<double> cgstAmount = const Value.absent(),
+                Value<double> sgstAmount = const Value.absent(),
+                Value<double> igstAmount = const Value.absent(),
+                Value<String?> supplierGstin = const Value.absent(),
+                Value<bool> claimItc = const Value.absent(),
                 Value<int> syncStatus = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -23818,6 +25613,15 @@ class $$ExpenseRecordsTableTableManager
                 isRecurring: isRecurring,
                 expenseDate: expenseDate,
                 notes: notes,
+                isGstApplied: isGstApplied,
+                isInterstate: isInterstate,
+                taxableValue: taxableValue,
+                gstRate: gstRate,
+                cgstAmount: cgstAmount,
+                sgstAmount: sgstAmount,
+                igstAmount: igstAmount,
+                supplierGstin: supplierGstin,
+                claimItc: claimItc,
                 syncStatus: syncStatus,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -23836,6 +25640,15 @@ class $$ExpenseRecordsTableTableManager
                 Value<bool> isRecurring = const Value.absent(),
                 required DateTime expenseDate,
                 Value<String?> notes = const Value.absent(),
+                Value<bool> isGstApplied = const Value.absent(),
+                Value<bool> isInterstate = const Value.absent(),
+                Value<double> taxableValue = const Value.absent(),
+                Value<double> gstRate = const Value.absent(),
+                Value<double> cgstAmount = const Value.absent(),
+                Value<double> sgstAmount = const Value.absent(),
+                Value<double> igstAmount = const Value.absent(),
+                Value<String?> supplierGstin = const Value.absent(),
+                Value<bool> claimItc = const Value.absent(),
                 required int syncStatus,
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -23852,6 +25665,15 @@ class $$ExpenseRecordsTableTableManager
                 isRecurring: isRecurring,
                 expenseDate: expenseDate,
                 notes: notes,
+                isGstApplied: isGstApplied,
+                isInterstate: isInterstate,
+                taxableValue: taxableValue,
+                gstRate: gstRate,
+                cgstAmount: cgstAmount,
+                sgstAmount: sgstAmount,
+                igstAmount: igstAmount,
+                supplierGstin: supplierGstin,
+                claimItc: claimItc,
                 syncStatus: syncStatus,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -23879,6 +25701,522 @@ typedef $$ExpenseRecordsTableProcessedTableManager =
         BaseReferences<_$AppDatabase, $ExpenseRecordsTable, ExpenseRecord>,
       ),
       ExpenseRecord,
+      PrefetchHooks Function()
+    >;
+typedef $$SalarySlipRecordsTableCreateCompanionBuilder =
+    SalarySlipRecordsCompanion Function({
+      Value<int> id,
+      Value<String?> serverId,
+      required String employeeId,
+      Value<String> employeeName,
+      required int periodYear,
+      required int periodMonth,
+      Value<double> grossAmount,
+      Value<double> employeePf,
+      Value<double> employeeEsi,
+      Value<double> tds,
+      Value<double> employerPf,
+      Value<double> employerEsi,
+      Value<double> netAmount,
+      Value<String> paymentStatus,
+      Value<String?> paymentType,
+      Value<DateTime?> paidAt,
+      Value<String?> notes,
+      required int syncStatus,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+    });
+typedef $$SalarySlipRecordsTableUpdateCompanionBuilder =
+    SalarySlipRecordsCompanion Function({
+      Value<int> id,
+      Value<String?> serverId,
+      Value<String> employeeId,
+      Value<String> employeeName,
+      Value<int> periodYear,
+      Value<int> periodMonth,
+      Value<double> grossAmount,
+      Value<double> employeePf,
+      Value<double> employeeEsi,
+      Value<double> tds,
+      Value<double> employerPf,
+      Value<double> employerEsi,
+      Value<double> netAmount,
+      Value<String> paymentStatus,
+      Value<String?> paymentType,
+      Value<DateTime?> paidAt,
+      Value<String?> notes,
+      Value<int> syncStatus,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+
+class $$SalarySlipRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $SalarySlipRecordsTable> {
+  $$SalarySlipRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get employeeId => $composableBuilder(
+    column: $table.employeeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get employeeName => $composableBuilder(
+    column: $table.employeeName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get periodYear => $composableBuilder(
+    column: $table.periodYear,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get periodMonth => $composableBuilder(
+    column: $table.periodMonth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get grossAmount => $composableBuilder(
+    column: $table.grossAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get employeePf => $composableBuilder(
+    column: $table.employeePf,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get employeeEsi => $composableBuilder(
+    column: $table.employeeEsi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get tds => $composableBuilder(
+    column: $table.tds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get employerPf => $composableBuilder(
+    column: $table.employerPf,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get employerEsi => $composableBuilder(
+    column: $table.employerEsi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get netAmount => $composableBuilder(
+    column: $table.netAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paymentStatus => $composableBuilder(
+    column: $table.paymentStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paymentType => $composableBuilder(
+    column: $table.paymentType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get paidAt => $composableBuilder(
+    column: $table.paidAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SalarySlipRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SalarySlipRecordsTable> {
+  $$SalarySlipRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get employeeId => $composableBuilder(
+    column: $table.employeeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get employeeName => $composableBuilder(
+    column: $table.employeeName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get periodYear => $composableBuilder(
+    column: $table.periodYear,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get periodMonth => $composableBuilder(
+    column: $table.periodMonth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get grossAmount => $composableBuilder(
+    column: $table.grossAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get employeePf => $composableBuilder(
+    column: $table.employeePf,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get employeeEsi => $composableBuilder(
+    column: $table.employeeEsi,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get tds => $composableBuilder(
+    column: $table.tds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get employerPf => $composableBuilder(
+    column: $table.employerPf,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get employerEsi => $composableBuilder(
+    column: $table.employerEsi,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get netAmount => $composableBuilder(
+    column: $table.netAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paymentStatus => $composableBuilder(
+    column: $table.paymentStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paymentType => $composableBuilder(
+    column: $table.paymentType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get paidAt => $composableBuilder(
+    column: $table.paidAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SalarySlipRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SalarySlipRecordsTable> {
+  $$SalarySlipRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get serverId =>
+      $composableBuilder(column: $table.serverId, builder: (column) => column);
+
+  GeneratedColumn<String> get employeeId => $composableBuilder(
+    column: $table.employeeId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get employeeName => $composableBuilder(
+    column: $table.employeeName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get periodYear => $composableBuilder(
+    column: $table.periodYear,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get periodMonth => $composableBuilder(
+    column: $table.periodMonth,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get grossAmount => $composableBuilder(
+    column: $table.grossAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get employeePf => $composableBuilder(
+    column: $table.employeePf,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get employeeEsi => $composableBuilder(
+    column: $table.employeeEsi,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get tds =>
+      $composableBuilder(column: $table.tds, builder: (column) => column);
+
+  GeneratedColumn<double> get employerPf => $composableBuilder(
+    column: $table.employerPf,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get employerEsi => $composableBuilder(
+    column: $table.employerEsi,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get netAmount =>
+      $composableBuilder(column: $table.netAmount, builder: (column) => column);
+
+  GeneratedColumn<String> get paymentStatus => $composableBuilder(
+    column: $table.paymentStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get paymentType => $composableBuilder(
+    column: $table.paymentType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get paidAt =>
+      $composableBuilder(column: $table.paidAt, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<int> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$SalarySlipRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SalarySlipRecordsTable,
+          SalarySlipRecord,
+          $$SalarySlipRecordsTableFilterComposer,
+          $$SalarySlipRecordsTableOrderingComposer,
+          $$SalarySlipRecordsTableAnnotationComposer,
+          $$SalarySlipRecordsTableCreateCompanionBuilder,
+          $$SalarySlipRecordsTableUpdateCompanionBuilder,
+          (
+            SalarySlipRecord,
+            BaseReferences<
+              _$AppDatabase,
+              $SalarySlipRecordsTable,
+              SalarySlipRecord
+            >,
+          ),
+          SalarySlipRecord,
+          PrefetchHooks Function()
+        > {
+  $$SalarySlipRecordsTableTableManager(
+    _$AppDatabase db,
+    $SalarySlipRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SalarySlipRecordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SalarySlipRecordsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SalarySlipRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String?> serverId = const Value.absent(),
+                Value<String> employeeId = const Value.absent(),
+                Value<String> employeeName = const Value.absent(),
+                Value<int> periodYear = const Value.absent(),
+                Value<int> periodMonth = const Value.absent(),
+                Value<double> grossAmount = const Value.absent(),
+                Value<double> employeePf = const Value.absent(),
+                Value<double> employeeEsi = const Value.absent(),
+                Value<double> tds = const Value.absent(),
+                Value<double> employerPf = const Value.absent(),
+                Value<double> employerEsi = const Value.absent(),
+                Value<double> netAmount = const Value.absent(),
+                Value<String> paymentStatus = const Value.absent(),
+                Value<String?> paymentType = const Value.absent(),
+                Value<DateTime?> paidAt = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<int> syncStatus = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => SalarySlipRecordsCompanion(
+                id: id,
+                serverId: serverId,
+                employeeId: employeeId,
+                employeeName: employeeName,
+                periodYear: periodYear,
+                periodMonth: periodMonth,
+                grossAmount: grossAmount,
+                employeePf: employeePf,
+                employeeEsi: employeeEsi,
+                tds: tds,
+                employerPf: employerPf,
+                employerEsi: employerEsi,
+                netAmount: netAmount,
+                paymentStatus: paymentStatus,
+                paymentType: paymentType,
+                paidAt: paidAt,
+                notes: notes,
+                syncStatus: syncStatus,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String?> serverId = const Value.absent(),
+                required String employeeId,
+                Value<String> employeeName = const Value.absent(),
+                required int periodYear,
+                required int periodMonth,
+                Value<double> grossAmount = const Value.absent(),
+                Value<double> employeePf = const Value.absent(),
+                Value<double> employeeEsi = const Value.absent(),
+                Value<double> tds = const Value.absent(),
+                Value<double> employerPf = const Value.absent(),
+                Value<double> employerEsi = const Value.absent(),
+                Value<double> netAmount = const Value.absent(),
+                Value<String> paymentStatus = const Value.absent(),
+                Value<String?> paymentType = const Value.absent(),
+                Value<DateTime?> paidAt = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                required int syncStatus,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+              }) => SalarySlipRecordsCompanion.insert(
+                id: id,
+                serverId: serverId,
+                employeeId: employeeId,
+                employeeName: employeeName,
+                periodYear: periodYear,
+                periodMonth: periodMonth,
+                grossAmount: grossAmount,
+                employeePf: employeePf,
+                employeeEsi: employeeEsi,
+                tds: tds,
+                employerPf: employerPf,
+                employerEsi: employerEsi,
+                netAmount: netAmount,
+                paymentStatus: paymentStatus,
+                paymentType: paymentType,
+                paidAt: paidAt,
+                notes: notes,
+                syncStatus: syncStatus,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SalarySlipRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SalarySlipRecordsTable,
+      SalarySlipRecord,
+      $$SalarySlipRecordsTableFilterComposer,
+      $$SalarySlipRecordsTableOrderingComposer,
+      $$SalarySlipRecordsTableAnnotationComposer,
+      $$SalarySlipRecordsTableCreateCompanionBuilder,
+      $$SalarySlipRecordsTableUpdateCompanionBuilder,
+      (
+        SalarySlipRecord,
+        BaseReferences<
+          _$AppDatabase,
+          $SalarySlipRecordsTable,
+          SalarySlipRecord
+        >,
+      ),
+      SalarySlipRecord,
       PrefetchHooks Function()
     >;
 typedef $$ShopImageRecordsTableCreateCompanionBuilder =
@@ -25098,6 +27436,8 @@ class $AppDatabaseManager {
       $$QuotationRecordsTableTableManager(_db, _db.quotationRecords);
   $$ExpenseRecordsTableTableManager get expenseRecords =>
       $$ExpenseRecordsTableTableManager(_db, _db.expenseRecords);
+  $$SalarySlipRecordsTableTableManager get salarySlipRecords =>
+      $$SalarySlipRecordsTableTableManager(_db, _db.salarySlipRecords);
   $$ShopImageRecordsTableTableManager get shopImageRecords =>
       $$ShopImageRecordsTableTableManager(_db, _db.shopImageRecords);
   $$CustomerTransactionRecordsTableTableManager

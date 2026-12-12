@@ -27,6 +27,19 @@ class GstPeriod {
   String get fp =>
       '${end.month.toString().padLeft(2, '0')}${end.year.toString().padLeft(4, '0')}';
 
+  /// Monthly GSTR-3B due date (20th of the month after [end]).
+  DateTime get gstr3bDueDate {
+    final next = DateTime(end.year, end.month + 1, 20);
+    return DateTime(next.year, next.month, 20);
+  }
+
+  int get daysUntilGstr3bDue {
+    final due = gstr3bDueDate;
+    final today = DateTime.now();
+    final start = DateTime(today.year, today.month, today.day);
+    return due.difference(start).inDays;
+  }
+
   /// Builds a [GstPeriod] for an Indian GST filing preset.
   /// Indian Financial Year runs April 1 to March 31; QRMP quarters are
   /// Q1 (Apr-Jun), Q2 (Jul-Sep), Q3 (Oct-Dec), Q4 (Jan-Mar).

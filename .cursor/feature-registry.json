@@ -1654,22 +1654,23 @@
     },
     {
       "id": "local-db-schema",
-      "name": "Local database schema v21 (product GST mode overrides + prior merges)",
+      "name": "Local database schema v22 (claim ITC, expense GST, salary_slips + prior merges)",
       "files": [
         "lib/core/database/app_database.dart",
         "lib/core/database/entity_mappers.dart"
       ],
       "invariants": [
-        "schemaVersion is 21. Upgrades only ADD missing tables/columns (_ensureTables, _addColumnIfMissing, _addMissingColumns); customers, suppliers and companies are never recreated with alterTable.",
+        "schemaVersion is 22. Upgrades only ADD missing tables/columns (_ensureTables, _addColumnIfMissing, _addMissingColumns); customers, suppliers and companies are never recreated with alterTable.",
         "Stock quantities are REAL and map to double entities (fractional stock); mappers must not round them.",
         "v19 adds event_orders.cancellation_reason (nullable TEXT) and refunded_advance_amount (REAL default 0) via the guarded _addMissingColumns sweep.",
         "v20 adds event_orders.service_charges_json (TEXT default '[]') via the guarded _addMissingColumns sweep.",
-        "v21 adds products.purchase_tax_inclusive and products.sale_tax_inclusive (nullable BOOL) via the guarded _addMissingColumns sweep."
+        "v21 adds products.purchase_tax_inclusive and products.sale_tax_inclusive (nullable BOOL) via the guarded _addMissingColumns sweep.",
+        "v22 adds purchases.claim_itc, expense GST/ITC columns, and salary_slips table via guarded _ensureTables + _addMissingColumns."
       ],
       "anchors": [
         {
           "file": "lib/core/database/app_database.dart",
-          "contains": "int get schemaVersion => 21;"
+          "contains": "int get schemaVersion => 22;"
         },
         {
           "file": "lib/core/database/app_database.dart",
@@ -1686,6 +1687,14 @@
         {
           "file": "lib/core/database/app_database.dart",
           "contains": "purchaseTaxInclusive"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "class SalarySlipRecords"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "claimItc"
         }
       ],
       "forbidden": [
@@ -3169,6 +3178,9 @@
         "lib/features/gst/domain/gst_summary_engine.dart",
         "lib/features/gst/data/services/gst_export_service.dart",
         "lib/features/gst/presentation/pages/gst_module_page.dart",
+        "lib/features/gst/presentation/pages/gst_fix_issues_page.dart",
+        "lib/features/gst/presentation/pages/gst_tax_details_page.dart",
+        "lib/features/gst/presentation/gst_export_actions.dart",
         "lib/features/dashboard/presentation/pages/web_shell.dart",
         "lib/core/access/app_module.dart",
         "lib/common_widgets/quick_actions_overlay.dart",
@@ -3176,11 +3188,13 @@
         "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart"
       ],
       "invariants": [
-        "100% read-only and offline-first: aggregates local Drift bills, purchases, and shop details without writing to customer ledger or adding new Firestore collections.",
+        "100% read-only and offline-first: aggregates local Drift bills, purchases, expenses, salary slips, and shop details without writing to the customer ledger. Payroll/expense GST fields are owned by their modules; GST screens never mutate them.",
         "Net GST payable follows Indian Section 49 IGST-first set-off order (IGST credit offsets IGST -> CGST -> SGST; CGST offsets CGST -> IGST; SGST offsets SGST -> IGST) and reports carry-forward credit when ITC exceeds output tax.",
         "Sales returns (returnedQuantity) are deducted from Net Output GST and reported as Credit Notes (CDNR/CDNUR) so GST totals stay consistent with Dashboard Net Sales.",
         "Exports support PDF, CA Excel CSV, TallyPrime XML (<ENVELOPE> balanced Sales/Credit Note/Purchase vouchers), TallyPrime 4.0 Excel CSV, and GSTR-1 Portal JSON.",
-        "GstModulePage uses LiveRefreshMixin watching {'bills', 'purchases'} and PullToRefresh (no Timer.periodic, no Firestore .snapshots())."
+        "GstModulePage uses LiveRefreshMixin watching {'bills', 'purchases', 'expenses', 'salary_slips'} and PullToRefresh (no Timer.periodic, no Firestore .snapshots()).",
+        "Fix-issues flow only navigates to existing Shop/Products/Suppliers screens; it does not write GST data from the GST module itself.",
+        "AppModule.gst is ownerOnly; employees never receive GST module access."
       ],
       "anchors": [
         {
@@ -3200,12 +3214,24 @@
           "contains": "LiveRefreshMixin"
         },
         {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": "GstFixIssuesPage"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": "GstTaxDetailsPage"
+        },
+        {
           "file": "lib/features/dashboard/presentation/pages/web_shell.dart",
           "contains": "static const int gst = 19;"
         },
         {
           "file": "lib/common_widgets/quick_actions_overlay.dart",
           "contains": "WebShell.gst"
+        },
+        {
+          "file": "lib/core/access/app_module.dart",
+          "contains": "AppModule.gst"
         }
       ],
       "forbidden": [
@@ -3227,6 +3253,116 @@
       ],
       "tests": [
         "test/regression/gst_module_test.dart"
+      ]
+    },
+    {
+      "id": "salary-slips",
+      "name": "Employee salary slips (PF/ESI/TDS, paid cash/online, owner sync)",
+      "files": [
+        "lib/features/employee/offline/entities/salary_slip_entity.dart",
+        "lib/features/employee/offline/controllers/salary_slip_offline_controller.dart",
+        "lib/features/employee/data/services/salary_slip_sync_service.dart",
+        "lib/features/employee/presentation/pages/employees_page.dart",
+        "firestore.rules",
+        "lib/core/services/live_sync_service.dart",
+        "lib/core/services/sync_bootstrap.dart"
+      ],
+      "invariants": [
+        "Salary slips are offline-first Drift rows with PF/ESI/TDS/employer contributions and paymentStatus paid|unpaid plus cash|online; they never write CustomerTransactionOfflineController.",
+        "Generate and mark-paid UI live on employee details (owner employees module); unpaid slips can be marked paid with cash/online.",
+        "SalarySlipSyncService is owner-only (AccessControlService.isOwner) and uses SyncQueryHelper.fetchChanged; no Timer.periodic and no collection .snapshots().",
+        "Firestore salary_slips match is owner-only with hasActiveSubscription; LiveSyncService registers salary_slips for live refresh."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/employee/offline/entities/salary_slip_entity.dart",
+          "contains": "SalarySlipEntity.create"
+        },
+        {
+          "file": "lib/features/employee/data/services/salary_slip_sync_service.dart",
+          "contains": "AccessControlService.instance.isOwner"
+        },
+        {
+          "file": "lib/features/employee/data/services/salary_slip_sync_service.dart",
+          "contains": "SyncQueryHelper.fetchChanged"
+        },
+        {
+          "file": "lib/features/employee/presentation/pages/employees_page.dart",
+          "contains": "_markSalarySlipPaid"
+        },
+        {
+          "file": "firestore.rules",
+          "contains": "match /salary_slips/{document=**}"
+        },
+        {
+          "file": "lib/core/services/live_sync_service.dart",
+          "contains": "name: 'salary_slips'"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/employee/data/services/salary_slip_sync_service.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling for salary slip sync"
+        },
+        {
+          "file": "lib/features/employee/data/services/salary_slip_sync_service.dart",
+          "contains": ".snapshots()",
+          "why": "no Firestore listeners for salary slips"
+        },
+        {
+          "file": "lib/features/employee/offline/controllers/salary_slip_offline_controller.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "salary slips must not touch customer ledger"
+        }
+      ],
+      "tests": []
+    },
+    {
+      "id": "gst-tally-report",
+      "name": "Tally GST report engine (ITC filter, expenses, salary, composition, set-off)",
+      "files": [
+        "lib/features/gst/domain/gst_tally_report_engine.dart",
+        "lib/features/gst/domain/gst_tally_models.dart",
+        "lib/features/gst/data/services/gst_tally_data_loader.dart"
+      ],
+      "invariants": [
+        "GstTallyReportEngine uses paise math; purchase/expense ITC only when claimItc is true; salary employer PF/ESI add to shop cost; composition dealers get a CMP-08 note without GSTR-3B set-off.",
+        "Section 49 set-off order is IGST-first then CGST/SGST with carry-forward when credit remains.",
+        "Engine is pure/domain: no Firestore, no CustomerTransactionOfflineController, no Timer.periodic."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/gst/domain/gst_tally_report_engine.dart",
+          "contains": "GstRegistrationType.composition"
+        },
+        {
+          "file": "lib/features/gst/domain/gst_tally_report_engine.dart",
+          "contains": "claimItc"
+        },
+        {
+          "file": "lib/features/gst/domain/gst_tally_report_engine.dart",
+          "contains": "_computeSetOff"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_tally_data_loader.dart",
+          "contains": "getByPeriodRange"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/gst/domain/gst_tally_report_engine.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "tally engine must stay read-only domain math"
+        },
+        {
+          "file": "lib/features/gst/domain/gst_tally_report_engine.dart",
+          "contains": "FirebaseFirestore",
+          "why": "tally engine must not call Firestore"
+        }
+      ],
+      "tests": [
+        "test/regression/gst_tally_report_engine_test.dart"
       ]
     }
   ]

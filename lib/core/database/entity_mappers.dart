@@ -5,6 +5,7 @@ import '../../features/company/offline/entities/company_entity.dart';
 import '../../features/customer/offline/entities/customer_entity.dart';
 import '../../features/customer/offline/entities/customer_transaction_entity.dart';
 import '../../features/event_order/offline/entities/event_order_entity.dart';
+import '../../features/employee/offline/entities/salary_slip_entity.dart';
 import '../../features/expense/offline/entities/expense_entity.dart';
 import '../../features/inventory_management/offline/entities/purchase_batch_entity.dart';
 import '../../features/inventory_management/offline/entities/purchase_entity.dart';
@@ -239,6 +240,7 @@ PurchaseEntity purchaseFromRecord(PurchaseRecord row) {
     totalTaxAmount: row.totalTaxAmount,
     hsnCode: row.hsnCode,
     supplierGstin: row.supplierGstin,
+    claimItc: row.claimItc,
     syncStatus: enumAt(PurchaseSyncStatus.values, row.syncStatus),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -280,6 +282,7 @@ PurchaseRecordsCompanion purchaseCompanion(PurchaseEntity entity) {
     totalTaxAmount: Value(entity.totalTaxAmount),
     hsnCode: Value(entity.hsnCode),
     supplierGstin: Value(entity.supplierGstin),
+    claimItc: Value(entity.claimItc),
     syncStatus: Value(entity.syncStatus.index),
     createdAt: Value(entity.createdAt),
     updatedAt: Value(entity.updatedAt),
@@ -628,6 +631,15 @@ ExpenseEntity expenseFromRecord(ExpenseRecord row) {
     isRecurring: row.isRecurring,
     expenseDate: row.expenseDate,
     notes: row.notes,
+    isGstApplied: row.isGstApplied,
+    isInterstate: row.isInterstate,
+    taxableValue: row.taxableValue,
+    gstRate: row.gstRate,
+    cgstAmount: row.cgstAmount,
+    sgstAmount: row.sgstAmount,
+    igstAmount: row.igstAmount,
+    supplierGstin: row.supplierGstin,
+    claimItc: row.claimItc,
     syncStatus: enumAt(ExpenseSyncStatus.values, row.syncStatus),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -647,6 +659,64 @@ ExpenseRecordsCompanion expenseCompanion(ExpenseEntity entity) {
     receiptNumber: Value(entity.receiptNumber),
     isRecurring: Value(entity.isRecurring),
     expenseDate: Value(entity.expenseDate),
+    notes: Value(entity.notes),
+    isGstApplied: Value(entity.isGstApplied),
+    isInterstate: Value(entity.isInterstate),
+    taxableValue: Value(entity.taxableValue),
+    gstRate: Value(entity.gstRate),
+    cgstAmount: Value(entity.cgstAmount),
+    sgstAmount: Value(entity.sgstAmount),
+    igstAmount: Value(entity.igstAmount),
+    supplierGstin: Value(entity.supplierGstin),
+    claimItc: Value(entity.claimItc),
+    syncStatus: Value(entity.syncStatus.index),
+    createdAt: Value(entity.createdAt),
+    updatedAt: Value(entity.updatedAt),
+  );
+}
+
+SalarySlipEntity salarySlipFromRecord(SalarySlipRecord row) {
+  return SalarySlipEntity(
+    serverId: row.serverId,
+    employeeId: row.employeeId,
+    employeeName: row.employeeName,
+    periodYear: row.periodYear,
+    periodMonth: row.periodMonth,
+    grossAmount: row.grossAmount,
+    employeePf: row.employeePf,
+    employeeEsi: row.employeeEsi,
+    tds: row.tds,
+    employerPf: row.employerPf,
+    employerEsi: row.employerEsi,
+    netAmount: row.netAmount,
+    paymentStatus: row.paymentStatus,
+    paymentType: row.paymentType,
+    paidAt: row.paidAt,
+    notes: row.notes,
+    syncStatus: enumAt(SalarySlipSyncStatus.values, row.syncStatus),
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  )..id = row.id;
+}
+
+SalarySlipRecordsCompanion salarySlipCompanion(SalarySlipEntity entity) {
+  return SalarySlipRecordsCompanion(
+    id: rowId(entity.id),
+    serverId: Value(entity.serverId),
+    employeeId: Value(entity.employeeId),
+    employeeName: Value(entity.employeeName),
+    periodYear: Value(entity.periodYear),
+    periodMonth: Value(entity.periodMonth),
+    grossAmount: Value(entity.grossAmount),
+    employeePf: Value(entity.employeePf),
+    employeeEsi: Value(entity.employeeEsi),
+    tds: Value(entity.tds),
+    employerPf: Value(entity.employerPf),
+    employerEsi: Value(entity.employerEsi),
+    netAmount: Value(entity.netAmount),
+    paymentStatus: Value(entity.paymentStatus),
+    paymentType: Value(entity.paymentType),
+    paidAt: Value(entity.paidAt),
     notes: Value(entity.notes),
     syncStatus: Value(entity.syncStatus.index),
     createdAt: Value(entity.createdAt),

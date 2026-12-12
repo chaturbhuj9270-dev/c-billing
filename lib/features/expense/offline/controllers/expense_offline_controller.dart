@@ -44,6 +44,15 @@ class ExpenseOfflineController extends ChangeNotifier {
     bool isRecurring = false,
     DateTime? expenseDate,
     String? notes,
+    bool isGstApplied = false,
+    bool isInterstate = false,
+    double taxableValue = 0,
+    double gstRate = 0,
+    double cgstAmount = 0,
+    double sgstAmount = 0,
+    double igstAmount = 0,
+    String? supplierGstin,
+    bool claimItc = false,
   }) async {
     debugPrint('[ExpenseOffline] Adding expense: $title, amount: $amount');
 
@@ -58,6 +67,15 @@ class ExpenseOfflineController extends ChangeNotifier {
       isRecurring: isRecurring,
       expenseDate: expenseDate,
       notes: notes,
+      isGstApplied: isGstApplied,
+      isInterstate: isInterstate,
+      taxableValue: taxableValue,
+      gstRate: gstRate,
+      cgstAmount: cgstAmount,
+      sgstAmount: sgstAmount,
+      igstAmount: igstAmount,
+      supplierGstin: supplierGstin,
+      claimItc: claimItc,
     );
 
     await _db.saveExpense(expense);
@@ -254,6 +272,15 @@ class ExpenseOfflineController extends ChangeNotifier {
     bool? isRecurring,
     DateTime? expenseDate,
     String? notes,
+    bool? isGstApplied,
+    bool? isInterstate,
+    double? taxableValue,
+    double? gstRate,
+    double? cgstAmount,
+    double? sgstAmount,
+    double? igstAmount,
+    String? supplierGstin,
+    bool? claimItc,
   }) async {
     final existing = await getExpenseById(id);
     if (existing == null) {
@@ -289,6 +316,15 @@ class ExpenseOfflineController extends ChangeNotifier {
       isRecurring: isRecurring,
       expenseDate: expenseDate,
       notes: notes,
+      isGstApplied: isGstApplied,
+      isInterstate: isInterstate,
+      taxableValue: taxableValue,
+      gstRate: gstRate,
+      cgstAmount: cgstAmount,
+      sgstAmount: sgstAmount,
+      igstAmount: igstAmount,
+      supplierGstin: supplierGstin,
+      claimItc: claimItc,
       syncStatus: newSyncStatus,
       updatedAt: DateTime.now(),
     );

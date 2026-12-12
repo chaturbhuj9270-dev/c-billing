@@ -21,6 +21,15 @@ void main() {
       expect(q4.end.day, 31);
       expect(q4.fp, '032026');
     });
+
+    test('GSTR-3B due date is 20th of next month after period end', () {
+      final dec = GstPeriod.fromPreset(
+        GstPeriodPreset.thisMonth,
+        now: DateTime(2026, 12, 15),
+      );
+      expect(dec.gstr3bDueDate, DateTime(2027, 1, 20));
+      expect(dec.fp, '122026');
+    });
   });
 
   group('GstSummaryEngine', () {
@@ -311,12 +320,26 @@ void main() {
       expect(csv, contains('Purchase,PUR-p1'));
     });
 
-    test('buildCaSummaryCsv includes GSTR-3B, B2B, HSN, and GSTR-2 ITC sections', () {
+    test('buildCaSummaryCsv includes all 10 Tally-style GST report sections', () {
       final csv = GstExportService.buildCaSummaryCsv(report);
-      expect(csv, contains('GSTR-3B SUMMARY'));
+      expect(csv, contains('1. GST SUMMARY REPORT'));
+      expect(csv, contains('2. SALES REGISTER (OUTWARD SUPPLIES)'));
       expect(csv, contains('GSTR-1 B2B INVOICES'));
-      expect(csv, contains('HSN-WISE SUMMARY'));
+      expect(csv, contains('3. PURCHASE REGISTER (INWARD SUPPLIES)'));
       expect(csv, contains('GSTR-2 PURCHASE ITC REGISTER'));
+      expect(csv, contains('4. GSTR-1 SUMMARY'));
+      expect(csv, contains('5. GSTR-3B SUMMARY'));
+      expect(csv, contains('6. HSN/SAC-WISE SUMMARY'));
+      expect(csv, contains('7. INPUT TAX CREDIT (ITC) REPORT'));
+      expect(csv, contains('8. GST RECONCILIATION REPORT'));
+      expect(csv, contains('9. CREDIT/DEBIT NOTE REGISTER'));
+      expect(csv, contains('10. GST TAX LIABILITY REPORT'));
+    });
+
+    test('buildPdf generates valid Tally-style 10-section PDF bytes', () async {
+      final bytes = await GstExportService.buildPdf(report);
+      expect(bytes, isNotEmpty);
+      expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
     });
 
     test('buildGstr1Json produces valid GST Portal JSON schema', () {

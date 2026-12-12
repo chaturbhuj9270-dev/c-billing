@@ -45,7 +45,6 @@ enum AppModule {
     AppModule.quotations,
     AppModule.barcode,
     AppModule.expenses,
-    AppModule.gst,
     AppModule.password,
   ];
 
@@ -71,6 +70,7 @@ enum AppModule {
     AppModule.shop,
     AppModule.profile,
     AppModule.employees,
+    AppModule.gst,
   ];
 
   static AppModule? fromKey(String key) {

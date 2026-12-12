@@ -61,6 +61,7 @@ class PurchaseOfflineController extends ChangeNotifier {
     GstMode gstMode = GstMode.excludeGst,
     String? hsnCode,
     String? supplierGstin,
+    bool claimItc = true,
     PurchaseTaxResult? taxSnapshot,
   }) async {
     final tax = taxSnapshot ??
@@ -94,6 +95,7 @@ class PurchaseOfflineController extends ChangeNotifier {
       warrantyMonths: warrantyMonths,
       notes: notes,
       tax: tax,
+      claimItc: claimItc,
       syncStatus: PurchaseSyncStatus.newRecord,
     );
 

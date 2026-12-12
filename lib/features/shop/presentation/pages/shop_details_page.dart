@@ -51,6 +51,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
   final _formKey = GlobalKey<FormState>();
   bool _isLoading = false;
   bool _isLoadingDetails = true;
+  bool _isCompositionDealer = false;
   // QR Code state - now stores base64 image data
   String? _qrCodeBase64;
   bool _isUploadingQr = false;
@@ -115,6 +116,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
           _phoneController.text = _stringField(data, 'phone');
           _emailController.text = _stringField(data, 'email');
           _gstController.text = _stringField(data, 'gst');
+          _isCompositionDealer = data['isCompositionDealer'] == true;
           _bankNameController.text = _stringField(data, 'bankName');
           _accountNumberController.text = _stringField(data, 'accountNumber');
           _ifscCodeController.text = _stringField(data, 'ifscCode');
@@ -257,6 +259,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
             'phone': _phoneController.text.trim(),
             'email': _emailController.text.trim(),
             'gst': _gstController.text.trim(),
+            'isCompositionDealer': _isCompositionDealer,
             'bankName': _bankNameController.text.trim(),
             'accountNumber': _accountNumberController.text.trim(),
             'ifscCode': _ifscCodeController.text.trim().toUpperCase(),
@@ -1433,6 +1436,29 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                     label: _localizations.gstNumber,
                                     controller: _gstController,
                                     icon: Icons.receipt_long_outlined,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  SwitchListTile.adaptive(
+                                    contentPadding: EdgeInsets.zero,
+                                    title: Text(
+                                      _localizations.compositionDealer,
+                                      style: const TextStyle(
+                                        fontFamily: 'Literata',
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      _localizations.compositionDealerHint,
+                                      style: const TextStyle(
+                                        fontFamily: 'Literata',
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    value: _isCompositionDealer,
+                                    onChanged: (v) => setState(
+                                      () => _isCompositionDealer = v,
+                                    ),
                                   ),
                                 ],
                               ),

@@ -1,0 +1,707 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../../../common_widgets/app_top_bar.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/services/language_service.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../domain/gst_models.dart';
+import '../gst_export_actions.dart';
+
+/// CA / shop-owner tax detail view with Simple words ↔ CA terms toggle.
+class GstTaxDetailsPage extends StatefulWidget {
+  final GstSummaryReport report;
+  final ValueChanged<bool>? onExportingChanged;
+
+  const GstTaxDetailsPage({
+    super.key,
+    required this.report,
+    this.onExportingChanged,
+  });
+
+  @override
+  State<GstTaxDetailsPage> createState() => _GstTaxDetailsPageState();
+}
+
+class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabs;
+  bool _caTerms = false;
+  int _salesFilter = 0;
+  bool _exporting = false;
+
+  final _dateFmt = DateFormat('dd MMM yyyy');
+  static final _inWhole = NumberFormat('#,##,##0', 'en_IN');
+  static final _inExact = NumberFormat('#,##,##0.00', 'en_IN');
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(length: 4, vsync: this)
+      ..addListener(() {
+        if (mounted) setState(() {});
+      });
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  String _rs(double v) {
+    final rounded = (v * 100).round() / 100.0;
+    final hasDecimals = (rounded - rounded.truncateToDouble()).abs() > 0.001;
+    return '₹${hasDecimals ? _inExact.format(rounded) : _inWhole.format(rounded)}';
+  }
+
+  GstSummaryReport get report => widget.report;
+
+  void _setExporting(bool v) {
+    setState(() => _exporting = v);
+    widget.onExportingChanged?.call(v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations(LanguageService.instance.currentLanguage);
+    final accent = AppColors.actionBright(context);
+
+    return Scaffold(
+      backgroundColor: AppColors.scaffold(context),
+      body: Column(
+        children: [
+          AppTopBar(
+            title: loc.gstTaxDetailsTitle,
+            subtitle: report.period.label,
+            onBack: () => Navigator.maybePop(context),
+            actions: [
+              AppTopBar.action(
+                icon: Icons.ios_share_rounded,
+                isLoading: _exporting,
+                onTap: () => GstExportActions.showSheet(
+                  context: context,
+                  report: report,
+                  onExportingChanged: _setExporting,
+                ),
+              ),
+            ],
+          ),
+          // Simple / CA terms toggle
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppColors.card(context),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border(context)),
+              ),
+              child: Row(
+                children: [
+                  _togglePill(loc.gstSimpleWords, !_caTerms, () {
+                    setState(() => _caTerms = false);
+                  }),
+                  _togglePill(loc.gstCaTerms, _caTerms, () {
+                    setState(() => _caTerms = true);
+                  }),
+                ],
+              ),
+            ),
+          ),
+          // Section chips
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppColors.card(context),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border(context)),
+              ),
+              child: Row(
+                children: [
+                  _tabPill(0, loc.gstTabSummary, Icons.dashboard_outlined),
+                  _tabPill(
+                    1,
+                    '${loc.gstTabSales} (${report.gstSalesInvoices})',
+                    Icons.trending_up_rounded,
+                  ),
+                  _tabPill(
+                    2,
+                    '${loc.gstTabPurchases} (${report.gstPurchaseEntries})',
+                    Icons.shopping_bag_outlined,
+                  ),
+                  _tabPill(3, loc.gstTabHsn, Icons.category_outlined),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabs,
+              children: [
+                _overview(loc, accent),
+                _sales(loc),
+                _purchases(loc),
+                _hsn(loc),
+              ],
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.action(context),
+                    foregroundColor: AppTheme.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: _exporting
+                      ? null
+                      : () => GstExportActions.showSheet(
+                            context: context,
+                            report: report,
+                            onExportingChanged: _setExporting,
+                          ),
+                  icon: const Icon(Icons.ios_share_rounded, size: 18),
+                  label: Text(
+                    loc.gstExportReport,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _togglePill(String label, bool selected, VoidCallback onTap) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.action(context) : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: selected ? AppTheme.white : AppColors.secondaryText(context),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tabPill(int index, String label, IconData icon) {
+    final selected = _tabs.index == index;
+    final accent = AppColors.actionBright(context);
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => _tabs.animateTo(index),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppColors.softFill(
+                    context,
+                    AppColors.isDark(context) ? 0.28 : 0.14,
+                  )
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 15,
+                color: selected ? accent : AppColors.mutedText(context),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected ? accent : AppColors.secondaryText(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _overview(AppLocalizations loc, Color accent) {
+    final textPrimary = AppColors.primaryText(context);
+    final textSecondary = AppColors.secondaryText(context);
+    final border = AppColors.border(context);
+
+    final cgstLabel = _caTerms ? 'CGST' : 'Central GST';
+    final sgstLabel = _caTerms ? 'SGST' : 'State GST';
+    final igstLabel = _caTerms ? 'IGST' : 'Other-state GST';
+    final collectedLabel =
+        _caTerms ? 'Output (GSTR-3B 3.1)' : 'You collected';
+    final paidLabel = _caTerms ? 'Eligible ITC (4A)' : 'You paid';
+    final netLabel = _caTerms ? 'Net payable' : 'Net pay';
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 20),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.card(context),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _caTerms ? 'GST by tax head' : 'GST by type',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: textPrimary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              _row(
+                head: 'Type',
+                a: collectedLabel,
+                b: paidLabel,
+                c: netLabel,
+                isHeader: true,
+              ),
+              Divider(height: 14, color: border),
+              _row(
+                head: cgstLabel,
+                a: _rs(report.outputTotals.cgst),
+                b: _rs(report.itcTotals.cgst),
+                c: _rs(report.netPayable.cgstPayable),
+              ),
+              Divider(height: 12, color: border.withValues(alpha: 0.45)),
+              _row(
+                head: sgstLabel,
+                a: _rs(report.outputTotals.sgst),
+                b: _rs(report.itcTotals.sgst),
+                c: _rs(report.netPayable.sgstPayable),
+              ),
+              Divider(height: 12, color: border.withValues(alpha: 0.45)),
+              _row(
+                head: igstLabel,
+                a: _rs(report.outputTotals.igst),
+                b: _rs(report.itcTotals.igst),
+                c: _rs(report.netPayable.igstPayable),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                decoration: BoxDecoration(
+                  color: AppColors.softFill(context, 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: _row(
+                  head: 'Total',
+                  a: _rs(report.outputTotals.totalTax),
+                  b: _rs(report.itcTotals.totalTax),
+                  c: _rs(report.netPayable.totalPayable),
+                  isTotal: true,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.card(context),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _caTerms
+                    ? 'Set-off working (Rule 88A)'
+                    : 'How the answer is worked out',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: textPrimary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              _calcLine(
+                '+',
+                _caTerms ? 'Output tax' : 'GST collected from customers',
+                _rs(report.outputTotals.totalTax),
+                textPrimary,
+              ),
+              _calcLine(
+                '−',
+                _caTerms ? 'ITC used' : 'GST you paid on purchases',
+                _rs(report.itcTotals.totalTax),
+                textPrimary,
+              ),
+              Divider(height: 18, color: border),
+              _calcLine(
+                '=',
+                report.netPayable.hasNetPayable
+                    ? (_caTerms ? 'Net GST payable' : 'GST to pay in cash')
+                    : (_caTerms
+                        ? 'ITC carry-forward'
+                        : 'Saved for next month'),
+                _rs(
+                  report.netPayable.hasNetPayable
+                      ? report.netPayable.totalPayable
+                      : report.netPayable.totalCreditCarryForward,
+                ),
+                accent,
+                bold: true,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          loc.gstDisclaimer,
+          style: TextStyle(fontSize: 11.5, color: textSecondary, height: 1.35),
+        ),
+      ],
+    );
+  }
+
+  Widget _row({
+    required String head,
+    required String a,
+    required String b,
+    required String c,
+    bool isHeader = false,
+    bool isTotal = false,
+  }) {
+    final style = TextStyle(
+      fontSize: isHeader ? 11 : 12.5,
+      fontWeight: (isHeader || isTotal) ? FontWeight.w700 : FontWeight.w500,
+      color: isHeader
+          ? AppColors.secondaryText(context)
+          : AppColors.primaryText(context),
+    );
+    return Row(
+      children: [
+        Expanded(flex: 3, child: Text(head, style: style)),
+        Expanded(flex: 3, child: Text(a, textAlign: TextAlign.right, style: style)),
+        Expanded(flex: 3, child: Text(b, textAlign: TextAlign.right, style: style)),
+        Expanded(flex: 3, child: Text(c, textAlign: TextAlign.right, style: style)),
+      ],
+    );
+  }
+
+  Widget _calcLine(
+    String op,
+    String label,
+    String value,
+    Color valueColor, {
+    bool bold = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Container(
+            width: 24,
+            height: 24,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.chipFill(context),
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Text(
+              op,
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: AppColors.primaryText(context),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+                color: AppColors.primaryText(context),
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: valueColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sales(AppLocalizations loc) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+          child: Row(
+            children: [
+              _filterChip(0, 'B2B (${report.b2bRows.length})'),
+              const SizedBox(width: 8),
+              _filterChip(1, 'B2CS (${report.b2csRows.length})'),
+              const SizedBox(width: 8),
+              _filterChip(2, 'Returns (${report.cdnRows.length})'),
+            ],
+          ),
+        ),
+        Expanded(
+          child: _salesFilter == 0
+              ? _listOrEmpty(
+                  report.b2bRows.isEmpty,
+                  'No B2B invoices',
+                  report.b2bRows.length,
+                  (i) {
+                    final r = report.b2bRows[i];
+                    return _card(
+                      title: '${r.customerName} • ${r.invoiceNumber}',
+                      subtitle:
+                          '${_dateFmt.format(r.billDate)} • ${r.customerGstin}\n'
+                          'Taxable ${_rs(r.taxableValue)} • Tax ${_rs(r.totalTax)}',
+                      trailing: _rs(r.invoiceValue),
+                      badge: r.isInterstate ? 'IGST' : 'CGST+SGST',
+                    );
+                  },
+                )
+              : _salesFilter == 1
+                  ? _listOrEmpty(
+                      report.b2csRows.isEmpty,
+                      'No B2CS invoices',
+                      report.b2csRows.length,
+                      (i) {
+                        final r = report.b2csRows[i];
+                        return _card(
+                          title:
+                              'POS ${r.placeOfSupply} • ${r.rate.toStringAsFixed(0)}%',
+                          subtitle:
+                              '${r.invoiceCount} invoices • Tax ${_rs(r.totalTax)}',
+                          trailing: _rs(r.invoiceValue),
+                          badge: r.supplyType,
+                        );
+                      },
+                    )
+                  : _listOrEmpty(
+                      report.cdnRows.isEmpty,
+                      'No credit notes',
+                      report.cdnRows.length,
+                      (i) {
+                        final r = report.cdnRows[i];
+                        return _card(
+                          title: 'CN-${r.invoiceNumber} • ${r.customerName}',
+                          subtitle:
+                              '${_dateFmt.format(r.noteDate)} • Tax ${_rs(r.totalTax)}',
+                          trailing: '-${_rs(r.noteValue)}',
+                          badge: r.isRegistered ? 'CDNR' : 'CDNUR',
+                          trailingColor: AppTheme.error,
+                        );
+                      },
+                    ),
+        ),
+      ],
+    );
+  }
+
+  Widget _purchases(AppLocalizations loc) {
+    return _listOrEmpty(
+      report.purchaseRows.isEmpty,
+      'No purchase ITC entries',
+      report.purchaseRows.length,
+      (i) {
+        final p = report.purchaseRows[i];
+        return _card(
+          title: '${p.supplierName} • ${p.productName}',
+          subtitle:
+              '${_dateFmt.format(p.purchaseDate)} • GSTIN ${p.supplierGstin ?? 'Missing'}\n'
+              'Taxable ${_rs(p.taxableValue)} • ITC ${_rs(p.totalTax)}',
+          trailing: _rs(p.invoiceValue),
+          badge: p.isTaxInclusive ? 'INCL' : 'EXCL',
+        );
+      },
+    );
+  }
+
+  Widget _hsn(AppLocalizations loc) {
+    return _listOrEmpty(
+      report.hsnRows.isEmpty,
+      'No HSN rows',
+      report.hsnRows.length,
+      (i) {
+        final h = report.hsnRows[i];
+        return _card(
+          title: 'HSN ${h.hsnCode} • ${h.description}',
+          subtitle:
+              'Qty ${h.totalQuantity.toStringAsFixed(2)} ${h.uqc} • Taxable ${_rs(h.taxableValue)}',
+          trailing: _rs(h.totalValue),
+          badge: h.uqc,
+        );
+      },
+    );
+  }
+
+  Widget _filterChip(int idx, String label) {
+    final active = _salesFilter == idx;
+    return GestureDetector(
+      onTap: () => setState(() => _salesFilter = idx),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: active ? AppColors.action(context) : AppColors.card(context),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: active ? AppColors.action(context) : AppColors.border(context),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: active ? AppTheme.white : AppColors.secondaryText(context),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _listOrEmpty(
+    bool empty,
+    String emptyMsg,
+    int count,
+    Widget Function(int) builder,
+  ) {
+    if (empty) {
+      return Center(
+        child: Text(
+          emptyMsg,
+          style: TextStyle(color: AppColors.secondaryText(context)),
+        ),
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 20),
+      itemCount: count,
+      itemBuilder: (_, i) => builder(i),
+    );
+  }
+
+  Widget _card({
+    required String title,
+    required String subtitle,
+    required String trailing,
+    required String badge,
+    Color? trailingColor,
+  }) {
+    final accent = AppColors.actionBright(context);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border(context)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5,
+                    color: AppColors.primaryText(context),
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 11.8,
+                    height: 1.35,
+                    color: AppColors.secondaryText(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                trailing,
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                  color: trailingColor ?? AppColors.primaryText(context),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  badge,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: accent,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,150 @@
+import '../../../../core/utils/money_paise.dart';
+import '../../../billing/domain/entities/bill.dart';
+import '../../../billing/offline/controllers/bill_offline_controller.dart';
+import '../../../employee/offline/controllers/salary_slip_offline_controller.dart';
+import '../../../expense/offline/controllers/expense_offline_controller.dart';
+import '../../../inventory_management/offline/controllers/purchase_offline_controller.dart';
+import '../../../shop/data/repositories/shop_repository.dart';
+import '../../domain/gst_models.dart';
+import '../../domain/gst_tally_models.dart';
+import '../../domain/gst_tally_report_engine.dart';
+
+/// Loads Drift bills / purchases / expenses / salary slips into [GstTallyReport].
+/// Read-only — never writes ledger or Firestore.
+class GstTallyDataLoader {
+  GstTallyDataLoader._();
+
+  static Future<GstTallyReport> loadReport(GstPeriod period) async {
+    final results = await Future.wait([
+      BillOfflineController.instance.getBillsByDateRange(
+        period.start,
+        period.end,
+      ),
+      PurchaseOfflineController.instance.getPurchasesByDateRange(
+        period.start,
+        period.end,
+      ),
+      ExpenseOfflineController.instance.getExpensesByDateRange(
+        startDate: period.start,
+        endDate: period.end,
+      ),
+      SalarySlipOfflineController.instance.getByPeriodRange(
+        start: period.start,
+        end: period.end,
+      ),
+      ShopRepository().getShopDetails(),
+    ]);
+
+    final billEntities = results[0] as List;
+    final purchaseEntities = results[1] as List;
+    final expenseEntities = results[2] as List;
+    final salaryEntities = results[3] as List;
+    final shop = results[4] as dynamic;
+
+    final sales = <GstTallySaleLine>[];
+    for (final entity in billEntities) {
+      final b = Bill.fromBillEntity(entity);
+      if (!b.isGstApplied) continue;
+      final taxable = toPaise(
+        (b.finalAmount - b.totalTaxAmount).clamp(0, double.infinity),
+      );
+      final rate = b.isInterstate
+          ? b.igstPercent
+          : (b.cgstPercent + b.sgstPercent);
+      sales.add(
+        GstTallySaleLine(
+          date: b.billDate,
+          invoiceNumber: b.billNumber,
+          customerName: (b.customerName?.trim().isNotEmpty ?? false)
+              ? b.customerName!.trim()
+              : 'Walk-in Customer',
+          isInterstate: b.isInterstate,
+          taxablePaise: taxable,
+          ratePercent: rate,
+          cgstPaise: toPaise(b.cgstAmount),
+          sgstPaise: toPaise(b.sgstAmount),
+          igstPaise: toPaise(b.igstAmount),
+        ),
+      );
+    }
+
+    final purchases = <GstTallyPurchaseLine>[];
+    for (final p in purchaseEntities) {
+      if (!p.isGstApplied) continue;
+      final rate = p.isInterstate
+          ? p.igstPercent
+          : (p.cgstPercent + p.sgstPercent);
+      purchases.add(
+        GstTallyPurchaseLine(
+          date: p.createdAt,
+          billNumber: p.serverId ?? 'local_${p.id}',
+          supplierName: (p.supplierName?.trim().isNotEmpty ?? false)
+              ? p.supplierName!.trim()
+              : 'Supplier',
+          isInterstate: p.isInterstate,
+          taxablePaise: toPaise(p.taxableValue),
+          ratePercent: rate,
+          cgstPaise: toPaise(p.cgstAmount),
+          sgstPaise: toPaise(p.sgstAmount),
+          igstPaise: toPaise(p.igstAmount),
+          claimItc: p.claimItc == true,
+        ),
+      );
+    }
+
+    final expenses = <GstTallyExpenseLine>[];
+    for (final e in expenseEntities) {
+      final gst = e.isGstApplied
+          ? toPaise(e.cgstAmount + e.sgstAmount + e.igstAmount)
+          : 0;
+      final taxable = e.isGstApplied && e.taxableValue > 0
+          ? toPaise(e.taxableValue)
+          : toPaise(e.amount);
+      expenses.add(
+        GstTallyExpenseLine(
+          date: e.expenseDate,
+          category: e.category.displayName,
+          description: e.title,
+          amountPaise: taxable,
+          ratePercent: e.gstRate,
+          gstPaise: gst,
+          claimItc: e.claimItc == true,
+        ),
+      );
+    }
+
+    final salaries = <GstTallySalaryLine>[];
+    for (final s in salaryEntities) {
+      salaries.add(
+        GstTallySalaryLine(
+          monthLabel: s.monthLabel,
+          employeeName: s.employeeName,
+          grossPaise: toPaise(s.grossAmount),
+          employeePfPaise: toPaise(s.employeePf),
+          employeeEsiPaise: toPaise(s.employeeEsi),
+          tdsPaise: toPaise(s.tds),
+          employerPfPaise: toPaise(s.employerPf),
+          employerEsiPaise: toPaise(s.employerEsi),
+          paymentDone: s.paymentDone,
+          paymentMethod: s.paymentType ?? 'cash',
+        ),
+      );
+    }
+
+    final isComposition = shop.isCompositionDealer == true;
+
+    return GstTallyReportEngine.build(
+      from: period.start,
+      to: period.end,
+      shopName: (shop.shopName as String?) ?? '',
+      shopGstin: shop.gstNumber as String?,
+      registrationType: isComposition
+          ? GstRegistrationType.composition
+          : GstRegistrationType.regular,
+      sales: sales,
+      purchases: purchases,
+      expenses: expenses,
+      salaries: salaries,
+    );
+  }
+}

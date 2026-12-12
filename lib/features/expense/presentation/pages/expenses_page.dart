@@ -1102,6 +1102,15 @@ class _ExpensesPageState extends State<ExpensesPage>
         isRecurring: result['isRecurring'] as bool? ?? false,
         expenseDate: result['expenseDate'] as DateTime?,
         notes: result['notes'] as String?,
+        isGstApplied: result['isGstApplied'] as bool? ?? false,
+        isInterstate: result['isInterstate'] as bool? ?? false,
+        taxableValue: (result['taxableValue'] as num?)?.toDouble() ?? 0,
+        gstRate: (result['gstRate'] as num?)?.toDouble() ?? 0,
+        cgstAmount: (result['cgstAmount'] as num?)?.toDouble() ?? 0,
+        sgstAmount: (result['sgstAmount'] as num?)?.toDouble() ?? 0,
+        igstAmount: (result['igstAmount'] as num?)?.toDouble() ?? 0,
+        supplierGstin: result['supplierGstin'] as String?,
+        claimItc: result['claimItc'] as bool? ?? false,
       );
 
       // Trigger sync
@@ -1147,6 +1156,15 @@ class _ExpensesPageState extends State<ExpensesPage>
         isRecurring: result['isRecurring'] as bool?,
         expenseDate: result['expenseDate'] as DateTime?,
         notes: result['notes'] as String?,
+        isGstApplied: result['isGstApplied'] as bool?,
+        isInterstate: result['isInterstate'] as bool?,
+        taxableValue: (result['taxableValue'] as num?)?.toDouble(),
+        gstRate: (result['gstRate'] as num?)?.toDouble(),
+        cgstAmount: (result['cgstAmount'] as num?)?.toDouble(),
+        sgstAmount: (result['sgstAmount'] as num?)?.toDouble(),
+        igstAmount: (result['igstAmount'] as num?)?.toDouble(),
+        supplierGstin: result['supplierGstin'] as String?,
+        claimItc: result['claimItc'] as bool?,
       );
 
       // Trigger sync
@@ -1544,6 +1562,11 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
   DateTime _selectedDate = DateTime.now();
   bool _isRecurring = false;
   bool _showMore = false;
+  bool _applyGst = false;
+  bool _isInterstate = false;
+  bool _claimItc = false;
+  double _gstRate = 18;
+  final _supplierGstinController = TextEditingController();
   late final List<String> _recentVendors;
 
   final _paymentMethods = [
@@ -1574,8 +1597,14 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
       _selectedPaymentMethod = ExpenseMath.paymentLabel(expense.paymentMethod);
       _selectedDate = expense.expenseDate;
       _isRecurring = expense.isRecurring;
+      _applyGst = expense.isGstApplied;
+      _isInterstate = expense.isInterstate;
+      _claimItc = expense.claimItc;
+      _gstRate = expense.gstRate > 0 ? expense.gstRate : 18;
+      _supplierGstinController.text = expense.supplierGstin ?? '';
       _showMore =
           _isRecurring ||
+          _applyGst ||
           _descriptionController.text.isNotEmpty ||
           _receiptController.text.isNotEmpty ||
           _notesController.text.isNotEmpty;
@@ -1590,7 +1619,35 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
     _vendorController.dispose();
     _receiptController.dispose();
     _notesController.dispose();
+    _supplierGstinController.dispose();
     super.dispose();
+  }
+
+  Map<String, double> _expenseGstSplit(double amount) {
+    if (!_applyGst || amount <= 0 || _gstRate <= 0) {
+      return {
+        'taxable': amount,
+        'cgst': 0,
+        'sgst': 0,
+        'igst': 0,
+      };
+    }
+    final gst = (amount * _gstRate / 100);
+    if (_isInterstate) {
+      return {
+        'taxable': amount,
+        'cgst': 0,
+        'sgst': 0,
+        'igst': gst,
+      };
+    }
+    final half = gst / 2;
+    return {
+      'taxable': amount,
+      'cgst': half,
+      'sgst': half,
+      'igst': 0,
+    };
   }
 
   bool _sameDay(DateTime a, DateTime b) =>
@@ -2055,6 +2112,51 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: Text(_t.expenseApplyGst),
+            value: _applyGst,
+            onChanged: (v) => setState(() {
+              _applyGst = v;
+              if (!v) {
+                _claimItc = false;
+                _isInterstate = false;
+              }
+            }),
+          ),
+          if (_applyGst) ...[
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(_t.expenseInterstateGst),
+              value: _isInterstate,
+              onChanged: (v) => setState(() => _isInterstate = v),
+            ),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(_t.claimItc),
+              subtitle: Text(_t.claimItcHint),
+              value: _claimItc,
+              onChanged: (v) => setState(() => _claimItc = v),
+            ),
+            _buildLabel(_t.expenseGstRate),
+            Wrap(
+              spacing: 8,
+              children: [0.0, 5.0, 18.0, 40.0].map((rate) {
+                return ChoiceChip(
+                  label: Text('${rate.toStringAsFixed(0)}%'),
+                  selected: _gstRate == rate,
+                  onSelected: (_) => setState(() => _gstRate = rate),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 12),
+            _buildLabel(_t.expenseSupplierGstin),
+            TextFormField(
+              controller: _supplierGstinController,
+              decoration: _inputDecoration('22AAAAA0000A1Z5'),
+            ),
+          ],
         ],
       ],
     );
@@ -2136,6 +2238,8 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
   void _saveExpense() {
     if (_formKey.currentState!.validate()) {
       final original = widget.expense;
+      final amount = double.parse(_amountController.text.trim());
+      final split = _expenseGstSplit(amount);
       Navigator.pop(context, {
         'title': _titleController.text.trim(),
         'description': _textOrNull(
@@ -2143,7 +2247,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
           original?.description,
         ),
         'category': _selectedCategory,
-        'amount': double.parse(_amountController.text.trim()),
+        'amount': amount,
         'paymentMethod': _selectedPaymentMethod,
         'vendorName': _textOrNull(_vendorController, original?.vendorName),
         'receiptNumber': _textOrNull(
@@ -2153,6 +2257,17 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
         'isRecurring': _isRecurring,
         'expenseDate': _selectedDate,
         'notes': _textOrNull(_notesController, original?.notes),
+        'isGstApplied': _applyGst,
+        'isInterstate': _isInterstate,
+        'taxableValue': split['taxable'] ?? amount,
+        'gstRate': _applyGst ? _gstRate : 0.0,
+        'cgstAmount': split['cgst'] ?? 0.0,
+        'sgstAmount': split['sgst'] ?? 0.0,
+        'igstAmount': split['igst'] ?? 0.0,
+        'supplierGstin': _supplierGstinController.text.trim().isEmpty
+            ? null
+            : _supplierGstinController.text.trim(),
+        'claimItc': _applyGst && _claimItc,
       });
     }
   }

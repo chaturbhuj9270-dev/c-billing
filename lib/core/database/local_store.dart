@@ -5,6 +5,7 @@ import '../../features/company/offline/entities/company_entity.dart';
 import '../../features/customer/offline/entities/customer_entity.dart';
 import '../../features/customer/offline/entities/customer_transaction_entity.dart';
 import '../../features/event_order/offline/entities/event_order_entity.dart';
+import '../../features/employee/offline/entities/salary_slip_entity.dart';
 import '../../features/expense/offline/entities/expense_entity.dart';
 import '../../features/inventory_management/offline/entities/purchase_batch_entity.dart';
 import '../../features/inventory_management/offline/entities/purchase_entity.dart';
@@ -381,6 +382,37 @@ extension LocalStore on AppDatabase {
   Future<int> countExpenses() async {
     final count = expenseRecords.id.count();
     final query = selectOnly(expenseRecords)..addColumns([count]);
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
+  Future<int> saveSalarySlip(SalarySlipEntity entity) => _save(
+        salarySlipRecords,
+        salarySlipCompanion(entity),
+        (id) => entity.id = id,
+      );
+
+  Future<List<SalarySlipEntity>> loadSalarySlips() async {
+    final rows = await select(salarySlipRecords).get();
+    return rows.map(salarySlipFromRecord).toList();
+  }
+
+  Stream<List<SalarySlipEntity>> watchSalarySlips() {
+    return select(salarySlipRecords).watch().map(
+      (rows) => rows.map(salarySlipFromRecord).toList(),
+    );
+  }
+
+  Future<bool> deleteSalarySlipById(int id) {
+    return (delete(salarySlipRecords)..where((t) => t.id.equals(id)))
+        .go()
+        .then((count) => count > 0);
+  }
+
+  Future<void> clearSalarySlips() => delete(salarySlipRecords).go();
+
+  Future<int> countSalarySlips() async {
+    final count = salarySlipRecords.id.count();
+    final query = selectOnly(salarySlipRecords)..addColumns([count]);
     return (await query.getSingle()).read(count) ?? 0;
   }
 

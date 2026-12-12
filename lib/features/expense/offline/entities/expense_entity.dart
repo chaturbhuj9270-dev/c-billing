@@ -80,6 +80,17 @@ class ExpenseEntity {
   // Notes/remarks
   String? notes;
 
+  // Optional GST / ITC (defaults keep legacy amount-only behaviour / no ITC).
+  bool isGstApplied;
+  bool isInterstate;
+  double taxableValue;
+  double gstRate;
+  double cgstAmount;
+  double sgstAmount;
+  double igstAmount;
+  String? supplierGstin;
+  bool claimItc;
+
   // Sync status for delta sync
   ExpenseSyncStatus syncStatus;
 
@@ -101,10 +112,21 @@ class ExpenseEntity {
     this.isRecurring = false,
     required this.expenseDate,
     this.notes,
+    this.isGstApplied = false,
+    this.isInterstate = false,
+    this.taxableValue = 0,
+    this.gstRate = 0,
+    this.cgstAmount = 0,
+    this.sgstAmount = 0,
+    this.igstAmount = 0,
+    this.supplierGstin,
+    this.claimItc = false,
     this.syncStatus = ExpenseSyncStatus.newRecord,
     required this.createdAt,
     required this.updatedAt,
   });
+
+  double get totalGstAmount => cgstAmount + sgstAmount + igstAmount;
 
   // Factory for creating a new expense
   factory ExpenseEntity.create({
@@ -118,6 +140,15 @@ class ExpenseEntity {
     bool isRecurring = false,
     DateTime? expenseDate,
     String? notes,
+    bool isGstApplied = false,
+    bool isInterstate = false,
+    double taxableValue = 0,
+    double gstRate = 0,
+    double cgstAmount = 0,
+    double sgstAmount = 0,
+    double igstAmount = 0,
+    String? supplierGstin,
+    bool claimItc = false,
   }) {
     final now = DateTime.now();
     return ExpenseEntity(
@@ -131,6 +162,15 @@ class ExpenseEntity {
       isRecurring: isRecurring,
       expenseDate: expenseDate ?? now,
       notes: notes,
+      isGstApplied: isGstApplied,
+      isInterstate: isInterstate,
+      taxableValue: taxableValue,
+      gstRate: gstRate,
+      cgstAmount: cgstAmount,
+      sgstAmount: sgstAmount,
+      igstAmount: igstAmount,
+      supplierGstin: supplierGstin,
+      claimItc: claimItc,
       syncStatus: ExpenseSyncStatus.newRecord,
       createdAt: now,
       updatedAt: now,
@@ -152,6 +192,15 @@ class ExpenseEntity {
       'isRecurring': isRecurring,
       'expenseDate': expenseDate.toIso8601String(),
       'notes': notes,
+      'isGstApplied': isGstApplied,
+      'isInterstate': isInterstate,
+      'taxableValue': taxableValue,
+      'gstRate': gstRate,
+      'cgstAmount': cgstAmount,
+      'sgstAmount': sgstAmount,
+      'igstAmount': igstAmount,
+      'supplierGstin': supplierGstin,
+      'claimItc': claimItc,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };
@@ -159,6 +208,19 @@ class ExpenseEntity {
 
   // Create from API response
   static ExpenseEntity fromJson(Map<String, dynamic> json) {
+    bool asBool(dynamic v, [bool fallback = false]) {
+      if (v == null) return fallback;
+      if (v is bool) return v;
+      if (v is num) return v != 0;
+      return fallback;
+    }
+
+    double asDouble(dynamic v) {
+      if (v is num) return v.toDouble();
+      if (v is String) return double.tryParse(v) ?? 0;
+      return 0;
+    }
+
     return ExpenseEntity(
       serverId: json['id'] as String?,
       title: json['title'] as String? ?? '',
@@ -171,6 +233,16 @@ class ExpenseEntity {
       isRecurring: json['isRecurring'] as bool? ?? false,
       expenseDate: parseFlexibleDateTimeOrNow(json['expenseDate']),
       notes: json['notes'] as String?,
+      isGstApplied: asBool(json['isGstApplied']),
+      isInterstate: asBool(json['isInterstate']),
+      taxableValue: asDouble(json['taxableValue']),
+      gstRate: asDouble(json['gstRate']),
+      cgstAmount: asDouble(json['cgstAmount']),
+      sgstAmount: asDouble(json['sgstAmount']),
+      igstAmount: asDouble(json['igstAmount']),
+      supplierGstin: json['supplierGstin'] as String?,
+      // Missing claimItc on old rows = no invented ITC.
+      claimItc: asBool(json['claimItc'], false),
       syncStatus: ExpenseSyncStatus.synced,
       createdAt: parseFlexibleDateTimeOrNow(json['createdAt']),
       // Timestamp or ISO — a hard cast to String skipped every remote update.
@@ -191,6 +263,15 @@ class ExpenseEntity {
     bool? isRecurring,
     DateTime? expenseDate,
     String? notes,
+    bool? isGstApplied,
+    bool? isInterstate,
+    double? taxableValue,
+    double? gstRate,
+    double? cgstAmount,
+    double? sgstAmount,
+    double? igstAmount,
+    String? supplierGstin,
+    bool? claimItc,
     ExpenseSyncStatus? syncStatus,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -207,6 +288,15 @@ class ExpenseEntity {
       isRecurring: isRecurring ?? this.isRecurring,
       expenseDate: expenseDate ?? this.expenseDate,
       notes: notes ?? this.notes,
+      isGstApplied: isGstApplied ?? this.isGstApplied,
+      isInterstate: isInterstate ?? this.isInterstate,
+      taxableValue: taxableValue ?? this.taxableValue,
+      gstRate: gstRate ?? this.gstRate,
+      cgstAmount: cgstAmount ?? this.cgstAmount,
+      sgstAmount: sgstAmount ?? this.sgstAmount,
+      igstAmount: igstAmount ?? this.igstAmount,
+      supplierGstin: supplierGstin ?? this.supplierGstin,
+      claimItc: claimItc ?? this.claimItc,
       syncStatus: syncStatus ?? this.syncStatus,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,

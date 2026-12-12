@@ -19,6 +19,8 @@ class Shop {
   final String phone;
   final String? email;
   final String? gstNumber;
+  /// Composition dealer shops file CMP-08; tally GSTR-3B style report is N/A.
+  final bool isCompositionDealer;
   final String? logoUrl;
   final String? shopLogoBase64;
   final String? signatureBase64;
@@ -41,6 +43,7 @@ class Shop {
     required this.phone,
     this.email,
     this.gstNumber,
+    this.isCompositionDealer = false,
     this.logoUrl,
     this.shopLogoBase64,
     this.signatureBase64,
@@ -65,6 +68,7 @@ class Shop {
       phone: (json['phone'] ?? '') as String,
       email: json['email'] as String?,
       gstNumber: json['gst'] as String?,
+      isCompositionDealer: json['isCompositionDealer'] == true,
       logoUrl: json['logoUrl'] as String?,
       shopLogoBase64: json['shopLogoBase64'] as String?,
       signatureBase64: json['signatureBase64'] as String?,
@@ -91,6 +95,7 @@ class Shop {
       'phone': phone,
       'email': email,
       'gst': gstNumber,
+      'isCompositionDealer': isCompositionDealer,
       'logoUrl': logoUrl,
       if (shopLogoBase64 != null && shopLogoBase64!.isNotEmpty)
         'shopLogoBase64': shopLogoBase64,
@@ -119,6 +124,7 @@ class Shop {
     String? phone,
     String? email,
     String? gstNumber,
+    bool? isCompositionDealer,
     String? logoUrl,
     String? shopLogoBase64,
     bool setShopLogoBase64 = false,
@@ -143,6 +149,8 @@ class Shop {
       phone: phone ?? this.phone,
       email: email ?? this.email,
       gstNumber: gstNumber ?? this.gstNumber,
+      isCompositionDealer:
+          isCompositionDealer ?? this.isCompositionDealer,
       logoUrl: logoUrl ?? this.logoUrl,
       shopLogoBase64:
           setShopLogoBase64 ? shopLogoBase64 : (shopLogoBase64 ?? this.shopLogoBase64),

@@ -1,0 +1,257 @@
+import 'package:flutter/material.dart';
+
+import '../../../../common_widgets/app_top_bar.dart';
+import '../../../../common_widgets/glass_bottom_sheet.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/services/language_service.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../dashboard/presentation/pages/web_shell.dart';
+import '../../../inventory_management/presentation/pages/enhanced_product_page.dart';
+import '../../../shop/presentation/pages/shop_details_page.dart';
+import '../../../supplier/presentation/pages/enhanced_supplier_page.dart';
+import '../../domain/gst_models.dart';
+
+/// Guided fix checklist. Navigates to existing Shop / Products / Suppliers
+/// screens — GST module stays read-only (no ledger or new collections).
+class GstFixIssuesPage extends StatelessWidget {
+  final GstSummaryReport report;
+
+  const GstFixIssuesPage({super.key, required this.report});
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = AppLocalizations(LanguageService.instance.currentLanguage);
+    final issues = report.auditIssues;
+    final must = issues
+        .where((i) => i.severity == GstAuditSeverity.error)
+        .toList();
+    final should = issues
+        .where((i) => i.severity == GstAuditSeverity.warning)
+        .toList();
+    final protect = issues
+        .where((i) => i.severity == GstAuditSeverity.info)
+        .toList();
+    final total = issues.length;
+    final done = 0; // refreshed when user returns and reloads parent
+
+    return Scaffold(
+      backgroundColor: AppColors.scaffold(context),
+      body: Column(
+        children: [
+          AppTopBar(
+            title: loc.gstFixIssuesTitle,
+            subtitle: '$done of $total done',
+            onBack: () => Navigator.maybePop(context),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
+              children: [
+                if (issues.isEmpty)
+                  _readyCard(context, loc)
+                else ...[
+                  if (must.isNotEmpty) ...[
+                    _sectionHeader(
+                      context,
+                      loc.gstMustFix,
+                      AppTheme.error,
+                      Icons.error_rounded,
+                    ),
+                    ...must.map((i) => _issueCard(context, i, loc)),
+                    const SizedBox(height: 12),
+                  ],
+                  if (should.isNotEmpty) ...[
+                    _sectionHeader(
+                      context,
+                      loc.gstShouldFix,
+                      AppTheme.amber700,
+                      Icons.warning_amber_rounded,
+                    ),
+                    ...should.map((i) => _issueCard(context, i, loc)),
+                    const SizedBox(height: 12),
+                  ],
+                  if (protect.isNotEmpty) ...[
+                    _sectionHeader(
+                      context,
+                      loc.gstProtectsItc,
+                      AppTheme.blue700,
+                      Icons.shield_outlined,
+                    ),
+                    ...protect.map((i) => _issueCard(context, i, loc)),
+                  ],
+                ],
+                const SizedBox(height: 16),
+                Text(
+                  loc.gstDisclaimer,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: AppColors.secondaryText(context),
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _readyCard(BuildContext context, AppLocalizations loc) {
+    final green = AppColors.isDark(context)
+        ? AppTheme.darkActionBright
+        : AppTheme.green700;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border(context)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.check_circle_rounded, color: green, size: 28),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              loc.gstAllChecksPassed,
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: AppColors.primaryText(context),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionHeader(
+    BuildContext context,
+    String title,
+    Color color,
+    IconData icon,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8, top: 4),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 13,
+              color: color,
+              letterSpacing: 0.2,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _issueCard(
+    BuildContext context,
+    GstAuditIssue issue,
+    AppLocalizations loc,
+  ) {
+    final accent = issue.severity == GstAuditSeverity.error
+        ? AppTheme.error
+        : issue.severity == GstAuditSeverity.warning
+            ? AppTheme.amber700
+            : (AppColors.isDark(context) ? AppTheme.blue300 : AppTheme.blue700);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            issue.title,
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 14,
+              color: AppColors.primaryText(context),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            issue.detail,
+            style: TextStyle(
+              fontSize: 12.5,
+              color: AppColors.secondaryText(context),
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: AppTheme.white,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onPressed: () => _openFixTarget(context, issue),
+              child: Text(
+                _actionLabel(issue, loc),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _actionLabel(GstAuditIssue issue, AppLocalizations loc) {
+    switch (issue.code) {
+      case 'MISSING_SHOP_GSTIN':
+      case 'INVALID_SHOP_GSTIN':
+        return 'Open Shop Details';
+      case 'MISSING_HSN':
+        return 'Open Products';
+      case 'MISSING_SUPPLIER_GSTIN':
+        return 'Open Suppliers';
+      case 'INVALID_CUSTOMER_GSTIN':
+        return 'Review Sales bills';
+      default:
+        return loc.gstFixTheseNow;
+    }
+  }
+
+  Future<void> _openFixTarget(BuildContext context, GstAuditIssue issue) async {
+    switch (issue.code) {
+      case 'MISSING_SHOP_GSTIN':
+      case 'INVALID_SHOP_GSTIN':
+        if (WebShell.open(WebShell.shop)) return;
+        await showAppPage(context, const ShopDetailsPage());
+        break;
+      case 'MISSING_HSN':
+        if (WebShell.open(WebShell.products)) return;
+        await showAppPage(context, const EnhancedProductPage());
+        break;
+      case 'MISSING_SUPPLIER_GSTIN':
+        if (WebShell.open(WebShell.suppliers)) return;
+        await showAppPage(context, const EnhancedSupplierPage());
+        break;
+      case 'INVALID_CUSTOMER_GSTIN':
+        if (WebShell.open(WebShell.invoices)) return;
+        Navigator.maybePop(context);
+        break;
+      default:
+        break;
+    }
+  }
+}
