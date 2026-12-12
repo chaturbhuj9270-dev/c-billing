@@ -3185,10 +3185,13 @@
         "lib/core/access/app_module.dart",
         "lib/common_widgets/quick_actions_overlay.dart",
         "lib/features/dashboard/presentation/pages/flyout_menu.dart",
-        "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart"
+        "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+        "lib/features/gst/data/services/gst_tally_pdf_builder.dart",
+        "lib/features/gst/data/services/gst_tally_csv_builder.dart"
       ],
       "invariants": [
         "100% read-only and offline-first: aggregates local Drift bills, purchases, expenses, salary slips, and shop details without writing to the customer ledger. Payroll/expense GST fields are owned by their modules; GST screens never mutate them.",
+        "PDF and CA Excel CSV exports from GstModulePage render the 'GST Report - Shop Summary' (cash payable box, sections 1-6, sales/purchase/expense/salary registers, notes) via GstExportService.buildTallyShopSummaryPdf / buildTallyShopSummaryCsv when a tally report is loaded; screens with only a GstSummaryReport fall back to buildPdf / buildCaSummaryCsv. Section 3 'Less: ITC used' is output minus cash payable per head.",
         "Net GST payable follows Indian Section 49 IGST-first set-off order (IGST credit offsets IGST -> CGST -> SGST; CGST offsets CGST -> IGST; SGST offsets SGST -> IGST) and reports carry-forward credit when ITC exceeds output tax.",
         "Sales returns (returnedQuantity) are deducted from Net Output GST and reported as Credit Notes (CDNR/CDNUR) so GST totals stay consistent with Dashboard Net Sales.",
         "Exports support PDF, CA Excel CSV, TallyPrime XML (<ENVELOPE> balanced Sales/Credit Note/Purchase vouchers), TallyPrime 4.0 Excel CSV, and GSTR-1 Portal JSON.",
@@ -3232,9 +3235,64 @@
         {
           "file": "lib/core/access/app_module.dart",
           "contains": "AppModule.gst"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_export_service.dart",
+          "contains": "static Future<Uint8List> buildPdf(GstSummaryReport report)"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_export_service.dart",
+          "contains": "buildTallyShopSummaryPdf"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_export_service.dart",
+          "contains": "buildTallyShopSummaryCsv"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_tally_pdf_builder.dart",
+          "contains": "GST Report - Shop Summary"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_tally_pdf_builder.dart",
+          "contains": "itcUsedAgainstOutput"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_tally_csv_builder.dart",
+          "contains": "A. Sales register"
+        },
+        {
+          "file": "lib/features/gst/presentation/gst_export_actions.dart",
+          "contains": "GstExportService.buildTallyShopSummaryPdf("
+        },
+        {
+          "file": "lib/features/gst/presentation/gst_export_actions.dart",
+          "contains": "buildTallyShopSummaryCsv(tallyReport)"
+        },
+        {
+          "file": "lib/features/gst/presentation/gst_export_actions.dart",
+          "contains": ": await GstExportService.buildPdf(report)"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": "tallyReport: _tallyReport"
         }
       ],
       "forbidden": [
+        {
+          "file": "lib/features/gst/data/services/gst_tally_pdf_builder.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "GST PDF builder is read-only rendering and must never touch the customer ledger"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_tally_pdf_builder.dart",
+          "contains": "FirebaseFirestore",
+          "why": "GST PDF builder renders from GstTallyReport only; no Firestore reads"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_tally_csv_builder.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "GST CSV builder is read-only rendering and must never touch the customer ledger"
+        },
         {
           "file": "lib/features/gst/domain/gst_summary_engine.dart",
           "contains": "CustomerTransactionOfflineController",
@@ -3252,7 +3310,8 @@
         }
       ],
       "tests": [
-        "test/regression/gst_module_test.dart"
+        "test/regression/gst_module_test.dart",
+        "test/regression/gst_tally_pdf_test.dart"
       ]
     },
     {
@@ -3329,7 +3388,8 @@
       "invariants": [
         "GstTallyReportEngine uses paise math; purchase/expense ITC only when claimItc is true; salary employer PF/ESI add to shop cost; composition dealers get a CMP-08 note without GSTR-3B set-off.",
         "Section 49 set-off order is IGST-first then CGST/SGST with carry-forward when credit remains.",
-        "Engine is pure/domain: no Firestore, no CustomerTransactionOfflineController, no Timer.periodic."
+        "Engine is pure/domain: no Firestore, no CustomerTransactionOfflineController, no Timer.periodic.",
+        "GstTallyDataLoader keeps typed ExpenseEntity / PurchaseEntity / SalarySlipEntity loops (never raw List + dynamic) so ExpenseCategory.displayName and similar extensions resolve."
       ],
       "anchors": [
         {
@@ -3347,6 +3407,10 @@
         {
           "file": "lib/features/gst/data/services/gst_tally_data_loader.dart",
           "contains": "getByPeriodRange"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_tally_data_loader.dart",
+          "contains": "for (final ExpenseEntity e in expenseEntities)"
         }
       ],
       "forbidden": [
@@ -3359,10 +3423,16 @@
           "file": "lib/features/gst/domain/gst_tally_report_engine.dart",
           "contains": "FirebaseFirestore",
           "why": "tally engine must not call Firestore"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_tally_data_loader.dart",
+          "contains": "results[2] as List",
+          "why": "raw List casts make expenses dynamic and break ExpenseCategory.displayName"
         }
       ],
       "tests": [
-        "test/regression/gst_tally_report_engine_test.dart"
+        "test/regression/gst_tally_report_engine_test.dart",
+        "test/regression/gst_tally_expense_category_test.dart"
       ]
     }
   ]

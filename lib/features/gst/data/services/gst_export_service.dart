@@ -6,6 +6,9 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../../../core/gst/gst_utils.dart';
 import '../../domain/gst_models.dart';
+import '../../domain/gst_tally_models.dart';
+import 'gst_tally_csv_builder.dart';
+import 'gst_tally_pdf_builder.dart';
 
 enum GstExportFormat {
   pdf,
@@ -834,6 +837,19 @@ class GstExportService {
 
     return buf.toString();
   }
+
+  /// "GST Report - Shop Summary" PDF (cash payable, ITC, profit, salary,
+  /// set-off and registers) from the Tally report engine.
+  static Future<Uint8List> buildTallyShopSummaryPdf(
+    GstTallyReport report, {
+    pw.Font? rupeeFont,
+  }) =>
+      GstTallyPdfBuilder.build(report, rupeeFont: rupeeFont);
+
+  /// Same shop-summary content as [buildTallyShopSummaryPdf], as UTF-8 BOM CSV
+  /// (sections 1–6 + sales/purchase/expense/salary registers).
+  static String buildTallyShopSummaryCsv(GstTallyReport report) =>
+      GstTallyCsvBuilder.build(report);
 
   /// Generates a complete Tally-style 10-Section A4 PDF Compliance Report for CAs.
   static Future<Uint8List> buildPdf(GstSummaryReport report) async {

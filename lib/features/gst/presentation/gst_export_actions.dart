@@ -4,7 +4,9 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 
 import '../../../common_widgets/file_preview_page.dart';
@@ -13,15 +15,22 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/ui/glassy_toast.dart';
 import '../data/services/gst_export_service.dart';
 import '../domain/gst_models.dart';
+import '../domain/gst_tally_models.dart';
 
 /// Shared export sheet + handlers for My GST screens (read-only aggregation).
 class GstExportActions {
   GstExportActions._();
 
+  /// Bundled font that contains the rupee glyph (U+20B9) for PDF amounts.
+  static const String _rupeeFontAsset = 'assets/fonts/Literata-Regular.ttf';
+
+  /// When [tallyReport] is provided, the PDF option exports the
+  /// "GST Report - Shop Summary"; otherwise the summary-based PDF is used.
   static Future<void> showSheet({
     required BuildContext context,
     required GstSummaryReport report,
     required ValueChanged<bool> onExportingChanged,
+    GstTallyReport? tallyReport,
   }) {
     final isDark = AppColors.isDark(context);
     return showModalBottomSheet<void>(
@@ -71,10 +80,17 @@ class GstExportActions {
                 icon: Icons.picture_as_pdf_rounded,
                 color: isDark ? AppTheme.toneRose : Colors.red.shade600,
                 title: 'CA Monthly Report (PDF)',
-                subtitle: 'Tally-style 10-section report for WhatsApp / Print',
+                subtitle:
+                    'Shop summary: sales, purchases, expenses, salary & set-off',
                 onTap: () {
                   Navigator.pop(ctx);
-                  export(context, report, GstExportFormat.pdf, onExportingChanged);
+                  export(
+                    context,
+                    report,
+                    GstExportFormat.pdf,
+                    onExportingChanged,
+                    tallyReport: tallyReport,
+                  );
                 },
               ),
               _tile(
@@ -82,7 +98,8 @@ class GstExportActions {
                 icon: Icons.table_chart_rounded,
                 color: isDark ? AppTheme.darkActionBright : AppTheme.greenPrimary,
                 title: 'CA Workbook (Excel CSV)',
-                subtitle: 'All sections in one spreadsheet',
+                subtitle:
+                    'Same shop summary + sales/purchase/expense/salary registers',
                 onTap: () {
                   Navigator.pop(ctx);
                   export(
@@ -90,6 +107,7 @@ class GstExportActions {
                     report,
                     GstExportFormat.excelCsv,
                     onExportingChanged,
+                    tallyReport: tallyReport,
                   );
                 },
               ),
@@ -217,18 +235,32 @@ class GstExportActions {
     );
   }
 
+  static Future<pw.Font?> _loadRupeeFont() async {
+    try {
+      return pw.Font.ttf(await rootBundle.load(_rupeeFontAsset));
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<void> export(
     BuildContext context,
     GstSummaryReport report,
     GstExportFormat format,
-    ValueChanged<bool> onExportingChanged,
-  ) async {
+    ValueChanged<bool> onExportingChanged, {
+    GstTallyReport? tallyReport,
+  }) async {
     onExportingChanged(true);
     try {
       final fileName = GstExportService.suggestedFileName(report, format);
 
       if (format == GstExportFormat.pdf) {
-        final bytes = await GstExportService.buildPdf(report);
+        final bytes = tallyReport != null
+            ? await GstExportService.buildTallyShopSummaryPdf(
+                tallyReport,
+                rupeeFont: await _loadRupeeFont(),
+              )
+            : await GstExportService.buildPdf(report);
         if (!context.mounted) return;
         File? file;
         if (!kIsWeb) {
@@ -251,7 +283,9 @@ class GstExportActions {
       } else if (format == GstExportFormat.excelCsv ||
           format == GstExportFormat.tallyCsv) {
         final csv = format == GstExportFormat.excelCsv
-            ? GstExportService.buildCaSummaryCsv(report)
+            ? (tallyReport != null
+                ? GstExportService.buildTallyShopSummaryCsv(tallyReport)
+                : GstExportService.buildCaSummaryCsv(report))
             : GstExportService.buildTallyCsv(report);
         final bytes = Uint8List.fromList(utf8.encode(csv));
         File? file;
@@ -294,7 +328,7 @@ class GstExportActions {
       }
     } catch (e) {
       if (context.mounted) {
-        GlassyToast.show(context, 'Export failed: $e');
+        GlassyToast.show(context, 'Export failed: $e', isError: true);
       }
     } finally {
       onExportingChanged(false);

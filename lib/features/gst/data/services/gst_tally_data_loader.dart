@@ -1,10 +1,15 @@
 import '../../../../core/utils/money_paise.dart';
 import '../../../billing/domain/entities/bill.dart';
 import '../../../billing/offline/controllers/bill_offline_controller.dart';
+import '../../../billing/offline/entities/bill_entity.dart';
 import '../../../employee/offline/controllers/salary_slip_offline_controller.dart';
+import '../../../employee/offline/entities/salary_slip_entity.dart';
 import '../../../expense/offline/controllers/expense_offline_controller.dart';
+import '../../../expense/offline/entities/expense_entity.dart';
 import '../../../inventory_management/offline/controllers/purchase_offline_controller.dart';
+import '../../../inventory_management/offline/entities/purchase_entity.dart';
 import '../../../shop/data/repositories/shop_repository.dart';
+import '../../../shop/domain/entities/shop.dart';
 import '../../domain/gst_models.dart';
 import '../../domain/gst_tally_models.dart';
 import '../../domain/gst_tally_report_engine.dart';
@@ -15,34 +20,31 @@ class GstTallyDataLoader {
   GstTallyDataLoader._();
 
   static Future<GstTallyReport> loadReport(GstPeriod period) async {
-    final results = await Future.wait([
-      BillOfflineController.instance.getBillsByDateRange(
-        period.start,
-        period.end,
-      ),
-      PurchaseOfflineController.instance.getPurchasesByDateRange(
-        period.start,
-        period.end,
-      ),
-      ExpenseOfflineController.instance.getExpensesByDateRange(
-        startDate: period.start,
-        endDate: period.end,
-      ),
-      SalarySlipOfflineController.instance.getByPeriodRange(
-        start: period.start,
-        end: period.end,
-      ),
-      ShopRepository().getShopDetails(),
-    ]);
-
-    final billEntities = results[0] as List;
-    final purchaseEntities = results[1] as List;
-    final expenseEntities = results[2] as List;
-    final salaryEntities = results[3] as List;
-    final shop = results[4] as dynamic;
+    // Typed awaits (not raw Future.wait List casts) so ExpenseCategory.displayName
+    // and other extensions resolve — dynamic receivers skip extensions and throw.
+    final billEntities = await BillOfflineController.instance.getBillsByDateRange(
+      period.start,
+      period.end,
+    );
+    final purchaseEntities =
+        await PurchaseOfflineController.instance.getPurchasesByDateRange(
+      period.start,
+      period.end,
+    );
+    final expenseEntities =
+        await ExpenseOfflineController.instance.getExpensesByDateRange(
+      startDate: period.start,
+      endDate: period.end,
+    );
+    final salaryEntities =
+        await SalarySlipOfflineController.instance.getByPeriodRange(
+      start: period.start,
+      end: period.end,
+    );
+    final Shop shop = await ShopRepository().getShopDetails();
 
     final sales = <GstTallySaleLine>[];
-    for (final entity in billEntities) {
+    for (final BillEntity entity in billEntities) {
       final b = Bill.fromBillEntity(entity);
       if (!b.isGstApplied) continue;
       final taxable = toPaise(
@@ -69,7 +71,7 @@ class GstTallyDataLoader {
     }
 
     final purchases = <GstTallyPurchaseLine>[];
-    for (final p in purchaseEntities) {
+    for (final PurchaseEntity p in purchaseEntities) {
       if (!p.isGstApplied) continue;
       final rate = p.isInterstate
           ? p.igstPercent
@@ -87,13 +89,13 @@ class GstTallyDataLoader {
           cgstPaise: toPaise(p.cgstAmount),
           sgstPaise: toPaise(p.sgstAmount),
           igstPaise: toPaise(p.igstAmount),
-          claimItc: p.claimItc == true,
+          claimItc: p.claimItc,
         ),
       );
     }
 
     final expenses = <GstTallyExpenseLine>[];
-    for (final e in expenseEntities) {
+    for (final ExpenseEntity e in expenseEntities) {
       final gst = e.isGstApplied
           ? toPaise(e.cgstAmount + e.sgstAmount + e.igstAmount)
           : 0;
@@ -108,13 +110,13 @@ class GstTallyDataLoader {
           amountPaise: taxable,
           ratePercent: e.gstRate,
           gstPaise: gst,
-          claimItc: e.claimItc == true,
+          claimItc: e.claimItc,
         ),
       );
     }
 
     final salaries = <GstTallySalaryLine>[];
-    for (final s in salaryEntities) {
+    for (final SalarySlipEntity s in salaryEntities) {
       salaries.add(
         GstTallySalaryLine(
           monthLabel: s.monthLabel,
@@ -136,8 +138,8 @@ class GstTallyDataLoader {
     return GstTallyReportEngine.build(
       from: period.start,
       to: period.end,
-      shopName: (shop.shopName as String?) ?? '',
-      shopGstin: shop.gstNumber as String?,
+      shopName: shop.shopName,
+      shopGstin: shop.gstNumber,
       registrationType: isComposition
           ? GstRegistrationType.composition
           : GstRegistrationType.regular,

@@ -68,7 +68,11 @@ class _GstModulePageState extends State<GstModulePage>
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
-      GlassyToast.show(context, 'Failed to load GST summary: $e');
+      GlassyToast.show(
+        context,
+        'Failed to load GST summary: $e',
+        isError: true,
+      );
     }
   }
 
@@ -206,6 +210,7 @@ class _GstModulePageState extends State<GstModulePage>
                     : () => GstExportActions.showSheet(
                           context: context,
                           report: report,
+                          tallyReport: _tallyReport,
                           onExportingChanged: (v) {
                             if (mounted) setState(() => _exporting = v);
                           },
@@ -828,6 +833,7 @@ class _GstModulePageState extends State<GstModulePage>
                       (v) {
                         if (mounted) setState(() => _exporting = v);
                       },
+                      tallyReport: _tallyReport,
                     ),
             icon: _exporting
                 ? const SizedBox(
@@ -852,6 +858,7 @@ class _GstModulePageState extends State<GstModulePage>
               : () => GstExportActions.showSheet(
                     context: context,
                     report: report,
+                    tallyReport: _tallyReport,
                     onExportingChanged: (v) {
                       if (mounted) setState(() => _exporting = v);
                     },
