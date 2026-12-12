@@ -13,6 +13,7 @@ import '../../../../core/utils/money_paise.dart';
 import '../../data/services/gst_data_loader.dart';
 import '../../data/services/gst_export_service.dart';
 import '../../data/services/gst_tally_data_loader.dart';
+import '../../domain/gst_home_figures.dart';
 import '../../domain/gst_models.dart';
 import '../../domain/gst_tally_models.dart';
 import '../gst_export_actions.dart';
@@ -41,6 +42,7 @@ class _GstModulePageState extends State<GstModulePage>
   GstTallyReport? _tallyReport;
   bool _loading = true;
   bool _exporting = false;
+  int _loadSeq = 0;
 
   static final _inWhole = NumberFormat('#,##,##0', 'en_IN');
   static final _inExact = NumberFormat('#,##,##0.00', 'en_IN');
@@ -53,20 +55,23 @@ class _GstModulePageState extends State<GstModulePage>
   }
 
   Future<void> _load() async {
+    final seq = ++_loadSeq;
+    final period = _period;
     if (mounted) setState(() => _loading = true);
     try {
       final results = await Future.wait([
-        GstDataLoader.loadReport(_period),
-        GstTallyDataLoader.loadReport(_period),
+        GstDataLoader.loadReport(period),
+        GstTallyDataLoader.loadReport(period),
       ]);
-      if (!mounted) return;
+      // A newer period tap superseded this load.
+      if (!mounted || seq != _loadSeq) return;
       setState(() {
         _report = results[0] as GstSummaryReport;
         _tallyReport = results[1] as GstTallyReport;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || seq != _loadSeq) return;
       setState(() => _loading = false);
       GlassyToast.show(
         context,
@@ -89,14 +94,16 @@ class _GstModulePageState extends State<GstModulePage>
         lastDate: DateTime.now().add(const Duration(days: 365)),
         initialDateRange: DateTimeRange(start: _period.start, end: _period.end),
       );
-      if (picked == null) return;
-      _period = GstPeriod.fromPreset(
-        GstPeriodPreset.custom,
-        customStart: picked.start,
-        customEnd: picked.end,
-      );
+      if (picked == null || !mounted) return;
+      setState(() {
+        _period = GstPeriod.fromPreset(
+          GstPeriodPreset.custom,
+          customStart: picked.start,
+          customEnd: picked.end,
+        );
+      });
     } else {
-      _period = GstPeriod.fromPreset(preset);
+      setState(() => _period = GstPeriod.fromPreset(preset));
     }
     await _load();
   }
@@ -128,6 +135,9 @@ class _GstModulePageState extends State<GstModulePage>
   Widget build(BuildContext context) {
     final loc = AppLocalizations(LanguageService.instance.currentLanguage);
     final report = _report;
+    final figures = report == null
+        ? null
+        : GstHomeFigures.resolve(report, _tallyReport);
 
     final body = Center(
       child: ConstrainedBox(
@@ -157,13 +167,13 @@ class _GstModulePageState extends State<GstModulePage>
                           _compositionBanner(loc),
                           const SizedBox(height: 12),
                         ],
-                        _heroCard(report, loc),
+                        _heroCard(figures!, loc),
                         const SizedBox(height: 12),
                         _fixCard(report, loc),
                         const SizedBox(height: 12),
-                        _howWeGotThis(report, loc),
+                        _howWeGotThis(figures, loc),
                         const SizedBox(height: 12),
-                        _salesPurchaseRow(report, loc),
+                        _salesPurchaseRow(figures, loc),
                         if (_tallyReport != null &&
                             !_tallyReport!.isComposition) ...[
                           const SizedBox(height: 12),
@@ -326,14 +336,13 @@ class _GstModulePageState extends State<GstModulePage>
     );
   }
 
-  Widget _heroCard(GstSummaryReport report, AppLocalizations loc) {
-    final hasPayable = report.netPayable.hasNetPayable;
-    final pay = hasPayable
-        ? report.netPayable.totalPayable
-        : 0.0;
-    final credit = report.netPayable.totalCreditCarryForward;
-    final collected = report.outputTotals.totalTax;
-    final paid = report.itcTotals.totalTax;
+  Widget _heroCard(GstHomeFigures figures, AppLocalizations loc) {
+    final hasPayable = figures.hasCashPayable;
+    final pay = hasPayable ? figures.cashPayable : 0.0;
+    final credit = figures.carryForward;
+    final collected = figures.gstCollected;
+    final paid = figures.itcAvailable;
+    final used = figures.itcUsed;
 
     String explain;
     if (!hasPayable && credit > 0.005) {
@@ -344,7 +353,7 @@ class _GstModulePageState extends State<GstModulePage>
           'GST collected (${_rs(collected)}) is covered by ITC (${_rs(paid)}). Nothing left to pay in cash.';
     } else {
       explain =
-          'You collected ${_rs(collected)} from customers. After using ${_rs(paid)} ITC, pay ${_rs(pay)} in cash.';
+          'You collected ${_rs(collected)} from customers. After using ${_rs(used)} ITC, pay ${_rs(pay)} in cash.';
     }
 
     return Container(
@@ -572,9 +581,9 @@ class _GstModulePageState extends State<GstModulePage>
     );
   }
 
-  Widget _howWeGotThis(GstSummaryReport report, AppLocalizations loc) {
-    final collected = report.outputTotals.totalTax;
-    final paid = report.itcTotals.totalTax;
+  Widget _howWeGotThis(GstHomeFigures figures, AppLocalizations loc) {
+    final collected = figures.gstCollected;
+    final paid = figures.itcAvailable;
     final max = (collected > paid ? collected : paid).clamp(1.0, double.infinity);
     final green = AppColors.isDark(context)
         ? AppTheme.darkActionBright
@@ -649,15 +658,15 @@ class _GstModulePageState extends State<GstModulePage>
     );
   }
 
-  Widget _salesPurchaseRow(GstSummaryReport report, AppLocalizations loc) {
+  Widget _salesPurchaseRow(GstHomeFigures figures, AppLocalizations loc) {
     return Row(
       children: [
         Expanded(
           child: _miniStat(
             icon: Icons.trending_up_rounded,
             label: 'Sales',
-            value: _rs(report.outputTotals.invoiceTotal),
-            caption: '${report.gstSalesInvoices} bills',
+            value: _rs(figures.salesValue),
+            caption: '${figures.salesCount} bills',
             color: AppColors.isDark(context)
                 ? AppTheme.darkActionBright
                 : AppTheme.green700,
@@ -668,8 +677,8 @@ class _GstModulePageState extends State<GstModulePage>
           child: _miniStat(
             icon: Icons.shopping_bag_outlined,
             label: 'Purchases',
-            value: _rs(report.itcTotals.invoiceTotal),
-            caption: '${report.gstPurchaseEntries} bills',
+            value: _rs(figures.purchasesValue),
+            caption: '${figures.purchasesCount} bills',
             color: AppColors.isDark(context)
                 ? AppTheme.blue300
                 : AppTheme.blue700,

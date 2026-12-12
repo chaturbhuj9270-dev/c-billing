@@ -99,6 +99,7 @@ class GstDataLoader {
           otherTaxAmount: p.otherTaxAmount,
           totalTaxAmount: p.totalTaxAmount,
           totalAmount: p.totalAmount,
+          claimItc: p.claimItc,
         ),
       );
     }

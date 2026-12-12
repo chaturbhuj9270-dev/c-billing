@@ -511,6 +511,10 @@ class GstPurchaseInput {
   final double totalTaxAmount;
   final double totalAmount;
 
+  /// Only purchases with Claim ITC = Yes count towards ITC totals; all GST
+  /// purchases are still listed in the GSTR-2 register and audit checks.
+  final bool claimItc;
+
   const GstPurchaseInput({
     required this.id,
     required this.purchaseDate,
@@ -528,6 +532,7 @@ class GstPurchaseInput {
     this.otherTaxAmount = 0.0,
     this.totalTaxAmount = 0.0,
     required this.totalAmount,
+    this.claimItc = true,
   });
 }
 

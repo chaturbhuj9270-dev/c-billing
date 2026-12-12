@@ -1,4 +1,6 @@
 import '../../../core/utils/money_paise.dart';
+import '../../billing/domain/sale_return_math.dart';
+import 'gst_monthly_rollup.dart';
 import 'gst_tally_models.dart';
 
 /// Pure-Dart Tally-style GST report builder (paise math, Section 49 set-off steps).
@@ -24,6 +26,32 @@ class GstTallyReportEngine {
     if (isInterstate) return (0, 0, total);
     final split = splitIntraGstPaise(total);
     return (split.$1, split.$2, 0);
+  }
+
+  /// Share of a sale bill still outstanding after sales returns (0..1), using
+  /// the same [SaleReturnMath] ratio as [GstSummaryEngine] and the dashboard,
+  /// so tally output tax is net of credit notes.
+  static double saleNetFraction({
+    required double totalAmount,
+    required double finalAmount,
+    double extraChargesTotal = 0,
+    bool returnStatus = false,
+    Iterable<({double sellingPrice, double returnedQuantity})> lines =
+        const [],
+  }) {
+    if (returnStatus) return 0.0;
+    final ratio = SaleReturnMath.chargeRatio(
+      totalAmount: totalAmount,
+      finalAmount: (finalAmount - extraChargesTotal).clamp(0.0, double.infinity),
+    );
+    final result = SaleReturnMath.billReturnedAndNet(
+      finalAmount: finalAmount,
+      chargeRatio: ratio,
+      lines: lines,
+    );
+    if (finalAmount <= 0) return 1.0;
+    final returnedFraction = (result.returned / finalAmount).clamp(0.0, 1.0);
+    return (1.0 - returnedFraction).clamp(0.0, 1.0);
   }
 
   static GstTallyReport build({
@@ -86,14 +114,23 @@ class GstTallyReportEngine {
       );
     }
 
+    final outputByMonth = <int, MoneyHeads>{};
+    final itcByMonth = <int, MoneyHeads>{};
+    void addTo(Map<int, MoneyHeads> map, DateTime date, MoneyHeads heads) {
+      final key = GstMonthlyRollup.monthKey(date);
+      map[key] = (map[key] ?? const MoneyHeads()) + heads;
+    }
+
     var output = const MoneyHeads();
     for (final s in salesIn) {
-      output += MoneyHeads(
+      final heads = MoneyHeads(
         taxablePaise: s.taxablePaise,
         cgstPaise: s.cgstPaise,
         sgstPaise: s.sgstPaise,
         igstPaise: s.igstPaise,
       );
+      output += heads;
+      addTo(outputByMonth, s.date, heads);
     }
 
     var purchaseItc = const MoneyHeads();
@@ -101,12 +138,14 @@ class GstTallyReportEngine {
     for (final p in purchasesIn) {
       purchaseCost += p.costPaise;
       if (p.claimItc) {
-        purchaseItc += MoneyHeads(
+        final heads = MoneyHeads(
           taxablePaise: p.taxablePaise,
           cgstPaise: p.cgstPaise,
           sgstPaise: p.sgstPaise,
           igstPaise: p.igstPaise,
         );
+        purchaseItc += heads;
+        addTo(itcByMonth, p.date, heads);
       }
     }
 
@@ -116,16 +155,42 @@ class GstTallyReportEngine {
       expenseCost += e.costPaise;
       if (e.claimItc && e.gstPaise > 0) {
         final split = splitIntraGstPaise(e.gstPaise);
-        expenseItc += MoneyHeads(
+        final heads = MoneyHeads(
           taxablePaise: e.amountPaise,
           cgstPaise: split.$1,
           sgstPaise: split.$2,
         );
+        expenseItc += heads;
+        addTo(itcByMonth, e.date, heads);
       }
     }
 
     final totalItc = purchaseItc + expenseItc;
-    final setOff = _computeSetOff(output: output, itc: totalItc);
+    final _SetOffResult setOff;
+    final List<GstMonthlySetOff> monthly;
+    if (GstMonthlyRollup.spansSingleMonth(periodStart, periodEnd)) {
+      setOff = _computeSetOff(output: output, itc: totalItc);
+      final key = GstMonthlyRollup.monthKey(periodStart);
+      monthly = [
+        GstMonthlySetOff(
+          month: GstMonthlyRollup.monthStart(key),
+          label: GstMonthlyRollup.monthLabel(key),
+          outputTax: output,
+          itc: totalItc,
+          openingCredit: const MoneyHeads(),
+          itcUsed: setOff.itcUsed,
+          netPayable: setOff.payable,
+          carryForward: setOff.carryForward,
+          steps: setOff.steps,
+        ),
+      ];
+    } else {
+      monthly = _computeMonthlySetOff(
+        outputByMonth: outputByMonth,
+        itcByMonth: itcByMonth,
+      );
+      setOff = _rollUpMonthly(monthly);
+    }
 
     var grossSalary = 0;
     var empDed = 0;
@@ -169,6 +234,77 @@ class GstTallyReportEngine {
       expenses: expensesIn,
       salaries: salariesIn,
       gstr3bDueDate: _dueDate(periodEnd),
+      monthlySetOff: monthly,
+    );
+  }
+
+  /// Runs the Section 49 set-off once per calendar month (GSTR-3B is
+  /// monthly), adding each month's closing credit to the next month's ITC.
+  static List<GstMonthlySetOff> _computeMonthlySetOff({
+    required Map<int, MoneyHeads> outputByMonth,
+    required Map<int, MoneyHeads> itcByMonth,
+  }) {
+    final keys = GstMonthlyRollup.sortedMonthKeys([
+      ...outputByMonth.keys,
+      ...itcByMonth.keys,
+    ]);
+    final months = <GstMonthlySetOff>[];
+    var opening = const MoneyHeads();
+    for (final key in keys) {
+      final out = outputByMonth[key] ?? const MoneyHeads();
+      final itc = itcByMonth[key] ?? const MoneyHeads();
+      final available = MoneyHeads(
+        cgstPaise: itc.cgstPaise + opening.cgstPaise,
+        sgstPaise: itc.sgstPaise + opening.sgstPaise,
+        igstPaise: itc.igstPaise + opening.igstPaise,
+      );
+      final r = _computeSetOff(output: out, itc: available);
+      months.add(
+        GstMonthlySetOff(
+          month: GstMonthlyRollup.monthStart(key),
+          label: GstMonthlyRollup.monthLabel(key),
+          outputTax: out,
+          itc: itc,
+          openingCredit: opening,
+          itcUsed: r.itcUsed,
+          netPayable: r.payable,
+          carryForward: r.carryForward,
+          steps: r.steps,
+        ),
+      );
+      opening = r.carryForward;
+    }
+    return months;
+  }
+
+  /// Period totals from a monthly chain: cash payable and ITC used are summed,
+  /// carry-forward is the last month's closing credit. Steps keep only the
+  /// non-zero set-offs, prefixed with the month label, so the PDF/CSV
+  /// section 6 reads as the month-by-month chain.
+  static _SetOffResult _rollUpMonthly(List<GstMonthlySetOff> months) {
+    var payable = const MoneyHeads();
+    var used = const MoneyHeads();
+    final steps = <GstSetOffStep>[];
+    for (final m in months) {
+      payable += m.netPayable;
+      used += m.itcUsed;
+      for (final s in m.steps) {
+        if (s.amountPaise == 0) continue;
+        steps.add(
+          GstSetOffStep(
+            from: s.from,
+            to: s.to,
+            amountPaise: s.amountPaise,
+            label: '${m.label}: ${s.label}',
+          ),
+        );
+      }
+    }
+    return _SetOffResult(
+      payable: payable,
+      carryForward: months.isEmpty ? const MoneyHeads() : months.last.carryForward,
+      itcUsed: used,
+      steps: steps,
     );
   }
 

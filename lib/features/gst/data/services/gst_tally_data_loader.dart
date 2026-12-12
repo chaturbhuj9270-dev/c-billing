@@ -47,9 +47,24 @@ class GstTallyDataLoader {
     for (final BillEntity entity in billEntities) {
       final b = Bill.fromBillEntity(entity);
       if (!b.isGstApplied) continue;
-      final taxable = toPaise(
-        (b.finalAmount - b.totalTaxAmount).clamp(0, double.infinity),
+      final netFraction = GstTallyReportEngine.saleNetFraction(
+        totalAmount: b.totalAmount,
+        finalAmount: b.finalAmount,
+        extraChargesTotal: b.extraChargesTotal,
+        returnStatus: b.returnStatus,
+        lines: b.items.map(
+          (i) => (
+            sellingPrice: i.sellingPrice,
+            returnedQuantity: i.returnedQuantity,
+          ),
+        ),
       );
+      if (netFraction <= 0.0001) continue;
+      int net(int paise) =>
+          netFraction >= 1.0 ? paise : (paise * netFraction).round();
+      final taxable = net(toPaise(
+        (b.finalAmount - b.totalTaxAmount).clamp(0, double.infinity),
+      ));
       final rate = b.isInterstate
           ? b.igstPercent
           : (b.cgstPercent + b.sgstPercent);
@@ -63,9 +78,9 @@ class GstTallyDataLoader {
           isInterstate: b.isInterstate,
           taxablePaise: taxable,
           ratePercent: rate,
-          cgstPaise: toPaise(b.cgstAmount),
-          sgstPaise: toPaise(b.sgstAmount),
-          igstPaise: toPaise(b.igstAmount),
+          cgstPaise: net(toPaise(b.cgstAmount)),
+          sgstPaise: net(toPaise(b.sgstAmount)),
+          igstPaise: net(toPaise(b.igstAmount)),
         ),
       );
     }

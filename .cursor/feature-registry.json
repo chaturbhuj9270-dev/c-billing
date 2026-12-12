@@ -3187,9 +3187,16 @@
         "lib/features/dashboard/presentation/pages/flyout_menu.dart",
         "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
         "lib/features/gst/data/services/gst_tally_pdf_builder.dart",
-        "lib/features/gst/data/services/gst_tally_csv_builder.dart"
+        "lib/features/gst/data/services/gst_tally_csv_builder.dart",
+        "lib/features/gst/domain/gst_monthly_rollup.dart",
+        "lib/features/gst/domain/gst_home_figures.dart",
+        "lib/features/gst/data/services/gst_data_loader.dart"
       ],
       "invariants": [
+        "GSTR-3B is monthly: for a period spanning more than one calendar month (Quarter / FY / multi-month Custom), GstSummaryEngine.build uses computeMonthlyNetPayable (per-month set-off, ITC carry-forward chained month to month). Cash payable = sum of monthly cash; carry-forward = credit left after the last month; output / ITC totals stay period sums. A single-month period still uses one computeNetPayable call, identical to before.",
+        "GstPurchaseInput.claimItc defaults to true; GstSummaryEngine ITC totals (itcTotals, set-off) include only claimItc purchases, while every GST purchase is still listed in purchaseRows (GSTR-2 register), gstPurchaseEntries and the supplier-GSTIN audit. GstDataLoader passes PurchaseEntity.claimItc.",
+        "My GST home hero (GST TO PAY IN CASH, carry-forward box), 'How we got this' bars and Sales / Purchases cards come from GstHomeFigures.resolve: the GstTallyReport when loaded and not composition (same numbers as the shop-summary PDF), else the GstSummaryReport. Purchases card = all GST purchase invoice totals (including Claim ITC = No). Fix-issues, deadline, tax details and exports keep their existing sources.",
+        "GstModulePage._selectPreset updates _period with setState before loading so the pill and subtitle change immediately; a load sequence guard (_loadSeq) drops results from superseded period taps.",
         "100% read-only and offline-first: aggregates local Drift bills, purchases, expenses, salary slips, and shop details without writing to the customer ledger. Payroll/expense GST fields are owned by their modules; GST screens never mutate them.",
         "PDF and CA Excel CSV exports from GstModulePage render the 'GST Report - Shop Summary' (cash payable box, sections 1-6, sales/purchase/expense/salary registers, notes) via GstExportService.buildTallyShopSummaryPdf / buildTallyShopSummaryCsv when a tally report is loaded; screens with only a GstSummaryReport fall back to buildPdf / buildCaSummaryCsv. Section 3 'Less: ITC used' is output minus cash payable per head.",
         "Net GST payable follows Indian Section 49 IGST-first set-off order (IGST credit offsets IGST -> CGST -> SGST; CGST offsets CGST -> IGST; SGST offsets SGST -> IGST) and reports carry-forward credit when ITC exceeds output tax.",
@@ -3275,6 +3282,38 @@
         {
           "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
           "contains": "tallyReport: _tallyReport"
+        },
+        {
+          "file": "lib/features/gst/domain/gst_summary_engine.dart",
+          "contains": "computeMonthlyNetPayable"
+        },
+        {
+          "file": "lib/features/gst/domain/gst_summary_engine.dart",
+          "contains": "GstMonthlyRollup.spansSingleMonth(period.start, period.end)"
+        },
+        {
+          "file": "lib/features/gst/domain/gst_summary_engine.dart",
+          "contains": "if (p.claimItc) {"
+        },
+        {
+          "file": "lib/features/gst/domain/gst_models.dart",
+          "contains": "this.claimItc = true,"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_data_loader.dart",
+          "contains": "claimItc: p.claimItc,"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": "GstHomeFigures.resolve(report, _tallyReport)"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": "setState(() => _period = GstPeriod.fromPreset(preset));"
+        },
+        {
+          "file": "lib/features/gst/domain/gst_home_figures.dart",
+          "contains": "tally != null && !tally.isComposition"
         }
       ],
       "forbidden": [
@@ -3307,11 +3346,22 @@
           "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
           "contains": ".snapshots()",
           "why": "no Firestore collection listeners in GST module"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": "report.netPayable.totalCreditCarryForward",
+          "why": "home hero must use GstHomeFigures (tally numbers) so screen, tabs and PDF agree"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": "_rs(report.itcTotals.invoiceTotal)",
+          "why": "Purchases card shows all GST purchases via GstHomeFigures, not ITC-only totals"
         }
       ],
       "tests": [
         "test/regression/gst_module_test.dart",
-        "test/regression/gst_tally_pdf_test.dart"
+        "test/regression/gst_tally_pdf_test.dart",
+        "test/regression/gst_monthly_set_off_test.dart"
       ]
     },
     {
@@ -3383,11 +3433,14 @@
       "files": [
         "lib/features/gst/domain/gst_tally_report_engine.dart",
         "lib/features/gst/domain/gst_tally_models.dart",
-        "lib/features/gst/data/services/gst_tally_data_loader.dart"
+        "lib/features/gst/data/services/gst_tally_data_loader.dart",
+        "lib/features/gst/domain/gst_monthly_rollup.dart"
       ],
       "invariants": [
         "GstTallyReportEngine uses paise math; purchase/expense ITC only when claimItc is true; salary employer PF/ESI add to shop cost; composition dealers get a CMP-08 note without GSTR-3B set-off.",
         "Section 49 set-off order is IGST-first then CGST/SGST with carry-forward when credit remains.",
+        "Set-off runs per calendar month (GSTR-3B is monthly). Single-month periods use one _computeSetOff exactly as before (7 steps). Multi-month periods bucket sales / claimItc purchases / claimItc expenses by month, chain each month's closing credit into the next month (_computeMonthlySetOff), and roll up (_rollUpMonthly): netPayable = sum of monthly cash, itcUsed = sum of monthly used, carryForward = last month's closing credit, setOffSteps = non-zero monthly steps labelled 'Mon YYYY: ...'. report.monthlySetOff lists each month.",
+        "GstTallyDataLoader nets sales returns from sale lines with GstTallyReportEngine.saleNetFraction (same SaleReturnMath ratio as GstSummaryEngine / dashboard); fully returned bills are skipped and bills without returns keep their exact paise values.",
         "Engine is pure/domain: no Firestore, no CustomerTransactionOfflineController, no Timer.periodic.",
         "GstTallyDataLoader keeps typed ExpenseEntity / PurchaseEntity / SalarySlipEntity loops (never raw List + dynamic) so ExpenseCategory.displayName and similar extensions resolve."
       ],
@@ -3411,6 +3464,30 @@
         {
           "file": "lib/features/gst/data/services/gst_tally_data_loader.dart",
           "contains": "for (final ExpenseEntity e in expenseEntities)"
+        },
+        {
+          "file": "lib/features/gst/domain/gst_tally_report_engine.dart",
+          "contains": "GstMonthlyRollup.spansSingleMonth(periodStart, periodEnd)"
+        },
+        {
+          "file": "lib/features/gst/domain/gst_tally_report_engine.dart",
+          "contains": "_computeMonthlySetOff"
+        },
+        {
+          "file": "lib/features/gst/domain/gst_tally_report_engine.dart",
+          "contains": "months.last.carryForward"
+        },
+        {
+          "file": "lib/features/gst/domain/gst_tally_models.dart",
+          "contains": "final List<GstMonthlySetOff> monthlySetOff;"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_tally_data_loader.dart",
+          "contains": "GstTallyReportEngine.saleNetFraction("
+        },
+        {
+          "file": "lib/features/gst/domain/gst_monthly_rollup.dart",
+          "contains": "static bool spansSingleMonth"
         }
       ],
       "forbidden": [
@@ -3432,7 +3509,8 @@
       ],
       "tests": [
         "test/regression/gst_tally_report_engine_test.dart",
-        "test/regression/gst_tally_expense_category_test.dart"
+        "test/regression/gst_tally_expense_category_test.dart",
+        "test/regression/gst_monthly_set_off_test.dart"
       ]
     }
   ]

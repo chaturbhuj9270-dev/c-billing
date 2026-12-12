@@ -1,6 +1,7 @@
 import '../../../core/gst/gst_utils.dart';
 import '../../billing/domain/sale_return_math.dart';
 import 'gst_models.dart';
+import 'gst_monthly_rollup.dart';
 
 /// Pure-Dart GST aggregation engine for GSTR-1, GSTR-2 (ITC), GSTR-3B,
 /// HSN Summary, IGST-first net payable set-off, and filing readiness checks.
@@ -27,6 +28,8 @@ class GstSummaryEngine {
     final b2csMap = <String, _B2csAcc>{};
     final hsnMap = <String, _HsnAcc>{};
     final purchaseRows = <Gstr2PurchaseRow>[];
+    final outputByMonth = <int, TaxHeadTotals>{};
+    final itcByMonth = <int, TaxHeadTotals>{};
 
     double grossTaxable = 0;
     double grossCgst = 0;
@@ -169,6 +172,19 @@ class GstSummaryEngine {
       final nIgst = billIgst * netFraction;
       final nCess = billCess * netFraction;
       final nInv = billInvoiceVal * netFraction;
+
+      _addToMonth(
+        outputByMonth,
+        s.billDate,
+        TaxHeadTotals(
+          taxable: nTaxable,
+          cgst: nCgst,
+          sgst: nSgst,
+          igst: nIgst,
+          cessOrOther: nCess,
+          invoiceTotal: nInv,
+        ),
+      );
 
       if (hasCustomerGstin) {
         b2bRows.add(
@@ -331,12 +347,26 @@ class GstSummaryEngine {
           ? p.taxableValue
           : (p.totalAmount - p.totalTaxAmount).clamp(0.0, double.infinity);
 
-      itcTaxable += taxable;
-      itcCgst += p.cgstAmount;
-      itcSgst += p.sgstAmount;
-      itcIgst += p.igstAmount;
-      itcCess += p.otherTaxAmount;
-      itcInv += p.totalAmount;
+      if (p.claimItc) {
+        itcTaxable += taxable;
+        itcCgst += p.cgstAmount;
+        itcSgst += p.sgstAmount;
+        itcIgst += p.igstAmount;
+        itcCess += p.otherTaxAmount;
+        itcInv += p.totalAmount;
+        _addToMonth(
+          itcByMonth,
+          p.purchaseDate,
+          TaxHeadTotals(
+            taxable: taxable,
+            cgst: p.cgstAmount,
+            sgst: p.sgstAmount,
+            igst: p.igstAmount,
+            cessOrOther: p.otherTaxAmount,
+            invoiceTotal: p.totalAmount,
+          ),
+        );
+      }
 
       purchaseRows.add(
         Gstr2PurchaseRow(
@@ -393,10 +423,26 @@ class GstSummaryEngine {
       invoiceTotal: itcInv,
     );
 
-    final netPayable = computeNetPayable(
-      output: outputTotals,
-      itc: itcTotals,
-    );
+    final GstNetPayable netPayable;
+    if (GstMonthlyRollup.spansSingleMonth(period.start, period.end)) {
+      netPayable = computeNetPayable(output: outputTotals, itc: itcTotals);
+    } else {
+      final keys = GstMonthlyRollup.sortedMonthKeys([
+        ...outputByMonth.keys,
+        ...itcByMonth.keys,
+      ]);
+      netPayable = computeMonthlyNetPayable(
+        months: [
+          for (final k in keys)
+            (
+              output: outputByMonth[k] ?? TaxHeadTotals.zero,
+              itc: itcByMonth[k] ?? TaxHeadTotals.zero,
+            ),
+        ],
+        periodOutput: outputTotals,
+        periodItc: itcTotals,
+      );
+    }
 
     // —— Filing readiness / Audit issues ——
     final auditIssues = <GstAuditIssue>[];
@@ -579,6 +625,66 @@ class GstSummaryEngine {
       cgstCreditCarryForward: _cleanZero(crCgst),
       sgstCreditCarryForward: _cleanZero(crSgst),
     );
+  }
+
+  /// GSTR-3B is monthly: runs [computeNetPayable] once per calendar month in
+  /// [months] (chronological), adding each month's closing credit to the next
+  /// month's ITC. Cash payable is the sum of monthly payables; carry-forward is
+  /// the credit left after the last month. [periodOutput] / [periodItc] are
+  /// reported as the period totals (defaults to the sum of [months]).
+  static GstNetPayable computeMonthlyNetPayable({
+    required List<({TaxHeadTotals output, TaxHeadTotals itc})> months,
+    TaxHeadTotals? periodOutput,
+    TaxHeadTotals? periodItc,
+  }) {
+    var sumOutput = TaxHeadTotals.zero;
+    var sumItc = TaxHeadTotals.zero;
+    double payIgst = 0, payCgst = 0, paySgst = 0, payCess = 0;
+    double crIgst = 0, crCgst = 0, crSgst = 0;
+
+    for (final m in months) {
+      sumOutput += m.output;
+      sumItc += m.itc;
+      final r = computeNetPayable(
+        output: m.output,
+        itc: TaxHeadTotals(
+          taxable: m.itc.taxable,
+          cgst: m.itc.cgst + crCgst,
+          sgst: m.itc.sgst + crSgst,
+          igst: m.itc.igst + crIgst,
+          cessOrOther: m.itc.cessOrOther,
+          invoiceTotal: m.itc.invoiceTotal,
+        ),
+      );
+      payIgst += r.igstPayable;
+      payCgst += r.cgstPayable;
+      paySgst += r.sgstPayable;
+      payCess += r.cessPayable;
+      crIgst = r.igstCreditCarryForward;
+      crCgst = r.cgstCreditCarryForward;
+      crSgst = r.sgstCreditCarryForward;
+    }
+
+    return GstNetPayable(
+      output: periodOutput ?? sumOutput,
+      itc: periodItc ?? sumItc,
+      igstPayable: _cleanZero(payIgst),
+      cgstPayable: _cleanZero(payCgst),
+      sgstPayable: _cleanZero(paySgst),
+      cessPayable: _cleanZero(payCess),
+      igstCreditCarryForward: _cleanZero(crIgst),
+      cgstCreditCarryForward: _cleanZero(crCgst),
+      sgstCreditCarryForward: _cleanZero(crSgst),
+    );
+  }
+
+  static void _addToMonth(
+    Map<int, TaxHeadTotals> map,
+    DateTime date,
+    TaxHeadTotals heads,
+  ) {
+    final key = GstMonthlyRollup.monthKey(date);
+    map[key] = (map[key] ?? TaxHeadTotals.zero) + heads;
   }
 
   static double _computeBillTaxable(GstSaleInput s) {

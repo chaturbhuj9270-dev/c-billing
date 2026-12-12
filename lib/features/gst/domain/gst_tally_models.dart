@@ -52,6 +52,32 @@ class GstSetOffStep {
   double get amount => amountPaise / 100.0;
 }
 
+/// One calendar month's GSTR-3B set-off inside the report period.
+/// [openingCredit] is the ITC carried in from the previous month in range.
+class GstMonthlySetOff {
+  final DateTime month;
+  final String label;
+  final MoneyHeads outputTax;
+  final MoneyHeads itc;
+  final MoneyHeads openingCredit;
+  final MoneyHeads itcUsed;
+  final MoneyHeads netPayable;
+  final MoneyHeads carryForward;
+  final List<GstSetOffStep> steps;
+
+  const GstMonthlySetOff({
+    required this.month,
+    required this.label,
+    required this.outputTax,
+    required this.itc,
+    required this.openingCredit,
+    required this.itcUsed,
+    required this.netPayable,
+    required this.carryForward,
+    required this.steps,
+  });
+}
+
 class GstTallySaleLine {
   final DateTime date;
   final String invoiceNumber;
@@ -193,6 +219,10 @@ class GstTallyReport {
   final DateTime gstr3bDueDate;
   final String? compositionNote;
 
+  /// Per-month set-off chain; [netPayable] is the sum of each month's cash
+  /// payable and [carryForward] is the credit left after the last month.
+  final List<GstMonthlySetOff> monthlySetOff;
+
   const GstTallyReport({
     required this.from,
     required this.to,
@@ -222,6 +252,7 @@ class GstTallyReport {
     required this.salaries,
     required this.gstr3bDueDate,
     this.compositionNote,
+    this.monthlySetOff = const [],
   });
 
   bool get isComposition => registrationType == GstRegistrationType.composition;
