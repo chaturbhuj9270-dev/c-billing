@@ -1,33 +1,31 @@
 /**
- * Subscription payment Cloud Functions (Google Play Billing + optional Cashfree).
+ * Subscription payment Cloud Functions (Google Play Billing).
  *
  * Play Billing secrets:
  *   firebase functions:secrets:set GOOGLE_PLAY_SERVICE_ACCOUNT_JSON
  *   (Paste the full Play Console linked service-account JSON)
  *
- * Optional Cashfree secrets:
- *   firebase functions:secrets:set CASHFREE_APP_ID
- *   firebase functions:secrets:set CASHFREE_SECRET_KEY
- *
  * Deploy:
  *   firebase deploy --only functions,firestore:rules
  */
 
-const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
-const { defineSecret, defineString } = require("firebase-functions/params");
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { defineString } = require("firebase-functions/params");
 const { google } = require("googleapis");
-const admin = require("firebase-admin");
+const { initializeApp } = require("firebase-admin/app");
+const {
+  getFirestore,
+  Timestamp,
+  FieldValue,
+} = require("firebase-admin/firestore");
+const { getAuth } = require("firebase-admin/auth");
 
-admin.initializeApp();
+initializeApp();
 
-const db = admin.firestore();
+const db = getFirestore();
 
-const CASHFREE_APP_ID = defineSecret("CASHFREE_APP_ID");
-const CASHFREE_SECRET_KEY = defineSecret("CASHFREE_SECRET_KEY");
-const CASHFREE_ENV = defineString("CASHFREE_ENV", { default: "SANDBOX" });
-const GOOGLE_PLAY_SERVICE_ACCOUNT_JSON = defineSecret(
-  "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON"
-);
+/** Secret name for Play Billing (bound only on verifyPlayPurchase). */
+const PLAY_SERVICE_ACCOUNT_SECRET = "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON";
 
 // Defaults used only until `app_config/subscription` is seeded / updated.
 // amount = original list price; offerAmount charged when offerEnabled is true.
@@ -40,13 +38,12 @@ const DEFAULT_SUBSCRIPTION_PRICING = {
 };
 const SUBSCRIPTION_DAYS = DEFAULT_SUBSCRIPTION_PRICING.durationDays;
 const FREE_TRIAL_DAYS = 30;
-const API_VERSION = "2025-01-01";
 const PLAY_YEARLY_PRODUCT_ID = "cbilling_yearly";
 const PLAY_PACKAGE_NAME = "com.cbilling.app";
 
 /** Server clock + N days → Firestore Timestamp (authoritative expiry). */
 function expiryTimestampFrom(baseMs, days) {
-  return admin.firestore.Timestamp.fromMillis(
+  return Timestamp.fromMillis(
     baseMs + days * 24 * 60 * 60 * 1000
   );
 }
@@ -71,6 +68,19 @@ async function resolveSubscriptionAccess(uid, userRef, data) {
   const serverNow = new Date(serverNowMs);
   const patch = {};
 
+  // Admin revoke: Inactive is a hard deny and beats leftover expiry fields.
+  const statusNorm = String(data.subscriptionStatus || "").toLowerCase();
+  if (statusNorm === "inactive") {
+    return {
+      allowed: false,
+      status: "inactive",
+      source: "revoked",
+      expiresAt: null,
+      serverNow: serverNow.toISOString(),
+      remainingDays: 0,
+    };
+  }
+
   let subDate = toDate(data.subscriptionDate);
   let paidExpires = toDate(data.subscriptionExpiresAt);
   // Console / legacy grant: status "active" but subscriptionDate never set.
@@ -78,13 +88,13 @@ async function resolveSubscriptionAccess(uid, userRef, data) {
   if (!subDate && !paidExpires && data.subscriptionStatus === "active") {
     subDate =
       toDate(data.trialStartedAt) || toDate(data.createdAt) || serverNow;
-    patch.subscriptionDate = admin.firestore.Timestamp.fromDate(subDate);
+    patch.subscriptionDate = Timestamp.fromDate(subDate);
   }
   // Older trial builds also wrote subscriptionDate as the trial start, so it
   // only means a paid year when the status says "active".
   if (subDate && !paidExpires && data.subscriptionStatus === "active") {
     paidExpires = new Date(subDate.getTime() + SUBSCRIPTION_DAYS * 86400000);
-    patch.subscriptionExpiresAt = admin.firestore.Timestamp.fromDate(paidExpires);
+    patch.subscriptionExpiresAt = Timestamp.fromDate(paidExpires);
   }
 
   if (paidExpires) {
@@ -114,15 +124,15 @@ async function resolveSubscriptionAccess(uid, userRef, data) {
 
   if (!trialStart && !trialExpires) {
     trialStart = serverNow;
-    patch.trialStartedAt = admin.firestore.FieldValue.serverTimestamp();
+    patch.trialStartedAt = FieldValue.serverTimestamp();
     patch.subscriptionStatus = "trial";
     trialExpires = new Date(serverNowMs + FREE_TRIAL_DAYS * 86400000);
-    patch.trialExpiresAt = admin.firestore.Timestamp.fromDate(trialExpires);
+    patch.trialExpiresAt = Timestamp.fromDate(trialExpires);
   } else if (trialStart && !trialExpires) {
     trialExpires = new Date(
       trialStart.getTime() + FREE_TRIAL_DAYS * 86400000
     );
-    patch.trialExpiresAt = admin.firestore.Timestamp.fromDate(trialExpires);
+    patch.trialExpiresAt = Timestamp.fromDate(trialExpires);
     if (!data.subscriptionStatus) patch.subscriptionStatus = "trial";
   }
 
@@ -171,7 +181,7 @@ function parseOfferEnabled(value, fallback = true) {
 }
 
 /**
- * Source of truth for Cashfree charge + app display prices.
+ * Source of truth for Play Billing / app display prices.
  * Edit in Firestore: app_config/subscription
  * ({ amount, offerAmount, offerEnabled, currency, durationDays })
  *
@@ -249,7 +259,7 @@ async function loadSubscriptionPricing() {
       offerEnabled: DEFAULT_SUBSCRIPTION_PRICING.offerEnabled,
       currency: DEFAULT_SUBSCRIPTION_PRICING.currency,
       durationDays: DEFAULT_SUBSCRIPTION_PRICING.durationDays,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
     return normalizeSubscriptionPricing(DEFAULT_SUBSCRIPTION_PRICING);
   }
@@ -257,42 +267,13 @@ async function loadSubscriptionPricing() {
   return normalizeSubscriptionPricing(snap.data() || {});
 }
 
-function cashfreeBaseUrl(envValue) {
-  return String(envValue || "SANDBOX").toUpperCase() === "PRODUCTION"
-    ? "https://api.cashfree.com/pg"
-    : "https://sandbox.cashfree.com/pg";
-}
-
-function cashfreeHeaders() {
-  return {
-    accept: "application/json",
-    "content-type": "application/json",
-    "x-api-version": API_VERSION,
-    "x-client-id": CASHFREE_APP_ID.value(),
-    "x-client-secret": CASHFREE_SECRET_KEY.value(),
-  };
-}
-
-function buildOrderId(uid) {
-  const shortUid = String(uid).replace(/[^a-zA-Z0-9]/g, "").slice(0, 10);
-  const ts = Date.now().toString(36);
-  return `sub_${shortUid}_${ts}`.slice(0, 45);
-}
-
-function normalizePhone(raw) {
-  if (!raw) return "9999999999";
-  const digits = String(raw).replace(/\D/g, "");
-  if (digits.length >= 10) return digits.slice(-10);
-  return "9999999999";
-}
-
 async function activateSubscription(uid, orderId, orderData = {}) {
-  const now = admin.firestore.FieldValue.serverTimestamp();
+  const now = FieldValue.serverTimestamp();
   // Expiry is computed on the server clock — clients never decide the end date.
   const subscriptionExpiresAt = expiryTimestampFrom(Date.now(), SUBSCRIPTION_DAYS);
   const userRef = db.collection("users").doc(uid);
   const paymentRef = userRef.collection("subscription_payments").doc(orderId);
-  const provider = orderData.provider || "cashfree";
+  const provider = orderData.provider || "play";
   const pricing = await loadSubscriptionPricing();
   const amountFromOrder = Number(
     orderData.amount ?? orderData.order_amount ?? NaN
@@ -350,7 +331,7 @@ async function activateSubscription(uid, orderId, orderData = {}) {
 }
 
 function getPlayAuthClient() {
-  const raw = GOOGLE_PLAY_SERVICE_ACCOUNT_JSON.value();
+  const raw = process.env[PLAY_SERVICE_ACCOUNT_SECRET];
   if (!raw) {
     throw new HttpsError(
       "failed-precondition",
@@ -365,6 +346,24 @@ function getPlayAuthClient() {
     throw new HttpsError(
       "failed-precondition",
       "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not valid JSON"
+    );
+  }
+
+  // Reject placeholder / incomplete SA keys (must have private_key + client_email).
+  const privateKey = credentials?.private_key;
+  const clientEmail = credentials?.client_email;
+  if (
+    !privateKey ||
+    typeof privateKey !== "string" ||
+    !privateKey.includes("BEGIN PRIVATE KEY") ||
+    !clientEmail ||
+    typeof clientEmail !== "string" ||
+    !clientEmail.includes("@") ||
+    credentials?.project_id === "placeholder"
+  ) {
+    throw new HttpsError(
+      "failed-precondition",
+      "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is a placeholder. Set a real Play API service account JSON (with private_key and client_email) and grant it Play Console access."
     );
   }
 
@@ -461,7 +460,7 @@ async function verifyGooglePlayPurchase({
  */
 exports.verifyPlayPurchase = onCall(
   {
-    secrets: [GOOGLE_PLAY_SERVICE_ACCOUNT_JSON],
+    secrets: [PLAY_SERVICE_ACCOUNT_SECRET],
     region: "asia-south1",
   },
   async (request) => {
@@ -518,22 +517,6 @@ exports.verifyPlayPurchase = onCall(
   }
 );
 
-async function fetchCashfreeOrder(orderId) {
-  const baseUrl = cashfreeBaseUrl(CASHFREE_ENV.value());
-  const response = await fetch(`${baseUrl}/orders/${encodeURIComponent(orderId)}`, {
-    method: "GET",
-    headers: cashfreeHeaders(),
-  });
-
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const message =
-      body?.message || body?.error || `Cashfree order fetch failed (${response.status})`;
-    throw new HttpsError("failed-precondition", message);
-  }
-  return body;
-}
-
 /**
  * Callable: return current subscription pricing from Firestore.
  * Seeds app_config/subscription with defaults on first call.
@@ -553,116 +536,6 @@ exports.getSubscriptionPricing = onCall(
       offerEnabled: pricing.offerEnabled,
       payableAmount: pricing.payableAmount,
       // Legacy alias for older app builds.
-      regularAmount: pricing.amount,
-      currency: pricing.currency,
-      durationDays: pricing.durationDays,
-    };
-  }
-);
-
-/**
- * Callable: create a Cashfree order for yearly subscription.
- * Charge amount always comes from app_config/subscription (not the client).
- * Uses offerAmount when offerEnabled, otherwise original amount.
- */
-exports.createSubscriptionOrder = onCall(
-  {
-    secrets: [CASHFREE_APP_ID, CASHFREE_SECRET_KEY],
-    region: "asia-south1",
-  },
-  async (request) => {
-    if (!request.auth?.uid) {
-      throw new HttpsError("unauthenticated", "Login required to subscribe.");
-    }
-
-    const uid = request.auth.uid;
-    const pricing = await loadSubscriptionPricing();
-    const chargeAmount = pricing.payableAmount;
-    const userSnap = await db.collection("users").doc(uid).get();
-    const user = userSnap.data() || {};
-
-    const customerName = [user.firstName, user.lastName]
-      .filter(Boolean)
-      .join(" ")
-      .trim() || "C-Billing User";
-    const customerEmail = user.email || request.auth.token.email || "user@c-billing.app";
-    const customerPhone = normalizePhone(user.contact || request.data?.phone);
-
-    const orderId = buildOrderId(uid);
-    const environment =
-      String(CASHFREE_ENV.value() || "SANDBOX").toUpperCase() === "PRODUCTION"
-        ? "PRODUCTION"
-        : "SANDBOX";
-
-    const payload = {
-      order_id: orderId,
-      order_amount: chargeAmount,
-      order_currency: pricing.currency,
-      customer_details: {
-        customer_id: uid.slice(0, 50),
-        customer_name: customerName.slice(0, 100),
-        customer_email: customerEmail,
-        customer_phone: customerPhone,
-      },
-      order_meta: {
-        return_url: `https://c-billing.app/subscription/return?order_id={order_id}`,
-      },
-      order_note: "C-Billing yearly subscription",
-      order_tags: {
-        uid,
-        plan: "yearly",
-        offer_enabled: String(pricing.offerEnabled),
-        checkout_context: "C-Billing Premium - 1 Year",
-      },
-    };
-
-    const baseUrl = cashfreeBaseUrl(CASHFREE_ENV.value());
-    const response = await fetch(`${baseUrl}/orders`, {
-      method: "POST",
-      headers: cashfreeHeaders(),
-      body: JSON.stringify(payload),
-    });
-
-    const body = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      console.error("Cashfree create order failed", response.status, body);
-      throw new HttpsError(
-        "internal",
-        body?.message || body?.error || "Failed to create payment order"
-      );
-    }
-
-    const paymentSessionId = body.payment_session_id;
-    if (!paymentSessionId) {
-      throw new HttpsError("internal", "Cashfree did not return payment_session_id");
-    }
-
-    await db
-      .collection("users")
-      .doc(uid)
-      .collection("subscription_payments")
-      .doc(orderId)
-      .set({
-        orderId,
-        amount: chargeAmount,
-        listAmount: pricing.amount,
-        offerAmount: pricing.offerAmount,
-        offerEnabled: pricing.offerEnabled,
-        currency: pricing.currency,
-        status: "CREATED",
-        paymentSessionId,
-        environment,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
-
-    return {
-      orderId,
-      paymentSessionId,
-      environment,
-      amount: pricing.amount,
-      offerAmount: pricing.offerAmount,
-      offerEnabled: pricing.offerEnabled,
-      payableAmount: chargeAmount,
       regularAmount: pricing.amount,
       currency: pricing.currency,
       durationDays: pricing.durationDays,
@@ -697,7 +570,7 @@ exports.getSubscriptionAccess = onCall(
       const trialExpiresAt = expiryTimestampFrom(Date.now(), FREE_TRIAL_DAYS);
       await userRef.set(
         {
-          trialStartedAt: admin.firestore.FieldValue.serverTimestamp(),
+          trialStartedAt: FieldValue.serverTimestamp(),
           trialExpiresAt,
           subscriptionStatus: "trial",
           subscriptionDate: null,
@@ -715,141 +588,6 @@ exports.getSubscriptionAccess = onCall(
     }
 
     return resolveSubscriptionAccess(ownerId, userRef, snap.data() || {});
-  }
-);
-
-/**
- * Callable: verify Cashfree order and activate subscription when PAID.
- */
-exports.verifySubscriptionPayment = onCall(
-  {
-    secrets: [CASHFREE_APP_ID, CASHFREE_SECRET_KEY],
-    region: "asia-south1",
-  },
-  async (request) => {
-    if (!request.auth?.uid) {
-      throw new HttpsError("unauthenticated", "Login required.");
-    }
-
-    const orderId = request.data?.orderId;
-    if (!orderId || typeof orderId !== "string") {
-      throw new HttpsError("invalid-argument", "orderId is required");
-    }
-
-    const uid = request.auth.uid;
-    const paymentRef = db
-      .collection("users")
-      .doc(uid)
-      .collection("subscription_payments")
-      .doc(orderId);
-    const paymentSnap = await paymentRef.get();
-
-    if (!paymentSnap.exists) {
-      throw new HttpsError("not-found", "Payment order not found for this user");
-    }
-
-    const order = await fetchCashfreeOrder(orderId);
-    const status = String(order.order_status || "").toUpperCase();
-
-    if (status === "PAID") {
-      const expiresAt = await activateSubscription(uid, orderId, order);
-      return {
-        success: true,
-        status: "PAID",
-        orderId,
-        expiresAt,
-        message: "Subscription activated for 1 year",
-      };
-    }
-
-    await paymentRef.set(
-      {
-        status,
-        cashfreeOrderStatus: status,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      },
-      { merge: true }
-    );
-
-    return {
-      success: false,
-      status,
-      orderId,
-      message: `Payment not completed (status: ${status})`,
-    };
-  }
-);
-
-/**
- * HTTP webhook for Cashfree payment notifications (optional but recommended).
- * Configure this URL in Cashfree dashboard:
- *   https://asia-south1-<PROJECT_ID>.cloudfunctions.net/cashfreeWebhook
- */
-exports.cashfreeWebhook = onRequest(
-  {
-    secrets: [CASHFREE_APP_ID, CASHFREE_SECRET_KEY],
-    region: "asia-south1",
-  },
-  async (req, res) => {
-    if (req.method !== "POST") {
-      res.status(405).send("Method Not Allowed");
-      return;
-    }
-
-    try {
-      const payload = req.body || {};
-      const orderId =
-        payload?.data?.order?.order_id ||
-        payload?.order?.order_id ||
-        payload?.order_id;
-      const orderStatus = String(
-        payload?.data?.order?.order_status ||
-          payload?.order?.order_status ||
-          payload?.order_status ||
-          ""
-      ).toUpperCase();
-
-      if (!orderId) {
-        res.status(400).json({ ok: false, message: "Missing order_id" });
-        return;
-      }
-
-      // Confirm with Cashfree API (do not trust webhook payload alone)
-      const order = await fetchCashfreeOrder(orderId);
-      const confirmedStatus = String(order.order_status || "").toUpperCase();
-
-      if (confirmedStatus !== "PAID") {
-        res.status(200).json({ ok: true, status: confirmedStatus });
-        return;
-      }
-
-      const uid = order?.order_tags?.uid;
-      if (!uid) {
-        // Fallback: look up payment docs
-        const paymentsQuery = await db
-          .collectionGroup("subscription_payments")
-          .where("orderId", "==", orderId)
-          .limit(1)
-          .get();
-
-        if (paymentsQuery.empty) {
-          console.warn("Webhook PAID but no matching payment/user", orderId);
-          res.status(200).json({ ok: false, message: "No matching user" });
-          return;
-        }
-
-        const pathUid = paymentsQuery.docs[0].ref.parent.parent.id;
-        await activateSubscription(pathUid, orderId, order);
-        res.status(200).json({ ok: true, status: "PAID", orderStatus });
-        return;
-      }
-
-      await activateSubscription(uid, orderId, order);
-      res.status(200).json({ ok: true, status: "PAID" });
-    } catch (error) {
-      console.error("cashfreeWebhook error", error);
-      res.status(500).json({ ok: false, message: "Webhook processing failed" });
-    }
   }
 );
 
@@ -962,7 +700,7 @@ exports.createEmployee = onCall(async (request) => {
 
   let userRecord;
   try {
-    userRecord = await admin.auth().createUser({
+    userRecord = await getAuth().createUser({
       email,
       password,
       displayName,
@@ -975,7 +713,7 @@ exports.createEmployee = onCall(async (request) => {
   }
 
   const uid = userRecord.uid;
-  const now = admin.firestore.FieldValue.serverTimestamp();
+  const now = FieldValue.serverTimestamp();
   const employeePayload = {
     id: uid,
     email,
@@ -1011,7 +749,7 @@ exports.createEmployee = onCall(async (request) => {
     { merge: true }
   );
 
-  await admin.auth().setCustomUserClaims(uid, {
+  await getAuth().setCustomUserClaims(uid, {
     role: "employee",
     tenantOwnerId: ownerId,
     modules,
@@ -1069,7 +807,7 @@ exports.updateEmployee = onCall(async (request) => {
       ? Number(request.data.tokenNumber)
       : Number(empSnap.data()?.tokenNumber || 0);
 
-  const now = admin.firestore.FieldValue.serverTimestamp();
+  const now = FieldValue.serverTimestamp();
   const patch = {
     displayName,
     phone,
@@ -1132,14 +870,14 @@ exports.updateEmployee = onCall(async (request) => {
     { merge: true }
   );
 
-  await admin.auth().setCustomUserClaims(employeeUid, {
+  await getAuth().setCustomUserClaims(employeeUid, {
     role: "employee",
     tenantOwnerId: ownerId,
     modules,
     tokenNumber,
     counterAccess,
   });
-  await admin.auth().updateUser(employeeUid, {
+  await getAuth().updateUser(employeeUid, {
     displayName,
     disabled: !active,
   });
@@ -1192,7 +930,7 @@ async function sendOtpEmail({ to, otp }) {
   await db.collection("mail").add({
     to: [to],
     message: { subject, text, html },
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
   });
 
   const user = String(SMTP_USER.value() || "").trim();
@@ -1239,20 +977,20 @@ exports.sendLoginOtp = onCall({ region: "asia-south1" }, async (request) => {
     );
   }
 
-  const authUser = await admin.auth().getUser(uid);
+  const authUser = await getAuth().getUser(uid);
   const email = authUser.email;
   if (!email) {
     throw new HttpsError("failed-precondition", "No email on this account");
   }
 
   const otp = generateOtp();
-  const expiresAt = admin.firestore.Timestamp.fromMillis(Date.now() + OTP_TTL_MS);
+  const expiresAt = Timestamp.fromMillis(Date.now() + OTP_TTL_MS);
 
   await userRef.collection("security").doc("loginOtp").set({
     hash: hashOtp(otp),
     expiresAt,
     attempts: 0,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
   });
 
   try {
@@ -1375,7 +1113,7 @@ exports.setTwoStepVerification = onCall(
       {
         twoStepVerificationEnabled: enabled,
         twoStepVerificationUpdatedAt:
-          admin.firestore.FieldValue.serverTimestamp(),
+          FieldValue.serverTimestamp(),
       },
       { merge: true }
     );
@@ -1436,7 +1174,7 @@ async function deleteAccountForUid(uid, { source, requestedByEmail } = {}) {
     role,
     source: source || "unknown",
     status: "started",
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
   });
 
   // Disable / mark employee accounts belonging to this shop owner.
@@ -1445,7 +1183,7 @@ async function deleteAccountForUid(uid, { source, requestedByEmail } = {}) {
       const employeeUids = await listEmployeeUidsForOwner(uid);
       for (const employeeUid of employeeUids) {
         try {
-          await admin.auth().updateUser(employeeUid, { disabled: true });
+          await getAuth().updateUser(employeeUid, { disabled: true });
         } catch (e) {
           console.warn("disable employee auth failed", employeeUid, e.message);
         }
@@ -1453,7 +1191,7 @@ async function deleteAccountForUid(uid, { source, requestedByEmail } = {}) {
           await db.collection("users").doc(employeeUid).set(
             {
               active: false,
-              deletedAt: admin.firestore.FieldValue.serverTimestamp(),
+              deletedAt: FieldValue.serverTimestamp(),
               deletionReason: "owner_account_deleted",
             },
             { merge: true }
@@ -1488,7 +1226,7 @@ async function deleteAccountForUid(uid, { source, requestedByEmail } = {}) {
     } else {
       await userRef.set(
         {
-          deletedAt: admin.firestore.FieldValue.serverTimestamp(),
+          deletedAt: FieldValue.serverTimestamp(),
           deletionRequested: true,
           email: email || null,
         },
@@ -1501,7 +1239,7 @@ async function deleteAccountForUid(uid, { source, requestedByEmail } = {}) {
     try {
       await userRef.set(
         {
-          deletedAt: admin.firestore.FieldValue.serverTimestamp(),
+          deletedAt: FieldValue.serverTimestamp(),
           deletionRequested: true,
           email: email || null,
         },
@@ -1514,7 +1252,7 @@ async function deleteAccountForUid(uid, { source, requestedByEmail } = {}) {
   }
 
   try {
-    await admin.auth().deleteUser(uid);
+    await getAuth().deleteUser(uid);
   } catch (e) {
     // Already gone is fine (idempotent).
     if (e?.code !== "auth/user-not-found") {
@@ -1532,7 +1270,7 @@ async function deleteAccountForUid(uid, { source, requestedByEmail } = {}) {
     role,
     source: source || "unknown",
     status: "completed",
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
   });
 
   return { ok: true, uid, email: email || null };
@@ -1553,7 +1291,7 @@ async function sendDeletionOtpEmail({ to, otp }) {
   await db.collection("mail").add({
     to: [to],
     message: { subject, text, html },
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
   });
 
   const user = String(SMTP_USER.value() || "").trim();
@@ -1620,7 +1358,7 @@ exports.requestAccountDeletionOtp = onCall(
 
     let userRecord;
     try {
-      userRecord = await admin.auth().getUserByEmail(email);
+      userRecord = await getAuth().getUserByEmail(email);
     } catch (_) {
       return {
         ok: true,
@@ -1630,7 +1368,7 @@ exports.requestAccountDeletionOtp = onCall(
     }
 
     const otp = generateOtp();
-    const expiresAt = admin.firestore.Timestamp.fromMillis(
+    const expiresAt = Timestamp.fromMillis(
       Date.now() + DELETION_OTP_TTL_MS
     );
 
@@ -1639,7 +1377,7 @@ exports.requestAccountDeletionOtp = onCall(
       hash: hashOtp(otp),
       expiresAt,
       attempts: 0,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
     });
 
     try {
@@ -1679,7 +1417,7 @@ exports.confirmAccountDeletionWithOtp = onCall(
 
     let userRecord;
     try {
-      userRecord = await admin.auth().getUserByEmail(email);
+      userRecord = await getAuth().getUserByEmail(email);
     } catch (_) {
       throw new HttpsError(
         "not-found",

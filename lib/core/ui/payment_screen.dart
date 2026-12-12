@@ -6,11 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../localization/app_localizations.dart';
-import '../services/cashfree_payment_service.dart';
 import '../services/language_service.dart';
 import '../services/play_billing_service.dart';
 import '../services/subscription_service.dart';
-import '../ui/desktop_canvas.dart';
 import '../../features/dashboard/presentation/pages/optimized_dashboard_page.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
@@ -20,8 +18,7 @@ import 'package:c_billing/core/theme/subscription_ui_colors.dart';
 /// Yearly subscription checkout.
 ///
 /// - Android → Google Play Billing
-/// - Web / iOS → Cashfree
-/// - macOS / Windows desktop → support-assisted activation (store SDKs unavailable)
+/// - Web / iOS / desktop → support-assisted activation (no Cashfree)
 class PaymentScreen extends StatefulWidget {
   const PaymentScreen({super.key});
 
@@ -44,7 +41,6 @@ class _PaymentScreenState extends State<PaymentScreen>
   SubscriptionPricing _pricing = SubscriptionPricing.defaults;
 
   final PlayBillingService _playBilling = PlayBillingService();
-  final CashfreePaymentService _cashfree = CashfreePaymentService();
   final SubscriptionService _subscriptionService = SubscriptionService();
 
   AppLocalizations get _localizations =>
@@ -54,12 +50,8 @@ class _PaymentScreenState extends State<PaymentScreen>
   bool get _usePlayBilling =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
-  /// Cashfree PG SDK supports Web / iOS (Android stays on Play Billing).
-  bool get _useCashfree =>
-      kIsWeb || (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS);
-
-  bool get _isDesktopCheckout =>
-      DesktopCanvas.isDesktopPlatform && !_usePlayBilling && !_useCashfree;
+  /// Non-Android platforms use support-assisted activation.
+  bool get _isSupportCheckout => !_usePlayBilling;
 
   @override
   void initState() {
@@ -88,7 +80,7 @@ class _PaymentScreenState extends State<PaymentScreen>
     if (!mounted) return;
     setState(() => _pricing = pricing);
 
-    if (_isDesktopCheckout) {
+    if (_isSupportCheckout) {
       setState(() {
         _loadingProduct = false;
         _productError = null;
@@ -96,16 +88,7 @@ class _PaymentScreenState extends State<PaymentScreen>
       return;
     }
 
-    if (_usePlayBilling) {
-      await _loadStoreProduct();
-      return;
-    }
-
-    // Cashfree / other: amount comes from backend (already loaded above).
-    if (!mounted) return;
-    setState(() {
-      _loadingProduct = false;
-    });
+    await _loadStoreProduct();
   }
 
   Future<void> _loadStoreProduct() async {
@@ -165,67 +148,6 @@ class _PaymentScreenState extends State<PaymentScreen>
         _statusMessage = null;
         _isPaying = false;
         _productError = message;
-      });
-    }
-  }
-
-  Future<void> _startCashfreePurchase() async {
-    if (_isPaying) return;
-
-    setState(() {
-      _isPaying = true;
-      _statusMessage = _localizations.preparingSecurePayment;
-    });
-
-    try {
-      final result = await _cashfree.payForSubscription();
-      if (!mounted) return;
-
-      if (result.success) {
-        setState(() => _statusMessage = _localizations.activatingSubscription);
-        final active = await _subscriptionService.waitUntilActive(
-          timeout: const Duration(seconds: 12),
-        );
-        if (!mounted) return;
-        if (active) {
-          GlassyToast.show(context, _localizations.subscriptionActivatedSuccess);
-          Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => const OptimizedDashboardPage()),
-            (_) => false,
-          );
-          return;
-        }
-        GlassyToast.show(context, _localizations.paymentReceivedActivatingSoon);
-        setState(() {
-          _statusMessage = _localizations.paymentReceivedActivatingSoon;
-          _isPaying = false;
-        });
-        return;
-      }
-
-      if (result.status != 'CANCELED') {
-        GlassyToast.show(
-          context,
-          result.message.isNotEmpty
-              ? result.message
-              : _localizations.paymentFailedTryAgain,
-          isError: true,
-        );
-      }
-      setState(() {
-        _statusMessage = null;
-        _isPaying = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      GlassyToast.show(
-        context,
-        '${_localizations.paymentFailedTryAgain}: $e',
-        isError: true,
-      );
-      setState(() {
-        _statusMessage = null;
-        _isPaying = false;
       });
     }
   }
@@ -405,10 +327,8 @@ class _PaymentScreenState extends State<PaymentScreen>
                             const SizedBox(height: 20),
                             _buildAmountSection(),
                             const SizedBox(height: 28),
-                            if (_isDesktopCheckout)
+                            if (_isSupportCheckout)
                               _buildDesktopCheckoutCard()
-                            else if (_useCashfree)
-                              _buildCashfreeCard()
                             else
                               _buildPlayBillingCard(),
                             const SizedBox(height: 24),
@@ -621,76 +541,6 @@ class _PaymentScreenState extends State<PaymentScreen>
     );
   }
 
-  Widget _buildCashfreeCard() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.accentSoft(context, 0.08),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              color: AppColors.accentSoft(context, 0.08),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.account_balance_wallet_outlined,
-              size: 34,
-              color: AppColors.accent(context),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            _localizations.payViaCashfree,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: AppColors.accentSoft(context, 0.85),
-              fontFamily: 'Literata',
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            _localizations.cashfreePaymentModesHint,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.accentSoft(context, 0.55),
-              fontFamily: 'Literata',
-              height: 1.4,
-            ),
-          ),
-          if (_statusMessage != null) ...[
-            const SizedBox(height: 18),
-            Text(
-              _statusMessage!,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppColors.accent(context),
-                fontFamily: 'Literata',
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   Widget _buildPlayBillingCard() {
     return Container(
       width: double.infinity,
@@ -793,11 +643,9 @@ class _PaymentScreenState extends State<PaymentScreen>
   }
 
   Widget _buildInstructions() {
-    final text = _isDesktopCheckout
+    final text = _isSupportCheckout
         ? 'Call or WhatsApp support to pay ${_pricing.priceLabel} for 1 year. Share your registered login after payment — access unlocks once support activates your account.'
-        : _useCashfree
-            ? _localizations.cashfreePaymentInstructions
-            : _localizations.googlePlayPaymentInstructions;
+        : _localizations.googlePlayPaymentInstructions;
 
     return Container(
       width: double.infinity,
@@ -850,7 +698,7 @@ class _PaymentScreenState extends State<PaymentScreen>
               height: 1.4,
             ),
           ),
-          if (_isDesktopCheckout) ...[
+          if (_isSupportCheckout) ...[
             const SizedBox(height: 10),
             Text(
               _localizations.subscriptionActivatedWithin24Hours,
@@ -1000,7 +848,7 @@ class _PaymentScreenState extends State<PaymentScreen>
   }
 
   Widget _buildActionButtons() {
-    if (_isDesktopCheckout) {
+    if (_isSupportCheckout) {
       return Column(
         children: [
           _buildPrimaryButton(
@@ -1019,23 +867,6 @@ class _PaymentScreenState extends State<PaymentScreen>
             label: "I've paid — Check status",
             icon: Icons.verified_outlined,
             onTap: _isPaying ? null : _checkSubscriptionStatus,
-          ),
-        ],
-      );
-    }
-
-    if (_useCashfree) {
-      return Column(
-        children: [
-          _buildPrimaryButton(
-            label: _localizations.paySecurely,
-            onTap: _isPaying ? null : _startCashfreePurchase,
-          ),
-          const SizedBox(height: 12),
-          _buildSecondaryButton(
-            label: _localizations.callSupport,
-            icon: Icons.call_outlined,
-            onTap: _callSupport,
           ),
         ],
       );
@@ -1080,11 +911,9 @@ class _PaymentScreenState extends State<PaymentScreen>
   }
 
   Widget _buildBottomBranding() {
-    final brand = _isDesktopCheckout
-        ? 'Desktop activation via Chaturbhuj Solutions support'
-        : _useCashfree
-            ? _localizations.securePaymentPoweredByCashfree
-            : _localizations.securePaymentPoweredByGooglePlay;
+    final brand = _isSupportCheckout
+        ? 'Activation via Chaturbhuj Solutions support'
+        : _localizations.securePaymentPoweredByGooglePlay;
 
     return Column(
       children: [

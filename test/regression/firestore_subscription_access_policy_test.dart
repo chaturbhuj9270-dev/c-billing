@@ -116,5 +116,33 @@ void main() {
         isTrue,
       );
     });
+
+    test('Inactive hard-denies even with leftover paid expiry', () {
+      expect(
+        FirestoreSubscriptionAccessPolicy.hasActiveSubscriptionData(
+          now: now,
+          subscriptionStatus: 'Inactive',
+          subscriptionExpiresAt: DateTime(2027, 1, 1),
+          trialStartedAt: DateTime(2026, 6, 1),
+        ),
+        isFalse,
+      );
+      expect(
+        FirestoreSubscriptionAccessPolicy.hasActiveSubscriptionData(
+          now: now,
+          subscriptionStatus: 'inactive',
+          subscriptionDate: null,
+          trialStartedAt: DateTime(2026, 11, 1),
+        ),
+        isFalse,
+      );
+    });
+
+    test('isInactiveStatus is case-insensitive', () {
+      expect(FirestoreSubscriptionAccessPolicy.isInactiveStatus('Inactive'), isTrue);
+      expect(FirestoreSubscriptionAccessPolicy.isInactiveStatus('INACTIVE'), isTrue);
+      expect(FirestoreSubscriptionAccessPolicy.isInactiveStatus('inactive'), isTrue);
+      expect(FirestoreSubscriptionAccessPolicy.isInactiveStatus('trial'), isFalse);
+    });
   });
 }

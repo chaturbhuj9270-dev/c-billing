@@ -318,12 +318,16 @@ class SubscriptionService {
   /// `resolveSubscriptionAccess` in functions/index.js: paid wins, then trial.
   /// `subscriptionDate` counts as a paid year only when status is `active`
   /// (older trial builds also wrote it as the trial start).
+  /// Status `inactive` (any casing) is a hard deny — returns null even if
+  /// leftover `subscriptionExpiresAt` / trial fields remain.
   static DateTime? accessExpiryFromUserData(
     Map<String, dynamic> data, {
     DateTime? authCreatedAt,
     DateTime? now,
   }) {
     final status = data['subscriptionStatus']?.toString().toLowerCase();
+    if (status == statusInactive) return null;
+
     final subDate = _parseDate(data['subscriptionDate']);
     final trialStartedAt = _parseDate(data['trialStartedAt']);
     final createdAt = _parseDate(data['createdAt']);
@@ -343,10 +347,38 @@ class SubscriptionService {
     return trialStart?.add(freeTrialDuration);
   }
 
+  /// True when the user doc explicitly revokes access (admin Inactive).
+  static bool isInactiveUserData(Map<String, dynamic> data) {
+    final status = data['subscriptionStatus']?.toString().toLowerCase();
+    return status == statusInactive;
+  }
+
+  /// Drop in-memory + SharedPreferences entitlement so offline cannot
+  /// resurrect access after a definitive server/doc deny.
+  Future<void> clearAccessCache() async {
+    _cachedAccess = null;
+    _cachedAccessAt = null;
+    final uid = _cacheUid;
+    if (uid == null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('$_prefsExpiryKeyPrefix$uid');
+      await prefs.remove('$_prefsSourceKeyPrefix$uid');
+      await prefs.remove('$_lastExpiryKeyPrefix$uid');
+    } catch (e) {
+      debugPrint('[SubscriptionService] Cache clear failed: $e');
+    }
+  }
+
   /// Reads the data owner's user document (server first, then the Firestore
   /// offline cache) and caches the resulting expiry. Returns null when the
   /// document cannot be read at all, so callers fall back to local caches.
-  Future<({DateTime? expiry})?> _accessFromUserDoc({bool cacheOnly = false}) async {
+  ///
+  /// [hardDeny] is true when the doc exists and status is Inactive — callers
+  /// must not fall through to Auth-creation trial.
+  Future<({DateTime? expiry, bool hardDeny})?> _accessFromUserDoc({
+    bool cacheOnly = false,
+  }) async {
     final uid = _userId ?? _authUid;
     if (uid == null) return null;
     final ref = _firestore.collection('users').doc(uid);
@@ -374,43 +406,57 @@ class SubscriptionService {
     final data = snap.data();
     if (data == null) {
       // No profile yet: same as the server, a new account is on its trial.
-      return (expiry: _authCreationTrialExpiry());
+      return (expiry: _authCreationTrialExpiry(), hardDeny: false);
+    }
+    if (isInactiveUserData(data)) {
+      debugPrint('[SubscriptionService] User doc status inactive — hard deny');
+      return (expiry: null, hardDeny: true);
     }
     final expiry = accessExpiryFromUserData(
       data,
       authCreatedAt: FirebaseAuth.instance.currentUser?.metadata.creationTime,
     );
     debugPrint('[SubscriptionService] User doc access expiry: $expiry');
-    return (expiry: expiry);
+    return (expiry: expiry, hardDeny: false);
   }
 
-  Future<bool> _allowFromUserDoc(({DateTime? expiry})? doc) async {
-    final expiry = doc?.expiry;
+  Future<bool> _allowFromUserDoc(({DateTime? expiry, bool hardDeny})? doc) async {
+    if (doc == null || doc.hardDeny) return false;
+    final expiry = doc.expiry;
     if (!_isActiveExpiry(expiry)) return false;
     await _cacheAccessExpiry(expiry!, source: 'user-doc');
     return true;
   }
 
-  /// Splash / session restore gate: trust local entitlement immediately when
-  /// present, and only block on a short network budget when offline says no.
+  /// Splash / session restore gate: when offline says yes, still ask the
+  /// server with a short budget so admin Inactive revoke wins. Timeout or
+  /// unreachable network keeps offline entitlement (fail-open for valid users).
   Future<bool> isSubscriptionValidQuick({
-    Duration networkBudget = const Duration(seconds: 7),
+    Duration networkBudget = const Duration(seconds: 5),
   }) async {
     if (await hasOfflineEntitlement()) {
-      // Refresh server cache in the background; do not hold the splash.
-      unawaited(
-        isSubscriptionValid().then(
-          (_) {},
-          onError: (Object e, StackTrace _) {
-            debugPrint('[SubscriptionService] background refresh failed: $e');
+      try {
+        return await isSubscriptionValid(force: true).timeout(
+          networkBudget,
+          onTimeout: () {
+            debugPrint(
+              '[SubscriptionService] Quick server recheck timed out after '
+              '${networkBudget.inSeconds}s — keeping offline entitlement',
+            );
+            return true;
           },
-        ),
-      );
-      return true;
+        );
+      } catch (e) {
+        debugPrint(
+          '[SubscriptionService] Quick server recheck failed ($e) — '
+          'keeping offline entitlement',
+        );
+        return true;
+      }
     }
 
     try {
-      return await isSubscriptionValid().timeout(
+      return await isSubscriptionValid(force: true).timeout(
         networkBudget,
         onTimeout: () {
           debugPrint(
@@ -482,7 +528,8 @@ class SubscriptionService {
 
   // Check if user's subscription / free trial is valid.
   // Online: trust API only. Offline: last server-issued expiresAt (never invent).
-  Future<bool> isSubscriptionValid() async {
+  // [force] bypasses the in-memory API cache (splash revoke recheck).
+  Future<bool> isSubscriptionValid({bool force = false}) async {
     try {
       if (FirebaseAuth.instance.currentUser == null && _userId == null) {
         debugPrint(
@@ -494,7 +541,7 @@ class SubscriptionService {
       // Read the user doc alongside the API so a missing or slow function
       // does not add its own delay before the fallback answer.
       final docFuture = _accessFromUserDoc();
-      final api = await fetchAccessFromApi();
+      final api = await fetchAccessFromApi(force: force);
       if (api != null) {
         unawaited(docFuture.then((_) {}, onError: (Object _, StackTrace _) {}));
         final allowed = api['allowed'] == true;
@@ -502,8 +549,13 @@ class SubscriptionService {
         final expiresAt =
             expiresRaw != null ? DateTime.tryParse(expiresRaw) : null;
         final source = api['source']?.toString() ?? 'api';
-        if (expiresAt != null) {
-          await _cacheAccessExpiry(expiresAt, source: source);
+        if (allowed) {
+          if (expiresAt != null) {
+            await _cacheAccessExpiry(expiresAt, source: source);
+          }
+        } else {
+          // Definitive deny (Inactive / expired) — drop offline entitlement.
+          await clearAccessCache();
         }
         debugPrint(
           '[SubscriptionService] API access allowed=$allowed '
@@ -513,8 +565,15 @@ class SubscriptionService {
         return allowed;
       }
 
+      final doc = await docFuture;
+      // Explicit Inactive on the user doc — do not use Auth-creation trial.
+      if (doc?.hardDeny == true) {
+        await clearAccessCache();
+        return false;
+      }
+
       // API down or not deployed — decide from the user document.
-      if (await _allowFromUserDoc(await docFuture)) return true;
+      if (await _allowFromUserDoc(doc)) return true;
 
       // Offline / API down — use last server-issued expiry only.
       if (await _allowFromLocalFallbacks(reason: 'api-unavailable')) {

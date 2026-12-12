@@ -653,8 +653,8 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     try {
       debugPrint('[DEBUG] Checking subscription status...');
       unawaited(_setLoadState(step: 3, progress: 0.98));
-      // Prefer local entitlement; only wait briefly when offline says no.
-      // Never treat a slow network as "expired" when cache/Auth trial is valid.
+      // Offline-warm devices still recheck the server briefly so admin
+      // Inactive revoke wins; timeout keeps last-known window (fail-open).
       final isSubscriptionValid = await _subscriptionService
           .isSubscriptionValidQuick()
           .timeout(

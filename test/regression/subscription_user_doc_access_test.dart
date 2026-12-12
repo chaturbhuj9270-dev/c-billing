@@ -67,4 +67,29 @@ void main() {
     );
     expect(expiry({}), isNull);
   });
+
+  test('Inactive status is a hard deny and beats leftover expiry fields', () {
+    expect(
+      expiry({
+        'subscriptionStatus': 'Inactive',
+        'subscriptionDate': null,
+        'trialStartedAt': DateTime(2026, 11, 1),
+        'subscriptionExpiresAt': DateTime(2027, 6, 1),
+      }),
+      isNull,
+    );
+    expect(
+      expiry({
+        'subscriptionStatus': 'inactive',
+        'trialExpiresAt': DateTime(2027, 1, 1),
+      }),
+      isNull,
+    );
+    expect(
+      SubscriptionService.isInactiveUserData({
+        'subscriptionStatus': 'Inactive',
+      }),
+      isTrue,
+    );
+  });
 }

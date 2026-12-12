@@ -28,6 +28,10 @@ class FirestoreSubscriptionAccessPolicy {
     return noPaid && statusOk && noServerExpiry;
   }
 
+  /// True when admin revoked access (`inactive`, any casing).
+  static bool isInactiveStatus(String? subscriptionStatus) =>
+      subscriptionStatus?.toLowerCase() == 'inactive';
+
   /// Mirrors `hasActiveSubscriptionData` after `exists(users/{uid})`.
   ///
   /// Paid: `subscriptionExpiresAt` still valid, or status `active`.
@@ -35,6 +39,9 @@ class FirestoreSubscriptionAccessPolicy {
   /// non-active `subscriptionDate` used as a 30-day trial start. Status
   /// `trial` with no usable timestamps is allowed for the first moments after
   /// signup before serverTimestamp resolves.
+  ///
+  /// Status `inactive` (any casing) is a hard deny and beats leftover expiry
+  /// fields (admin revoke in the console).
   static bool hasActiveSubscriptionData({
     required DateTime now,
     DateTime? subscriptionExpiresAt,
@@ -44,11 +51,14 @@ class FirestoreSubscriptionAccessPolicy {
     DateTime? createdAt,
     String? subscriptionStatus,
   }) {
+    if (isInactiveStatus(subscriptionStatus)) return false;
+
     final unpaid = subscriptionDate == null;
+    final status = subscriptionStatus?.toLowerCase();
 
     final paidByExpiry = subscriptionExpiresAt != null &&
         now.isBefore(subscriptionExpiresAt);
-    final paidActive = subscriptionStatus == 'active' || paidByExpiry;
+    final paidActive = status == 'active' || paidByExpiry;
 
     final trialByExpiry =
         unpaid && trialExpiresAt != null && now.isBefore(trialExpiresAt);
@@ -59,12 +69,12 @@ class FirestoreSubscriptionAccessPolicy {
         now.isBefore(createdAt.add(const Duration(days: trialDays)));
     // Older trial builds wrote subscriptionDate as the trial start — never a
     // paid year unless status is active (handled above).
-    final trialBySubDate = subscriptionStatus != 'active' &&
+    final trialBySubDate = status != 'active' &&
         subscriptionExpiresAt == null &&
         subscriptionDate != null &&
         now.isBefore(subscriptionDate.add(const Duration(days: trialDays)));
     final trialByStatus = unpaid &&
-        subscriptionStatus == 'trial' &&
+        status == 'trial' &&
         trialStartedAt == null &&
         createdAt == null &&
         trialExpiresAt == null;

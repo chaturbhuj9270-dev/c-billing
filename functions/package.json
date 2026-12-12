@@ -1,13 +1,13 @@
 {
   "name": "c-billing-functions",
-  "description": "Cloud Functions for C-Billing subscription payments (Play Billing + Cashfree)",
+  "description": "Cloud Functions for C-Billing (Play Billing, subscription access, employees)",
   "scripts": {
     "serve": "firebase emulators:start --only functions",
     "deploy": "firebase deploy --only functions",
     "logs": "firebase functions:log"
   },
   "engines": {
-    "node": "20"
+    "node": "22"
   },
   "main": "index.js",
   "dependencies": {

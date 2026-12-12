@@ -646,7 +646,7 @@
       "invariants": [
         "Each per-user collection the app reads or writes has a match block with owner + active-subscription access. Missing block = silent permission-denied and data that never syncs.",
         "After editing rules the user must deploy them: firebase deploy --only firestore:rules.",
-        "hasActiveSubscription requires exists(users/{uid}) and uses hasActiveSubscriptionData: paid via status active / subscriptionExpiresAt; trial via trialExpiresAt / trialStartedAt / createdAt / legacy non-active subscriptionDate (30d). A bare subscriptionDate is never a paid year unless status is active.",
+        "hasActiveSubscription requires exists(users/{uid}) and uses hasActiveSubscriptionData: status inactive (Inactive/INACTIVE) hard-denies even with leftover subscriptionExpiresAt; else paid via status active / subscriptionExpiresAt; trial via trialExpiresAt / trialStartedAt / createdAt / legacy non-active subscriptionDate (30d). A bare subscriptionDate is never a paid year unless status is active.",
         "creatingInactiveSubscription rejects client-written paid subscriptionDate and server expiry fields so signup/setInitialSubscription can create trial profiles."
       ],
       "anchors": [
@@ -701,6 +701,10 @@
         {
           "file": "firestore.rules",
           "contains": "function hasActiveSubscriptionData(data)"
+        },
+        {
+          "file": "firestore.rules",
+          "contains": "function isInactiveStatus(data)"
         },
         {
           "file": "firestore.rules",
@@ -1325,11 +1329,14 @@
         "isSubscriptionValid asks the getSubscriptionAccess Cloud Function first (server time, works for employees via the owner). If it cannot be reached (offline, slow or not deployed) it decides from the owner's users/{uid} document (server read, then Firestore offline cache) using accessExpiryFromUserData, then the last expiry cached on this device, then isWithinLastKnownWindow. Only a definitive server answer (allowed: false) locks the user out.",
         "The splash/login timeouts never deny access on their own: they use isWithinLastKnownWindow.",
         "A missing signed-in user is only treated as logged out after Firebase Auth has restored its state (_resolveUserId).",
-        "accessExpiryFromUserData (client) and resolveSubscriptionAccess (functions/index.js) apply the same rules: subscriptionExpiresAt wins; status 'active' = subscriptionDate (or trialStartedAt/createdAt) + 365 days; otherwise trialExpiresAt, else trialStartedAt/subscriptionDate/createdAt + 30 days. subscriptionDate alone is NOT a paid year unless status is 'active'.",
+        "accessExpiryFromUserData (client) and resolveSubscriptionAccess (functions/index.js) apply the same rules: subscriptionStatus inactive (any casing) is a hard deny that beats leftover subscriptionExpiresAt/trial fields; otherwise subscriptionExpiresAt wins; status 'active' = subscriptionDate (or trialStartedAt/createdAt) + 365 days; otherwise trialExpiresAt, else trialStartedAt/subscriptionDate/createdAt + 30 days. subscriptionDate alone is NOT a paid year unless status is 'active'.",
         "isWithinLastKnownWindow also checks the Firestore-cached user document, so timeouts on a device that has synced once never show the subscription screen before expiry.",
         "fetchAccessFromApi caches the Cloud Function result in memory for about 45 minutes (force: true bypasses) so splash/login/rechecks do not re-invoke getSubscriptionAccess on every screen.",
         "Signup creates users/{uid} with subscriptionDate: null + subscriptionStatus trial + trialStartedAt (satisfies creatingInactiveSubscription). Never write a client paid subscriptionDate at signup.",
-        "ensureOwnerProfileForWrites creates a missing owner trial profile before first shop_details writes; it is a no-op when the doc already exists."
+        "ensureOwnerProfileForWrites creates a missing owner trial profile before first shop_details writes; it is a no-op when the doc already exists.",
+        "Admin revoke: subscriptionStatus inactive (Inactive/INACTIVE) hard-denies in Functions, accessExpiryFromUserData, FirestoreSubscriptionAccessPolicy and firestore.rules even when leftover subscriptionExpiresAt remains.",
+        "When getSubscriptionAccess (or a read user doc) definitively returns allowed:false / hardDeny, clearAccessCache drops in-memory + SharedPreferences entitlement so offline cannot resurrect access.",
+        "isSubscriptionValidQuick: if offline entitlement is warm, still await isSubscriptionValid(force: true) with a short budget; server false shows the subscription screen; timeout/unreachable keeps offline true (fail-open for valid users). Auth-creation trial fallback is not used when the user doc is explicitly inactive."
       ],
       "anchors": [
         {
@@ -1358,11 +1365,19 @@
         },
         {
           "file": "lib/core/services/subscription_service.dart",
-          "contains": "if (await _allowFromUserDoc(await docFuture)) return true;"
+          "contains": "if (await _allowFromUserDoc(doc)) return true;"
         },
         {
           "file": "lib/core/services/subscription_service.dart",
           "contains": "return _allowFromUserDoc(await _accessFromUserDoc(cacheOnly: true));"
+        },
+        {
+          "file": "lib/core/services/subscription_service.dart",
+          "contains": "Future<void> clearAccessCache()"
+        },
+        {
+          "file": "lib/core/services/subscription_service.dart",
+          "contains": "isSubscriptionValid({bool force = false})"
         },
         {
           "file": "lib/features/authentication/presentation/pages/login.dart",
@@ -1371,6 +1386,18 @@
         {
           "file": "functions/index.js",
           "contains": "if (subDate && !paidExpires && data.subscriptionStatus === \"active\")"
+        },
+        {
+          "file": "functions/index.js",
+          "contains": "if (statusNorm === \"inactive\")"
+        },
+        {
+          "file": "firestore.rules",
+          "contains": "function isInactiveStatus(data)"
+        },
+        {
+          "file": "lib/core/services/firestore_subscription_access_policy.dart",
+          "contains": "isInactiveStatus"
         },
         {
           "file": "lib/features/authentication/presentation/pages/signup.dart",
@@ -1396,6 +1423,11 @@
           "file": "lib/features/authentication/presentation/pages/signup.dart",
           "contains": "'subscriptionDate': FieldValue.serverTimestamp()",
           "why": "client paid subscriptionDate at signup is denied by creatingInactiveSubscription; first shop_details save then fails hasActiveSubscription"
+        },
+        {
+          "file": "lib/core/services/subscription_service.dart",
+          "contains": "unawaited(\n        isSubscriptionValid().then(",
+          "why": "splash must await server deny when offline cache is warm; fire-and-forget refresh left Inactive users on the dashboard"
         }
       ],
       "tests": [
@@ -1415,7 +1447,7 @@
       "invariants": [
         "Subscription and payment screen colors come from SubscriptionUiColors (Brightness / Theme.of) — never hardcode a light-sage page (e.g. paletteFFE8E8E4 / #E8E8E4) as the only background while using dark-theme light text tokens.",
         "The pricing / amount panel uses a solid deep-green gradient with light on-panel text in BOTH themes so white/light copy is never drawn on a translucent sage wash.",
-        "Feature checkmarks, language chip, expiry badge and offer chips remain contrast-safe in dark and light; purchase flows (Cashfree / Play Billing), pricing amounts, entitlement gates and localization keys are unchanged by theme work.",
+        "Feature checkmarks, language chip, expiry badge and offer chips remain contrast-safe in dark and light; purchase flows (Play Billing on Android / support-assisted elsewhere), pricing amounts, entitlement gates and localization keys are unchanged by theme work.",
         "No Timer.periodic and no collection .snapshots() are added for subscription UI theme."
       ],
       "anchors": [
@@ -1457,7 +1489,11 @@
         },
         {
           "file": "lib/core/ui/payment_screen.dart",
-          "contains": "_useCashfree"
+          "contains": "_usePlayBilling"
+        },
+        {
+          "file": "lib/core/ui/payment_screen.dart",
+          "contains": "_isSupportCheckout"
         }
       ],
       "forbidden": [
@@ -1470,6 +1506,16 @@
           "file": "lib/core/ui/payment_screen.dart",
           "contains": "paletteFFE8E8E4",
           "why": "hardcoded light sage page under dark-theme accent text"
+        },
+        {
+          "file": "lib/core/ui/payment_screen.dart",
+          "contains": "CashfreePaymentService",
+          "why": "Cashfree subscription checkout removed; Android uses Play Billing, other platforms use support activation"
+        },
+        {
+          "file": "functions/index.js",
+          "contains": "defineSecret(\"CASHFREE_APP_ID\")",
+          "why": "Cashfree secrets blocked Functions deploy; Cashfree subscription removed"
         },
         {
           "file": "lib/core/ui/subscription_screen.dart",
@@ -1489,6 +1535,67 @@
       ],
       "tests": [
         "test/regression/subscription_ui_colors_test.dart"
+      ]
+    },
+    {
+      "id": "play-billing-subscription",
+      "name": "Google Play yearly subscription (Android)",
+      "files": [
+        "lib/core/services/play_billing_service.dart",
+        "lib/core/config/subscription_products.dart",
+        "lib/core/ui/payment_screen.dart",
+        "functions/index.js"
+      ],
+      "invariants": [
+        "Android payment uses Play Billing product cbilling_yearly (package com.cbilling.app); purchase tokens are verified only via Cloud Function verifyPlayPurchase in asia-south1.",
+        "verifyPlayPurchase activates users/{uid} through activateSubscription (google_play provider) and returns expiresAt; the client caches that expiry — it must not invent a paid year locally without server confirmation.",
+        "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON must be a real service_account JSON with private_key and client_email (placeholder project_id is rejected).",
+        "Cashfree checkout must not return for Android subscription payment."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/config/subscription_products.dart",
+          "contains": "cbilling_yearly"
+        },
+        {
+          "file": "lib/core/config/subscription_products.dart",
+          "contains": "com.cbilling.app"
+        },
+        {
+          "file": "lib/core/services/play_billing_service.dart",
+          "contains": "verifyPlayPurchase"
+        },
+        {
+          "file": "lib/core/services/play_billing_service.dart",
+          "contains": "asia-south1"
+        },
+        {
+          "file": "functions/index.js",
+          "contains": "exports.verifyPlayPurchase"
+        },
+        {
+          "file": "functions/index.js",
+          "contains": "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON"
+        },
+        {
+          "file": "lib/core/ui/payment_screen.dart",
+          "contains": "_usePlayBilling"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/core/ui/payment_screen.dart",
+          "contains": "CashfreePaymentService",
+          "why": "Cashfree removed; Android must stay on Play Billing"
+        },
+        {
+          "file": "functions/index.js",
+          "contains": "project_id === \"placeholder\") {\n    return new google.auth.GoogleAuth",
+          "why": "must not auth to Play with a placeholder service account"
+        }
+      ],
+      "tests": [
+        "test/regression/play_billing_products_test.dart"
       ]
     },
     {

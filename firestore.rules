@@ -85,7 +85,16 @@ service cloud.firestore {
     // Must match FirestoreSubscriptionAccessPolicy / resolveSubscriptionAccess:
     // subscriptionDate alone is a 30-day trial start, NOT a paid year, unless
     // status is active. Missing user docs deny (no get() on absent docs).
+    // Admin revoke. Rules have no toLowerCase — cover common casings.
+    function isInactiveStatus(data) {
+      return data.subscriptionStatus == 'inactive'
+        || data.subscriptionStatus == 'Inactive'
+        || data.subscriptionStatus == 'INACTIVE';
+    }
+
     function hasActiveSubscriptionData(data) {
+      // Hard deny beats leftover subscriptionExpiresAt / trial windows.
+      let revoked = isInactiveStatus(data);
       let paidByExpiry = data.subscriptionExpiresAt is timestamp
         && request.time < data.subscriptionExpiresAt;
       let paidActive = data.subscriptionStatus == 'active' || paidByExpiry;
@@ -109,8 +118,8 @@ service cloud.firestore {
         && !(data.trialStartedAt is timestamp)
         && !(data.createdAt is timestamp)
         && !(data.trialExpiresAt is timestamp);
-      return paidActive || trialByExpiry || trialByField || trialByCreated
-        || trialBySubDate || trialByStatus;
+      return !revoked && (paidActive || trialByExpiry || trialByField
+        || trialByCreated || trialBySubDate || trialByStatus);
     }
 
     function hasActiveSubscription(userId) {
