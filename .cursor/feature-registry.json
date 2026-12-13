@@ -4186,6 +4186,103 @@
       "tests": [
         "test/regression/multi_uom_conversion_test.dart"
       ]
+    },
+    {
+      "id": "shared-form-sheet-chrome",
+      "name": "Shared form drawer / bottom-sheet chrome (Add Product style)",
+      "files": [
+        "lib/common_widgets/app_form_sheet.dart",
+        "lib/common_widgets/glass_bottom_sheet.dart",
+        "lib/common_widgets/master_data_form.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
+        "lib/features/inventory_management/presentation/widgets/quick_add_party_sheet.dart",
+        "lib/features/event_order/presentation/widgets/quick_add_order_sheets.dart",
+        "lib/features/company/presentation/pages/enhanced_company_page.dart",
+        "lib/features/supplier/presentation/pages/enhanced_supplier_page.dart",
+        "lib/features/customer/presentation/pages/enhanced_customer_page.dart",
+        "lib/features/expense/presentation/pages/expenses_page.dart",
+        "lib/features/employee/presentation/pages/employees_page.dart",
+        "lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart",
+        "lib/features/event_order/presentation/widgets/event_order_payment_qr_sheet.dart"
+      ],
+      "invariants": [
+        "Form drawers share chrome via AppFormSheetHeader / AppFormSheetFooter / AppFormSectionCard / AppFormSheetScaffold / showAppFormSheet — do not restyle each sheet with a one-off green header.",
+        "Purchase Add New Product uses showAppFormSheet + AppFormSheetScaffold (canonical reference look).",
+        "Chrome-only: no change to ProductOfflineController / CompanyOfflineController / SupplierOfflineController / CustomerOfflineController save paths; ledger writes stay only in CustomerTransactionOfflineController.",
+        "No Timer.periodic and no collection .snapshots() introduced for sheet chrome.",
+        "showAppBottomSheet / GlassDraggableSheet / GlassFixedSheet remain available for pickers and non-form sheets.",
+        "Payment QR sheets keep GlassDraggableSheet body but use AppFormSheetHeader for title + close.",
+        "Billing drawers (Add Items, batch select, customer picker, held bills) use AppFormSheetHeader / AppFormSheetFooter chrome like Add Product — not the old light header + GlassSheetHandle title row."
+      ],
+      "anchors": [
+        {
+          "file": "lib/common_widgets/app_form_sheet.dart",
+          "contains": "class AppFormSheetHeader"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+          "contains": "AppFormSheetHeader("
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "Icons.person_outline_rounded"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "Icons.pause_circle_outline_rounded"
+        },
+        {
+          "file": "lib/common_widgets/app_form_sheet.dart",
+          "contains": "class AppFormSheetFooter"
+        },
+        {
+          "file": "lib/common_widgets/app_form_sheet.dart",
+          "contains": "class AppFormSectionCard"
+        },
+        {
+          "file": "lib/common_widgets/app_form_sheet.dart",
+          "contains": "class AppFormSheetScaffold"
+        },
+        {
+          "file": "lib/common_widgets/app_form_sheet.dart",
+          "contains": "Future<T?> showAppFormSheet"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "showAppFormSheet("
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "AppFormSheetScaffold("
+        },
+        {
+          "file": "lib/common_widgets/glass_bottom_sheet.dart",
+          "contains": "class GlassDraggableSheet"
+        },
+        {
+          "file": "lib/common_widgets/glass_bottom_sheet.dart",
+          "contains": "Future<T?> showAppBottomSheet"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/common_widgets/app_form_sheet.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "sheet chrome must never write the customer ledger"
+        },
+        {
+          "file": "lib/common_widgets/app_form_sheet.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling in shared sheet chrome"
+        },
+        {
+          "file": "lib/common_widgets/app_form_sheet.dart",
+          "contains": ".snapshots()",
+          "why": "no collection listeners in shared sheet chrome"
+        }
+      ],
+      "tests": []
     }
   ]
 }

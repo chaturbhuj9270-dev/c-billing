@@ -3,8 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:c_billing/common_widgets/app_pill_button.dart';
-import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 
@@ -120,13 +119,14 @@ class _EmployeesPageState extends State<EmployeesPage> {
     final nextToken =
         existing?.tokenNumber ?? await _repo.nextTokenNumber();
     if (!mounted) return;
-    final result = await showAppBottomSheet<bool>(
+    final result = await showAppFormSheet<bool>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.transparent,
-      builder: (ctx) => _EmployeeEditorSheet(
+      initialChildSize: 0.88,
+      maxChildSize: 0.95,
+      builder: (ctx, controller) => _EmployeeEditorSheet(
         existing: existing,
         previewToken: nextToken,
+        scrollController: controller,
         onSave: (data) async {
           if (existing == null) {
             await _repo.createEmployee(
@@ -1058,11 +1058,13 @@ class _EditorData {
 class _EmployeeEditorSheet extends StatefulWidget {
   final Employee? existing;
   final int previewToken;
+  final ScrollController scrollController;
   final Future<void> Function(_EditorData data) onSave;
 
   const _EmployeeEditorSheet({
     required this.existing,
     required this.previewToken,
+    required this.scrollController,
     required this.onSave,
   });
 
@@ -1495,70 +1497,27 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet> {
   @override
   Widget build(BuildContext context) {
     final isNew = widget.existing == null;
-    final isDesktop = DesktopCanvas.isDesktopPlatform;
+    final loc = AppLocalizations(LanguageService.instance.currentLanguage);
 
-    return dockDrawerAction(
-      context: context,
-      phoneDecoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      action: DrawerBottomBar(
-        action: AppPillButton(
-          label: isNew ? 'Create employee' : 'Save changes',
-          icon: Icons.check_rounded,
-          loading: _saving,
-          expanded: true,
-          onPressed: _saving ? null : () => _submit(),
-        ),
+    return AppFormSheetScaffold(
+      scrollController: widget.scrollController,
+      icon: Icons.badge_rounded,
+      title: isNew ? 'Add employee' : 'Edit employee',
+      subtitle: 'Token is used on bills. Counter access controls billing.',
+      onClose: () => Navigator.pop(context),
+      footer: AppFormSheetFooter(
+        cancelLabel: loc.cancel,
+        onCancel: () => Navigator.pop(context),
+        primaryLabel: isNew ? 'Create employee' : 'Save changes',
+        primaryIcon: Icons.check_rounded,
+        primaryLoading: _saving,
+        onPrimary: _saving ? null : () => _submit(),
       ),
       body: Form(
         key: _formKey,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (!isDesktop)
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppTheme.grey300,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-            if (!isDesktop) const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    isNew ? 'Add employee' : 'Edit employee',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.accent(context),
-                      fontFamily: 'Literata',
-                    ),
-                  ),
-                ),
-                if (!isDesktop)
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Token is used on bills. Counter access controls billing.',
-              style: TextStyle(
-                color: AppColors.mutedText(context),
-                fontSize: 13,
-              ),
-            ),
-            const SizedBox(height: 16),
             InputDecorator(
               decoration: const InputDecoration(
                 labelText: 'Token number',

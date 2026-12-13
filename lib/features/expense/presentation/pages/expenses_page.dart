@@ -20,6 +20,7 @@ import 'package:c_billing/common_widgets/app_pill_button.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
@@ -1656,74 +1657,38 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
   @override
   Widget build(BuildContext context) {
     final isEditing = widget.expense != null;
-    final desktop = DesktopCanvas.isDesktopPlatform;
 
-    return Column(
-      children: [
-        if (!desktop) const GlassSheetHandle() else const SizedBox(height: 4),
-        // Header
-        Padding(
-          padding: EdgeInsets.fromLTRB(20, desktop ? 16 : 8, 20, 0),
-          child: Row(
-            children: [
-              Text(
-                isEditing ? 'Edit Expense' : 'Add Expense',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.accent(context),
-                  fontFamily: 'Literata',
-                ),
-              ),
-              if (!desktop) ...[
-                const Spacer(),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ],
-          ),
+    return AppFormSheetScaffold(
+      scrollController: widget.scrollController,
+      icon: Icons.receipt_long_rounded,
+      title: isEditing ? 'Edit Expense' : 'Add Expense',
+      onClose: () => Navigator.pop(context),
+      footer: AppFormSheetFooter(
+        cancelLabel: _t.cancel,
+        onCancel: () => Navigator.pop(context),
+        primaryLabel: isEditing ? 'Update Expense' : 'Add Expense',
+        primaryIcon: Icons.check_rounded,
+        onPrimary: _saveExpense,
+      ),
+      body: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildAmountCard(),
+            const SizedBox(height: 20),
+            _buildLabel(_t.category),
+            _buildCategoryTiles(),
+            const SizedBox(height: 20),
+            _buildTitleSection(),
+            const SizedBox(height: 20),
+            _buildLabel(_t.expPaidHow),
+            _buildPaymentChips(),
+            const SizedBox(height: 12),
+            _buildMoreDetails(),
+          ],
         ),
-        // Form
-        Expanded(
-          child: SingleChildScrollView(
-            controller: widget.scrollController,
-            padding: EdgeInsets.fromLTRB(
-              20,
-              16,
-              20,
-              MediaQuery.of(context).viewInsets.bottom + 20,
-            ),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildAmountCard(),
-                  const SizedBox(height: 20),
-                  _buildLabel(_t.category),
-                  _buildCategoryTiles(),
-                  const SizedBox(height: 20),
-                  _buildTitleSection(),
-                  const SizedBox(height: 20),
-                  _buildLabel(_t.expPaidHow),
-                  _buildPaymentChips(),
-                  const SizedBox(height: 12),
-                  _buildMoreDetails(),
-                  const SizedBox(height: 24),
-                  AppPillButton(
-                    label: isEditing ? 'Update Expense' : 'Add Expense',
-                    icon: Icons.check_rounded,
-                    expanded: true,
-                    onPressed: _saveExpense,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 

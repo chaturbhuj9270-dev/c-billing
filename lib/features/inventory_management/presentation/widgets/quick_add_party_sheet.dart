@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
 import 'package:c_billing/core/services/language_service.dart';
@@ -38,11 +38,13 @@ class QuickAddPartySheet {
     BuildContext context,
     _PartyKind kind,
   ) async {
-    final result = await showAppBottomSheet<QuickAddPartyResult>(
+    final result = await showAppFormSheet<QuickAddPartyResult>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.transparent,
-      builder: (sheetContext) => _QuickAddPartyBody(kind: kind),
+      initialChildSize: 0.62,
+      minChildSize: 0.4,
+      maxChildSize: 0.9,
+      builder: (sheetContext, controller) =>
+          _QuickAddPartyBody(kind: kind, scrollController: controller),
     );
     if (result != null && context.mounted) {
       final l = AppLocalizations(LanguageService.instance.currentLanguage);
@@ -61,7 +63,11 @@ class QuickAddPartySheet {
 
 class _QuickAddPartyBody extends StatefulWidget {
   final _PartyKind kind;
-  const _QuickAddPartyBody({required this.kind});
+  final ScrollController scrollController;
+  const _QuickAddPartyBody({
+    required this.kind,
+    required this.scrollController,
+  });
 
   @override
   State<_QuickAddPartyBody> createState() => _QuickAddPartyBodyState();
@@ -201,148 +207,132 @@ class _QuickAddPartyBodyState extends State<_QuickAddPartyBody> {
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: TextField(
-        controller: controller,
-        keyboardType: keyboardType,
-        maxLength: maxLength,
-        inputFormatters: formatters,
-        textCapitalization: capitalization,
-        onChanged: (_) => setState(() {}),
-        style: const TextStyle(fontFamily: 'Literata'),
-        decoration: InputDecoration(
-          labelText: required ? '$label *' : label,
-          hintText: hint,
-          counterText: '',
-          prefixIcon: Icon(icon, color: AppTheme.grey600),
-          filled: true,
-          fillColor: AppColors.inputFill(context),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: AppColors.accent(context), width: 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.secondaryText(context),
+                  fontFamily: 'Literata',
+                ),
+              ),
+              if (required)
+                const Text(' *', style: TextStyle(color: AppTheme.red)),
+            ],
           ),
-        ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: controller,
+            keyboardType: keyboardType,
+            maxLength: maxLength,
+            inputFormatters: formatters,
+            textCapitalization: capitalization,
+            onChanged: (_) => setState(() {}),
+            style: TextStyle(
+              fontFamily: 'Literata',
+              color: AppColors.primaryText(context),
+            ),
+            decoration: InputDecoration(
+              hintText: hint,
+              counterText: '',
+              hintStyle: TextStyle(
+                color: AppColors.mutedText(context),
+                fontFamily: 'Literata',
+              ),
+              prefixIcon: Icon(icon, color: AppColors.action(context), size: 20),
+              filled: true,
+              fillColor: AppColors.inputFill(context),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: AppColors.border(context)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: AppColors.border(context)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(
+                  color: AppColors.action(context),
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: 20,
-          right: 20,
-          top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const GlassSheetHandle(),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Icon(
-                  _isCompany
-                      ? Icons.business_rounded
-                      : Icons.person_add_rounded,
-                  color: AppColors.accent(context),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    _isCompany ? _l.addNewCompany : _l.addNewSupplier,
-                    style: TextStyle(
-                      fontFamily: 'Literata',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 18,
-                      color: AppColors.accent(context),
-                    ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: _saving ? null : () => Navigator.pop(context),
-                  icon: Icon(Icons.close_rounded, color: AppTheme.grey600),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            if (_isCompany)
-              _field(
-                controller: _nameCtrl,
-                label: _l.companyName,
-                hint: _l.enterCompanyName,
-                icon: Icons.business_rounded,
-                required: true,
-              )
-            else ...[
-              _field(
-                controller: _nameCtrl,
-                label: _l.firstName,
-                hint: _l.enterFirstName,
-                icon: Icons.person_outline_rounded,
-                required: true,
-              ),
-              _field(
-                controller: _lastNameCtrl,
-                label: _l.lastName,
-                hint: _l.enterLastName,
-                icon: Icons.person_outline_rounded,
-                required: true,
-              ),
-            ],
+    return AppFormSheetScaffold(
+      scrollController: widget.scrollController,
+      icon: _isCompany ? Icons.business_rounded : Icons.person_add_rounded,
+      title: _isCompany ? _l.addNewCompany : _l.addNewSupplier,
+      onClose: () {
+        if (!_saving) Navigator.pop(context);
+      },
+      footer: AppFormSheetFooter(
+        cancelLabel: _l.cancel,
+        onCancel: () {
+          if (!_saving) Navigator.pop(context);
+        },
+        primaryLabel: _isCompany ? _l.addCompany : _l.addSupplier,
+        primaryIcon: Icons.add_rounded,
+        primaryLoading: _saving,
+        onPrimary: _canSave ? _save : null,
+      ),
+      body: AppFormSectionCard(
+        title: _l.sectionBasicDetails,
+        children: [
+          if (_isCompany)
             _field(
-              controller: _contactCtrl,
-              label: '${_l.contactNumber} (${_l.optional})',
-              hint: _l.enterTenDigitNumber,
-              icon: Icons.phone_outlined,
-              keyboardType: TextInputType.phone,
-              maxLength: 10,
-              formatters: [FilteringTextInputFormatter.digitsOnly],
-              capitalization: TextCapitalization.none,
+              controller: _nameCtrl,
+              label: _l.companyName,
+              hint: _l.enterCompanyName,
+              icon: Icons.business_rounded,
+              required: true,
+            )
+          else ...[
+            _field(
+              controller: _nameCtrl,
+              label: _l.firstName,
+              hint: _l.enterFirstName,
+              icon: Icons.person_outline_rounded,
+              required: true,
             ),
             _field(
-              controller: _gstCtrl,
-              label: '${_l.gstNumber} (${_l.optional})',
-              hint: _l.gstNumber,
-              icon: Icons.receipt_long_outlined,
-              capitalization: TextCapitalization.characters,
-            ),
-            const SizedBox(height: 4),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: _canSave ? _save : null,
-                icon: _saving
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.add_rounded, size: 20),
-                label: Text(
-                  _isCompany ? _l.addCompany : _l.addSupplier,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'Literata',
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.action(context),
-                  foregroundColor: AppTheme.white,
-                  disabledBackgroundColor: AppTheme.grey300,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  elevation: 0,
-                ),
-              ),
+              controller: _lastNameCtrl,
+              label: _l.lastName,
+              hint: _l.enterLastName,
+              icon: Icons.person_outline_rounded,
+              required: true,
             ),
           ],
-        ),
+          _field(
+            controller: _contactCtrl,
+            label: '${_l.contactNumber} (${_l.optional})',
+            hint: _l.enterTenDigitNumber,
+            icon: Icons.phone_outlined,
+            keyboardType: TextInputType.phone,
+            maxLength: 10,
+            formatters: [FilteringTextInputFormatter.digitsOnly],
+            capitalization: TextCapitalization.none,
+          ),
+          _field(
+            controller: _gstCtrl,
+            label: '${_l.gstNumber} (${_l.optional})',
+            hint: _l.gstNumber,
+            icon: Icons.receipt_long_outlined,
+            capitalization: TextCapitalization.characters,
+          ),
+        ],
       ),
     );
   }

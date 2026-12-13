@@ -2,6 +2,7 @@ import 'package:barcode_widget/barcode_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/printing/upi_payment_uri.dart';
@@ -202,65 +203,29 @@ class _EventOrderPaymentQrSheetState extends State<_EventOrderPaymentQrSheet> {
       minChildSize: 0.5,
       maxChildSize: 0.95,
       builder: (_, scrollController) {
-        return ListView(
-          controller: scrollController,
-          padding: EdgeInsets.fromLTRB(20, side ? 12 : 8, 20, 28),
+        return Column(
           children: [
-            if (!side) const GlassSheetHandle(),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppColors.accentSoft(context, 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    Icons.qr_code_2_rounded,
-                    color: AppColors.action(context),
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.viewQr,
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primaryText(context),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '$title · ${widget.order.orderName}',
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontSize: 12,
-                          color: AppColors.mutedText(context),
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Image.asset(
-                  'assets/images/app_logo.png',
-                  height: 36,
-                  width: 36,
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.medium,
-                ),
-              ],
+            AppFormSheetHeader(
+              icon: Icons.qr_code_2_rounded,
+              title: l10n.viewQr,
+              subtitle: '$title · ${widget.order.orderName}',
             ),
-            const SizedBox(height: 16),
+            Expanded(
+              child: ListView(
+                controller: scrollController,
+                padding: EdgeInsets.fromLTRB(20, side ? 12 : 16, 20, 28),
+                children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: Image.asset(
+                'assets/images/app_logo.png',
+                height: 36,
+                width: 36,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.medium,
+              ),
+            ),
+            const SizedBox(height: 12),
             Text(
               l10n.selectQrAmount,
               style: TextStyle(
@@ -445,6 +410,9 @@ class _EventOrderPaymentQrSheetState extends State<_EventOrderPaymentQrSheet> {
                     fontSize: 15,
                   ),
                 ),
+              ),
+            ),
+                ],
               ),
             ),
           ],

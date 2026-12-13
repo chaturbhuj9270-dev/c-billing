@@ -7,7 +7,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
 import 'package:c_billing/core/services/language_service.dart';
@@ -35,11 +35,13 @@ class QuickAddOrderSheets {
   static Future<QuickAddResult<CustomerEntity>?> customer(
     BuildContext context,
   ) async {
-    final result = await showAppBottomSheet<QuickAddResult<CustomerEntity>>(
+    final result = await showAppFormSheet<QuickAddResult<CustomerEntity>>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.transparent,
-      builder: (_) => const _QuickAddBody(isCustomer: true),
+      initialChildSize: 0.62,
+      minChildSize: 0.4,
+      maxChildSize: 0.9,
+      builder: (_, controller) =>
+          _QuickAddBody(isCustomer: true, scrollController: controller),
     );
     if (result != null && context.mounted) {
       final l = AppLocalizations(LanguageService.instance.currentLanguage);
@@ -56,11 +58,13 @@ class QuickAddOrderSheets {
   static Future<QuickAddResult<ProductEntity>?> product(
     BuildContext context,
   ) async {
-    final result = await showAppBottomSheet<QuickAddResult<ProductEntity>>(
+    final result = await showAppFormSheet<QuickAddResult<ProductEntity>>(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.transparent,
-      builder: (_) => const _QuickAddBody(isCustomer: false),
+      initialChildSize: 0.62,
+      minChildSize: 0.4,
+      maxChildSize: 0.9,
+      builder: (_, controller) =>
+          _QuickAddBody(isCustomer: false, scrollController: controller),
     );
     if (result != null && context.mounted) {
       final l = AppLocalizations(LanguageService.instance.currentLanguage);
@@ -77,7 +81,11 @@ class QuickAddOrderSheets {
 
 class _QuickAddBody extends StatefulWidget {
   final bool isCustomer;
-  const _QuickAddBody({required this.isCustomer});
+  final ScrollController scrollController;
+  const _QuickAddBody({
+    required this.isCustomer,
+    required this.scrollController,
+  });
 
   @override
   State<_QuickAddBody> createState() => _QuickAddBodyState();
@@ -185,209 +193,184 @@ class _QuickAddBodyState extends State<_QuickAddBody> {
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: TextField(
-        controller: controller,
-        keyboardType: keyboardType,
-        maxLength: maxLength,
-        inputFormatters: formatters,
-        textCapitalization: capitalization,
-        onChanged: (_) => setState(() {}),
-        style: TextStyle(
-          fontFamily: 'Literata',
-          color: AppColors.primaryText(context),
-        ),
-        decoration: InputDecoration(
-          labelText: required ? '$label *' : label,
-          hintText: hint,
-          counterText: '',
-          prefixText: prefixText,
-          prefixIcon: Icon(icon, color: AppColors.mutedText(context)),
-          filled: true,
-          fillColor: AppColors.inputFill(context),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: AppColors.border(context)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.secondaryText(context),
+                  fontFamily: 'Literata',
+                ),
+              ),
+              if (required)
+                const Text(' *', style: TextStyle(color: AppTheme.red)),
+            ],
           ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: AppColors.border(context)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(
-              color: AppColors.action(context),
-              width: 1.6,
+          const SizedBox(height: 8),
+          TextField(
+            controller: controller,
+            keyboardType: keyboardType,
+            maxLength: maxLength,
+            inputFormatters: formatters,
+            textCapitalization: capitalization,
+            onChanged: (_) => setState(() {}),
+            style: TextStyle(
+              fontFamily: 'Literata',
+              color: AppColors.primaryText(context),
+            ),
+            decoration: InputDecoration(
+              hintText: hint,
+              counterText: '',
+              prefixText: prefixText,
+              hintStyle: TextStyle(
+                color: AppColors.mutedText(context),
+                fontFamily: 'Literata',
+              ),
+              prefixIcon: Icon(icon, color: AppColors.action(context), size: 20),
+              filled: true,
+              fillColor: AppColors.inputFill(context),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: AppColors.border(context)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: AppColors.border(context)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(
+                  color: AppColors.action(context),
+                  width: 1.5,
+                ),
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final accent = AppColors.action(context);
     final priceFormatter = [
       FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
     ];
-    return SingleChildScrollView(
-      child: Padding(
-        padding: EdgeInsets.only(
-          left: 20,
-          right: 20,
-          top: 8,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const GlassSheetHandle(),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    _isCustomer
-                        ? Icons.person_add_alt_1_rounded
-                        : Icons.add_box_rounded,
-                    color: accent,
-                  ),
+    return AppFormSheetScaffold(
+      scrollController: widget.scrollController,
+      icon: _isCustomer
+          ? Icons.person_add_alt_1_rounded
+          : Icons.add_box_rounded,
+      title: _isCustomer ? _l.addNewCustomer : _l.addNewProduct,
+      onClose: () {
+        if (!_saving) Navigator.pop(context);
+      },
+      footer: AppFormSheetFooter(
+        cancelLabel: _l.cancel,
+        onCancel: () {
+          if (!_saving) Navigator.pop(context);
+        },
+        primaryLabel: _isCustomer ? _l.addCustomer : _l.addProduct,
+        primaryIcon: Icons.add_rounded,
+        primaryLoading: _saving,
+        onPrimary: _canSave ? _save : null,
+      ),
+      body: Column(
+        children: [
+          AppFormSectionCard(
+            title: _l.sectionBasicDetails,
+            children: [
+              _field(
+                controller: _nameCtrl,
+                label: _isCustomer ? _l.customerName : _l.productName,
+                hint: _isCustomer ? _l.customerName : _l.enterProductName,
+                icon: _isCustomer
+                    ? Icons.person_outline_rounded
+                    : Icons.inventory_2_outlined,
+                required: true,
+              ),
+              if (_isCustomer) ...[
+                _field(
+                  controller: _mobileCtrl,
+                  label: _l.contactNumber,
+                  hint: _l.enterTenDigitNumber,
+                  icon: Icons.phone_outlined,
+                  required: true,
+                  keyboardType: TextInputType.phone,
+                  maxLength: 10,
+                  formatters: [FilteringTextInputFormatter.digitsOnly],
+                  capitalization: TextCapitalization.none,
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    _isCustomer ? _l.addNewCustomer : _l.addNewProduct,
-                    style: TextStyle(
-                      fontFamily: 'Literata',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 19,
-                      color: AppColors.primaryText(context),
+                _field(
+                  controller: _addressCtrl,
+                  label: '${_l.address} (${_l.optional})',
+                  hint: _l.address,
+                  icon: Icons.location_on_outlined,
+                ),
+                if (_mobileCtrl.text.isNotEmpty &&
+                    !isValidCustomerMobile(_mobileCtrl.text))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(
+                      _l.enterValid10DigitPhone,
+                      style: const TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 12,
+                        color: AppTheme.error,
+                      ),
                     ),
                   ),
-                ),
-                IconButton(
-                  onPressed: _saving ? null : () => Navigator.pop(context),
-                  icon: Icon(
-                    Icons.close_rounded,
-                    color: AppColors.mutedText(context),
-                  ),
+              ],
+            ],
+          ),
+          if (!_isCustomer) ...[
+            const SizedBox(height: 14),
+            AppFormSectionCard(
+              title: _l.pricing,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: _field(
+                        controller: _salesCtrl,
+                        label: _l.salesPrice,
+                        hint: '0',
+                        icon: Icons.sell_outlined,
+                        required: true,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        formatters: priceFormatter,
+                        capitalization: TextCapitalization.none,
+                        prefixText: '₹ ',
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _field(
+                        controller: _purchaseCtrl,
+                        label: '${_l.purchasePrice} (${_l.optional})',
+                        hint: '0',
+                        icon: Icons.shopping_cart_outlined,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        formatters: priceFormatter,
+                        capitalization: TextCapitalization.none,
+                        prefixText: '₹ ',
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            _field(
-              controller: _nameCtrl,
-              label: _isCustomer ? _l.customerName : _l.productName,
-              hint: _isCustomer ? _l.customerName : _l.enterProductName,
-              icon: _isCustomer
-                  ? Icons.person_outline_rounded
-                  : Icons.inventory_2_outlined,
-              required: true,
-            ),
-            if (_isCustomer) ...[
-              _field(
-                controller: _mobileCtrl,
-                label: _l.contactNumber,
-                hint: _l.enterTenDigitNumber,
-                icon: Icons.phone_outlined,
-                required: true,
-                keyboardType: TextInputType.phone,
-                maxLength: 10,
-                formatters: [FilteringTextInputFormatter.digitsOnly],
-                capitalization: TextCapitalization.none,
-              ),
-              _field(
-                controller: _addressCtrl,
-                label: '${_l.address} (${_l.optional})',
-                hint: _l.address,
-                icon: Icons.location_on_outlined,
-              ),
-            ] else
-              Row(
-                children: [
-                  Expanded(
-                    child: _field(
-                      controller: _salesCtrl,
-                      label: _l.salesPrice,
-                      hint: '0',
-                      icon: Icons.sell_outlined,
-                      required: true,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      formatters: priceFormatter,
-                      capitalization: TextCapitalization.none,
-                      prefixText: '₹ ',
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _field(
-                      controller: _purchaseCtrl,
-                      label: '${_l.purchasePrice} (${_l.optional})',
-                      hint: '0',
-                      icon: Icons.shopping_cart_outlined,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      formatters: priceFormatter,
-                      capitalization: TextCapitalization.none,
-                      prefixText: '₹ ',
-                    ),
-                  ),
-                ],
-              ),
-            if (_isCustomer &&
-                _mobileCtrl.text.isNotEmpty &&
-                !isValidCustomerMobile(_mobileCtrl.text))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text(
-                  _l.enterValid10DigitPhone,
-                  style: const TextStyle(
-                    fontFamily: 'Literata',
-                    fontSize: 12,
-                    color: AppTheme.error,
-                  ),
-                ),
-              ),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: _canSave ? _save : null,
-                icon: _saving
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.add_rounded, size: 20),
-                label: Text(
-                  _isCustomer ? _l.addCustomer : _l.addProduct,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'Literata',
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: accent,
-                  foregroundColor: AppTheme.white,
-                  padding: const EdgeInsets.symmetric(vertical: 15),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(28),
-                  ),
-                ),
-              ),
-            ),
           ],
-        ),
+        ],
       ),
     );
   }

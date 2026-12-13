@@ -28,7 +28,7 @@ class FormSectionTitle extends StatelessWidget {
           fontSize: 11,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.8,
-          color: AppColors.mutedText(context),
+          color: AppColors.action(context),
         ),
       ),
     );

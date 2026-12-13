@@ -16,10 +16,10 @@ import '../widgets/supplier_filter_widget.dart';
 import '../widgets/supplier_list_widget.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
-import 'package:c_billing/common_widgets/app_pill_button.dart';
 import 'package:c_billing/common_widgets/master_data_form.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 
@@ -265,11 +265,11 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
 
     if (!mounted) return;
 
-    showAppBottomSheet(
+    showAppFormSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.transparent,
-      builder: (ctx) => _buildSupplierFormSheet(ctx),
+      initialChildSize: 0.85,
+      builder: (ctx, controller) =>
+          _buildSupplierFormSheet(ctx, controller),
     );
   }
 
@@ -285,21 +285,44 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
     _editingSupplierLocalId = supplier['localId'] as int?;
     _isEditing = true;
 
-    showAppBottomSheet(
+    showAppFormSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.transparent,
-      builder: (ctx) => _buildSupplierFormSheet(ctx),
+      initialChildSize: 0.85,
+      builder: (ctx, controller) =>
+          _buildSupplierFormSheet(ctx, controller),
     );
   }
 
-  Widget _buildSupplierFormSheet(BuildContext ctx) {
+  Widget _buildSupplierFormSheet(
+    BuildContext ctx,
+    ScrollController scrollController,
+  ) {
     return StatefulBuilder(
       builder: (context, setSheetState) {
-        return dockDrawerAction(
-          context: context,
-          action: DrawerBottomBar(
-            plain: true,
+        return AppFormSheetScaffold(
+          scrollController: scrollController,
+          icon: Icons.person_add_rounded,
+          title: _isEditing
+              ? _localizations.editSupplier
+              : _localizations.addNewSupplier,
+          onClose: () {
+            _clearForm();
+            Navigator.pop(ctx);
+          },
+          footer: AppFormSheetFooter(
+            cancelLabel: _localizations.cancel,
+            onCancel: () {
+              _clearForm();
+              Navigator.pop(ctx);
+            },
+            primaryLabel: _isEditing
+                ? _localizations.update
+                : _localizations.addSupplier,
+            primaryIcon: Icons.check_rounded,
+            primaryLoading: _isSaving,
+            onPrimary: _isSaving
+                ? null
+                : () => _saveSupplier(ctx, setSheetState),
             leading: _isEditing
                 ? TextButton(
                     onPressed: _isSaving
@@ -315,56 +338,15 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
                     ),
                   )
                 : null,
-            action: AppPillButton(
-              label: _isEditing
-                  ? _localizations.update
-                  : _localizations.addSupplier,
-              icon: Icons.check_rounded,
-              loading: _isSaving,
-              expanded: !_isEditing,
-              onPressed: _isSaving
-                  ? null
-                  : () => _saveSupplier(ctx, setSheetState),
-            ),
           ),
           body: Form(
-                key: _formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppFormSectionCard(
+                  title: _localizations.sectionBasicDetails,
                   children: [
-                    if (!DesktopCanvas.isDesktopPlatform)
-                      const GlassSheetHandle(),
-                    if (!DesktopCanvas.isDesktopPlatform)
-                      const SizedBox(height: 8),
-                    // Header
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          _isEditing
-                              ? _localizations.editSupplier
-                              : _localizations.addNewSupplier,
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.accent(context),
-                            fontFamily: 'Literata',
-                          ),
-                        ),
-                        if (!DesktopCanvas.isDesktopPlatform)
-                          IconButton(
-                            icon: const Icon(Icons.close_rounded),
-                            onPressed: () {
-                              _clearForm();
-                              Navigator.pop(ctx);
-                            },
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    // Form fields
-                    FormSectionTitle(_localizations.sectionBasicDetails),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -385,7 +367,6 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
                         ),
                       ],
                     ),
-                    // Only show code field when editing
                     if (_isEditing) ...[
                       const SizedBox(height: 14),
                       _buildInputField(
@@ -395,8 +376,12 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
                         isRequired: true,
                       ),
                     ],
-                    const SizedBox(height: 20),
-                    FormSectionTitle(_localizations.sectionContactDetails),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                AppFormSectionCard(
+                  title: _localizations.sectionContactDetails,
+                  children: [
                     _buildInputField(
                       label: _localizations.contactNumber,
                       controller: _contactController,
@@ -417,8 +402,12 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
                           ? null
                           : _localizations.invalidEmailAddress,
                     ),
-                    const SizedBox(height: 20),
-                    FormSectionTitle(_localizations.sectionBusinessDetails),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                AppFormSectionCard(
+                  title: _localizations.sectionBusinessDetails,
+                  children: [
                     _buildInputField(
                       label: _localizations.gstNumber,
                       controller: _gstNumberController,
@@ -431,8 +420,12 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
                           ? null
                           : _localizations.invalidGstNumber,
                     ),
-                    const SizedBox(height: 20),
-                    FormSectionTitle(_localizations.address),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                AppFormSectionCard(
+                  title: _localizations.address,
+                  children: [
                     _buildInputField(
                       label: _localizations.address,
                       controller: _addressController,
@@ -442,6 +435,8 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
                     ),
                   ],
                 ),
+              ],
+            ),
           ),
         );
       },

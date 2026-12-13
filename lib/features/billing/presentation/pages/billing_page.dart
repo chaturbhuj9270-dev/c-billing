@@ -74,6 +74,7 @@ import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/app_pill_button.dart';
+import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 
@@ -2115,68 +2116,20 @@ class _BillingPageState extends State<BillingPage> {
       isScrollControlled: true,
       backgroundColor: AppTheme.transparent,
       builder: (ctx) {
-        final side = DesktopCanvas.isDesktopPlatform;
         return GlassDraggableSheet(
           initialChildSize: 0.55,
           minChildSize: 0.38,
           maxChildSize: 0.9,
           builder: (_, scrollController) {
-            return Column(
+            return ColoredBox(
+              color: AppColors.scaffold(context),
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (!side)
-                    const GlassSheetHandle()
-                  else
-                    const SizedBox(height: 8),
-                  // Title only — desktop drawer already has the close control
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      side ? 12 : 16,
-                      side ? 52 : 20,
-                      8,
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: AppColors.accentSoft(context, 0.12),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            Icons.pause_circle_outline_rounded,
-                            color: AppColors.action(context),
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Held bills (${drafts.length})',
-                                style: TextStyle(
-                                  fontFamily: 'Literata',
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.primaryText(context),
-                                ),
-                              ),
-                              Text(
-                                'Continue to restore, or discard',
-                                style: TextStyle(
-                                  fontFamily: 'Literata',
-                                  fontSize: 12,
-                                  color: AppColors.mutedText(context),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                  AppFormSheetHeader(
+                    icon: Icons.pause_circle_outline_rounded,
+                    title: 'Held bills (${drafts.length})',
+                    subtitle: 'Continue to restore, or discard',
                   ),
                   Expanded(
                     child: ListView.separated(
@@ -2277,6 +2230,7 @@ class _BillingPageState extends State<BillingPage> {
                     ),
                   ),
                 ],
+              ),
             );
           },
         );
@@ -8521,57 +8475,18 @@ class _CustomerPickerBottomSheetState
       initialChildSize: 0.55,
       maxChildSize: 0.9,
       minChildSize: 0.38,
-      builder: (_, controller) => Column(
+      builder: (_, controller) => ColoredBox(
+        color: AppColors.scaffold(context),
+        child: Column(
           children: [
-            const GlassSheetHandle(),
-            // Header
-            Padding(
-              padding: EdgeInsets.all(20),
-              child: Row(
-                children: [
-                  Container(
-                    padding: EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.accentSoft(context, 0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      Icons.person_outline,
-                      color: AppColors.accent(context),
-                      size: 22,
-                    ),
-                  ),
-                  SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.localizations.selectCustomer,
-                          style: TextStyle(
-                            fontFamily: 'Literata',
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.accent(context),
-                          ),
-                        ),
-                        Text(
-                          widget.localizations.chooseFromExistingCustomers,
-                          style: TextStyle(
-                            fontFamily: 'Literata',
-                            fontSize: 12,
-                            color: AppTheme.grey,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+            AppFormSheetHeader(
+              icon: Icons.person_outline_rounded,
+              title: widget.localizations.selectCustomer,
+              subtitle: widget.localizations.chooseFromExistingCustomers,
             ),
             // Search bar
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: TextField(
                 controller: _searchController,
                 onChanged: _filterCustomers,
@@ -8796,6 +8711,7 @@ class _CustomerPickerBottomSheetState
                     ),
             ),
           ],
+        ),
       ),
     );
   }

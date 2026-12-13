@@ -12,6 +12,7 @@ import '../../../inventory_management/domain/entities/product.dart';
 import '../../../inventory_management/offline/entities/purchase_batch_entity.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
+import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/common_widgets/app_pill_button.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 
@@ -932,85 +933,44 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
   @override
   Widget build(BuildContext context) {
     final side = DesktopCanvas.isDesktopPlatform;
-    // GlassDraggableSheet keeps a dimmed strip of the billing page visible
-    // above the drawer (instead of an opaque full-screen cover).
+    // Same forest-green chrome as Add New Product (AppFormSheetHeader).
     return GlassDraggableSheet(
       initialChildSize: 0.7,
       minChildSize: 0.42,
       maxChildSize: 0.9,
-      builder: (_, controller) => Column(
+      builder: (_, controller) => ColoredBox(
+        color: AppColors.scaffold(context),
+        child: Column(
         children: [
-          if (!side) const GlassSheetHandle() else const SizedBox(height: 4),
-          // Header
-          Padding(
-            padding: EdgeInsets.fromLTRB(20, side ? 8 : 4, side ? 52 : 20, 12),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppColors.isDark(context)
-                        ? AppTheme.headerDarkStart
-                        : AppColors.action(context).withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    Icons.add_shopping_cart,
-                    color: AppColors.action(context),
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.localizations.addItems,
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primaryText(context),
-                        ),
-                      ),
-                      Text(
-                        widget.localizations.tapToAddItems,
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontSize: 12,
-                          color: AppColors.mutedText(context),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (_totalItems > 0 && !side)
-                  Container(
+          AppFormSheetHeader(
+            icon: Icons.add_shopping_cart_rounded,
+            title: widget.localizations.addItems,
+            subtitle: widget.localizations.tapToAddItems,
+            trailing: _totalItems > 0
+                ? Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
+                      horizontal: 12,
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.action(context),
+                      color: AppTheme.white.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       '$_totalItems ${widget.localizations.items.toLowerCase()}',
                       style: const TextStyle(
                         fontFamily: 'Literata',
-                        fontSize: 13,
+                        fontSize: 12,
                         color: AppTheme.white,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ),
-              ],
-            ),
+                  )
+                : null,
           ),
           // Search bar
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: TextField(
               controller: _searchController,
               onChanged: _filterProducts,
@@ -1348,7 +1308,14 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                       },
                     ),
             ),
-          DrawerBottomBar(
+          AppFormSheetFooter(
+            cancelLabel: widget.localizations.cancel,
+            onCancel: () => Navigator.pop(context),
+            primaryLabel: _totalItems > 0
+                ? 'Add $_totalItems'
+                : widget.localizations.done,
+            primaryIcon: Icons.check_rounded,
+            onPrimary: () => Navigator.pop(context),
             leading: Text(
               '$_totalItems ${widget.localizations.items.toLowerCase()}',
               style: TextStyle(
@@ -1357,15 +1324,9 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                 color: AppColors.mutedText(context),
               ),
             ),
-            action: AppPillButton(
-              label: _totalItems > 0
-                  ? 'Add $_totalItems'
-                  : widget.localizations.done,
-              icon: Icons.check_rounded,
-              onPressed: () => Navigator.pop(context),
-            ),
           ),
         ],
+        ),
       ),
     );
   }
@@ -1999,70 +1960,36 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
       initialChildSize: 0.62,
       minChildSize: 0.4,
       maxChildSize: 0.88,
-      builder: (_, controller) => Column(
+      builder: (_, controller) => ColoredBox(
+        color: AppColors.scaffold(context),
+        child: Column(
         children: [
-          const GlassSheetHandle(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Row(
-                children: [
-                  _iconWell(
-                    Icon(
-                      Icons.inventory_2_outlined,
-                      color: AppColors.action(context),
-                      size: 22,
+          AppFormSheetHeader(
+            icon: Icons.inventory_2_outlined,
+            title: widget.productName,
+            subtitle: widget.localizations.chooseSpecificBatch,
+            trailing: widget.productCode > 0
+                ? Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.productName,
-                          style: TextStyle(
-                            fontFamily: 'Literata',
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.primaryText(context),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          widget.localizations.chooseSpecificBatch,
-                          style: TextStyle(
-                            fontFamily: 'Literata',
-                            fontSize: 12,
-                            color: AppColors.mutedText(context),
-                          ),
-                        ),
-                      ],
+                    decoration: BoxDecoration(
+                      color: AppTheme.white.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                  ),
-                  if (widget.productCode > 0)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppColors.border(context)),
-                      ),
-                      child: Text(
-                        '#${widget.productCode}',
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.secondaryText(context),
-                        ),
+                    child: Text(
+                      '#${widget.productCode}',
+                      style: const TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.white,
                       ),
                     ),
-                ],
-              ),
-            ),
+                  )
+                : null,
+          ),
             if (widget.supportsPackSell ||
                 (widget.supportsSubUnit && widget.subUnit != null))
               Padding(
@@ -2216,22 +2143,8 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
             if (selected != null)
               _buildQuantityBar(selected, _getExistingQtyForBatch(selected)),
           ],
+        ),
       ),
-    );
-  }
-
-  Widget _iconWell(Widget child) {
-    return Container(
-      width: 42,
-      height: 42,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: AppColors.isDark(context)
-            ? AppTheme.headerDarkStart
-            : AppColors.action(context).withValues(alpha: 0.16),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: child,
     );
   }
 

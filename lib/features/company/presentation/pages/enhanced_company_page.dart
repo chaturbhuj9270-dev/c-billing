@@ -16,10 +16,10 @@ import '../widgets/company_filter_widget.dart';
 import '../widgets/company_list_widget.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
-import 'package:c_billing/common_widgets/app_pill_button.dart';
 import 'package:c_billing/common_widgets/master_data_form.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 
@@ -262,11 +262,11 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
 
     if (!mounted) return;
 
-    showAppBottomSheet(
+    showAppFormSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.transparent,
-      builder: (ctx) => _buildCompanyFormSheet(ctx),
+      initialChildSize: 0.85,
+      builder: (ctx, controller) =>
+          _buildCompanyFormSheet(ctx, controller),
     );
   }
 
@@ -282,21 +282,44 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
     _editingCompanyLocalId = company['localId'] as int?;
     _isEditing = true;
 
-    showAppBottomSheet(
+    showAppFormSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.transparent,
-      builder: (ctx) => _buildCompanyFormSheet(ctx),
+      initialChildSize: 0.85,
+      builder: (ctx, controller) =>
+          _buildCompanyFormSheet(ctx, controller),
     );
   }
 
-  Widget _buildCompanyFormSheet(BuildContext ctx) {
+  Widget _buildCompanyFormSheet(
+    BuildContext ctx,
+    ScrollController scrollController,
+  ) {
     return StatefulBuilder(
       builder: (context, setSheetState) {
-        return dockDrawerAction(
-          context: context,
-          action: DrawerBottomBar(
-            plain: true,
+        return AppFormSheetScaffold(
+          scrollController: scrollController,
+          icon: Icons.business_rounded,
+          title: _isEditing
+              ? _localizations.editCompany
+              : _localizations.addNewCompany,
+          onClose: () {
+            _clearForm();
+            Navigator.pop(ctx);
+          },
+          footer: AppFormSheetFooter(
+            cancelLabel: _localizations.cancel,
+            onCancel: () {
+              _clearForm();
+              Navigator.pop(ctx);
+            },
+            primaryLabel: _isEditing
+                ? _localizations.update
+                : _localizations.addCompany,
+            primaryIcon: Icons.check_rounded,
+            primaryLoading: _isSaving,
+            onPrimary: _isSaving
+                ? null
+                : () => _saveCompany(ctx, setSheetState),
             leading: _isEditing
                 ? TextButton(
                     onPressed: _isSaving
@@ -312,63 +335,21 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
                     ),
                   )
                 : null,
-            action: AppPillButton(
-              label: _isEditing
-                  ? _localizations.update
-                  : _localizations.addCompany,
-              icon: Icons.check_rounded,
-              loading: _isSaving,
-              expanded: !_isEditing,
-              onPressed: _isSaving
-                  ? null
-                  : () => _saveCompany(ctx, setSheetState),
-            ),
           ),
           body: Form(
-                key: _formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppFormSectionCard(
+                  title: _localizations.sectionBasicDetails,
                   children: [
-                    if (!DesktopCanvas.isDesktopPlatform)
-                      const GlassSheetHandle(),
-                    if (!DesktopCanvas.isDesktopPlatform)
-                      const SizedBox(height: 8),
-                    // Header
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          _isEditing
-                              ? _localizations.editCompany
-                              : _localizations.addNewCompany,
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.accent(context),
-                            fontFamily: 'Literata',
-                          ),
-                        ),
-                        if (!DesktopCanvas.isDesktopPlatform)
-                          IconButton(
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () {
-                            _clearForm();
-                            Navigator.pop(ctx);
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    // Form fields
-                    FormSectionTitle(_localizations.sectionBasicDetails),
                     _buildInputField(
                       label: _localizations.companyName,
                       controller: _companyNameController,
                       icon: Icons.business_outlined,
                       isRequired: true,
                     ),
-                    // Only show code field when adding (hide when editing)
                     if (!_isEditing) ...[
                       const SizedBox(height: 14),
                       _buildInputField(
@@ -378,8 +359,12 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
                         isOptional: true,
                       ),
                     ],
-                    const SizedBox(height: 20),
-                    FormSectionTitle(_localizations.sectionContactDetails),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                AppFormSectionCard(
+                  title: _localizations.sectionContactDetails,
+                  children: [
                     _buildInputField(
                       label: _localizations.contactPerson,
                       controller: _contactPersonController,
@@ -406,16 +391,24 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
                           ? null
                           : _localizations.invalidEmailAddress,
                     ),
-                    const SizedBox(height: 20),
-                    FormSectionTitle(_localizations.sectionBusinessDetails),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                AppFormSectionCard(
+                  title: _localizations.sectionBusinessDetails,
+                  children: [
                     _buildInputField(
                       label: _localizations.gstNumber,
                       controller: _gstCodeController,
                       icon: Icons.receipt_long_outlined,
                       isOptional: true,
                     ),
-                    const SizedBox(height: 20),
-                    FormSectionTitle(_localizations.address),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                AppFormSectionCard(
+                  title: _localizations.address,
+                  children: [
                     _buildInputField(
                       label: _localizations.address,
                       controller: _addressController,
@@ -425,6 +418,8 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
                     ),
                   ],
                 ),
+              ],
+            ),
           ),
         );
       },

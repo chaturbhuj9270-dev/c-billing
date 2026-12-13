@@ -36,6 +36,7 @@ import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/app_pill_button.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 
 class PurchasePage extends StatefulWidget {
@@ -419,451 +420,248 @@ class _PurchasePageState extends State<PurchasePage>
       }
     }
 
-    showAppBottomSheet(
+    showAppFormSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.transparent,
-      builder: (sheetContext) => GlassDraggableSheet(
-        initialChildSize: 0.75,
-        minChildSize: 0.4,
-        maxChildSize: 0.92,
-        builder: (_, controller) => StatefulBuilder(
-          builder: (sheetContext, setSheetState) {
-            final isDark = AppColors.isDark(sheetContext);
-            final headerGreen = isDark
-                ? AppTheme.headerDarkStart
-                : AppColors.action(sheetContext);
-            final cardBg = isDark
-                ? AppColors.card(sheetContext)
-                : AppTheme.white;
+      initialChildSize: 0.75,
+      minChildSize: 0.4,
+      maxChildSize: 0.92,
+      builder: (sheetContext, controller) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          final cardBg = AppColors.isDark(sheetContext)
+              ? AppColors.card(sheetContext)
+              : AppTheme.white;
 
-            return Column(
+          return AppFormSheetScaffold(
+            scrollController: controller,
+            icon: Icons.inventory_2_rounded,
+            title: _localizations.addNewProduct,
+            subtitle: _localizations.createNewProductRecord,
+            onClose: () => Navigator.pop(sheetContext),
+            footer: AppFormSheetFooter(
+              cancelLabel: _localizations.cancel,
+              onCancel: () => Navigator.pop(sheetContext),
+              primaryLabel: _localizations.addProduct,
+              primaryIcon: Icons.add_rounded,
+              onPrimary: nameController.text.trim().isEmpty
+                  ? null
+                  : () => _saveNewProduct(
+                      sheetContext,
+                      nameController,
+                      purchasePriceController,
+                      salesPriceController,
+                      cgstController,
+                      sgstController,
+                      hsnController,
+                      applyGst,
+                      sheetSelectedCompany,
+                      sheetSelectedSupplier,
+                      customColumns,
+                      customTextControllers,
+                      customFieldValues,
+                    ),
+            ),
+            body: Column(
               children: [
-                // Branded green header replaces GlassSheetHandle
+                AppFormSectionCard(
+                  background: cardBg,
+                  title: 'BASIC DETAILS',
+                  children: [
+                    _buildAddProductTextField(
+                      controller: nameController,
+                      label: _localizations.productName,
+                      hint: _localizations.enterProductName,
+                      icon: Icons.inventory_2_outlined,
+                      isRequired: true,
+                      onChanged: (_) => setSheetState(() {}),
+                    ),
+                    const SizedBox(height: 14),
+                    _buildAddProductPickerRow(
+                      label: _localizations.company,
+                      value: sheetSelectedCompany?['companyName']?.toString(),
+                      placeholder: _localizations.selectCompany,
+                      icon: Icons.apartment_outlined,
+                      onSelect: () async {
+                        final company = await _showInlineCompanyPicker(
+                          sheetContext,
+                        );
+                        if (company != null) {
+                          setSheetState(
+                            () => sheetSelectedCompany = company,
+                          );
+                        }
+                      },
+                      onAdd: () {
+                        _showAddCompanyDialog();
+                        setSheetState(() {});
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    _buildAddProductPickerRow(
+                      label: _localizations.supplier,
+                      value: sheetSelectedSupplier?['fullName']?.toString(),
+                      placeholder: _localizations.selectSupplier,
+                      icon: Icons.person_outline_rounded,
+                      onSelect: () async {
+                        final supplier = await _showInlineSupplierPicker(
+                          sheetContext,
+                        );
+                        if (supplier != null) {
+                          setSheetState(
+                            () => sheetSelectedSupplier = supplier,
+                          );
+                        }
+                      },
+                      onAdd: () {
+                        _showAddSupplierDialog();
+                        setSheetState(() {});
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                AppFormSectionCard(
+                  background: cardBg,
+                  title: _localizations.pricing,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildAddProductPriceField(
+                            controller: purchasePriceController,
+                            label: _localizations.purchasePrice,
+                            onChanged: (_) => setSheetState(() {}),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildAddProductPriceField(
+                            controller: salesPriceController,
+                            label: _localizations.salesPrice,
+                            onChanged: (_) => setSheetState(() {}),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(18, 14, 12, 18),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                   decoration: BoxDecoration(
-                    color: headerGreen,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(28),
+                    color: cardBg,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: AppColors.border(sheetContext),
                     ),
                   ),
-                  child: SafeArea(
-                    bottom: false,
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: AppTheme.white.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Icon(
-                            Icons.inventory_2_rounded,
-                            color: AppTheme.white,
-                            size: 22,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _localizations.addNewProduct,
-                                style: const TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w700,
-                                  fontFamily: 'Literata',
-                                  color: AppTheme.white,
-                                ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _localizations.applyGst,
+                              style: TextStyle(
+                                fontFamily: 'Literata',
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primaryText(sheetContext),
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                _localizations.createNewProductRecord,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontFamily: 'Literata',
-                                  color: AppTheme.white.withValues(alpha: 0.78),
-                                ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _localizations.applyGstHint,
+                              style: TextStyle(
+                                fontFamily: 'Literata',
+                                fontSize: 12,
+                                color: AppColors.mutedText(sheetContext),
                               ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () => Navigator.pop(sheetContext),
-                          icon: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: AppTheme.white.withValues(alpha: 0.16),
-                              shape: BoxShape.circle,
                             ),
-                            child: const Icon(
-                              Icons.close_rounded,
-                              size: 18,
-                              color: AppTheme.white,
-                            ),
-                          ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                      Switch.adaptive(
+                        value: applyGst,
+                        activeTrackColor: AppColors.action(sheetContext),
+                        activeThumbColor: AppTheme.white,
+                        onChanged: (value) =>
+                            setSheetState(() => applyGst = value),
+                      ),
+                    ],
                   ),
                 ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    controller: controller,
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-                    child: Column(
-                      children: [
-                        _buildAddProductCard(
-                          background: cardBg,
-                          title: 'BASIC DETAILS',
-                          children: [
-                            _buildAddProductTextField(
-                              controller: nameController,
-                              label: _localizations.productName,
-                              hint: _localizations.enterProductName,
-                              icon: Icons.inventory_2_outlined,
-                              isRequired: true,
+                if (applyGst) ...[
+                  const SizedBox(height: 14),
+                  AppFormSectionCard(
+                    background: cardBg,
+                    title: 'GST',
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildAddProductTextField(
+                              controller: cgstController,
+                              label: 'CGST %',
+                              hint: '0',
+                              icon: Icons.percent,
+                              keyboardType: TextInputType.number,
                               onChanged: (_) => setSheetState(() {}),
                             ),
-                            const SizedBox(height: 14),
-                            _buildAddProductPickerRow(
-                              label: _localizations.company,
-                              value: sheetSelectedCompany?['companyName']
-                                  ?.toString(),
-                              placeholder: _localizations.selectCompany,
-                              icon: Icons.apartment_outlined,
-                              onSelect: () async {
-                                final company = await _showInlineCompanyPicker(
-                                  sheetContext,
-                                );
-                                if (company != null) {
-                                  setSheetState(
-                                    () => sheetSelectedCompany = company,
-                                  );
-                                }
-                              },
-                              onAdd: () {
-                                _showAddCompanyDialog();
-                                setSheetState(() {});
-                              },
-                            ),
-                            const SizedBox(height: 14),
-                            _buildAddProductPickerRow(
-                              label: _localizations.supplier,
-                              value: sheetSelectedSupplier?['fullName']
-                                  ?.toString(),
-                              placeholder: _localizations.selectSupplier,
-                              icon: Icons.person_outline_rounded,
-                              onSelect: () async {
-                                final supplier =
-                                    await _showInlineSupplierPicker(
-                                      sheetContext,
-                                    );
-                                if (supplier != null) {
-                                  setSheetState(
-                                    () => sheetSelectedSupplier = supplier,
-                                  );
-                                }
-                              },
-                              onAdd: () {
-                                _showAddSupplierDialog();
-                                setSheetState(() {});
-                              },
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        _buildAddProductCard(
-                          background: cardBg,
-                          title: _localizations.pricing.toUpperCase(),
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _buildAddProductPriceField(
-                                    controller: purchasePriceController,
-                                    label: _localizations.purchasePrice,
-                                    onChanged: (_) => setSheetState(() {}),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _buildAddProductPriceField(
-                                    controller: salesPriceController,
-                                    label: _localizations.salesPrice,
-                                    onChanged: (_) => setSheetState(() {}),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
                           ),
-                          decoration: BoxDecoration(
-                            color: cardBg,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(
-                              color: AppColors.border(sheetContext),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildAddProductTextField(
+                              controller: sgstController,
+                              label: 'SGST %',
+                              hint: '0',
+                              icon: Icons.percent,
+                              keyboardType: TextInputType.number,
+                              onChanged: (_) => setSheetState(() {}),
                             ),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      _localizations.applyGst,
-                                      style: TextStyle(
-                                        fontFamily: 'Literata',
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.primaryText(
-                                          sheetContext,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      _localizations.applyGstHint,
-                                      style: TextStyle(
-                                        fontFamily: 'Literata',
-                                        fontSize: 12,
-                                        color: AppColors.mutedText(
-                                          sheetContext,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Switch.adaptive(
-                                value: applyGst,
-                                activeTrackColor: AppColors.action(
-                                  sheetContext,
-                                ),
-                                activeThumbColor: AppTheme.white,
-                                onChanged: (value) =>
-                                    setSheetState(() => applyGst = value),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (applyGst) ...[
-                          const SizedBox(height: 14),
-                          _buildAddProductCard(
-                            background: cardBg,
-                            title: 'GST',
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: _buildAddProductTextField(
-                                      controller: cgstController,
-                                      label: 'CGST %',
-                                      hint: '0',
-                                      icon: Icons.percent,
-                                      keyboardType: TextInputType.number,
-                                      onChanged: (_) => setSheetState(() {}),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: _buildAddProductTextField(
-                                      controller: sgstController,
-                                      label: 'SGST %',
-                                      hint: '0',
-                                      icon: Icons.percent,
-                                      keyboardType: TextInputType.number,
-                                      onChanged: (_) => setSheetState(() {}),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 14),
-                              _buildAddProductTextField(
-                                controller: hsnController,
-                                label: _localizations.hsnCode,
-                                hint: 'e.g. 30049099',
-                                icon: Icons.tag,
-                                keyboardType: TextInputType.number,
-                                maxLength: 8,
-                                onChanged: (_) => setSheetState(() {}),
-                              ),
-                            ],
                           ),
                         ],
-                        if (customColumns.isNotEmpty) ...[
-                          const SizedBox(height: 14),
-                          _buildAddProductCard(
-                            background: cardBg,
-                            title: 'CUSTOM FIELDS',
-                            children: [
-                              for (final column in customColumns)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: _buildCustomFieldWidgetForPurchase(
-                                    column,
-                                    customTextControllers[column.id],
-                                    customFieldValues,
-                                    setSheetState,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 14),
+                      _buildAddProductTextField(
+                        controller: hsnController,
+                        label: _localizations.hsnCode,
+                        hint: 'e.g. 30049099',
+                        icon: Icons.tag,
+                        keyboardType: TextInputType.number,
+                        maxLength: 8,
+                        onChanged: (_) => setSheetState(() {}),
+                      ),
+                    ],
                   ),
-                ),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(color: AppColors.border(sheetContext)),
-                    ),
-                  ),
-                  child: SafeArea(
-                    top: false,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => Navigator.pop(sheetContext),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppColors.action(sheetContext),
-                              side: BorderSide(
-                                color: AppColors.action(
-                                  sheetContext,
-                                ).withValues(alpha: 0.45),
-                              ),
-                              backgroundColor: cardBg,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                            child: Text(
-                              _localizations.cancel,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontFamily: 'Literata',
-                              ),
-                            ),
+                ],
+                if (customColumns.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  AppFormSectionCard(
+                    background: cardBg,
+                    title: 'CUSTOM FIELDS',
+                    children: [
+                      for (final column in customColumns)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _buildCustomFieldWidgetForPurchase(
+                            column,
+                            customTextControllers[column.id],
+                            customFieldValues,
+                            setSheetState,
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          flex: 2,
-                          child: ElevatedButton(
-                            onPressed: nameController.text.trim().isEmpty
-                                ? null
-                                : () => _saveNewProduct(
-                                    sheetContext,
-                                    nameController,
-                                    purchasePriceController,
-                                    salesPriceController,
-                                    cgstController,
-                                    sgstController,
-                                    hsnController,
-                                    applyGst,
-                                    sheetSelectedCompany,
-                                    sheetSelectedSupplier,
-                                    customColumns,
-                                    customTextControllers,
-                                    customFieldValues,
-                                  ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: isDark
-                                  ? AppColors.action(sheetContext)
-                                  : const Color(0xFFD8F0E3),
-                              foregroundColor: isDark
-                                  ? AppTheme.white
-                                  : AppColors.action(sheetContext),
-                              disabledBackgroundColor: AppTheme.grey300,
-                              elevation: 0,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.add_rounded, size: 20),
-                                const SizedBox(width: 6),
-                                Text(
-                                  _localizations.addProduct,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontFamily: 'Literata',
-                                    fontSize: 15,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                    ],
                   ),
-                ),
+                ],
               ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAddProductCard({
-    required Color background,
-    required String title,
-    required List<Widget> children,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border(context)),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(
-              alpha: AppColors.isDark(context) ? 0.25 : 0.04,
             ),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.8,
-              fontFamily: 'Literata',
-              color: AppColors.action(context),
-            ),
-          ),
-          const SizedBox(height: 14),
-          ...children,
-        ],
+          );
+        },
       ),
     );
   }
@@ -1713,72 +1511,11 @@ class _PurchasePageState extends State<PurchasePage>
         builder: (_, controller) => StatefulBuilder(
           builder: (context, setModalState) => Column(
             children: [
-              const GlassSheetHandle(),
-              // Header
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            AppColors.action(context),
-                            AppColors.action(context).withValues(alpha: 0.8),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        Icons.inventory_2_rounded,
-                        color: AppTheme.white,
-                        size: 22,
-                      ),
-                    ),
-                    SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _localizations.selectProduct,
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              fontFamily: 'Literata',
-                              color: AppColors.accent(context),
-                            ),
-                          ),
-                          Text(
-                            '${_products.length} products available',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: AppTheme.grey,
-                              fontFamily: 'Literata',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: Container(
-                        padding: EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: AppColors.chipFill(context),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.close,
-                          size: 20,
-                          color: AppTheme.grey600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              AppFormSheetHeader(
+                icon: Icons.inventory_2_rounded,
+                title: _localizations.selectProduct,
+                subtitle: '${_products.length} products available',
+                onClose: () => Navigator.pop(context),
               ),
               const SizedBox(height: 16),
               // Search bar

@@ -31,7 +31,7 @@ import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/file_preview_page.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
-import 'package:c_billing/common_widgets/app_pill_button.dart';
+import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/common_widgets/glass_icon_fab.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/common_widgets/master_data_form.dart' show isValidGstin;
@@ -1154,163 +1154,137 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
 
   void _showAddCustomerSheet() {
     _clearForm();
-    showAppBottomSheet(
+    showAppFormSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.transparent,
-      builder: (_) => _buildFormSheet(),
+      initialChildSize: 0.85,
+      builder: (_, controller) => _buildFormSheet(controller),
     );
   }
 
   void _showEditCustomerSheet(Map<String, dynamic> customer) {
     _editCustomer(customer);
-    showAppBottomSheet(
+    showAppFormSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.transparent,
-      builder: (_) => _buildFormSheet(),
+      initialChildSize: 0.85,
+      builder: (_, controller) => _buildFormSheet(controller),
     );
   }
 
-  Widget _buildFormSheet() {
-    final action = DrawerBottomBar(
-      plain: true,
-      action: AppPillButton(
-        label: _isEditing ? _localizations.update : _localizations.addCustomer,
-        icon: Icons.check_rounded,
-        loading: _isSaving,
-        expanded: !_isEditing,
-        onPressed: _isSaving ? null : _saveCustomer,
+  Widget _buildFormSheet(ScrollController scrollController) {
+    return AppFormSheetScaffold(
+      scrollController: scrollController,
+      icon: Icons.person_add_alt_1_rounded,
+      title: _isEditing
+          ? _localizations.editCustomer
+          : _localizations.addNewCustomer,
+      onClose: () {
+        _clearForm();
+        Navigator.pop(context);
+      },
+      footer: AppFormSheetFooter(
+        cancelLabel: _localizations.cancel,
+        onCancel: () {
+          _clearForm();
+          Navigator.pop(context);
+        },
+        primaryLabel:
+            _isEditing ? _localizations.update : _localizations.addCustomer,
+        primaryIcon: Icons.check_rounded,
+        primaryLoading: _isSaving,
+        onPrimary: _isSaving ? null : _saveCustomer,
       ),
-    );
-    return dockDrawerAction(
-      context: context,
-      action: action,
       body: Form(
         key: _formKey,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (!DesktopCanvas.isDesktopPlatform) const GlassSheetHandle(),
-            if (!DesktopCanvas.isDesktopPlatform) const SizedBox(height: 8),
-            // Title
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            AppFormSectionCard(
+              title: _localizations.customerBasicDetails,
               children: [
-                Text(
-                  _isEditing
-                      ? _localizations.editCustomer
-                      : _localizations.addNewCustomer,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.accent(context),
-                    fontFamily: 'Literata',
-                  ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _buildField(
+                        label: _localizations.firstName,
+                        controller: _firstNameController,
+                        isRequired: true,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildField(
+                        label: _localizations.lastName,
+                        controller: _lastNameController,
+                        isRequired: true,
+                      ),
+                    ),
+                  ],
                 ),
-                if (!DesktopCanvas.isDesktopPlatform)
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () {
-                      _clearForm();
-                      Navigator.pop(context);
-                    },
-                  ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            _buildFormSectionTitle(_localizations.customerBasicDetails),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: _buildField(
-                    label: _localizations.firstName,
-                    controller: _firstNameController,
-                    isRequired: true,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildField(
-                    label: _localizations.lastName,
-                    controller: _lastNameController,
-                    isRequired: true,
-                  ),
+                const SizedBox(height: 14),
+                _buildField(
+                  label: _localizations.contactNumber,
+                  controller: _contactController,
+                  icon: Icons.phone_outlined,
+                  keyboardType: TextInputType.phone,
+                  isRequired: true,
+                  maxLength: 10,
                 ),
               ],
             ),
             const SizedBox(height: 14),
-            _buildField(
-              label: _localizations.contactNumber,
-              controller: _contactController,
-              icon: Icons.phone_outlined,
-              keyboardType: TextInputType.phone,
-              isRequired: true,
-              maxLength: 10,
-            ),
-            const SizedBox(height: 20),
-            _buildFormSectionTitle(_localizations.customerContactDetails),
-            _buildField(
-              label: _localizations.emailAddress,
-              controller: _emailController,
-              icon: Icons.email_outlined,
-              keyboardType: TextInputType.emailAddress,
-              isOptional: true,
-              extraValidator: (text) =>
-                  text.isEmpty ||
-                      RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)
-                  ? null
-                  : _localizations.customerInvalidEmail,
+            AppFormSectionCard(
+              title: _localizations.customerContactDetails,
+              children: [
+                _buildField(
+                  label: _localizations.emailAddress,
+                  controller: _emailController,
+                  icon: Icons.email_outlined,
+                  keyboardType: TextInputType.emailAddress,
+                  isOptional: true,
+                  extraValidator: (text) =>
+                      text.isEmpty ||
+                          RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)
+                      ? null
+                      : _localizations.customerInvalidEmail,
+                ),
+                const SizedBox(height: 14),
+                _BirthDateField(
+                  value: _birthDate,
+                  pickerHelp: _localizations.customerBirthDate,
+                  decoration: _fieldDecoration(
+                    '${_localizations.customerBirthDate} (${_localizations.optional})',
+                    Icons.cake_outlined,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _buildField(
+                  label: _localizations.gstNumber,
+                  controller: _gstinController,
+                  icon: Icons.receipt_long_outlined,
+                  maxLength: 15,
+                  isOptional: true,
+                  extraValidator: (text) =>
+                      text.isEmpty || isValidGstin(text.toUpperCase())
+                      ? null
+                      : _localizations.invalidGstNumber,
+                ),
+              ],
             ),
             const SizedBox(height: 14),
-            _BirthDateField(
-              value: _birthDate,
-              pickerHelp: _localizations.customerBirthDate,
-              decoration: _fieldDecoration(
-                '${_localizations.customerBirthDate} (${_localizations.optional})',
-                Icons.cake_outlined,
-              ),
-            ),
-            const SizedBox(height: 14),
-            _buildField(
-              label: _localizations.gstNumber,
-              controller: _gstinController,
-              icon: Icons.receipt_long_outlined,
-              maxLength: 15,
-              isOptional: true,
-              extraValidator: (text) =>
-                  text.isEmpty || isValidGstin(text.toUpperCase())
-                  ? null
-                  : _localizations.invalidGstNumber,
-            ),
-            const SizedBox(height: 20),
-            _buildFormSectionTitle(_localizations.address),
-            _buildField(
-              label: _localizations.address,
-              controller: _addressController,
-              icon: Icons.location_on_outlined,
-              maxLines: 2,
-              isOptional: true,
+            AppFormSectionCard(
+              title: _localizations.address,
+              children: [
+                _buildField(
+                  label: _localizations.address,
+                  controller: _addressController,
+                  icon: Icons.location_on_outlined,
+                  maxLines: 2,
+                  isOptional: true,
+                ),
+              ],
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFormSectionTitle(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Text(
-        text.toUpperCase(),
-        style: TextStyle(
-          fontFamily: 'Literata',
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.8,
-          color: AppColors.mutedText(context),
         ),
       ),
     );

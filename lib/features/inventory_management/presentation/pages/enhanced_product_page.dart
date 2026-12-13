@@ -36,6 +36,7 @@ import 'package:c_billing/common_widgets/app_pill_button.dart';
 import 'package:c_billing/common_widgets/master_data_form.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
@@ -1637,61 +1638,59 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
 
     loadCompaniesAndSuppliers();
 
-    showAppBottomSheet(
+    showAppFormSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.transparent,
-      builder: (context) => StatefulBuilder(
+      initialChildSize: 0.85,
+      maxChildSize: 0.95,
+      builder: (context, scrollController) => StatefulBuilder(
         builder: (context, setDialogState) {
-          final desktop = DesktopCanvas.isDesktopPlatform;
-          final sheet = Column(
-            children: [
-              if (!desktop)
-                Center(
-                  child: Container(
-                    margin: const EdgeInsets.only(top: 12),
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppTheme.grey300,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(16, desktop ? 20 : 16, 16, 16),
-                child: Row(
-                  children: [
-                    Text(
-                      _localizations.addNewProduct,
-                      style: TextStyle(
-                        fontFamily: 'Literata',
-                        fontWeight: FontWeight.w700,
-                        fontSize: 18,
-                        color: AppColors.accent(context),
-                      ),
-                    ),
-                    if (!desktop) ...[
-                      const Spacer(),
-                      IconButton(
-                        onPressed: () => Navigator.pop(context),
-                        icon: Icon(
-                          Icons.close_rounded,
-                          color: AppTheme.grey600,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+          return AppFormSheetScaffold(
+            scrollController: scrollController,
+            icon: Icons.inventory_2_rounded,
+            title: _localizations.addNewProduct,
+            subtitle: _localizations.createNewProductRecord,
+            onClose: () => Navigator.pop(context),
+            footer: AppFormSheetFooter(
+              cancelLabel: _localizations.cancel,
+              onCancel: () => Navigator.pop(context),
+              primaryLabel: _localizations.addProduct,
+              primaryIcon: Icons.check_rounded,
+              onPrimary: () => _saveNewProduct(
+                nameController: nameController,
+                categoryController: categoryController,
+                purchasePriceController: purchasePriceController,
+                salesPriceController: salesPriceController,
+                initialStockController: initialStockController,
+                cgstController: cgstController,
+                sgstController: sgstController,
+                hsnController: hsnController,
+                minStockController: minStockController,
+                descriptionController: descriptionController,
+                sizeController: sizeController,
+                colorController: colorController,
+                mrpController: mrpController,
+                compositionController: compositionController,
+                drugScheduleController: drugScheduleController,
+                unitController: unitController,
+                packUnitController: packUnitController,
+                unitsPerPackController: unitsPerPackController,
+                packSalesPriceController: packSalesPriceController,
+                applyGst: applyGst,
+                purchaseTaxInclusive: purchaseTaxInclusive,
+                saleTaxInclusive: saleTaxInclusive,
+                selectedCompany: dialogSelectedCompany,
+                selectedSupplier: dialogSelectedSupplier,
+                customColumns: customColumns,
+                customTextControllers: customTextControllers,
+                customFieldValues: customFieldValues,
+                uomConversions: uomConversions,
+                defaultPurchaseUnit: defaultPurchaseUnit,
+                defaultSalesUnit: defaultSalesUnit,
               ),
-              const Divider(height: 1),
-              // Content
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+            ),
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                       FormSectionTitle(_localizations.sectionBasicDetails),
                       _buildTextField(
                         controller: nameController,
@@ -1970,68 +1969,9 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         ),
                       ],
                       const SizedBox(height: 24),
-                    ],
-                  ),
-                ),
-              ),
-              _sheetFooter(
-                context,
-                desktop: desktop,
-                primary: AppPillButton(
-                  label: 'Save',
-                  icon: Icons.check_rounded,
-                  expanded: desktop,
-                  onPressed: () => _saveNewProduct(
-                    nameController: nameController,
-                    categoryController: categoryController,
-                    purchasePriceController: purchasePriceController,
-                    salesPriceController: salesPriceController,
-                    initialStockController: initialStockController,
-                    cgstController: cgstController,
-                    sgstController: sgstController,
-                    hsnController: hsnController,
-                    minStockController: minStockController,
-                    descriptionController: descriptionController,
-                    sizeController: sizeController,
-                    colorController: colorController,
-                    mrpController: mrpController,
-                    compositionController: compositionController,
-                    drugScheduleController: drugScheduleController,
-                    unitController: unitController,
-                    packUnitController: packUnitController,
-                    unitsPerPackController: unitsPerPackController,
-                    packSalesPriceController: packSalesPriceController,
-                    applyGst: applyGst,
-                    purchaseTaxInclusive: purchaseTaxInclusive,
-                    saleTaxInclusive: saleTaxInclusive,
-                    selectedCompany: dialogSelectedCompany,
-                    selectedSupplier: dialogSelectedSupplier,
-                    customColumns: customColumns,
-                    customTextControllers: customTextControllers,
-                    customFieldValues: customFieldValues,
-                    uomConversions: uomConversions,
-                    defaultPurchaseUnit: defaultPurchaseUnit,
-                    defaultSalesUnit: defaultSalesUnit,
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           );
-          return desktop
-              ? sheet
-              : BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-                  child: Container(
-                    height: MediaQuery.of(context).size.height * 0.85,
-                    decoration: BoxDecoration(
-                      color: AppColors.card(context),
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(24),
-                      ),
-                    ),
-                    child: sheet,
-                  ),
-                );
         },
       ),
     );
