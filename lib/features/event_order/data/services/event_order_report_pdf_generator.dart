@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import '../../../../core/printing/indic_pdf_table.dart';
+import '../../../../core/printing/indic_pdf_text.dart';
 import '../../domain/entities/event_order.dart';
 import '../../../shop/domain/entities/shop.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
@@ -115,6 +117,25 @@ class EventOrderReportPdfGenerator {
         8: const pw.FlexColumnWidth(1.0), // Due
       };
 
+      final shopName = shopDetails?.shopName ?? '';
+      final shopNameUpper =
+          shopName.isEmpty ? 'BUSINESS' : shopName.toUpperCase();
+      final filterLine = filterDescription == null
+          ? null
+          : 'Filter: $filterDescription';
+      final indic = await IndicPdfTable.warm(
+        data,
+        extraTexts: [
+          reportTitle,
+          shopName,
+          shopNameUpper,
+          ?filterLine,
+        ],
+        headerFontSize: 8,
+        cellFontSize: 7.5,
+        fontSizes: const [7, 9, 10, 11, 12, 14],
+      );
+
       // Add page with professional design
       pdf.addPage(
         pw.MultiPage(
@@ -133,6 +154,7 @@ class EventOrderReportPdfGenerator {
             totalAmount: totalAmount,
             totalAdvance: totalAdvance,
             totalDue: totalDue,
+            indic: indic,
           ),
           footer: (context) => _buildCompactFooter(
             shopDetails: shopDetails,
@@ -144,8 +166,9 @@ class EventOrderReportPdfGenerator {
             totalDue: totalDue,
           ),
           build: (context) => [
-            // Data Table - Full Width
-            pw.TableHelper.fromTextArray(
+            // Data Table - Full Width (Indic-safe for Marathi names)
+            IndicPdfTable.fromTextArray(
+              cache: indic,
               headerStyle: pw.TextStyle(
                 fontSize: 8,
                 fontWeight: pw.FontWeight.bold,
@@ -210,7 +233,24 @@ class EventOrderReportPdfGenerator {
     required double totalAmount,
     required double totalAdvance,
     required double totalDue,
+    IndicPdfTextCache? indic,
   }) {
+    final shopLabel = shopDetails?.shopName.toUpperCase() ?? 'BUSINESS';
+    pw.Widget t(
+      String text, {
+      pw.TextStyle? style,
+    }) {
+      final cache = indic;
+      if (cache == null) {
+        return pw.Text(text, style: style);
+      }
+      return cache.text(
+        text,
+        style: style,
+        asciiSafe: IndicPdfTable.pdfSafe,
+      );
+    }
+
     return pw.Column(
       children: [
         // Main Header Row - Shop | Title | Stats
@@ -244,8 +284,8 @@ class EventOrderReportPdfGenerator {
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   mainAxisSize: pw.MainAxisSize.min,
                   children: [
-                    pw.Text(
-                      shopDetails?.shopName.toUpperCase() ?? 'BUSINESS',
+                    t(
+                      shopLabel,
                       style: pw.TextStyle(
                         fontSize: 12,
                         fontWeight: pw.FontWeight.bold,
@@ -279,7 +319,7 @@ class EventOrderReportPdfGenerator {
                         color: PdfColor.fromInt(AppTheme.white.toARGB32()),
                         borderRadius: pw.BorderRadius.circular(3),
                       ),
-                      child: pw.Text(
+                      child: t(
                         reportTitle,
                         style: pw.TextStyle(
                           fontSize: 10,
@@ -350,7 +390,7 @@ class EventOrderReportPdfGenerator {
               color: _lightBg,
               border: pw.Border.all(color: _borderColor, width: 0.5),
             ),
-            child: pw.Text(
+            child: t(
               'Filter: $filterDescription',
               style: pw.TextStyle(
                 fontSize: 7,

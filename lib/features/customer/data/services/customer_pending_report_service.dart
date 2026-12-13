@@ -1,7 +1,4 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -12,6 +9,7 @@ import '../../../event_order/domain/entities/event_order.dart';
 import '../../../event_order/offline/controllers/event_order_offline_controller.dart';
 import '../../../event_order/offline/entities/event_order_entity.dart';
 import '../../../shop/domain/entities/shop.dart';
+import '../../../../core/printing/indic_pdf_table.dart';
 import '../../../../core/printing/upi_payment_uri.dart';
 
 /// One unpaid bill in the report.
@@ -207,40 +205,6 @@ class CustomerPendingReportService {
     );
   }
 
-  /// Hindi / Marathi text cannot be shaped by the PDF library, so it is drawn
-  /// with Flutter's text engine and placed in the PDF as an image.
-  static bool _needsImageText(String text) =>
-      RegExp(r'[\u0900-\u097F]').hasMatch(text);
-
-  Future<Uint8List?> _renderTextPng(String text, double width) async {
-    try {
-      final painter = TextPainter(
-        text: TextSpan(
-          text: text,
-          style: const TextStyle(
-            color: Color(0xFF263238),
-            fontSize: 13,
-            height: 1.45,
-          ),
-        ),
-        textDirection: ui.TextDirection.ltr,
-      )..layout(maxWidth: width);
-      const scale = 3.0;
-      final recorder = ui.PictureRecorder();
-      final canvas = Canvas(recorder)..scale(scale);
-      painter.paint(canvas, Offset.zero);
-      final image = await recorder.endRecording().toImage(
-        (width * scale).ceil(),
-        (painter.height * scale).ceil().clamp(1, 4000),
-      );
-      final data = await image.toByteData(format: ui.ImageByteFormat.png);
-      return data?.buffer.asUint8List();
-    } catch (e) {
-      debugPrint('[PendingReport] message image failed: $e');
-      return null;
-    }
-  }
-
   /// A4 statement PDF. [message] (the reminder text sent to the customer) is
   /// printed in a box under the customer details so the single PDF attachment
   /// carries the message too (WhatsApp drops the caption of a shared PDF).
@@ -249,35 +213,86 @@ class CustomerPendingReportService {
     Shop shop, {
     String? message,
   }) async {
-    final note = (message ?? '').trim();
-    pw.Widget? noteBox;
-    if (note.isNotEmpty) {
-      const boxWidth = 500.0;
-      final needsImage = _needsImageText(note);
-      final png = needsImage ? await _renderTextPng(note, boxWidth) : null;
-      if (png != null || !needsImage) {
-        noteBox = pw.Container(
-          width: double.infinity,
-          padding: const pw.EdgeInsets.all(10),
-          decoration: pw.BoxDecoration(
-            color: PdfColors.blue50,
-            border: pw.Border.all(color: PdfColors.blueGrey200, width: 0.5),
-            borderRadius: pw.BorderRadius.circular(4),
-          ),
-          child: png != null
-              ? pw.Image(pw.MemoryImage(png), width: boxWidth)
-              : pw.Text(
-                  note.replaceAll('\u20B9', 'Rs.'),
-                  style: const pw.TextStyle(fontSize: 10, lineSpacing: 2),
-                ),
-        );
-      }
-    }
+    final note = (message ?? '').trim().replaceAll('\u20B9', 'Rs.');
     final doc = pw.Document();
     const accent = PdfColors.blueGrey800;
     const light = PdfColors.grey200;
 
     String money(double v) => 'Rs. ${v.toStringAsFixed(2)}';
+
+    final billHeaders = ['Bill', 'Date', 'Bill total', 'Received', 'Pending'];
+    final billRows = [
+      for (final b in report.bills)
+        [
+          b.billNo,
+          formatDate(b.date),
+          money(b.total),
+          money(b.paid),
+          money(b.pending),
+        ],
+    ];
+    final eventHeaders = [
+      'Event / order',
+      'Date',
+      'Total',
+      'Advance',
+      'Pending',
+    ];
+    final eventRows = [
+      for (final e in report.events)
+        [
+          e.name,
+          formatDate(e.date),
+          money(e.total),
+          money(e.paid),
+          money(e.pending),
+        ],
+    ];
+    final customerLabel =
+        report.customerName.isEmpty ? '-' : report.customerName;
+    final shopLabel = shop.shopName.isEmpty ? 'Statement' : shop.shopName;
+
+    final indic = await IndicPdfTable.warm(
+      [billHeaders, ...billRows, eventHeaders, ...eventRows],
+      extraTexts: [
+        shopLabel,
+        shop.address,
+        customerLabel,
+        note,
+      ],
+      headerFontSize: 9,
+      cellFontSize: 9,
+      fontSizes: const [8, 10, 12, 13, 16, 18],
+    );
+
+    pw.Widget t(
+      String text, {
+      pw.TextStyle? style,
+      pw.TextAlign? textAlign,
+    }) =>
+        indic.text(
+          text,
+          style: style,
+          textAlign: textAlign,
+          asciiSafe: IndicPdfTable.pdfSafe,
+        );
+
+    pw.Widget? noteBox;
+    if (note.isNotEmpty) {
+      noteBox = pw.Container(
+        width: double.infinity,
+        padding: const pw.EdgeInsets.all(10),
+        decoration: pw.BoxDecoration(
+          color: PdfColors.blue50,
+          border: pw.Border.all(color: PdfColors.blueGrey200, width: 0.5),
+          borderRadius: pw.BorderRadius.circular(4),
+        ),
+        child: t(
+          note,
+          style: const pw.TextStyle(fontSize: 10, lineSpacing: 2),
+        ),
+      );
+    }
 
     pw.Widget sectionTitle(String text) => pw.Padding(
       padding: const pw.EdgeInsets.only(top: 14, bottom: 6),
@@ -292,7 +307,8 @@ class CustomerPendingReportService {
     );
 
     pw.Widget table(List<String> headers, List<List<String>> rows) {
-      return pw.TableHelper.fromTextArray(
+      return IndicPdfTable.fromTextArray(
+        cache: indic,
         headers: headers,
         data: rows,
         headerStyle: pw.TextStyle(
@@ -339,8 +355,8 @@ class CustomerPendingReportService {
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Text(
-                      shop.shopName.isEmpty ? 'Statement' : shop.shopName,
+                    t(
+                      shopLabel,
                       style: pw.TextStyle(
                         fontSize: 18,
                         fontWeight: pw.FontWeight.bold,
@@ -348,7 +364,7 @@ class CustomerPendingReportService {
                       ),
                     ),
                     if (shop.address.isNotEmpty)
-                      pw.Text(
+                      t(
                         shop.address,
                         style: const pw.TextStyle(fontSize: 9),
                       ),
@@ -403,8 +419,8 @@ class CustomerPendingReportService {
                         color: PdfColors.grey700,
                       ),
                     ),
-                    pw.Text(
-                      report.customerName.isEmpty ? '-' : report.customerName,
+                    t(
+                      customerLabel,
                       style: pw.TextStyle(
                         fontSize: 12,
                         fontWeight: pw.FontWeight.bold,
@@ -443,35 +459,11 @@ class CustomerPendingReportService {
           if (noteBox != null) ...[pw.SizedBox(height: 10), noteBox],
           if (report.bills.isNotEmpty) ...[
             sectionTitle('Pending bills'),
-            table(
-              ['Bill', 'Date', 'Bill total', 'Received', 'Pending'],
-              [
-                for (final b in report.bills)
-                  [
-                    b.billNo,
-                    formatDate(b.date),
-                    money(b.total),
-                    money(b.paid),
-                    money(b.pending),
-                  ],
-              ],
-            ),
+            table(billHeaders, billRows),
           ],
           if (report.events.isNotEmpty) ...[
             sectionTitle('Pending events / orders'),
-            table(
-              ['Event / order', 'Date', 'Total', 'Advance', 'Pending'],
-              [
-                for (final e in report.events)
-                  [
-                    e.name,
-                    formatDate(e.date),
-                    money(e.total),
-                    money(e.paid),
-                    money(e.pending),
-                  ],
-              ],
-            ),
+            table(eventHeaders, eventRows),
           ],
           if (report.hasOther) ...[
             sectionTitle('Other'),

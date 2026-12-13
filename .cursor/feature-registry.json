@@ -114,8 +114,9 @@
         "A return is settled by ReturnSettlement: the bill's pending is cleared first and only paid money is handed back. Example: customer pending 1000, bill 1200, paid 1000 (bill pending 200) -> return clears 200 from the ledger (balance 1000) and refunds 1000 in cash. The return ledger row amount is the CLEARED part only; paid money handed back never reduces an older pending balance. The Return page, confirmation dialog, success message and printed slip show the cash refund (paid amount) plus 'Cleared from pending'.",
         "The invoice details dialog shows Paid (stored paid + cash refunded), 'Refunded to customer' and Pending for returned bills; cash refunded = returned value minus the cleared amount in the bill's return ledger rows (CustomerTransactionOfflineController.cashRefundForBill).",
         "Add-to-bill stock uses resolveEffectiveSaleStock / filterBatchesForProduct (id aliases local_<id>↔id and name(+company) fallback) so Availability-visible batch stock is saleable; effective qty 0 still blocks with out-of-stock. FIFO deduction still goes through InventoryIntegrationService.processBill only.",
-        "Mobile bill composer puts Add Items first; customer is collapsible (_buildCollapsibleCustomerSection); charges/discount/GST/detailed payment live under Adjustments (_buildBillOptionsPanel) while Full/Partial + Paid via stay reachable via _buildMobileCheckoutStrip and bottom-bar chips (_setFullPayment / _setPartialPayment).",
-        "Payment type changes go only through _setFullPayment / _setPartialPayment so received amount, customer expand, and picker prompts stay consistent across strip, options panel, desktop rail, and bottom bar."
+        "Bill flow: Add Items first; items + Full/Partial strip + Adjustments on mobile (_billExtras); collapsible customer (_buildCollapsibleCustomerSection) is last in _billExtras. Desktop left column also places _buildCustomerSection after add-items/items/charges. Empty cart uses _buildMobileBillBody so the empty hint is vertically centered under Add Items. Full/Partial + Paid via stay reachable via strip and bottom-bar chips (_setFullPayment / _setPartialPayment).",
+        "Payment type changes go only through _setFullPayment / _setPartialPayment so received amount, customer expand, and picker prompts stay consistent across strip, options panel, desktop rail, and bottom bar.",
+        "Pre-print payment QR sits beside Print on the mobile bottom bar and desktop summary rail (_showPrePrintPaymentQr → buildDraftBillForPaymentQr → showBillPaymentQrSheet). Draft bills use id draft (isDraftBillForPaymentQr); the sheet shows Done (not Payment Received) so no ledger write and no receipt preview before Print/save. Post-save PDF preview still uses Payment Received + showBillPaymentQrSheet on the saved bill."
       ],
       "anchors": [
         {
@@ -156,7 +157,35 @@
         },
         {
           "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "if (_showCustomerOnBill || _generateBillViaContact)\n        _buildCollapsibleCustomerSection(),"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "_showPrePrintPaymentQr"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "buildDraftBillForPaymentQr("
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart",
+          "contains": "Bill buildDraftBillForPaymentQr("
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart",
+          "contains": "bool isDraftBillForPaymentQr(Bill bill)"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart",
+          "contains": "_onDraftDone"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
           "contains": "_buildBillOptionsPanel()"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "_buildMobileBillBody("
         },
         {
           "file": "lib/features/billing/domain/utils/billing_stock_availability.dart",
@@ -219,12 +248,18 @@
           "file": "lib/features/billing/presentation/pages/billing_page.dart",
           "contains": "b.productId == resolved.id && b.quantityRemaining > 0",
           "why": "exact productId match ignored local_<id>/bare-id/serverId aliases and false-OOS'd real batch stock"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "_buildAddItemsSection(),\n        if (_showCustomerOnBill || _generateBillViaContact)\n          _buildCollapsibleCustomerSection(),",
+          "why": "customer must stay at end of _billExtras (after items/checkout), not immediately after Add Items in the composer"
         }
       ],
       "tests": [
         "test/regression/bill_item_return_copy_test.dart",
         "test/regression/return_settlement_test.dart",
-        "test/regression/billing_stock_availability_test.dart"
+        "test/regression/billing_stock_availability_test.dart",
+        "test/regression/bill_payment_qr_draft_test.dart"
       ]
     },
     {
@@ -792,7 +827,13 @@
         "lib/features/billing/presentation/pages/bill_settings_page.dart",
         "lib/features/quotation/",
         "lib/features/reports/data/services/unified_report_export_service.dart",
-        "lib/features/gst/data/services/gst_tally_pdf_builder.dart"
+        "lib/features/reports/data/services/report_pdf_generator.dart",
+        "lib/features/billing/data/services/bill_report_pdf_generator.dart",
+        "lib/features/inventory_management/data/services/purchase_report_pdf_generator.dart",
+        "lib/features/event_order/data/services/event_order_report_pdf_generator.dart",
+        "lib/core/services/inventory_report_service.dart",
+        "lib/features/gst/data/services/gst_tally_pdf_builder.dart",
+        "lib/features/gst/data/services/gst_export_service.dart"
       ],
       "invariants": [
         "PdfBillService.resolvePdfFormat order: formatOverride, then quotation_type for quotations, then bill_type. Default 'pos'.",
@@ -804,6 +845,7 @@
         "Marathi/Hindi (Devanagari) names typed via Gboard must not print as □□□: PdfBillService warms IndicPdfTextCache and uses _t() for shop/customer/product free text so Flutter shapes the script into a PNG. English bills stay pw.Text. No Timer.periodic.",
         "IndicPdfTextCache must stay reachable when package:pdf runs the page build at Document.save(): generateBillPdf / generateNormalBillPdf capture the cache in a local and assign _indic = indic inside the page build closure. Never clear _indic in a finally that runs before save() — that regresses to Helvetica □□□ on Customer and other free text.",
         "Indic PNG glyphs must match surrounding pw.Text size: warm/render honor fontSize (+ weight) in the cache key; IndicPdfTextCache.text caps image height to style.fontSize * lineHeight and width to min(aspect*height, layout maxWidth) with BoxFit.contain. Never use uncapped BoxFit.fitHeight alone in a Row/Expanded — that overflows pdf Flex (childSize <= maxChildExtent) and breaks Normal A4 / Marathi bill+report save.",
+        "Report/PDF generators (bill/purchase/stock/event/customer-pending/GST compliance/unified export) must use IndicPdfTable (warm + fromTextArray) or IndicPdfTextCache — never Helvetica-only pw.TableHelper.fromTextArray for cells that may contain Gboard Marathi/Hindi names (□□□).",
         "POS/Normal bill PDF chrome labels (Customer, Mobile, Date, ITEM/QTY/RATE/AMT, Subtotal, GRAND TOTAL, PAID, Bank Details, Terms, Thank you, Scan to Pay, etc.) come from PrintBillLabels ← AppLocalizations(LanguageService.currentLanguage). English string values stay identical to the prior hard-coded copy. Thermal ESC/POS stays Latin-1 English."
       ],
       "anchors": [
@@ -830,6 +872,30 @@
         {
           "file": "lib/core/printing/indic_pdf_text.dart",
           "contains": "cacheKey"
+        },
+        {
+          "file": "lib/core/printing/indic_pdf_table.dart",
+          "contains": "class IndicPdfTable"
+        },
+        {
+          "file": "lib/core/printing/indic_pdf_table.dart",
+          "contains": "static String pdfSafe"
+        },
+        {
+          "file": "lib/core/printing/indic_pdf_table.dart",
+          "contains": "static pw.Widget fromTextArray"
+        },
+        {
+          "file": "lib/features/billing/data/services/bill_report_pdf_generator.dart",
+          "contains": "IndicPdfTable.fromTextArray"
+        },
+        {
+          "file": "lib/features/inventory_management/data/services/purchase_report_pdf_generator.dart",
+          "contains": "IndicPdfTable.fromTextArray"
+        },
+        {
+          "file": "lib/features/reports/data/services/unified_report_export_service.dart",
+          "contains": "IndicPdfTable.warm"
         },
         {
           "file": "lib/core/printing/print_bill_labels.dart",
@@ -900,7 +966,8 @@
       "tests": [
         "test/regression/print_bill_data_test.dart",
         "test/regression/bill_print_totals_test.dart",
-        "test/regression/indic_pdf_text_test.dart"
+        "test/regression/indic_pdf_text_test.dart",
+        "test/regression/indic_pdf_table_test.dart"
       ]
     },
     {
@@ -968,11 +1035,11 @@
         "FilePreviewPage's existing WhatsApp/Share behaviour is unchanged unless whatsAppMessage is passed. WhatsApp (2.26) ignores the caption of a PDF shared from another app, so the reminder message is PRINTED INSIDE the PDF (buildPdf(message:)) and the single PDF attachment carries both. On Android: (1) tapping WhatsApp opens the customer's chat with the PDF attached (native share intent, jid + shortcut id, c_billing/whatsapp channel); (2) when the user returns to the preview within 15 minutes (or taps WhatsApp again) the chat opens via wa.me with the message typed in. Step 2 is optional because the PDF already contains the message. Do NOT launch the PDF share and the wa.me link together (startActivities): WhatsApp reorders them and shows its contact picker. Never block the user with a dialog on return. If WhatsApp cannot be opened the share sheet gets the PDF + message; web/desktop save the PDF and open wa.me with the message.",
         "The Android FileProvider (billing_fileprovider) and the WhatsApp <queries> entries must stay, otherwise the direct chat silently falls back to the share sheet.",
         "The report preview renders PDF pages at a low fixed dpi (renderDpi: 130). A 300 dpi A4 bitmap is ~35 MB and gets the app killed (black screen / restart) while the user is in WhatsApp. Other previews keep the adaptive default.",
-        "FilePreviewPage PDF preview supports pinch-to-zoom via InteractiveViewer (min 0.5, max 3, constrained:false Column of pages so ListView cannot steal the scale gesture; +/- toolbar still works). WhatsApp/Share/print/renderDpi behaviour is unchanged; CSV still zooms via cell scaling.",
+        "FilePreviewPage PDF preview supports pinch-to-zoom via InteractiveViewer (min 0.5, max 3, constrained:false Column of pages so ListView cannot steal the scale gesture; +/- toolbar still works). Mobile/desktop zoom bar: page chip + unified − % + pill + reset (restart_alt); WhatsApp/Share/print/renderDpi behaviour is unchanged; CSV still zooms via cell scaling.",
         "User text lives in all three localization files (customerPendingReport, customerReportFailed, customerPendingWhatsAppMessage, ...).",
         "The report reads only this customer's open bills / events with one SQL query each (loadOpenBillsForCustomers / loadOpenEventOrdersForCustomers). The local database runs on the UI isolate, so loading every bill with its items per customer id made generation slow and time out.",
         "MainActivity.shareableUri copies files outside the FileProvider folders into cache first. Dart's temp folder is the app's code_cache, which the provider cannot share; without the copy the direct chat share silently failed and the generic share sheet (Gmail/WhatsApp/...) appeared.",
-        "Hindi/Marathi message text inside the PDF is drawn with Flutter's text engine and embedded as an image: the pdf library cannot shape Devanagari (letters would be garbled) and its built-in fonts have no Rupee sign (English uses 'Rs.')."
+        "Hindi/Marathi free text in the pending PDF (shop/customer/event names and the WhatsApp reminder message) uses IndicPdfTable / IndicPdfTextCache PNGs — never Helvetica-only pw.TableHelper.fromTextArray or raw pw.Text for Devanagari. English uses 'Rs.' (no rupee glyph in Helvetica)."
       ],
       "anchors": [
         {
@@ -994,6 +1061,10 @@
         {
           "file": "lib/common_widgets/file_preview_page.dart",
           "contains": "_buildZoomControls()"
+        },
+        {
+          "file": "lib/common_widgets/file_preview_page.dart",
+          "contains": "_buildZoomPillIcon("
         },
         {
           "file": "lib/common_widgets/file_preview_page.dart",
@@ -1093,7 +1164,11 @@
         },
         {
           "file": "lib/features/customer/data/services/customer_pending_report_service.dart",
-          "contains": "_renderTextPng"
+          "contains": "IndicPdfTable.fromTextArray"
+        },
+        {
+          "file": "lib/features/customer/data/services/customer_pending_report_service.dart",
+          "contains": "IndicPdfTable.warm"
         },
         {
           "file": "lib/features/customer/presentation/pages/enhanced_customer_page.dart",

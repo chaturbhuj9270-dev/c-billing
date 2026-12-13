@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show FontWeight;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:path_provider/path_provider.dart';
@@ -11,6 +12,8 @@ import 'package:intl/intl.dart';
 import '../../domain/entities/event_order.dart';
 import '../../domain/entities/order_item.dart';
 import '../../../shop/domain/entities/shop.dart';
+import '../../../../core/printing/indic_pdf_table.dart';
+import '../../../../core/printing/indic_pdf_text.dart';
 import '../../../../core/printing/models/print_bill_data.dart';
 import '../../../../core/printing/services/pdf_bill_service.dart';
 import 'event_order_format_settings.dart';
@@ -24,6 +27,61 @@ class EventOrderPdfService {
   EventOrderPdfService._internal();
 
   bool _isGenerating = false;
+
+  /// Devanagari cache for Normal A4 invoices (POS uses [PdfBillService]).
+  IndicPdfTextCache? _indic;
+
+  pw.Widget _t(
+    String text, {
+    pw.TextStyle? style,
+    pw.TextAlign? textAlign,
+    int? maxLines,
+  }) {
+    final cache = _indic;
+    if (cache == null) {
+      return pw.Text(
+        text,
+        style: style,
+        textAlign: textAlign,
+        maxLines: maxLines,
+      );
+    }
+    return cache.text(
+      text,
+      style: style,
+      textAlign: textAlign,
+      maxLines: maxLines,
+      asciiSafe: IndicPdfTable.pdfSafe,
+    );
+  }
+
+  Future<IndicPdfTextCache> _warmA4Indic(EventOrder order, Shop shop) async {
+    final shopUpper =
+        shop.shopName.isNotEmpty ? shop.shopName.toUpperCase() : 'BUSINESS';
+    final customerUpper = order.customerName.toUpperCase();
+    final texts = <String>[
+      shop.shopName,
+      shopUpper,
+      shop.address,
+      order.orderName,
+      '${order.orderName} (Main)',
+      order.customerName,
+      customerUpper,
+      if (order.customerAddress != null) order.customerAddress!,
+      for (final i in order.items) i.productName,
+      for (final s in order.subEvents) s.name,
+      for (final c in order.serviceCharges)
+        if (c.description.trim().isNotEmpty) c.description,
+    ];
+    final cache = IndicPdfTextCache();
+    await cache.warm(
+      texts.map(IndicPdfTable.pdfSafe),
+      fontSizes: const [7, 8, 9, 10, 11, 12, 13, 14],
+      fontWeights: const [FontWeight.w400, FontWeight.w700],
+    );
+    _indic = cache;
+    return cache;
+  }
 
   // Reset the generating flag - useful for error recovery
   void resetGeneratingState() {
@@ -175,13 +233,17 @@ class EventOrderPdfService {
   }) async {
     final pdf = pw.Document();
     final dateFormatter = DateFormat('dd MMM yyyy, hh:mm a');
+    // Keep cache reachable through Document.save() page build (same as bills).
+    final indic = await _warmA4Indic(order, shopDetails);
 
     pdf.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(12),
-        build: (context) =>
-            _buildOrderContent(order, shopDetails, dateFormatter),
+        build: (context) {
+          _indic = indic;
+          return _buildOrderContent(order, shopDetails, dateFormatter);
+        },
       ),
     );
 
@@ -258,7 +320,7 @@ class EventOrderPdfService {
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     mainAxisSize: pw.MainAxisSize.min,
                     children: [
-                      pw.Text(
+                      _t(
                         shopDetails.shopName.isNotEmpty
                             ? shopDetails.shopName.toUpperCase()
                             : 'BUSINESS',
@@ -270,7 +332,7 @@ class EventOrderPdfService {
                         ),
                       ),
                       if (shopDetails.address.isNotEmpty)
-                        pw.Text(
+                        _t(
                           shopDetails.address,
                           style: pw.TextStyle(
                             fontSize: 7,
@@ -404,7 +466,7 @@ class EventOrderPdfService {
                         ),
                       ),
                       pw.Expanded(
-                        child: pw.Text(
+                        child: _t(
                           order.orderName,
                           style: pw.TextStyle(
                             fontSize: 9,
@@ -512,7 +574,7 @@ class EventOrderPdfService {
                           child: pw.Column(
                             crossAxisAlignment: pw.CrossAxisAlignment.start,
                             children: [
-                              pw.Text(
+                              _t(
                                 order.customerName.toUpperCase(),
                                 style: pw.TextStyle(
                                   fontSize: 10,
@@ -1546,7 +1608,7 @@ class EventOrderPdfService {
     );
   }
 
-  // Compact table cell
+  // Compact table cell (Indic-safe for Marathi product/event names)
   pw.Widget _buildTableCellCompact(
     String text, {
     bool isHeader = false,
@@ -1554,7 +1616,7 @@ class EventOrderPdfService {
   }) {
     return pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      child: pw.Text(
+      child: _t(
         text,
         style: pw.TextStyle(
           fontSize: 8,

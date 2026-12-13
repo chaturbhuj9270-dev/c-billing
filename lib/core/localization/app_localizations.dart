@@ -6505,6 +6505,17 @@ class AppLocalizations {
     }
   }
 
+  String get paymentQr {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.paymentQr;
+      case 'Marathi':
+        return MarathiLocalization.paymentQr;
+      default:
+        return EnglishLocalization.paymentQr;
+    }
+  }
+
   String get preparingPaymentQr {
     switch (languageCode) {
       case 'Hindi':

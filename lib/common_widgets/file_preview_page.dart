@@ -7,6 +7,7 @@ import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:c_billing/core/printing/indic_pdf_table.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/web_pdf_view.dart';
@@ -858,37 +859,55 @@ class _FilePreviewPageState extends State<FilePreviewPage>
   Future<Uint8List> _generateCsvPdfForPrint() async {
     final data = _csvData;
     final doc = pw.Document();
+    if (data == null || data.isEmpty) {
+      doc.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a4,
+          build: (context) => pw.Text('No data'),
+        ),
+      );
+      return doc.save();
+    }
+    final headers = data.first;
+    final rows = data.length > 1 ? data.sublist(1) : const <List<String>>[];
+    final subtitle =
+        widget.subtitle ?? DateTime.now().toString().split('.').first;
+    final indic = await IndicPdfTable.warm(
+      [headers, ...rows],
+      extraTexts: [widget.fileName, subtitle],
+      headerFontSize: 10,
+      cellFontSize: 9,
+      fontSizes: const [12, 18],
+    );
     doc.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4,
         build: (context) {
-          if (data == null || data.isEmpty) {
-            return pw.Text('No data');
-          }
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
-              pw.Text(
+              indic.text(
                 widget.fileName,
                 style: pw.TextStyle(
                   fontSize: 18,
                   fontWeight: pw.FontWeight.bold,
                 ),
+                asciiSafe: IndicPdfTable.pdfSafe,
               ),
               pw.SizedBox(height: 6),
-              pw.Text(
-                widget.subtitle ?? DateTime.now().toString().split('.').first,
+              indic.text(
+                subtitle,
                 style: const pw.TextStyle(
                   fontSize: 12,
                   color: PdfColors.grey700,
                 ),
+                asciiSafe: IndicPdfTable.pdfSafe,
               ),
               pw.SizedBox(height: 16),
-              pw.TableHelper.fromTextArray(
-                headers: data.first,
-                data: data.length > 1
-                    ? data.sublist(1)
-                    : const <List<String>>[],
+              IndicPdfTable.fromTextArray(
+                cache: indic,
+                headers: headers,
+                data: rows,
                 headerStyle: pw.TextStyle(
                   color: PdfColors.white,
                   fontWeight: pw.FontWeight.bold,
@@ -1122,52 +1141,87 @@ class _FilePreviewPageState extends State<FilePreviewPage>
 
   Widget _buildPreviewToolbar() {
     final muted = AppColors.mutedText(context);
-    final pageLabel = widget.fileType == FilePreviewType.pdf
-        ? 'Page $_currentPage of ${(_totalPages == 0 ? 1 : _totalPages)}'
-        : 'CSV';
+    final text = AppColors.primaryText(context);
+    final pages = _totalPages == 0 ? 1 : _totalPages;
+    final pageChipLabel = widget.fileType == FilePreviewType.csv
+        ? 'CSV'
+        : (pages == 1 ? '1 page' : '$pages pages');
+    final canZoomOut = _zoomLevel > _minZoom;
+    final canZoomIn = _zoomLevel < _maxZoom;
+    final canReset = (_zoomLevel - 1.0).abs() > 0.01;
+
     return Container(
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.card(context),
         border: Border(bottom: BorderSide(color: AppColors.border(context))),
       ),
       child: Row(
         children: [
-          Text(
-            pageLabel,
-            style: TextStyle(
-              fontFamily: 'Literata',
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: muted,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: AppColors.chipFill(context),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.border(context)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.description_outlined, size: 15, color: muted),
+                const SizedBox(width: 6),
+                Text(
+                  pageChipLabel,
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: text,
+                  ),
+                ),
+              ],
             ),
           ),
           const Spacer(),
-          _buildToolbarIcon(
-            Icons.remove_rounded,
-            onTap: _zoomLevel > _minZoom ? _zoomOut : null,
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: GestureDetector(
-              onTap: _resetZoom,
-              child: Text(
-                '${(_zoomLevel * 100).round()}%',
-                style: TextStyle(
-                  fontFamily: 'Literata',
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primaryText(context),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+            decoration: BoxDecoration(
+              color: AppColors.chipFill(context),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.border(context)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildZoomPillIcon(
+                  Icons.remove_rounded,
+                  onPressed: canZoomOut ? _zoomOut : null,
                 ),
-              ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(
+                    '${(_zoomLevel * 100).round()}%',
+                    style: TextStyle(
+                      fontFamily: 'Literata',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: text,
+                    ),
+                  ),
+                ),
+                _buildZoomPillIcon(
+                  Icons.add_rounded,
+                  onPressed: canZoomIn ? _zoomIn : null,
+                ),
+              ],
             ),
           ),
-          _buildToolbarIcon(
-            Icons.add_rounded,
-            onTap: _zoomLevel < _maxZoom ? _zoomIn : null,
-          ),
           const SizedBox(width: 8),
+          _buildToolbarIcon(
+            Icons.restart_alt_rounded,
+            onTap: canReset ? _resetZoom : null,
+          ),
+          const SizedBox(width: 4),
           _buildToolbarIcon(
             _isPreviewExpanded
                 ? Icons.fullscreen_exit_rounded
@@ -1419,76 +1473,120 @@ class _FilePreviewPageState extends State<FilePreviewPage>
   }
 
   Widget _buildZoomControls() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        border: Border(bottom: BorderSide(color: AppTheme.grey200)),
-      ),
+    final pages = widget.fileType == FilePreviewType.pdf
+        ? (_totalPages == 0 ? 1 : _totalPages)
+        : 1;
+    final pageChipLabel = widget.fileType == FilePreviewType.csv
+        ? 'CSV'
+        : (pages == 1 ? '1 page' : '$pages pages');
+    final muted = AppColors.mutedText(context);
+    final text = AppColors.primaryText(context);
+    final canZoomOut = _zoomLevel > _minZoom;
+    final canZoomIn = _zoomLevel < _maxZoom;
+    final canReset = (_zoomLevel - 1.0).abs() > 0.01;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          // Zoom out
-          _buildZoomButton(
-            icon: Icons.remove_rounded,
-            onPressed: _zoomLevel > _minZoom ? _zoomOut : null,
-          ),
-          SizedBox(width: 8),
-          // Zoom level indicator
-          GestureDetector(
-            onTap: _resetZoom,
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.accentSoft(context, 0.1),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.zoom_in_rounded,
-                    size: 16,
-                    color: AppColors.accent(context),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.card(context),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppColors.border(context)),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.black.withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.description_outlined, size: 16, color: muted),
+                const SizedBox(width: 6),
+                Text(
+                  pageChipLabel,
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: text,
                   ),
-                  SizedBox(width: 6),
-                  Text(
-                    '${(_zoomLevel * 100).toInt()}%',
-                    style: TextStyle(
-                      fontFamily: 'Literata',
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.accent(context),
+                ),
+              ],
+            ),
+          ),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            decoration: BoxDecoration(
+              color: AppColors.card(context),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppColors.border(context)),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.black.withValues(alpha: 0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _buildZoomPillIcon(
+                  Icons.remove_rounded,
+                  onPressed: canZoomOut ? _zoomOut : null,
+                ),
+                GestureDetector(
+                  onTap: canReset ? _resetZoom : null,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Text(
+                      '${(_zoomLevel * 100).round()}%',
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: text,
+                      ),
                     ),
                   ),
-                ],
-              ),
+                ),
+                _buildZoomPillIcon(
+                  Icons.add_rounded,
+                  onPressed: canZoomIn ? _zoomIn : null,
+                ),
+              ],
             ),
           ),
           const SizedBox(width: 8),
-          // Zoom in
-          _buildZoomButton(
-            icon: Icons.add_rounded,
-            onPressed: _zoomLevel < _maxZoom ? _zoomIn : null,
-          ),
-          const SizedBox(width: 16),
-          // Reset button
-          TextButton.icon(
-            onPressed: _zoomLevel != 1.0 ? _resetZoom : null,
-            icon: const Icon(Icons.restart_alt_rounded, size: 16),
-            label: const Text(
-              'Reset',
-              style: TextStyle(
-                fontFamily: 'Literata',
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
+          Material(
+            color: AppTheme.transparent,
+            child: InkWell(
+              onTap: canReset ? _resetZoom : null,
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                width: 36,
+                height: 36,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.card(context),
+                  border: Border.all(color: AppColors.border(context)),
+                ),
+                child: Icon(
+                  Icons.restart_alt_rounded,
+                  size: 18,
+                  color: canReset
+                      ? AppColors.secondaryText(context)
+                      : muted.withValues(alpha: 0.45),
+                ),
               ),
-            ),
-            style: TextButton.styleFrom(
-              foregroundColor: _zoomLevel != 1.0
-                  ? AppColors.action(context)
-                  : AppTheme.grey,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             ),
           ),
         ],
@@ -1496,28 +1594,22 @@ class _FilePreviewPageState extends State<FilePreviewPage>
     );
   }
 
-  Widget _buildZoomButton({
-    required IconData icon,
-    required VoidCallback? onPressed,
-  }) {
-    final isEnabled = onPressed != null;
+  Widget _buildZoomPillIcon(IconData icon, {VoidCallback? onPressed}) {
+    final enabled = onPressed != null;
     return Material(
       color: AppTheme.transparent,
       child: InkWell(
         onTap: onPressed,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: isEnabled
-                ? AppColors.action(context).withValues(alpha: 0.1)
-                : AppTheme.grey.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
-          ),
+        borderRadius: BorderRadius.circular(18),
+        child: SizedBox(
+          width: 34,
+          height: 34,
           child: Icon(
             icon,
-            size: 20,
-            color: isEnabled ? AppColors.action(context) : AppTheme.grey,
+            size: 18,
+            color: enabled
+                ? AppColors.primaryText(context)
+                : AppColors.mutedText(context).withValues(alpha: 0.4),
           ),
         ),
       ),

@@ -6,6 +6,8 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:intl/intl.dart';
+import 'package:c_billing/core/printing/indic_pdf_table.dart';
+import 'package:c_billing/core/printing/indic_pdf_text.dart';
 import 'package:c_billing/features/inventory_management/domain/entities/product.dart';
 import 'stock_report_settings_service.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
@@ -60,6 +62,33 @@ class InventoryReportService {
     }
   }
 
+  Future<IndicPdfTextCache> _warmInventoryIndic({
+    required List<Product> products,
+    required String reportTitle,
+    String? shopName,
+    String? subtitle,
+  }) {
+    return IndicPdfTable.warm(
+      [
+        for (final p in products)
+          [
+            p.name,
+            p.category,
+            p.companyName,
+            p.defaultSupplierName ?? '',
+          ],
+      ],
+      extraTexts: [
+        reportTitle,
+        ?shopName,
+        ?subtitle,
+      ],
+      headerFontSize: 10,
+      cellFontSize: 9,
+      fontSizes: const [11, 18, 22],
+    );
+  }
+
   // Generate PDF report
   Future<File> generatePdfReport({
     required List<Product> products,
@@ -73,6 +102,12 @@ class InventoryReportService {
     final reportSubtitle = customSubtitle;
     final dateStr = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
     final finalShopName = shopName ?? 'C-Billing Network';
+    final indic = await _warmInventoryIndic(
+      products: products,
+      reportTitle: reportTitle,
+      shopName: finalShopName,
+      subtitle: reportSubtitle,
+    );
 
     pdf.addPage(
       pw.MultiPage(
@@ -83,13 +118,14 @@ class InventoryReportService {
           dateStr,
           finalShopName,
           reportSubtitle,
+          indic: indic,
         ),
         footer: (context) => _buildPdfFooter(context),
         build: (context) => [
           pw.SizedBox(height: 20),
           _buildPdfSummary(products, reportType),
           pw.SizedBox(height: 20),
-          _buildPdfTable(products),
+          _buildPdfTable(products, indic),
         ],
       ),
     );
@@ -108,8 +144,19 @@ class InventoryReportService {
     String reportTitle,
     String dateStr,
     String? shopName,
-    String? subtitle,
-  ) {
+    String? subtitle, {
+    IndicPdfTextCache? indic,
+  }) {
+    pw.Widget t(String text, {pw.TextStyle? style}) {
+      final cache = indic;
+      if (cache == null) return pw.Text(text, style: style);
+      return cache.text(
+        text,
+        style: style,
+        asciiSafe: IndicPdfTable.pdfSafe,
+      );
+    }
+
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
@@ -120,7 +167,7 @@ class InventoryReportService {
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
                 if (shopName != null && shopName.isNotEmpty)
-                  pw.Text(
+                  t(
                     shopName,
                     style: pw.TextStyle(
                       fontSize: 22,
@@ -129,7 +176,7 @@ class InventoryReportService {
                     ),
                   ),
                 pw.SizedBox(height: 4),
-                pw.Text(
+                t(
                   reportTitle,
                   style: pw.TextStyle(
                     fontSize: 18,
@@ -140,7 +187,7 @@ class InventoryReportService {
                 if (subtitle != null && subtitle.isNotEmpty)
                   pw.Padding(
                     padding: const pw.EdgeInsets.only(top: 4),
-                    child: pw.Text(
+                    child: t(
                       subtitle,
                       style: pw.TextStyle(
                         fontSize: 11,
@@ -232,12 +279,16 @@ class InventoryReportService {
     );
   }
 
-  pw.Widget _buildPdfTable(List<Product> products) {
-    return _buildDynamicPdfTable(products, null);
+  pw.Widget _buildPdfTable(List<Product> products, IndicPdfTextCache indic) {
+    return _buildDynamicPdfTable(products, null, indic);
   }
 
   // Build dynamic PDF table based on stock report settings
-  pw.Widget _buildDynamicPdfTable(List<Product> products, List<int?>? orderQuantities) {
+  pw.Widget _buildDynamicPdfTable(
+    List<Product> products,
+    List<int?>? orderQuantities,
+    IndicPdfTextCache indic,
+  ) {
     final settings = StockReportSettingsService.instance;
     
     // Build headers and data based on visible columns
@@ -320,8 +371,8 @@ class InventoryReportService {
       }).toList();
     }).toList();
     
-    return pw.TableHelper.fromTextArray(
-      context: null,
+    return IndicPdfTable.fromTextArray(
+      cache: indic,
       headerStyle: pw.TextStyle(
         fontWeight: pw.FontWeight.bold,
         fontSize: 10,
@@ -505,6 +556,12 @@ class InventoryReportService {
     final reportSubtitle = customSubtitle;
     final dateStr = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
     final finalShopName = shopName ?? 'C-Billing Network';
+    final indic = await _warmInventoryIndic(
+      products: products,
+      reportTitle: reportTitle,
+      shopName: finalShopName,
+      subtitle: reportSubtitle,
+    );
 
     pdf.addPage(
       pw.MultiPage(
@@ -515,13 +572,14 @@ class InventoryReportService {
           dateStr,
           finalShopName,
           reportSubtitle,
+          indic: indic,
         ),
         footer: (context) => _buildPdfFooter(context),
         build: (context) => [
           pw.SizedBox(height: 20),
           _buildPdfSummary(products, reportType),
           pw.SizedBox(height: 20),
-          _buildDynamicPdfTable(products, orderQuantities),
+          _buildDynamicPdfTable(products, orderQuantities, indic),
         ],
       ),
     );
@@ -549,6 +607,12 @@ class InventoryReportService {
     final reportSubtitle = customSubtitle;
     final dateStr = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
     final finalShopName = shopName ?? 'C-Billing Network';
+    final indic = await _warmInventoryIndic(
+      products: products,
+      reportTitle: reportTitle,
+      shopName: finalShopName,
+      subtitle: reportSubtitle,
+    );
 
     pdf.addPage(
       pw.MultiPage(
@@ -559,13 +623,14 @@ class InventoryReportService {
           dateStr,
           finalShopName,
           reportSubtitle,
+          indic: indic,
         ),
         footer: (context) => _buildPdfFooter(context),
         build: (context) => [
           pw.SizedBox(height: 20),
           _buildPdfSummary(products, reportType),
           pw.SizedBox(height: 20),
-          _buildDynamicPdfTable(products, orderQuantities),
+          _buildDynamicPdfTable(products, orderQuantities, indic),
         ],
       ),
     );

@@ -5,7 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
-import 'package:c_billing/core/printing/indic_pdf_text.dart';
+import 'package:c_billing/core/printing/indic_pdf_table.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import '../../domain/models/unified_report_kind.dart';
 
@@ -56,74 +56,26 @@ class UnifiedReportExportService {
     }
   }
 
-  /// Helvetica-safe punctuation. Keeps Devanagari (Marathi/Hindi from Gboard)
-  /// so [IndicPdfTextCache] can render those cells as images instead of □□□.
-  static String _pdfSafe(String input) {
-    final cleaned = input
-        .replaceAll('₹', 'Rs ')
-        .replaceAll('·', '-')
-        .replaceAll('–', '-')
-        .replaceAll('—', '-')
-        .replaceAll('…', '...');
-    if (IndicPdfText.needsImage(cleaned)) {
-      return cleaned.replaceAll(
-        RegExp(r'[^\x09\x0A\x0D\x20-\x7E\u0900-\u097F]'),
-        '',
-      );
-    }
-    return cleaned.replaceAll(RegExp(r'[^\x09\x0A\x0D\x20-\x7E]'), '');
-  }
-
   Future<Uint8List> _toPdf(UnifiedReportTable table) async {
     final now = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
-    final headers = table.headers.map(_pdfSafe).toList();
-    final rows =
-        table.rows.map((r) => r.map(_pdfSafe).toList()).toList(growable: false);
+    final headers =
+        table.headers.map(IndicPdfTable.pdfSafe).toList(growable: false);
+    final rows = table.rows
+        .map((r) => r.map(IndicPdfTable.pdfSafe).toList(growable: false))
+        .toList(growable: false);
     final summary = table.summaryLine == null
         ? null
-        : _pdfSafe(table.summaryLine!);
-    final filter = _pdfSafe(table.filterDescription);
-    final title = _pdfSafe(table.title);
+        : IndicPdfTable.pdfSafe(table.summaryLine!);
+    final filter = IndicPdfTable.pdfSafe(table.filterDescription);
+    final title = IndicPdfTable.pdfSafe(table.title);
 
-    final cache = IndicPdfTextCache();
-    await cache.warm(
-      [
-        title,
-        filter,
-        ?summary,
-        ...headers,
-        for (final row in rows) ...row,
-      ],
-      fontSize: 8,
+    final cache = await IndicPdfTable.warm(
+      [headers, ...rows],
+      extraTexts: [title, filter, ?summary],
+      headerFontSize: 8,
+      cellFontSize: 7,
+      fontSizes: const [9, 16],
     );
-
-    pw.Widget cell(
-      String text, {
-      bool header = false,
-    }) {
-      return pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-        child: cache.text(
-          text,
-          style: pw.TextStyle(
-            fontSize: header ? 8 : 7,
-            fontWeight: header ? pw.FontWeight.bold : pw.FontWeight.normal,
-          ),
-          asciiSafe: _pdfSafe,
-        ),
-      );
-    }
-
-    pw.TableRow tableRow(List<String> cols, {bool header = false}) {
-      return pw.TableRow(
-        decoration: header
-            ? pw.BoxDecoration(
-                color: PdfColor.fromInt(AppTheme.grey300.toARGB32()),
-              )
-            : null,
-        children: [for (final c in cols) cell(c, header: header)],
-      );
-    }
 
     final pdf = pw.Document();
     pdf.addPage(
@@ -143,7 +95,7 @@ class UnifiedReportExportService {
                       fontSize: 16,
                       fontWeight: pw.FontWeight.bold,
                     ),
-                    asciiSafe: _pdfSafe,
+                    asciiSafe: IndicPdfTable.pdfSafe,
                   ),
                 ),
                 pw.Text(now, style: const pw.TextStyle(fontSize: 10)),
@@ -153,7 +105,7 @@ class UnifiedReportExportService {
             cache.text(
               filter,
               style: const pw.TextStyle(fontSize: 9),
-              asciiSafe: _pdfSafe,
+              asciiSafe: IndicPdfTable.pdfSafe,
             ),
             pw.SizedBox(height: 6),
             pw.Divider(thickness: 1.2),
@@ -180,7 +132,7 @@ class UnifiedReportExportService {
                         fontWeight: pw.FontWeight.bold,
                       ),
                       textAlign: pw.TextAlign.right,
-                      asciiSafe: _pdfSafe,
+                      asciiSafe: IndicPdfTable.pdfSafe,
                     ),
                   ),
               ],
@@ -199,15 +151,22 @@ class UnifiedReportExportService {
               ),
             )
           else
-            pw.Table(
-              border: pw.TableBorder.all(
-                color: PdfColors.grey400,
-                width: 0.4,
+            IndicPdfTable.fromTextArray(
+              cache: cache,
+              headers: headers,
+              data: rows,
+              headerStyle: pw.TextStyle(
+                fontSize: 8,
+                fontWeight: pw.FontWeight.bold,
               ),
-              children: [
-                tableRow(headers, header: true),
-                for (final row in rows) tableRow(row),
-              ],
+              cellStyle: const pw.TextStyle(fontSize: 7),
+              headerDecoration: pw.BoxDecoration(
+                color: PdfColor.fromInt(AppTheme.grey300.toARGB32()),
+              ),
+              cellPadding: const pw.EdgeInsets.symmetric(
+                horizontal: 3,
+                vertical: 2,
+              ),
             ),
         ],
       ),

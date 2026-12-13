@@ -650,6 +650,8 @@ class EnglishLocalization {
   static const String upiIdHelper =
       'Required for bill payment QR. Customer UPI apps (PhonePe, GPay, etc.) will autofill this amount.';
   static const String viewQr = 'Scan QR';
+  /// Compact pre-print QR button on the bill page (beside Print).
+  static const String paymentQr = 'QR';
   static const String preparingPaymentQr = 'Preparing payment QR...';
   static const String scanQrToPayBillAmount =
       'Scan this QR — amount is already filled for payment';

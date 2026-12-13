@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import '../../../../core/printing/indic_pdf_table.dart';
 import '../../../../core/services/purchase_report_settings_service.dart';
 import '../../../../core/services/product_settings_service.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
@@ -84,6 +85,19 @@ class PurchaseReportPdfGenerator {
       // Calculate column widths based on visible columns
       final columnWidths = _calculateColumnWidths(visibleColumns);
 
+      final filterText =
+          filterDescription == null ? null : 'Filter: $filterDescription';
+      final indic = await IndicPdfTable.warm(
+        data,
+        extraTexts: [
+          'Purchase Report',
+          ?filterText,
+        ],
+        headerFontSize: 8,
+        cellFontSize: 7,
+        fontSizes: const [9, 10, 20],
+      );
+
       // Add page with table
       pdf.addPage(
         pw.MultiPage(
@@ -95,9 +109,14 @@ class PurchaseReportPdfGenerator {
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
-                  pw.Text('Purchase Report',
-                      style: pw.TextStyle(
-                          fontSize: 20, fontWeight: pw.FontWeight.bold)),
+                  indic.text(
+                    'Purchase Report',
+                    style: pw.TextStyle(
+                      fontSize: 20,
+                      fontWeight: pw.FontWeight.bold,
+                    ),
+                    asciiSafe: IndicPdfTable.pdfSafe,
+                  ),
                   pw.Text(_dateTimeFmt.format(now),
                       style: const pw.TextStyle(fontSize: 10)),
                 ],
@@ -105,9 +124,12 @@ class PurchaseReportPdfGenerator {
               pw.SizedBox(height: 8),
               pw.Divider(thickness: 2),
               pw.SizedBox(height: 4),
-              if (filterDescription != null)
-                pw.Text('Filter: $filterDescription',
-                    style: const pw.TextStyle(fontSize: 9)),
+              if (filterText != null)
+                indic.text(
+                  filterText,
+                  style: const pw.TextStyle(fontSize: 9),
+                  asciiSafe: IndicPdfTable.pdfSafe,
+                ),
               pw.SizedBox(height: 8),
             ],
           ),
@@ -144,7 +166,8 @@ class PurchaseReportPdfGenerator {
             ],
           ),
           build: (context) => [
-            pw.TableHelper.fromTextArray(
+            IndicPdfTable.fromTextArray(
+              cache: indic,
               headerStyle: pw.TextStyle(
                   fontSize: 8, fontWeight: pw.FontWeight.bold),
               cellStyle: const pw.TextStyle(fontSize: 7),

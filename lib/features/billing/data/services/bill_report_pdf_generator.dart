@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import '../../../../core/printing/indic_pdf_table.dart';
 import '../../../../core/services/bill_report_settings_service.dart';
 import '../../../../core/services/product_settings_service.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
@@ -164,6 +165,21 @@ class BillReportPdfGenerator {
       // Calculate column widths from the same item column list used for headers
       final columnWidths = _calculateColumnWidths(itemColumns);
 
+      // Warm Devanagari (Gboard Marathi/Hindi) so Customer/Product cells are
+      // PNG glyphs — Helvetica fromTextArray would print □□□.
+      final filterText =
+          filterDescription == null ? null : 'Filter: $filterDescription';
+      final indic = await IndicPdfTable.warm(
+        data,
+        extraTexts: [
+          'Bill Report',
+          ?filterText,
+        ],
+        headerFontSize: 8,
+        cellFontSize: 7,
+        fontSizes: const [9, 10, 20],
+      );
+
       // Add page with table
       pdf.addPage(
         pw.MultiPage(
@@ -175,12 +191,13 @@ class BillReportPdfGenerator {
               pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
-                  pw.Text(
+                  indic.text(
                     'Bill Report',
                     style: pw.TextStyle(
                       fontSize: 20,
                       fontWeight: pw.FontWeight.bold,
                     ),
+                    asciiSafe: IndicPdfTable.pdfSafe,
                   ),
                   pw.Text(
                     _dateTimeFmt.format(now),
@@ -191,10 +208,11 @@ class BillReportPdfGenerator {
               pw.SizedBox(height: 8),
               pw.Divider(thickness: 2),
               pw.SizedBox(height: 4),
-              if (filterDescription != null)
-                pw.Text(
-                  'Filter: $filterDescription',
+              if (filterText != null)
+                indic.text(
+                  filterText,
                   style: const pw.TextStyle(fontSize: 9),
+                  asciiSafe: IndicPdfTable.pdfSafe,
                 ),
               pw.SizedBox(height: 8),
             ],
@@ -278,7 +296,8 @@ class BillReportPdfGenerator {
             ],
           ),
           build: (context) => [
-            pw.TableHelper.fromTextArray(
+            IndicPdfTable.fromTextArray(
+              cache: indic,
               headerStyle: pw.TextStyle(
                 fontSize: 8,
                 fontWeight: pw.FontWeight.bold,

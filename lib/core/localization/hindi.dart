@@ -653,6 +653,8 @@ class HindiLocalization {
   static const String upiIdHelper =
       'बिल पेमेंट QR के लिए आवश्यक। ग्राहक के UPI ऐप (PhonePe, GPay आदि) में राशि अपने आप भर जाएगी।';
   static const String viewQr = 'QR स्कैन करें';
+  /// Compact pre-print QR button on the bill page (beside Print).
+  static const String paymentQr = 'QR';
   static const String preparingPaymentQr = 'पेमेंट QR तैयार हो रहा है...';
   static const String scanQrToPayBillAmount =
       'यह QR स्कैन करें — भुगतान राशि पहले से भरी हुई है';

@@ -32,6 +32,54 @@ double billAmountToPay(Bill bill) {
   );
 }
 
+/// Unsaved cart marker used by [buildDraftBillForPaymentQr].
+const String kDraftBillPaymentQrId = 'draft';
+
+/// True for pre-print QR drafts (not a Drift/Firestore bill).
+bool isDraftBillForPaymentQr(Bill bill) => bill.id == kDraftBillPaymentQrId;
+
+/// Draft (unsaved) bill for pre-print payment QR on the billing page.
+///
+/// Not persisted. The sheet shows Done (not Payment Received) for drafts so
+/// no ledger write and no receipt preview run before Print/save.
+Bill buildDraftBillForPaymentQr({
+  required double finalAmount,
+  required double totalAmount,
+  required double totalQuantity,
+  String? customerId,
+  String? customerName,
+  String? customerContact,
+  double paidAmount = 0,
+  double pendingAmount = 0,
+  double discountAmount = 0,
+  double discountPercent = 0,
+  PaymentStatus paymentStatus = PaymentStatus.pending,
+  String paymentMode = 'UPI',
+  DateTime? billDate,
+}) {
+  final now = billDate ?? DateTime.now();
+  return Bill(
+    id: kDraftBillPaymentQrId,
+    customerId: customerId,
+    customerName: customerName,
+    customerContact: customerContact,
+    items: const [],
+    totalQuantity: totalQuantity,
+    totalAmount: totalAmount,
+    discountAmount: discountAmount,
+    discountPercent: discountPercent,
+    finalAmount: finalAmount,
+    billDate: now,
+    createdAt: now,
+    updatedAt: now,
+    paymentStatus: paymentStatus,
+    paidAmount: paidAmount,
+    pendingAmount: pendingAmount,
+    paymentMode: paymentMode,
+    isSynced: false,
+  );
+}
+
 /// Shows a dynamic UPI payment QR with bill amount embedded (`am=`).
 ///
 /// After **Payment Received**, marks the bill paid (if needed) and opens the
@@ -238,7 +286,10 @@ class _BillPaymentQrSheet extends StatefulWidget {
 class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
   bool _isProcessing = false;
 
+  bool get _isDraft => isDraftBillForPaymentQr(widget.bill);
+
   Future<BillEntity?> _resolveBillEntity(Bill bill) async {
+    if (isDraftBillForPaymentQr(bill)) return null;
     final ctrl = BillOfflineController.instance;
     final byServer = await ctrl.getBillByServerId(bill.id);
     if (byServer != null) return byServer;
@@ -247,8 +298,13 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
     return null;
   }
 
+  /// Pre-print draft: close only — no ledger, no fake receipt.
+  void _onDraftDone() {
+    Navigator.of(context).pop();
+  }
+
   Future<void> _onPaymentReceived() async {
-    if (_isProcessing) return;
+    if (_isProcessing || _isDraft) return;
     setState(() => _isProcessing = true);
 
     final l10n = widget.localizations;
@@ -498,7 +554,9 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
               width: double.infinity,
               height: 52,
               child: FilledButton.icon(
-                onPressed: _isProcessing ? null : _onPaymentReceived,
+                onPressed: _isDraft
+                    ? _onDraftDone
+                    : (_isProcessing ? null : _onPaymentReceived),
                 icon: _isProcessing
                     ? const SizedBox(
                         width: 18,
@@ -508,9 +566,18 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
                           color: AppTheme.white,
                         ),
                       )
-                    : const Icon(Icons.check_circle_rounded, size: 20),
+                    : Icon(
+                        _isDraft
+                            ? Icons.done_rounded
+                            : Icons.check_circle_rounded,
+                        size: 20,
+                      ),
                 label: Text(
-                  _isProcessing ? l10n.generatingLabel : l10n.paymentReceived,
+                  _isDraft
+                      ? l10n.done
+                      : (_isProcessing
+                          ? l10n.generatingLabel
+                          : l10n.paymentReceived),
                   style: const TextStyle(
                     fontFamily: 'Literata',
                     fontWeight: FontWeight.w800,

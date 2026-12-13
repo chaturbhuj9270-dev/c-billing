@@ -5,6 +5,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../../../core/gst/gst_utils.dart';
+import '../../../../core/printing/indic_pdf_table.dart';
 import '../../domain/gst_models.dart';
 import '../../domain/gst_tally_models.dart';
 import 'gst_tally_csv_builder.dart';
@@ -883,6 +884,23 @@ class GstExportService {
     const headerDec = pw.BoxDecoration(color: PdfColors.teal900);
     const subHeaderDec = pw.BoxDecoration(color: PdfColors.blueGrey800);
 
+    final shopLabel = report.shopName.isEmpty
+        ? 'GST Compliance Report'
+        : report.shopName;
+    final indic = await IndicPdfTable.warm(
+      const [],
+      extraTexts: [
+        shopLabel,
+        report.shopName,
+        for (final r in report.b2bRows) r.customerName,
+        for (final p in report.purchaseRows) p.supplierName,
+        for (final c in report.cdnRows) c.customerName,
+      ],
+      headerFontSize: 7.8,
+      cellFontSize: 7.5,
+      fontSizes: const [8, 9, 10.5, 15],
+    );
+
     pw.Widget sectionHeading(String title) => pw.Container(
           width: double.infinity,
           margin: const pw.EdgeInsets.only(top: 12, bottom: 5),
@@ -899,6 +917,25 @@ class GstExportService {
     pw.Widget nilNotice(String msg) => pw.Padding(
           padding: const pw.EdgeInsets.symmetric(vertical: 4, horizontal: 4),
           child: pw.Text(msg, style: smallStyle),
+        );
+
+    pw.Widget indicTable({
+      required List<String> headers,
+      required List<List<String>> data,
+      pw.TextStyle? headerStyle,
+      pw.BoxDecoration? headerDecoration,
+      pw.TextStyle? cellStyle,
+      Map<int, pw.Alignment>? cellAlignments,
+    }) =>
+        IndicPdfTable.fromTextArray(
+          cache: indic,
+          headers: headers,
+          data: data,
+          headerStyle: headerStyle ?? tableHeaderStyle,
+          headerDecoration: headerDecoration ?? headerDec,
+          cellStyle: cellStyle ?? tableCellStyle,
+          cellAlignments: cellAlignments,
+          cellPadding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 2),
         );
 
     doc.addPage(
@@ -920,11 +957,10 @@ class GstExportService {
               pw.Column(
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  pw.Text(
-                    report.shopName.isEmpty
-                        ? 'GST Compliance Report'
-                        : report.shopName,
+                  indic.text(
+                    shopLabel,
                     style: titleStyle,
+                    asciiSafe: IndicPdfTable.pdfSafe,
                   ),
                   pw.Text(
                     'GSTIN: ${report.shopGstin?.isNotEmpty == true ? report.shopGstin : 'Not Configured'}',
@@ -955,9 +991,10 @@ class GstExportService {
           child: pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
-              pw.Text(
+              indic.text(
                 'Generated for CA Review  •  ${report.shopName}  •  FP ${report.period.fp}',
                 style: smallStyle,
+                asciiSafe: IndicPdfTable.pdfSafe,
               ),
               pw.Text(
                 'Page ${ctx.pageNumber} of ${ctx.pagesCount}',
@@ -969,7 +1006,7 @@ class GstExportService {
         build: (ctx) => [
           // 1. GST Summary Report
           sectionHeading('1. GST Summary Report'),
-          pw.TableHelper.fromTextArray(
+          indicTable(
             headerStyle: tableHeaderStyle,
             headerDecoration: headerDec,
             cellStyle: tableCellStyle,
@@ -1036,7 +1073,7 @@ class GstExportService {
                 padding: const pw.EdgeInsets.only(bottom: 3),
                 child: pw.Text('B2B Registered Invoices (${report.b2bRows.length})', style: subSectionStyle),
               ),
-              pw.TableHelper.fromTextArray(
+              indicTable(
                 headerStyle: tableHeaderStyle,
                 headerDecoration: subHeaderDec,
                 cellStyle: tableCellStyle,
@@ -1075,7 +1112,7 @@ class GstExportService {
                 padding: const pw.EdgeInsets.only(bottom: 3),
                 child: pw.Text('B2C Outward Summary (${report.b2csRows.length} groups)', style: subSectionStyle),
               ),
-              pw.TableHelper.fromTextArray(
+              indicTable(
                 headerStyle: tableHeaderStyle,
                 headerDecoration: subHeaderDec,
                 cellStyle: tableCellStyle,
@@ -1113,7 +1150,7 @@ class GstExportService {
           if (report.purchaseRows.isEmpty)
             nilNotice('Nil - No GST purchase entries recorded in this period.')
           else
-            pw.TableHelper.fromTextArray(
+            indicTable(
               headerStyle: tableHeaderStyle,
               headerDecoration: subHeaderDec,
               cellStyle: tableCellStyle,
@@ -1148,7 +1185,7 @@ class GstExportService {
 
           // 4. GSTR-1 Summary
           sectionHeading('4. GSTR-1 Summary'),
-          pw.TableHelper.fromTextArray(
+          indicTable(
             headerStyle: tableHeaderStyle,
             headerDecoration: headerDec,
             cellStyle: tableCellStyle,
@@ -1174,7 +1211,7 @@ class GstExportService {
 
           // 5. GSTR-3B Summary
           sectionHeading('5. GSTR-3B Summary'),
-          pw.TableHelper.fromTextArray(
+          indicTable(
             headerStyle: tableHeaderStyle,
             headerDecoration: headerDec,
             cellStyle: tableCellStyle,
@@ -1200,7 +1237,7 @@ class GstExportService {
           if (report.hsnRows.isEmpty)
             nilNotice('Nil - No HSN/SAC summary entries in this period.')
           else
-            pw.TableHelper.fromTextArray(
+            indicTable(
               headerStyle: tableHeaderStyle,
               headerDecoration: subHeaderDec,
               cellStyle: tableCellStyle,
@@ -1235,7 +1272,7 @@ class GstExportService {
 
           // 7. Input Tax Credit (ITC) Report
           sectionHeading('7. Input Tax Credit (ITC) Report'),
-          pw.TableHelper.fromTextArray(
+          indicTable(
             headerStyle: tableHeaderStyle,
             headerDecoration: headerDec,
             cellStyle: tableCellStyle,
@@ -1258,7 +1295,7 @@ class GstExportService {
 
           // 8. GST Reconciliation Report
           sectionHeading('8. GST Reconciliation Report'),
-          pw.TableHelper.fromTextArray(
+          indicTable(
             headerStyle: tableHeaderStyle,
             headerDecoration: subHeaderDec,
             cellStyle: tableCellStyle,
@@ -1293,7 +1330,7 @@ class GstExportService {
           if (report.cdnRows.isEmpty)
             nilNotice('Nil - No credit/debit notes (sales returns) recorded in this period.')
           else
-            pw.TableHelper.fromTextArray(
+            indicTable(
               headerStyle: tableHeaderStyle,
               headerDecoration: subHeaderDec,
               cellStyle: tableCellStyle,
@@ -1328,7 +1365,7 @@ class GstExportService {
 
           // 10. GST Tax Liability Report
           sectionHeading('10. GST Tax Liability Report'),
-          pw.TableHelper.fromTextArray(
+          indicTable(
             headerStyle: tableHeaderStyle,
             headerDecoration: headerDec,
             cellStyle: tableCellStyle,

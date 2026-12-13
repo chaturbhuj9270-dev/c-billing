@@ -2699,10 +2699,7 @@ class _BillingPageState extends State<BillingPage> {
           : widget.isEmbedded
           ? Stack(
               children: [
-                SingleChildScrollView(
-                  physics: AppScrollPhysics.platform(),
-                  child: Column(children: [_buildBillComposer(), ...extras]),
-                ),
+                _buildMobileBillBody(extras),
                 if (_showQuickStats) _buildQuickStatsPremiumPanel(),
               ],
             )
@@ -2784,17 +2781,35 @@ class _BillingPageState extends State<BillingPage> {
                     ),
                   ],
                 ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    physics: AppScrollPhysics.platform(),
-                    child: Column(
-                      children: [_buildBillComposer(), ...extras],
-                    ),
-                  ),
-                ),
+                Expanded(child: _buildMobileBillBody(extras)),
               ],
             ),
       bottomNavigationBar: _billItems.isEmpty ? null : _buildBottomBar(),
+    );
+  }
+
+  /// Empty cart: Add Items on top, empty hint vertically centered below.
+  /// With items: scrollable composer + extras (unchanged).
+  Widget _buildMobileBillBody(List<Widget> extras) {
+    if (_billItems.isEmpty) {
+      return Column(
+        children: [
+          _buildAddItemsSection(),
+          Expanded(
+            child: Center(
+              child: SingleChildScrollView(
+                physics: AppScrollPhysics.platform(),
+                padding: const EdgeInsets.symmetric(vertical: 24),
+                child: _buildEmptyBillState(),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    return SingleChildScrollView(
+      physics: AppScrollPhysics.platform(),
+      child: Column(children: [_buildBillComposer(), ...extras]),
     );
   }
 
@@ -2808,8 +2823,6 @@ class _BillingPageState extends State<BillingPage> {
             flex: 3,
             child: Column(
               children: [
-                if (_showCustomerOnBill || _generateBillViaContact)
-                  _buildCustomerSection(),
                 _buildAddItemsSection(),
                 if (_billItems.isEmpty)
                   Expanded(
@@ -2818,7 +2831,7 @@ class _BillingPageState extends State<BillingPage> {
                       child: _buildDesktopEmptyBill(),
                     ),
                   )
-                else ...[
+                else
                   Expanded(
                     child: SingleChildScrollView(
                       physics: AppScrollPhysics.platform(),
@@ -2834,7 +2847,9 @@ class _BillingPageState extends State<BillingPage> {
                       ),
                     ),
                   ),
-                ],
+                // Customer last — after products / charges, before Print on the rail.
+                if (_showCustomerOnBill || _generateBillViaContact)
+                  _buildCustomerSection(),
               ],
             ),
           ),
@@ -3080,26 +3095,62 @@ class _BillingPageState extends State<BillingPage> {
             _holdActionsRow(),
             const SizedBox(height: 10),
           ],
-          FilledButton.icon(
-            onPressed: _isSavingBill || _billItems.isEmpty ? null : _saveBill,
-            style: FilledButton.styleFrom(
-              backgroundColor: action,
-              foregroundColor: AppTheme.white,
-              disabledBackgroundColor: action.withValues(alpha: 0.4),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _billItems.isEmpty ? null : _showPrePrintPaymentQr,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: action,
+                    disabledForegroundColor: action.withValues(alpha: 0.4),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    side: BorderSide(
+                      color: _billItems.isEmpty
+                          ? action.withValues(alpha: 0.3)
+                          : action,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.qr_code_2_rounded, size: 18),
+                  label: Text(
+                    _localizations.paymentQr,
+                    style: const TextStyle(
+                      fontFamily: 'Literata',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
               ),
-            ),
-            icon: const Icon(Icons.check_rounded, size: 18),
-            label: Text(
-              _localizations.printBill,
-              style: const TextStyle(
-                fontFamily: 'Literata',
-                fontWeight: FontWeight.w700,
-                fontSize: 15,
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 2,
+                child: FilledButton.icon(
+                  onPressed:
+                      _isSavingBill || _billItems.isEmpty ? null : _saveBill,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: action,
+                    foregroundColor: AppTheme.white,
+                    disabledBackgroundColor: action.withValues(alpha: 0.4),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.check_rounded, size: 18),
+                  label: Text(
+                    _localizations.printBill,
+                    style: const TextStyle(
+                      fontFamily: 'Literata',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ],
       ),
@@ -3148,6 +3199,9 @@ class _BillingPageState extends State<BillingPage> {
       _buildBillItemsSection(),
       _buildMobileCheckoutStrip(),
       _buildBillOptionsPanel(),
+      // Customer last: products + checkout first, name/phone before print.
+      if (_showCustomerOnBill || _generateBillViaContact)
+        _buildCollapsibleCustomerSection(),
       const SizedBox(height: 16),
     ];
   }
@@ -3472,16 +3526,11 @@ class _BillingPageState extends State<BillingPage> {
   }
 
   Widget _buildBillComposer() {
-    // Product entry first — highest-frequency action on a bill.
+    // Product entry first — customer lives at the end of _billExtras.
+    // Empty-state centering is handled by _buildMobileBillBody.
     return Column(
       children: [
         _buildAddItemsSection(),
-        if (_showCustomerOnBill || _generateBillViaContact)
-          _buildCollapsibleCustomerSection(),
-        if (_billItems.isEmpty) ...[
-          const SizedBox(height: 28),
-          _buildEmptyBillState(),
-        ],
       ],
     );
   }
@@ -8245,6 +8294,44 @@ class _BillingPageState extends State<BillingPage> {
                 ),
                 const SizedBox(width: 8),
               ],
+              Material(
+                color: AppTheme.transparent,
+                child: InkWell(
+                  onTap: _isSavingBill ? null : _showPrePrintPaymentQr,
+                  borderRadius: BorderRadius.circular(28),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(color: AppColors.border(context)),
+                      color: AppColors.inputFill(context),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.qr_code_2_rounded,
+                          size: 18,
+                          color: AppColors.action(context),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          _localizations.paymentQr,
+                          style: TextStyle(
+                            fontFamily: 'Literata',
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primaryText(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
               AppPillButton(
                 label: _localizations.print,
                 icon: Icons.print_rounded,
@@ -8255,6 +8342,49 @@ class _BillingPageState extends State<BillingPage> {
           ),
         ],
       ),
+    );
+  }
+
+  /// Pre-print UPI QR for the current cart total (does not save or touch ledger).
+  void _showPrePrintPaymentQr() {
+    if (_billItems.isEmpty) {
+      _showSnackbar(_localizations.pleaseAddAtLeastOneItem, isError: true);
+      return;
+    }
+    final actualPaid = _isFullPayment
+        ? _finalAmount
+        : _receivedAmount.clamp(0.0, _finalAmount).toDouble();
+    final pending = (_finalAmount - actualPaid).clamp(0.0, _finalAmount);
+    final PaymentStatus status;
+    if (pending <= 0.009) {
+      status = PaymentStatus.paid;
+    } else if (actualPaid > 0.009) {
+      status = PaymentStatus.partiallyPaid;
+    } else {
+      status = PaymentStatus.pending;
+    }
+    final draft = buildDraftBillForPaymentQr(
+      finalAmount: _finalAmount,
+      totalAmount: _totalAmount,
+      totalQuantity: _totalQuantity,
+      customerId: _selectedCustomer?['id'] as String?,
+      customerName: _customerNameController.text.trim().isNotEmpty
+          ? _customerNameController.text.trim()
+          : _selectedCustomer?['fullName'] as String?,
+      customerContact: _customerContactController.text.trim().isNotEmpty
+          ? _customerContactController.text.trim()
+          : _selectedCustomer?['contact'] as String?,
+      paidAmount: actualPaid,
+      pendingAmount: pending,
+      discountAmount: _discountAmount,
+      discountPercent: _discountPercent,
+      paymentStatus: status,
+      paymentMode: _billPaymentMode.value,
+    );
+    showBillPaymentQrSheet(
+      context: context,
+      bill: draft,
+      shopRepository: _shopRepository,
     );
   }
 

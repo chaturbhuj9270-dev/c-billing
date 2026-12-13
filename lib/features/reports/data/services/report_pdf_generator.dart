@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
+import 'package:c_billing/core/printing/indic_pdf_table.dart';
 import '../../domain/models/report_result_model.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 
@@ -33,6 +34,46 @@ class ReportPdfGenerator {
     );
     final cellStyle = const pw.TextStyle(fontSize: 8);
 
+    final headers = [
+      'Product',
+      'Company',
+      'Supplier',
+      'Pur Qty',
+      'Sold',
+      'Return',
+      'Stock',
+      'Pur Price',
+      'Sell Price',
+      'Pur Amt',
+      'Sales Amt',
+      'P/L',
+      'Expiry',
+    ];
+    final tableData = report.rows.map((r) {
+      return [
+        r.productName,
+        r.companyName,
+        r.supplierName,
+        '${r.purchaseQty}',
+        '${r.soldQty}',
+        '${r.returnedQty}',
+        '${r.currentStock}',
+        _fmtAmt(r.purchasePrice),
+        _fmtAmt(r.sellingPrice),
+        _fmtAmt(r.totalPurchaseAmount),
+        _fmtAmt(r.totalSalesAmount),
+        _fmtAmt(r.profitOrLoss),
+        r.expiryDate != null ? _dateFormat.format(r.expiryDate!) : '-',
+      ];
+    }).toList();
+
+    final indic = await IndicPdfTable.warm(
+      [headers, ...tableData],
+      extraTexts: [report.filterSummary],
+      headerFontSize: 9,
+      cellFontSize: 8,
+    );
+
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4.landscape,
@@ -47,24 +88,25 @@ class ReportPdfGenerator {
               color: PdfColor.fromInt(AppTheme.grey100.toARGB32()),
               borderRadius: pw.BorderRadius.circular(4),
             ),
-            child: pw.Text(
+            child: indic.text(
               report.filterSummary,
-              style: pw.TextStyle(fontSize: 8, color: PdfColor.fromInt(AppTheme.grey700.toARGB32())),
+              style: pw.TextStyle(
+                fontSize: 8,
+                color: PdfColor.fromInt(AppTheme.grey700.toARGB32()),
+              ),
+              asciiSafe: IndicPdfTable.pdfSafe,
             ),
           ),
           pw.SizedBox(height: 12),
 
           // ── Data Table ──
           if (report.isNotEmpty)
-            pw.TableHelper.fromTextArray(
-              context: context,
-              headerAlignment: pw.Alignment.centerLeft,
+            IndicPdfTable.fromTextArray(
+              cache: indic,
               cellAlignment: pw.Alignment.centerLeft,
               headerDecoration: pw.BoxDecoration(color: _green),
               headerStyle: headerStyle,
               cellStyle: cellStyle,
-              oddCellStyle: cellStyle,
-              headerHeight: 28,
               cellHeight: 24,
               columnWidths: {
                 0: const pw.FlexColumnWidth(2.2), // Product
@@ -81,41 +123,9 @@ class ReportPdfGenerator {
                 11: const pw.FlexColumnWidth(1.2), // Profit/Loss
                 12: const pw.FlexColumnWidth(1.2), // Expiry
               },
-              headers: [
-                'Product',
-                'Company',
-                'Supplier',
-                'Pur Qty',
-                'Sold',
-                'Return',
-                'Stock',
-                'Pur Price',
-                'Sell Price',
-                'Pur Amt',
-                'Sales Amt',
-                'P/L',
-                'Expiry',
-              ],
-              data: report.rows.map((r) {
-                return [
-                  r.productName,
-                  r.companyName,
-                  r.supplierName,
-                  '${r.purchaseQty}',
-                  '${r.soldQty}',
-                  '${r.returnedQty}',
-                  '${r.currentStock}',
-                  _fmtAmt(r.purchasePrice),
-                  _fmtAmt(r.sellingPrice),
-                  _fmtAmt(r.totalPurchaseAmount),
-                  _fmtAmt(r.totalSalesAmount),
-                  _fmtAmt(r.profitOrLoss),
-                  r.expiryDate != null
-                      ? _dateFormat.format(r.expiryDate!)
-                      : '-',
-                ];
-              }).toList(),
-              cellDecoration: (index, data, rowNum) {
+              headers: headers,
+              data: tableData,
+              cellDecoration: (col, value, rowNum) {
                 if (rowNum < 0 || rowNum >= report.rows.length) {
                   return const pw.BoxDecoration();
                 }
