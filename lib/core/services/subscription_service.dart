@@ -31,7 +31,7 @@ class SubscriptionPricing {
   /// Offline / pre-fetch defaults (must match Cloud Function defaults).
   static const SubscriptionPricing defaults = SubscriptionPricing(
     amount: 6999,
-    offerAmount: 3999,
+    offerAmount: 4999,
     offerEnabled: true,
     currency: 'INR',
     durationDays: 365,
@@ -143,10 +143,10 @@ class SubscriptionService {
       FirebaseFunctions.instanceFor(region: _functionsRegion);
 
   // Subscription price in INR
-  static const double subscriptionPrice = 3999.0;
+  static const double subscriptionPrice = 4999.0;
 
   // Display price (with thousands separator)
-  static const String subscriptionPriceDisplay = '3,999';
+  static const String subscriptionPriceDisplay = '4,999';
 
   // Paid subscription validity duration
   static const Duration subscriptionDuration = Duration(days: 365);

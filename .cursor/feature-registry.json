@@ -1442,12 +1442,15 @@
       "files": [
         "lib/core/theme/subscription_ui_colors.dart",
         "lib/core/ui/subscription_screen.dart",
-        "lib/core/ui/payment_screen.dart"
+        "lib/core/ui/payment_screen.dart",
+        "lib/core/config/app_store_config.dart"
       ],
       "invariants": [
         "Subscription and payment screen colors come from SubscriptionUiColors (Brightness / Theme.of) — never hardcode a light-sage page (e.g. paletteFFE8E8E4 / #E8E8E4) as the only background while using dark-theme light text tokens.",
         "The pricing / amount panel uses a solid deep-green gradient with light on-panel text in BOTH themes so white/light copy is never drawn on a translucent sage wash.",
         "Feature checkmarks, language chip, expiry badge and offer chips remain contrast-safe in dark and light; purchase flows (Play Billing on Android / support-assisted elsewhere), pricing amounts, entitlement gates and localization keys are unchanged by theme work.",
+        "Payment secondary buttons (Restore / Call / Email) use SubscriptionUiColors.secondaryButtonFill/Border/Foreground with opaque fill and ≥4.5:1 label contrast in both themes — never translucent white + accentSoft green wash.",
+        "Support phone and email come from AppStoreConfig (9096105796 / supports.cbilling@gmail.com); payment screen exposes Call and Email actions.",
         "No Timer.periodic and no collection .snapshots() are added for subscription UI theme."
       ],
       "anchors": [
@@ -1458,6 +1461,26 @@
         {
           "file": "lib/core/theme/subscription_ui_colors.dart",
           "contains": "pricingPanelGradient"
+        },
+        {
+          "file": "lib/core/theme/subscription_ui_colors.dart",
+          "contains": "secondaryButtonForeground"
+        },
+        {
+          "file": "lib/core/ui/payment_screen.dart",
+          "contains": "ui.secondaryButtonFill"
+        },
+        {
+          "file": "lib/core/ui/payment_screen.dart",
+          "contains": "_emailSupport"
+        },
+        {
+          "file": "lib/core/config/app_store_config.dart",
+          "contains": "supports.cbilling@gmail.com"
+        },
+        {
+          "file": "lib/core/config/app_store_config.dart",
+          "contains": "9096105796"
         },
         {
           "file": "lib/core/ui/subscription_screen.dart",
@@ -1509,8 +1532,23 @@
         },
         {
           "file": "lib/core/ui/payment_screen.dart",
+          "contains": "AppTheme.white.withValues(alpha: 0.6)",
+          "why": "translucent white secondary button fill made Restore/Call labels unreadable in dark theme"
+        },
+        {
+          "file": "lib/core/ui/payment_screen.dart",
           "contains": "CashfreePaymentService",
           "why": "Cashfree subscription checkout removed; Android uses Play Billing, other platforms use support activation"
+        },
+        {
+          "file": "lib/core/config/app_store_config.dart",
+          "contains": "9970662978",
+          "why": "old support phone replaced by 9096105796"
+        },
+        {
+          "file": "lib/core/config/app_store_config.dart",
+          "contains": "support@cbilling.app",
+          "why": "support email is supports.cbilling@gmail.com"
         },
         {
           "file": "functions/index.js",

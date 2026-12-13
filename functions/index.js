@@ -31,7 +31,7 @@ const PLAY_SERVICE_ACCOUNT_SECRET = "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON";
 // amount = original list price; offerAmount charged when offerEnabled is true.
 const DEFAULT_SUBSCRIPTION_PRICING = {
   amount: 6999,
-  offerAmount: 3999,
+  offerAmount: 4999,
   offerEnabled: true,
   currency: "INR",
   durationDays: 365,
