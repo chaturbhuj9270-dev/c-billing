@@ -1,5 +1,8 @@
+import 'package:c_billing/core/services/unit_catalog_service.dart';
+
 /// Pack ↔ base unit conversion for bulk buy / loose sell
-/// (e.g. Strip→Tablet, Bag→Kg, Box→Pcs).
+/// (e.g. Strip→Tablet, Bag→Kg, Box→Pcs) and product alternate UOMs
+/// (e.g. buy Kg, stock/sell Meter).
 ///
 /// Inventory, FIFO batches, and stock ledgers always use **base units**.
 /// Pack qty is a UI / purchase-entry convenience only.
@@ -8,14 +11,13 @@ class PackUnitConversion {
 
   static const int defaultUnitsPerPack = 1;
 
-  /// Pack container units that trigger pack↔base conversion UI.
-  /// Visibility in purchase/sale still comes from user settings.
-  static const List<String> knownPackUnits = ['Strip', 'Bag', 'Box'];
+  /// Built-in pack containers (also marked in [UnitCatalogService]).
+  /// Kept for offline / pre-init fallback.
+  static const List<String> knownPackUnits = ['Strip', 'Bag', 'Box', 'Dozen'];
 
+  /// True when [unit] is a pack/container UOM (catalog or built-in fallback).
   static bool isKnownPackUnit(String? unit) {
-    final u = unit?.trim().toLowerCase();
-    if (u == null || u.isEmpty) return false;
-    return knownPackUnits.any((p) => p.toLowerCase() == u);
+    return UnitCatalogService.instance.isPackContainer(unit);
   }
 
   /// True when the product can be bought/sold as a pack.
@@ -173,13 +175,20 @@ class PackUnitConversion {
   }
 
   /// Suggested stock unit when buying a pack (Bag→Kg, Strip→Tablet).
+  /// Prefers catalog [UnitDefinition.defaultSubUnit], then built-in map.
   static String? suggestedBaseUnitForPack(String? packUnit) {
+    final fromCatalog =
+        UnitCatalogService.instance.defaultSubUnitFor(packUnit);
+    if (fromCatalog != null && fromCatalog.trim().isNotEmpty) {
+      return fromCatalog.trim();
+    }
     switch ((packUnit ?? '').trim().toLowerCase()) {
       case 'bag':
         return 'Kg';
       case 'strip':
         return 'Tablet';
       case 'box':
+      case 'dozen':
         return 'Pcs';
       default:
         return null;
@@ -206,6 +215,118 @@ class PackUnitConversion {
     required num pricePerBaseUnit,
   }) {
     return toBaseQuantity(packQty, unitsPerPack) * pricePerBaseUnit.toDouble();
+  }
+
+  /// How many stock units equal one of [transactionUnit].
+  /// Order: identical to stock → 1; pack → unitsPerPack; conversion table;
+  /// kg↔gm / ltr↔ml subunits; else 1.
+  static double factorToStock({
+    required String? transactionUnit,
+    required String? stockUnit,
+    String? packUnit,
+    int? unitsPerPack,
+    List<ProductUomConversion> conversions = const [],
+  }) {
+    final tx = transactionUnit?.trim().toLowerCase();
+    final stock = stockUnit?.trim().toLowerCase();
+    if (tx == null || tx.isEmpty) return 1;
+    if (stock != null && stock.isNotEmpty && tx == stock) return 1;
+
+    if (isSellingAsPack(
+      sellUnit: transactionUnit,
+      baseUnit: stockUnit,
+      packUnit: packUnit,
+      unitsPerPack: unitsPerPack,
+    )) {
+      return normalizeUnitsPerPack(unitsPerPack).toDouble();
+    }
+
+    for (final c in conversions) {
+      if (c.unit.trim().toLowerCase() == tx && c.factorToStock > 0) {
+        return c.factorToStock;
+      }
+    }
+
+    // Fixed mass / volume subunits relative to stock.
+    if (tx == 'gm' && stock == 'kg') return 0.001;
+    if (tx == 'kg' && stock == 'gm') return 1000;
+    if (tx == 'ml' && stock == 'ltr') return 0.001;
+    if (tx == 'ltr' && stock == 'ml') return 1000;
+
+    return 1;
+  }
+
+  /// Transaction qty in [transactionUnit] → stock qty.
+  static double toStockQuantity({
+    required num transactionQty,
+    required String? transactionUnit,
+    required String? stockUnit,
+    String? packUnit,
+    int? unitsPerPack,
+    List<ProductUomConversion> conversions = const [],
+  }) {
+    final factor = factorToStock(
+      transactionUnit: transactionUnit,
+      stockUnit: stockUnit,
+      packUnit: packUnit,
+      unitsPerPack: unitsPerPack,
+      conversions: conversions,
+    );
+    return transactionQty.toDouble() * factor;
+  }
+
+  /// Price entered per transaction UOM → price per stock unit.
+  static double toStockUnitPrice({
+    required num pricePerTransactionUnit,
+    required String? transactionUnit,
+    required String? stockUnit,
+    String? packUnit,
+    int? unitsPerPack,
+    List<ProductUomConversion> conversions = const [],
+  }) {
+    final factor = factorToStock(
+      transactionUnit: transactionUnit,
+      stockUnit: stockUnit,
+      packUnit: packUnit,
+      unitsPerPack: unitsPerPack,
+      conversions: conversions,
+    );
+    if (factor <= 0) return pricePerTransactionUnit.toDouble();
+    return pricePerTransactionUnit / factor;
+  }
+
+  /// Prefer product default sales unit, else pack when configured, else stock.
+  static String resolveDefaultSalesUnit({
+    String? defaultSalesUnit,
+    String? stockUnit,
+    String? packUnit,
+    int? unitsPerPack,
+  }) {
+    final preferred = defaultSalesUnit?.trim();
+    if (preferred != null && preferred.isNotEmpty) return preferred;
+    if (hasPack(packUnit: packUnit, unitsPerPack: unitsPerPack)) {
+      return packUnit!.trim();
+    }
+    final stock = stockUnit?.trim();
+    if (stock != null && stock.isNotEmpty) return stock;
+    return 'pcs';
+  }
+
+  /// Prefer product default purchase unit, else pack when configured, else stock.
+  static String resolveDefaultPurchaseUnit({
+    String? defaultPurchaseUnit,
+    String? stockUnit,
+    String? packUnit,
+    int? unitsPerPack,
+  }) {
+    final preferred = defaultPurchaseUnit?.trim();
+    if (preferred != null && preferred.isNotEmpty) return preferred;
+    if (hasPack(packUnit: packUnit, unitsPerPack: unitsPerPack)) {
+      return packUnit!.trim();
+    }
+    final stock = stockUnit?.trim();
+    if (stock != null && stock.isNotEmpty) return stock;
+    return 'pcs';
   }
 
   /// Human-readable stock: "150 Tablet (15 Strip)".

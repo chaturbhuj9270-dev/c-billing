@@ -113,6 +113,12 @@ class ProductRecords extends Table {
       integer().withDefault(const Constant(1))();
   /// Sale price for one pack (Strip/Bag/Box). Independent of [salesPrice] (per unit).
   RealColumn get packSalesPrice => real().nullable()();
+  /// Preferred UOM when purchasing (may differ from stock [unit]).
+  TextColumn get defaultPurchaseUnit => text().nullable()();
+  /// Preferred UOM when selling (may differ from stock [unit]).
+  TextColumn get defaultSalesUnit => text().nullable()();
+  /// Alternate UOMs JSON: [{unit, factorToStock, salesPrice?, purchasePrice?}].
+  TextColumn get uomConversionsJson => text().nullable()();
 }
 
 @DataClassName('PurchaseRecord')
@@ -512,8 +518,10 @@ class AppDatabase extends _$AppDatabase {
   // v22: purchases.claim_itc; expense GST/ITC columns; salary_slips table
   // (guarded _ensureTables + _addMissingColumns; never alterTable customers/
   // suppliers/companies).
+  // v23: products.default_purchase_unit, default_sales_unit, uom_conversions_json
+  // (multi-UOM; guarded ADD COLUMN via _addMissingColumns).
   @override
-  int get schemaVersion => 22;
+  int get schemaVersion => 23;
 
   /// Adds [column] to [table] only when it is missing (idempotent, keeps data).
   Future<void> _addColumnIfMissing(
@@ -638,11 +646,13 @@ class AppDatabase extends _$AppDatabase {
         // v20: event_orders.service_charges_json (same guarded sweep).
         // v21: products.purchase_tax_inclusive + sale_tax_inclusive.
         // v22: purchases.claim_itc + expense GST columns + salary_slips.
+        // v23: products multi-UOM defaults + conversion JSON.
         if (from < 18 ||
             from < 19 ||
             from < 20 ||
             from < 21 ||
-            from < 22) {
+            from < 22 ||
+            from < 23) {
           await _addMissingColumns(m);
         }
         if (from < 12) {

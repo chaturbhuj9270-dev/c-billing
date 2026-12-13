@@ -946,6 +946,13 @@ class MarathiLocalization {
   static const String pdfFileEmpty = 'PDF फाइल रिकामी आहे';
   static const String failedToGeneratePdf = 'PDF तयार करण्यात अयशस्वी';
   static const String partial = 'आंशिक';
+  static const String customerOptionalHint =
+      'पर्यायी — नाव किंवा फोन जोडण्यासाठी टॅप करा';
+  static const String billOptionsTitle = 'समायोजने';
+  static String billOptionsSubtitle(int count) =>
+      'शुल्क, सवलत, GST आणि पेमेंट ($count)';
+  static const String openBillOptionsForReceived =
+      'मिळालेली रक्कम भरण्यासाठी समायोजने उघडा';
 
   // ═══════════════════════════════════════════════════ Availability Module Extended ═══════════════════════════════════════════════════
   static const String exporting = 'निर्यात होत आहे:';
@@ -1688,5 +1695,111 @@ class MarathiLocalization {
       'उत्पाद सारणी सापडली नाही. स्पष्ट आयटम सारणी (वर्णन / नग / दर) असलेले इनव्हॉइस स्कॅन करा.';
   static const String scanInvoiceTableNoLines =
       'उत्पाद सारणीतून ओळी वाचता आल्या नाहीत. प्रतिमा स्पष्ट असावी आणि संपूर्ण सारणी दिसली पाहिजे.';
+
+  // Pack / subunit pricing
+  static String purchasePricePerPack(String packLabel) =>
+      'खरेदी / $packLabel';
+  static String purchasePricePerUnit(String unitLabel) =>
+      'खरेदी / $unitLabel';
+  static String salePricePerPack(String packLabel) => 'विक्री / $packLabel';
+  static String salePricePerUnit(String unitLabel) => 'विक्री / $unitLabel';
+  static String salePricePerUnitLoose(String unitLabel) =>
+      'विक्री / $unitLabel (सैल)';
+  static String packPurchasePriceHint({
+    required String packLabel,
+    required String unitLabel,
+    required int unitsPerPack,
+    required double packCost,
+    required double unitCost,
+  }) =>
+      'जोडलेली किंमत: ₹${packCost.toStringAsFixed(2)}/$packLabel = '
+      '$unitsPerPack $unitLabel × ₹${unitCost.toStringAsFixed(2)}. '
+      'स्टॉक आणि FIFO नेहमी आधार ($unitLabel) किंमत वापरतात. '
+      'विक्री /$packLabel ही सैल विक्री /$unitLabel पासून स्वतंत्र आहे.';
+  static String measurementUnitLabel = 'मापन युनिट';
+  static String stockUnitInsidePack(String packLabel) =>
+      'स्टॉक युनिट ($packLabel आत)';
+  static String unitsPerPackLabel({
+    required String unitLabel,
+    required String packLabel,
+    required String example,
+  }) =>
+      '$packLabel मध्ये $unitLabel ($example)';
+  static String packStockExample({
+    required String packLabel,
+    required String unitLabel,
+    required int unitsPerPack,
+  }) =>
+      'उदाहरण: 2 $packLabel × $unitsPerPack $unitLabel = ${2 * unitsPerPack} $unitLabel स्टॉक';
+  static String enterUnitsPerPackHint({
+    required String unitLabel,
+    required String packLabel,
+  }) =>
+      'एक $packLabel मध्ये किती $unitLabel आहेत लिहा (१ पेक्षा जास्त असावे)';
+  static String packSaleIndependentHint({
+    required String packLabel,
+    required String unitLabel,
+    required int unitsPerPack,
+    required double packCost,
+    required double unitCost,
+  }) =>
+      'दर ₹/$unitLabel आहे. एक $packLabel ची किंमत ₹${packCost.toStringAsFixed(2)} '
+      '($unitsPerPack $unitLabel × ₹${unitCost.toStringAsFixed(2)}). '
+      'विक्री /$packLabel ही सैल विक्री /$unitLabel पासून स्वतंत्र आहे.';
+  static String initialStockPack(String packLabel) =>
+      'सुरुवातीचा स्टॉक ($packLabel)';
+  static String initialStockUnit(String unitLabel) =>
+      'सुरुवातीचा स्टॉक ($unitLabel)';
+  static String initialStockPackHint({
+    required int unitsPerPack,
+    required String unitLabel,
+  }) =>
+      'लेजर/FIFO साठी आधार स्टॉक म्हणून जतन होते '
+      '(पॅक × $unitsPerPack $unitLabel). बॅचसह सुरुवातीच्या स्टॉकसाठी खरेदी वापरा.';
+
+  // Multi-UOM
+  static const String otherUnitsConversionTitle =
+      'इतर युनिट्स (खरेदी ≠ विक्री)';
+  static String otherUnitsConversionHint(String stockUnit) =>
+      'स्टॉक ($stockUnit) मध्ये रूपांतर होणारी युनिट्स जोडा, उदा. 1 Kg = 8.5 $stockUnit';
+  static const String addAlternateUnit = 'पर्यायी युनिट जोडा';
+  static const String defaultPurchaseUnit = 'डीफॉल्ट खरेदी युनिट';
+  static const String defaultSalesUnit = 'डीफॉल्ट विक्री युनिट';
+  static const String noAlternateUnitsAvailable =
+      'जोडण्यासाठी इतर युनिट उपलब्ध नाही';
+  static String factorToStockLabel(String stockUnit) =>
+      'प्रति 1 मध्ये स्टॉक युनिट्स (→ $stockUnit)';
+  static String factorToStockHelper(String unit, String stockUnit) =>
+      'एक $unit मध्ये किती $stockUnit';
+  static const String invalidConversionFactor =
+      '० पेक्षा जास्त रूपांतरण घटक प्रविष्ट करा';
+  static String alternatePurchaseHint({
+    required String purchaseUnit,
+    required String stockUnit,
+    required double factor,
+  }) =>
+      'खरेदी $purchaseUnit मध्ये. 1 $purchaseUnit = $factor $stockUnit. '
+      'स्टॉक आणि FIFO नेहमी $stockUnit वापरतात.';
+
+  static const String addCustomUnitTitle = 'कस्टम युनिट जोडा';
+  static const String addCustomUnitHint =
+      'युनिट नाव लिहा (उदा. Yard, Carton)';
+  static const String masterPackUnitLabel = 'मास्टर / पॅक युनिट';
+  static const String masterPackUnitHint =
+      'उत्पाद आणि खरेदीवर पॅक↔उप-युनिट किंमत उघडते';
+  static const String subunitRequiredLabel = 'उप-युनिट (पॅक आत)';
+  static const String subunitRequiredHint = 'उदा. Bottle, Tablet, Pcs';
+  static const String subunitRequiredHelp =
+      'मास्टर युनिटसाठी आवश्यक. यादीत नसल्यास जोडले जाईल.';
+  static const String pleaseEnterUnitName = 'कृपया युनिट नाव प्रविष्ट करा';
+  static const String subunitRequiredError =
+      'या मास्टर / पॅक युनिटमधील उप-युनिट लिहा';
+  static const String subunitMustDifferError =
+      'उप-युनिट मास्टर युनिटपेक्षा वेगळे असावे';
+  static const String unitAlreadyExists = 'हे युनिट आधीच अस्तित्वात आहे';
+  static String unitAddedSuccessfully(String unit) =>
+      '"$unit" यशस्वीरित्या जोडले';
+  static String masterUnitAddedWithSubunit(String master, String sub) =>
+      '"$master" उप-युनिट "$sub" सह जोडले';
 
 }

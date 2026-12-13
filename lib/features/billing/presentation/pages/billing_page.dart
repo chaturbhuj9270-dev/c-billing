@@ -35,6 +35,7 @@ import 'package:c_billing/features/product/offline/entities/product_entity.dart'
 import 'package:c_billing/features/product/data/services/product_sync_service.dart';
 import 'package:c_billing/core/services/inventory_integration_service.dart';
 import 'package:c_billing/core/services/pack_unit_conversion.dart';
+import 'package:c_billing/core/services/unit_catalog_service.dart';
 import 'package:c_billing/core/utils/qty.dart';
 import 'package:c_billing/core/services/barcode_service.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
@@ -134,6 +135,11 @@ class _BillingPageState extends State<BillingPage> {
   bool _receivedExceedsTotal = false;
   bool _isFullPayment = true;
   PaymentMode _billPaymentMode = PaymentMode.cash;
+
+  /// Mobile layout: customer starts expanded; collapses once items are on the bill.
+  bool _customerSectionExpanded = true;
+  /// Mobile layout: charges / discount / GST / payment details stay collapsed by default.
+  bool _billOptionsExpanded = false;
 
   Map<String, dynamic>? _selectedCustomer;
   List<Map<String, dynamic>> _customers = [];
@@ -1370,6 +1376,108 @@ class _BillingPageState extends State<BillingPage> {
     });
   }
 
+  /// Quick-add (barcode / index) defaults to pack sell when the product has pack.
+  ({
+    String sellUnit,
+    double sellingPricePerBase,
+    double initialBaseQty,
+    double qtyStep,
+    int unitsPerPack,
+  }) _quickAddSellDefaults({
+    required String? baseUnit,
+    required String? packUnit,
+    required int unitsPerPack,
+    required double baseSalesPrice,
+    double? packSalesPrice,
+    required double availableStock,
+    String? defaultSalesUnit,
+    String? uomConversionsJson,
+  }) {
+    final n = PackUnitConversion.normalizeUnitsPerPack(unitsPerPack);
+    final conversions = ProductUomConversion.decode(uomConversionsJson);
+    final preferred = PackUnitConversion.resolveDefaultSalesUnit(
+      defaultSalesUnit: defaultSalesUnit,
+      stockUnit: baseUnit,
+      packUnit: packUnit,
+      unitsPerPack: unitsPerPack,
+    );
+    final usePack = PackUnitConversion.hasPack(
+          packUnit: packUnit,
+          unitsPerPack: n,
+        ) &&
+        packUnit != null &&
+        packUnit.trim().isNotEmpty &&
+        preferred.toLowerCase() == packUnit.trim().toLowerCase();
+    if (usePack) {
+      final perBase = PackUnitConversion.sellPricePerBaseUnit(
+        baseSalesPrice: baseSalesPrice,
+        packSalesPrice: packSalesPrice,
+        sellingAsPack: true,
+        unitsPerPack: n,
+      );
+      final onePack = n.toDouble();
+      final initial = availableStock >= onePack - Qty.epsilon
+          ? onePack
+          : availableStock;
+      return (
+        sellUnit: packUnit.trim(),
+        sellingPricePerBase: perBase,
+        initialBaseQty: initial,
+        qtyStep: onePack,
+        unitsPerPack: n,
+      );
+    }
+
+    ProductUomConversion? alt;
+    for (final c in conversions) {
+      if (c.unit.toLowerCase() == preferred.toLowerCase()) {
+        alt = c;
+        break;
+      }
+    }
+    if (alt != null &&
+        (baseUnit == null ||
+            preferred.toLowerCase() != baseUnit.trim().toLowerCase())) {
+      final factor = alt.factorToStock;
+      final perBase = (alt.salesPrice != null && alt.salesPrice! > 0)
+          ? alt.salesPrice! / factor
+          : baseSalesPrice;
+      final step = factor;
+      final initial = availableStock >= step - Qty.epsilon
+          ? step
+          : availableStock;
+      return (
+        sellUnit: alt.unit,
+        sellingPricePerBase: perBase,
+        initialBaseQty: initial,
+        qtyStep: step,
+        unitsPerPack: n,
+      );
+    }
+
+    final unit = (baseUnit == null || baseUnit.trim().isEmpty)
+        ? 'pcs'
+        : baseUnit.trim();
+    final initial = availableStock < 1.0 ? availableStock : 1.0;
+    return (
+      sellUnit: unit,
+      sellingPricePerBase: baseSalesPrice,
+      initialBaseQty: initial,
+      qtyStep: 1.0,
+      unitsPerPack: n,
+    );
+  }
+
+  Product? _findProductById(String productId) {
+    for (final p in _products) {
+      if (p.id == productId) return p;
+    }
+    for (final p in _allProducts) {
+      if (p.id == productId) return p;
+    }
+    return null;
+  }
+
   // Add a scanned product to the bill
   void _addScannedProductToBill(Map<String, dynamic> productData) {
     final productId = productData['productId'] as String;
@@ -1385,6 +1493,15 @@ class _BillingPageState extends State<BillingPage> {
     final sgst = (productData['sgst'] as num?)?.toDouble() ?? 0.0;
     final hsnCode = productData['hsnCode'] as String?;
     final unit = productData['unit'] as String? ?? 'pcs';
+    final matched = _findProductById(productId);
+    final packUnit = matched?.packUnit ?? productData['packUnit'] as String?;
+    final unitsPerPack = matched?.unitsPerPack ??
+        (productData['unitsPerPack'] as num?)?.toInt() ??
+        1;
+    final packSalesPrice = matched?.packSalesPrice ??
+        (productData['packSalesPrice'] as num?)?.toDouble();
+    final baseSalesPrice =
+        matched != null && matched.salesPrice > 0 ? matched.salesPrice : unitPrice;
 
     // Create unique key with batch
     final uniqueKey = batchId != null
@@ -1403,23 +1520,36 @@ class _BillingPageState extends State<BillingPage> {
       return;
     }
 
+    final defaults = _quickAddSellDefaults(
+      baseUnit: matched?.unit ?? unit,
+      packUnit: packUnit,
+      unitsPerPack: unitsPerPack,
+      baseSalesPrice: baseSalesPrice,
+      packSalesPrice: packSalesPrice,
+      availableStock: availableStock,
+      defaultSalesUnit: matched?.defaultSalesUnit,
+      uomConversionsJson: matched?.uomConversionsJson,
+    );
+
     setState(() {
       _ensureGstModeForProductTax(
         cgstPercent: cgst,
         sgstPercent: sgst,
-        saleTaxInclusive: productData['saleTaxInclusive'] as bool?,
+        saleTaxInclusive: productData['saleTaxInclusive'] as bool? ??
+            matched?.saleTaxInclusive,
       );
       final existingIndex = _billItems.indexWhere(
         (item) => item.productId == uniqueKey,
       );
 
       if (existingIndex != -1) {
-        // Update existing item - preserve existing unit/sellUnit
+        // Update existing item - preserve existing unit/sellUnit / GST toggle
         final existing = _billItems[existingIndex];
-        // Determine step based on current sellUnit
         final step = (existing.sellUnit == 'gm' || existing.sellUnit == 'ml')
             ? 0.1
-            : 1.0;
+            : (billItemSellingAsPack(existing)
+                ? existing.unitsPerPack.toDouble()
+                : 1.0);
         if (existing.quantity + step <= availableStock + Qty.epsilon) {
           _billItems[existingIndex] = BillItem.create(
             productId: uniqueKey,
@@ -1430,9 +1560,13 @@ class _BillingPageState extends State<BillingPage> {
             quantity: existing.quantity + step,
             cgstPercent: cgst,
             sgstPercent: sgst,
+            gstApplied: existing.gstApplied,
             hsnCode: hsnCode,
             unit: existing.unit ?? unit,
             sellUnit: existing.sellUnit ?? unit,
+            unitsPerPack: existing.unitsPerPack > 1
+                ? existing.unitsPerPack
+                : defaults.unitsPerPack,
             employeeToken: existing.employeeToken,
           );
         } else {
@@ -1447,9 +1581,7 @@ class _BillingPageState extends State<BillingPage> {
           return;
         }
       } else {
-        // Never start a line above available stock (blocks "qty 1" on 0 stock).
-        final initialQty = availableStock < 1.0 ? availableStock : 1.0;
-        if (initialQty <= 0) {
+        if (defaults.initialBaseQty <= 0) {
           _showSnackbar(
             billStockLimitMessage(
               localizations: _localizations,
@@ -1465,14 +1597,15 @@ class _BillingPageState extends State<BillingPage> {
             productId: uniqueKey,
             productName: productName,
             companyName: companyName,
-            sellingPrice: unitPrice,
+            sellingPrice: defaults.sellingPricePerBase,
             purchasePrice: purchasePrice,
-            quantity: initialQty,
+            quantity: defaults.initialBaseQty,
             cgstPercent: cgst,
             sgstPercent: sgst,
             hsnCode: hsnCode,
-            unit: unit,
-            sellUnit: unit,
+            unit: matched?.unit ?? unit,
+            sellUnit: defaults.sellUnit,
+            unitsPerPack: defaults.unitsPerPack,
           ),
         );
       }
@@ -2695,6 +2828,7 @@ class _BillingPageState extends State<BillingPage> {
                           _buildBillItemsSection(),
                           if (_showExtraChargesOnBill)
                             _buildExtraChargesSection(compact: false),
+                          _buildServiceChargesSection(),
                           if (_showGstOnBill) _buildGstModeSection(),
                         ],
                       ),
@@ -2898,31 +3032,13 @@ class _BillingPageState extends State<BillingPage> {
               _summaryPayChip(
                 label: _localizations.full,
                 selected: _isFullPayment,
-                onTap: () {
-                  setState(() {
-                    _isFullPayment = true;
-                    _receivedAmount = _finalAmount;
-                    _receivedAmountController.text = _finalAmount
-                        .toStringAsFixed(2);
-                  });
-                },
+                onTap: _setFullPayment,
               ),
               const SizedBox(width: 8),
               _summaryPayChip(
                 label: _localizations.partialPayment,
                 selected: !_isFullPayment,
-                onTap: () {
-                  setState(() {
-                    _isFullPayment = false;
-                    _receivedAmount = 0;
-                    _receivedAmountController.clear();
-                  });
-                  if (_selectedCustomer == null &&
-                      _customerNameController.text.trim().isEmpty &&
-                      !_generateBillViaContact) {
-                    _showCustomerPicker();
-                  }
-                },
+                onTap: _setPartialPayment,
               ),
             ],
           ),
@@ -3027,16 +3143,186 @@ class _BillingPageState extends State<BillingPage> {
   }
 
   List<Widget> _billExtras() {
+    if (_billItems.isEmpty) return const [];
     return [
-      if (_billItems.isNotEmpty) _buildBillItemsSection(),
-      if (_billItems.isNotEmpty && _showExtraChargesOnBill)
-        _buildExtraChargesSection(compact: false),
-      if (_billItems.isNotEmpty) _buildServiceChargesSection(),
-      if (_billItems.isNotEmpty) _buildDiscountSection(),
-      if (_billItems.isNotEmpty && _showGstOnBill) _buildGstModeSection(),
-      if (_billItems.isNotEmpty) _buildPaymentSection(),
-      if (_billItems.isNotEmpty) const SizedBox(height: 16),
+      _buildBillItemsSection(),
+      _buildMobileCheckoutStrip(),
+      _buildBillOptionsPanel(),
+      const SizedBox(height: 16),
     ];
+  }
+
+  /// Always-visible Full/Partial + Paid via so checkout is reachable without scrolling.
+  Widget _buildMobileCheckoutStrip() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+        decoration: BoxDecoration(
+          color: AppColors.card(context),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border(context)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _localizations.payment,
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primaryText(context),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: AppColors.chipFill(context),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _buildPaymentTypeButton(
+                      label: _localizations.fullPayment,
+                      isSelected: _isFullPayment,
+                      icon: Icons.check_circle_outline_rounded,
+                      onTap: _setFullPayment,
+                    ),
+                  ),
+                  Expanded(
+                    child: _buildPaymentTypeButton(
+                      label: _localizations.partialPayment,
+                      isSelected: !_isFullPayment,
+                      icon: Icons.schedule_rounded,
+                      onTap: _setPartialPayment,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final mode in const [
+                  PaymentMode.cash,
+                  PaymentMode.upi,
+                  PaymentMode.card,
+                  PaymentMode.online,
+                  PaymentMode.cheque,
+                ])
+                  _summaryPayChip(
+                    label: mode.displayName,
+                    selected: _billPaymentMode == mode,
+                    onTap: () => setState(() => _billPaymentMode = mode),
+                  ),
+              ],
+            ),
+            if (!_isFullPayment) ...[
+              const SizedBox(height: 8),
+              Text(
+                _localizations.openBillOptionsForReceived,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 11,
+                  color: AppColors.secondaryText(context),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _setFullPayment() {
+    setState(() {
+      _isFullPayment = true;
+      _receivedAmount = _finalAmount;
+      _receivedAmountController.text = _finalAmount.toStringAsFixed(2);
+      _receivedExceedsTotal = false;
+    });
+  }
+
+  void _setPartialPayment() {
+    setState(() {
+      _isFullPayment = false;
+      _receivedAmount = 0.0;
+      _receivedExceedsTotal = false;
+      _receivedAmountController.clear();
+      _customerSectionExpanded = true;
+      _billOptionsExpanded = true;
+    });
+    if (_selectedCustomer == null &&
+        _customerNameController.text.trim().isEmpty &&
+        !_generateBillViaContact) {
+      _showCustomerPicker();
+    }
+  }
+
+  /// Collapsible block for optional money / GST / full payment details.
+  Widget _buildBillOptionsPanel() {
+    final optionsCount = [
+      if (_showExtraChargesOnBill) 1,
+      1, // service charges always available
+      1, // discount
+      if (_showGstOnBill) 1,
+      1, // payment details
+    ].length;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: Material(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(16),
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: AppTheme.transparent),
+          child: ExpansionTile(
+            key: ValueKey('opts_$_billOptionsExpanded'),
+            initiallyExpanded: _billOptionsExpanded,
+            onExpansionChanged: (open) =>
+                setState(() => _billOptionsExpanded = open),
+            tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            childrenPadding: const EdgeInsets.fromLTRB(0, 0, 0, 8),
+            leading: Icon(
+              Icons.tune_rounded,
+              color: AppColors.action(context),
+              size: 22,
+            ),
+            title: Text(
+              _localizations.billOptionsTitle,
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+                color: AppColors.primaryText(context),
+              ),
+            ),
+            subtitle: Text(
+              _localizations.billOptionsSubtitle(optionsCount),
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontSize: 11,
+                color: AppColors.secondaryText(context),
+              ),
+            ),
+            children: [
+              if (_showExtraChargesOnBill)
+                _buildExtraChargesSection(compact: false),
+              _buildServiceChargesSection(),
+              _buildDiscountSection(showNestedSummary: false),
+              if (_showGstOnBill) _buildGstModeSection(),
+              _buildPaymentSection(),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _openAddServiceChargePage() async {
@@ -3186,16 +3472,83 @@ class _BillingPageState extends State<BillingPage> {
   }
 
   Widget _buildBillComposer() {
+    // Product entry first — highest-frequency action on a bill.
     return Column(
       children: [
-        if (_showCustomerOnBill || _generateBillViaContact)
-          _buildCustomerSection(),
         _buildAddItemsSection(),
+        if (_showCustomerOnBill || _generateBillViaContact)
+          _buildCollapsibleCustomerSection(),
         if (_billItems.isEmpty) ...[
           const SizedBox(height: 28),
           _buildEmptyBillState(),
         ],
       ],
+    );
+  }
+
+  Widget _buildCollapsibleCustomerSection() {
+    final hasCustomer = _selectedCustomer != null ||
+        _customerNameController.text.trim().isNotEmpty ||
+        (_generateBillViaContact &&
+            _customerContactController.text.trim().isNotEmpty);
+    final nameOrPhone = (_selectedCustomer?['fullName'] as String?)?.trim();
+    final typedName = _customerNameController.text.trim();
+    final typedPhone = _customerContactController.text.trim();
+    final subtitle = !hasCustomer
+        ? _localizations.customerOptionalHint
+        : (nameOrPhone != null && nameOrPhone.isNotEmpty
+            ? nameOrPhone
+            : (typedName.isNotEmpty ? typedName : typedPhone));
+
+    // Keep open when empty cart, partial credit, or no customer yet.
+    final preferOpen = _billItems.isEmpty ||
+        !_isFullPayment ||
+        !hasCustomer ||
+        _customerSectionExpanded;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: Material(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(16),
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: AppTheme.transparent),
+          child: ExpansionTile(
+            key: ValueKey('cust_$preferOpen'),
+            initiallyExpanded: preferOpen,
+            onExpansionChanged: (open) =>
+                setState(() => _customerSectionExpanded = open),
+            tilePadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            childrenPadding: EdgeInsets.zero,
+            leading: Icon(
+              Icons.person_outline_rounded,
+              color: AppColors.action(context),
+              size: 22,
+            ),
+            title: Text(
+              _localizations.customer,
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+                color: AppColors.primaryText(context),
+              ),
+            ),
+            subtitle: Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontSize: 11,
+                color: AppColors.secondaryText(context),
+              ),
+            ),
+            children: [_buildCustomerSection(nested: true)],
+          ),
+        ),
+      ),
     );
   }
 
@@ -4170,10 +4523,19 @@ class _BillingPageState extends State<BillingPage> {
       return;
     }
 
-    // No batches - fallback to product-level data
-    final fifoPrice = resolved.salesPrice;
+    // No batches - fallback to product-level data (prefer pack when configured)
     final fifoPurchasePrice = resolved.purchasePrice;
     final uniqueKey = resolved.id;
+    final defaults = _quickAddSellDefaults(
+      baseUnit: resolved.unit,
+      packUnit: resolved.packUnit,
+      unitsPerPack: resolved.unitsPerPack,
+      baseSalesPrice: resolved.salesPrice,
+      packSalesPrice: resolved.packSalesPrice,
+      availableStock: effectiveStock,
+      defaultSalesUnit: resolved.defaultSalesUnit,
+      uomConversionsJson: resolved.uomConversionsJson,
+    );
 
     // Add product - increment quantity if already in cart
     final existingIndex = _billItems.indexWhere(
@@ -4187,10 +4549,11 @@ class _BillingPageState extends State<BillingPage> {
       );
       if (existingIndex != -1) {
         final existing = _billItems[existingIndex];
-        // Determine step based on current sellUnit
         final step = (existing.sellUnit == 'gm' || existing.sellUnit == 'ml')
             ? 0.1
-            : 1.0;
+            : (billItemSellingAsPack(existing)
+                ? existing.unitsPerPack.toDouble()
+                : defaults.qtyStep);
         if (existing.quantity + step <= effectiveStock + Qty.epsilon) {
           _billItems[existingIndex] = BillItem.create(
             productId: uniqueKey,
@@ -4203,10 +4566,13 @@ class _BillingPageState extends State<BillingPage> {
             quantity: existing.quantity + step,
             cgstPercent: resolved.cgstPercent,
             sgstPercent: resolved.sgstPercent,
+            gstApplied: existing.gstApplied,
             hsnCode: resolved.hsnCode,
             unit: existing.unit ?? resolved.unit,
-            sellUnit: existing.sellUnit ?? resolved.unit,
-            unitsPerPack: resolved.unitsPerPack,
+            sellUnit: existing.sellUnit ?? defaults.sellUnit,
+            unitsPerPack: existing.unitsPerPack > 1
+                ? existing.unitsPerPack
+                : defaults.unitsPerPack,
             employeeToken: existing.employeeToken,
           );
         } else {
@@ -4222,8 +4588,7 @@ class _BillingPageState extends State<BillingPage> {
           return;
         }
       } else {
-        final initialQty = effectiveStock < 1.0 ? effectiveStock : 1.0;
-        if (initialQty <= 0) {
+        if (defaults.initialBaseQty <= 0) {
           _showSnackbar(
             billStockLimitMessage(
               localizations: _localizations,
@@ -4242,15 +4607,15 @@ class _BillingPageState extends State<BillingPage> {
             companyName: resolved.companyName.isNotEmpty
                 ? resolved.companyName
                 : null,
-            sellingPrice: fifoPrice,
+            sellingPrice: defaults.sellingPricePerBase,
             purchasePrice: fifoPurchasePrice,
-            quantity: initialQty,
+            quantity: defaults.initialBaseQty,
             cgstPercent: resolved.cgstPercent,
             sgstPercent: resolved.sgstPercent,
             hsnCode: resolved.hsnCode,
             unit: resolved.unit,
-            sellUnit: resolved.unit,
-            unitsPerPack: resolved.unitsPerPack,
+            sellUnit: defaults.sellUnit,
+            unitsPerPack: defaults.unitsPerPack,
           ),
         );
       }
@@ -6765,14 +7130,7 @@ class _BillingPageState extends State<BillingPage> {
                           label: _localizations.fullPayment,
                           isSelected: _isFullPayment,
                           icon: Icons.check_circle_outline_rounded,
-                          onTap: () {
-                            setState(() {
-                              _isFullPayment = true;
-                              _receivedAmount = _finalAmount;
-                              _receivedAmountController.text = _finalAmount
-                                  .toStringAsFixed(2);
-                            });
-                          },
+                          onTap: _setFullPayment,
                         ),
                       ),
                       Expanded(
@@ -6780,21 +7138,7 @@ class _BillingPageState extends State<BillingPage> {
                           label: _localizations.partialPayment,
                           isSelected: !_isFullPayment,
                           icon: Icons.schedule_rounded,
-                          onTap: () {
-                            setState(() {
-                              _isFullPayment = false;
-                              _receivedAmount = 0.0;
-                              _receivedExceedsTotal = false;
-      _receivedExceedsTotal = false;
-                              _receivedAmountController.clear();
-                            });
-                            // Prompt user to select customer if not already selected
-                            if (_selectedCustomer == null &&
-                                _customerNameController.text.trim().isEmpty &&
-                                !_generateBillViaContact) {
-                              _showCustomerPicker();
-                            }
-                          },
+                          onTap: _setPartialPayment,
                         ),
                       ),
                     ],
@@ -7783,12 +8127,12 @@ class _BillingPageState extends State<BillingPage> {
     final isDark = AppColors.isDark(context);
     return Container(
       padding: EdgeInsets.only(
-        left: 20,
-        right: 16,
-        top: 14,
+        left: 16,
+        right: 12,
+        top: 10,
         bottom: widget.isEmbedded
-            ? 12
-            : MediaQuery.of(context).padding.bottom + 16,
+            ? 10
+            : MediaQuery.of(context).padding.bottom + 12,
       ),
       decoration: BoxDecoration(
         color: AppColors.card(context),
@@ -7801,80 +8145,113 @@ class _BillingPageState extends State<BillingPage> {
           ),
         ],
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '$_totalQuantity ${_localizations.items.toLowerCase()}',
-                  style: TextStyle(
-                    fontFamily: 'Literata',
-                    fontSize: 13,
-                    color: AppColors.mutedText(context),
+          Row(
+            children: [
+              _summaryPayChip(
+                label: _localizations.full,
+                selected: _isFullPayment,
+                onTap: _setFullPayment,
+              ),
+              const SizedBox(width: 8),
+              _summaryPayChip(
+                label: _localizations.partial,
+                selected: !_isFullPayment,
+                onTap: _setPartialPayment,
+              ),
+              const Spacer(),
+              if (_enableHoldBill && _heldBillCount > 0)
+                TextButton(
+                  onPressed: _showHeldBillsSheet,
+                  child: Text(
+                    'Held $_heldBillCount',
+                    style: TextStyle(
+                      fontFamily: 'Literata',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                      color: AppColors.action(context),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '₹${_finalAmount.toStringAsFixed(2)}',
-                  style: TextStyle(
-                    fontFamily: 'Literata',
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primaryText(context),
-                  ),
-                ),
-              ],
-            ),
+            ],
           ),
-          const SizedBox(width: 12),
-          if (_enableHoldBill) ...[
-            Material(
-              color: AppTheme.transparent,
-              child: InkWell(
-                onTap: _isSavingBill ? null : _holdCurrentBill,
-                borderRadius: BorderRadius.circular(28),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28),
-                    border: Border.all(color: AppColors.border(context)),
-                    color: AppColors.inputFill(context),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.pause_circle_outline_rounded,
-                        size: 18,
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$_totalQuantity ${_localizations.items.toLowerCase()}',
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 12,
+                        color: AppColors.mutedText(context),
+                      ),
+                    ),
+                    Text(
+                      '₹${_finalAmount.toStringAsFixed(2)}',
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
                         color: AppColors.primaryText(context),
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Hold',
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primaryText(context),
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-          ],
-          AppPillButton(
-            label: _localizations.print,
-            icon: Icons.print_rounded,
-            loading: _isSavingBill,
-            onPressed: _isSavingBill ? null : _saveBill,
+              if (_enableHoldBill) ...[
+                Material(
+                  color: AppTheme.transparent,
+                  child: InkWell(
+                    onTap: _isSavingBill ? null : _holdCurrentBill,
+                    borderRadius: BorderRadius.circular(28),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(color: AppColors.border(context)),
+                        color: AppColors.inputFill(context),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.pause_circle_outline_rounded,
+                            size: 18,
+                            color: AppColors.primaryText(context),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Hold',
+                            style: TextStyle(
+                              fontFamily: 'Literata',
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primaryText(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              AppPillButton(
+                label: _localizations.print,
+                icon: Icons.print_rounded,
+                loading: _isSavingBill,
+                onPressed: _isSavingBill ? null : _saveBill,
+              ),
+            ],
           ),
         ],
       ),

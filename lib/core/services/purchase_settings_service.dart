@@ -223,15 +223,24 @@ class PurchaseSettingsService extends ChangeNotifier {
   Future<void> addCustomUnit(String unit) async {
     final trimmedUnit = unit.trim();
     if (trimmedUnit.isEmpty) return;
-    
-    // Check if unit already exists (built-in or custom)
-    if (builtInUnits.contains(trimmedUnit) || _customUnits.contains(trimmedUnit)) {
+
+    // Case-insensitive duplicate check (built-in or custom).
+    final needle = trimmedUnit.toLowerCase();
+    if (builtInUnits.any((u) => u.toLowerCase() == needle) ||
+        _customUnits.any((u) => u.toLowerCase() == needle)) {
+      // Still ensure it is available for chips if it was only a built-in.
+      if (!_availableUnits.any((u) => u.toLowerCase() == needle)) {
+        _availableUnits.add(trimmedUnit);
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setStringList(_availableUnitsKey, _availableUnits);
+        notifyListeners();
+      }
       return;
     }
-    
+
     _customUnits.add(trimmedUnit);
     _availableUnits.add(trimmedUnit); // Auto-add to available
-    
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_customUnitsKey, _customUnits);
     await prefs.setStringList(_availableUnitsKey, _availableUnits);

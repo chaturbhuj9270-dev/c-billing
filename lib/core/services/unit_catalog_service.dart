@@ -1,0 +1,615 @@
+import 'dart:convert';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:c_billing/core/access/tenant_context.dart';
+import 'package:c_billing/core/services/purchase_settings_service.dart';
+
+/// Shop unit definition (synced like product custom columns).
+class UnitDefinition {
+  final String id;
+  final String name;
+  final bool isActive;
+  /// When true, selecting this unit on product/purchase opens pack↔base UI.
+  final bool isPackContainer;
+  /// Suggested stock/subunit inside this pack (e.g. Carton → Bottle).
+  /// Only meaningful when [isPackContainer] is true. Old docs omit it.
+  final String? defaultSubUnit;
+  final bool isBuiltIn;
+
+  const UnitDefinition({
+    required this.id,
+    required this.name,
+    this.isActive = true,
+    this.isPackContainer = false,
+    this.defaultSubUnit,
+    this.isBuiltIn = false,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'isActive': isActive,
+        'isPackContainer': isPackContainer,
+        if (defaultSubUnit != null && defaultSubUnit!.trim().isNotEmpty)
+          'defaultSubUnit': defaultSubUnit!.trim(),
+        'isBuiltIn': isBuiltIn,
+      };
+
+  factory UnitDefinition.fromJson(Map<String, dynamic> json) => UnitDefinition(
+        id: json['id'] as String? ?? '',
+        name: (json['name'] as String? ?? '').trim(),
+        isActive: json['isActive'] as bool? ?? true,
+        isPackContainer: json['isPackContainer'] as bool? ?? false,
+        defaultSubUnit: (json['defaultSubUnit'] as String?)?.trim(),
+        isBuiltIn: json['isBuiltIn'] as bool? ?? false,
+      );
+
+  UnitDefinition copyWith({
+    String? id,
+    String? name,
+    bool? isActive,
+    bool? isPackContainer,
+    String? defaultSubUnit,
+    bool clearDefaultSubUnit = false,
+    bool? isBuiltIn,
+  }) =>
+      UnitDefinition(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        isActive: isActive ?? this.isActive,
+        isPackContainer: isPackContainer ?? this.isPackContainer,
+        defaultSubUnit: clearDefaultSubUnit
+            ? null
+            : (defaultSubUnit ?? this.defaultSubUnit),
+        isBuiltIn: isBuiltIn ?? this.isBuiltIn,
+      );
+}
+
+/// Per-product alternate UOM row (stored in [uomConversionsJson]).
+/// [factorToStock] = stock units in one of this UOM (e.g. 1 Kg = 8.5 Meter).
+class ProductUomConversion {
+  final String unit;
+  final double factorToStock;
+  final double? salesPrice;
+  final double? purchasePrice;
+
+  const ProductUomConversion({
+    required this.unit,
+    required this.factorToStock,
+    this.salesPrice,
+    this.purchasePrice,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'unit': unit,
+        'factorToStock': factorToStock,
+        if (salesPrice != null) 'salesPrice': salesPrice,
+        if (purchasePrice != null) 'purchasePrice': purchasePrice,
+      };
+
+  factory ProductUomConversion.fromJson(Map<String, dynamic> json) =>
+      ProductUomConversion(
+        unit: (json['unit'] as String? ?? '').trim(),
+        factorToStock: (json['factorToStock'] as num?)?.toDouble() ?? 1,
+        salesPrice: (json['salesPrice'] as num?)?.toDouble(),
+        purchasePrice: (json['purchasePrice'] as num?)?.toDouble(),
+      );
+
+  static List<ProductUomConversion> decode(String? json) {
+    if (json == null || json.trim().isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(json);
+      if (decoded is! List) return const [];
+      return decoded
+          .whereType<Map>()
+          .map((e) => ProductUomConversion.fromJson(
+                Map<String, dynamic>.from(e),
+              ))
+          .where((c) => c.unit.isNotEmpty && c.factorToStock > 0)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static String? encode(List<ProductUomConversion> rows) {
+    if (rows.isEmpty) return null;
+    return jsonEncode(rows.map((e) => e.toJson()).toList());
+  }
+}
+
+/// Firestore-synced unit catalog for the shop (custom-fields pattern).
+class UnitCatalogService extends ChangeNotifier {
+  static const String _localCacheKey = 'unit_catalog_cache';
+  static const String _firestoreCollection = 'product_settings';
+  static const String _unitsDoc = 'units';
+  static const String _legacyMigratedKey = 'unit_catalog_legacy_migrated';
+
+  /// Built-in pack containers (pharmacy / wholesale).
+  static const Set<String> _defaultPackNames = {
+    'Strip',
+    'Bag',
+    'Box',
+    'Dozen',
+  };
+
+  static UnitCatalogService? _instance;
+
+  List<UnitDefinition> _units = [];
+  bool _isLoading = false;
+  String? _currentUserId;
+
+  UnitCatalogService._();
+
+  static UnitCatalogService get instance {
+    _instance ??= UnitCatalogService._();
+    return _instance!;
+  }
+
+  List<UnitDefinition> get units => List.unmodifiable(_units);
+
+  List<UnitDefinition> get activeUnits =>
+      _units.where((u) => u.isActive && u.name.trim().isNotEmpty).toList();
+
+  List<String> get activeUnitNames =>
+      activeUnits.map((u) => u.name).toList(growable: false);
+
+  List<String> get packContainerNames => activeUnits
+      .where((u) => u.isPackContainer)
+      .map((u) => u.name)
+      .toList(growable: false);
+
+  bool get isLoading => _isLoading;
+
+  String? get _userId => TenantContext.dataOwnerIdOrNull;
+
+  DocumentReference? get _userUnitsDoc {
+    final uid = _userId;
+    if (uid == null) return null;
+    return FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .collection(_firestoreCollection)
+        .doc(_unitsDoc);
+  }
+
+  Future<void> init() async {
+    _isLoading = true;
+    notifyListeners();
+    try {
+      final uid = _userId;
+      if (uid == null) {
+        await _loadFromLocalCache();
+        if (_units.isEmpty) {
+          _units = _buildDefaultCatalog(
+            customNames: PurchaseSettingsService.instance.customUnits,
+          );
+          await _saveToLocalCache();
+        }
+        return;
+      }
+      _currentUserId = uid;
+
+      final doc = await _userUnitsDoc?.get();
+      if (doc != null && doc.exists) {
+        final data = doc.data() as Map<String, dynamic>?;
+        if (data != null && data['units'] is List) {
+          _units = (data['units'] as List)
+              .whereType<Map>()
+              .map((e) => UnitDefinition.fromJson(Map<String, dynamic>.from(e)))
+              .where((u) => u.name.trim().isNotEmpty)
+              .toList();
+          // Repair catalogs that were partially overwritten (e.g. only one
+          // custom unit saved before built-ins were seeded).
+          await ensureCatalogSeeded();
+          await _saveToLocalCache();
+          await _syncAvailableUnitsFromCatalog();
+          return;
+        }
+      }
+
+      await _loadFromLocalCache();
+      if (_units.isEmpty) {
+        await _migrateFromLegacyPrefs();
+      }
+      if (_units.isNotEmpty) {
+        await _saveToFirestore();
+        await _saveToLocalCache();
+      }
+      await _syncAvailableUnitsFromCatalog();
+    } catch (e) {
+      debugPrint('[UnitCatalog] Error loading: $e');
+      await _loadFromLocalCache();
+      if (_units.isEmpty) {
+        _units = _buildDefaultCatalog(
+          customNames: PurchaseSettingsService.instance.customUnits,
+        );
+      }
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> reload() async {
+    final newUserId = _userId;
+    if (newUserId != _currentUserId) {
+      _units = [];
+      _currentUserId = newUserId;
+    }
+    await init();
+  }
+
+  bool isPackContainer(String? unit) {
+    final needle = unit?.trim().toLowerCase();
+    if (needle == null || needle.isEmpty) return false;
+    for (final u in _units) {
+      if (u.name.trim().toLowerCase() == needle) {
+        return u.isPackContainer && u.isActive;
+      }
+    }
+    // Fallback before catalog init / for offline first paint.
+    return _defaultPackNames.any((p) => p.toLowerCase() == needle);
+  }
+
+  UnitDefinition? findByName(String name) {
+    final needle = name.trim().toLowerCase();
+    if (needle.isEmpty) return null;
+    for (final u in _units) {
+      if (u.name.trim().toLowerCase() == needle) return u;
+    }
+    return null;
+  }
+
+  /// Suggested subunit/stock unit for a pack/master unit (catalog first).
+  String? defaultSubUnitFor(String? packUnit) {
+    final def = findByName(packUnit ?? '');
+    final sub = def?.defaultSubUnit?.trim();
+    if (sub != null && sub.isNotEmpty) return sub;
+    return null;
+  }
+
+  /// Result of [addCustomUnit] so the UI never treats a silent no-op as success.
+  static const String addResultOk = 'ok';
+  static const String addResultEmpty = 'empty';
+  static const String addResultExists = 'exists';
+  static const String addResultSubunitRequired = 'subunit_required';
+  static const String addResultSubunitSame = 'subunit_same';
+
+  /// Ensures built-ins (+ legacy customs) are present. Repairs empty/partial
+  /// catalogs caused by an early save before init finished.
+  Future<void> ensureCatalogSeeded() async {
+    final defaults = _buildDefaultCatalog(
+      customNames: PurchaseSettingsService.instance.customUnits,
+    );
+    if (_units.isEmpty) {
+      _units = defaults;
+      await _persist();
+      notifyListeners();
+      return;
+    }
+    var changed = false;
+    for (final d in defaults) {
+      if (findByName(d.name) == null) {
+        _units.add(d);
+        changed = true;
+      }
+    }
+    // Also pick up any PurchaseSettings custom names missing from catalog.
+    for (final name in PurchaseSettingsService.instance.customUnits) {
+      final trimmed = name.trim();
+      if (trimmed.isEmpty || findByName(trimmed) != null) continue;
+      _units.add(
+        UnitDefinition(
+          id: 'unit_${trimmed.toLowerCase().replaceAll(' ', '_')}',
+          name: trimmed,
+          isActive: true,
+          isPackContainer: false,
+          isBuiltIn: false,
+        ),
+      );
+      changed = true;
+    }
+    if (changed) {
+      await _persist();
+      notifyListeners();
+    }
+  }
+
+  /// Adds a custom unit. Returns [addResultOk] or an error code.
+  Future<String> addCustomUnit(
+    String name, {
+    bool isPackContainer = false,
+    String? defaultSubUnit,
+  }) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return addResultEmpty;
+
+    try {
+      await ensureCatalogSeeded();
+
+      if (findByName(trimmed) != null) return addResultExists;
+      // Also block built-in / available names from purchase settings.
+      final existsLocally = PurchaseSettingsService.instance.allUnits.any(
+        (u) => u.trim().toLowerCase() == trimmed.toLowerCase(),
+      );
+      if (existsLocally) return addResultExists;
+
+      final sub = defaultSubUnit?.trim() ?? '';
+      if (isPackContainer) {
+        if (sub.isEmpty) return addResultSubunitRequired;
+        if (sub.toLowerCase() == trimmed.toLowerCase()) {
+          return addResultSubunitSame;
+        }
+      }
+      final effectiveSub = isPackContainer ? sub : null;
+
+      _units.add(
+        UnitDefinition(
+          id: 'unit_${DateTime.now().millisecondsSinceEpoch}',
+          name: trimmed,
+          isActive: true,
+          isPackContainer: isPackContainer,
+          defaultSubUnit: effectiveSub,
+          isBuiltIn: false,
+        ),
+      );
+      await PurchaseSettingsService.instance.addCustomUnit(trimmed);
+
+      // Ensure the subunit exists as a stock (non-pack) unit when adding a master.
+      if (effectiveSub != null && findByName(effectiveSub) == null) {
+        _units.add(
+          UnitDefinition(
+            id: 'unit_${DateTime.now().millisecondsSinceEpoch}_sub',
+            name: effectiveSub,
+            isActive: true,
+            isPackContainer: false,
+            isBuiltIn: false,
+          ),
+        );
+        await PurchaseSettingsService.instance.addCustomUnit(effectiveSub);
+      }
+
+      await _persist();
+      notifyListeners();
+      return addResultOk;
+    } catch (e, st) {
+      debugPrint('[UnitCatalog] addCustomUnit failed: $e\n$st');
+      rethrow;
+    }
+  }
+
+  Future<void> setDefaultSubUnit(String packName, String? subUnit) async {
+    final index = _units.indexWhere(
+      (u) => u.name.trim().toLowerCase() == packName.trim().toLowerCase(),
+    );
+    if (index < 0) return;
+    final sub = subUnit?.trim();
+    _units[index] = _units[index].copyWith(
+      defaultSubUnit: (sub != null && sub.isNotEmpty) ? sub : null,
+      clearDefaultSubUnit: sub == null || sub.isEmpty,
+    );
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> removeCustomUnit(String name) async {
+    final existing = findByName(name);
+    if (existing == null || existing.isBuiltIn) return;
+    _units.removeWhere(
+      (u) => u.name.trim().toLowerCase() == name.trim().toLowerCase(),
+    );
+    await PurchaseSettingsService.instance.removeCustomUnit(name);
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> setPackContainer(String name, bool isPack) async {
+    final index = _units.indexWhere(
+      (u) => u.name.trim().toLowerCase() == name.trim().toLowerCase(),
+    );
+    if (index < 0) return;
+    _units[index] = _units[index].copyWith(isPackContainer: isPack);
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> setUnitActive(String name, bool active) async {
+    final index = _units.indexWhere(
+      (u) => u.name.trim().toLowerCase() == name.trim().toLowerCase(),
+    );
+    if (index < 0) return;
+    _units[index] = _units[index].copyWith(isActive: active);
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> clear() async {
+    _units = [];
+    _currentUserId = null;
+    notifyListeners();
+  }
+
+  static String? _builtInDefaultSubUnit(String packName) {
+    switch (packName.trim().toLowerCase()) {
+      case 'strip':
+        return 'Tablet';
+      case 'bag':
+        return 'Kg';
+      case 'box':
+      case 'dozen':
+        return 'Pcs';
+      default:
+        return null;
+    }
+  }
+
+  List<UnitDefinition> _buildDefaultCatalog({
+    List<String> customNames = const [],
+  }) {
+    final builtIns = PurchaseSettingsService.builtInUnits
+        .map(
+          (name) => UnitDefinition(
+            id: 'builtin_${name.toLowerCase()}',
+            name: name,
+            isActive: true,
+            isPackContainer: _defaultPackNames.contains(name),
+            defaultSubUnit: _builtInDefaultSubUnit(name),
+            isBuiltIn: true,
+          ),
+        )
+        .toList();
+    final customs = <UnitDefinition>[];
+    for (final name in customNames) {
+      final trimmed = name.trim();
+      if (trimmed.isEmpty) continue;
+      if (builtIns.any(
+        (b) => b.name.toLowerCase() == trimmed.toLowerCase(),
+      )) {
+        continue;
+      }
+      customs.add(
+        UnitDefinition(
+          id: 'custom_${trimmed.toLowerCase().replaceAll(' ', '_')}',
+          name: trimmed,
+          isActive: true,
+          isPackContainer: false,
+          isBuiltIn: false,
+        ),
+      );
+    }
+    return [...builtIns, ...customs];
+  }
+
+  Future<void> _migrateFromLegacyPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    final already = prefs.getBool(_legacyMigratedKey) ?? false;
+    final custom = PurchaseSettingsService.instance.customUnits;
+    _units = _buildDefaultCatalog(customNames: custom);
+
+    // Respect previously disabled built-ins when available list was saved.
+    final available = PurchaseSettingsService.instance.availableUnits;
+    if (available.isNotEmpty) {
+      final availableLower = available.map((e) => e.toLowerCase()).toSet();
+      _units = _units
+          .map(
+            (u) => u.copyWith(
+              isActive: availableLower.contains(u.name.toLowerCase()) ||
+                  !u.isBuiltIn,
+            ),
+          )
+          .toList();
+      // Ensure every available custom name exists.
+      for (final name in available) {
+        if (findByName(name) == null) {
+          _units.add(
+            UnitDefinition(
+              id: 'unit_${name.toLowerCase().replaceAll(' ', '_')}',
+              name: name,
+              isActive: true,
+              isPackContainer: _defaultPackNames.contains(name),
+              isBuiltIn: PurchaseSettingsService.builtInUnits.any(
+                (b) => b.toLowerCase() == name.toLowerCase(),
+              ),
+            ),
+          );
+        }
+      }
+    }
+    if (!already) {
+      await prefs.setBool(_legacyMigratedKey, true);
+    }
+  }
+
+  Future<void> _syncAvailableUnitsFromCatalog() async {
+    final activeNames = activeUnitNames;
+    if (activeNames.isEmpty) return;
+    final current = PurchaseSettingsService.instance.availableUnits;
+    // Merge: keep user-enabled intersection with catalog actives, plus any
+    // active custom that was never toggled off.
+    final next = <String>[];
+    for (final name in activeNames) {
+      final wasEnabled = current.any(
+        (c) => c.toLowerCase() == name.toLowerCase(),
+      );
+      final isNewCustom = !PurchaseSettingsService.builtInUnits.any(
+        (b) => b.toLowerCase() == name.toLowerCase(),
+      );
+      if (wasEnabled || (isNewCustom && current.isEmpty)) {
+        next.add(name);
+      }
+    }
+    if (next.isEmpty) {
+      next.addAll(
+        activeNames.take(6).isEmpty ? ['Item', 'Pcs'] : activeNames.take(6),
+      );
+    }
+    // Only rewrite when catalog introduced names missing from available.
+    final missingCustom = activeNames.where(
+      (n) =>
+          !PurchaseSettingsService.builtInUnits.any(
+            (b) => b.toLowerCase() == n.toLowerCase(),
+          ) &&
+          !current.any((c) => c.toLowerCase() == n.toLowerCase()),
+    );
+    if (missingCustom.isNotEmpty) {
+      final merged = [...current];
+      for (final n in missingCustom) {
+        if (!merged.any((c) => c.toLowerCase() == n.toLowerCase())) {
+          merged.add(n);
+        }
+      }
+      await PurchaseSettingsService.instance.setAvailableUnits(merged);
+    }
+  }
+
+  Future<void> _persist() async {
+    await Future.wait([_saveToFirestore(), _saveToLocalCache()]);
+  }
+
+  Future<void> _loadFromLocalCache() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final uid = _userId ?? 'anonymous';
+      final raw = prefs.getString('${_localCacheKey}_$uid');
+      if (raw == null || raw.isEmpty) return;
+      final list = jsonDecode(raw);
+      if (list is! List) return;
+      _units = list
+          .whereType<Map>()
+          .map((e) => UnitDefinition.fromJson(Map<String, dynamic>.from(e)))
+          .where((u) => u.name.trim().isNotEmpty)
+          .toList();
+    } catch (e) {
+      debugPrint('[UnitCatalog] local cache load failed: $e');
+    }
+  }
+
+  Future<void> _saveToLocalCache() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final uid = _userId ?? 'anonymous';
+      await prefs.setString(
+        '${_localCacheKey}_$uid',
+        jsonEncode(_units.map((u) => u.toJson()).toList()),
+      );
+    } catch (e) {
+      debugPrint('[UnitCatalog] local cache save failed: $e');
+    }
+  }
+
+  Future<void> _saveToFirestore() async {
+    try {
+      final doc = _userUnitsDoc;
+      if (doc == null) return;
+      await doc.set({
+        'units': _units.map((u) => u.toJson()).toList(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('[UnitCatalog] Firestore save failed: $e');
+    }
+  }
+}

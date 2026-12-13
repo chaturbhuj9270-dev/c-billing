@@ -126,6 +126,15 @@ class ProductEntity {
   /// Sale price for one pack (independent of [salesPrice] per unit).
   double? packSalesPrice;
 
+  /// Preferred purchase UOM (may differ from stock [unit]).
+  String? defaultPurchaseUnit;
+
+  /// Preferred sales UOM (may differ from stock [unit]).
+  String? defaultSalesUnit;
+
+  /// Alternate UOMs JSON (factor = stock units per 1 alternate).
+  String? uomConversionsJson;
+
   ProductEntity({
     this.serverId,
     this.indexNo = 0,
@@ -160,6 +169,9 @@ class ProductEntity {
     this.packUnit,
     this.unitsPerPack = 1,
     this.packSalesPrice,
+    this.defaultPurchaseUnit,
+    this.defaultSalesUnit,
+    this.uomConversionsJson,
   });
 
   bool get hasPackSell =>
@@ -204,6 +216,9 @@ class ProductEntity {
     String? packUnit,
     int unitsPerPack = 1,
     double? packSalesPrice,
+    String? defaultPurchaseUnit,
+    String? defaultSalesUnit,
+    String? uomConversionsJson,
   }) {
     final now = DateTime.now();
     return ProductEntity(
@@ -240,6 +255,9 @@ class ProductEntity {
       packUnit: packUnit,
       unitsPerPack: unitsPerPack < 1 ? 1 : unitsPerPack,
       packSalesPrice: packSalesPrice,
+      defaultPurchaseUnit: defaultPurchaseUnit,
+      defaultSalesUnit: defaultSalesUnit,
+      uomConversionsJson: uomConversionsJson,
     );
   }
 
@@ -284,6 +302,9 @@ class ProductEntity {
       packUnit: data['packUnit'] as String?,
       unitsPerPack: (data['unitsPerPack'] as num?)?.toInt() ?? 1,
       packSalesPrice: (data['packSalesPrice'] as num?)?.toDouble(),
+      defaultPurchaseUnit: data['defaultPurchaseUnit'] as String?,
+      defaultSalesUnit: data['defaultSalesUnit'] as String?,
+      uomConversionsJson: data['uomConversionsJson'] as String?,
     );
   }
 
@@ -320,6 +341,9 @@ class ProductEntity {
       'packUnit': packUnit,
       'unitsPerPack': unitsPerPack,
       'packSalesPrice': packSalesPrice,
+      'defaultPurchaseUnit': defaultPurchaseUnit,
+      'defaultSalesUnit': defaultSalesUnit,
+      'uomConversionsJson': uomConversionsJson,
       'updatedAt': updatedAt.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
     };
@@ -362,6 +386,9 @@ class ProductEntity {
       'packUnit': packUnit,
       'unitsPerPack': unitsPerPack,
       'packSalesPrice': packSalesPrice,
+      'defaultPurchaseUnit': defaultPurchaseUnit,
+      'defaultSalesUnit': defaultSalesUnit,
+      'uomConversionsJson': uomConversionsJson,
     };
   }
 
@@ -403,6 +430,9 @@ class ProductEntity {
     String? packUnit,
     int? unitsPerPack,
     double? packSalesPrice,
+    String? defaultPurchaseUnit,
+    String? defaultSalesUnit,
+    String? uomConversionsJson,
     bool clearUnit = false,
     bool clearDescription = false,
     bool clearMinStockLevel = false,
@@ -447,6 +477,9 @@ class ProductEntity {
       packUnit: packUnit ?? this.packUnit,
       unitsPerPack: unitsPerPack ?? this.unitsPerPack,
       packSalesPrice: packSalesPrice ?? this.packSalesPrice,
+      defaultPurchaseUnit: defaultPurchaseUnit ?? this.defaultPurchaseUnit,
+      defaultSalesUnit: defaultSalesUnit ?? this.defaultSalesUnit,
+      uomConversionsJson: uomConversionsJson ?? this.uomConversionsJson,
     );
     entity.id = id ?? this.id;
     return entity;

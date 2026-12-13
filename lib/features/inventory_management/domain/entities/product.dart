@@ -40,6 +40,12 @@ class Product {
   final int unitsPerPack;
   /// Sale price for one pack (independent of [salesPrice] per unit).
   final double? packSalesPrice;
+  /// Preferred purchase UOM (may differ from stock [unit]).
+  final String? defaultPurchaseUnit;
+  /// Preferred sales UOM (may differ from stock [unit]).
+  final String? defaultSalesUnit;
+  /// Alternate UOMs JSON (factor = stock units per 1 alternate).
+  final String? uomConversionsJson;
 
   Product({
     required this.id,
@@ -71,6 +77,9 @@ class Product {
     this.packUnit,
     this.unitsPerPack = 1,
     this.packSalesPrice,
+    this.defaultPurchaseUnit,
+    this.defaultSalesUnit,
+    this.uomConversionsJson,
   });
 
   bool get hasPackSell =>
@@ -135,6 +144,9 @@ class Product {
       packUnit: entity.packUnit as String?,
       unitsPerPack: (entity.unitsPerPack as int?) ?? 1,
       packSalesPrice: (entity.packSalesPrice as num?)?.toDouble(),
+      defaultPurchaseUnit: entity.defaultPurchaseUnit as String?,
+      defaultSalesUnit: entity.defaultSalesUnit as String?,
+      uomConversionsJson: entity.uomConversionsJson as String?,
     );
   }
   factory Product.fromJson(Map<String, dynamic> json) {
@@ -178,6 +190,9 @@ class Product {
         packSalesPrice: json['packSalesPrice'] != null
             ? (json['packSalesPrice'] as num).toDouble()
             : null,
+        defaultPurchaseUnit: json['defaultPurchaseUnit'] as String?,
+        defaultSalesUnit: json['defaultSalesUnit'] as String?,
+        uomConversionsJson: json['uomConversionsJson'] as String?,
       );
     } catch (e) {
       debugPrint('[ERROR] Failed to parse Product from JSON: $json');
@@ -229,6 +244,9 @@ class Product {
       'packUnit': packUnit,
       'unitsPerPack': unitsPerPack,
       'packSalesPrice': packSalesPrice,
+      'defaultPurchaseUnit': defaultPurchaseUnit,
+      'defaultSalesUnit': defaultSalesUnit,
+      'uomConversionsJson': uomConversionsJson,
     };
   }
 
@@ -263,6 +281,9 @@ class Product {
     String? packUnit,
     int? unitsPerPack,
     double? packSalesPrice,
+    String? defaultPurchaseUnit,
+    String? defaultSalesUnit,
+    String? uomConversionsJson,
   }) {
     return Product(
       id: id ?? this.id,
@@ -294,6 +315,9 @@ class Product {
       packUnit: packUnit ?? this.packUnit,
       unitsPerPack: unitsPerPack ?? this.unitsPerPack,
       packSalesPrice: packSalesPrice ?? this.packSalesPrice,
+      defaultPurchaseUnit: defaultPurchaseUnit ?? this.defaultPurchaseUnit,
+      defaultSalesUnit: defaultSalesUnit ?? this.defaultSalesUnit,
+      uomConversionsJson: uomConversionsJson ?? this.uomConversionsJson,
     );
   }
 

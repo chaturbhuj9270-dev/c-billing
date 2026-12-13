@@ -14,6 +14,7 @@ import 'core/services/language_service.dart';
 import 'core/services/theme_service.dart';
 import 'core/services/purchase_settings_service.dart';
 import 'core/services/product_settings_service.dart';
+import 'core/services/unit_catalog_service.dart';
 import 'core/services/event_order_settings_service.dart';
 import 'core/services/purchase_report_settings_service.dart';
 import 'core/services/bill_report_settings_service.dart';
@@ -90,13 +91,18 @@ Future<void> initializeServices() async {
     _safeInit(() => LocalDatabase.instance.initialize(), 'LocalDatabase'),
   ]);
 
-  // These can run in background after basic services are ready
-  unawaited(
-    Future.wait([
-      _safeInit(
-        () => PurchaseSettingsService.instance.init(),
-        'PurchaseSettingsService',
-      ),
+  // These can run in background after basic services are ready.
+  // Unit catalog loads after purchase settings so legacy custom units migrate.
+  unawaited(() async {
+    await _safeInit(
+      () => PurchaseSettingsService.instance.init(),
+      'PurchaseSettingsService',
+    );
+    await _safeInit(
+      () => UnitCatalogService.instance.init(),
+      'UnitCatalogService',
+    );
+    await Future.wait([
       _safeInit(
         () => ProductSettingsService.instance.init(),
         'ProductSettingsService',
@@ -117,8 +123,8 @@ Future<void> initializeServices() async {
         () => StockReportSettingsService.instance.init(),
         'StockReportSettingsService',
       ),
-    ]),
-  );
+    ]);
+  }());
 }
 
 // Safe initialization wrapper

@@ -110,6 +110,9 @@ class ProductOfflineController extends ChangeNotifier {
     String? packUnit,
     int unitsPerPack = 1,
     double? packSalesPrice,
+    String? defaultPurchaseUnit,
+    String? defaultSalesUnit,
+    String? uomConversionsJson,
   }) async {
     debugPrint('[ProductOffline] Adding product: $name');
 
@@ -164,6 +167,9 @@ class ProductOfflineController extends ChangeNotifier {
       packUnit: packUnit,
       unitsPerPack: unitsPerPack < 1 ? 1 : unitsPerPack,
       packSalesPrice: packSalesPrice,
+      defaultPurchaseUnit: defaultPurchaseUnit,
+      defaultSalesUnit: defaultSalesUnit,
+      uomConversionsJson: uomConversionsJson,
     );
 
     await _db.saveProduct(product);
@@ -304,6 +310,9 @@ class ProductOfflineController extends ChangeNotifier {
     String? packUnit,
     int? unitsPerPack,
     double? packSalesPrice,
+    String? defaultPurchaseUnit,
+    String? defaultSalesUnit,
+    String? uomConversionsJson,
     bool updateVariantFields = false,
     bool clearUnit = false,
     bool clearDescription = false,
@@ -370,6 +379,9 @@ class ProductOfflineController extends ChangeNotifier {
       updated.unitsPerPack =
           (unitsPerPack == null || unitsPerPack < 1) ? 1 : unitsPerPack;
       updated.packSalesPrice = packSalesPrice;
+      updated.defaultPurchaseUnit = defaultPurchaseUnit;
+      updated.defaultSalesUnit = defaultSalesUnit;
+      updated.uomConversionsJson = uomConversionsJson;
     }
 
     await _db.saveProduct(updated);

@@ -164,6 +164,9 @@ ProductEntity productFromRecord(ProductRecord row) {
     packUnit: row.packUnit,
     unitsPerPack: row.unitsPerPack,
     packSalesPrice: row.packSalesPrice,
+    defaultPurchaseUnit: row.defaultPurchaseUnit,
+    defaultSalesUnit: row.defaultSalesUnit,
+    uomConversionsJson: row.uomConversionsJson,
   )..id = row.id;
 }
 
@@ -203,6 +206,9 @@ ProductRecordsCompanion productCompanion(ProductEntity entity) {
     packUnit: Value(entity.packUnit),
     unitsPerPack: Value(entity.unitsPerPack < 1 ? 1 : entity.unitsPerPack),
     packSalesPrice: Value(entity.packSalesPrice),
+    defaultPurchaseUnit: Value(entity.defaultPurchaseUnit),
+    defaultSalesUnit: Value(entity.defaultSalesUnit),
+    uomConversionsJson: Value(entity.uomConversionsJson),
   );
 }
 

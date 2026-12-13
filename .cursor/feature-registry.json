@@ -113,7 +113,9 @@
         "A return copies each bill line with BillItemEmbedded.copyWith(returnedQuantity:), keeping GST %, HSN, units, unitsPerPack and employeeToken.",
         "A return is settled by ReturnSettlement: the bill's pending is cleared first and only paid money is handed back. Example: customer pending 1000, bill 1200, paid 1000 (bill pending 200) -> return clears 200 from the ledger (balance 1000) and refunds 1000 in cash. The return ledger row amount is the CLEARED part only; paid money handed back never reduces an older pending balance. The Return page, confirmation dialog, success message and printed slip show the cash refund (paid amount) plus 'Cleared from pending'.",
         "The invoice details dialog shows Paid (stored paid + cash refunded), 'Refunded to customer' and Pending for returned bills; cash refunded = returned value minus the cleared amount in the bill's return ledger rows (CustomerTransactionOfflineController.cashRefundForBill).",
-        "Add-to-bill stock uses resolveEffectiveSaleStock / filterBatchesForProduct (id aliases local_<id>↔id and name(+company) fallback) so Availability-visible batch stock is saleable; effective qty 0 still blocks with out-of-stock. FIFO deduction still goes through InventoryIntegrationService.processBill only."
+        "Add-to-bill stock uses resolveEffectiveSaleStock / filterBatchesForProduct (id aliases local_<id>↔id and name(+company) fallback) so Availability-visible batch stock is saleable; effective qty 0 still blocks with out-of-stock. FIFO deduction still goes through InventoryIntegrationService.processBill only.",
+        "Mobile bill composer puts Add Items first; customer is collapsible (_buildCollapsibleCustomerSection); charges/discount/GST/detailed payment live under Adjustments (_buildBillOptionsPanel) while Full/Partial + Paid via stay reachable via _buildMobileCheckoutStrip and bottom-bar chips (_setFullPayment / _setPartialPayment).",
+        "Payment type changes go only through _setFullPayment / _setPartialPayment so received amount, customer expand, and picker prompts stay consistent across strip, options panel, desktop rail, and bottom bar."
       ],
       "anchors": [
         {
@@ -135,6 +137,26 @@
         {
           "file": "lib/features/billing/presentation/pages/billing_page.dart",
           "contains": "resolveEffectiveSaleStock("
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "_buildMobileCheckoutStrip()"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "void _setFullPayment()"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "void _setPartialPayment()"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "_buildCollapsibleCustomerSection()"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "_buildBillOptionsPanel()"
         },
         {
           "file": "lib/features/billing/domain/utils/billing_stock_availability.dart",
@@ -1857,23 +1879,24 @@
     },
     {
       "id": "local-db-schema",
-      "name": "Local database schema v22 (claim ITC, expense GST, salary_slips + prior merges)",
+      "name": "Local database schema v23 (multi-UOM product fields + prior merges)",
       "files": [
         "lib/core/database/app_database.dart",
         "lib/core/database/entity_mappers.dart"
       ],
       "invariants": [
-        "schemaVersion is 22. Upgrades only ADD missing tables/columns (_ensureTables, _addColumnIfMissing, _addMissingColumns); customers, suppliers and companies are never recreated with alterTable.",
+        "schemaVersion is 23. Upgrades only ADD missing tables/columns (_ensureTables, _addColumnIfMissing, _addMissingColumns); customers, suppliers and companies are never recreated with alterTable.",
         "Stock quantities are REAL and map to double entities (fractional stock); mappers must not round them.",
         "v19 adds event_orders.cancellation_reason (nullable TEXT) and refunded_advance_amount (REAL default 0) via the guarded _addMissingColumns sweep.",
         "v20 adds event_orders.service_charges_json (TEXT default '[]') via the guarded _addMissingColumns sweep.",
         "v21 adds products.purchase_tax_inclusive and products.sale_tax_inclusive (nullable BOOL) via the guarded _addMissingColumns sweep.",
-        "v22 adds purchases.claim_itc, expense GST/ITC columns, and salary_slips table via guarded _ensureTables + _addMissingColumns."
+        "v22 adds purchases.claim_itc, expense GST/ITC columns, and salary_slips table via guarded _ensureTables + _addMissingColumns.",
+        "v23 adds products.default_purchase_unit, default_sales_unit, uom_conversions_json via guarded _addMissingColumns."
       ],
       "anchors": [
         {
           "file": "lib/core/database/app_database.dart",
-          "contains": "int get schemaVersion => 22;"
+          "contains": "int get schemaVersion => 23;"
         },
         {
           "file": "lib/core/database/app_database.dart",
@@ -3937,6 +3960,156 @@
       "tests": [
         "test/regression/invoice_text_parser_test.dart",
         "test/regression/purchase_invoice_scan_path_test.dart"
+      ]
+    },
+    {
+      "id": "pack-unit-pricing",
+      "name": "Pack / subunit pricing (Strip + Tablet purchase cost + sale unit)",
+      "files": [
+        "lib/core/services/pack_unit_conversion.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
+        "lib/features/billing/presentation/pages/billing_page.dart",
+        "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+        "lib/core/localization/app_localizations.dart",
+        "lib/core/localization/english.dart",
+        "lib/core/localization/hindi.dart",
+        "lib/core/localization/marathi.dart"
+      ],
+      "invariants": [
+        "Inventory, FIFO batches and stock ledgers always store base units (tablets/kg/pcs); pack qty is UI/purchase convenience only via PackUnitConversion.toBaseQuantity.",
+        "Purchase pack mode shows linked Purchase/pack and Purchase/base fields; editing either syncs the other (toBaseUnitPrice / toPackUnitPrice). Only base purchasePrice is persisted into processPurchase — no packPurchasePrice Drift/Firestore column.",
+        "Sale pack uses packSalesPrice (independent of loose salesPrice); BillItem.sellingPrice is per-base via sellPricePerBaseUnit when selling as pack. Barcode and index quick-add default to pack sell unit when hasPack.",
+        "GST continues to follow Bill Settings + Include/Exclude/No GST + per-line gstApplied on subtotal; no separate pack GST rate. Customer ledger still written only via CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots()."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/services/pack_unit_conversion.dart",
+          "contains": "sellPricePerBaseUnit"
+        },
+        {
+          "file": "lib/core/services/pack_unit_conversion.dart",
+          "contains": "toBaseUnitPrice"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_packPurchasePriceController"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_syncBasePurchaseFromPack"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "_quickAddSellDefaults"
+        },
+        {
+          "file": "lib/core/localization/app_localizations.dart",
+          "contains": "purchasePricePerPack"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "packPurchasePrice",
+          "why": "pack purchase cost stays UI-derived; do not add Drift column in this story"
+        },
+        {
+          "file": "lib/core/services/pack_unit_conversion.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling in pack conversion helpers"
+        },
+        {
+          "file": "lib/core/services/pack_unit_conversion.dart",
+          "contains": ".snapshots()",
+          "why": "no Firestore listeners in pack conversion helpers"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "purchase pack pricing must never write the customer ledger"
+        }
+      ],
+      "tests": [
+        "test/regression/pack_unit_conversion_test.dart"
+      ]
+    },
+    {
+      "id": "multi-uom-settings",
+      "name": "Multi-UOM settings + purchase ≠ sales unit (synced catalog + product conversions)",
+      "files": [
+        "lib/core/services/unit_catalog_service.dart",
+        "lib/core/services/pack_unit_conversion.dart",
+        "lib/core/services/purchase_settings_service.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+        "lib/features/billing/presentation/pages/billing_page.dart",
+        "lib/features/product/offline/entities/product_entity.dart",
+        "lib/core/database/app_database.dart",
+        "lib/core/localization/"
+      ],
+      "invariants": [
+        "Shop unit catalog syncs to users/{ownerId}/product_settings/units (custom-fields pattern) with local cache; no Timer.periodic and no collection .snapshots().",
+        "Pack UI uses UnitCatalogService.isPackContainer (isPackContainer flag), not only hardcoded Strip/Bag/Box; packUnit/unitsPerPack/packSalesPrice remain on the product.",
+        "Adding a custom master/pack unit requires a subunit (defaultSubUnit); the subunit is auto-added to the catalog if missing. Old catalog docs without defaultSubUnit still load. suggestedBaseUnitForPack prefers catalog defaultSubUnit then built-in map.",
+        "Product may store defaultPurchaseUnit, defaultSalesUnit and uomConversionsJson (decimal factorToStock). Inventory/FIFO always use stock unit (unit); purchase and sale convert via PackUnitConversion.factorToStock / toStockQuantity.",
+        "Customer ledger writes stay only in CustomerTransactionOfflineController. Event/sales orders stay stock-unit in this story."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/services/unit_catalog_service.dart",
+          "contains": "product_settings"
+        },
+        {
+          "file": "lib/core/services/unit_catalog_service.dart",
+          "contains": "isPackContainer"
+        },
+        {
+          "file": "lib/core/services/unit_catalog_service.dart",
+          "contains": "defaultSubUnit"
+        },
+        {
+          "file": "lib/core/services/pack_unit_conversion.dart",
+          "contains": "factorToStock"
+        },
+        {
+          "file": "lib/core/services/pack_unit_conversion.dart",
+          "contains": "resolveDefaultSalesUnit"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "uomConversionsJson"
+        },
+        {
+          "file": "lib/features/product/offline/entities/product_entity.dart",
+          "contains": "defaultPurchaseUnit"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/core/services/unit_catalog_service.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling for unit catalog sync"
+        },
+        {
+          "file": "lib/core/services/unit_catalog_service.dart",
+          "contains": ".snapshots()",
+          "why": "no collection listeners for unit catalog"
+        },
+        {
+          "file": "lib/core/services/unit_catalog_service.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "unit settings must never write the customer ledger"
+        },
+        {
+          "file": "lib/core/services/pack_unit_conversion.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling in conversion helpers"
+        }
+      ],
+      "tests": [
+        "test/regression/multi_uom_conversion_test.dart"
       ]
     }
   ]

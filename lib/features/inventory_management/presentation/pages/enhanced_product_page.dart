@@ -8,6 +8,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../core/services/language_service.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/services/pack_unit_conversion.dart';
+import '../../../../core/services/unit_catalog_service.dart';
 import '../../../../core/services/product_settings_service.dart';
 import '../../../../core/services/purchase_settings_service.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -1551,6 +1552,9 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     final packSalesPriceController = TextEditingController();
     String selectedBaseUnit = defaultBase;
     String? selectedPackUnit;
+    final List<ProductUomConversion> uomConversions = [];
+    String? defaultPurchaseUnit;
+    String? defaultSalesUnit;
     bool applyGst = false;
     bool? purchaseTaxInclusive;
     bool? saleTaxInclusive;
@@ -1857,6 +1861,17 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         packSalesPriceController: packSalesPriceController,
                         initialStockController: initialStockController,
                         showInitialStock: true,
+                        uomConversions: uomConversions,
+                        defaultPurchaseUnit: defaultPurchaseUnit,
+                        defaultSalesUnit: defaultSalesUnit,
+                        onDefaultPurchaseUnitChanged: (u) =>
+                            defaultPurchaseUnit = u,
+                        onDefaultSalesUnitChanged: (u) => defaultSalesUnit = u,
+                        onUomConversionsChanged: (rows) {
+                          uomConversions
+                            ..clear()
+                            ..addAll(rows);
+                        },
                       ),
                       const SizedBox(height: 12),
                       _buildTextField(
@@ -1994,6 +2009,9 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                     customColumns: customColumns,
                     customTextControllers: customTextControllers,
                     customFieldValues: customFieldValues,
+                    uomConversions: uomConversions,
+                    defaultPurchaseUnit: defaultPurchaseUnit,
+                    defaultSalesUnit: defaultSalesUnit,
                   ),
                 ),
               ),
@@ -2150,6 +2168,9 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     required List<CustomColumn> customColumns,
     required Map<String, TextEditingController> customTextControllers,
     required Map<String, dynamic> customFieldValues,
+    List<ProductUomConversion> uomConversions = const [],
+    String? defaultPurchaseUnit,
+    String? defaultSalesUnit,
   }) async {
     // Validate
     final name = nameController.text.trim();
@@ -2265,6 +2286,13 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             sellingAsPack && packSalesParsed != null && packSalesParsed > 0
             ? packSalesParsed
             : null,
+        defaultPurchaseUnit: defaultPurchaseUnit?.trim().isNotEmpty == true
+            ? defaultPurchaseUnit!.trim()
+            : null,
+        defaultSalesUnit: defaultSalesUnit?.trim().isNotEmpty == true
+            ? defaultSalesUnit!.trim()
+            : null,
+        uomConversionsJson: ProductUomConversion.encode(uomConversions),
       );
 
       DashboardRefreshService.instance.notifyDataChanged(
@@ -2347,6 +2375,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     String? selectedPackUnit = hasExistingPack
         ? product.packUnit?.trim()
         : null;
+    final List<ProductUomConversion> uomConversions =
+        ProductUomConversion.decode(product.uomConversionsJson);
+    String? defaultPurchaseUnit = product.defaultPurchaseUnit;
+    String? defaultSalesUnit = product.defaultSalesUnit;
     var applyGst =
         product.cgstPercent > 0 ||
         product.sgstPercent > 0 ||
@@ -2568,6 +2600,17 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         salesPriceController: salesPriceController,
                         packSalesPriceController: packSalesPriceController,
                         showInitialStock: false,
+                        uomConversions: uomConversions,
+                        defaultPurchaseUnit: defaultPurchaseUnit,
+                        defaultSalesUnit: defaultSalesUnit,
+                        onDefaultPurchaseUnitChanged: (u) =>
+                            defaultPurchaseUnit = u,
+                        onDefaultSalesUnitChanged: (u) => defaultSalesUnit = u,
+                        onUomConversionsChanged: (rows) {
+                          uomConversions
+                            ..clear()
+                            ..addAll(rows);
+                        },
                       ),
                       const SizedBox(height: 12),
                       _buildTextField(
@@ -2747,6 +2790,9 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                     customColumns: customColumns,
                     customTextControllers: customTextControllers,
                     customFieldValues: customFieldValues,
+                    uomConversions: uomConversions,
+                    defaultPurchaseUnit: defaultPurchaseUnit,
+                    defaultSalesUnit: defaultSalesUnit,
                   ),
                 ),
               ),
@@ -2799,6 +2845,9 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     required List<CustomColumn> customColumns,
     required Map<String, TextEditingController> customTextControllers,
     required Map<String, dynamic> customFieldValues,
+    List<ProductUomConversion> uomConversions = const [],
+    String? defaultPurchaseUnit,
+    String? defaultSalesUnit,
   }) async {
     // Validate
     final name = nameController.text.trim();
@@ -2906,6 +2955,13 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             sellingAsPack && packSalesParsed != null && packSalesParsed > 0
             ? packSalesParsed
             : null,
+        defaultPurchaseUnit: defaultPurchaseUnit?.trim().isNotEmpty == true
+            ? defaultPurchaseUnit!.trim()
+            : null,
+        defaultSalesUnit: defaultSalesUnit?.trim().isNotEmpty == true
+            ? defaultSalesUnit!.trim()
+            : null,
+        uomConversionsJson: ProductUomConversion.encode(uomConversions),
         updateVariantFields: true,
         description: descriptionVal.isEmpty ? null : descriptionVal,
         clearDescription: descriptionVal.isEmpty,
@@ -2945,6 +3001,12 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     required TextEditingController packSalesPriceController,
     TextEditingController? initialStockController,
     bool showInitialStock = false,
+    List<ProductUomConversion> uomConversions = const [],
+    String? defaultPurchaseUnit,
+    String? defaultSalesUnit,
+    ValueChanged<String?>? onDefaultPurchaseUnitChanged,
+    ValueChanged<String?>? onDefaultSalesUnitChanged,
+    ValueChanged<List<ProductUomConversion>>? onUomConversionsChanged,
   }) {
     final settings = PurchaseSettingsService.instance;
     final unitOptions = List<String>.from(settings.availableUnits);
@@ -2995,7 +3057,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildProductUnitChipSelector(
-          label: 'Measurement unit',
+          label: _localizations.measurementUnitLabel,
           options: unitOptions,
           selectedValue: chipSelection,
           icon: Icons.straighten_rounded,
@@ -3017,15 +3079,21 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           const SizedBox(height: 12),
           _buildTextField(
             controller: unitsPerPackController,
-            label:
-                '$unitLabel per $packLabel (${PackUnitConversion.unitsPerPackExample(packUnit: selectedPackUnit, baseUnit: selectedBaseUnit)})',
+            label: _localizations.unitsPerPackLabel(
+              unitLabel: unitLabel,
+              packLabel: packLabel,
+              example: PackUnitConversion.unitsPerPackExample(
+                packUnit: selectedPackUnit,
+                baseUnit: selectedBaseUnit,
+              ),
+            ),
             icon: Icons.grid_view_rounded,
             keyboardType: const TextInputType.numberWithOptions(decimal: false),
             onChanged: (_) => setDialogState(() {}),
           ),
           const SizedBox(height: 12),
           _buildProductUnitChipSelector(
-            label: 'Stock unit (inside $packLabel)',
+            label: _localizations.stockUnitInsidePack(packLabel),
             options: baseOptions,
             selectedValue: selectedBaseUnit,
             icon: Icons.inventory_2_outlined,
@@ -3040,8 +3108,15 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   packUnit: selectedPackUnit,
                   unitsPerPack: unitsPerPack,
                 )
-                ? 'Example: 2 $packLabel × $unitsPerPack $unitLabel = ${2 * unitsPerPack} $unitLabel stock'
-                : 'Enter how many $unitLabel are in one $packLabel (must be > 1)',
+                ? _localizations.packStockExample(
+                    packLabel: packLabel,
+                    unitLabel: unitLabel,
+                    unitsPerPack: unitsPerPack,
+                  )
+                : _localizations.enterUnitsPerPackHint(
+                    unitLabel: unitLabel,
+                    packLabel: packLabel,
+                  ),
             style: TextStyle(
               fontFamily: 'Literata',
               fontSize: 12,
@@ -3055,7 +3130,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             Expanded(
               child: _buildTextField(
                 controller: purchasePriceController,
-                label: 'Purchase / $unitLabel',
+                label: _localizations.purchasePricePerUnit(unitLabel),
                 icon: Icons.shopping_cart_outlined,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
@@ -3070,7 +3145,9 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 controller: buyAsPack
                     ? packSalesPriceController
                     : salesPriceController,
-                label: buyAsPack ? 'Sale / $packLabel' : 'Sale / $unitLabel',
+                label: buyAsPack
+                    ? _localizations.salePricePerPack(packLabel)
+                    : _localizations.salePricePerUnit(unitLabel),
                 icon: Icons.sell_outlined,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
@@ -3084,16 +3161,20 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           const SizedBox(height: 12),
           _buildTextField(
             controller: salesPriceController,
-            label: 'Sale / $unitLabel (loose)',
+            label: _localizations.salePricePerUnitLoose(unitLabel),
             icon: Icons.sell_outlined,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             prefix: '₹ ',
           ),
           const SizedBox(height: 8),
           Text(
-            'Rate is ₹/$unitLabel. One $packLabel costs ₹${packCost.toStringAsFixed(2)} '
-            '($unitsPerPack $unitLabel × ₹${enteredPrice.toStringAsFixed(2)}). '
-            'Sale /$packLabel is independent of loose sale /$unitLabel.',
+            _localizations.packSaleIndependentHint(
+              packLabel: packLabel,
+              unitLabel: unitLabel,
+              unitsPerPack: unitsPerPack,
+              packCost: packCost,
+              unitCost: enteredPrice,
+            ),
             style: TextStyle(
               fontFamily: 'Literata',
               fontSize: 12,
@@ -3106,16 +3187,18 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           _buildTextField(
             controller: initialStockController,
             label: buyAsPack
-                ? 'Initial stock ($packLabel)'
-                : 'Initial stock ($unitLabel)',
+                ? _localizations.initialStockPack(packLabel)
+                : _localizations.initialStockUnit(unitLabel),
             icon: Icons.inventory_rounded,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
           ),
           if (buyAsPack) ...[
             const SizedBox(height: 8),
             Text(
-              'Saved as base stock for ledger/FIFO '
-              '(packs × $unitsPerPack $unitLabel). Prefer Purchase for opening stock with batches.',
+              _localizations.initialStockPackHint(
+                unitsPerPack: unitsPerPack,
+                unitLabel: unitLabel,
+              ),
               style: TextStyle(
                 fontFamily: 'Literata',
                 fontSize: 12,
@@ -3124,7 +3207,235 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             ),
           ],
         ],
+        if (onUomConversionsChanged != null) ...[
+          const SizedBox(height: 16),
+          Text(
+            _localizations.otherUnitsConversionTitle,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              fontFamily: 'Literata',
+              color: AppColors.secondaryText(context),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            _localizations.otherUnitsConversionHint(unitLabel),
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontSize: 12,
+              color: AppTheme.grey600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...uomConversions.asMap().entries.map((entry) {
+            final i = entry.key;
+            final row = entry.value;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '1 ${row.unit} = ${row.factorToStock} $unitLabel',
+                      style: const TextStyle(fontFamily: 'Literata', fontSize: 13),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    onPressed: () {
+                      final next = List<ProductUomConversion>.from(
+                        uomConversions,
+                      )..removeAt(i);
+                      setDialogState(() => onUomConversionsChanged(next));
+                    },
+                  ),
+                ],
+              ),
+            );
+          }),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => _showAddProductUomDialog(
+                setDialogState: setDialogState,
+                stockUnit: unitLabel,
+                packUnit: selectedPackUnit,
+                existing: uomConversions,
+                onAdded: (row) {
+                  final next = [...uomConversions, row];
+                  onUomConversionsChanged(next);
+                },
+              ),
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: Text(
+                _localizations.addAlternateUnit,
+                style: const TextStyle(fontFamily: 'Literata'),
+              ),
+            ),
+          ),
+        ],
+        if (onDefaultPurchaseUnitChanged != null &&
+            onDefaultSalesUnitChanged != null) ...[
+          const SizedBox(height: 12),
+          _buildProductUnitChipSelector(
+            label: _localizations.defaultPurchaseUnit,
+            options: _productAllowedUnits(
+              stockUnit: selectedBaseUnit,
+              packUnit: selectedPackUnit,
+              conversions: uomConversions,
+            ),
+            selectedValue: defaultPurchaseUnit ?? selectedBaseUnit,
+            icon: Icons.shopping_cart_outlined,
+            color: AppColors.accent(context),
+            onSelected: (u) =>
+                setDialogState(() => onDefaultPurchaseUnitChanged(u)),
+          ),
+          const SizedBox(height: 12),
+          _buildProductUnitChipSelector(
+            label: _localizations.defaultSalesUnit,
+            options: _productAllowedUnits(
+              stockUnit: selectedBaseUnit,
+              packUnit: selectedPackUnit,
+              conversions: uomConversions,
+            ),
+            selectedValue: defaultSalesUnit ??
+                (buyAsPack ? selectedPackUnit : selectedBaseUnit),
+            icon: Icons.sell_outlined,
+            color: AppTheme.toneCyan,
+            onSelected: (u) =>
+                setDialogState(() => onDefaultSalesUnitChanged(u)),
+          ),
+        ],
       ],
+    );
+  }
+
+  List<String> _productAllowedUnits({
+    required String stockUnit,
+    String? packUnit,
+    required List<ProductUomConversion> conversions,
+  }) {
+    final out = <String>[];
+    void add(String? u) {
+      final t = u?.trim() ?? '';
+      if (t.isEmpty) return;
+      if (!out.any((e) => e.toLowerCase() == t.toLowerCase())) out.add(t);
+    }
+
+    add(stockUnit);
+    add(packUnit);
+    for (final c in conversions) {
+      add(c.unit);
+    }
+    return out;
+  }
+
+  void _showAddProductUomDialog({
+    required void Function(VoidCallback) setDialogState,
+    required String stockUnit,
+    String? packUnit,
+    required List<ProductUomConversion> existing,
+    required ValueChanged<ProductUomConversion> onAdded,
+  }) {
+    final settings = PurchaseSettingsService.instance;
+    final options = settings.availableUnits
+        .where((u) {
+          final lower = u.toLowerCase();
+          if (lower == stockUnit.toLowerCase()) return false;
+          if (packUnit != null && lower == packUnit.toLowerCase()) return false;
+          if (existing.any((e) => e.unit.toLowerCase() == lower)) return false;
+          return true;
+        })
+        .toList();
+    if (options.isEmpty) {
+      GlassyToast.show(
+        context,
+        _localizations.noAlternateUnitsAvailable,
+        isError: true,
+      );
+      return;
+    }
+    var selected = options.first;
+    final factorController = TextEditingController(text: '1');
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(
+            _localizations.addAlternateUnit,
+            style: const TextStyle(fontFamily: 'Literata'),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: selected,
+                items: options
+                    .map(
+                      (u) => DropdownMenuItem(
+                        value: u,
+                        child: Text(u, style: const TextStyle(fontFamily: 'Literata')),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setLocal(() => selected = v);
+                },
+                decoration: InputDecoration(
+                  labelText: _localizations.unit,
+                  labelStyle: const TextStyle(fontFamily: 'Literata'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: factorController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                style: const TextStyle(fontFamily: 'Literata'),
+                decoration: InputDecoration(
+                  labelText: _localizations.factorToStockLabel(stockUnit),
+                  labelStyle: const TextStyle(fontFamily: 'Literata'),
+                  helperText: _localizations.factorToStockHelper(
+                    selected,
+                    stockUnit,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(_localizations.cancel),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final factor = double.tryParse(factorController.text.trim());
+                if (factor == null || factor <= 0) {
+                  GlassyToast.show(
+                    context,
+                    _localizations.invalidConversionFactor,
+                    isError: true,
+                  );
+                  return;
+                }
+                Navigator.pop(ctx);
+                setDialogState(
+                  () => onAdded(
+                    ProductUomConversion(
+                      unit: selected,
+                      factorToStock: factor,
+                    ),
+                  ),
+                );
+              },
+              child: Text(_localizations.add),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

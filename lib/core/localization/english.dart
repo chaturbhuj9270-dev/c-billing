@@ -938,6 +938,13 @@ class EnglishLocalization {
   static const String pdfFileEmpty = 'PDF file is empty';
   static const String failedToGeneratePdf = 'Failed to generate PDF';
   static const String partial = 'Partial';
+  static const String customerOptionalHint =
+      'Optional — tap to add name or phone';
+  static const String billOptionsTitle = 'Adjustments';
+  static String billOptionsSubtitle(int count) =>
+      'Charges, discount, GST & payment ($count)';
+  static const String openBillOptionsForReceived =
+      'Open Adjustments to enter received amount';
 
   // ═══════════════════════════════════════════════════ Availability Module Extended ═══════════════════════════════════════════════════
   static const String exporting = 'Exporting:';
@@ -1682,5 +1689,109 @@ class EnglishLocalization {
       'No product table found. Scan an invoice that has a clear item table (Item Description / Qty / Rate or List Price).';
   static const String scanInvoiceTableNoLines =
       'No line items could be read from the product table. Check the image is sharp and the full table is visible.';
+
+  // Pack / subunit pricing
+  static String purchasePricePerPack(String packLabel) =>
+      'Purchase / $packLabel';
+  static String purchasePricePerUnit(String unitLabel) =>
+      'Purchase / $unitLabel';
+  static String salePricePerPack(String packLabel) => 'Sale / $packLabel';
+  static String salePricePerUnit(String unitLabel) => 'Sale / $unitLabel';
+  static String salePricePerUnitLoose(String unitLabel) =>
+      'Sale / $unitLabel (loose)';
+  static String packPurchasePriceHint({
+    required String packLabel,
+    required String unitLabel,
+    required int unitsPerPack,
+    required double packCost,
+    required double unitCost,
+  }) =>
+      'Linked costs: ₹${packCost.toStringAsFixed(2)}/$packLabel = '
+      '$unitsPerPack $unitLabel × ₹${unitCost.toStringAsFixed(2)}. '
+      'Stock and FIFO always use base ($unitLabel) cost. '
+      'Sale /$packLabel is independent of loose sale /$unitLabel.';
+  static String measurementUnitLabel = 'Measurement unit';
+  static String stockUnitInsidePack(String packLabel) =>
+      'Stock unit (inside $packLabel)';
+  static String unitsPerPackLabel({
+    required String unitLabel,
+    required String packLabel,
+    required String example,
+  }) =>
+      '$unitLabel per $packLabel ($example)';
+  static String packStockExample({
+    required String packLabel,
+    required String unitLabel,
+    required int unitsPerPack,
+  }) =>
+      'Example: 2 $packLabel × $unitsPerPack $unitLabel = ${2 * unitsPerPack} $unitLabel stock';
+  static String enterUnitsPerPackHint({
+    required String unitLabel,
+    required String packLabel,
+  }) =>
+      'Enter how many $unitLabel are in one $packLabel (must be > 1)';
+  static String packSaleIndependentHint({
+    required String packLabel,
+    required String unitLabel,
+    required int unitsPerPack,
+    required double packCost,
+    required double unitCost,
+  }) =>
+      'Rate is ₹/$unitLabel. One $packLabel costs ₹${packCost.toStringAsFixed(2)} '
+      '($unitsPerPack $unitLabel × ₹${unitCost.toStringAsFixed(2)}). '
+      'Sale /$packLabel is independent of loose sale /$unitLabel.';
+  static String initialStockPack(String packLabel) =>
+      'Initial stock ($packLabel)';
+  static String initialStockUnit(String unitLabel) =>
+      'Initial stock ($unitLabel)';
+  static String initialStockPackHint({
+    required int unitsPerPack,
+    required String unitLabel,
+  }) =>
+      'Saved as base stock for ledger/FIFO '
+      '(packs × $unitsPerPack $unitLabel). Prefer Purchase for opening stock with batches.';
+
+  // Multi-UOM
+  static const String otherUnitsConversionTitle = 'Other units (purchase ≠ sales)';
+  static String otherUnitsConversionHint(String stockUnit) =>
+      'Add units that convert to stock ($stockUnit), e.g. 1 Kg = 8.5 $stockUnit';
+  static const String addAlternateUnit = 'Add alternate unit';
+  static const String defaultPurchaseUnit = 'Default purchase unit';
+  static const String defaultSalesUnit = 'Default sales unit';
+  static const String noAlternateUnitsAvailable =
+      'No other available units to add';
+  static String factorToStockLabel(String stockUnit) =>
+      'Stock units per 1 (→ $stockUnit)';
+  static String factorToStockHelper(String unit, String stockUnit) =>
+      'How many $stockUnit equal one $unit';
+  static const String invalidConversionFactor =
+      'Enter a conversion factor greater than 0';
+  static String alternatePurchaseHint({
+    required String purchaseUnit,
+    required String stockUnit,
+    required double factor,
+  }) =>
+      'Buying in $purchaseUnit. 1 $purchaseUnit = $factor $stockUnit. '
+      'Stock and FIFO always use $stockUnit.';
+
+  static const String addCustomUnitTitle = 'Add Custom Unit';
+  static const String addCustomUnitHint = 'Enter unit name (e.g., Yard, Carton)';
+  static const String masterPackUnitLabel = 'Master / pack unit';
+  static const String masterPackUnitHint =
+      'Opens pack↔subunit pricing on product and purchase';
+  static const String subunitRequiredLabel = 'Subunit (inside the pack)';
+  static const String subunitRequiredHint = 'e.g. Bottle, Tablet, Pcs';
+  static const String subunitRequiredHelp =
+      'Required for a master unit. Added to your unit list if it does not exist yet.';
+  static const String pleaseEnterUnitName = 'Please enter a unit name';
+  static const String subunitRequiredError =
+      'Enter the subunit inside this master / pack unit';
+  static const String subunitMustDifferError =
+      'Subunit must be different from the master unit';
+  static const String unitAlreadyExists = 'This unit already exists';
+  static String unitAddedSuccessfully(String unit) =>
+      '"$unit" added successfully';
+  static String masterUnitAddedWithSubunit(String master, String sub) =>
+      '"$master" added with subunit "$sub"';
 
 }

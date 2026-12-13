@@ -2728,6 +2728,39 @@ class $ProductRecordsTable extends ProductRecords
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _defaultPurchaseUnitMeta =
+      const VerificationMeta('defaultPurchaseUnit');
+  @override
+  late final GeneratedColumn<String> defaultPurchaseUnit =
+      GeneratedColumn<String>(
+        'default_purchase_unit',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _defaultSalesUnitMeta = const VerificationMeta(
+    'defaultSalesUnit',
+  );
+  @override
+  late final GeneratedColumn<String> defaultSalesUnit = GeneratedColumn<String>(
+    'default_sales_unit',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _uomConversionsJsonMeta =
+      const VerificationMeta('uomConversionsJson');
+  @override
+  late final GeneratedColumn<String> uomConversionsJson =
+      GeneratedColumn<String>(
+        'uom_conversions_json',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2764,6 +2797,9 @@ class $ProductRecordsTable extends ProductRecords
     packUnit,
     unitsPerPack,
     packSalesPrice,
+    defaultPurchaseUnit,
+    defaultSalesUnit,
+    uomConversionsJson,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3034,6 +3070,33 @@ class $ProductRecordsTable extends ProductRecords
         ),
       );
     }
+    if (data.containsKey('default_purchase_unit')) {
+      context.handle(
+        _defaultPurchaseUnitMeta,
+        defaultPurchaseUnit.isAcceptableOrUnknown(
+          data['default_purchase_unit']!,
+          _defaultPurchaseUnitMeta,
+        ),
+      );
+    }
+    if (data.containsKey('default_sales_unit')) {
+      context.handle(
+        _defaultSalesUnitMeta,
+        defaultSalesUnit.isAcceptableOrUnknown(
+          data['default_sales_unit']!,
+          _defaultSalesUnitMeta,
+        ),
+      );
+    }
+    if (data.containsKey('uom_conversions_json')) {
+      context.handle(
+        _uomConversionsJsonMeta,
+        uomConversionsJson.isAcceptableOrUnknown(
+          data['uom_conversions_json']!,
+          _uomConversionsJsonMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3179,6 +3242,18 @@ class $ProductRecordsTable extends ProductRecords
         DriftSqlType.double,
         data['${effectivePrefix}pack_sales_price'],
       ),
+      defaultPurchaseUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}default_purchase_unit'],
+      ),
+      defaultSalesUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}default_sales_unit'],
+      ),
+      uomConversionsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uom_conversions_json'],
+      ),
     );
   }
 
@@ -3233,6 +3308,15 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
 
   /// Sale price for one pack (Strip/Bag/Box). Independent of [salesPrice] (per unit).
   final double? packSalesPrice;
+
+  /// Preferred UOM when purchasing (may differ from stock [unit]).
+  final String? defaultPurchaseUnit;
+
+  /// Preferred UOM when selling (may differ from stock [unit]).
+  final String? defaultSalesUnit;
+
+  /// Alternate UOMs JSON: [{unit, factorToStock, salesPrice?, purchasePrice?}].
+  final String? uomConversionsJson;
   const ProductRecord({
     required this.id,
     this.serverId,
@@ -3268,6 +3352,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     this.packUnit,
     required this.unitsPerPack,
     this.packSalesPrice,
+    this.defaultPurchaseUnit,
+    this.defaultSalesUnit,
+    this.uomConversionsJson,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3344,6 +3431,15 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     if (!nullToAbsent || packSalesPrice != null) {
       map['pack_sales_price'] = Variable<double>(packSalesPrice);
     }
+    if (!nullToAbsent || defaultPurchaseUnit != null) {
+      map['default_purchase_unit'] = Variable<String>(defaultPurchaseUnit);
+    }
+    if (!nullToAbsent || defaultSalesUnit != null) {
+      map['default_sales_unit'] = Variable<String>(defaultSalesUnit);
+    }
+    if (!nullToAbsent || uomConversionsJson != null) {
+      map['uom_conversions_json'] = Variable<String>(uomConversionsJson);
+    }
     return map;
   }
 
@@ -3415,6 +3511,15 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
       packSalesPrice: packSalesPrice == null && nullToAbsent
           ? const Value.absent()
           : Value(packSalesPrice),
+      defaultPurchaseUnit: defaultPurchaseUnit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(defaultPurchaseUnit),
+      defaultSalesUnit: defaultSalesUnit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(defaultSalesUnit),
+      uomConversionsJson: uomConversionsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(uomConversionsJson),
     );
   }
 
@@ -3464,6 +3569,13 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
       packUnit: serializer.fromJson<String?>(json['packUnit']),
       unitsPerPack: serializer.fromJson<int>(json['unitsPerPack']),
       packSalesPrice: serializer.fromJson<double?>(json['packSalesPrice']),
+      defaultPurchaseUnit: serializer.fromJson<String?>(
+        json['defaultPurchaseUnit'],
+      ),
+      defaultSalesUnit: serializer.fromJson<String?>(json['defaultSalesUnit']),
+      uomConversionsJson: serializer.fromJson<String?>(
+        json['uomConversionsJson'],
+      ),
     );
   }
   @override
@@ -3504,6 +3616,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
       'packUnit': serializer.toJson<String?>(packUnit),
       'unitsPerPack': serializer.toJson<int>(unitsPerPack),
       'packSalesPrice': serializer.toJson<double?>(packSalesPrice),
+      'defaultPurchaseUnit': serializer.toJson<String?>(defaultPurchaseUnit),
+      'defaultSalesUnit': serializer.toJson<String?>(defaultSalesUnit),
+      'uomConversionsJson': serializer.toJson<String?>(uomConversionsJson),
     };
   }
 
@@ -3542,6 +3657,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     Value<String?> packUnit = const Value.absent(),
     int? unitsPerPack,
     Value<double?> packSalesPrice = const Value.absent(),
+    Value<String?> defaultPurchaseUnit = const Value.absent(),
+    Value<String?> defaultSalesUnit = const Value.absent(),
+    Value<String?> uomConversionsJson = const Value.absent(),
   }) => ProductRecord(
     id: id ?? this.id,
     serverId: serverId.present ? serverId.value : this.serverId,
@@ -3591,6 +3709,15 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     packSalesPrice: packSalesPrice.present
         ? packSalesPrice.value
         : this.packSalesPrice,
+    defaultPurchaseUnit: defaultPurchaseUnit.present
+        ? defaultPurchaseUnit.value
+        : this.defaultPurchaseUnit,
+    defaultSalesUnit: defaultSalesUnit.present
+        ? defaultSalesUnit.value
+        : this.defaultSalesUnit,
+    uomConversionsJson: uomConversionsJson.present
+        ? uomConversionsJson.value
+        : this.uomConversionsJson,
   );
   ProductRecord copyWithCompanion(ProductRecordsCompanion data) {
     return ProductRecord(
@@ -3664,6 +3791,15 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
       packSalesPrice: data.packSalesPrice.present
           ? data.packSalesPrice.value
           : this.packSalesPrice,
+      defaultPurchaseUnit: data.defaultPurchaseUnit.present
+          ? data.defaultPurchaseUnit.value
+          : this.defaultPurchaseUnit,
+      defaultSalesUnit: data.defaultSalesUnit.present
+          ? data.defaultSalesUnit.value
+          : this.defaultSalesUnit,
+      uomConversionsJson: data.uomConversionsJson.present
+          ? data.uomConversionsJson.value
+          : this.uomConversionsJson,
     );
   }
 
@@ -3703,7 +3839,10 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
           ..write('drugSchedule: $drugSchedule, ')
           ..write('packUnit: $packUnit, ')
           ..write('unitsPerPack: $unitsPerPack, ')
-          ..write('packSalesPrice: $packSalesPrice')
+          ..write('packSalesPrice: $packSalesPrice, ')
+          ..write('defaultPurchaseUnit: $defaultPurchaseUnit, ')
+          ..write('defaultSalesUnit: $defaultSalesUnit, ')
+          ..write('uomConversionsJson: $uomConversionsJson')
           ..write(')'))
         .toString();
   }
@@ -3744,6 +3883,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     packUnit,
     unitsPerPack,
     packSalesPrice,
+    defaultPurchaseUnit,
+    defaultSalesUnit,
+    uomConversionsJson,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -3782,7 +3924,10 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
           other.drugSchedule == this.drugSchedule &&
           other.packUnit == this.packUnit &&
           other.unitsPerPack == this.unitsPerPack &&
-          other.packSalesPrice == this.packSalesPrice);
+          other.packSalesPrice == this.packSalesPrice &&
+          other.defaultPurchaseUnit == this.defaultPurchaseUnit &&
+          other.defaultSalesUnit == this.defaultSalesUnit &&
+          other.uomConversionsJson == this.uomConversionsJson);
 }
 
 class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
@@ -3820,6 +3965,9 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
   final Value<String?> packUnit;
   final Value<int> unitsPerPack;
   final Value<double?> packSalesPrice;
+  final Value<String?> defaultPurchaseUnit;
+  final Value<String?> defaultSalesUnit;
+  final Value<String?> uomConversionsJson;
   const ProductRecordsCompanion({
     this.id = const Value.absent(),
     this.serverId = const Value.absent(),
@@ -3855,6 +4003,9 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     this.packUnit = const Value.absent(),
     this.unitsPerPack = const Value.absent(),
     this.packSalesPrice = const Value.absent(),
+    this.defaultPurchaseUnit = const Value.absent(),
+    this.defaultSalesUnit = const Value.absent(),
+    this.uomConversionsJson = const Value.absent(),
   });
   ProductRecordsCompanion.insert({
     this.id = const Value.absent(),
@@ -3891,6 +4042,9 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     this.packUnit = const Value.absent(),
     this.unitsPerPack = const Value.absent(),
     this.packSalesPrice = const Value.absent(),
+    this.defaultPurchaseUnit = const Value.absent(),
+    this.defaultSalesUnit = const Value.absent(),
+    this.uomConversionsJson = const Value.absent(),
   }) : name = Value(name),
        syncStatus = Value(syncStatus),
        updatedAt = Value(updatedAt),
@@ -3930,6 +4084,9 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     Expression<String>? packUnit,
     Expression<int>? unitsPerPack,
     Expression<double>? packSalesPrice,
+    Expression<String>? defaultPurchaseUnit,
+    Expression<String>? defaultSalesUnit,
+    Expression<String>? uomConversionsJson,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3968,6 +4125,11 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
       if (packUnit != null) 'pack_unit': packUnit,
       if (unitsPerPack != null) 'units_per_pack': unitsPerPack,
       if (packSalesPrice != null) 'pack_sales_price': packSalesPrice,
+      if (defaultPurchaseUnit != null)
+        'default_purchase_unit': defaultPurchaseUnit,
+      if (defaultSalesUnit != null) 'default_sales_unit': defaultSalesUnit,
+      if (uomConversionsJson != null)
+        'uom_conversions_json': uomConversionsJson,
     });
   }
 
@@ -4006,6 +4168,9 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     Value<String?>? packUnit,
     Value<int>? unitsPerPack,
     Value<double?>? packSalesPrice,
+    Value<String?>? defaultPurchaseUnit,
+    Value<String?>? defaultSalesUnit,
+    Value<String?>? uomConversionsJson,
   }) {
     return ProductRecordsCompanion(
       id: id ?? this.id,
@@ -4042,6 +4207,9 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
       packUnit: packUnit ?? this.packUnit,
       unitsPerPack: unitsPerPack ?? this.unitsPerPack,
       packSalesPrice: packSalesPrice ?? this.packSalesPrice,
+      defaultPurchaseUnit: defaultPurchaseUnit ?? this.defaultPurchaseUnit,
+      defaultSalesUnit: defaultSalesUnit ?? this.defaultSalesUnit,
+      uomConversionsJson: uomConversionsJson ?? this.uomConversionsJson,
     );
   }
 
@@ -4154,6 +4322,17 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     if (packSalesPrice.present) {
       map['pack_sales_price'] = Variable<double>(packSalesPrice.value);
     }
+    if (defaultPurchaseUnit.present) {
+      map['default_purchase_unit'] = Variable<String>(
+        defaultPurchaseUnit.value,
+      );
+    }
+    if (defaultSalesUnit.present) {
+      map['default_sales_unit'] = Variable<String>(defaultSalesUnit.value);
+    }
+    if (uomConversionsJson.present) {
+      map['uom_conversions_json'] = Variable<String>(uomConversionsJson.value);
+    }
     return map;
   }
 
@@ -4193,7 +4372,10 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
           ..write('drugSchedule: $drugSchedule, ')
           ..write('packUnit: $packUnit, ')
           ..write('unitsPerPack: $unitsPerPack, ')
-          ..write('packSalesPrice: $packSalesPrice')
+          ..write('packSalesPrice: $packSalesPrice, ')
+          ..write('defaultPurchaseUnit: $defaultPurchaseUnit, ')
+          ..write('defaultSalesUnit: $defaultSalesUnit, ')
+          ..write('uomConversionsJson: $uomConversionsJson')
           ..write(')'))
         .toString();
   }
@@ -20097,6 +20279,9 @@ typedef $$ProductRecordsTableCreateCompanionBuilder =
       Value<String?> packUnit,
       Value<int> unitsPerPack,
       Value<double?> packSalesPrice,
+      Value<String?> defaultPurchaseUnit,
+      Value<String?> defaultSalesUnit,
+      Value<String?> uomConversionsJson,
     });
 typedef $$ProductRecordsTableUpdateCompanionBuilder =
     ProductRecordsCompanion Function({
@@ -20134,6 +20319,9 @@ typedef $$ProductRecordsTableUpdateCompanionBuilder =
       Value<String?> packUnit,
       Value<int> unitsPerPack,
       Value<double?> packSalesPrice,
+      Value<String?> defaultPurchaseUnit,
+      Value<String?> defaultSalesUnit,
+      Value<String?> uomConversionsJson,
     });
 
 class $$ProductRecordsTableFilterComposer
@@ -20312,6 +20500,21 @@ class $$ProductRecordsTableFilterComposer
 
   ColumnFilters<double> get packSalesPrice => $composableBuilder(
     column: $table.packSalesPrice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get defaultPurchaseUnit => $composableBuilder(
+    column: $table.defaultPurchaseUnit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get defaultSalesUnit => $composableBuilder(
+    column: $table.defaultSalesUnit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uomConversionsJson => $composableBuilder(
+    column: $table.uomConversionsJson,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -20494,6 +20697,21 @@ class $$ProductRecordsTableOrderingComposer
     column: $table.packSalesPrice,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get defaultPurchaseUnit => $composableBuilder(
+    column: $table.defaultPurchaseUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get defaultSalesUnit => $composableBuilder(
+    column: $table.defaultSalesUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uomConversionsJson => $composableBuilder(
+    column: $table.uomConversionsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ProductRecordsTableAnnotationComposer
@@ -20642,6 +20860,21 @@ class $$ProductRecordsTableAnnotationComposer
     column: $table.packSalesPrice,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get defaultPurchaseUnit => $composableBuilder(
+    column: $table.defaultPurchaseUnit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get defaultSalesUnit => $composableBuilder(
+    column: $table.defaultSalesUnit,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get uomConversionsJson => $composableBuilder(
+    column: $table.uomConversionsJson,
+    builder: (column) => column,
+  );
 }
 
 class $$ProductRecordsTableTableManager
@@ -20711,6 +20944,9 @@ class $$ProductRecordsTableTableManager
                 Value<String?> packUnit = const Value.absent(),
                 Value<int> unitsPerPack = const Value.absent(),
                 Value<double?> packSalesPrice = const Value.absent(),
+                Value<String?> defaultPurchaseUnit = const Value.absent(),
+                Value<String?> defaultSalesUnit = const Value.absent(),
+                Value<String?> uomConversionsJson = const Value.absent(),
               }) => ProductRecordsCompanion(
                 id: id,
                 serverId: serverId,
@@ -20746,6 +20982,9 @@ class $$ProductRecordsTableTableManager
                 packUnit: packUnit,
                 unitsPerPack: unitsPerPack,
                 packSalesPrice: packSalesPrice,
+                defaultPurchaseUnit: defaultPurchaseUnit,
+                defaultSalesUnit: defaultSalesUnit,
+                uomConversionsJson: uomConversionsJson,
               ),
           createCompanionCallback:
               ({
@@ -20783,6 +21022,9 @@ class $$ProductRecordsTableTableManager
                 Value<String?> packUnit = const Value.absent(),
                 Value<int> unitsPerPack = const Value.absent(),
                 Value<double?> packSalesPrice = const Value.absent(),
+                Value<String?> defaultPurchaseUnit = const Value.absent(),
+                Value<String?> defaultSalesUnit = const Value.absent(),
+                Value<String?> uomConversionsJson = const Value.absent(),
               }) => ProductRecordsCompanion.insert(
                 id: id,
                 serverId: serverId,
@@ -20818,6 +21060,9 @@ class $$ProductRecordsTableTableManager
                 packUnit: packUnit,
                 unitsPerPack: unitsPerPack,
                 packSalesPrice: packSalesPrice,
+                defaultPurchaseUnit: defaultPurchaseUnit,
+                defaultSalesUnit: defaultSalesUnit,
+                uomConversionsJson: uomConversionsJson,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
