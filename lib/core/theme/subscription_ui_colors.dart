@@ -134,6 +134,18 @@ class SubscriptionUiColors {
   Color get goldOfferText =>
       isDark ? const Color(0xFFF0D78C) : const Color(0xFFE8C96A);
 
+  /// Secondary CTAs (Restore / Call / Email) — opaque fill + strong label so
+  /// dark theme never shows faint green on translucent gray wash.
+  Color get secondaryButtonFill =>
+      isDark ? const Color(0xFF1A2420) : AppTheme.white;
+
+  Color get secondaryButtonBorder => isDark
+      ? AppTheme.white.withValues(alpha: 0.28)
+      : AppTheme.greenPrimary.withValues(alpha: 0.35);
+
+  Color get secondaryButtonForeground =>
+      isDark ? AppTheme.white : AppTheme.greenPrimaryDark;
+
   /// Relative luminance helper for regression tests (WCAG-style).
   static double relativeLuminance(Color color) {
     double channel(double c) {

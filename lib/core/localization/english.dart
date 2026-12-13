@@ -420,8 +420,10 @@ class EnglishLocalization {
   static const String subscriptionActivatedWithin24Hours =
       'Your subscription will be activated within 24 hours after payment verification.';
   static const String phoneNumberCopied = 'Phone number copied!';
+  static const String emailCopied = 'Email copied!';
   static const String shareOnWhatsApp = 'Share on WhatsApp';
   static const String callSupport = 'Call Support';
+  static const String emailSupport = 'Email Support';
   static const String securePayment = 'Secure Payment';
   static const String couldNotOpenWhatsApp = 'Could not open WhatsApp';
   static const String payViaCashfree = 'Pay Securely with Cashfree';

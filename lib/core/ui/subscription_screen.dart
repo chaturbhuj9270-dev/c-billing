@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../config/app_store_config.dart';
 import '../localization/app_localizations.dart';
 import '../services/language_service.dart';
 import '../services/subscription_service.dart';
@@ -29,7 +30,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   late Animation<Offset> _slideAnimation;
   late Animation<double> _pulseAnimation;
 
-  static const String contactNumber = '9970662978';
+  static const String contactNumber = AppStoreConfig.supportPhone;
 
   final SubscriptionService _subscriptionService = SubscriptionService();
   SubscriptionPricing _pricing = SubscriptionPricing.defaults;

@@ -43,8 +43,8 @@ C-Billing ("we", "our", or "the App") helps businesses create invoices, manage i
 • The App is intended for business use by adults. It is not directed to children under 13.
 
 8. Contact
-• Email: support@cbilling.app
-• Phone: 9970662978
+• Email: supports.cbilling@gmail.com
+• Phone: 9096105796
 
 If you host a public web version of this policy, keep it consistent with this text and link it in Play Console Data safety.
 ''';
@@ -76,6 +76,6 @@ The App is provided "as is". We are not your accountant or tax advisor. Verify G
 To the maximum extent permitted by law, we are not liable for indirect or consequential losses arising from use of the App, including lost profits or data, except where liability cannot be limited by law.
 
 8. Contact
-support@cbilling.app · 9970662978
+supports.cbilling@gmail.com · 9096105796
 ''';
 }

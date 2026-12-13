@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../config/app_store_config.dart';
 import '../localization/app_localizations.dart';
 import '../services/language_service.dart';
 import '../services/play_billing_service.dart';
@@ -32,7 +33,8 @@ class _PaymentScreenState extends State<PaymentScreen>
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
 
-  static const String contactNumber = '9970662978';
+  static const String contactNumber = AppStoreConfig.supportPhone;
+  static const String supportEmail = AppStoreConfig.supportEmail;
 
   bool _isPaying = false;
   bool _loadingProduct = true;
@@ -285,6 +287,19 @@ class _PaymentScreenState extends State<PaymentScreen>
     GlassyToast.show(context, _localizations.phoneNumberCopied);
   }
 
+  Future<void> _emailSupport() async {
+    final Uri emailUrl = Uri.parse(
+      'mailto:$supportEmail?subject=${Uri.encodeComponent('C-Billing subscription support')}',
+    );
+    if (await canLaunchUrl(emailUrl)) {
+      await launchUrl(emailUrl);
+      return;
+    }
+    await Clipboard.setData(const ClipboardData(text: supportEmail));
+    if (!mounted) return;
+    GlassyToast.show(context, _localizations.emailCopied);
+  }
+
   Future<void> _openWhatsApp() async {
     final uri = Uri.parse(
       'https://wa.me/91$contactNumber?text=${Uri.encodeComponent('Hi, I want to activate C-Billing yearly subscription (${_pricing.priceLabel}) on desktop.')}',
@@ -519,6 +534,16 @@ class _PaymentScreenState extends State<PaymentScreen>
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
+              color: AppColors.accent(context),
+              fontFamily: 'Literata',
+            ),
+          ),
+          const SizedBox(height: 6),
+          SelectableText(
+            supportEmail,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
               color: AppColors.accent(context),
               fontFamily: 'Literata',
             ),
@@ -802,14 +827,16 @@ class _PaymentScreenState extends State<PaymentScreen>
     required IconData icon,
     required VoidCallback? onTap,
   }) {
+    final ui = _ui(context);
+    final fg = ui.secondaryButtonForeground;
     return SizedBox(
       width: double.infinity,
       child: Container(
         decoration: BoxDecoration(
-          color: AppTheme.white.withValues(alpha: 0.6),
+          color: ui.secondaryButtonFill,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: AppColors.accentSoft(context, 0.3),
+            color: ui.secondaryButtonBorder,
             width: 1.5,
           ),
         ),
@@ -823,19 +850,18 @@ class _PaymentScreenState extends State<PaymentScreen>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    icon,
-                    size: 20,
-                    color: AppColors.accentSoft(context, 0.8),
-                  ),
+                  Icon(icon, size: 20, color: fg),
                   const SizedBox(width: 8),
-                  Text(
-                    label,
-                    style: TextStyle(
-                      color: AppColors.accentSoft(context, 0.9),
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      fontFamily: 'Literata',
+                  Flexible(
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: fg,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'Literata',
+                      ),
                     ),
                   ),
                 ],
@@ -855,6 +881,12 @@ class _PaymentScreenState extends State<PaymentScreen>
             label: _localizations.callSupport,
             icon: Icons.call_outlined,
             onTap: _isPaying ? null : _callSupport,
+          ),
+          const SizedBox(height: 12),
+          _buildSecondaryButton(
+            label: _localizations.emailSupport,
+            icon: Icons.email_outlined,
+            onTap: _isPaying ? null : _emailSupport,
           ),
           const SizedBox(height: 12),
           _buildSecondaryButton(
@@ -905,6 +937,12 @@ class _PaymentScreenState extends State<PaymentScreen>
           label: _localizations.callSupport,
           icon: Icons.call_outlined,
           onTap: _callSupport,
+        ),
+        const SizedBox(height: 12),
+        _buildSecondaryButton(
+          label: _localizations.emailSupport,
+          icon: Icons.email_outlined,
+          onTap: _emailSupport,
         ),
       ],
     );

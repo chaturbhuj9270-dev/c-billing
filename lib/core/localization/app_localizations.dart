@@ -4389,6 +4389,28 @@ class AppLocalizations {
     }
   }
 
+  String get emailSupport {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.emailSupport;
+      case 'Marathi':
+        return MarathiLocalization.emailSupport;
+      default:
+        return EnglishLocalization.emailSupport;
+    }
+  }
+
+  String get emailCopied {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.emailCopied;
+      case 'Marathi':
+        return MarathiLocalization.emailCopied;
+      default:
+        return EnglishLocalization.emailCopied;
+    }
+  }
+
   String get securePayment {
     switch (languageCode) {
       case 'Hindi':

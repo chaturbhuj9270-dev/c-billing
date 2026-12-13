@@ -10,8 +10,8 @@ class AppStoreConfig {
 
   static const String appName = 'C-Billing';
   static const String androidApplicationId = 'com.cbilling.app';
-  static const String supportEmail = 'support@cbilling.app';
-  static const String supportPhone = '9970662978';
+  static const String supportEmail = 'supports.cbilling@gmail.com';
+  static const String supportPhone = '9096105796';
 
   /// Firebase Hosting site (site id `cbilling` — not the project-id URL).
   static const String webSiteBaseUrl = 'https://cbilling.web.app';

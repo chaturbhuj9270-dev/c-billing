@@ -424,8 +424,10 @@ class MarathiLocalization {
   static const String subscriptionActivatedWithin24Hours =
       'पेमेंट सत्यापनानंतर 24 तासांच्या आत तुमची सदस्यता सक्रिय होईल।';
   static const String phoneNumberCopied = 'फोन नंबर कॉपी केला!';
+  static const String emailCopied = 'ईमेल कॉपी केला!';
   static const String shareOnWhatsApp = 'व्हॉट्सअॅपवर शेअर करा';
   static const String callSupport = 'सपोर्ट कॉल करा';
+  static const String emailSupport = 'ईमेल सपोर्ट';
   static const String securePayment = 'सुरक्षित पेमेंट';
   static const String couldNotOpenWhatsApp = 'व्हॉट्सअॅप उघडता आला नाही';
   static const String payViaCashfree = 'कॅशफ्रीने सुरक्षित पेमेंट करा';

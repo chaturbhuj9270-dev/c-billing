@@ -423,8 +423,10 @@ class HindiLocalization {
   static const String subscriptionActivatedWithin24Hours =
       'भुगतान सत्यापन के बाद 24 घंटे के भीतर आपकी सदस्यता सक्रिय हो जाएगी।';
   static const String phoneNumberCopied = 'फोन नंबर कॉपी किया गया!';
+  static const String emailCopied = 'ईमेल कॉपी किया गया!';
   static const String shareOnWhatsApp = 'व्हाट्सएप पर साझा करें';
   static const String callSupport = 'सहायता कॉल करें';
+  static const String emailSupport = 'ईमेल सहायता';
   static const String securePayment = 'सुरक्षित भुगतान';
   static const String couldNotOpenWhatsApp = 'व्हाट्सएप नहीं खोल सका';
   static const String payViaCashfree = 'कैशफ्री से सुरक्षित भुगतान करें';

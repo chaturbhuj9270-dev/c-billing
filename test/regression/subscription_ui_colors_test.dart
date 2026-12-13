@@ -130,5 +130,28 @@ void main() {
         greaterThanOrEqualTo(3.0),
       );
     });
+
+    test('secondary payment buttons stay readable in both themes', () {
+      // Regression: translucent white fill + soft green text washed out in dark.
+      expect(
+        SubscriptionUiColors.contrastRatio(
+          dark.secondaryButtonForeground,
+          dark.secondaryButtonFill,
+        ),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        SubscriptionUiColors.contrastRatio(
+          light.secondaryButtonForeground,
+          light.secondaryButtonFill,
+        ),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(
+        dark.secondaryButtonFill.a,
+        greaterThanOrEqualTo(0.95),
+        reason: 'dark secondary fill must be opaque, not a gray wash',
+      );
+    });
   });
 }
