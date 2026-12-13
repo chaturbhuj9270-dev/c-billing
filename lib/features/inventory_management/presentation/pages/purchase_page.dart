@@ -162,7 +162,6 @@ class _PurchasePageState extends State<PurchasePage>
   final _newCompanyNameController = TextEditingController();
   final _newCompanyContactController = TextEditingController();
   final _newCompanyAddressController = TextEditingController();
-  final _newCompanyGstCodeController = TextEditingController();
 
   bool _isLoading = false;
   List<Product> _products = [];
@@ -2902,7 +2901,6 @@ class _PurchasePageState extends State<PurchasePage>
     _newCompanyNameController.dispose();
     _newCompanyContactController.dispose();
     _newCompanyAddressController.dispose();
-    _newCompanyGstCodeController.dispose();
     _productionDateController.dispose();
     _expiryDateController.dispose();
     _batchNumberController.dispose();
@@ -3235,7 +3233,6 @@ class _PurchasePageState extends State<PurchasePage>
     _newCompanyNameController.clear();
     _newCompanyContactController.clear();
     _newCompanyAddressController.clear();
-    _newCompanyGstCodeController.clear();
 
     showAppBottomSheet(
       context: context,
@@ -3341,14 +3338,6 @@ class _PurchasePageState extends State<PurchasePage>
                 ),
                 const SizedBox(height: 16),
                 _buildBottomSheetTextField(
-                  controller: _newCompanyGstCodeController,
-                  label: 'GST Code',
-                  hint: 'Enter GST code',
-                  icon: Icons.receipt_long_outlined,
-                  onChanged: (_) => setSheetState(() {}),
-                ),
-                const SizedBox(height: 16),
-                _buildBottomSheetTextField(
                   controller: _newCompanyAddressController,
                   label: _localizations.address,
                   hint: _localizations.enterAddress,
@@ -3438,7 +3427,6 @@ class _PurchasePageState extends State<PurchasePage>
     }
 
     // Capture values before async gap
-    final gstCode = _newCompanyGstCodeController.text.trim();
     final contact = _newCompanyContactController.text.trim();
     final address = _newCompanyAddressController.text.trim();
 
@@ -3448,7 +3436,6 @@ class _PurchasePageState extends State<PurchasePage>
     try {
       await CompanyOfflineController.instance.addCompany(
         companyName: companyName,
-        gstCode: gstCode,
         contact: contact,
         address: address,
       );

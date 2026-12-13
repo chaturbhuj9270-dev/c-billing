@@ -34,7 +34,6 @@ import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/common_widgets/glass_icon_fab.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
-import 'package:c_billing/common_widgets/master_data_form.dart' show isValidGstin;
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 
 // Lets the desktop shell header open the add-customer sheet.
@@ -86,7 +85,6 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
   final _contactController = TextEditingController();
   final _emailController = TextEditingController();
   final _addressController = TextEditingController();
-  final _gstinController = TextEditingController();
   // Optional birth date (date only). A notifier so the sheet field updates
   // without rebuilding the whole page.
   final ValueNotifier<DateTime?> _birthDate = ValueNotifier<DateTime?>(null);
@@ -191,7 +189,6 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
     _emailController.dispose();
     _birthDate.dispose();
     _addressController.dispose();
-    _gstinController.dispose();
     LanguageService.instance.removeListener(_onLanguageChanged);
     super.dispose();
   }
@@ -339,7 +336,6 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
     _contactController.clear();
     _emailController.clear();
     _birthDate.value = null;
-    _gstinController.clear();
     _addressController.clear();
     _editingCustomerId = null;
     _isEditing = false;
@@ -351,8 +347,6 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
     _contactController.text = customer['contact'] ?? '';
     _emailController.text = (customer['email'] ?? '').toString();
     _birthDate.value = birthDateFromValue(customer['birthDate']);
-    _gstinController.text = (customer['gstin'] ?? customer['gst'] ?? '')
-        .toString();
     _addressController.text = customer['address'] ?? '';
     _editingCustomerId = customer['id'];
     _isEditing = true;
@@ -375,8 +369,6 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
       final email = _emailController.text.trim();
       final birthDate = _birthDate.value;
       final address = _addressController.text.trim();
-      final gstinRaw = _gstinController.text.trim().toUpperCase();
-      final gstin = gstinRaw.isEmpty ? null : gstinRaw;
       final offlineCtrl = CustomerOfflineController.instance;
 
       if (_isEditing && _editingCustomerId != null) {
@@ -385,6 +377,8 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
           _editingCustomerId!,
         );
         if (existing != null) {
+          // Do not touch gstin: B2C forms no longer collect it; keep any
+          // previously stored optional value for sync / GSTR if present.
           await offlineCtrl.updateCustomer(
             id: existing.id,
             name: fullName,
@@ -393,8 +387,6 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
             email: email,
             birthDate: birthDate,
             clearBirthDate: birthDate == null,
-            gstin: gstin,
-            updateGstin: true,
           );
         } else {
           // Fallback: Firebase direct update
@@ -412,7 +404,6 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
                   'address': address,
                   'email': email,
                   'birthDate': birthDateToText(birthDate),
-                  'gstin': gstin,
                   'updatedAt': FieldValue.serverTimestamp(),
                 });
             await _loadLocalCustomers();
@@ -438,7 +429,6 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
           address: address,
           email: email.isEmpty ? null : email,
           birthDate: birthDate,
-          gstin: gstin,
         );
         DashboardRefreshService.instance.notifyDataChanged(
           DataChangeType.customer,
@@ -1256,18 +1246,6 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
                     '${_localizations.customerBirthDate} (${_localizations.optional})',
                     Icons.cake_outlined,
                   ),
-                ),
-                const SizedBox(height: 14),
-                _buildField(
-                  label: _localizations.gstNumber,
-                  controller: _gstinController,
-                  icon: Icons.receipt_long_outlined,
-                  maxLength: 15,
-                  isOptional: true,
-                  extraValidator: (text) =>
-                      text.isEmpty || isValidGstin(text.toUpperCase())
-                      ? null
-                      : _localizations.invalidGstNumber,
                 ),
               ],
             ),

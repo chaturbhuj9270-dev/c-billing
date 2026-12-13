@@ -144,7 +144,6 @@ class _QuickAddPartyBodyState extends State<_QuickAddPartyBody> {
     }
     final created = await controller.addCompany(
       companyName: name,
-      gstCode: _gstCtrl.text.trim(),
       contact: contact,
     );
     CompanySyncService.instance.syncNow();
@@ -325,13 +324,15 @@ class _QuickAddPartyBodyState extends State<_QuickAddPartyBody> {
             formatters: [FilteringTextInputFormatter.digitsOnly],
             capitalization: TextCapitalization.none,
           ),
-          _field(
-            controller: _gstCtrl,
-            label: '${_l.gstNumber} (${_l.optional})',
-            hint: _l.gstNumber,
-            icon: Icons.receipt_long_outlined,
-            capitalization: TextCapitalization.characters,
-          ),
+          // Supplier GSTIN kept for purchase ITC / GSTR-2; company GST is not.
+          if (!_isCompany)
+            _field(
+              controller: _gstCtrl,
+              label: '${_l.gstNumber} (${_l.optional})',
+              hint: _l.gstNumber,
+              icon: Icons.receipt_long_outlined,
+              capitalization: TextCapitalization.characters,
+            ),
         ],
       ),
     );

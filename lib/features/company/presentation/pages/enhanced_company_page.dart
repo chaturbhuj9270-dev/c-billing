@@ -50,7 +50,6 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
   // Form controllers
   final _companyNameController = TextEditingController();
   final _companyCodeController = TextEditingController();
-  final _gstCodeController = TextEditingController();
   final _contactController = TextEditingController();
   final _addressController = TextEditingController();
   final _emailController = TextEditingController();
@@ -123,7 +122,6 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
     _companyStreamSub?.cancel();
     _companyNameController.dispose();
     _companyCodeController.dispose();
-    _gstCodeController.dispose();
     _contactController.dispose();
     _addressController.dispose();
     _emailController.dispose();
@@ -225,7 +223,6 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
   void _clearForm() {
     _companyNameController.clear();
     _companyCodeController.clear();
-    _gstCodeController.clear();
     _contactController.clear();
     _addressController.clear();
     _emailController.clear();
@@ -273,7 +270,6 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
   void _showEditCompanySheet(Map<String, dynamic> company) {
     _companyNameController.text = company['companyName'] ?? '';
     _companyCodeController.text = company['companyCode'] ?? '';
-    _gstCodeController.text = company['gstCode'] ?? '';
     _contactController.text = company['contact'] ?? '';
     _addressController.text = company['address'] ?? '';
     _emailController.text = (company['email'] ?? '').toString();
@@ -395,18 +391,6 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
                 ),
                 const SizedBox(height: 14),
                 AppFormSectionCard(
-                  title: _localizations.sectionBusinessDetails,
-                  children: [
-                    _buildInputField(
-                      label: _localizations.gstNumber,
-                      controller: _gstCodeController,
-                      icon: Icons.receipt_long_outlined,
-                      isOptional: true,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                AppFormSectionCard(
                   title: _localizations.address,
                   children: [
                     _buildInputField(
@@ -503,11 +487,11 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
         }
 
         if (localId != null) {
+          // Omit gstCode so any legacy stored value is preserved on edit.
           await offlineCtrl.updateCompany(
             id: localId,
             companyName: _companyNameController.text.trim(),
             companyCode: _companyCodeController.text.trim(),
-            gstCode: _gstCodeController.text.trim(),
             contact: _contactController.text.trim(),
             address: _addressController.text.trim(),
             email: _emailController.text.trim(),
@@ -523,7 +507,6 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
         await offlineCtrl.addCompany(
           companyName: _companyNameController.text.trim(),
           companyCode: _companyCodeController.text.trim(),
-          gstCode: _gstCodeController.text.trim(),
           contact: _contactController.text.trim(),
           address: _addressController.text.trim(),
           email: _emailController.text.trim(),

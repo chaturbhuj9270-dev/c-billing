@@ -89,6 +89,12 @@ void main() {
       expect(imported.contactPerson, 'Meera');
       expect(CompanyEntity.fromServer({'id': 'c2'}).email, '');
     });
+
+    test('gstCode remains optional storage when UI omits it', () {
+      final c = CompanyEntity.create(companyName: 'Acme', gstCode: 'LEGACY1');
+      expect(c.copyWith(email: 'a@b.co').gstCode, 'LEGACY1');
+      expect(c.toSyncPayload()['gstCode'], 'LEGACY1');
+    });
   });
 
   group('ProductEntity', () {

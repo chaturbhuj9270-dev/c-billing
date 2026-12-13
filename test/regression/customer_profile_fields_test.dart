@@ -77,6 +77,16 @@ void main() {
       expect(updated.totalPurchases, 900);
     });
 
+    test('gstin stays optional storage (UI no longer collects it)', () {
+      final e = base();
+      expect(e.gstin, isNull);
+      final withGst = e.copyWith(gstin: '27AAPFU0939F1ZV');
+      expect(withGst.toSyncPayload()['gstin'], '27AAPFU0939F1ZV');
+      // Profile edits that omit gstin must keep the stored value.
+      expect(withGst.copyWith(name: 'Asha P').gstin, '27AAPFU0939F1ZV');
+      expect(withGst.currentPendingAmount, 250);
+    });
+
     test('clearBirthDate removes only the birth date', () {
       final withDate = base().copyWith(birthDate: DateTime(1991, 7, 9));
       expect(withDate.copyWith().birthDate, DateTime(1991, 7, 9));
