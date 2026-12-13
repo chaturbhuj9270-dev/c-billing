@@ -1460,6 +1460,15 @@ class EnglishLocalization {
       'Use exclusive base for stock cost (ITC)';
   static const String useExclusiveCogsForInclusiveHint =
       'When buying Including GST, record stock cost without claimable GST so profit stays accurate';
+  static const String autoApplyGstTitle = 'Auto apply GST on purchase';
+  static const String autoApplyGstHint =
+      'When on, new purchases and quick-add products start with GST applied using the default rates below. Sales and sales orders then inherit those product rates. You can still turn GST off on a sale line.';
+  static const String defaultGstRateTitle = 'Default GST rate (CGST + SGST)';
+  static const String defaultGstRateHint =
+      'Used only when a product has no GST rates yet';
+  static const String lineGstToggle = 'GST';
+  static const String lineGstOnHint = 'GST applied on this line';
+  static const String lineGstOffHint = 'GST disabled for this line only';
 
   // GST Module (Quick Action, Summary & Tally/CA Exports)
   static const String gstModuleTitle = 'My GST';

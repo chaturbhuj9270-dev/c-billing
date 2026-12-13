@@ -12452,6 +12452,83 @@ class AppLocalizations {
     }
   }
 
+  String get autoApplyGstTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.autoApplyGstTitle;
+      case 'Marathi':
+        return MarathiLocalization.autoApplyGstTitle;
+      default:
+        return EnglishLocalization.autoApplyGstTitle;
+    }
+  }
+
+  String get autoApplyGstHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.autoApplyGstHint;
+      case 'Marathi':
+        return MarathiLocalization.autoApplyGstHint;
+      default:
+        return EnglishLocalization.autoApplyGstHint;
+    }
+  }
+
+  String get defaultGstRateTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.defaultGstRateTitle;
+      case 'Marathi':
+        return MarathiLocalization.defaultGstRateTitle;
+      default:
+        return EnglishLocalization.defaultGstRateTitle;
+    }
+  }
+
+  String get defaultGstRateHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.defaultGstRateHint;
+      case 'Marathi':
+        return MarathiLocalization.defaultGstRateHint;
+      default:
+        return EnglishLocalization.defaultGstRateHint;
+    }
+  }
+
+  String get lineGstToggle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.lineGstToggle;
+      case 'Marathi':
+        return MarathiLocalization.lineGstToggle;
+      default:
+        return EnglishLocalization.lineGstToggle;
+    }
+  }
+
+  String get lineGstOnHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.lineGstOnHint;
+      case 'Marathi':
+        return MarathiLocalization.lineGstOnHint;
+      default:
+        return EnglishLocalization.lineGstOnHint;
+    }
+  }
+
+  String get lineGstOffHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.lineGstOffHint;
+      case 'Marathi':
+        return MarathiLocalization.lineGstOffHint;
+      default:
+        return EnglishLocalization.lineGstOffHint;
+    }
+  }
+
   String get gstModuleTitle {
     switch (languageCode) {
       case 'Hindi':

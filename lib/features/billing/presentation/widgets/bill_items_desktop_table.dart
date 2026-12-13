@@ -59,6 +59,7 @@ class BillItemsDesktopTable extends StatelessWidget {
       quantity: quantity ?? item.quantity,
       cgstPercent: item.cgstPercent,
       sgstPercent: item.sgstPercent,
+      gstApplied: item.gstApplied,
       hsnCode: item.hsnCode,
       unit: item.unit,
       sellUnit: item.sellUnit,
@@ -258,15 +259,45 @@ class BillItemsDesktopTable extends StatelessWidget {
         },
       ),
       gst: Center(
-        child: Text(
-          gst > 0 ? '${gst.toStringAsFixed(0)}%' : '—',
-          style: TextStyle(
-            fontFamily: 'Literata',
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: gst > 0 ? AppTheme.toneAmber : AppColors.mutedText(context),
-          ),
-        ),
+        child: gst <= 0
+            ? Text(
+                '—',
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.mutedText(context),
+                ),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    item.gstApplied ? '${gst.toStringAsFixed(0)}%' : 'Off',
+                    style: TextStyle(
+                      fontFamily: 'Literata',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: item.gstApplied
+                          ? AppTheme.toneAmber
+                          : AppColors.mutedText(context),
+                    ),
+                  ),
+                  SizedBox(
+                    height: 28,
+                    child: FittedBox(
+                      child: Switch(
+                        value: item.gstApplied,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        onChanged: (v) {
+                          _updateAt(index, item.copyWith(gstApplied: v));
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ),
       ),
       token: showEmployeeToken
           ? _TokenEditor(

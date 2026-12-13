@@ -34,6 +34,10 @@ class OrderItem {
   // SGST percentage
   final double sgstPercent;
 
+  /// When false, this order line is untaxed without changing product master rates.
+  /// Omitted / null in old JSON → true.
+  final bool gstApplied;
+
   // CGST amount
   final double cgstAmount;
 
@@ -60,12 +64,24 @@ class OrderItem {
     this.discountAmount = 0.0,
     this.cgstPercent = 0.0,
     this.sgstPercent = 0.0,
+    this.gstApplied = true,
     this.cgstAmount = 0.0,
     this.sgstAmount = 0.0,
     this.taxAmount = 0.0,
     required this.subtotal,
     required this.total,
   });
+
+  static bool _parseGstApplied(dynamic raw) {
+    if (raw == null) return true;
+    if (raw is bool) return raw;
+    if (raw is num) return raw != 0;
+    if (raw is String) {
+      final n = raw.trim().toLowerCase();
+      if (const ['false', '0', 'no', 'n'].contains(n)) return false;
+    }
+    return true;
+  }
 
   // Create from product with calculated values
   factory OrderItem.fromProductData({
@@ -78,12 +94,15 @@ class OrderItem {
     double discountPercent = 0.0,
     double cgstPercent = 0.0,
     double sgstPercent = 0.0,
+    bool gstApplied = true,
   }) {
     final subtotal = quantity * rate;
     final discountAmount = subtotal * (discountPercent / 100);
     final afterDiscount = subtotal - discountAmount;
-    final cgstAmount = afterDiscount * (cgstPercent / 100);
-    final sgstAmount = afterDiscount * (sgstPercent / 100);
+    final effectiveCgst = gstApplied ? cgstPercent : 0.0;
+    final effectiveSgst = gstApplied ? sgstPercent : 0.0;
+    final cgstAmount = afterDiscount * (effectiveCgst / 100);
+    final sgstAmount = afterDiscount * (effectiveSgst / 100);
     final taxAmount = cgstAmount + sgstAmount;
     final total = afterDiscount + taxAmount;
 
@@ -98,6 +117,7 @@ class OrderItem {
       discountAmount: discountAmount,
       cgstPercent: cgstPercent,
       sgstPercent: sgstPercent,
+      gstApplied: gstApplied,
       cgstAmount: cgstAmount,
       sgstAmount: sgstAmount,
       taxAmount: taxAmount,
@@ -163,22 +183,16 @@ class OrderItem {
     double? discountPercent,
     double? cgstPercent,
     double? sgstPercent,
+    bool? gstApplied,
   }) {
     final newQuantity = quantity ?? this.quantity;
     final newRate = rate ?? this.rate;
     final newDiscountPercent = discountPercent ?? this.discountPercent;
     final newCgstPercent = cgstPercent ?? this.cgstPercent;
     final newSgstPercent = sgstPercent ?? this.sgstPercent;
+    final newGstApplied = gstApplied ?? this.gstApplied;
 
-    final subtotal = newQuantity * newRate;
-    final discountAmount = subtotal * (newDiscountPercent / 100);
-    final afterDiscount = subtotal - discountAmount;
-    final cgstAmount = afterDiscount * (newCgstPercent / 100);
-    final sgstAmount = afterDiscount * (newSgstPercent / 100);
-    final taxAmount = cgstAmount + sgstAmount;
-    final total = afterDiscount + taxAmount;
-
-    return OrderItem(
+    return OrderItem.fromProductData(
       id: id ?? this.id,
       productId: productId ?? this.productId,
       productName: productName ?? this.productName,
@@ -186,14 +200,9 @@ class OrderItem {
       quantity: newQuantity,
       rate: newRate,
       discountPercent: newDiscountPercent,
-      discountAmount: discountAmount,
       cgstPercent: newCgstPercent,
       sgstPercent: newSgstPercent,
-      cgstAmount: cgstAmount,
-      sgstAmount: sgstAmount,
-      taxAmount: taxAmount,
-      subtotal: subtotal,
-      total: total,
+      gstApplied: newGstApplied,
     );
   }
 
@@ -210,6 +219,7 @@ class OrderItem {
       'discountAmount': discountAmount,
       'cgstPercent': cgstPercent,
       'sgstPercent': sgstPercent,
+      'gstApplied': gstApplied,
       'cgstAmount': cgstAmount,
       'sgstAmount': sgstAmount,
       'taxAmount': taxAmount,
@@ -220,7 +230,9 @@ class OrderItem {
 
   // Create from JSON
   factory OrderItem.fromJson(Map<String, dynamic> json) {
-    return OrderItem(
+    final gstApplied = _parseGstApplied(json['gstApplied']);
+    // Recompute from rates so gstApplied:false zeros tax even on old rows.
+    return OrderItem.fromProductData(
       id: json['id'] as String,
       productId: json['productId'] as String? ?? '',
       productName: json['productName'] as String? ?? '',
@@ -228,14 +240,9 @@ class OrderItem {
       quantity: json['quantity'] as int? ?? 0,
       rate: (json['rate'] as num?)?.toDouble() ?? 0.0,
       discountPercent: (json['discountPercent'] as num?)?.toDouble() ?? 0.0,
-      discountAmount: (json['discountAmount'] as num?)?.toDouble() ?? 0.0,
       cgstPercent: (json['cgstPercent'] as num?)?.toDouble() ?? 0.0,
       sgstPercent: (json['sgstPercent'] as num?)?.toDouble() ?? 0.0,
-      cgstAmount: (json['cgstAmount'] as num?)?.toDouble() ?? 0.0,
-      sgstAmount: (json['sgstAmount'] as num?)?.toDouble() ?? 0.0,
-      taxAmount: (json['taxAmount'] as num?)?.toDouble() ?? 0.0,
-      subtotal: (json['subtotal'] as num?)?.toDouble() ?? 0.0,
-      total: (json['total'] as num?)?.toDouble() ?? 0.0,
+      gstApplied: gstApplied,
     );
   }
 

@@ -56,6 +56,21 @@ class InventoryIntegrationService {
     _instance = null;
   }
 
+  /// Stamp purchase GST onto the product only when it currently has no rates,
+  /// so manually set product GST is never overwritten.
+  @visibleForTesting
+  static bool shouldStampProductGst({
+    required double productCgstPercent,
+    required double productSgstPercent,
+    required bool isGstApplied,
+    required double cgstPercent,
+    required double sgstPercent,
+  }) {
+    if (!isGstApplied) return false;
+    if (cgstPercent <= 0 && sgstPercent <= 0) return false;
+    return productCgstPercent <= 0 && productSgstPercent <= 0;
+  }
+
   // Creates purchase, FIFO batch, ledger, and product stock/price updates.
   // [purchasePrice] stays exclusive COGS for FIFO/batch; GST snapshot → PurchaseEntity only.
   Future<IntegratedPurchaseResult> processPurchase({
@@ -191,11 +206,25 @@ class InventoryIntegrationService {
         await _productController.incrementStock(productId, quantity);
         final entity = await _productController.getProductByServerId(productId);
         if (entity != null) {
+          final stampGst = shouldStampProductGst(
+            productCgstPercent: entity.cgstPercent,
+            productSgstPercent: entity.sgstPercent,
+            isGstApplied: isGstApplied,
+            cgstPercent: cgstPercent,
+            sgstPercent: sgstPercent,
+          );
           await _productController.updateProduct(
             id: entity.id,
             purchasePrice: purchasePrice,
             // Only update salesPrice if it was 0 (not yet set)
             salesPrice: entity.salesPrice == 0 ? salesPrice : null,
+            cgstPercent: stampGst ? cgstPercent : null,
+            sgstPercent: stampGst ? sgstPercent : null,
+            hsnCode: stampGst
+                ? ((hsnCode != null && hsnCode.trim().isNotEmpty)
+                      ? hsnCode.trim()
+                      : entity.hsnCode)
+                : null,
           );
         }
       } else {
@@ -205,12 +234,26 @@ class InventoryIntegrationService {
           final entity = await _productController.getProductById(localId);
           if (entity != null) {
             final newStock = entity.currentStock + quantity;
+            final stampGst = shouldStampProductGst(
+              productCgstPercent: entity.cgstPercent,
+              productSgstPercent: entity.sgstPercent,
+              isGstApplied: isGstApplied,
+              cgstPercent: cgstPercent,
+              sgstPercent: sgstPercent,
+            );
             await _productController.updateProduct(
               id: entity.id,
               purchasePrice: purchasePrice,
               // Only update salesPrice if it was 0 (not yet set)
               salesPrice: entity.salesPrice == 0 ? salesPrice : null,
               currentStock: newStock,
+              cgstPercent: stampGst ? cgstPercent : null,
+              sgstPercent: stampGst ? sgstPercent : null,
+              hsnCode: stampGst
+                  ? ((hsnCode != null && hsnCode.trim().isNotEmpty)
+                        ? hsnCode.trim()
+                        : entity.hsnCode)
+                  : null,
             );
           }
         }
@@ -296,11 +339,12 @@ class InventoryIntegrationService {
               subtotal: item.subtotal,
               returnedQuantity: item.returnedQuantity,
               hsnCode: item.hsnCode,
-              cgstPercent: isInterstate ? 0 : item.cgstPercent,
-              sgstPercent: isInterstate ? 0 : item.sgstPercent,
+              cgstPercent: isInterstate ? 0 : item.effectiveCgstPercent,
+              sgstPercent: isInterstate ? 0 : item.effectiveSgstPercent,
               igstPercent: isInterstate
-                  ? (item.cgstPercent + item.sgstPercent)
+                  ? (item.effectiveCgstPercent + item.effectiveSgstPercent)
                   : 0,
+              gstApplied: item.gstApplied,
               unit: item.unit,
               sellUnit: item.sellUnit,
               unitsPerPack: item.unitsPerPack,

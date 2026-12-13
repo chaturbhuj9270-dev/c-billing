@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:c_billing/core/services/purchase_settings_service.dart';
 import 'package:c_billing/core/services/gst_settings_service.dart';
@@ -23,6 +25,8 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
   late bool _useFefo;
   bool _defaultPurchaseTaxInclusive = false;
   bool _purchaseInclusiveCogsExclusive = true;
+  bool _autoApplyGst = true;
+  late TextEditingController _defaultGstRateController;
   late AppLocalizations _localizations;
   late List<String> _availableUnits;
   late String _defaultUnit;
@@ -47,6 +51,10 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
         GstSettingsService.instance.defaultPurchaseTaxInclusive;
     _purchaseInclusiveCogsExclusive =
         GstSettingsService.instance.purchaseInclusiveCogsExclusive;
+    _autoApplyGst = GstSettingsService.instance.autoApplyGst;
+    _defaultGstRateController = TextEditingController(
+      text: _formatGstRate(GstSettingsService.instance.defaultCgstPercent),
+    );
     GstSettingsService.instance.reload().then((_) {
       if (!mounted) return;
       setState(() {
@@ -54,6 +62,10 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
             GstSettingsService.instance.defaultPurchaseTaxInclusive;
         _purchaseInclusiveCogsExclusive =
             GstSettingsService.instance.purchaseInclusiveCogsExclusive;
+        _autoApplyGst = GstSettingsService.instance.autoApplyGst;
+        _defaultGstRateController.text = _formatGstRate(
+          GstSettingsService.instance.defaultCgstPercent,
+        );
       });
     });
     _availableUnits = List.from(
@@ -78,8 +90,23 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
 
   @override
   void dispose() {
+    _defaultGstRateController.dispose();
     _animController.dispose();
     super.dispose();
+  }
+
+  String _formatGstRate(double value) {
+    if (value == value.roundToDouble()) return value.round().toString();
+    return value.toString();
+  }
+
+  Future<void> _persistDefaultGstRate(String raw) async {
+    final parsed = double.tryParse(raw.trim());
+    if (parsed == null || parsed < 0 || parsed > 100) return;
+    await GstSettingsService.instance.setDefaultGstPercents(
+      cgstPercent: parsed,
+      sgstPercent: parsed,
+    );
   }
 
   @override
@@ -250,6 +277,65 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                       .setPurchaseInclusiveCogsExclusive(value);
                                 },
                               ),
+                              const SizedBox(height: 12),
+                              _buildModernToggle(
+                                icon: Icons.auto_awesome_rounded,
+                                iconColor: AppTheme.blue,
+                                title: _localizations.autoApplyGstTitle,
+                                subtitle: _localizations.autoApplyGstHint,
+                                value: _autoApplyGst,
+                                onChanged: (value) async {
+                                  setState(() => _autoApplyGst = value);
+                                  await GstSettingsService.instance
+                                      .setAutoApplyGst(value);
+                                },
+                              ),
+                              if (_autoApplyGst) ...[
+                                const SizedBox(height: 12),
+                                Text(
+                                  _localizations.defaultGstRateTitle,
+                                  style: const TextStyle(
+                                    fontFamily: 'Literata',
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _localizations.defaultGstRateHint,
+                                  style: TextStyle(
+                                    fontFamily: 'Literata',
+                                    fontSize: 12,
+                                    color: AppTheme.grey600,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                TextField(
+                                  controller: _defaultGstRateController,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                                  decoration: InputDecoration(
+                                    labelText: 'CGST % (= SGST %)',
+                                    suffixText: '%',
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                  onChanged: (value) {
+                                    unawaited(_persistDefaultGstRate(value));
+                                  },
+                                  onEditingComplete: () {
+                                    unawaited(
+                                      _persistDefaultGstRate(
+                                        _defaultGstRateController.text,
+                                      ),
+                                    );
+                                    FocusScope.of(context).unfocus();
+                                  },
+                                ),
+                              ],
                             ],
                           ),
 

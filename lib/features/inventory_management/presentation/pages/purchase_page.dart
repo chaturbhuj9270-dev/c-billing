@@ -349,10 +349,19 @@ class _PurchasePageState extends State<PurchasePage>
     final nameController = TextEditingController();
     final purchasePriceController = TextEditingController();
     final salesPriceController = TextEditingController();
-    final cgstController = TextEditingController();
-    final sgstController = TextEditingController();
+    final autoApply = GstSettingsService.instance.autoApplyGst;
+    final defaultRate = GstSettingsService.instance.defaultCgstPercent;
+    final defaultRateText = defaultRate == defaultRate.roundToDouble()
+        ? defaultRate.round().toString()
+        : defaultRate.toString();
+    final cgstController = TextEditingController(
+      text: autoApply ? defaultRateText : '',
+    );
+    final sgstController = TextEditingController(
+      text: autoApply ? defaultRateText : '',
+    );
     final hsnController = TextEditingController();
-    var applyGst = false;
+    var applyGst = autoApply;
     Map<String, dynamic>? sheetSelectedCompany;
     Map<String, dynamic>? sheetSelectedSupplier;
 
@@ -2597,10 +2606,25 @@ class _PurchasePageState extends State<PurchasePage>
   }
 
   void _seedPurchaseGstFromProduct(Product product) {
-    _purchaseCgstPercent = product.cgstPercent;
-    _purchaseSgstPercent = product.sgstPercent;
-    _purchaseHsnCode = product.hsnCode;
-    _applyGst = product.cgstPercent > 0 || product.sgstPercent > 0;
+    final hasProductRates =
+        product.cgstPercent > 0 || product.sgstPercent > 0;
+    final autoApply = GstSettingsService.instance.autoApplyGst;
+    if (hasProductRates) {
+      _purchaseCgstPercent = product.cgstPercent;
+      _purchaseSgstPercent = product.sgstPercent;
+      _purchaseHsnCode = product.hsnCode;
+      _applyGst = true;
+    } else if (autoApply) {
+      _purchaseCgstPercent = GstSettingsService.instance.defaultCgstPercent;
+      _purchaseSgstPercent = GstSettingsService.instance.defaultSgstPercent;
+      _purchaseHsnCode = product.hsnCode;
+      _applyGst = true;
+    } else {
+      _purchaseCgstPercent = product.cgstPercent;
+      _purchaseSgstPercent = product.sgstPercent;
+      _purchaseHsnCode = product.hsnCode;
+      _applyGst = false;
+    }
     _purchaseGstMode = GstModeResolver.resolvePurchaseMode(
       productInclusive: product.purchaseTaxInclusive,
       shopDefaultInclusive:

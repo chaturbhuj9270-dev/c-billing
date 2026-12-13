@@ -3373,6 +3373,76 @@
       ]
     },
     {
+      "id": "gst-auto-apply",
+      "name": "Auto apply GST from Purchase Settings; stamp product; per-line sale/order disable",
+      "files": [
+        "lib/core/services/gst_settings_service.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+        "lib/core/services/inventory_integration_service.dart",
+        "lib/features/billing/domain/entities/bill_item.dart",
+        "lib/features/billing/offline/entities/bill_entity.dart",
+        "lib/features/billing/presentation/pages/billing_page.dart",
+        "lib/features/billing/presentation/widgets/billing_line_item_widgets.dart",
+        "lib/features/billing/presentation/widgets/bill_items_desktop_table.dart",
+        "lib/features/event_order/domain/entities/order_item.dart",
+        "lib/features/event_order/presentation/pages/event_order_screen.dart"
+      ],
+      "invariants": [
+        "GstSettingsService.autoApplyGst defaults to true; when on, purchase seed and quick-add use defaultCgstPercent/defaultSgstPercent only for products with zero rates. Shops can turn it off in Purchase Settings.",
+        "processPurchase stamps product cgst/sgst/hsn only when the product currently has both rates at 0 and the purchase applied GST with rates > 0 — never overwrites manual product GST.",
+        "BillItem.gstApplied and OrderItem.gstApplied default true (old JSON omit → true); effective rates are zero when false so a sale/order line can disable GST without changing the product master.",
+        "Bill Settings gstFeatureEnabled remains the sale master switch; inclusive/exclusive 3-tier GstModeResolver and PurchaseEntity GST snapshot are unchanged. No Timer.periodic, no collection .snapshots(), no CustomerTransactionOfflineController writes.",
+        "Event/sales-order barcode/quick-add must pass product CGST/SGST/HSN (fromProductEntity or fromProductData with rates), not zero-rate fromProductData-only."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/services/gst_settings_service.dart",
+          "contains": "autoApplyGst"
+        },
+        {
+          "file": "lib/core/services/gst_settings_service.dart",
+          "contains": "defaultCgstPercent"
+        },
+        {
+          "file": "lib/core/services/inventory_integration_service.dart",
+          "contains": "shouldStampProductGst"
+        },
+        {
+          "file": "lib/features/billing/domain/entities/bill_item.dart",
+          "contains": "effectiveCgstPercent"
+        },
+        {
+          "file": "lib/features/event_order/domain/entities/order_item.dart",
+          "contains": "gstApplied"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_seedPurchaseGstFromProduct"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/core/services/gst_settings_service.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling for GST auto-apply settings"
+        },
+        {
+          "file": "lib/core/services/gst_settings_service.dart",
+          "contains": ".snapshots()",
+          "why": "no collection listeners for GST auto-apply settings"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "purchase GST auto-apply UI must never write the customer ledger"
+        }
+      ],
+      "tests": [
+        "test/regression/gst_auto_apply_test.dart"
+      ]
+    },
+    {
       "id": "gst-module",
       "name": "GST Module with Summary, Registers & Tally/CA Exports",
       "description": "Read-only offline-first GST module accessible from Quick Actions, Flyout Menu, and Desktop Side Nav with GSTR-1, GSTR-2 ITC, GSTR-3B, HSN summary, pre-filing audit checks, and multi-format exports (PDF, CA Excel CSV, TallyPrime XML, Tally Excel CSV, GSTR-1 JSON).",

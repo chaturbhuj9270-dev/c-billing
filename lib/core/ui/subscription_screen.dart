@@ -75,7 +75,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   Future<void> _loadPricing() async {
-    final pricing = await _subscriptionService.fetchPricing();
+    final pricing = await _subscriptionService.fetchPricing(force: true);
     if (!mounted) return;
     setState(() => _pricing = pricing);
   }

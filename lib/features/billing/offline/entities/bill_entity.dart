@@ -52,6 +52,8 @@ class BillItemEmbedded {
   double cgstPercent;
   double sgstPercent;
   double igstPercent;
+  /// Omitted in old JSON → true (GST applied when rates &gt; 0).
+  bool gstApplied;
   String? unit; // Base unit (kg, ltr, pcs)
   String? sellUnit; // Sale unit (gm, ml, kg, ltr, pcs, Strip, …)
   int unitsPerPack; // Pack size for bulk↔loose display (stock is base)
@@ -70,6 +72,7 @@ class BillItemEmbedded {
     this.cgstPercent = 0.0,
     this.sgstPercent = 0.0,
     this.igstPercent = 0.0,
+    this.gstApplied = true,
     this.unit,
     this.sellUnit,
     this.unitsPerPack = 1,
@@ -90,11 +93,23 @@ class BillItemEmbedded {
       'cgstPercent': cgstPercent,
       'sgstPercent': sgstPercent,
       'igstPercent': igstPercent,
+      'gstApplied': gstApplied,
       'unit': unit,
       'sellUnit': sellUnit,
       'unitsPerPack': unitsPerPack,
       if (employeeToken != null) 'employeeToken': employeeToken,
     };
+  }
+
+  static bool _parseGstApplied(dynamic raw) {
+    if (raw == null) return true;
+    if (raw is bool) return raw;
+    if (raw is num) return raw != 0;
+    if (raw is String) {
+      final n = raw.trim().toLowerCase();
+      if (const ['false', '0', 'no', 'n'].contains(n)) return false;
+    }
+    return true;
   }
 
   static BillItemEmbedded fromJson(Map<String, dynamic> json) {
@@ -115,6 +130,7 @@ class BillItemEmbedded {
       cgstPercent: (json['cgstPercent'] as num?)?.toDouble() ?? 0.0,
       sgstPercent: (json['sgstPercent'] as num?)?.toDouble() ?? 0.0,
       igstPercent: (json['igstPercent'] as num?)?.toDouble() ?? 0.0,
+      gstApplied: _parseGstApplied(json['gstApplied']),
       unit: json['unit'] as String?,
       sellUnit: json['sellUnit'] as String?,
       unitsPerPack: (json['unitsPerPack'] as num?)?.toInt() ?? 1,
@@ -138,6 +154,7 @@ class BillItemEmbedded {
       cgstPercent: cgstPercent,
       sgstPercent: sgstPercent,
       igstPercent: igstPercent,
+      gstApplied: gstApplied,
       unit: unit,
       sellUnit: sellUnit,
       unitsPerPack: unitsPerPack,

@@ -1468,6 +1468,15 @@ class HindiLocalization {
       'स्टॉक लागत में GST छोड़कर रखें (ITC)';
   static const String useExclusiveCogsForInclusiveHint =
       'GST सहित खरीद पर क्लेम योग्य GST हटाकर स्टॉक लागत सहेजें ताकि मुनाफा सही रहे';
+  static const String autoApplyGstTitle = 'खरीद पर GST स्वतः लागू करें';
+  static const String autoApplyGstHint =
+      'चालू होने पर नई खरीद और त्वरित उत्पाद जोड़ने में नीचे दिए गए डिफ़ॉल्ट दरों से GST लागू होगा। बिक्री और सेल्स ऑर्डर उन उत्पाद दरों को अपनाएंगे। बिक्री लाइन पर GST बंद भी कर सकते हैं।';
+  static const String defaultGstRateTitle = 'डिफ़ॉल्ट GST दर (CGST + SGST)';
+  static const String defaultGstRateHint =
+      'केवल तब जब उत्पाद पर अभी GST दर नहीं है';
+  static const String lineGstToggle = 'GST';
+  static const String lineGstOnHint = 'इस लाइन पर GST लागू';
+  static const String lineGstOffHint = 'केवल इस लाइन के लिए GST बंद';
 
   // GST Module (Quick Action, Summary & Tally/CA Exports)
   static const String gstModuleTitle = 'मेरा GST';

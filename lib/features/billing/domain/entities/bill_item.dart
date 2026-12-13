@@ -16,6 +16,9 @@ class BillItem {
   returnedQuantity; // Track how many units have been returned (changed to double)
   final double cgstPercent; // Per-product CGST percentage
   final double sgstPercent; // Per-product SGST percentage
+  /// When false, this sale line is untaxed without changing product master rates.
+  /// Omitted / null in old JSON → true.
+  final bool gstApplied;
   final String? hsnCode; // HSN code for GST compliance
   final String? unit; // Base unit (kg, ltr, pcs, Tablet, etc.)
   final String? sellUnit; // Unit used for sale (kg, gm, Strip, Tablet, …)
@@ -37,6 +40,7 @@ class BillItem {
     this.returnedQuantity = 0,
     this.cgstPercent = 0.0,
     this.sgstPercent = 0.0,
+    this.gstApplied = true,
     this.hsnCode,
     this.unit,
     this.sellUnit,
@@ -44,11 +48,15 @@ class BillItem {
     this.employeeToken,
   });
 
+  /// Rates used for tax math (zero when [gstApplied] is false).
+  double get effectiveCgstPercent => gstApplied ? cgstPercent : 0.0;
+  double get effectiveSgstPercent => gstApplied ? sgstPercent : 0.0;
+
   // CGST amount computed from subtotal
-  double get cgstAmount => subtotal * cgstPercent / 100;
+  double get cgstAmount => subtotal * effectiveCgstPercent / 100;
 
   // SGST amount computed from subtotal
-  double get sgstAmount => subtotal * sgstPercent / 100;
+  double get sgstAmount => subtotal * effectiveSgstPercent / 100;
 
   // Total GST amount for this item
   double get totalGstAmount => cgstAmount + sgstAmount;
@@ -116,6 +124,18 @@ class BillItem {
       returnedQuantity > 0.001 &&
       returnedQuantity < quantity - 0.001; // Small tolerance for floating point
 
+  static bool _parseGstApplied(dynamic raw) {
+    if (raw == null) return true;
+    if (raw is bool) return raw;
+    if (raw is num) return raw != 0;
+    if (raw is String) {
+      final n = raw.trim().toLowerCase();
+      if (const ['false', '0', 'no', 'n'].contains(n)) return false;
+      if (const ['true', '1', 'yes', 'y'].contains(n)) return true;
+    }
+    return true;
+  }
+
   // Factory constructor to create from JSON (for Firebase)
   factory BillItem.fromJson(Map<String, dynamic> json) {
     try {
@@ -132,6 +152,7 @@ class BillItem {
         returnedQuantity: ((json['returnedQuantity'] ?? 0) as num).toDouble(),
         cgstPercent: ((json['cgstPercent'] ?? 0) as num).toDouble(),
         sgstPercent: ((json['sgstPercent'] ?? 0) as num).toDouble(),
+        gstApplied: _parseGstApplied(json['gstApplied']),
         hsnCode: json['hsnCode'] as String?,
         unit: json['unit'] as String?,
         sellUnit: json['sellUnit'] as String?,
@@ -171,6 +192,7 @@ class BillItem {
       'returnedQuantity': returnedQuantity,
       'cgstPercent': cgstPercent,
       'sgstPercent': sgstPercent,
+      'gstApplied': gstApplied,
       'hsnCode': hsnCode,
       'unit': unit,
       'sellUnit': sellUnit,
@@ -199,6 +221,7 @@ class BillItem {
     double? returnedQuantity,
     double? cgstPercent,
     double? sgstPercent,
+    bool? gstApplied,
     String? hsnCode,
     String? unit,
     String? sellUnit,
@@ -219,6 +242,7 @@ class BillItem {
       returnedQuantity: returnedQuantity ?? this.returnedQuantity,
       cgstPercent: cgstPercent ?? this.cgstPercent,
       sgstPercent: sgstPercent ?? this.sgstPercent,
+      gstApplied: gstApplied ?? this.gstApplied,
       hsnCode: hsnCode ?? this.hsnCode,
       unit: unit ?? this.unit,
       sellUnit: sellUnit ?? this.sellUnit,
@@ -242,6 +266,7 @@ class BillItem {
     double returnedQuantity = 0,
     double cgstPercent = 0.0,
     double sgstPercent = 0.0,
+    bool gstApplied = true,
     String? hsnCode,
     String? unit,
     String? sellUnit,
@@ -261,6 +286,7 @@ class BillItem {
       returnedQuantity: returnedQuantity,
       cgstPercent: cgstPercent,
       sgstPercent: sgstPercent,
+      gstApplied: gstApplied,
       hsnCode: hsnCode,
       unit: unit,
       sellUnit: sellUnit,

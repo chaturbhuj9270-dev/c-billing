@@ -264,7 +264,25 @@ async function loadSubscriptionPricing() {
     return normalizeSubscriptionPricing(DEFAULT_SUBSCRIPTION_PRICING);
   }
 
-  return normalizeSubscriptionPricing(snap.data() || {});
+  const data = snap.data() || {};
+  // Price bump Dec 2026: migrate stale 3999 docs to current default (4999).
+  if (Number(data.offerAmount) === 3999) {
+    const migrated = {
+      ...data,
+      offerAmount: DEFAULT_SUBSCRIPTION_PRICING.offerAmount,
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+    await ref.set(
+      {
+        offerAmount: DEFAULT_SUBSCRIPTION_PRICING.offerAmount,
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+    return normalizeSubscriptionPricing(migrated);
+  }
+
+  return normalizeSubscriptionPricing(data);
 }
 
 async function activateSubscription(uid, orderId, orderData = {}) {

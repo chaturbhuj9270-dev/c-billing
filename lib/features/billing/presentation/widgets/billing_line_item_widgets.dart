@@ -247,6 +247,7 @@ class BillItemsLineList extends StatelessWidget {
                                 quantity: item.quantity,
                                 cgstPercent: item.cgstPercent,
                                 sgstPercent: item.sgstPercent,
+                                gstApplied: item.gstApplied,
                                 hsnCode: item.hsnCode,
                                 unit: item.unit,
                                 sellUnit: item.sellUnit,
@@ -286,16 +287,44 @@ class BillItemsLineList extends StatelessWidget {
                                     vertical: 1,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.orange50,
+                                    color: item.gstApplied
+                                        ? AppTheme.orange50
+                                        : AppTheme.grey100,
                                     borderRadius: BorderRadius.circular(3),
                                   ),
                                   child: Text(
-                                    '${(item.cgstPercent + item.sgstPercent).toStringAsFixed(0)}%',
+                                    item.gstApplied
+                                        ? '${(item.cgstPercent + item.sgstPercent).toStringAsFixed(0)}%'
+                                        : localizations.lineGstOffHint,
                                     style: TextStyle(
                                       fontFamily: 'Literata',
                                       fontSize: 9,
-                                      color: AppTheme.orange700,
+                                      color: item.gstApplied
+                                          ? AppTheme.orange700
+                                          : AppTheme.grey600,
                                       fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Tooltip(
+                                  message: item.gstApplied
+                                      ? localizations.lineGstOnHint
+                                      : localizations.lineGstOffHint,
+                                  child: SizedBox(
+                                    height: 28,
+                                    child: FittedBox(
+                                      child: Switch(
+                                        value: item.gstApplied,
+                                        materialTapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                        onChanged: (v) {
+                                          _updateItem(
+                                            index,
+                                            item.copyWith(gstApplied: v),
+                                          );
+                                        },
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -339,6 +368,7 @@ class BillItemsLineList extends StatelessWidget {
                                   quantity: item.quantity - step,
                                   cgstPercent: item.cgstPercent,
                                   sgstPercent: item.sgstPercent,
+                                  gstApplied: item.gstApplied,
                                   hsnCode: item.hsnCode,
                                   unit: item.unit,
                                   sellUnit: item.sellUnit,
@@ -382,6 +412,7 @@ class BillItemsLineList extends StatelessWidget {
                                 quantity: newQty,
                                 cgstPercent: item.cgstPercent,
                                 sgstPercent: item.sgstPercent,
+                                gstApplied: item.gstApplied,
                                 hsnCode: item.hsnCode,
                                 unit: item.unit,
                                 sellUnit: item.sellUnit,
@@ -412,6 +443,7 @@ class BillItemsLineList extends StatelessWidget {
                                   quantity: item.quantity + step,
                                   cgstPercent: item.cgstPercent,
                                   sgstPercent: item.sgstPercent,
+                                  gstApplied: item.gstApplied,
                                   hsnCode: item.hsnCode,
                                   unit: item.unit,
                                   sellUnit: item.sellUnit,

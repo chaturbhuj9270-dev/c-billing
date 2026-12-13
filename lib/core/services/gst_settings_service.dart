@@ -23,6 +23,9 @@ class GstSettingsService extends ChangeNotifier {
   bool _defaultPurchaseTaxInclusive = false;
   bool _defaultSaleTaxInclusive = true;
   bool _purchaseInclusiveCogsExclusive = true;
+  bool _autoApplyGst = true;
+  double _defaultCgstPercent = 9;
+  double _defaultSgstPercent = 9;
   int _clientUpdatedAtMs = 0;
 
   bool _initialized = false;
@@ -39,6 +42,16 @@ class GstSettingsService extends ChangeNotifier {
   /// When buying Including GST, store extracted exclusive base as FIFO COGS
   /// (standard ITC accounting). Toggle off for non-ITC / composition shops.
   bool get purchaseInclusiveCogsExclusive => _purchaseInclusiveCogsExclusive;
+
+  /// When true, purchase/quick-add seeds Apply GST for products with no rates.
+  /// Default `true` (on); shops can turn it off in Purchase Settings.
+  bool get autoApplyGst => _autoApplyGst;
+
+  /// Default CGST % used when [autoApplyGst] stamps a zero-rate product.
+  double get defaultCgstPercent => _defaultCgstPercent;
+
+  /// Default SGST % used when [autoApplyGst] stamps a zero-rate product.
+  double get defaultSgstPercent => _defaultSgstPercent;
 
   String? get _ownerId => TenantContext.dataOwnerIdOrNull;
 
@@ -148,14 +161,41 @@ class GstSettingsService extends ChangeNotifier {
       map['purchaseInclusiveCogsExclusive'],
       fallback: _purchaseInclusiveCogsExclusive,
     );
+    _autoApplyGst = ReportColumnSettingsSync.coerceBool(
+      map['autoApplyGst'],
+      fallback: _autoApplyGst,
+    );
+    _defaultCgstPercent = _coercePercent(
+      map['defaultCgstPercent'],
+      fallback: _defaultCgstPercent,
+    );
+    _defaultSgstPercent = _coercePercent(
+      map['defaultSgstPercent'],
+      fallback: _defaultSgstPercent,
+    );
     final stamp = ReportColumnSettingsSync.readClientUpdatedAtMs(map);
     if (stamp != null) _clientUpdatedAtMs = stamp;
+  }
+
+  static double _coercePercent(dynamic value, {required double fallback}) {
+    if (value is num) {
+      final n = value.toDouble();
+      if (n >= 0 && n <= 100) return n;
+    }
+    if (value is String) {
+      final n = double.tryParse(value.trim());
+      if (n != null && n >= 0 && n <= 100) return n;
+    }
+    return fallback;
   }
 
   Map<String, dynamic> _toPayload() => {
     'defaultPurchaseTaxInclusive': _defaultPurchaseTaxInclusive,
     'defaultSaleTaxInclusive': _defaultSaleTaxInclusive,
     'purchaseInclusiveCogsExclusive': _purchaseInclusiveCogsExclusive,
+    'autoApplyGst': _autoApplyGst,
+    'defaultCgstPercent': _defaultCgstPercent,
+    'defaultSgstPercent': _defaultSgstPercent,
     ReportColumnSettingsSync.clientUpdatedAtMsKey: _clientUpdatedAtMs,
   };
 
@@ -211,6 +251,31 @@ class GstSettingsService extends ChangeNotifier {
   Future<void> setPurchaseInclusiveCogsExclusive(bool value) async {
     if (_purchaseInclusiveCogsExclusive == value && _initialized) return;
     _purchaseInclusiveCogsExclusive = value;
+    _initialized = true;
+    await _persist();
+  }
+
+  Future<void> setAutoApplyGst(bool value) async {
+    if (_autoApplyGst == value && _initialized) return;
+    _autoApplyGst = value;
+    _initialized = true;
+    await _persist();
+  }
+
+  /// Persists default CGST/SGST together (UI keeps them equal).
+  Future<void> setDefaultGstPercents({
+    required double cgstPercent,
+    required double sgstPercent,
+  }) async {
+    final cgst = cgstPercent.clamp(0, 100).toDouble();
+    final sgst = sgstPercent.clamp(0, 100).toDouble();
+    if (_defaultCgstPercent == cgst &&
+        _defaultSgstPercent == sgst &&
+        _initialized) {
+      return;
+    }
+    _defaultCgstPercent = cgst;
+    _defaultSgstPercent = sgst;
     _initialized = true;
     await _persist();
   }

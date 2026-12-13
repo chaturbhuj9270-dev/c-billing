@@ -184,10 +184,30 @@ class SubscriptionService {
   /// is on the shop owner's user doc; cache key still uses owner when known.
   String? get _cacheUid => _userId ?? _authUid;
 
-  /// Loads offer price from Firestore / Cloud Function.
-  /// Safe to call repeatedly; caches until [force] is true.
+  /// Loads offer price from Cloud Function (seeds/migrates Firestore), then
+  /// Firestore, then local defaults. Safe to call repeatedly; caches until
+  /// [force] is true.
   Future<SubscriptionPricing> fetchPricing({bool force = false}) async {
     if (_pricingLoaded && !force) return _pricing;
+
+    // Prefer callable so server can seed / migrate app_config/subscription
+    // (e.g. 3999 → 4999). Direct Firestore reads alone never bump stale docs.
+    try {
+      final callable = _functions.httpsCallable('getSubscriptionPricing');
+      final result = await callable.call().timeout(const Duration(seconds: 12));
+      final data = Map<String, dynamic>.from(result.data as Map);
+      _pricing = _pricingOrDefaultIfLegacy(
+        SubscriptionPricing.fromMap(data),
+      );
+      _pricingLoaded = true;
+      debugPrint(
+        '[SubscriptionService] Pricing from Cloud Function: '
+        '${_pricing.priceLabel}',
+      );
+      return _pricing;
+    } catch (e) {
+      debugPrint('[SubscriptionService] Cloud Function pricing failed: $e');
+    }
 
     try {
       final doc = await _firestore
@@ -197,7 +217,9 @@ class SubscriptionService {
           .timeout(const Duration(seconds: 8));
 
       if (doc.exists && doc.data() != null) {
-        _pricing = SubscriptionPricing.fromMap(doc.data()!);
+        _pricing = _pricingOrDefaultIfLegacy(
+          SubscriptionPricing.fromMap(doc.data()!),
+        );
         _pricingLoaded = true;
         debugPrint(
           '[SubscriptionService] Pricing from Firestore: '
@@ -210,25 +232,21 @@ class SubscriptionService {
       debugPrint('[SubscriptionService] Firestore pricing read failed: $e');
     }
 
-    // Fallback: callable seeds app_config if missing.
-    try {
-      final callable = _functions.httpsCallable('getSubscriptionPricing');
-      final result = await callable.call().timeout(const Duration(seconds: 12));
-      final data = Map<String, dynamic>.from(result.data as Map);
-      _pricing = SubscriptionPricing.fromMap(data);
-      _pricingLoaded = true;
-      debugPrint(
-        '[SubscriptionService] Pricing from Cloud Function: '
-        '${_pricing.priceLabel}',
-      );
-      return _pricing;
-    } catch (e) {
-      debugPrint(
-        '[SubscriptionService] Pricing fetch failed, using defaults: $e',
-      );
-      _pricing = SubscriptionPricing.defaults;
-      return _pricing;
+    debugPrint('[SubscriptionService] Pricing fetch failed, using defaults');
+    _pricing = SubscriptionPricing.defaults;
+    return _pricing;
+  }
+
+  /// Remote `app_config` may still have the old ₹3999 offer until Functions
+  /// migrate it — prefer current local defaults so the paywall matches.
+  static SubscriptionPricing _pricingOrDefaultIfLegacy(
+    SubscriptionPricing remote,
+  ) {
+    if (remote.offerAmount == 3999 &&
+        SubscriptionPricing.defaults.offerAmount != 3999) {
+      return SubscriptionPricing.defaults;
     }
+    return remote;
   }
 
   static DateTime? _parseDate(dynamic value) {

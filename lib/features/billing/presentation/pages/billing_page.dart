@@ -184,9 +184,10 @@ class _BillingPageState extends State<BillingPage> {
   GstMode _gstMode = GstMode.noGst;
   bool _userOverrodeGstMode = false;
 
-  // Product master tax (CGST/SGST saved at purchase) present on any line item
-  bool get _hasItemLevelTax =>
-      _billItems.any((i) => i.cgstPercent > 0 || i.sgstPercent > 0);
+  // Product master tax present on any line that still has GST applied
+  bool get _hasItemLevelTax => _billItems.any(
+        (i) => i.effectiveCgstPercent > 0 || i.effectiveSgstPercent > 0,
+      );
 
   // GST / Other charges only when turned on in Bill Settings.
   bool get _showGstOnBill => _taxSettings.gstFeatureEnabled;
@@ -219,8 +220,8 @@ class _BillingPageState extends State<BillingPage> {
             .map(
               (i) => (
                 subtotal: i.subtotal,
-                cgstPercent: i.cgstPercent,
-                sgstPercent: i.sgstPercent,
+                cgstPercent: i.effectiveCgstPercent,
+                sgstPercent: i.effectiveSgstPercent,
               ),
             )
             .toList(),

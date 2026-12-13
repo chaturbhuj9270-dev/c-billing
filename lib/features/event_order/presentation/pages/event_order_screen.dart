@@ -2268,6 +2268,52 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                             ),
                           ),
                         ],
+                        if (item.cgstPercent > 0 || item.sgstPercent > 0) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: item.gstApplied
+                                  ? AppTheme.orange50
+                                  : AppTheme.grey100,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                            child: Text(
+                              item.gstApplied
+                                  ? 'GST ${(item.cgstPercent + item.sgstPercent).toStringAsFixed(0)}%'
+                                  : AppLocalizations.of(
+                                      LanguageService.instance.currentLanguage,
+                                    ).lineGstOffHint,
+                              style: TextStyle(
+                                fontFamily: 'Literata',
+                                fontSize: 9,
+                                color: item.gstApplied
+                                    ? AppTheme.orange700
+                                    : AppTheme.grey600,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            height: 28,
+                            child: FittedBox(
+                              child: Switch(
+                                value: item.gstApplied,
+                                materialTapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                                onChanged: (v) {
+                                  setState(() {
+                                    _orderItems[index] =
+                                        item.copyWith(gstApplied: v);
+                                  });
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -3654,6 +3700,16 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     final productName = productData['productName'] as String;
     final unitPrice = (productData['unitPrice'] as num?)?.toDouble() ?? 0.0;
 
+    // Prefer full product entity so GST/HSN rates are not dropped.
+    ProductEntity? matched;
+    for (final p in _products) {
+      final id = p.serverId ?? 'local_${p.id}';
+      if (id == productId || 'local_${p.id}' == productId) {
+        matched = p;
+        break;
+      }
+    }
+
     // Check if product already exists in order
     final existingIndex = _orderItems.indexWhere(
       (item) => item.productId == productId,
@@ -3666,8 +3722,17 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         _orderItems[existingIndex] = existing.copyWith(
           quantity: existing.quantity + 1,
         );
+      } else if (matched != null) {
+        final product = matched;
+        _orderItems.add(
+          OrderItem.fromProductEntity(
+            entity: product,
+            quantity: 1,
+            rate: unitPrice > 0 ? unitPrice : product.salesPrice,
+          ),
+        );
       } else {
-        // Add new item
+        // Fallback when product list does not yet contain the scanned item.
         _orderItems.add(
           OrderItem.fromProductData(
             id: const Uuid().v4(),
@@ -3676,6 +3741,9 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             quantity: 1,
             rate: unitPrice,
             discountPercent: 0,
+            cgstPercent: (productData['cgstPercent'] as num?)?.toDouble() ?? 0,
+            sgstPercent: (productData['sgstPercent'] as num?)?.toDouble() ?? 0,
+            hsnCode: productData['hsnCode'] as String?,
           ),
         );
       }
