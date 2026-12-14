@@ -8,6 +8,8 @@ class PurchaseReturn {
   final String reason;
   final String status; // 'completed', 'pending', 'cancelled'
   final List<PurchaseReturnItem> items;
+  /// GST debit-note style number for purchase returns (optional).
+  final String? debitNoteNumber;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -20,6 +22,7 @@ class PurchaseReturn {
     this.reason = '',
     this.status = 'completed',
     this.items = const [],
+    this.debitNoteNumber,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -44,6 +47,10 @@ class PurchaseReturn {
       reason: (json['reason'] ?? '') as String,
       status: (json['status'] ?? 'completed') as String,
       items: itemsList,
+      debitNoteNumber: (json['debitNoteNumber'] as String?)?.trim().isNotEmpty ==
+              true
+          ? (json['debitNoteNumber'] as String).trim()
+          : null,
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'] as String)
           : DateTime.now(),
@@ -63,6 +70,7 @@ class PurchaseReturn {
       'reason': reason,
       'status': status,
       'items': items.map((e) => e.toJson()).toList(),
+      if (debitNoteNumber != null) 'debitNoteNumber': debitNoteNumber,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };
@@ -77,6 +85,7 @@ class PurchaseReturn {
     String? reason,
     String? status,
     List<PurchaseReturnItem>? items,
+    String? debitNoteNumber,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -89,6 +98,7 @@ class PurchaseReturn {
       reason: reason ?? this.reason,
       status: status ?? this.status,
       items: items ?? this.items,
+      debitNoteNumber: debitNoteNumber ?? this.debitNoteNumber,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

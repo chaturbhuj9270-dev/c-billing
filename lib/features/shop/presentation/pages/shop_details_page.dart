@@ -52,6 +52,8 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
   bool _isLoading = false;
   bool _isLoadingDetails = true;
   bool _isCompositionDealer = false;
+  bool _isPharmacy = false;
+  final _drugLicenceController = TextEditingController();
   // QR Code state - now stores base64 image data
   String? _qrCodeBase64;
   bool _isUploadingQr = false;
@@ -117,6 +119,8 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
           _emailController.text = _stringField(data, 'email');
           _gstController.text = _stringField(data, 'gst');
           _isCompositionDealer = data['isCompositionDealer'] == true;
+          _isPharmacy = data['isPharmacy'] == true;
+          _drugLicenceController.text = _stringField(data, 'drugLicenceNo');
           _bankNameController.text = _stringField(data, 'bankName');
           _accountNumberController.text = _stringField(data, 'accountNumber');
           _ifscCodeController.text = _stringField(data, 'ifscCode');
@@ -260,6 +264,8 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
             'email': _emailController.text.trim(),
             'gst': _gstController.text.trim(),
             'isCompositionDealer': _isCompositionDealer,
+            'isPharmacy': _isPharmacy,
+            'drugLicenceNo': _drugLicenceController.text.trim(),
             'bankName': _bankNameController.text.trim(),
             'accountNumber': _accountNumberController.text.trim(),
             'ifscCode': _ifscCodeController.text.trim().toUpperCase(),
@@ -1329,6 +1335,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
     _upiIdController.dispose();
     // Terms and Conditions
     _termsConditionsController.dispose();
+    _drugLicenceController.dispose();
     super.dispose();
   }
 
@@ -1459,6 +1466,33 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                     onChanged: (v) => setState(
                                       () => _isCompositionDealer = v,
                                     ),
+                                  ),
+                                  SwitchListTile.adaptive(
+                                    contentPadding: EdgeInsets.zero,
+                                    title: Text(
+                                      _localizations.pharmacyShop,
+                                      style: const TextStyle(
+                                        fontFamily: 'Literata',
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      _localizations.pharmacyShopHint,
+                                      style: const TextStyle(
+                                        fontFamily: 'Literata',
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                    value: _isPharmacy,
+                                    onChanged: (v) =>
+                                        setState(() => _isPharmacy = v),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  _buildInputField(
+                                    label: _localizations.drugLicenceNo,
+                                    controller: _drugLicenceController,
+                                    icon: Icons.local_pharmacy_outlined,
                                   ),
                                 ],
                               ),

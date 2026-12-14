@@ -1,5 +1,6 @@
 import 'package:c_billing/core/printing/bill_print_math.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_extra_charge.dart';
+import 'package:c_billing/features/billing/domain/entities/bill_item.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_service_charge.dart';
 
 // Model representing a single item for printing on POS bill
@@ -15,6 +16,10 @@ class PrintBillItem {
   final String? hsnCode;
   final String? unit; // Base unit (kg, ltr, pcs)
   final String? sellUnit; // Unit used for sale (gm, ml, kg, ltr, pcs)
+  // Batch details (printed per PharmacyPrintColumns; null for old bills)
+  final String? batchNumber;
+  final DateTime? expiryDate;
+  final double? mrp;
 
   const PrintBillItem({
     required this.name,
@@ -28,7 +33,15 @@ class PrintBillItem {
     this.hsnCode,
     this.unit,
     this.sellUnit,
+    this.batchNumber,
+    this.expiryDate,
+    this.mrp,
   });
+
+  bool get hasBatchNumber =>
+      batchNumber != null && batchNumber!.trim().isNotEmpty;
+  bool get hasExpiry => expiryDate != null;
+  bool get hasMrp => mrp != null && mrp! > 0;
 
   // CGST amount computed from amount
   double get cgstAmount => amount * cgstPercent / 100;
@@ -78,7 +91,18 @@ class PrintBillItem {
 
   // Create from BillItem entity
   factory PrintBillItem.fromBillItem(dynamic billItem) {
+    String? batchNumber;
+    DateTime? expiry;
+    double? mrp;
+    try {
+      batchNumber = billItem.batchNumber as String?;
+      expiry = BillItem.parseExpiryDate(billItem.expiryDate);
+      mrp = (billItem.mrp as num?)?.toDouble();
+    } catch (_) {}
     return PrintBillItem(
+      batchNumber: batchNumber,
+      expiryDate: expiry,
+      mrp: mrp,
       name: billItem.productName as String,
       companyName: billItem.companyName as String?,
       quantity: (billItem.quantity as num).toDouble(),
@@ -106,6 +130,9 @@ class PrintBillItem {
       'hsnCode': hsnCode,
       'unit': unit,
       'sellUnit': sellUnit,
+      if (batchNumber != null) 'batchNumber': batchNumber,
+      if (expiryDate != null) 'expiryDate': BillItem.formatExpiryDate(expiryDate),
+      if (mrp != null) 'mrp': mrp,
     };
   }
 }
@@ -205,6 +232,11 @@ class PrintBillData {
   // non-zero). 0 for documents that do not round.
   final double roundOff;
 
+  // Pharmacy prescription details; printed only when non-empty.
+  final String? patientName;
+  final String? doctorName;
+  final String? rxNumber;
+
   const PrintBillData({
     required this.billNumber,
     required this.dateTime,
@@ -249,7 +281,21 @@ class PrintBillData {
     this.extraCharges = const [],
     this.customerId,
     this.roundOff = 0.0,
+    this.patientName,
+    this.doctorName,
+    this.rxNumber,
   });
+
+  static bool _filled(String? v) => v != null && v.trim().isNotEmpty;
+
+  /// Non-empty prescription lines as (label key, value) for print.
+  List<({String field, String value})> get prescriptionLines => [
+        if (_filled(patientName)) (field: 'patient', value: patientName!.trim()),
+        if (_filled(doctorName)) (field: 'doctor', value: doctorName!.trim()),
+        if (_filled(rxNumber)) (field: 'rx', value: rxNumber!.trim()),
+      ];
+
+  bool get hasPrescription => prescriptionLines.isNotEmpty;
 
   /// Copy with a different customer total-due (null clears it).
   PrintBillData withTotalDue(double? totalDue) => PrintBillData(
@@ -296,6 +342,9 @@ class PrintBillData {
     extraCharges: extraCharges,
     customerId: customerId,
     roundOff: roundOff,
+    patientName: patientName,
+    doctorName: doctorName,
+    rxNumber: rxNumber,
   );
 
   /// Whether a "Round off" row should be printed.
@@ -361,6 +410,14 @@ class PrintBillData {
       final raw = (bill.customerId as String?)?.trim();
       if (raw != null && raw.isNotEmpty) customerKey = raw;
     } catch (_) {}
+    String? patient;
+    String? doctor;
+    String? rx;
+    try {
+      patient = bill.patientName as String?;
+      doctor = bill.doctorName as String?;
+      rx = bill.rxNumber as String?;
+    } catch (_) {}
 
     return PrintBillData(
       billNumber: bill.billNumber as String,
@@ -408,6 +465,9 @@ class PrintBillData {
       extraCharges: extras,
       customerId: customerKey,
       roundOff: totals.roundOff,
+      patientName: patient,
+      doctorName: doctor,
+      rxNumber: rx,
     );
   }
 

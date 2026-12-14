@@ -9481,6 +9481,39 @@ class $BillRecordsTable extends BillRecords
     requiredDuringInsert: false,
     defaultValue: const Constant('CASH'),
   );
+  static const VerificationMeta _patientNameMeta = const VerificationMeta(
+    'patientName',
+  );
+  @override
+  late final GeneratedColumn<String> patientName = GeneratedColumn<String>(
+    'patient_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _doctorNameMeta = const VerificationMeta(
+    'doctorName',
+  );
+  @override
+  late final GeneratedColumn<String> doctorName = GeneratedColumn<String>(
+    'doctor_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _rxNumberMeta = const VerificationMeta(
+    'rxNumber',
+  );
+  @override
+  late final GeneratedColumn<String> rxNumber = GeneratedColumn<String>(
+    'rx_number',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _syncStatusMeta = const VerificationMeta(
     'syncStatus',
   );
@@ -9551,6 +9584,9 @@ class $BillRecordsTable extends BillRecords
     isInterstate,
     extraChargesJson,
     paymentMode,
+    patientName,
+    doctorName,
+    rxNumber,
     syncStatus,
     createdAt,
     updatedAt,
@@ -9850,6 +9886,27 @@ class $BillRecordsTable extends BillRecords
         ),
       );
     }
+    if (data.containsKey('patient_name')) {
+      context.handle(
+        _patientNameMeta,
+        patientName.isAcceptableOrUnknown(
+          data['patient_name']!,
+          _patientNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('doctor_name')) {
+      context.handle(
+        _doctorNameMeta,
+        doctorName.isAcceptableOrUnknown(data['doctor_name']!, _doctorNameMeta),
+      );
+    }
+    if (data.containsKey('rx_number')) {
+      context.handle(
+        _rxNumberMeta,
+        rxNumber.isAcceptableOrUnknown(data['rx_number']!, _rxNumberMeta),
+      );
+    }
     if (data.containsKey('sync_status')) {
       context.handle(
         _syncStatusMeta,
@@ -10023,6 +10080,18 @@ class $BillRecordsTable extends BillRecords
         DriftSqlType.string,
         data['${effectivePrefix}payment_mode'],
       )!,
+      patientName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}patient_name'],
+      ),
+      doctorName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}doctor_name'],
+      ),
+      rxNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rx_number'],
+      ),
       syncStatus: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}sync_status'],
@@ -10080,6 +10149,9 @@ class BillRecord extends DataClass implements Insertable<BillRecord> {
   final bool isInterstate;
   final String extraChargesJson;
   final String paymentMode;
+  final String? patientName;
+  final String? doctorName;
+  final String? rxNumber;
   final int syncStatus;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -10119,6 +10191,9 @@ class BillRecord extends DataClass implements Insertable<BillRecord> {
     required this.isInterstate,
     required this.extraChargesJson,
     required this.paymentMode,
+    this.patientName,
+    this.doctorName,
+    this.rxNumber,
     required this.syncStatus,
     required this.createdAt,
     required this.updatedAt,
@@ -10179,6 +10254,15 @@ class BillRecord extends DataClass implements Insertable<BillRecord> {
     map['is_interstate'] = Variable<bool>(isInterstate);
     map['extra_charges_json'] = Variable<String>(extraChargesJson);
     map['payment_mode'] = Variable<String>(paymentMode);
+    if (!nullToAbsent || patientName != null) {
+      map['patient_name'] = Variable<String>(patientName);
+    }
+    if (!nullToAbsent || doctorName != null) {
+      map['doctor_name'] = Variable<String>(doctorName);
+    }
+    if (!nullToAbsent || rxNumber != null) {
+      map['rx_number'] = Variable<String>(rxNumber);
+    }
     map['sync_status'] = Variable<int>(syncStatus);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -10240,6 +10324,15 @@ class BillRecord extends DataClass implements Insertable<BillRecord> {
       isInterstate: Value(isInterstate),
       extraChargesJson: Value(extraChargesJson),
       paymentMode: Value(paymentMode),
+      patientName: patientName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(patientName),
+      doctorName: doctorName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(doctorName),
+      rxNumber: rxNumber == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rxNumber),
       syncStatus: Value(syncStatus),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -10287,6 +10380,9 @@ class BillRecord extends DataClass implements Insertable<BillRecord> {
       isInterstate: serializer.fromJson<bool>(json['isInterstate']),
       extraChargesJson: serializer.fromJson<String>(json['extraChargesJson']),
       paymentMode: serializer.fromJson<String>(json['paymentMode']),
+      patientName: serializer.fromJson<String?>(json['patientName']),
+      doctorName: serializer.fromJson<String?>(json['doctorName']),
+      rxNumber: serializer.fromJson<String?>(json['rxNumber']),
       syncStatus: serializer.fromJson<int>(json['syncStatus']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -10331,6 +10427,9 @@ class BillRecord extends DataClass implements Insertable<BillRecord> {
       'isInterstate': serializer.toJson<bool>(isInterstate),
       'extraChargesJson': serializer.toJson<String>(extraChargesJson),
       'paymentMode': serializer.toJson<String>(paymentMode),
+      'patientName': serializer.toJson<String?>(patientName),
+      'doctorName': serializer.toJson<String?>(doctorName),
+      'rxNumber': serializer.toJson<String?>(rxNumber),
       'syncStatus': serializer.toJson<int>(syncStatus),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -10373,6 +10472,9 @@ class BillRecord extends DataClass implements Insertable<BillRecord> {
     bool? isInterstate,
     String? extraChargesJson,
     String? paymentMode,
+    Value<String?> patientName = const Value.absent(),
+    Value<String?> doctorName = const Value.absent(),
+    Value<String?> rxNumber = const Value.absent(),
     int? syncStatus,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -10418,6 +10520,9 @@ class BillRecord extends DataClass implements Insertable<BillRecord> {
     isInterstate: isInterstate ?? this.isInterstate,
     extraChargesJson: extraChargesJson ?? this.extraChargesJson,
     paymentMode: paymentMode ?? this.paymentMode,
+    patientName: patientName.present ? patientName.value : this.patientName,
+    doctorName: doctorName.present ? doctorName.value : this.doctorName,
+    rxNumber: rxNumber.present ? rxNumber.value : this.rxNumber,
     syncStatus: syncStatus ?? this.syncStatus,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -10519,6 +10624,13 @@ class BillRecord extends DataClass implements Insertable<BillRecord> {
       paymentMode: data.paymentMode.present
           ? data.paymentMode.value
           : this.paymentMode,
+      patientName: data.patientName.present
+          ? data.patientName.value
+          : this.patientName,
+      doctorName: data.doctorName.present
+          ? data.doctorName.value
+          : this.doctorName,
+      rxNumber: data.rxNumber.present ? data.rxNumber.value : this.rxNumber,
       syncStatus: data.syncStatus.present
           ? data.syncStatus.value
           : this.syncStatus,
@@ -10565,6 +10677,9 @@ class BillRecord extends DataClass implements Insertable<BillRecord> {
           ..write('isInterstate: $isInterstate, ')
           ..write('extraChargesJson: $extraChargesJson, ')
           ..write('paymentMode: $paymentMode, ')
+          ..write('patientName: $patientName, ')
+          ..write('doctorName: $doctorName, ')
+          ..write('rxNumber: $rxNumber, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -10609,6 +10724,9 @@ class BillRecord extends DataClass implements Insertable<BillRecord> {
     isInterstate,
     extraChargesJson,
     paymentMode,
+    patientName,
+    doctorName,
+    rxNumber,
     syncStatus,
     createdAt,
     updatedAt,
@@ -10652,6 +10770,9 @@ class BillRecord extends DataClass implements Insertable<BillRecord> {
           other.isInterstate == this.isInterstate &&
           other.extraChargesJson == this.extraChargesJson &&
           other.paymentMode == this.paymentMode &&
+          other.patientName == this.patientName &&
+          other.doctorName == this.doctorName &&
+          other.rxNumber == this.rxNumber &&
           other.syncStatus == this.syncStatus &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -10693,6 +10814,9 @@ class BillRecordsCompanion extends UpdateCompanion<BillRecord> {
   final Value<bool> isInterstate;
   final Value<String> extraChargesJson;
   final Value<String> paymentMode;
+  final Value<String?> patientName;
+  final Value<String?> doctorName;
+  final Value<String?> rxNumber;
   final Value<int> syncStatus;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -10732,6 +10856,9 @@ class BillRecordsCompanion extends UpdateCompanion<BillRecord> {
     this.isInterstate = const Value.absent(),
     this.extraChargesJson = const Value.absent(),
     this.paymentMode = const Value.absent(),
+    this.patientName = const Value.absent(),
+    this.doctorName = const Value.absent(),
+    this.rxNumber = const Value.absent(),
     this.syncStatus = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -10772,6 +10899,9 @@ class BillRecordsCompanion extends UpdateCompanion<BillRecord> {
     this.isInterstate = const Value.absent(),
     this.extraChargesJson = const Value.absent(),
     this.paymentMode = const Value.absent(),
+    this.patientName = const Value.absent(),
+    this.doctorName = const Value.absent(),
+    this.rxNumber = const Value.absent(),
     required int syncStatus,
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -10816,6 +10946,9 @@ class BillRecordsCompanion extends UpdateCompanion<BillRecord> {
     Expression<bool>? isInterstate,
     Expression<String>? extraChargesJson,
     Expression<String>? paymentMode,
+    Expression<String>? patientName,
+    Expression<String>? doctorName,
+    Expression<String>? rxNumber,
     Expression<int>? syncStatus,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -10856,6 +10989,9 @@ class BillRecordsCompanion extends UpdateCompanion<BillRecord> {
       if (isInterstate != null) 'is_interstate': isInterstate,
       if (extraChargesJson != null) 'extra_charges_json': extraChargesJson,
       if (paymentMode != null) 'payment_mode': paymentMode,
+      if (patientName != null) 'patient_name': patientName,
+      if (doctorName != null) 'doctor_name': doctorName,
+      if (rxNumber != null) 'rx_number': rxNumber,
       if (syncStatus != null) 'sync_status': syncStatus,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -10898,6 +11034,9 @@ class BillRecordsCompanion extends UpdateCompanion<BillRecord> {
     Value<bool>? isInterstate,
     Value<String>? extraChargesJson,
     Value<String>? paymentMode,
+    Value<String?>? patientName,
+    Value<String?>? doctorName,
+    Value<String?>? rxNumber,
     Value<int>? syncStatus,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -10938,6 +11077,9 @@ class BillRecordsCompanion extends UpdateCompanion<BillRecord> {
       isInterstate: isInterstate ?? this.isInterstate,
       extraChargesJson: extraChargesJson ?? this.extraChargesJson,
       paymentMode: paymentMode ?? this.paymentMode,
+      patientName: patientName ?? this.patientName,
+      doctorName: doctorName ?? this.doctorName,
+      rxNumber: rxNumber ?? this.rxNumber,
       syncStatus: syncStatus ?? this.syncStatus,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -11052,6 +11194,15 @@ class BillRecordsCompanion extends UpdateCompanion<BillRecord> {
     if (paymentMode.present) {
       map['payment_mode'] = Variable<String>(paymentMode.value);
     }
+    if (patientName.present) {
+      map['patient_name'] = Variable<String>(patientName.value);
+    }
+    if (doctorName.present) {
+      map['doctor_name'] = Variable<String>(doctorName.value);
+    }
+    if (rxNumber.present) {
+      map['rx_number'] = Variable<String>(rxNumber.value);
+    }
     if (syncStatus.present) {
       map['sync_status'] = Variable<int>(syncStatus.value);
     }
@@ -11102,6 +11253,9 @@ class BillRecordsCompanion extends UpdateCompanion<BillRecord> {
           ..write('isInterstate: $isInterstate, ')
           ..write('extraChargesJson: $extraChargesJson, ')
           ..write('paymentMode: $paymentMode, ')
+          ..write('patientName: $patientName, ')
+          ..write('doctorName: $doctorName, ')
+          ..write('rxNumber: $rxNumber, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -23202,6 +23356,9 @@ typedef $$BillRecordsTableCreateCompanionBuilder =
       Value<bool> isInterstate,
       Value<String> extraChargesJson,
       Value<String> paymentMode,
+      Value<String?> patientName,
+      Value<String?> doctorName,
+      Value<String?> rxNumber,
       required int syncStatus,
       required DateTime createdAt,
       required DateTime updatedAt,
@@ -23243,6 +23400,9 @@ typedef $$BillRecordsTableUpdateCompanionBuilder =
       Value<bool> isInterstate,
       Value<String> extraChargesJson,
       Value<String> paymentMode,
+      Value<String?> patientName,
+      Value<String?> doctorName,
+      Value<String?> rxNumber,
       Value<int> syncStatus,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -23429,6 +23589,21 @@ class $$BillRecordsTableFilterComposer
 
   ColumnFilters<String> get paymentMode => $composableBuilder(
     column: $table.paymentMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get patientName => $composableBuilder(
+    column: $table.patientName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get doctorName => $composableBuilder(
+    column: $table.doctorName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rxNumber => $composableBuilder(
+    column: $table.rxNumber,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -23632,6 +23807,21 @@ class $$BillRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get patientName => $composableBuilder(
+    column: $table.patientName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get doctorName => $composableBuilder(
+    column: $table.doctorName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rxNumber => $composableBuilder(
+    column: $table.rxNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get syncStatus => $composableBuilder(
     column: $table.syncStatus,
     builder: (column) => ColumnOrderings(column),
@@ -23822,6 +24012,19 @@ class $$BillRecordsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get patientName => $composableBuilder(
+    column: $table.patientName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get doctorName => $composableBuilder(
+    column: $table.doctorName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get rxNumber =>
+      $composableBuilder(column: $table.rxNumber, builder: (column) => column);
+
   GeneratedColumn<int> get syncStatus => $composableBuilder(
     column: $table.syncStatus,
     builder: (column) => column,
@@ -23900,6 +24103,9 @@ class $$BillRecordsTableTableManager
                 Value<bool> isInterstate = const Value.absent(),
                 Value<String> extraChargesJson = const Value.absent(),
                 Value<String> paymentMode = const Value.absent(),
+                Value<String?> patientName = const Value.absent(),
+                Value<String?> doctorName = const Value.absent(),
+                Value<String?> rxNumber = const Value.absent(),
                 Value<int> syncStatus = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -23939,6 +24145,9 @@ class $$BillRecordsTableTableManager
                 isInterstate: isInterstate,
                 extraChargesJson: extraChargesJson,
                 paymentMode: paymentMode,
+                patientName: patientName,
+                doctorName: doctorName,
+                rxNumber: rxNumber,
                 syncStatus: syncStatus,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -23980,6 +24189,9 @@ class $$BillRecordsTableTableManager
                 Value<bool> isInterstate = const Value.absent(),
                 Value<String> extraChargesJson = const Value.absent(),
                 Value<String> paymentMode = const Value.absent(),
+                Value<String?> patientName = const Value.absent(),
+                Value<String?> doctorName = const Value.absent(),
+                Value<String?> rxNumber = const Value.absent(),
                 required int syncStatus,
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -24019,6 +24231,9 @@ class $$BillRecordsTableTableManager
                 isInterstate: isInterstate,
                 extraChargesJson: extraChargesJson,
                 paymentMode: paymentMode,
+                patientName: patientName,
+                doctorName: doctorName,
+                rxNumber: rxNumber,
                 syncStatus: syncStatus,
                 createdAt: createdAt,
                 updatedAt: updatedAt,

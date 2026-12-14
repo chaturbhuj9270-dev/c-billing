@@ -19,6 +19,11 @@ void main() {
         sellUnit: 'gm',
         unitsPerPack: 10,
         employeeToken: 7,
+        batchLocalId: 42,
+        batchNumber: 'LOT-A',
+        expiryDate: '2027-01-15',
+        mrp: 60,
+        drugSchedule: 'H1',
       );
 
   test('a return only raises returnedQuantity and keeps every other field', () {

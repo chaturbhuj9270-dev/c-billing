@@ -19,6 +19,7 @@ import '../upi_payment_uri.dart';
 import '../../../features/quotation/data/services/quotation_format_settings.dart';
 import '../../../features/shop/domain/entities/shop.dart';
 import '../../services/bill_report_settings_service.dart';
+import '../pharmacy_print_columns.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 
 // Service for generating PDF bills and sharing them
@@ -118,6 +119,8 @@ class PdfBillService {
         ].join('  ·  '),
       if (shop.gstNumber != null && shop.gstNumber!.isNotEmpty)
         '${labels.gstinColon}${shop.gstNumber}',
+      if (shop.hasDrugLicence)
+        '${labels.dlColon}${shop.drugLicenceNo!.trim()}',
       if (billData.customerPhone != null && billData.customerPhone!.isNotEmpty)
         '${labels.mobilePrefix}${billData.customerPhone}',
       if (shop.accountNumber != null && shop.accountNumber!.isNotEmpty) ...[
@@ -435,38 +438,57 @@ class PdfBillService {
                     ],
                   ),
                 ),
-                // GST on right
-                if (shopDetails.gstNumber != null &&
-                    shopDetails.gstNumber!.isNotEmpty)
-                  pw.Container(
-                    padding: const pw.EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: pw.BoxDecoration(
-                      color: PdfColor.fromInt(AppTheme.white.toARGB32()),
-                      borderRadius: pw.BorderRadius.circular(4),
-                    ),
-                    child: pw.Column(
-                      children: [
-                        _t(
-                          _billLabels.gstin,
-                          style: pw.TextStyle(
-                            fontSize: 7,
-                            fontWeight: pw.FontWeight.bold,
-                            color: primaryColor,
+                // GST / DL on right
+                if ((shopDetails.gstNumber != null &&
+                        shopDetails.gstNumber!.isNotEmpty) ||
+                    shopDetails.hasDrugLicence)
+                  pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.end,
+                    children: [
+                      if (shopDetails.gstNumber != null &&
+                          shopDetails.gstNumber!.isNotEmpty)
+                        pw.Container(
+                          padding: const pw.EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: pw.BoxDecoration(
+                            color: PdfColor.fromInt(AppTheme.white.toARGB32()),
+                            borderRadius: pw.BorderRadius.circular(4),
+                          ),
+                          child: pw.Column(
+                            children: [
+                              _t(
+                                _billLabels.gstin,
+                                style: pw.TextStyle(
+                                  fontSize: 7,
+                                  fontWeight: pw.FontWeight.bold,
+                                  color: primaryColor,
+                                ),
+                              ),
+                              pw.Text(
+                                shopDetails.gstNumber!,
+                                style: pw.TextStyle(
+                                  fontSize: 9,
+                                  fontWeight: pw.FontWeight.bold,
+                                  color: primaryColor,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
+                      if (shopDetails.hasDrugLicence) ...[
+                        pw.SizedBox(height: 4),
                         pw.Text(
-                          shopDetails.gstNumber!,
+                          '${_billLabels.dlColon}${shopDetails.drugLicenceNo!.trim()}',
                           style: pw.TextStyle(
-                            fontSize: 9,
+                            fontSize: 8,
                             fontWeight: pw.FontWeight.bold,
                             color: primaryColor,
                           ),
                         ),
                       ],
-                    ),
+                    ],
                   ),
               ],
             ),
@@ -639,6 +661,7 @@ class PdfBillService {
             billData,
             thinBorder,
             pw.BorderSide(color: primaryColor, width: 0.5),
+            isPharmacy: shopDetails.isPharmacy,
           ),
 
           // ═══════════════════════════════════════════ SUMMARY SECTION - Amounts & Amount in Words ═══════════════════════════════════════════
@@ -1292,9 +1315,15 @@ class PdfBillService {
   pw.Widget _buildDynamicItemsTable(
     PrintBillData billData,
     pw.BorderSide thinBorder,
-    pw.BorderSide borderSide,
-  ) {
+    pw.BorderSide borderSide, {
+    bool isPharmacy = false,
+  }) {
     final settings = BillReportSettingsService.instance;
+    final pharmacyCols = PharmacyPrintColumns.visible(
+      items: billData.items,
+      settingVisible: settings.isColumnVisible,
+      isPharmacy: isPharmacy,
+    );
 
     // Define column configurations
     final allColumns = <String, _ColumnConfig>{
@@ -1317,6 +1346,21 @@ class PdfBillService {
         _billLabels.company,
         const pw.FixedColumnWidth(70),
         pw.TextAlign.left,
+      ),
+      PharmacyPrintColumns.batchNo: _ColumnConfig(
+        _billLabels.batch,
+        const pw.FixedColumnWidth(48),
+        pw.TextAlign.center,
+      ),
+      PharmacyPrintColumns.expiry: _ColumnConfig(
+        _billLabels.exp,
+        const pw.FixedColumnWidth(40),
+        pw.TextAlign.center,
+      ),
+      PharmacyPrintColumns.mrp: _ColumnConfig(
+        _billLabels.mrp,
+        const pw.FixedColumnWidth(45),
+        pw.TextAlign.right,
       ),
       'quantity': _ColumnConfig(
         _billLabels.qtyLabel,
@@ -1357,6 +1401,7 @@ class PdfBillService {
       'product_name',
       'hsn_code',
       'company',
+      ...pharmacyCols,
       'quantity',
       'unit',
       'rate',
@@ -1364,6 +1409,12 @@ class PdfBillService {
       'tax',
       'amount',
     ]) {
+      if (colId == PharmacyPrintColumns.batchNo ||
+          colId == PharmacyPrintColumns.expiry ||
+          colId == PharmacyPrintColumns.mrp) {
+        visibleColumnIds.add(colId);
+        continue;
+      }
       if (settings.isColumnVisible(colId)) {
         visibleColumnIds.add(colId);
       }
@@ -1425,6 +1476,15 @@ class PdfBillService {
                   ? item.companyName!
                   : '-',
               align: pw.TextAlign.left,
+            );
+          case PharmacyPrintColumns.batchNo:
+          case PharmacyPrintColumns.expiry:
+          case PharmacyPrintColumns.mrp:
+            return _buildCompactCell(
+              PharmacyPrintColumns.cell(item, colId),
+              align: colId == PharmacyPrintColumns.mrp
+                  ? pw.TextAlign.right
+                  : pw.TextAlign.center,
             );
           case 'quantity':
             return _buildCompactCell(
@@ -1666,6 +1726,18 @@ class PdfBillService {
                       pw.SizedBox(height: 2),
                       _t(
                         '${_billLabels.gstinColon}${shopDetails.gstNumber}',
+                        textAlign: pw.TextAlign.center,
+                        maxLines: 1,
+                        style: pw.TextStyle(
+                          fontSize: 6,
+                          fontWeight: pw.FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                    if (shopDetails.hasDrugLicence) ...[
+                      pw.SizedBox(height: 1),
+                      _t(
+                        '${_billLabels.dlColon}${shopDetails.drugLicenceNo!.trim()}',
                         textAlign: pw.TextAlign.center,
                         maxLines: 1,
                         style: pw.TextStyle(

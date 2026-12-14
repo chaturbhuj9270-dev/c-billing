@@ -25,6 +25,7 @@ import 'package:c_billing/features/billing/data/services/bill_report_pdf_generat
 import 'package:c_billing/common_widgets/file_preview_page.dart';
 import 'package:c_billing/features/billing/presentation/widgets/bill_payment_qr_sheet.dart';
 import 'package:c_billing/features/billing/presentation/pages/bill_report_settings_page.dart';
+import 'package:c_billing/features/billing/presentation/pages/schedule_h1_register_page.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/ui/sync_status_icon.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
@@ -65,6 +66,7 @@ class _BillsListPageState extends State<BillsListPage>
   String? _printingBillId;
   bool _isProcessingPdf = false;
   bool _isGeneratingReport = false;
+  bool _isPharmacy = false;
 
   List<Bill> _bills = [];
   List<Bill> _filteredBills = [];
@@ -96,6 +98,7 @@ class _BillsListPageState extends State<BillsListPage>
 
     _localizations = AppLocalizations(LanguageService.instance.currentLanguage);
     LanguageService.instance.addListener(_onLanguageChanged);
+    unawaited(_loadPharmacyFlag());
 
     // Subscribe to bills stream for reactive updates
     _billsSubscription = BillOfflineController.instance.watchAllBills().listen((
@@ -148,6 +151,14 @@ class _BillsListPageState extends State<BillsListPage>
 
     // Trigger background sync to fetch latest from server
     BillSyncService.instance.syncNow();
+  }
+
+  Future<void> _loadPharmacyFlag() async {
+    try {
+      final shop = await _shopRepository.getShopDetails();
+      if (!mounted) return;
+      setState(() => _isPharmacy = shop.isPharmacy);
+    } catch (_) {}
   }
 
   @override
@@ -767,6 +778,16 @@ class _BillsListPageState extends State<BillsListPage>
             title: _localizations.billsHistory,
             subtitle: _localizations.viewAllTransactions,
             actions: [
+              if (_isPharmacy)
+                AppTopBar.action(
+                  icon: Icons.medication_liquid_rounded,
+                  onTap: () async {
+                    await showAppPage(
+                      context,
+                      const ScheduleH1RegisterPage(),
+                    );
+                  },
+                ),
               AppTopBar.action(
                 icon: Icons.description_rounded,
                 onTap: _generateBillReport,
@@ -788,6 +809,18 @@ class _BillsListPageState extends State<BillsListPage>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
+                  if (_isPharmacy) ...[
+                    AppTopBar.action(
+                      icon: Icons.medication_liquid_rounded,
+                      onTap: () async {
+                        await showAppPage(
+                          context,
+                          const ScheduleH1RegisterPage(),
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   AppTopBar.action(
                     icon: Icons.description_rounded,
                     onTap: _generateBillReport,

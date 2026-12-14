@@ -1800,4 +1800,37 @@ class EnglishLocalization {
   static String masterUnitAddedWithSubunit(String master, String sub) =>
       '"$master" added with subunit "$sub"';
 
+
+  // Pharmacy / medical shop
+  static const String pharmacyShop = 'Medical / pharmacy shop';
+  static const String pharmacyShopHint = 'Blocks expired stock, caps price at MRP, asks for Rx on Schedule H/H1/X and prints batch, expiry and MRP';
+  static const String drugLicenceNo = 'Drug licence no. (DL)';
+  static const String prescriptionDetails = 'Prescription details';
+  static const String patientName = 'Patient name';
+  static const String doctorName = 'Doctor name';
+  static const String rxNumber = 'Rx / prescription no.';
+  static const String prescriptionRecommended = 'Prescription recommended';
+  static const String continueAction = 'Continue';
+  static const String scheduleH1Register = 'Schedule H1 register';
+  static const String scheduleH1RegisterEmpty = 'No Schedule H1 / X sales in this period';
+  static const String debitNoteNo = 'Debit note no.';
+  static const String pdfBillBatch = 'Batch';
+  static const String pdfBillExp = 'Exp';
+  static const String pdfBillMrp = 'MRP';
+  static const String pdfBillDlColon = 'DL No: ';
+  static const String pdfBillPatientColon = 'Patient: ';
+  static const String pdfBillDoctorColon = 'Doctor: ';
+  static const String pdfBillRxColon = 'Rx No: ';
+  static String expiredStockCannotSell(String name) =>
+      'Expired stock cannot be sold: $name';
+  static String allStockExpired(String name) =>
+      'All stock of $name is expired. Return it to the supplier.';
+  static String priceAboveMrp(String name, String mrp) =>
+      '$name: selling price cannot exceed MRP ₹$mrp';
+  static String rxRequiredForSchedule(String name, String schedule) =>
+      'Schedule $schedule drug "$name" needs Rx number and patient name';
+  static String rxRecommendedForScheduleH(String names) =>
+      'Schedule H drug without Rx number: $names. Continue?';
+  static String debitNoteIssued(String number) =>
+      'Return saved. Debit note $number';
 }

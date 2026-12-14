@@ -278,6 +278,10 @@ class BillRecords extends Table {
   // CASH / UPI / CARD / ONLINE / CHEQUE / OTHER — how the customer paid
   TextColumn get paymentMode =>
       text().withDefault(const Constant('CASH'))();
+  // Pharmacy prescription details (v24, nullable)
+  TextColumn get patientName => text().nullable()();
+  TextColumn get doctorName => text().nullable()();
+  TextColumn get rxNumber => text().nullable()();
   IntColumn get syncStatus => integer()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -520,8 +524,10 @@ class AppDatabase extends _$AppDatabase {
   // suppliers/companies).
   // v23: products.default_purchase_unit, default_sales_unit, uom_conversions_json
   // (multi-UOM; guarded ADD COLUMN via _addMissingColumns).
+  // v24: bills.patient_name, doctor_name, rx_number (pharmacy Rx; nullable,
+  // guarded ADD COLUMN via _addMissingColumns).
   @override
-  int get schemaVersion => 23;
+  int get schemaVersion => 24;
 
   /// Adds [column] to [table] only when it is missing (idempotent, keeps data).
   Future<void> _addColumnIfMissing(
@@ -647,12 +653,14 @@ class AppDatabase extends _$AppDatabase {
         // v21: products.purchase_tax_inclusive + sale_tax_inclusive.
         // v22: purchases.claim_itc + expense GST columns + salary_slips.
         // v23: products multi-UOM defaults + conversion JSON.
+        // v24: bills pharmacy Rx columns.
         if (from < 18 ||
             from < 19 ||
             from < 20 ||
             from < 21 ||
             from < 22 ||
-            from < 23) {
+            from < 23 ||
+            from < 24) {
           await _addMissingColumns(m);
         }
         if (from < 12) {

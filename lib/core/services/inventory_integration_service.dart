@@ -311,6 +311,12 @@ class InventoryIntegrationService {
     /// Other service charges (description + amount). Stored as bill lines;
     /// never deducted from stock / FIFO.
     List<BillServiceCharge> serviceCharges = const [],
+    /// Pharmacy Rx fields (optional). Omitted for general shops.
+    String? patientName,
+    String? doctorName,
+    String? rxNumber,
+    /// When true, FIFO skips expired batches (Shop.isPharmacy).
+    bool skipExpiredBatches = false,
   }) async {
     try {
       debugPrint(
@@ -319,7 +325,10 @@ class InventoryIntegrationService {
       );
 
       // Block oversell before creating a bill — stock must never go negative.
-      final stockErrors = await validateStockForBill(items);
+      final stockErrors = await validateStockForBill(
+        items,
+        skipExpiredBatches: skipExpiredBatches,
+      );
       if (stockErrors.isNotEmpty) {
         final message = stockErrors.values.join('\n');
         debugPrint('[Integration] Stock validation failed: $message');
@@ -351,6 +360,11 @@ class InventoryIntegrationService {
               sellUnit: item.sellUnit,
               unitsPerPack: item.unitsPerPack,
               employeeToken: item.employeeToken,
+              batchLocalId: item.batchLocalId,
+              batchNumber: item.batchNumber,
+              expiryDate: item.expiryDate,
+              mrp: item.mrp,
+              drugSchedule: item.drugSchedule,
             ),
           )
           .toList();
@@ -403,6 +417,9 @@ class InventoryIntegrationService {
         isInterstate: isInterstate,
         extraCharges: extraCharges,
         paymentMode: paymentMode,
+        patientName: patientName,
+        doctorName: doctorName,
+        rxNumber: rxNumber,
       );
 
       final billId = billEntity.serverId ?? 'local_${billEntity.id}';
@@ -418,13 +435,15 @@ class InventoryIntegrationService {
         if (BillServiceCharge.isServiceItem(productId: item.productId)) {
           continue;
         }
-        // 2a. FIFO deduction from batches + ledger entries (exact fractional qty)
+        // 2a. FIFO deduction — prefer the batch the cashier picked on the line.
         final saleResult = await _fifoService.processFifoSale(
           productId: item.productId,
           quantity: item.quantity,
           sellingPrice: item.sellingPrice,
           billId: billId,
           notes: 'Bill: $billId',
+          preferredBatchLocalId: item.batchLocalId,
+          skipExpired: skipExpiredBatches,
         );
 
         if (!saleResult.success) {
@@ -700,7 +719,10 @@ class InventoryIntegrationService {
   // Aggregates quantity per real product id (batch-suffixed keys collapse),
   // and falls back to ProductEntity.currentStock when no FIFO batches exist.
   // Returns productId → user-facing error message.
-  Future<Map<String, String>> validateStockForBill(List<BillItem> items) async {
+  Future<Map<String, String>> validateStockForBill(
+    List<BillItem> items, {
+    bool skipExpiredBatches = false,
+  }) async {
     final quantities = <String, double>{};
     final names = <String, String>{};
     for (final item in items) {
@@ -713,7 +735,9 @@ class InventoryIntegrationService {
     for (final entry in quantities.entries) {
       final productId = entry.key;
       final requiredQty = entry.value;
-      var available = await _fifoService.getAvailableStock(productId);
+      var available = skipExpiredBatches
+          ? await _fifoService.getSellableStock(productId)
+          : await _fifoService.getAvailableStock(productId);
 
       // Legacy / no-batch products: use product.currentStock as the ceiling.
       if (available <= 0) {

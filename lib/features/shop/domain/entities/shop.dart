@@ -21,6 +21,11 @@ class Shop {
   final String? gstNumber;
   /// Composition dealer shops file CMP-08; tally GSTR-3B style report is N/A.
   final bool isCompositionDealer;
+  /// Medical / pharmacy shop: turns on expiry block, MRP ceiling, Rx rules and
+  /// batch/expiry/MRP printing. Old docs omit → false (general shop).
+  final bool isPharmacy;
+  /// Drug licence number printed next to GSTIN when present.
+  final String? drugLicenceNo;
   final String? logoUrl;
   final String? shopLogoBase64;
   final String? signatureBase64;
@@ -44,6 +49,8 @@ class Shop {
     this.email,
     this.gstNumber,
     this.isCompositionDealer = false,
+    this.isPharmacy = false,
+    this.drugLicenceNo,
     this.logoUrl,
     this.shopLogoBase64,
     this.signatureBase64,
@@ -69,6 +76,8 @@ class Shop {
       email: json['email'] as String?,
       gstNumber: json['gst'] as String?,
       isCompositionDealer: json['isCompositionDealer'] == true,
+      isPharmacy: json['isPharmacy'] == true,
+      drugLicenceNo: json['drugLicenceNo'] as String?,
       logoUrl: json['logoUrl'] as String?,
       shopLogoBase64: json['shopLogoBase64'] as String?,
       signatureBase64: json['signatureBase64'] as String?,
@@ -96,6 +105,8 @@ class Shop {
       'email': email,
       'gst': gstNumber,
       'isCompositionDealer': isCompositionDealer,
+      'isPharmacy': isPharmacy,
+      'drugLicenceNo': drugLicenceNo,
       'logoUrl': logoUrl,
       if (shopLogoBase64 != null && shopLogoBase64!.isNotEmpty)
         'shopLogoBase64': shopLogoBase64,
@@ -125,6 +136,8 @@ class Shop {
     String? email,
     String? gstNumber,
     bool? isCompositionDealer,
+    bool? isPharmacy,
+    String? drugLicenceNo,
     String? logoUrl,
     String? shopLogoBase64,
     bool setShopLogoBase64 = false,
@@ -151,6 +164,8 @@ class Shop {
       gstNumber: gstNumber ?? this.gstNumber,
       isCompositionDealer:
           isCompositionDealer ?? this.isCompositionDealer,
+      isPharmacy: isPharmacy ?? this.isPharmacy,
+      drugLicenceNo: drugLicenceNo ?? this.drugLicenceNo,
       logoUrl: logoUrl ?? this.logoUrl,
       shopLogoBase64:
           setShopLogoBase64 ? shopLogoBase64 : (shopLogoBase64 ?? this.shopLogoBase64),
@@ -168,6 +183,9 @@ class Shop {
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
+
+  bool get hasDrugLicence =>
+      drugLicenceNo != null && drugLicenceNo!.trim().isNotEmpty;
 
   // Check if shop has valid print details
   bool get hasValidPrintDetails =>

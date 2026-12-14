@@ -99,6 +99,11 @@ class Bill {
   // How the customer paid (CASH / UPI / CARD / …)
   final String paymentMode;
 
+  // Pharmacy prescription details (null when not captured)
+  final String? patientName;
+  final String? doctorName;
+  final String? rxNumber;
+
   // Whether the bill is synced with the server
   final bool isSynced;
 
@@ -140,8 +145,15 @@ class Bill {
     this.isInterstate = false,
     this.extraCharges = const [],
     this.paymentMode = 'CASH',
+    this.patientName,
+    this.doctorName,
+    this.rxNumber,
     this.isSynced = true,
   });
+
+  bool get hasPrescriptionDetails =>
+      [patientName, doctorName, rxNumber]
+          .any((v) => v != null && v.trim().isNotEmpty);
 
   double get extraChargesTotal =>
       extraCharges.fold(0.0, (sum, c) => sum + c.amount);
@@ -221,6 +233,9 @@ class Bill {
         paymentMode: (json['paymentMode'] as String?)?.trim().isNotEmpty == true
             ? (json['paymentMode'] as String).trim().toUpperCase()
             : 'CASH',
+        patientName: json['patientName'] as String?,
+        doctorName: json['doctorName'] as String?,
+        rxNumber: json['rxNumber'] as String?,
       );
     } catch (e) {
       debugPrint('[ERROR] Failed to parse Bill from JSON: $json');
@@ -276,6 +291,11 @@ class Bill {
         sellUnit: item.sellUnit,
         unitsPerPack: item.unitsPerPack,
         employeeToken: item.employeeToken,
+        batchLocalId: item.batchLocalId,
+        batchNumber: item.batchNumber,
+        expiryDate: item.expiryDate,
+        mrp: item.mrp,
+        drugSchedule: item.drugSchedule,
       );
     }).toList();
 
@@ -331,6 +351,9 @@ class Bill {
       isInterstate: entity.isInterstate,
       extraCharges: entity.extraCharges,
       paymentMode: entity.paymentMode,
+      patientName: entity.patientName,
+      doctorName: entity.doctorName,
+      rxNumber: entity.rxNumber,
       isSynced: entity.syncStatus == BillSyncStatus.synced,
     );
   }
@@ -388,6 +411,9 @@ class Bill {
       'isInterstate': isInterstate,
       'extraCharges': extraCharges.map((c) => c.toJson()).toList(),
       'paymentMode': paymentMode,
+      if (patientName != null) 'patientName': patientName,
+      if (doctorName != null) 'doctorName': doctorName,
+      if (rxNumber != null) 'rxNumber': rxNumber,
     };
   }
 
@@ -430,6 +456,9 @@ class Bill {
     bool? isInterstate,
     List<BillExtraCharge>? extraCharges,
     String? paymentMode,
+    String? patientName,
+    String? doctorName,
+    String? rxNumber,
     bool? isSynced,
   }) {
     return Bill(
@@ -470,6 +499,9 @@ class Bill {
       isInterstate: isInterstate ?? this.isInterstate,
       extraCharges: extraCharges ?? this.extraCharges,
       paymentMode: paymentMode ?? this.paymentMode,
+      patientName: patientName ?? this.patientName,
+      doctorName: doctorName ?? this.doctorName,
+      rxNumber: rxNumber ?? this.rxNumber,
       isSynced: isSynced ?? this.isSynced,
     );
   }

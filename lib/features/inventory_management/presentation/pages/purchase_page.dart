@@ -25,6 +25,7 @@ import '../../../company/offline/entities/company_entity.dart';
 import '../../../company/data/services/company_sync_service.dart';
 import '../../../product/offline/entities/product_entity.dart';
 import '../../../../core/services/inventory_integration_service.dart';
+import '../../domain/utils/purchase_line_total.dart';
 import '../../domain/utils/purchase_tax_calculator.dart';
 import '../../../billing/domain/entities/bill_tax_settings.dart';
 import 'purchase_settings_page.dart';
@@ -3186,10 +3187,28 @@ class _PurchasePageState extends State<PurchasePage>
     }
   }
 
-  double get _purchaseLineTotal {
-    final quantity = int.tryParse(_quantityController.text) ?? 0;
-    final price = double.tryParse(_priceController.text) ?? 0;
-    return quantity * price;
+  /// Same basis as the pricing "Invoice total" card: pack qty → stock qty,
+  /// then GST via [PurchaseTaxCalculator]. Never qty × per-item when qty is packs.
+  PurchaseTaxResult get _purchasePreviewTax {
+    final enteredQty = Qty.tryParse(_quantityController.text) ?? 0;
+    final enteredPrice = double.tryParse(_priceController.text) ?? 0;
+    return PurchaseLineTotal.invoiceTotal(
+      enteredQty: enteredQty,
+      enteredUnitPrice: enteredPrice,
+      buyAsPack: _buyAsPack,
+      packUnit: _purchasePackUnit,
+      unitsPerPack: PackUnitConversion.normalizeUnitsPerPack(
+        _parseUnitsPerPack(),
+      ),
+      alternatePurchaseUnit: _alternatePurchaseUnit,
+      alternateFactorToStock: _alternateFactorToStock,
+      cgstPercent: _purchaseCgstPercent,
+      sgstPercent: _purchaseSgstPercent,
+      isInterstate: _isInterstate,
+      isGstApplied: _applyGst,
+      gstMode: _purchaseGstMode,
+      hsnCode: _purchaseHsnCode,
+    );
   }
 
   @override
@@ -3302,10 +3321,36 @@ class _PurchasePageState extends State<PurchasePage>
 
   /// Sticky CTA with live purchase total — always visible while recording.
   Widget _buildStickyBottomButton() {
-    final total = _purchaseLineTotal;
-    final qty = int.tryParse(_quantityController.text) ?? 0;
-    final price = double.tryParse(_priceController.text) ?? 0;
+    final tax = _purchasePreviewTax;
+    final total = tax.totalAmount;
+    final enteredQty = Qty.tryParse(_quantityController.text) ?? 0;
+    final enteredPrice = double.tryParse(_priceController.text) ?? 0;
+    final unitsPerPack = PackUnitConversion.normalizeUnitsPerPack(
+      _parseUnitsPerPack(),
+    );
+    final buyingAsPack =
+        _buyAsPack &&
+        _purchasePackUnit != null &&
+        _purchasePackUnit!.trim().isNotEmpty &&
+        unitsPerPack > 1;
+    final packLabel = _purchasePackUnit ?? 'pack';
     final isDark = AppColors.isDark(context);
+    String? breakdown;
+    if (enteredQty > 0 && enteredPrice > 0) {
+      if (buyingAsPack) {
+        final packPrice = PackUnitConversion.toPackUnitPrice(
+          enteredPrice,
+          unitsPerPack,
+        );
+        breakdown =
+            '${_formatQty(enteredQty)} $packLabel × ₹${packPrice.toStringAsFixed(2)}'
+            '${tax.isGstApplied ? ' + GST' : ''}';
+      } else {
+        breakdown =
+            '${_formatQty(enteredQty)} × ₹${enteredPrice.toStringAsFixed(2)}'
+            '${tax.isGstApplied ? ' + GST' : ''}';
+      }
+    }
 
     return Container(
       decoration: BoxDecoration(
@@ -3331,7 +3376,9 @@ class _PurchasePageState extends State<PurchasePage>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    _localizations.totalAmount,
+                    tax.isGstApplied
+                        ? 'Invoice total'
+                        : _localizations.totalAmount,
                     style: TextStyle(
                       fontSize: 12,
                       fontFamily: 'Literata',
@@ -3347,9 +3394,9 @@ class _PurchasePageState extends State<PurchasePage>
                       color: AppColors.primaryText(context),
                     ),
                   ),
-                  if (qty > 0 && price > 0)
+                  if (breakdown != null)
                     Text(
-                      '$qty × ₹${price.toStringAsFixed(2)}',
+                      breakdown,
                       style: TextStyle(
                         fontSize: 11,
                         fontFamily: 'Literata',
@@ -4236,28 +4283,20 @@ class _PurchasePageState extends State<PurchasePage>
     final unitsPerPack = PackUnitConversion.normalizeUnitsPerPack(
       _parseUnitsPerPack(),
     );
-    final buyingAsPack =
-        _buyAsPack &&
-        _purchasePackUnit != null &&
-        _purchasePackUnit!.isNotEmpty &&
-        unitsPerPack > 1;
-    // Rate is per stock unit for pack; per alternate UOM when buying alternate.
-    final buyingAsAlternate =
-        !buyingAsPack &&
-        _alternatePurchaseUnit != null &&
-        _alternateFactorToStock > 0 &&
-        _alternateFactorToStock != 1;
-    final baseQty = buyingAsPack
-        ? PackUnitConversion.toBaseQuantity(enteredQty, unitsPerPack).toDouble()
-        : buyingAsAlternate
-        ? enteredQty * _alternateFactorToStock
-        : enteredQty;
-    final basePrice = buyingAsAlternate
-        ? enteredPrice / _alternateFactorToStock
-        : enteredPrice;
+    final basis = PurchaseLineTotal.resolve(
+      enteredQty: enteredQty,
+      enteredUnitPrice: enteredPrice,
+      buyAsPack: _buyAsPack,
+      packUnit: _purchasePackUnit,
+      unitsPerPack: unitsPerPack,
+      alternatePurchaseUnit: _alternatePurchaseUnit,
+      alternateFactorToStock: _alternateFactorToStock,
+    );
+    final buyingAsPack = basis.buyingAsPack;
+    final baseQty = basis.baseQty;
     final tax = _currentPurchaseTax(
-      quantity: baseQty,
-      purchasePrice: basePrice,
+      quantity: basis.baseQty,
+      purchasePrice: basis.baseUnitPrice,
     );
     final packLabel = _purchasePackUnit ?? 'pack';
     final unitLabel = _selectedUnit ?? 'unit';

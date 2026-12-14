@@ -1808,4 +1808,37 @@ class MarathiLocalization {
   static String masterUnitAddedWithSubunit(String master, String sub) =>
       '"$master" उप-युनिट "$sub" सह जोडले';
 
+
+  // Pharmacy / medical shop
+  static const String pharmacyShop = 'मेडिकल / फार्मसी दुकान';
+  static const String pharmacyShopHint = 'कालबाह्य स्टॉक रोखते, किंमत MRP पर्यंत मर्यादित ठेवते, शेड्यूल H/H1/X साठी Rx विचारते आणि बॅच, एक्सपायरी व MRP छापते';
+  static const String drugLicenceNo = 'ड्रग लायसन्स क्र. (DL)';
+  static const String prescriptionDetails = 'प्रिस्क्रिप्शन तपशील';
+  static const String patientName = 'रुग्णाचे नाव';
+  static const String doctorName = 'डॉक्टरांचे नाव';
+  static const String rxNumber = 'Rx / प्रिस्क्रिप्शन क्र.';
+  static const String prescriptionRecommended = 'प्रिस्क्रिप्शन सुचवले आहे';
+  static const String continueAction = 'पुढे चला';
+  static const String scheduleH1Register = 'शेड्यूल H1 रजिस्टर';
+  static const String scheduleH1RegisterEmpty = 'या कालावधीत शेड्यूल H1 / X ची विक्री नाही';
+  static const String debitNoteNo = 'डेबिट नोट क्र.';
+  static const String pdfBillBatch = 'बॅच';
+  static const String pdfBillExp = 'एक्सपा.';
+  static const String pdfBillMrp = 'MRP';
+  static const String pdfBillDlColon = 'DL क्र: ';
+  static const String pdfBillPatientColon = 'रुग्ण: ';
+  static const String pdfBillDoctorColon = 'डॉक्टर: ';
+  static const String pdfBillRxColon = 'Rx क्र: ';
+  static String expiredStockCannotSell(String name) =>
+      'कालबाह्य स्टॉक विकता येत नाही: $name';
+  static String allStockExpired(String name) =>
+      '$name चा सर्व स्टॉक कालबाह्य आहे. पुरवठादाराला परत करा.';
+  static String priceAboveMrp(String name, String mrp) =>
+      '$name: विक्री किंमत MRP ₹$mrp पेक्षा जास्त असू शकत नाही';
+  static String rxRequiredForSchedule(String name, String schedule) =>
+      'शेड्यूल $schedule औषध "$name" साठी Rx क्रमांक आणि रुग्णाचे नाव आवश्यक आहे';
+  static String rxRecommendedForScheduleH(String names) =>
+      'Rx क्रमांकाशिवाय शेड्यूल H औषध: $names. पुढे जायचे?';
+  static String debitNoteIssued(String number) =>
+      'परतावा जतन झाला. डेबिट नोट $number';
 }

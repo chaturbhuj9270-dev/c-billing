@@ -52,6 +52,15 @@ class PrintBillLabels {
   String get disc => _l.pdfBillDisc;
   String get tax => _l.pdfBillTax;
   String get amount => _l.pdfBillAmount;
+  String get batch => _l.pdfBillBatch;
+  String get exp => _l.pdfBillExp;
+  String get mrp => _l.pdfBillMrp;
+
+  // ── Pharmacy header ────────────────────────────────────────────────────────
+  String get dlColon => _l.pdfBillDlColon;
+  String get patientColon => _l.pdfBillPatientColon;
+  String get doctorColon => _l.pdfBillDoctorColon;
+  String get rxColon => _l.pdfBillRxColon;
 
   // ── Totals ─────────────────────────────────────────────────────────────────
   String get totalItems => _l.pdfBillTotalItems;
@@ -119,6 +128,13 @@ class PrintBillLabels {
         disc,
         tax,
         amount,
+        batch,
+        exp,
+        mrp,
+        dlColon,
+        patientColon,
+        doctorColon,
+        rxColon,
         totalItems,
         qtyLabel,
         totalQty,

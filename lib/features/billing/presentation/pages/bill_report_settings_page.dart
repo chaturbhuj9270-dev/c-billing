@@ -232,6 +232,9 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
       'product_name',
       'hsn_code',
       'company',
+      'batch_no',
+      'expiry',
+      'mrp',
       'quantity',
       'unit',
     ].contains(id);
@@ -526,6 +529,12 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
         return Icons.tag_rounded;
       case 'company':
         return Icons.business_rounded;
+      case 'batch_no':
+        return Icons.qr_code_rounded;
+      case 'expiry':
+        return Icons.event_busy_rounded;
+      case 'mrp':
+        return Icons.sell_rounded;
       case 'quantity':
         return Icons.numbers_rounded;
       case 'unit':
@@ -553,6 +562,12 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
         return 'HSN/SAC code for GST';
       case 'company':
         return 'Product manufacturer/company';
+      case 'batch_no':
+        return 'Batch / lot number on the line';
+      case 'expiry':
+        return 'Expiry date (MM/yy) for the sold batch';
+      case 'mrp':
+        return 'Maximum retail price';
       case 'quantity':
         return 'Quantity of items sold';
       case 'unit':

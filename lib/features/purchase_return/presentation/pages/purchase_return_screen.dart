@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import 'package:c_billing/core/access/tenant_context.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/services/language_service.dart';
+import 'package:c_billing/core/services/purchase_settings_service.dart';
+import 'package:c_billing/features/shop/data/repositories/shop_repository.dart';
 import '../../../../core/services/session_manager.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../data/services/purchase_return_service.dart';
@@ -383,16 +385,28 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
   Future<void> _processReturn(List<PurchaseReturnItem> items) async {
     setState(() => _isProcessing = true);
     try {
+      var preferExpiryFirst = PurchaseSettingsService.instance.useFefo;
+      try {
+        final shop = await ShopRepository().getShopDetails();
+        preferExpiryFirst = preferExpiryFirst || shop.isPharmacy;
+      } catch (_) {}
       final result = await _service.processReturn(
         supplierId: _selectedSupplier!['id'] as String,
         supplierName: _selectedSupplier!['name'] as String,
         returnDate: _returnDate,
         reason: _reasonCtrl.text.trim(),
         items: items,
+        preferExpiryFirst: preferExpiryFirst,
       );
 
       if (result.success) {
-        _showSnackbar(_localizations.returnProcessedSuccessfully, false);
+        final dn = result.purchaseReturn?.debitNoteNumber;
+        _showSnackbar(
+          dn != null && dn.isNotEmpty
+              ? _localizations.debitNoteIssued(dn)
+              : _localizations.returnProcessedSuccessfully,
+          false,
+        );
         _resetForm();
         // Notify all inventory/ledger pages immediately (availability, products, purchases, dashboard)
         DashboardRefreshService.instance.notifyInventoryTransactionChanged(

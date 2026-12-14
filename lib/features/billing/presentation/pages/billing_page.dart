@@ -65,6 +65,9 @@ import 'package:c_billing/features/dashboard/presentation/pages/web_shell.dart';
 import 'package:c_billing/features/billing/presentation/widgets/barcode_scanner_sheet.dart';
 import 'package:c_billing/features/billing/presentation/widgets/billing_add_items_widgets.dart';
 import 'package:c_billing/features/billing/domain/utils/billing_stock_availability.dart';
+import 'package:c_billing/features/billing/domain/utils/bill_processable_item.dart';
+import 'package:c_billing/features/billing/domain/utils/pharmacy_stock_policy.dart';
+import 'package:c_billing/core/printing/pharmacy_print_columns.dart';
 import 'package:c_billing/features/billing/presentation/widgets/billing_line_item_widgets.dart';
 import 'package:c_billing/features/billing/presentation/widgets/bill_items_desktop_table.dart';
 import 'package:c_billing/features/customer/offline/controllers/customer_transaction_offline_controller.dart';
@@ -206,6 +209,12 @@ class _BillingPageState extends State<BillingPage> {
   /// Composition dealers file CMP-08 — never charge GST on billing invoices.
   bool _isCompositionDealer = false;
 
+  /// Medical shop mode (Shop Details). Default false → general-shop behaviour.
+  bool _isPharmacy = false;
+  final _patientNameController = TextEditingController();
+  final _doctorNameController = TextEditingController();
+  final _rxNumberController = TextEditingController();
+
   bool get _isInterstateSupply {
     if (_taxSettings.enableIgst) return true;
     final customerGstin =
@@ -342,8 +351,9 @@ class _BillingPageState extends State<BillingPage> {
       final shop = await _shopRepository.getShopDetails();
       _shopGstin = shop.gstNumber;
       _isCompositionDealer = shop.isCompositionDealer;
+      _isPharmacy = shop.isPharmacy;
     } catch (_) {
-      // Keep previous shop GSTIN / composition flag if offline / timeout
+      // Keep previous shop GSTIN / composition / pharmacy flags if offline
     }
     if (!mounted) return;
     final clearExtra = !taxSettings.enableExtraCharges;
@@ -489,6 +499,9 @@ class _BillingPageState extends State<BillingPage> {
     _indexNoFocusNode.dispose();
     _customerNameController.dispose();
     _customerContactController.dispose();
+    _patientNameController.dispose();
+    _doctorNameController.dispose();
+    _rxNumberController.dispose();
     _notesController.dispose();
     _discountController.dispose();
     _receivedAmountController.dispose();
@@ -1311,6 +1324,50 @@ class _BillingPageState extends State<BillingPage> {
               final uniqueKey = batchLocalId != null
                   ? '${productId}_batch_$batchLocalId'
                   : productId;
+              PurchaseBatchEntity? batch;
+              if (batchLocalId != null) {
+                for (final b in _availableBatches) {
+                  if (b.id == batchLocalId) {
+                    batch = b;
+                    break;
+                  }
+                }
+              }
+              Product? product;
+              for (final p in (_allProducts.isNotEmpty
+                  ? _allProducts
+                  : _products)) {
+                if (p.id == productId) {
+                  product = p;
+                  break;
+                }
+              }
+              if (_isPharmacy &&
+                  PharmacyStockPolicy.isExpired(batch?.expiryDate)) {
+                _showSnackbar(
+                  _localizations.expiredStockCannotSell(productName),
+                  isError: true,
+                );
+                return;
+              }
+              var price = sellingPrice;
+              if (_isPharmacy &&
+                  PharmacyStockPolicy.exceedsMrp(
+                    sellingPricePerBase: price,
+                    mrp: product?.mrp,
+                    unitsPerPack: unitsPerPack,
+                  )) {
+                final mrpTxt = PharmacyPrintColumns.formatMrp(product?.mrp);
+                _showSnackbar(
+                  _localizations.priceAboveMrp(productName, mrpTxt),
+                  isError: true,
+                );
+                price = PharmacyStockPolicy.clampToMrp(
+                  sellingPricePerBase: price,
+                  mrp: product?.mrp,
+                  unitsPerPack: unitsPerPack,
+                );
+              }
               final existingIndex = _billItems.indexWhere(
                 (item) => item.productId == uniqueKey,
               );
@@ -1325,7 +1382,7 @@ class _BillingPageState extends State<BillingPage> {
                     productId: uniqueKey,
                     productName: productName,
                     companyName: companyName.isNotEmpty ? companyName : null,
-                    sellingPrice: sellingPrice,
+                    sellingPrice: price,
                     purchasePrice: purchasePrice,
                     quantity: quantity,
                     cgstPercent: cgstPercent,
@@ -1336,6 +1393,11 @@ class _BillingPageState extends State<BillingPage> {
                     sellUnit: sellUnit,
                     unitsPerPack: unitsPerPack,
                     employeeToken: prev.employeeToken,
+                    batchLocalId: batchLocalId,
+                    batchNumber: batch?.batchNumber,
+                    expiryDate: BillItem.formatExpiryDate(batch?.expiryDate),
+                    mrp: product?.mrp,
+                    drugSchedule: product?.drugSchedule,
                   );
                 } else {
                   _billItems.add(
@@ -1343,7 +1405,7 @@ class _BillingPageState extends State<BillingPage> {
                       productId: uniqueKey,
                       productName: productName,
                       companyName: companyName.isNotEmpty ? companyName : null,
-                      sellingPrice: sellingPrice,
+                      sellingPrice: price,
                       purchasePrice: purchasePrice,
                       quantity: quantity,
                       cgstPercent: cgstPercent,
@@ -1352,6 +1414,11 @@ class _BillingPageState extends State<BillingPage> {
                       unit: unit,
                       sellUnit: sellUnit,
                       unitsPerPack: unitsPerPack,
+                      batchLocalId: batchLocalId,
+                      batchNumber: batch?.batchNumber,
+                      expiryDate: BillItem.formatExpiryDate(batch?.expiryDate),
+                      mrp: product?.mrp,
+                      drugSchedule: product?.drugSchedule,
                     ),
                   );
                 }
@@ -1365,6 +1432,7 @@ class _BillingPageState extends State<BillingPage> {
           });
         },
         showSnackbar: _showSnackbar,
+        isPharmacy: _isPharmacy,
       ),
     );
   }
@@ -1708,32 +1776,74 @@ class _BillingPageState extends State<BillingPage> {
       _showSnackbar(stockBlock, isError: true);
       return;
     }
+    final processablePreview = _billItems
+        .map(
+          (item) => BillProcessableItem.fromCartLine(
+            cartItem: item,
+            batches: _availableBatches,
+            products: _allProducts.isNotEmpty ? _allProducts : _products,
+          ),
+        )
+        .toList();
     final remoteStockErrors = await InventoryIntegrationService.instance
         .validateStockForBill(
-      _billItems
-          .map(
-            (item) => BillItem.create(
-              productId: item.productId.split('_batch_').first,
-              productName: item.productName,
-              companyName: item.companyName,
-              sellingPrice: item.sellingPrice,
-              purchasePrice: item.purchasePrice,
-              quantity: item.quantity,
-              cgstPercent: item.cgstPercent,
-              sgstPercent: item.sgstPercent,
-              gstApplied: item.gstApplied,
-              hsnCode: item.hsnCode,
-              unit: item.unit,
-              sellUnit: item.sellUnit,
-              unitsPerPack: item.unitsPerPack,
-              employeeToken: item.employeeToken,
-            ),
-          )
-          .toList(),
+      processablePreview,
+      skipExpiredBatches: _isPharmacy,
     );
     if (remoteStockErrors.isNotEmpty) {
       _showSnackbar(remoteStockErrors.values.first, isError: true);
       return;
+    }
+
+    // Pharmacy: never sell expired lots; enforce MRP; require Rx for H1/X.
+    if (_isPharmacy) {
+      for (final item in processablePreview) {
+        if (PharmacyStockPolicy.isExpired(item.expiryDateTime)) {
+          _showSnackbar(
+            _localizations.expiredStockCannotSell(item.productName),
+            isError: true,
+          );
+          return;
+        }
+        if (PharmacyStockPolicy.exceedsMrp(
+          sellingPricePerBase: item.sellingPrice,
+          mrp: item.mrp,
+          unitsPerPack: item.unitsPerPack,
+        )) {
+          _showSnackbar(
+            _localizations.priceAboveMrp(
+              item.productName,
+              PharmacyPrintColumns.formatMrp(item.mrp),
+            ),
+            isError: true,
+          );
+          return;
+        }
+      }
+      final rxCheck = PharmacyStockPolicy.checkPrescription(
+        lines: processablePreview.map(
+          (i) => PharmacyRxLine(
+            productName: i.productName,
+            drugSchedule: i.drugSchedule,
+          ),
+        ),
+        rxNumber: _rxNumberController.text,
+        patientName: _patientNameController.text,
+      );
+      if (rxCheck.isBlocked) {
+        final sched = PharmacyStockPolicy.normalizeSchedule(
+              rxCheck.blockingLine!.drugSchedule,
+            ) ??
+            'H1';
+        _showSnackbar(
+          _localizations.rxRequiredForSchedule(
+            rxCheck.blockingLine!.productName,
+            sched,
+          ),
+          isError: true,
+        );
+        return;
+      }
     }
 
     // Validate contact number if generate via contact is enabled
@@ -1816,26 +1926,16 @@ class _BillingPageState extends State<BillingPage> {
         paymentStatus = BillPaymentStatus.pending;
       }
 
-      // 2. Use InventoryIntegrationService for unified processing: Creates BillEntity + FIFO batch deductions + StockLedger entries + updates Product stock Transform bill items: extract...
-      final processableItems = _billItems.map((item) {
-        final realProductId = item.productId.split('_batch_').first;
-        return BillItem.create(
-          productId: realProductId,
-          productName: item.productName,
-          companyName: item.companyName,
-          sellingPrice: item.sellingPrice,
-          purchasePrice: item.purchasePrice,
-          quantity: item.quantity,
-          cgstPercent: item.cgstPercent,
-          sgstPercent: item.sgstPercent,
-          gstApplied: item.gstApplied,
-          hsnCode: item.hsnCode,
-          unit: item.unit,
-          sellUnit: item.sellUnit,
-          unitsPerPack: item.unitsPerPack,
-          employeeToken: item.employeeToken,
-        );
-      }).toList();
+      // 2. Use InventoryIntegrationService for unified processing: Creates BillEntity + FIFO batch deductions + StockLedger entries + updates Product stock. Keep selected batch on each line.
+      final processableItems = _billItems
+          .map(
+            (item) => BillProcessableItem.fromCartLine(
+              cartItem: item,
+              batches: _availableBatches,
+              products: _allProducts.isNotEmpty ? _allProducts : _products,
+            ),
+          )
+          .toList();
 
       final integrationResult = await InventoryIntegrationService.instance
           .processBill(
@@ -1847,6 +1947,14 @@ class _BillingPageState extends State<BillingPage> {
                 ? _customerContactController.text.trim()
                 : _selectedCustomer?['contact'],
             items: processableItems,
+            patientName: _isPharmacy
+                ? _patientNameController.text.trim()
+                : null,
+            doctorName: _isPharmacy
+                ? _doctorNameController.text.trim()
+                : null,
+            rxNumber: _isPharmacy ? _rxNumberController.text.trim() : null,
+            skipExpiredBatches: _isPharmacy,
             totalQuantity: _totalQuantity,
             totalAmount: _totalAmount,
             discountAmount: _discountAmount,
@@ -2041,6 +2149,9 @@ class _BillingPageState extends State<BillingPage> {
       _serviceCharges.clear();
       _customerNameController.clear();
       _customerContactController.clear();
+      _patientNameController.clear();
+      _doctorNameController.clear();
+      _rxNumberController.clear();
       _notesController.clear();
       _discountController.clear();
       _receivedAmountController.clear();
@@ -2822,6 +2933,7 @@ class _BillingPageState extends State<BillingPage> {
                 // Customer last — after products / charges, before Print on the rail.
                 if (_showCustomerOnBill || _generateBillViaContact)
                   _buildCustomerSection(),
+                if (_isPharmacy) _buildPharmacyRxSection(),
               ],
             ),
           ),
@@ -3174,8 +3286,88 @@ class _BillingPageState extends State<BillingPage> {
       // Customer last: products + checkout first, name/phone before print.
       if (_showCustomerOnBill || _generateBillViaContact)
         _buildCollapsibleCustomerSection(),
+      if (_isPharmacy) _buildPharmacyRxSection(),
       const SizedBox(height: 16),
     ];
+  }
+
+  /// Patient / doctor / Rx — only when Shop.isPharmacy (medical shops).
+  Widget _buildPharmacyRxSection() {
+    InputDecoration deco(String label) => InputDecoration(
+          labelText: label,
+          labelStyle: TextStyle(
+            fontFamily: 'Literata',
+            fontSize: 13,
+            color: AppColors.secondaryText(context),
+          ),
+          filled: true,
+          fillColor: AppColors.inputFill(context),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: AppColors.border(context)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: AppColors.border(context)),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 12,
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+        decoration: BoxDecoration(
+          color: AppColors.card(context),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.border(context)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _localizations.prescriptionDetails,
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AppColors.primaryText(context),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _patientNameController,
+              decoration: deco(_localizations.patientName),
+              style: TextStyle(
+                fontFamily: 'Literata',
+                color: AppColors.primaryText(context),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _doctorNameController,
+              decoration: deco(_localizations.doctorName),
+              style: TextStyle(
+                fontFamily: 'Literata',
+                color: AppColors.primaryText(context),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _rxNumberController,
+              decoration: deco(_localizations.rxNumber),
+              style: TextStyle(
+                fontFamily: 'Literata',
+                color: AppColors.primaryText(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   /// Always-visible Full/Partial + Paid via so checkout is reachable without scrolling.

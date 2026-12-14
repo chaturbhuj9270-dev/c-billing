@@ -77,6 +77,9 @@ class BillReportSettingsService {
       'isVisible': false,
     },
     {'id': 'company', 'name': 'Company', 'isDefault': true, 'isVisible': false},
+    {'id': 'batch_no', 'name': 'Batch No', 'isDefault': true, 'isVisible': false},
+    {'id': 'expiry', 'name': 'Expiry', 'isDefault': true, 'isVisible': false},
+    {'id': 'mrp', 'name': 'MRP', 'isDefault': true, 'isVisible': false},
     {
       'id': 'quantity',
       'name': 'Quantity',

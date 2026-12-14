@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../../../../core/printing/indic_pdf_table.dart';
+import '../../../../core/printing/pharmacy_print_columns.dart';
 import '../../../../core/services/bill_report_settings_service.dart';
 import '../../../../core/services/product_settings_service.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
@@ -376,6 +377,12 @@ class BillReportPdfGenerator {
         return 'HSN';
       case 'company':
         return 'Company';
+      case 'batch_no':
+        return 'Batch';
+      case 'expiry':
+        return 'Exp';
+      case 'mrp':
+        return 'MRP';
       case 'quantity':
         return 'Qty';
       case 'unit':
@@ -409,6 +416,15 @@ class BillReportPdfGenerator {
         return item.hsnCode ?? '-';
       case 'company':
         return _truncate(item.companyName ?? '-', 12);
+      case 'batch_no':
+        final b = item.batchNumber?.trim();
+        return (b == null || b.isEmpty) ? '-' : _truncate(b, 12);
+      case 'expiry':
+        final exp = item.expiryDateTime;
+        return exp == null ? '-' : PharmacyPrintColumns.formatExpiry(exp);
+      case 'mrp':
+        final m = PharmacyPrintColumns.formatMrp(item.mrp);
+        return m.isEmpty ? '-' : m;
       case 'quantity':
         return '${item.quantity}';
       case 'unit':
@@ -497,6 +513,12 @@ class BillReportPdfGenerator {
         return 1.0;
       case 'company':
         return 1.3;
+      case 'batch_no':
+        return 1.0;
+      case 'expiry':
+        return 0.7;
+      case 'mrp':
+        return 0.8;
       case 'quantity':
         return 0.6;
       case 'unit':

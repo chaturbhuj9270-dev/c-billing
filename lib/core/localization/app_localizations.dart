@@ -15150,4 +15150,281 @@ class AppLocalizations {
     }
   }
 
+
+  // Pharmacy / medical shop
+  String get pharmacyShop {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pharmacyShop;
+      case 'Marathi':
+        return MarathiLocalization.pharmacyShop;
+      default:
+        return EnglishLocalization.pharmacyShop;
+    }
+  }
+
+  String get pharmacyShopHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pharmacyShopHint;
+      case 'Marathi':
+        return MarathiLocalization.pharmacyShopHint;
+      default:
+        return EnglishLocalization.pharmacyShopHint;
+    }
+  }
+
+  String get drugLicenceNo {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.drugLicenceNo;
+      case 'Marathi':
+        return MarathiLocalization.drugLicenceNo;
+      default:
+        return EnglishLocalization.drugLicenceNo;
+    }
+  }
+
+  String get prescriptionDetails {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.prescriptionDetails;
+      case 'Marathi':
+        return MarathiLocalization.prescriptionDetails;
+      default:
+        return EnglishLocalization.prescriptionDetails;
+    }
+  }
+
+  String get patientName {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.patientName;
+      case 'Marathi':
+        return MarathiLocalization.patientName;
+      default:
+        return EnglishLocalization.patientName;
+    }
+  }
+
+  String get doctorName {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.doctorName;
+      case 'Marathi':
+        return MarathiLocalization.doctorName;
+      default:
+        return EnglishLocalization.doctorName;
+    }
+  }
+
+  String get rxNumber {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.rxNumber;
+      case 'Marathi':
+        return MarathiLocalization.rxNumber;
+      default:
+        return EnglishLocalization.rxNumber;
+    }
+  }
+
+  String get prescriptionRecommended {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.prescriptionRecommended;
+      case 'Marathi':
+        return MarathiLocalization.prescriptionRecommended;
+      default:
+        return EnglishLocalization.prescriptionRecommended;
+    }
+  }
+
+  String get continueAction {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.continueAction;
+      case 'Marathi':
+        return MarathiLocalization.continueAction;
+      default:
+        return EnglishLocalization.continueAction;
+    }
+  }
+
+  String get scheduleH1Register {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scheduleH1Register;
+      case 'Marathi':
+        return MarathiLocalization.scheduleH1Register;
+      default:
+        return EnglishLocalization.scheduleH1Register;
+    }
+  }
+
+  String get scheduleH1RegisterEmpty {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scheduleH1RegisterEmpty;
+      case 'Marathi':
+        return MarathiLocalization.scheduleH1RegisterEmpty;
+      default:
+        return EnglishLocalization.scheduleH1RegisterEmpty;
+    }
+  }
+
+  String get debitNoteNo {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.debitNoteNo;
+      case 'Marathi':
+        return MarathiLocalization.debitNoteNo;
+      default:
+        return EnglishLocalization.debitNoteNo;
+    }
+  }
+
+  String get pdfBillBatch {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillBatch;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillBatch;
+      default:
+        return EnglishLocalization.pdfBillBatch;
+    }
+  }
+
+  String get pdfBillExp {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillExp;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillExp;
+      default:
+        return EnglishLocalization.pdfBillExp;
+    }
+  }
+
+  String get pdfBillMrp {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillMrp;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillMrp;
+      default:
+        return EnglishLocalization.pdfBillMrp;
+    }
+  }
+
+  String get pdfBillDlColon {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillDlColon;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillDlColon;
+      default:
+        return EnglishLocalization.pdfBillDlColon;
+    }
+  }
+
+  String get pdfBillPatientColon {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillPatientColon;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillPatientColon;
+      default:
+        return EnglishLocalization.pdfBillPatientColon;
+    }
+  }
+
+  String get pdfBillDoctorColon {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillDoctorColon;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillDoctorColon;
+      default:
+        return EnglishLocalization.pdfBillDoctorColon;
+    }
+  }
+
+  String get pdfBillRxColon {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.pdfBillRxColon;
+      case 'Marathi':
+        return MarathiLocalization.pdfBillRxColon;
+      default:
+        return EnglishLocalization.pdfBillRxColon;
+    }
+  }
+
+  String expiredStockCannotSell(String name) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.expiredStockCannotSell(name);
+      case 'Marathi':
+        return MarathiLocalization.expiredStockCannotSell(name);
+      default:
+        return EnglishLocalization.expiredStockCannotSell(name);
+    }
+  }
+
+  String allStockExpired(String name) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.allStockExpired(name);
+      case 'Marathi':
+        return MarathiLocalization.allStockExpired(name);
+      default:
+        return EnglishLocalization.allStockExpired(name);
+    }
+  }
+
+  String priceAboveMrp(String name, String mrp) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.priceAboveMrp(name, mrp);
+      case 'Marathi':
+        return MarathiLocalization.priceAboveMrp(name, mrp);
+      default:
+        return EnglishLocalization.priceAboveMrp(name, mrp);
+    }
+  }
+
+  String rxRequiredForSchedule(String name, String schedule) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.rxRequiredForSchedule(name, schedule);
+      case 'Marathi':
+        return MarathiLocalization.rxRequiredForSchedule(name, schedule);
+      default:
+        return EnglishLocalization.rxRequiredForSchedule(name, schedule);
+    }
+  }
+
+  String rxRecommendedForScheduleH(String names) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.rxRecommendedForScheduleH(names);
+      case 'Marathi':
+        return MarathiLocalization.rxRecommendedForScheduleH(names);
+      default:
+        return EnglishLocalization.rxRecommendedForScheduleH(names);
+    }
+  }
+
+  String debitNoteIssued(String number) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.debitNoteIssued(number);
+      case 'Marathi':
+        return MarathiLocalization.debitNoteIssued(number);
+      default:
+        return EnglishLocalization.debitNoteIssued(number);
+    }
+  }
+
 }

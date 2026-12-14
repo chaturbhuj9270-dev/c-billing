@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../../inventory_management/domain/utils/fifo_batch_order.dart';
 import '../../../inventory_management/offline/controllers/purchase_batch_offline_controller.dart';
 import '../../../inventory_management/offline/controllers/stock_ledger_offline_controller.dart';
 import '../../../inventory_management/offline/entities/purchase_batch_entity.dart';
@@ -265,6 +266,9 @@ class PurchaseReturnService {
     required DateTime returnDate,
     required String reason,
     required List<PurchaseReturnItem> items,
+    /// Pharmacy / FEFO: return earliest-expiring stock first. Default false
+    /// keeps today's newest-first reverse FIFO for general shops.
+    bool preferExpiryFirst = false,
   }) async {
     try {
       // Validate
@@ -276,24 +280,25 @@ class PurchaseReturnService {
 
       final processedItems = <PurchaseReturnItem>[];
       double totalReturnAmount = 0.0;
-      final returnRefId =
-          'PRET_${DateTime.now().millisecondsSinceEpoch}';
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      final returnRefId = 'PRET_$nowMs';
+      final debitNoteNumber = _formatDebitNoteNumber(returnDate, nowMs);
 
       for (final item in items) {
         if (item.quantity <= 0) continue;
 
-        // Get batches for this product from this supplier, newest first
+        // Get batches for this product from this supplier
         final batches = await _batchController
             .getBatchesBySupplierId(supplierId);
-        final productBatches = batches
-            .where((b) =>
-                b.productId == item.productId &&
-                b.quantityRemaining > 0)
-            .toList();
-
-        // Sort NEWEST first (reverse FIFO)
-        productBatches
-            .sort((a, b) => b.purchaseDate.compareTo(a.purchaseDate));
+        final productBatches = FifoBatchOrder.orderForPurchaseReturn(
+          batches.where(
+            (b) =>
+                b.productId == item.productId && b.quantityRemaining > 0,
+          ),
+          purchaseDateOf: (b) => b.purchaseDate,
+          expiryOf: (b) => b.expiryDate,
+          expiryFirst: preferExpiryFirst,
+        );
 
         double remainingToReturn = item.quantity;
         // Preserve GST-inclusive credit from the UI line (falls back to exclusive).
@@ -399,6 +404,7 @@ class PurchaseReturnService {
         reason: reason,
         status: 'completed',
         items: processedItems,
+        debitNoteNumber: debitNoteNumber,
         createdAt: now,
         updatedAt: now,
       );
@@ -417,6 +423,14 @@ class PurchaseReturnService {
       return PurchaseReturnResult.failure(
           'Failed to process return: $e');
     }
+  }
+
+  static String _formatDebitNoteNumber(DateTime date, int ms) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final y = date.year.toString().padLeft(4, '0');
+    final m = two(date.month);
+    final d = two(date.day);
+    return 'DN-$y$m$d-${ms % 1000000}';
   }
 
   Future<void> _reduceProductStock(String productId, double quantity) async {

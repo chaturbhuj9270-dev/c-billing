@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:c_billing/features/billing/domain/entities/bill_extra_charge.dart';
+import 'package:c_billing/features/billing/domain/entities/bill_item.dart';
 
 // Helper to parse DateTime from Firestore Timestamp or ISO8601 string
 DateTime? _parseDateTimeHelper(dynamic value) {
@@ -58,6 +59,11 @@ class BillItemEmbedded {
   String? sellUnit; // Sale unit (gm, ml, kg, ltr, pcs, Strip, …)
   int unitsPerPack; // Pack size for bulk↔loose display (stock is base)
   int? employeeToken; // Salesperson token for this line item
+  int? batchLocalId; // Batch picked on the bill (deducted first)
+  String? batchNumber;
+  String? expiryDate; // yyyy-MM-dd
+  double? mrp;
+  String? drugSchedule; // H / H1 / X at sale time
 
   BillItemEmbedded({
     this.itemId,
@@ -77,6 +83,11 @@ class BillItemEmbedded {
     this.sellUnit,
     this.unitsPerPack = 1,
     this.employeeToken,
+    this.batchLocalId,
+    this.batchNumber,
+    this.expiryDate,
+    this.mrp,
+    this.drugSchedule,
   });
 
   Map<String, dynamic> toJson() {
@@ -98,7 +109,18 @@ class BillItemEmbedded {
       'sellUnit': sellUnit,
       'unitsPerPack': unitsPerPack,
       if (employeeToken != null) 'employeeToken': employeeToken,
+      if (batchLocalId != null) 'batchLocalId': batchLocalId,
+      if (batchNumber != null) 'batchNumber': batchNumber,
+      if (expiryDate != null) 'expiryDate': expiryDate,
+      if (mrp != null) 'mrp': mrp,
+      if (drugSchedule != null) 'drugSchedule': drugSchedule,
     };
+  }
+
+  static String? _nonEmpty(dynamic raw) {
+    if (raw == null) return null;
+    final s = '$raw'.trim();
+    return s.isEmpty ? null : s;
   }
 
   static bool _parseGstApplied(dynamic raw) {
@@ -135,11 +157,16 @@ class BillItemEmbedded {
       sellUnit: json['sellUnit'] as String?,
       unitsPerPack: (json['unitsPerPack'] as num?)?.toInt() ?? 1,
       employeeToken: (token != null && token > 0) ? token : null,
+      batchLocalId: BillItem.parseBatchLocalId(json['batchLocalId']),
+      batchNumber: _nonEmpty(json['batchNumber']),
+      expiryDate: BillItem.normalizeExpiry(json['expiryDate']),
+      mrp: BillItem.parseMrp(json['mrp']),
+      drugSchedule: _nonEmpty(json['drugSchedule']),
     );
   }
 
   /// Copy of this line with every field kept (returns only change
-  /// returnedQuantity; dropping GST / pack / token fields broke reprints).
+  /// returnedQuantity; dropping GST / pack / token / batch fields broke reprints).
   BillItemEmbedded copyWith({double? returnedQuantity}) {
     return BillItemEmbedded(
       itemId: itemId,
@@ -159,6 +186,11 @@ class BillItemEmbedded {
       sellUnit: sellUnit,
       unitsPerPack: unitsPerPack,
       employeeToken: employeeToken,
+      batchLocalId: batchLocalId,
+      batchNumber: batchNumber,
+      expiryDate: expiryDate,
+      mrp: mrp,
+      drugSchedule: drugSchedule,
     );
   }
 }
@@ -270,6 +302,11 @@ class BillEntity {
   // How the customer paid (CASH / UPI / CARD / …) — see PaymentMode.value
   String paymentMode;
 
+  // Pharmacy prescription details (null for general shops / old bills)
+  String? patientName;
+  String? doctorName;
+  String? rxNumber;
+
   // Sync status for delta sync
   BillSyncStatus syncStatus;
 
@@ -314,10 +351,19 @@ class BillEntity {
     this.isInterstate = false,
     this.extraCharges = const [],
     this.paymentMode = 'CASH',
+    this.patientName,
+    this.doctorName,
+    this.rxNumber,
     this.syncStatus = BillSyncStatus.newRecord,
     required this.createdAt,
     required this.updatedAt,
   });
+
+  static String? _rxField(dynamic raw) {
+    if (raw == null) return null;
+    final s = '$raw'.trim();
+    return s.isEmpty ? null : s;
+  }
 
   double get extraChargesTotal =>
       extraCharges.fold(0.0, (sum, c) => sum + c.amount);
@@ -366,6 +412,9 @@ class BillEntity {
     bool isInterstate = false,
     List<BillExtraCharge> extraCharges = const [],
     String paymentMode = 'CASH',
+    String? patientName,
+    String? doctorName,
+    String? rxNumber,
     BillSyncStatus syncStatus = BillSyncStatus.newRecord,
   }) {
     final now = DateTime.now();
@@ -404,6 +453,9 @@ class BillEntity {
       isInterstate: isInterstate,
       extraCharges: extraCharges,
       paymentMode: paymentMode,
+      patientName: _rxField(patientName),
+      doctorName: _rxField(doctorName),
+      rxNumber: _rxField(rxNumber),
       syncStatus: syncStatus,
       createdAt: now,
       updatedAt: now,
@@ -501,6 +553,9 @@ class BillEntity {
       paymentMode: (data['paymentMode'] as String?)?.trim().isNotEmpty == true
           ? (data['paymentMode'] as String).trim().toUpperCase()
           : 'CASH',
+      patientName: _rxField(data['patientName']),
+      doctorName: _rxField(data['doctorName']),
+      rxNumber: _rxField(data['rxNumber']),
       syncStatus: BillSyncStatus.synced,
       createdAt: _parseDateTimeHelper(data['createdAt']) ?? now,
       updatedAt: _parseDateTimeHelper(data['updatedAt']) ?? now,
@@ -543,6 +598,9 @@ class BillEntity {
       'paidAmount': paidAmount,
       'pendingAmount': pendingAmount,
       'paymentMode': paymentMode,
+      if (patientName != null) 'patientName': patientName,
+      if (doctorName != null) 'doctorName': doctorName,
+      if (rxNumber != null) 'rxNumber': rxNumber,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };
@@ -584,6 +642,9 @@ class BillEntity {
       'isInterstate': isInterstate,
       'extraCharges': extraCharges.map((c) => c.toJson()).toList(),
       'paymentMode': paymentMode,
+      if (patientName != null) 'patientName': patientName,
+      if (doctorName != null) 'doctorName': doctorName,
+      if (rxNumber != null) 'rxNumber': rxNumber,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': DateTime.now().toIso8601String(),
     };
@@ -629,6 +690,9 @@ class BillEntity {
     bool? isInterstate,
     List<BillExtraCharge>? extraCharges,
     String? paymentMode,
+    String? patientName,
+    String? doctorName,
+    String? rxNumber,
     BillSyncStatus? syncStatus,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -668,6 +732,9 @@ class BillEntity {
       isInterstate: isInterstate ?? this.isInterstate,
       extraCharges: extraCharges ?? this.extraCharges,
       paymentMode: paymentMode ?? this.paymentMode,
+      patientName: patientName ?? this.patientName,
+      doctorName: doctorName ?? this.doctorName,
+      rxNumber: rxNumber ?? this.rxNumber,
       syncStatus: syncStatus ?? this.syncStatus,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? DateTime.now(),

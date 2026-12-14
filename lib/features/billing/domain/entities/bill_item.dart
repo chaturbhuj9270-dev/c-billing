@@ -26,6 +26,14 @@ class BillItem {
   final int unitsPerPack;
   // Salesperson token for this line (cloth collection - per product).
   final int? employeeToken;
+  /// Batch picked on the bill (Drift id); FIFO deducts it first. Null → plain FIFO.
+  final int? batchLocalId;
+  final String? batchNumber;
+  /// Batch expiry as ISO date (yyyy-MM-dd). Old JSON omit → null.
+  final String? expiryDate;
+  final double? mrp;
+  /// Product drug schedule at sale time (H / H1 / X) for the H1 register.
+  final String? drugSchedule;
 
   BillItem({
     required this.id,
@@ -46,7 +54,63 @@ class BillItem {
     this.sellUnit,
     this.unitsPerPack = 1,
     this.employeeToken,
+    this.batchLocalId,
+    this.batchNumber,
+    this.expiryDate,
+    this.mrp,
+    this.drugSchedule,
   });
+
+  DateTime? get expiryDateTime => parseExpiryDate(expiryDate);
+
+  /// ISO string, DateTime or epoch millis → DateTime (null when unparseable).
+  static DateTime? parseExpiryDate(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is DateTime) return raw;
+    if (raw is num) return DateTime.fromMillisecondsSinceEpoch(raw.toInt());
+    if (raw is String) {
+      final s = raw.trim();
+      if (s.isEmpty) return null;
+      final ms = int.tryParse(s);
+      if (ms != null && s.length > 8) {
+        return DateTime.fromMillisecondsSinceEpoch(ms);
+      }
+      return DateTime.tryParse(s);
+    }
+    return null;
+  }
+
+  /// DateTime → yyyy-MM-dd (null stays null).
+  static String? formatExpiryDate(DateTime? d) {
+    if (d == null) return null;
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${d.year.toString().padLeft(4, '0')}-${two(d.month)}-${two(d.day)}';
+  }
+
+  /// Normalises a stored/legacy expiry value to yyyy-MM-dd.
+  static String? normalizeExpiry(dynamic raw) =>
+      raw == null ? null : formatExpiryDate(parseExpiryDate(raw));
+
+  static int? parseBatchLocalId(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is int) return raw > 0 ? raw : null;
+    if (raw is num) return raw > 0 ? raw.toInt() : null;
+    final v = int.tryParse('$raw');
+    return (v != null && v > 0) ? v : null;
+  }
+
+  static double? parseMrp(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is num) return raw > 0 ? raw.toDouble() : null;
+    final v = double.tryParse('$raw');
+    return (v != null && v > 0) ? v : null;
+  }
+
+  static String? _nonEmpty(dynamic raw) {
+    if (raw == null) return null;
+    final s = '$raw'.trim();
+    return s.isEmpty ? null : s;
+  }
 
   /// Rates used for tax math (zero when [gstApplied] is false).
   double get effectiveCgstPercent => gstApplied ? cgstPercent : 0.0;
@@ -158,6 +222,11 @@ class BillItem {
         sellUnit: json['sellUnit'] as String?,
         unitsPerPack: (json['unitsPerPack'] as num?)?.toInt() ?? 1,
         employeeToken: _parseToken(json['employeeToken']),
+        batchLocalId: parseBatchLocalId(json['batchLocalId']),
+        batchNumber: _nonEmpty(json['batchNumber']),
+        expiryDate: normalizeExpiry(json['expiryDate']),
+        mrp: parseMrp(json['mrp']),
+        drugSchedule: _nonEmpty(json['drugSchedule']),
       );
     } catch (e) {
       debugPrint('[ERROR] Failed to parse BillItem from JSON: $json');
@@ -198,6 +267,11 @@ class BillItem {
       'sellUnit': sellUnit,
       'unitsPerPack': unitsPerPack,
       if (employeeToken != null) 'employeeToken': employeeToken,
+      if (batchLocalId != null) 'batchLocalId': batchLocalId,
+      if (batchNumber != null) 'batchNumber': batchNumber,
+      if (expiryDate != null) 'expiryDate': expiryDate,
+      if (mrp != null) 'mrp': mrp,
+      if (drugSchedule != null) 'drugSchedule': drugSchedule,
     };
   }
 
@@ -228,6 +302,11 @@ class BillItem {
     int? unitsPerPack,
     int? employeeToken,
     bool clearEmployeeToken = false,
+    int? batchLocalId,
+    String? batchNumber,
+    String? expiryDate,
+    double? mrp,
+    String? drugSchedule,
   }) {
     return BillItem(
       id: id ?? this.id,
@@ -250,6 +329,11 @@ class BillItem {
       employeeToken: clearEmployeeToken
           ? null
           : (employeeToken ?? this.employeeToken),
+      batchLocalId: batchLocalId ?? this.batchLocalId,
+      batchNumber: batchNumber ?? this.batchNumber,
+      expiryDate: expiryDate ?? this.expiryDate,
+      mrp: mrp ?? this.mrp,
+      drugSchedule: drugSchedule ?? this.drugSchedule,
     );
   }
 
@@ -272,6 +356,11 @@ class BillItem {
     String? sellUnit,
     int unitsPerPack = 1,
     int? employeeToken,
+    int? batchLocalId,
+    String? batchNumber,
+    String? expiryDate,
+    double? mrp,
+    String? drugSchedule,
   }) {
     return BillItem(
       id: id,
@@ -292,6 +381,11 @@ class BillItem {
       sellUnit: sellUnit,
       unitsPerPack: unitsPerPack < 1 ? 1 : unitsPerPack,
       employeeToken: employeeToken,
+      batchLocalId: batchLocalId,
+      batchNumber: batchNumber,
+      expiryDate: expiryDate,
+      mrp: mrp,
+      drugSchedule: drugSchedule,
     );
   }
 

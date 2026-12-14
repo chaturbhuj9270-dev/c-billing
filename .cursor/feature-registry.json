@@ -2236,7 +2236,7 @@
       "anchors": [
         {
           "file": "lib/core/database/app_database.dart",
-          "contains": "int get schemaVersion => 23;"
+          "contains": "int get schemaVersion => 24;"
         },
         {
           "file": "lib/core/database/app_database.dart",
@@ -2931,6 +2931,78 @@
       "tests": [
         "test/regression/product_add_prices_on_purchase_test.dart",
         "test/regression/gst_auto_apply_test.dart"
+      ]
+    },
+    {
+      "id": "pharmacy-medical-shop",
+      "name": "Medical / pharmacy shop mode (opt-in; all shops stay safe)",
+      "files": [
+        "lib/features/shop/domain/entities/shop.dart",
+        "lib/features/shop/presentation/pages/shop_details_page.dart",
+        "lib/features/billing/domain/utils/pharmacy_stock_policy.dart",
+        "lib/features/billing/domain/utils/bill_line_batch_key.dart",
+        "lib/features/billing/domain/utils/bill_processable_item.dart",
+        "lib/features/billing/domain/utils/schedule_h1_register.dart",
+        "lib/features/billing/domain/entities/bill_item.dart",
+        "lib/features/billing/offline/entities/bill_entity.dart",
+        "lib/features/billing/presentation/pages/billing_page.dart",
+        "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+        "lib/features/billing/presentation/pages/schedule_h1_register_page.dart",
+        "lib/features/inventory_management/data/services/fifo_inventory_service.dart",
+        "lib/features/inventory_management/domain/utils/fifo_batch_order.dart",
+        "lib/core/services/inventory_integration_service.dart",
+        "lib/core/printing/pharmacy_print_columns.dart",
+        "lib/core/printing/services/pdf_bill_service.dart",
+        "lib/features/purchase_return/",
+        "lib/core/localization/"
+      ],
+      "invariants": [
+        "Shop.isPharmacy defaults to false; general shops keep today's billing (expired stock sellable, no Rx fields, no MRP ceiling, no DL print requirement).",
+        "When a cashier picks a batch, processFifoSale consumes preferredBatchLocalId first for ALL shops (bug fix); when null, FIFO/FEFO order is unchanged.",
+        "BillItem / BillItemEmbedded optionally store batchLocalId, batchNumber, expiryDate, mrp, drugSchedule; returns copyWith keeps them.",
+        "Pharmacy mode: blocks expired lots at add/save, skipExpiredBatches in processBill, MRP ceiling, Rx required for H1/X (patient+rx), soft warn for H; composition matches billing search for everyone.",
+        "Optional Shop.drugLicenceNo prints on invoice when present; batch/expiry/MRP print via PharmacyPrintColumns when pharmacy or column settings on.",
+        "Schedule H1 register is derived from bills (ScheduleH1Register.fromBills) — no new Firestore collection.",
+        "Purchase returns optionally preferExpiryFirst (pharmacy/FEFO) and stamp debitNoteNumber; newest-first remains default.",
+        "Customer ledger writes stay only in CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots()."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/shop/domain/entities/shop.dart",
+          "contains": "isPharmacy"
+        },
+        {
+          "file": "lib/features/billing/domain/utils/pharmacy_stock_policy.dart",
+          "contains": "checkPrescription"
+        },
+        {
+          "file": "lib/features/inventory_management/data/services/fifo_inventory_service.dart",
+          "contains": "preferredBatchLocalId"
+        },
+        {
+          "file": "lib/core/services/inventory_integration_service.dart",
+          "contains": "skipExpiredBatches"
+        },
+        {
+          "file": "lib/features/billing/domain/utils/schedule_h1_register.dart",
+          "contains": "class ScheduleH1Register"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/billing/domain/utils/pharmacy_stock_policy.dart",
+          "contains": "Timer.periodic",
+          "why": "pharmacy policy must stay pure"
+        },
+        {
+          "file": "lib/features/inventory_management/data/services/fifo_inventory_service.dart",
+          "contains": ".snapshots()",
+          "why": "FIFO sale must not open collection listeners"
+        }
+      ],
+      "tests": [
+        "test/regression/pharmacy_stock_policy_test.dart",
+        "test/regression/bill_item_return_copy_test.dart"
       ]
     },
     {
@@ -4488,6 +4560,7 @@
       "name": "Pack / subunit pricing (Strip + Tablet purchase cost + sale unit)",
       "files": [
         "lib/core/services/pack_unit_conversion.dart",
+        "lib/features/inventory_management/domain/utils/purchase_line_total.dart",
         "lib/features/inventory_management/presentation/pages/purchase_page.dart",
         "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
         "lib/features/billing/presentation/pages/billing_page.dart",
@@ -4500,6 +4573,7 @@
       "invariants": [
         "Inventory, FIFO batches and stock ledgers always store base units (tablets/kg/pcs); pack qty is UI/purchase convenience only via PackUnitConversion.toBaseQuantity.",
         "Purchase pack mode shows linked Purchase/pack and Purchase/base fields; editing either syncs the other (toBaseUnitPrice / toPackUnitPrice). Only base purchasePrice is persisted into processPurchase \u2014 no packPurchasePrice Drift/Firestore column.",
+        "Purchase sticky footer Total Amount / Invoice total uses PurchaseLineTotal (base qty \u00d7 base unit price + GST) \u2014 never pack-qty \u00d7 per-item price (that showed \u20b927.80 for 10 packs \u00d7 \u20b92.78).",
         "Sale pack uses packSalesPrice (independent of loose salesPrice); BillItem.sellingPrice is per-base via sellPricePerBaseUnit when selling as pack. Barcode and index quick-add default to pack sell unit when hasPack.",
         "GST continues to follow Bill Settings + Include/Exclude/No GST + per-line gstApplied on subtotal; no separate pack GST rate. Customer ledger still written only via CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots()."
       ],
@@ -4513,12 +4587,24 @@
           "contains": "toBaseUnitPrice"
         },
         {
+          "file": "lib/core/services/pack_unit_conversion.dart",
+          "contains": "packPurchaseTotal"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/purchase_line_total.dart",
+          "contains": "static PurchaseTaxResult invoiceTotal"
+        },
+        {
           "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
           "contains": "_packPurchasePriceController"
         },
         {
           "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
           "contains": "_syncBasePurchaseFromPack"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_purchasePreviewTax"
         },
         {
           "file": "lib/features/billing/presentation/pages/billing_page.dart",
@@ -4552,7 +4638,8 @@
         }
       ],
       "tests": [
-        "test/regression/pack_unit_conversion_test.dart"
+        "test/regression/pack_unit_conversion_test.dart",
+        "test/regression/purchase_line_total_test.dart"
       ]
     },
     {

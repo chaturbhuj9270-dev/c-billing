@@ -9,6 +9,7 @@ import '../../../../core/ui/glassy_toast.dart';
 import '../../../../core/utils/product_id_matching.dart';
 import '../../../../core/utils/qty.dart';
 import '../../domain/entities/bill_item.dart';
+import '../../domain/utils/pharmacy_stock_policy.dart';
 import '../../../inventory_management/domain/entities/product.dart';
 import '../../../inventory_management/offline/entities/purchase_batch_entity.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
@@ -44,6 +45,8 @@ class AddItemsBottomSheet extends StatefulWidget {
   final Function(String uniqueKey) onItemRemoved;
   final Function(String message, {bool isError}) showSnackbar;
   final AppLocalizations localizations;
+  /// When true, expired batches are hidden from sale and composition matches search.
+  final bool isPharmacy;
 
   const AddItemsBottomSheet({
     super.key,
@@ -55,6 +58,7 @@ class AddItemsBottomSheet extends StatefulWidget {
     required this.onItemRemoved,
     required this.showSnackbar,
     required this.localizations,
+    this.isPharmacy = false,
   });
 
   @override
@@ -80,6 +84,11 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
     // Group batches by product name (normalized)
     for (final batch in widget.availableBatches) {
       if (batch.quantityRemaining <= 0) continue;
+      // Pharmacy shops never offer expired lots for sale.
+      if (widget.isPharmacy &&
+          PharmacyStockPolicy.isExpired(batch.expiryDate)) {
+        continue;
+      }
       productIdsWithBatches.add(batch.productId);
 
       final normalizedName = batch.productName.trim().toLowerCase();
@@ -166,7 +175,11 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                   item.allCompanyNames.any(
                     (c) => c.toLowerCase().contains(lowerQuery),
                   ) ||
-                  (indexNo != null && item.indexNo == indexNo),
+                  (indexNo != null && item.indexNo == indexNo) ||
+                  PharmacyStockPolicy.compositionMatches(
+                    item.fallbackProduct?.composition,
+                    query,
+                  ),
             )
             .toList();
       }

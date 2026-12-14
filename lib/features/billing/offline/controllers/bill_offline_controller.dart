@@ -63,6 +63,9 @@ class BillOfflineController extends ChangeNotifier {
     bool isInterstate = false,
     List<BillExtraCharge> extraCharges = const [],
     String paymentMode = 'CASH',
+    String? patientName,
+    String? doctorName,
+    String? rxNumber,
   }) async {
     final bill = BillEntity.create(
       customerId: customerId,
@@ -96,6 +99,9 @@ class BillOfflineController extends ChangeNotifier {
       isInterstate: isInterstate,
       extraCharges: extraCharges,
       paymentMode: paymentMode,
+      patientName: patientName,
+      doctorName: doctorName,
+      rxNumber: rxNumber,
       syncStatus: BillSyncStatus.newRecord,
     );
 

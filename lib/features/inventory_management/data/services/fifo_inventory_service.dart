@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../../../../core/utils/qty.dart';
+import '../../../billing/domain/utils/pharmacy_stock_policy.dart';
+import '../../domain/utils/fifo_batch_order.dart';
 import '../../offline/controllers/purchase_batch_offline_controller.dart';
 import '../../offline/controllers/stock_ledger_offline_controller.dart';
 import '../../offline/entities/purchase_batch_entity.dart';
@@ -240,12 +242,17 @@ class FifoInventoryService {
   // ==================== SALE OPERATIONS (FIFO) ====================
 
   // Process a FIFO sale for a product Deducts from oldest batches first and creates ledger entries
+  // [preferredBatchLocalId]: batch picked on the bill is consumed first, the
+  // rest spills to FIFO/FEFO order. [skipExpired]: pharmacy shops never
+  // deduct expired batches. Both default to today's behaviour.
   Future<FifoSaleResult> processFifoSale({
     required String productId,
     required double quantity,
     required double sellingPrice,
     required String billId,
     String? notes,
+    int? preferredBatchLocalId,
+    bool skipExpired = false,
   }) async {
     try {
       // Validate inputs
@@ -254,7 +261,18 @@ class FifoInventoryService {
       }
 
       // Get available batches sorted by purchase date (oldest first = FIFO)
-      final availableBatches = await _batchController.getAvailableBatchesForProduct(productId);
+      var availableBatches = await _batchController.getAvailableBatchesForProduct(productId);
+      if (skipExpired) {
+        availableBatches = PharmacyStockPolicy.filterSellableBatches(
+          availableBatches,
+          expiryOf: (b) => b.expiryDate,
+        );
+      }
+      availableBatches = FifoBatchOrder.orderForSale(
+        availableBatches,
+        localIdOf: (b) => b.id,
+        preferredLocalId: preferredBatchLocalId,
+      );
       
       if (availableBatches.isEmpty) {
         return FifoSaleResult.failure('No stock available for this product');
@@ -371,6 +389,16 @@ class FifoInventoryService {
   // Get available stock for a product
   Future<double> getAvailableStock(String productId) async {
     return await _batchController.getTotalStockByProductId(productId);
+  }
+
+  // Batch stock that is not expired (pharmacy sale ceiling).
+  Future<double> getSellableStock(String productId) async {
+    final batches =
+        await _batchController.getAvailableBatchesForProduct(productId);
+    return PharmacyStockPolicy.filterSellableBatches(
+      batches,
+      expiryOf: (b) => b.expiryDate,
+    ).fold<double>(0.0, (total, b) => total + b.quantityRemaining);
   }
 
   // Validate stock availability for multiple products Returns map of productId -> error message for products with insufficient stock
