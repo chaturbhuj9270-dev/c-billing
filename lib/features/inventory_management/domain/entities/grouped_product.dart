@@ -20,6 +20,8 @@ class ProductSubEntry {
   /// Pack container when bulk buy is configured (Bag, Strip, Box).
   final String? packUnit;
   final int unitsPerPack;
+  /// Product min-stock alert level when set on the catalog row.
+  final int? minStockLevel;
 
   const ProductSubEntry({
     required this.productId,
@@ -36,6 +38,7 @@ class ProductSubEntry {
     this.unit,
     this.packUnit,
     this.unitsPerPack = 1,
+    this.minStockLevel,
   });
 
   String get unitLabel {
@@ -217,8 +220,20 @@ class GroupedProduct {
     return '₹${minSalesPrice.toStringAsFixed(0)} - ₹${maxSalesPrice.toStringAsFixed(0)}';
   }
 
+  /// Effective low-stock threshold: lowest set [ProductSubEntry.minStockLevel],
+  /// else [fallback] (Availability default 10).
+  int lowStockThreshold({int fallback = 10}) {
+    final levels = subEntries
+        .map((e) => e.minStockLevel)
+        .whereType<int>()
+        .where((l) => l > 0);
+    if (levels.isEmpty) return fallback;
+    return levels.reduce((a, b) => a < b ? a : b);
+  }
+
   // Check if low stock (total)
-  bool isLowStock({int threshold = 10}) => totalStock <= threshold;
+  bool isLowStock({int threshold = 10}) =>
+      totalStock <= lowStockThreshold(fallback: threshold);
 
   // Count of expired batches with remaining stock
   int get expiredBatchCount =>
@@ -283,6 +298,7 @@ class GroupedProduct {
             ? productPack
             : null,
         unitsPerPack: productUpp < 1 ? 1 : productUpp,
+        minStockLevel: (product?.minStockLevel as int?),
       );
 
       groups.putIfAbsent(normalizedName, () => []).add(entry);
@@ -316,6 +332,7 @@ class GroupedProduct {
                   ? productPack
                   : null,
               unitsPerPack: productUpp < 1 ? 1 : productUpp,
+              minStockLevel: (product.minStockLevel as int?),
             ),
           ];
         }

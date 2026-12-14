@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
+import 'package:c_billing/core/access/tenant_context.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import '../../../../core/services/session_manager.dart';
@@ -11,6 +11,7 @@ import '../../data/services/purchase_return_service.dart';
 import '../../domain/entities/purchase_return.dart';
 import '../../../inventory_management/domain/utils/purchase_tax_calculator.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
+import '../../../supplier/offline/controllers/supplier_offline_controller.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/desktop_stat_bar.dart';
 import 'package:c_billing/common_widgets/app_tab_bar.dart';
@@ -41,7 +42,6 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
   late TabController _tabController;
 
   // ── Services ──
-  final _auth = FirebaseAuth.instance;
   final _firestore = FirebaseFirestore.instance;
   final _service = PurchaseReturnService.instance;
   final _sessionManager = SessionManager();
@@ -137,34 +137,52 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
 
   Future<void> _loadSuppliers() async {
     try {
-      final uid = _auth.currentUser?.uid;
-      if (uid == null) return;
-      final snap = await _firestore
-          .collection('users')
-          .doc(uid)
-          .collection('suppliers')
-          .get();
-      final list = snap.docs.map((d) {
-        final data = d.data();
-        // Firebase stores firstName/middleName/lastName, not a single "name"
-        final firstName = (data['firstName'] ?? '').toString().trim();
-        final middleName = (data['middleName'] ?? '').toString().trim();
-        final lastName = (data['lastName'] ?? '').toString().trim();
-        final fullName = [
-          firstName,
-          middleName,
-          lastName,
-        ].where((s) => s.isNotEmpty).join(' ');
-        return <String, dynamic>{
-          'id': d.id,
-          'name': fullName.isNotEmpty
-              ? fullName
-              : (data['name'] ?? data['supplierName'] ?? 'Unknown'),
-          'contact': data['contact'] ?? data['mobile'] ?? '',
-          'address': data['address'] ?? '',
-          'companyName': data['companyName'] ?? '',
-        };
-      }).toList();
+      // Offline-first (works for employees under TenantContext owner).
+      final entities =
+          await SupplierOfflineController.instance.getAllSuppliers();
+      var list = entities
+          .map(
+            (s) => <String, dynamic>{
+              'id': s.serverId ?? 'local_${s.id}',
+              'name': s.fullName.isNotEmpty ? s.fullName : 'Unknown',
+              'contact': s.contact,
+              'address': s.address,
+              'companyName': '',
+            },
+          )
+          .toList();
+
+      // Fallback: owner-scoped Firestore (never auth.uid for employees).
+      if (list.isEmpty) {
+        final ownerId = TenantContext.dataOwnerIdOrNull;
+        if (ownerId == null || ownerId.isEmpty) return;
+        final snap = await _firestore
+            .collection('users')
+            .doc(ownerId)
+            .collection('suppliers')
+            .get();
+        list = snap.docs.map((d) {
+          final data = d.data();
+          final firstName = (data['firstName'] ?? '').toString().trim();
+          final middleName = (data['middleName'] ?? '').toString().trim();
+          final lastName = (data['lastName'] ?? '').toString().trim();
+          final fullName = [
+            firstName,
+            middleName,
+            lastName,
+          ].where((s) => s.isNotEmpty).join(' ');
+          return <String, dynamic>{
+            'id': d.id,
+            'name': fullName.isNotEmpty
+                ? fullName
+                : (data['name'] ?? data['supplierName'] ?? 'Unknown'),
+            'contact': data['contact'] ?? data['mobile'] ?? '',
+            'address': data['address'] ?? '',
+            'companyName': data['companyName'] ?? '',
+          };
+        }).toList();
+      }
+
       list.sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
       if (mounted) {
         setState(() {

@@ -9514,6 +9514,17 @@ class AppLocalizations {
     }
   }
 
+  String get productPricesGstSetOnPurchaseHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.productPricesGstSetOnPurchaseHint;
+      case 'Marathi':
+        return MarathiLocalization.productPricesGstSetOnPurchaseHint;
+      default:
+        return EnglishLocalization.productPricesGstSetOnPurchaseHint;
+    }
+  }
+
   String get tapToSelect {
     switch (languageCode) {
       case 'Hindi':
@@ -13020,6 +13031,17 @@ class AppLocalizations {
         return MarathiLocalization.compositionDealerHint;
       default:
         return EnglishLocalization.compositionDealerHint;
+    }
+  }
+
+  String get compositionBillingNoGst {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.compositionBillingNoGst;
+      case 'Marathi':
+        return MarathiLocalization.compositionBillingNoGst;
+      default:
+        return EnglishLocalization.compositionBillingNoGst;
     }
   }
 

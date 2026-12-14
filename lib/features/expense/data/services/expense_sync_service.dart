@@ -7,6 +7,7 @@ import '../../offline/entities/expense_entity.dart';
 import 'package:c_billing/core/access/tenant_context.dart';
 import 'package:c_billing/core/services/sync_cost_gate.dart';
 import 'package:c_billing/core/services/sync_cost_policy.dart';
+import 'package:c_billing/core/services/sync_query_helper.dart';
 import 'package:c_billing/core/services/sync_signal_service.dart';
 
 // Sync status for tracking sync state
@@ -94,7 +95,7 @@ class ExpenseSyncService extends ChangeNotifier {
   String? get _userId => TenantContext.dataOwnerIdOrNull;
 
   // Get expenses collection reference
-  CollectionReference get _expensesCollection {
+  CollectionReference<Map<String, dynamic>> get _expensesCollection {
     if (_userId == null) {
       throw Exception('User not authenticated');
     }
@@ -270,30 +271,40 @@ class ExpenseSyncService extends ChangeNotifier {
         }
       }
 
-      // Step 2: Download new expenses from server
+      // Step 2: Incremental pull (cursor + empty-local full pull).
+      var pullSucceeded = false;
       try {
-        final serverExpenses = await _expensesCollection
-            .orderBy('createdAt', descending: true)
-            .limit(500)
-            .get();
+        final localCount = await _offlineController.getExpenseCount();
+        final since = SyncQueryHelper.pullSince(
+          localCount: localCount,
+          lastSync: _lastSyncTime,
+        );
+        if (localCount == 0 && _lastSyncTime != null) {
+          debugPrint(
+            '[ExpenseSync] Local expenses empty — forcing full pull '
+            '(discarded cursor=$_lastSyncTime)',
+          );
+        }
+        final serverDocs = await SyncQueryHelper.fetchChanged(
+          _expensesCollection,
+          since: since,
+        );
 
-        for (final doc in serverExpenses.docs) {
+        for (final data in serverDocs) {
           try {
-            final data = doc.data() as Map<String, dynamic>;
-            data['id'] = doc.id;
+            final docId = data['id'] as String?;
+            if (docId == null) continue;
 
-            // Check if we already have this expense
             final existing = await _offlineController.getExpenseByServerId(
-              doc.id,
+              docId,
             );
 
             if (existing == null) {
-              // New expense from server
               final expense = ExpenseEntity.fromJson(data);
               await _offlineController.importFromServer(expense);
               downloaded++;
               debugPrint(
-                '[ExpenseSync] Downloaded expense from server: ${doc.id}',
+                '[ExpenseSync] Downloaded expense from server: $docId',
               );
             } else if (existing.syncStatus == ExpenseSyncStatus.synced) {
               // Edited on another device: apply when the server copy is newer.
@@ -305,15 +316,20 @@ class ExpenseSyncService extends ChangeNotifier {
               }
             }
           } catch (e) {
-            debugPrint('[ExpenseSync] Skipping bad expense ${doc.id}: $e');
+            debugPrint('[ExpenseSync] Skipping bad expense ${data['id']}: $e');
           }
         }
+        pullSucceeded = true;
       } catch (e) {
         debugPrint('[ExpenseSync] Error downloading expenses: $e');
       }
 
       stopwatch.stop();
-      _lastSyncTime = DateTime.now();
+      // Never advance the pull cursor after a failed download — that would
+      // permanently skip documents written while the pull was broken.
+      if (pullSucceeded) {
+        _lastSyncTime = DateTime.now();
+      }
       _lastError = null;
       _status = ExpenseSyncServiceStatus.success;
 
@@ -364,19 +380,15 @@ class ExpenseSyncService extends ChangeNotifier {
       throw StateError('Expense sync: no user id');
     }
 
-    final serverExpenses = await _expensesCollection
-        .orderBy('createdAt', descending: true)
-        .get();
-
-    for (final doc in serverExpenses.docs) {
-      final data = doc.data() as Map<String, dynamic>;
-      data['id'] = doc.id;
+    final serverDocs = await SyncQueryHelper.fetchChanged(_expensesCollection);
+    for (final data in serverDocs) {
       final expense = ExpenseEntity.fromJson(data);
       await _offlineController.importFromServer(expense);
     }
 
+    _lastSyncTime = DateTime.now();
     debugPrint(
-      '[ExpenseSync] Full sync completed: ${serverExpenses.docs.length} expenses',
+      '[ExpenseSync] Full sync completed: ${serverDocs.length} expenses',
     );
   }
 }

@@ -153,19 +153,23 @@ class BiometricService {
     }
   }
 
-  // =========== Global App Lock Settings ===========
-  static const String _biometricLockEnabledKey = 'biometric_lock_enabled';
+  // =========== App Lock Settings (scoped per uid when provided) ===========
+  static const String _legacyBiometricLockEnabledKey = 'biometric_lock_enabled';
 
-  // Enable global biometric app lock (shown on splash screen).
+  static String _lockKey(String? userId) {
+    final uid = userId?.trim() ?? '';
+    if (uid.isEmpty) return _legacyBiometricLockEnabledKey;
+    return 'biometric_lock_enabled_$uid';
+  }
+
+  // Enable biometric app lock (shown on splash / resume).
   // Returns false if the preference could not be persisted.
-  Future<bool> enableBiometricLock() async {
+  Future<bool> enableBiometricLock({String? userId}) async {
     try {
-      await _secureStorage.write(
-        key: _biometricLockEnabledKey,
-        value: 'true',
-      );
+      final key = _lockKey(userId);
+      await _secureStorage.write(key: key, value: 'true');
       // Verify write — some devices report success then drop the value.
-      final stored = await _secureStorage.read(key: _biometricLockEnabledKey);
+      final stored = await _secureStorage.read(key: key);
       final ok = stored == 'true';
       debugPrint(
         '[BiometricService] Biometric lock enable ${ok ? 'OK' : 'FAILED verify'}',
@@ -177,14 +181,15 @@ class BiometricService {
     }
   }
 
-  // Disable global biometric app lock.
-  Future<bool> disableBiometricLock() async {
+  // Disable biometric app lock for this user (and clear legacy global key).
+  Future<bool> disableBiometricLock({String? userId}) async {
     try {
-      await _secureStorage.write(
-        key: _biometricLockEnabledKey,
-        value: 'false',
-      );
-      final stored = await _secureStorage.read(key: _biometricLockEnabledKey);
+      final key = _lockKey(userId);
+      await _secureStorage.write(key: key, value: 'false');
+      if (key != _legacyBiometricLockEnabledKey) {
+        await _secureStorage.delete(key: _legacyBiometricLockEnabledKey);
+      }
+      final stored = await _secureStorage.read(key: key);
       final ok = stored != 'true';
       debugPrint(
         '[BiometricService] Biometric lock disable ${ok ? 'OK' : 'FAILED verify'}',
@@ -196,18 +201,36 @@ class BiometricService {
     }
   }
 
-  // Check if global biometric lock is enabled.
-  // Throws when the setting cannot be read so splash can fail closed.
-  Future<bool> isBiometricLockEnabled() async {
-    final value = await _secureStorage.read(
-      key: _biometricLockEnabledKey,
+  // Check if biometric lock is enabled for [userId] (falls back to legacy key).
+  Future<bool> isBiometricLockEnabled({String? userId}) async {
+    final key = _lockKey(userId);
+    final scoped = await _secureStorage.read(key: key);
+    if (scoped == 'true') return true;
+    if (scoped == 'false') return false;
+    if (key == _legacyBiometricLockEnabledKey) return false;
+    // Migrate: legacy global key until first scoped write.
+    final legacy = await _secureStorage.read(
+      key: _legacyBiometricLockEnabledKey,
     );
-    return value == 'true';
+    return legacy == 'true';
+  }
+
+  /// Clears lock prefs so a different account cannot inherit them.
+  Future<void> clearLockPreferences({String? userId}) async {
+    try {
+      await _secureStorage.delete(key: _legacyBiometricLockEnabledKey);
+      final uid = userId?.trim() ?? '';
+      if (uid.isNotEmpty) {
+        await _secureStorage.delete(key: _lockKey(uid));
+      }
+    } catch (e) {
+      debugPrint('[BiometricService] clearLockPreferences failed: $e');
+    }
   }
 
   /// Enable/disable lock. When enabling, requires a successful biometric
   /// prompt first so we never persist a lock the device cannot unlock.
-  Future<bool> setBiometricLockEnabled(bool enabled) async {
+  Future<bool> setBiometricLockEnabled(bool enabled, {String? userId}) async {
     if (enabled) {
       final canUse = await canUseBiometrics();
       if (!canUse) {
@@ -222,9 +245,9 @@ class BiometricService {
         debugPrint('[BiometricService] Enable cancelled — auth failed');
         return false;
       }
-      return enableBiometricLock();
+      return enableBiometricLock(userId: userId);
     }
-    return disableBiometricLock();
+    return disableBiometricLock(userId: userId);
   }
 
   // Get the type of biometric to use (face or fingerprint)

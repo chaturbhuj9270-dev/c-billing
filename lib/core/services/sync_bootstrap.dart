@@ -254,6 +254,21 @@ class SyncBootstrap {
     }
   }
 
+  /// Best-effort push of pending local entities before logout wipe.
+  /// Never blocks forever — timed out / failed sync still allows logout.
+  static Future<void> flushPendingBeforeLogout({
+    Duration timeout = const Duration(seconds: 8),
+  }) async {
+    debugPrint('[SyncBootstrap] Flushing pending sync before logout...');
+    try {
+      initializeServices(runInitialSync: false);
+      await _runIncrementalJobs().timeout(timeout);
+      debugPrint('[SyncBootstrap] Pre-logout flush finished');
+    } catch (e) {
+      debugPrint('[SyncBootstrap] Pre-logout flush skipped/failed: $e');
+    }
+  }
+
   // Clear in-memory sync state when local data is wiped (logout / session expiry).
   static void resetOnLogout() {
     debugPrint('[SyncBootstrap] Resetting sync state for logout');

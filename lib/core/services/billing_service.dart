@@ -7,7 +7,6 @@ import 'package:c_billing/features/inventory_management/domain/entities/product.
 import 'package:c_billing/features/inventory_management/domain/entities/stock.dart';
 import 'package:c_billing/features/inventory_management/domain/repositories/product_repository.dart';
 import 'package:c_billing/features/inventory_management/domain/repositories/stock_repository.dart';
-import 'package:c_billing/core/services/customer_transaction_service.dart';
 
 // Result class for billing operations
 class BillingResult {
@@ -103,17 +102,14 @@ class BillingService {
   final FirebaseBillRepository _billRepository;
   final ProductRepository _productRepository;
   final StockRepository _stockRepository;
-  final CustomerTransactionService? _customerTransactionService;
 
   BillingService({
     required FirebaseBillRepository billRepository,
     required ProductRepository productRepository,
     required StockRepository stockRepository,
-    CustomerTransactionService? customerTransactionService,
   }) : _billRepository = billRepository,
        _productRepository = productRepository,
-       _stockRepository = stockRepository,
-       _customerTransactionService = customerTransactionService;
+       _stockRepository = stockRepository;
 
   // Calculate subtotal for a bill item
   double calculateSubtotal(double sellingPrice, double quantity) {
@@ -359,31 +355,9 @@ class BillingService {
         return billRef.id;
       });
 
-      // After successful bill creation, update customer pending balance if applicable
-      if (customerId != null && _customerTransactionService != null) {
-        final billFinalAmount = calculateTotalAmount(items) - discountAmount;
-        final actualPaid = paidAmount ?? billFinalAmount;
-        final billPendingAmount = billFinalAmount - actualPaid;
-
-        if (billPendingAmount > 0) {
-          // Generate bill number for transaction record
-          final now = DateTime.now();
-          final dateStr = now
-              .toIso8601String()
-              .substring(0, 10)
-              .replaceAll('-', '');
-          final billNumber =
-              'BILL-$dateStr-${result.substring(0, result.length > 6 ? 6 : result.length).toUpperCase()}';
-
-          // Add bill amount to customer's pending balance
-          await _customerTransactionService.recordBillGenerated(
-            customerId: customerId,
-            billId: result,
-            billNumber: billNumber,
-            billAmount: billPendingAmount,
-          );
-        }
-      }
+      // Ledger is owned by CustomerTransactionOfflineController (offline-first).
+      // Do not call CustomerTransactionService.recordBillGenerated here — that
+      // dual-write path is deprecated and would inflate pending.
 
       return BillingResult.success(result);
     } catch (e) {

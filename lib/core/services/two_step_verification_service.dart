@@ -5,6 +5,8 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
+import 'login_verified_policy.dart';
+
 // Email OTP two-step verification for login (flag on users/{uid}).
 class TwoStepVerificationService {
   TwoStepVerificationService._();
@@ -18,6 +20,11 @@ class TwoStepVerificationService {
   final FirebaseFunctions _functions = FirebaseFunctions.instanceFor(
     region: _functionsRegion,
   );
+
+  /// In-session flag set after a successful [verifyLoginOtp] so gateLogin can
+  /// proceed before the loginVerified serverTimestamp is readable.
+  DateTime? _justVerifiedAt;
+  String? _justVerifiedUid;
 
   String? get _uid => _auth.currentUser?.uid;
 
@@ -61,6 +68,47 @@ class TwoStepVerificationService {
   Future<void> verifyLoginOtp(String otp) async {
     final callable = _functions.httpsCallable('verifyLoginOtp');
     await callable.call(<String, dynamic>{'otp': otp.trim()});
+    final uid = _uid;
+    if (uid != null) {
+      _justVerifiedUid = uid;
+      _justVerifiedAt = DateTime.now();
+    }
+  }
+
+  /// True when OTP was verified in this process within [LoginVerifiedPolicy.validity]
+  /// or when users/{uid}/security/loginVerified is recent on the server.
+  Future<bool> hasRecentLoginVerified(String uid) async {
+    if (uid.trim().isEmpty) return false;
+    if (_justVerifiedUid == uid &&
+        LoginVerifiedPolicy.isRecent(_justVerifiedAt)) {
+      return true;
+    }
+    try {
+      final snap = await _firestore
+          .collection('users')
+          .doc(uid)
+          .collection('security')
+          .doc('loginVerified')
+          .get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 8));
+      if (!snap.exists) return false;
+      final raw = snap.data()?['verifiedAt'];
+      DateTime? at;
+      if (raw is Timestamp) {
+        at = raw.toDate();
+      }
+      return LoginVerifiedPolicy.isRecent(at);
+    } catch (e) {
+      debugPrint('[TwoStep] hasRecentLoginVerified failed: $e');
+      // Fail closed unless this process just verified.
+      return _justVerifiedUid == uid &&
+          LoginVerifiedPolicy.isRecent(_justVerifiedAt);
+    }
+  }
+
+  void clearInSessionVerified() {
+    _justVerifiedAt = null;
+    _justVerifiedUid = null;
   }
 
   Future<void> setEnabled({required bool enabled, String? otp}) async {

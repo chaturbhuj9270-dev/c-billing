@@ -1081,6 +1081,16 @@ exports.verifyLoginOtp = onCall({ region: "asia-south1" }, async (request) => {
     tx.delete(otpRef);
   });
 
+  // Server-side stamp so clients cannot skip OTP before claiming a session.
+  await db
+    .collection("users")
+    .doc(uid)
+    .collection("security")
+    .doc("loginVerified")
+    .set({
+      verifiedAt: FieldValue.serverTimestamp(),
+    });
+
   return { ok: true };
 });
 
@@ -1095,37 +1105,37 @@ exports.setTwoStepVerification = onCall(
     const enabled = request.data?.enabled === true;
     const otp = String(request.data?.otp || "").trim();
 
-    if (enabled) {
-      if (!/^\d{6}$/.test(otp)) {
-        throw new HttpsError(
-          "invalid-argument",
-          "Verify with the 6-digit email code first"
-        );
-      }
-
-      const otpRef = db
-        .collection("users")
-        .doc(uid)
-        .collection("security")
-        .doc("loginOtp");
-      const snap = await otpRef.get();
-      if (!snap.exists) {
-        throw new HttpsError(
-          "failed-precondition",
-          "Request a verification code first"
-        );
-      }
-      const data = snap.data() || {};
-      const expiresAt = data.expiresAt?.toMillis?.() ?? 0;
-      if (!expiresAt || Date.now() > expiresAt) {
-        await otpRef.delete();
-        throw new HttpsError("deadline-exceeded", "Code expired");
-      }
-      if (hashOtp(otp) !== data.hash) {
-        throw new HttpsError("permission-denied", "Invalid code");
-      }
-      await otpRef.delete();
+    // Both enable and disable require a fresh email OTP so the flag cannot
+    // be flipped with password alone (client writes are blocked in rules).
+    if (!/^\d{6}$/.test(otp)) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Verify with the 6-digit email code first"
+      );
     }
+
+    const otpRef = db
+      .collection("users")
+      .doc(uid)
+      .collection("security")
+      .doc("loginOtp");
+    const snap = await otpRef.get();
+    if (!snap.exists) {
+      throw new HttpsError(
+        "failed-precondition",
+        "Request a verification code first"
+      );
+    }
+    const data = snap.data() || {};
+    const expiresAt = data.expiresAt?.toMillis?.() ?? 0;
+    if (!expiresAt || Date.now() > expiresAt) {
+      await otpRef.delete();
+      throw new HttpsError("deadline-exceeded", "Code expired");
+    }
+    if (hashOtp(otp) !== data.hash) {
+      throw new HttpsError("permission-denied", "Invalid code");
+    }
+    await otpRef.delete();
 
     await db.collection("users").doc(uid).set(
       {

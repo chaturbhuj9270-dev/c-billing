@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_item.dart';
+import 'package:c_billing/features/billing/domain/entities/bill_service_charge.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_tax_settings.dart';
 
 /// Local parked (held) bill carts — no stock / ledger until Print Bill.
@@ -13,6 +14,7 @@ class HeldBillDraft {
   final String? customerName;
   final String? customerContact;
   final List<BillItem> items;
+  final List<BillServiceCharge> serviceCharges;
   final double discountValue;
   final bool isPercentageDiscount;
   final bool extraChargesEnabled;
@@ -30,6 +32,7 @@ class HeldBillDraft {
     this.customerName,
     this.customerContact,
     required this.items,
+    this.serviceCharges = const [],
     this.discountValue = 0,
     this.isPercentageDiscount = true,
     this.extraChargesEnabled = false,
@@ -59,6 +62,7 @@ class HeldBillDraft {
     'customerName': customerName,
     'customerContact': customerContact,
     'items': items.map((i) => i.toJson()).toList(),
+    'serviceCharges': serviceCharges.map((c) => c.toJson()).toList(),
     'discountValue': discountValue,
     'isPercentageDiscount': isPercentageDiscount,
     'extraChargesEnabled': extraChargesEnabled,
@@ -77,6 +81,17 @@ class HeldBillDraft {
       for (final e in rawItems) {
         if (e is Map) {
           items.add(BillItem.fromJson(Map<String, dynamic>.from(e)));
+        }
+      }
+    }
+    final rawService = json['serviceCharges'];
+    final serviceCharges = <BillServiceCharge>[];
+    if (rawService is List) {
+      for (final e in rawService) {
+        if (e is Map) {
+          serviceCharges.add(
+            BillServiceCharge.fromJson(Map<String, dynamic>.from(e)),
+          );
         }
       }
     }
@@ -104,6 +119,7 @@ class HeldBillDraft {
       customerName: json['customerName'] as String?,
       customerContact: json['customerContact'] as String?,
       items: items,
+      serviceCharges: serviceCharges,
       discountValue: (json['discountValue'] as num?)?.toDouble() ?? 0,
       isPercentageDiscount: json['isPercentageDiscount'] as bool? ?? true,
       extraChargesEnabled: json['extraChargesEnabled'] as bool? ?? false,
@@ -118,13 +134,13 @@ class HeldBillDraft {
 }
 
 class HeldBillStore {
-  static const _prefsKey = 'held_bill_drafts_v1';
+  static const prefsKey = 'held_bill_drafts_v1';
   static const maxHolds = 20;
 
   static Future<List<HeldBillDraft>> loadAll() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_prefsKey);
+      final raw = prefs.getString(prefsKey);
       if (raw == null || raw.isEmpty) return [];
       final decoded = jsonDecode(raw);
       if (decoded is! List) return [];
@@ -143,7 +159,7 @@ class HeldBillStore {
   static Future<void> _saveAll(List<HeldBillDraft> drafts) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
-      _prefsKey,
+      prefsKey,
       jsonEncode(drafts.map((d) => d.toJson()).toList()),
     );
   }

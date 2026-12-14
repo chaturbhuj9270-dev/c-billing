@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'active_session_policy.dart';
 import 'device_identity_service.dart';
+import 'two_step_verification_service.dart';
 
 /// Outcome of the single-device login gate (check-at-login, no remote kick).
 enum ActiveSessionGateStatus {
@@ -50,11 +51,21 @@ class ActiveSessionService {
   /// Check existing session; optionally claim/refresh when allowed.
   ///
   /// [claimIfAllowed] false = conflict check only (e.g. before OTP), no write.
+  /// When claiming, if two-step is enabled, requires a recent loginVerified
+  /// stamp (or in-session OTP success) before writing session/active.
   Future<ActiveSessionGateResult> gateLogin({
     required String uid,
     bool claimIfAllowed = true,
   }) async {
     final identity = await DeviceIdentityService.instance.getIdentity();
+
+    if (claimIfAllowed) {
+      final mfaOk = await _mfaAllowsClaim(uid);
+      if (!mfaOk) {
+        return const ActiveSessionGateResult.verificationFailed();
+      }
+    }
+
     ActiveSessionSnapshot? existing;
     try {
       existing = await _readServerSession(uid);
@@ -64,7 +75,11 @@ class ActiveSessionService {
       if (await _locallyClaimedUid() == uid) {
         if (claimIfAllowed) {
           try {
-            await _writeSession(uid, identity);
+            await _claimSessionTransactional(
+              uid: uid,
+              identity: identity,
+              replaceOtherDevice: false,
+            );
           } catch (writeErr) {
             debugPrint('[ActiveSession] offline refresh write: $writeErr');
           }
@@ -86,7 +101,11 @@ class ActiveSessionService {
 
     if (claimIfAllowed) {
       try {
-        await _writeSession(uid, identity);
+        await _claimSessionTransactional(
+          uid: uid,
+          identity: identity,
+          replaceOtherDevice: false,
+        );
         await _setLocallyClaimedUid(uid);
       } catch (e) {
         debugPrint('[ActiveSession] claim write failed: $e');
@@ -95,6 +114,15 @@ class ActiveSessionService {
         if (existing != null &&
             existing.deviceId.trim() == identity.deviceId.trim()) {
           return const ActiveSessionGateResult.allowed();
+        }
+        // Another device may have claimed in the race — treat as blocked.
+        if (e.toString().contains('blockedOtherDevice')) {
+          try {
+            final again = await _readServerSession(uid);
+            return ActiveSessionGateResult.blocked(
+              ActiveSessionPolicy.displayDeviceName(again),
+            );
+          } catch (_) {}
         }
         return const ActiveSessionGateResult.verificationFailed();
       }
@@ -110,7 +138,13 @@ class ActiveSessionService {
     if (uid.trim().isEmpty) return false;
     final identity = await DeviceIdentityService.instance.getIdentity();
     try {
-      await _writeSession(uid, identity);
+      // MFA is enforced on the subsequent gateLogin(claimIfAllowed: true)
+      // after OTP — this path only wins the device slot.
+      await _claimSessionTransactional(
+        uid: uid,
+        identity: identity,
+        replaceOtherDevice: true,
+      );
       await _setLocallyClaimedUid(uid);
       debugPrint('[ActiveSession] replaced other device session for $uid');
       return true;
@@ -150,6 +184,41 @@ class ActiveSessionService {
     }
   }
 
+  Future<bool> _mfaAllowsClaim(String uid) async {
+    final twoStepOn =
+        await TwoStepVerificationService.instance.isEnabledForUid(uid);
+    if (!twoStepOn) return true;
+    return TwoStepVerificationService.instance.hasRecentLoginVerified(uid);
+  }
+
+  /// Atomic read-modify-write so two devices cannot both succeed a claim.
+  Future<void> _claimSessionTransactional({
+    required String uid,
+    required DeviceIdentity identity,
+    required bool replaceOtherDevice,
+  }) async {
+    await _db.runTransaction((tx) async {
+      final ref = _sessionRef(uid);
+      final snap = await tx.get(ref);
+      final existing = _fromDoc(snap);
+      if (!replaceOtherDevice) {
+        final decision = ActiveSessionPolicy.decide(
+          localDeviceId: identity.deviceId,
+          existing: existing,
+        );
+        if (decision == ActiveSessionDecision.blockedOtherDevice) {
+          throw StateError('blockedOtherDevice');
+        }
+      }
+      tx.set(ref, {
+        'deviceId': identity.deviceId,
+        'deviceName': identity.deviceName,
+        'platform': identity.platform,
+        'loggedInAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
   Future<ActiveSessionSnapshot?> _readServerSession(String uid) async {
     final snap = await _sessionRef(uid)
         .get(const GetOptions(source: Source.server))
@@ -183,15 +252,6 @@ class ActiveSessionService {
       platform: (data['platform'] as String?)?.trim() ?? '',
       loggedInAt: loggedInAt,
     );
-  }
-
-  Future<void> _writeSession(String uid, DeviceIdentity identity) async {
-    await _sessionRef(uid).set({
-      'deviceId': identity.deviceId,
-      'deviceName': identity.deviceName,
-      'platform': identity.platform,
-      'loggedInAt': FieldValue.serverTimestamp(),
-    });
   }
 
   Future<String?> _locallyClaimedUid() async {

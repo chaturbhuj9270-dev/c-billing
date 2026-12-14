@@ -445,6 +445,12 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
         await TwoStepVerificationService.instance.isEnabledForUid(user.uid);
     if (!enabled) return false;
 
+    // Recent server/in-session OTP stamp — skip another OTP challenge.
+    if (await TwoStepVerificationService.instance
+        .hasRecentLoginVerified(user.uid)) {
+      return false;
+    }
+
     try {
       await TwoStepVerificationService.instance.sendLoginOtp();
     } catch (e) {
@@ -505,7 +511,10 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
   Future<void> _checkBiometricLockAndNavigate() async {
     try {
       final biometricService = BiometricService.instance;
-      final isLockEnabled = await biometricService.isBiometricLockEnabled();
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      final isLockEnabled = await biometricService.isBiometricLockEnabled(
+        userId: uid,
+      );
 
       debugPrint('[DEBUG] Biometric lock enabled: $isLockEnabled');
 

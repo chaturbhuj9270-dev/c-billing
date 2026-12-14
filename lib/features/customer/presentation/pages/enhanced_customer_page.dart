@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../../core/access/tenant_context.dart';
 import '../../../../core/services/language_service.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -389,12 +390,12 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
             clearBirthDate: birthDate == null,
           );
         } else {
-          // Fallback: Firebase direct update
-          final uid = _auth.currentUser?.uid;
-          if (uid != null) {
+          // Fallback: Firebase direct update under shop owner (not employee uid).
+          final ownerId = TenantContext.dataOwnerIdOrNull;
+          if (ownerId != null && ownerId.isNotEmpty) {
             await _firestore
                 .collection('users')
-                .doc(uid)
+                .doc(ownerId)
                 .collection('customers')
                 .doc(_editingCustomerId)
                 .update({
@@ -603,12 +604,12 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
         if (existing != null) {
           await offlineCtrl.deleteCustomer(existing.id);
         } else {
-          // Fallback: delete from Firebase directly
-          final uid = _auth.currentUser?.uid;
-          if (uid != null) {
+          // Fallback: delete under shop owner (not employee uid).
+          final ownerId = TenantContext.dataOwnerIdOrNull;
+          if (ownerId != null && ownerId.isNotEmpty) {
             await _firestore
                 .collection('users')
-                .doc(uid)
+                .doc(ownerId)
                 .collection('customers')
                 .doc(serverId)
                 .delete();

@@ -46,6 +46,8 @@ class Product {
   final String? defaultSalesUnit;
   /// Alternate UOMs JSON (factor = stock units per 1 alternate).
   final String? uomConversionsJson;
+  /// Low-stock alert threshold when set; Availability falls back to 10.
+  final int? minStockLevel;
 
   Product({
     required this.id,
@@ -80,6 +82,7 @@ class Product {
     this.defaultPurchaseUnit,
     this.defaultSalesUnit,
     this.uomConversionsJson,
+    this.minStockLevel,
   });
 
   bool get hasPackSell =>
@@ -147,6 +150,7 @@ class Product {
       defaultPurchaseUnit: entity.defaultPurchaseUnit as String?,
       defaultSalesUnit: entity.defaultSalesUnit as String?,
       uomConversionsJson: entity.uomConversionsJson as String?,
+      minStockLevel: (entity.minStockLevel as num?)?.toInt(),
     );
   }
   factory Product.fromJson(Map<String, dynamic> json) {
@@ -193,6 +197,7 @@ class Product {
         defaultPurchaseUnit: json['defaultPurchaseUnit'] as String?,
         defaultSalesUnit: json['defaultSalesUnit'] as String?,
         uomConversionsJson: json['uomConversionsJson'] as String?,
+        minStockLevel: (json['minStockLevel'] as num?)?.toInt(),
       );
     } catch (e) {
       debugPrint('[ERROR] Failed to parse Product from JSON: $json');
@@ -247,6 +252,7 @@ class Product {
       'defaultPurchaseUnit': defaultPurchaseUnit,
       'defaultSalesUnit': defaultSalesUnit,
       'uomConversionsJson': uomConversionsJson,
+      'minStockLevel': minStockLevel,
     };
   }
 
@@ -284,6 +290,7 @@ class Product {
     String? defaultPurchaseUnit,
     String? defaultSalesUnit,
     String? uomConversionsJson,
+    int? minStockLevel,
   }) {
     return Product(
       id: id ?? this.id,
@@ -318,6 +325,7 @@ class Product {
       defaultPurchaseUnit: defaultPurchaseUnit ?? this.defaultPurchaseUnit,
       defaultSalesUnit: defaultSalesUnit ?? this.defaultSalesUnit,
       uomConversionsJson: uomConversionsJson ?? this.uomConversionsJson,
+      minStockLevel: minStockLevel ?? this.minStockLevel,
     );
   }
 
@@ -326,8 +334,11 @@ class Product {
     return currentStock * purchasePrice;
   }
 
+  /// Low-stock threshold: product setting when set, else [fallback].
+  int lowStockThreshold({int fallback = 10}) => minStockLevel ?? fallback;
+
   // Check if low stock
   bool isLowStock({int threshold = 10}) {
-    return currentStock <= threshold;
+    return currentStock <= lowStockThreshold(fallback: threshold);
   }
 }

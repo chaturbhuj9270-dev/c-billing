@@ -107,13 +107,13 @@ void main() {
       );
     });
 
-    test('status trial with no timestamps allows first moments after signup', () {
+    test('status trial with no timestamps denies (blocks delete+recreate bypass)', () {
       expect(
         FirestoreSubscriptionAccessPolicy.hasActiveSubscriptionData(
           now: now,
           subscriptionStatus: 'trial',
         ),
-        isTrue,
+        isFalse,
       );
     });
 

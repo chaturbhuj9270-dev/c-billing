@@ -27,6 +27,16 @@ bool productIdsMatch(String a, String b) {
       productIdAliases(right).contains(left);
 }
 
+/// Drift local id from `local_N` or bare digits. Null for Firestore-style ids.
+int? parseLocalProductId(String productId) {
+  final raw = productId.trim();
+  if (raw.isEmpty) return null;
+  final digits = raw.startsWith('local_')
+      ? raw.substring('local_'.length)
+      : raw;
+  return int.tryParse(digits);
+}
+
 /// Whether a purchase batch row belongs to [productId].
 ///
 /// Prefer id aliases; when ids diverged after sync/backfill, fall back to a

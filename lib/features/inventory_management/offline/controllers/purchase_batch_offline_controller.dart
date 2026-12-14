@@ -749,29 +749,11 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
 
     await _db.transaction(() async {
       for (final product in products) {
-        if (!Qty.isPositive(product.currentStock)) continue;
-        if (await _productHasAnyBatch(product)) continue;
-
-        final productId = _productIdForBatch(product);
-        final batch = PurchaseBatchEntity.create(
-          productId: productId,
-          productName: product.name,
-          companyName: product.companyName,
-          category: product.category,
-          purchasePrice: product.purchasePrice,
-          sellingPrice: product.salesPrice,
-          quantity: product.currentStock,
-          purchaseDate: product.createdAt,
-          supplierId: product.defaultSupplierId,
-          supplierName: product.defaultSupplierName,
-          notes: _openingStockNote,
+        final batch = await _createOpeningStockBatchIfNeeded(
+          product,
           syncStatus: BatchSyncStatus.synced,
         );
-        batch.createdAt = product.createdAt;
-        batch.updatedAt = product.updatedAt;
-
-        await _db.saveBatch(batch);
-        created++;
+        if (batch != null) created++;
       }
     });
 
@@ -780,6 +762,55 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
     }
 
     return created;
+  }
+
+  /// When a product is created with opening stock and no purchase batches yet,
+  /// create a single `[opening-stock]` FIFO batch so Availability / sale stock
+  /// match `currentStock`. No-op when stock is zero or batches already exist.
+  Future<PurchaseBatchEntity?> ensureOpeningStockBatchForProduct(
+    ProductEntity product,
+  ) async {
+    final batch = await _createOpeningStockBatchIfNeeded(
+      product,
+      syncStatus: BatchSyncStatus.newRecord,
+    );
+    if (batch != null) {
+      notifyListeners();
+    }
+    return batch;
+  }
+
+  Future<PurchaseBatchEntity?> _createOpeningStockBatchIfNeeded(
+    ProductEntity product, {
+    required BatchSyncStatus syncStatus,
+  }) async {
+    if (!Qty.isPositive(product.currentStock)) return null;
+    if (await _productHasAnyBatch(product)) return null;
+
+    final productId = _productIdForBatch(product);
+    final batch = PurchaseBatchEntity.create(
+      productId: productId,
+      productName: product.name,
+      companyName: product.companyName,
+      category: product.category,
+      purchasePrice: product.purchasePrice,
+      sellingPrice: product.salesPrice,
+      quantity: product.currentStock,
+      purchaseDate: product.createdAt,
+      supplierId: product.defaultSupplierId,
+      supplierName: product.defaultSupplierName,
+      notes: _openingStockNote,
+      syncStatus: syncStatus,
+    );
+    batch.createdAt = product.createdAt;
+    batch.updatedAt = product.updatedAt;
+
+    await _db.saveBatch(batch);
+    debugPrint(
+      '[BatchOffline] Opening stock batch for ${product.name} '
+      '(qty=${product.currentStock})',
+    );
+    return batch;
   }
 
   Future<bool> _hasLegacyBatchForPurchase(PurchaseEntity purchase) async {

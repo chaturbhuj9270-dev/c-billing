@@ -3,6 +3,8 @@ import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
+import '../../../../core/utils/qty.dart';
+import '../../../inventory_management/offline/controllers/purchase_batch_offline_controller.dart';
 import '../entities/product_entity.dart';
 
 // Helper to parse DateTime from Firestore Timestamp or ISO8601 string
@@ -173,6 +175,19 @@ class ProductOfflineController extends ChangeNotifier {
     );
 
     await _db.saveProduct(product);
+
+    // Opening stock without a purchase: create a FIFO batch so sale/Availability
+    // see the same qty as product.currentStock (existing PurchaseBatch helper).
+    if (Qty.isPositive(currentStock)) {
+      try {
+        await PurchaseBatchOfflineController.instance
+            .ensureOpeningStockBatchForProduct(product);
+      } catch (e) {
+        debugPrint(
+          '[ProductOffline] Opening stock batch skipped for ${product.id}: $e',
+        );
+      }
+    }
 
     debugPrint('[ProductOffline] Product saved with ID: ${product.id}');
     notifyListeners();

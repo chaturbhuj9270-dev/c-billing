@@ -993,6 +993,8 @@ class HindiLocalization {
   static const String hsnCode = 'HSN कोड';
   static const String applyGst = 'GST लागू करें';
   static const String applyGstHint = 'बंद रखने पर GST शामिल नहीं होगा';
+  static const String productPricesGstSetOnPurchaseHint =
+      'खरीद मूल्य, बिक्री मूल्य और GST खरीदारी दर्ज करते समय सेट होते हैं।';
   static const String tapToSelect = 'चुनने के लिए टैप करें';
   static const String perUnit = 'प्रति इकाई';
   static const String expiryDateAfterProduction =
@@ -1535,6 +1537,8 @@ class HindiLocalization {
   static const String compositionDealer = 'कंपोज़िशन डीलर';
   static const String compositionDealerHint =
       'कंपोज़िशन दुकानें CMP-08 भरती हैं; GSTR-3B शैली की रिपोर्ट नहीं';
+  static const String compositionBillingNoGst =
+      'कंपोज़िशन डीलर: बिल पर GST नहीं लगता (CMP-08)।';
   static const String expenseApplyGst = 'इस खर्च पर GST लगाएँ';
   static const String expenseInterstateGst = 'अंतरराज्यीय (IGST)';
   static const String expenseGstRate = 'GST दर';

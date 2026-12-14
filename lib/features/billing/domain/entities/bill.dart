@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'bill_item.dart';
 import 'bill_extra_charge.dart';
 import 'package:c_billing/features/billing/offline/entities/bill_entity.dart';
+import 'package:c_billing/features/billing/domain/utils/bill_display_number.dart';
 
 // Payment status of a bill
 enum PaymentStatus {
@@ -18,6 +19,10 @@ enum PaymentStatus {
 // Represents a sales bill containing multiple items sold to a customer
 class Bill {
   final String id;
+
+  /// Stable Drift row id used for [billNumber]. Survives serverId assignment.
+  final int? localId;
+
   final String? customerId;
   final String? customerName;
   final String? customerContact;
@@ -99,6 +104,7 @@ class Bill {
 
   Bill({
     required this.id,
+    this.localId,
     this.customerId,
     this.customerName,
     this.customerContact,
@@ -169,6 +175,7 @@ class Bill {
 
       return Bill(
         id: (json['id'] ?? '') as String,
+        localId: (json['localId'] as num?)?.toInt(),
         customerId: json['customerId'] as String?,
         customerName: json['customerName'] as String?,
         customerContact: json['customerContact'] as String?,
@@ -220,6 +227,7 @@ class Bill {
       debugPrint('[ERROR] Error details: $e');
       return Bill(
         id: json['id']?.toString() ?? '',
+        localId: null,
         customerId: null,
         customerName: null,
         customerContact: null,
@@ -287,6 +295,7 @@ class Bill {
 
     return Bill(
       id: entity.serverId ?? entity.id.toString(),
+      localId: entity.id,
       customerId: entity.customerId,
       customerName: entity.customerName,
       customerContact: entity.customerContact,
@@ -385,6 +394,7 @@ class Bill {
   // Copy with modifications
   Bill copyWith({
     String? id,
+    int? localId,
     String? customerId,
     String? customerName,
     String? customerContact,
@@ -424,6 +434,7 @@ class Bill {
   }) {
     return Bill(
       id: id ?? this.id,
+      localId: localId ?? this.localId,
       customerId: customerId ?? this.customerId,
       customerName: customerName ?? this.customerName,
       customerContact: customerContact ?? this.customerContact,
@@ -463,13 +474,13 @@ class Bill {
     );
   }
 
-  // Get a formatted bill number
+  // Stable display number: local Drift id when known (does not change after sync).
   String get billNumber {
-    final dateStr = billDate
-        .toIso8601String()
-        .substring(0, 10)
-        .replaceAll('-', '');
-    return 'BILL-$dateStr-${id.substring(0, id.length > 6 ? 6 : id.length).toUpperCase()}';
+    final lid = localId;
+    if (lid != null && lid > 0) {
+      return formatBillDisplayNumber(billDate: billDate, localId: lid);
+    }
+    return formatBillDisplayNumberFromId(billDate: billDate, id: id);
   }
 
   // Check if bill has customer information

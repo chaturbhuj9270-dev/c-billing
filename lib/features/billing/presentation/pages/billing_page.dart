@@ -203,6 +203,9 @@ class _BillingPageState extends State<BillingPage> {
   /// Shop GSTIN for place-of-supply / interstate detection (loaded with shop).
   String? _shopGstin;
 
+  /// Composition dealers file CMP-08 — never charge GST on billing invoices.
+  bool _isCompositionDealer = false;
+
   bool get _isInterstateSupply {
     if (_taxSettings.enableIgst) return true;
     final customerGstin =
@@ -217,7 +220,9 @@ class _BillingPageState extends State<BillingPage> {
 
   // Prefer per-product rates from purchase; fall back to flat Bill Settings rates.
   // Never apply GST unless Bill Settings has GST enabled.
+  // Composition shops: force zero GST on the bill (no full CMP-08 engine here).
   TaxBreakdown? get _taxBreakdown {
+    if (_isCompositionDealer) return null;
     if (!_showGstOnBill || _gstMode == GstMode.noGst) return null;
     final interstate = _isInterstateSupply;
 
@@ -282,6 +287,7 @@ class _BillingPageState extends State<BillingPage> {
     required double sgstPercent,
     bool? saleTaxInclusive,
   }) {
+    if (_isCompositionDealer) return;
     if (!_showGstOnBill) return;
     if (_userOverrodeGstMode) return;
     if (cgstPercent <= 0 && sgstPercent <= 0) return;
@@ -335,8 +341,9 @@ class _BillingPageState extends State<BillingPage> {
     try {
       final shop = await _shopRepository.getShopDetails();
       _shopGstin = shop.gstNumber;
+      _isCompositionDealer = shop.isCompositionDealer;
     } catch (_) {
-      // Keep previous shop GSTIN if offline / timeout
+      // Keep previous shop GSTIN / composition flag if offline / timeout
     }
     if (!mounted) return;
     final clearExtra = !taxSettings.enableExtraCharges;
@@ -349,9 +356,11 @@ class _BillingPageState extends State<BillingPage> {
       _enableEmployeeToken = tokenOn;
       _enableHoldBill = prefs.getBool('bill_enable_hold') ?? false;
       _taxSettings = taxSettings;
-      _gstMode = taxSettings.gstFeatureEnabled
-          ? taxSettings.defaultGstMode
-          : GstMode.noGst;
+      _gstMode = _isCompositionDealer
+          ? GstMode.noGst
+          : (taxSettings.gstFeatureEnabled
+              ? taxSettings.defaultGstMode
+              : GstMode.noGst);
       if (clearExtra) {
         _extraChargesEnabled = false;
       }
@@ -595,6 +604,8 @@ class _BillingPageState extends State<BillingPage> {
         'fullName': entity.name,
         'pendingBalance': entity.currentPendingAmount + eventDue,
         'totalPurchases': entity.totalPurchases,
+        // Legacy GSTIN (no form UI) so interstate / place-of-supply still works.
+        'gstin': entity.gstin ?? '',
       };
     }).toList();
     setState(() {
@@ -1319,6 +1330,7 @@ class _BillingPageState extends State<BillingPage> {
                     quantity: quantity,
                     cgstPercent: cgstPercent,
                     sgstPercent: sgstPercent,
+                    gstApplied: prev.gstApplied,
                     hsnCode: hsnCode,
                     unit: unit,
                     sellUnit: sellUnit,
@@ -1709,6 +1721,7 @@ class _BillingPageState extends State<BillingPage> {
               quantity: item.quantity,
               cgstPercent: item.cgstPercent,
               sgstPercent: item.sgstPercent,
+              gstApplied: item.gstApplied,
               hsnCode: item.hsnCode,
               unit: item.unit,
               sellUnit: item.sellUnit,
@@ -1815,6 +1828,7 @@ class _BillingPageState extends State<BillingPage> {
           quantity: item.quantity,
           cgstPercent: item.cgstPercent,
           sgstPercent: item.sgstPercent,
+          gstApplied: item.gstApplied,
           hsnCode: item.hsnCode,
           unit: item.unit,
           sellUnit: item.sellUnit,
@@ -2064,6 +2078,7 @@ class _BillingPageState extends State<BillingPage> {
           ? (_selectedCustomer?['contact'] as String?)
           : _customerContactController.text.trim(),
       items: List<BillItem>.from(_billItems),
+      serviceCharges: List<BillServiceCharge>.from(_serviceCharges),
       discountValue: _discountValue,
       isPercentageDiscount: _isPercentageDiscount,
       extraChargesEnabled: _extraChargesEnabled,
@@ -2304,6 +2319,9 @@ class _BillingPageState extends State<BillingPage> {
       _billItems
         ..clear()
         ..addAll(draft.items);
+      _serviceCharges
+        ..clear()
+        ..addAll(draft.serviceCharges);
       _selectedCustomer = customer;
       _customerNameController.text = draft.customerName ?? '';
       _customerContactController.text = draft.customerContact ?? '';
@@ -4481,6 +4499,7 @@ class _BillingPageState extends State<BillingPage> {
                   quantity: quantity,
                   cgstPercent: resolved.cgstPercent,
                   sgstPercent: resolved.sgstPercent,
+                  gstApplied: prev.gstApplied,
                   hsnCode: resolved.hsnCode,
                   unit: resolved.unit,
                   sellUnit: sellUnit,
@@ -5142,6 +5161,7 @@ class _BillingPageState extends State<BillingPage> {
                                     quantity: item.quantity - step,
                                     cgstPercent: item.cgstPercent,
                                     sgstPercent: item.sgstPercent,
+                                    gstApplied: item.gstApplied,
                                     hsnCode: item.hsnCode,
                                     unit: item.unit,
                                     sellUnit: item.sellUnit,
@@ -5184,6 +5204,7 @@ class _BillingPageState extends State<BillingPage> {
                                   quantity: newQty,
                                   cgstPercent: item.cgstPercent,
                                   sgstPercent: item.sgstPercent,
+                                  gstApplied: item.gstApplied,
                                   hsnCode: item.hsnCode,
                                   unit: item.unit,
                                   sellUnit: item.sellUnit,
@@ -5228,6 +5249,7 @@ class _BillingPageState extends State<BillingPage> {
                                     quantity: item.quantity + step,
                                     cgstPercent: item.cgstPercent,
                                     sgstPercent: item.sgstPercent,
+                                    gstApplied: item.gstApplied,
                                     hsnCode: item.hsnCode,
                                     unit: item.unit,
                                     sellUnit: item.sellUnit,
@@ -5463,6 +5485,7 @@ class _BillingPageState extends State<BillingPage> {
                               quantity: qtyInBase,
                               cgstPercent: item.cgstPercent,
                               sgstPercent: item.sgstPercent,
+                              gstApplied: item.gstApplied,
                               hsnCode: item.hsnCode,
                               unit: item.unit,
                               sellUnit: subUnit,
@@ -5522,6 +5545,7 @@ class _BillingPageState extends State<BillingPage> {
                             quantity: 1.0,
                             cgstPercent: item.cgstPercent,
                             sgstPercent: item.sgstPercent,
+                            gstApplied: item.gstApplied,
                             hsnCode: item.hsnCode,
                             unit: item.unit,
                             sellUnit: unit,
@@ -5773,6 +5797,7 @@ class _BillingPageState extends State<BillingPage> {
                               quantity: qtyInBase,
                               cgstPercent: item.cgstPercent,
                               sgstPercent: item.sgstPercent,
+                              gstApplied: item.gstApplied,
                               hsnCode: item.hsnCode,
                               unit: item.unit,
                               sellUnit: subUnit,
@@ -6089,6 +6114,7 @@ class _BillingPageState extends State<BillingPage> {
                               quantity: item.quantity,
                               cgstPercent: item.cgstPercent,
                               sgstPercent: item.sgstPercent,
+                              gstApplied: item.gstApplied,
                               hsnCode: item.hsnCode,
                               unit: item.unit,
                               sellUnit: item.sellUnit,
@@ -6770,7 +6796,36 @@ class _BillingPageState extends State<BillingPage> {
 
   // GST mode selection section
   Widget _buildGstModeSection() {
-    return Container(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_isCompositionDealer)
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppTheme.orange50,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppTheme.orange200),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.info_outline, size: 18, color: AppTheme.orange800),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _localizations.compositionBillingNoGst,
+                    style: TextStyle(
+                      fontFamily: 'Literata',
+                      fontSize: 12,
+                      color: AppTheme.orange800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        Container(
       margin: EdgeInsets.fromLTRB(16, 8, 16, 8),
       decoration: BoxDecoration(
         color: AppColors.card(context),
@@ -6907,6 +6962,8 @@ class _BillingPageState extends State<BillingPage> {
           ),
         ],
       ),
+        ),
+      ],
     );
   }
 
@@ -6918,6 +6975,7 @@ class _BillingPageState extends State<BillingPage> {
     final isSelected = _gstMode == mode;
     return GestureDetector(
       onTap: () {
+        if (_isCompositionDealer) return;
         setState(() {
           _gstMode = mode;
           _userOverrodeGstMode = true;

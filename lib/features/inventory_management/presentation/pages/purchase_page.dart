@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
 import 'package:c_billing/core/services/purchase_settings_service.dart';
@@ -50,7 +48,6 @@ class PurchasePage extends StatefulWidget {
 
 class _PurchasePageState extends State<PurchasePage>
     with SingleTickerProviderStateMixin {
-  late FirebaseFirestore _firestore;
   late AnimationController _animController;
   late Animation<Offset> _offsetAnimation;
   late Animation<double> _opacityAnimation;
@@ -182,7 +179,6 @@ class _PurchasePageState extends State<PurchasePage>
   @override
   void initState() {
     super.initState();
-    _firestore = FirebaseFirestore.instance;
     _localizations = AppLocalizations.of(
       LanguageService.instance.currentLanguage,
     );
@@ -358,40 +354,10 @@ class _PurchasePageState extends State<PurchasePage>
 
   Future<void> _addNewProduct() async {
     final nameController = TextEditingController();
-    final purchasePriceController = TextEditingController();
-    final salesPriceController = TextEditingController();
-    final autoApply = GstSettingsService.instance.autoApplyGst;
-    final defaultRate = GstSettingsService.instance.defaultCgstPercent;
-    final defaultRateText = defaultRate == defaultRate.roundToDouble()
-        ? defaultRate.round().toString()
-        : defaultRate.toString();
-    final cgstController = TextEditingController(
-      text: autoApply ? defaultRateText : '',
-    );
-    final sgstController = TextEditingController(
-      text: autoApply ? defaultRateText : '',
-    );
-    final hsnController = TextEditingController();
-    var applyGst = autoApply;
+    // Purchase / sales price and GST are entered on the purchase form itself
+    // (and stamped onto the product by processPurchase) — not during add.
     Map<String, dynamic>? sheetSelectedCompany;
     Map<String, dynamic>? sheetSelectedSupplier;
-
-    // Sync CGST and SGST values
-    bool isSyncingGst = false;
-    cgstController.addListener(() {
-      if (!isSyncingGst && cgstController.text != sgstController.text) {
-        isSyncingGst = true;
-        sgstController.text = cgstController.text;
-        isSyncingGst = false;
-      }
-    });
-    sgstController.addListener(() {
-      if (!isSyncingGst && sgstController.text != cgstController.text) {
-        isSyncingGst = true;
-        cgstController.text = sgstController.text;
-        isSyncingGst = false;
-      }
-    });
 
     // Custom fields controllers and values
     final customColumns = ProductSettingsService.instance.activeCustomColumns;
@@ -446,12 +412,6 @@ class _PurchasePageState extends State<PurchasePage>
                   : () => _saveNewProduct(
                       sheetContext,
                       nameController,
-                      purchasePriceController,
-                      salesPriceController,
-                      cgstController,
-                      sgstController,
-                      hsnController,
-                      applyGst,
                       sheetSelectedCompany,
                       sheetSelectedSupplier,
                       customColumns,
@@ -472,6 +432,15 @@ class _PurchasePageState extends State<PurchasePage>
                       icon: Icons.inventory_2_outlined,
                       isRequired: true,
                       onChanged: (_) => setSheetState(() {}),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      _localizations.productPricesGstSetOnPurchaseHint,
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 12,
+                        color: AppColors.mutedText(sheetContext),
+                      ),
                     ),
                     const SizedBox(height: 14),
                     _buildAddProductPickerRow(
@@ -517,127 +486,6 @@ class _PurchasePageState extends State<PurchasePage>
                     ),
                   ],
                 ),
-                const SizedBox(height: 14),
-                AppFormSectionCard(
-                  background: cardBg,
-                  title: _localizations.pricing,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildAddProductPriceField(
-                            controller: purchasePriceController,
-                            label: _localizations.purchasePrice,
-                            onChanged: (_) => setSheetState(() {}),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _buildAddProductPriceField(
-                            controller: salesPriceController,
-                            label: _localizations.salesPrice,
-                            onChanged: (_) => setSheetState(() {}),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: cardBg,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: AppColors.border(sheetContext),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _localizations.applyGst,
-                              style: TextStyle(
-                                fontFamily: 'Literata',
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primaryText(sheetContext),
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              _localizations.applyGstHint,
-                              style: TextStyle(
-                                fontFamily: 'Literata',
-                                fontSize: 12,
-                                color: AppColors.mutedText(sheetContext),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Switch.adaptive(
-                        value: applyGst,
-                        activeTrackColor: AppColors.action(sheetContext),
-                        activeThumbColor: AppTheme.white,
-                        onChanged: (value) =>
-                            setSheetState(() => applyGst = value),
-                      ),
-                    ],
-                  ),
-                ),
-                if (applyGst) ...[
-                  const SizedBox(height: 14),
-                  AppFormSectionCard(
-                    background: cardBg,
-                    title: 'GST',
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildAddProductTextField(
-                              controller: cgstController,
-                              label: 'CGST %',
-                              hint: '0',
-                              icon: Icons.percent,
-                              keyboardType: TextInputType.number,
-                              onChanged: (_) => setSheetState(() {}),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildAddProductTextField(
-                              controller: sgstController,
-                              label: 'SGST %',
-                              hint: '0',
-                              icon: Icons.percent,
-                              keyboardType: TextInputType.number,
-                              onChanged: (_) => setSheetState(() {}),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      _buildAddProductTextField(
-                        controller: hsnController,
-                        label: _localizations.hsnCode,
-                        hint: 'e.g. 30049099',
-                        icon: Icons.tag,
-                        keyboardType: TextInputType.number,
-                        maxLength: 8,
-                        onChanged: (_) => setSheetState(() {}),
-                      ),
-                    ],
-                  ),
-                ],
                 if (customColumns.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   AppFormSectionCard(
@@ -712,68 +560,6 @@ class _PurchasePageState extends State<PurchasePage>
               fontFamily: 'Literata',
             ),
             prefixIcon: Icon(icon, color: AppColors.action(context), size: 20),
-            filled: true,
-            fillColor: AppColors.inputFill(context),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: AppColors.border(context)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(color: AppColors.border(context)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide(
-                color: AppColors.action(context),
-                width: 1.5,
-              ),
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 14,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAddProductPriceField({
-    required TextEditingController controller,
-    required String label,
-    Function(String)? onChanged,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: AppColors.secondaryText(context),
-            fontFamily: 'Literata',
-          ),
-        ),
-        const SizedBox(height: 8),
-        TextField(
-          controller: controller,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: onChanged,
-          style: TextStyle(
-            fontFamily: 'Literata',
-            fontWeight: FontWeight.w600,
-            color: AppColors.primaryText(context),
-          ),
-          decoration: InputDecoration(
-            hintText: '0.00',
-            hintStyle: TextStyle(color: AppColors.mutedText(context)),
-            prefixText: '₹ ',
-            prefixStyle: TextStyle(
-              fontWeight: FontWeight.w700,
-              color: AppColors.secondaryText(context),
-            ),
             filled: true,
             fillColor: AppColors.inputFill(context),
             border: OutlineInputBorder(
@@ -906,12 +692,6 @@ class _PurchasePageState extends State<PurchasePage>
   Future<void> _saveNewProduct(
     BuildContext sheetContext,
     TextEditingController nameController,
-    TextEditingController purchasePriceController,
-    TextEditingController salesPriceController,
-    TextEditingController cgstController,
-    TextEditingController sgstController,
-    TextEditingController hsnController,
-    bool applyGst,
     Map<String, dynamic>? selectedCompany,
     Map<String, dynamic>? selectedSupplier,
     List<CustomColumn> customColumns,
@@ -919,23 +699,6 @@ class _PurchasePageState extends State<PurchasePage>
     Map<String, dynamic> customFieldValues,
   ) async {
     try {
-      // Validate HSN: required if CGST or SGST > 0
-      final cgstVal = applyGst
-          ? (double.tryParse(cgstController.text) ?? 0.0)
-          : 0.0;
-      final sgstVal = applyGst
-          ? (double.tryParse(sgstController.text) ?? 0.0)
-          : 0.0;
-      final hsnVal = applyGst ? hsnController.text.trim() : '';
-      if ((cgstVal > 0 || sgstVal > 0) && hsnVal.isEmpty) {
-        GlassyToast.show(
-          sheetContext,
-          _localizations.hsnCodeRequired,
-          isError: true,
-        );
-        return;
-      }
-
       // Collect custom field values
       final Map<String, dynamic> finalCustomFields = {};
       for (final column in customColumns) {
@@ -964,19 +727,19 @@ class _PurchasePageState extends State<PurchasePage>
       // Use offline controller for consistent offline-first behavior
       final productOfflineController = ProductOfflineController.instance;
 
-      // This will throw if duplicate exists
+      // Zero prices/GST: purchase form + processPurchase stamp the master.
       final newProduct = await productOfflineController.addProduct(
         name: nameController.text.trim(),
         companyName: selectedCompany?['companyName'] ?? '',
         category: '', // No category required
-        purchasePrice: double.tryParse(purchasePriceController.text) ?? 0.0,
-        salesPrice: double.tryParse(salesPriceController.text) ?? 0.0,
+        purchasePrice: 0.0,
+        salesPrice: 0.0,
         currentStock: 0,
         defaultSupplierId: selectedSupplier?['id'],
         defaultSupplierName: selectedSupplier?['fullName'],
-        cgstPercent: cgstVal,
-        sgstPercent: sgstVal,
-        hsnCode: hsnVal.isNotEmpty ? hsnVal : null,
+        cgstPercent: 0.0,
+        sgstPercent: 0.0,
+        hsnCode: null,
         customFieldsJson: customFieldsJson,
       );
 
@@ -2774,50 +2537,14 @@ class _PurchasePageState extends State<PurchasePage>
         }
       }
 
-      // Also update Firestore if online and product is synced
-      final currentUser = FirebaseAuth.instance.currentUser;
-      final productId = _selectedProduct!.id;
-      final newStock = _selectedProduct!.currentStock + quantity;
-      final isValidServerId =
-          productId.isNotEmpty &&
-          !productId.startsWith('local_') &&
-          productId.length >= 10;
-
-      if (currentUser != null && isValidServerId) {
-        try {
-          final updateData = <String, dynamic>{
-            'purchasePrice': price,
-            'salesPrice': salesPrice,
-            'currentStock': newStock,
-            'updatedAt': DateTime.now().toIso8601String(),
-          };
-          if (buyingAsPack) {
-            updateData['packUnit'] = purchasePackUnit;
-            updateData['unitsPerPack'] = unitsPerPack;
-            updateData['unit'] = stockUnit;
-            if (packSalesPrice != null) {
-              updateData['packSalesPrice'] = packSalesPrice;
-            }
-          }
-
-          await _firestore
-              .collection('users')
-              .doc(currentUser.uid)
-              .collection('products')
-              .doc(productId)
-              .update(updateData)
-              .timeout(const Duration(seconds: 1));
-          debugPrint('[DEBUG] Updated product in Firestore');
-        } catch (e) {
-          debugPrint(
-            '[DEBUG] Failed to update Firestore (will sync later): $e',
-          );
-        }
-      }
+      // Stock/prices already written locally via InventoryIntegrationService +
+      // ProductOfflineController; ProductSyncService pushes under TenantContext
+      // owner. Do not dual-write Firestore with auth.uid (breaks employees).
 
       // Trigger background sync for both PurchaseEntity and PurchaseBatchEntity
       PurchaseSyncService.instance.syncNow();
       PurchaseBatchSyncService.instance.syncNow();
+      ProductSyncService.instance.syncNow();
 
       if (mounted) {
         GlassyToast.show(context, _localizations.purchaseRecorded);

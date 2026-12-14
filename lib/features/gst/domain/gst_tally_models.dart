@@ -142,6 +142,8 @@ class GstTallyExpenseLine {
   final double ratePercent;
   final int gstPaise;
   final bool claimItc;
+  /// When true, expense GST is IGST (interstate); otherwise CGST+SGST split.
+  final bool isInterstate;
 
   const GstTallyExpenseLine({
     required this.date,
@@ -151,6 +153,7 @@ class GstTallyExpenseLine {
     required this.ratePercent,
     required this.gstPaise,
     required this.claimItc,
+    this.isInterstate = false,
   });
 
   int get totalPaidPaise => amountPaise + gstPaise;

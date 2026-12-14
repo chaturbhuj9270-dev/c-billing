@@ -186,6 +186,14 @@ class PurchaseReturnService {
     return await _repository.getReturnsBySupplierId(supplierId);
   }
 
+  /// Returns whose [PurchaseReturn.returnDate] falls in [[start], [end]].
+  Future<List<PurchaseReturn>> getReturnsByDateRange(
+    DateTime start,
+    DateTime end,
+  ) async {
+    return _repository.getReturnsByDateRange(start, end);
+  }
+
   // ──────────────── VALIDATION ────────────────
 
   // Validate a return item quantity against available stock

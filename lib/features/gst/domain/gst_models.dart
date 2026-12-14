@@ -391,6 +391,8 @@ class Gstr2PurchaseRow {
   final double igst;
   final double cessOrOther;
   final double invoiceValue;
+  /// When false, listed in GSTR-2 register but excluded from Eligible ITC exports.
+  final bool claimItc;
 
   const Gstr2PurchaseRow({
     required this.purchaseId,
@@ -407,6 +409,7 @@ class Gstr2PurchaseRow {
     required this.igst,
     this.cessOrOther = 0.0,
     required this.invoiceValue,
+    this.claimItc = true,
   });
 
   double get totalTax => cgst + sgst + igst + cessOrOther;
@@ -517,10 +520,12 @@ class GstPurchaseInput {
   final String supplierName;
   final String? supplierGstin;
   final String productName;
+  final String? productId;
   final String? hsnCode;
   final bool isGstApplied;
   final bool isTaxInclusive;
   final bool isInterstate;
+  final double quantity;
   final double taxableValue;
   final double cgstAmount;
   final double sgstAmount;
@@ -539,10 +544,12 @@ class GstPurchaseInput {
     required this.supplierName,
     this.supplierGstin,
     required this.productName,
+    this.productId,
     this.hsnCode,
     required this.isGstApplied,
     required this.isTaxInclusive,
     required this.isInterstate,
+    this.quantity = 0.0,
     required this.taxableValue,
     this.cgstAmount = 0.0,
     this.sgstAmount = 0.0,
@@ -551,6 +558,27 @@ class GstPurchaseInput {
     this.totalTaxAmount = 0.0,
     required this.totalAmount,
     this.claimItc = true,
+  });
+}
+
+/// Purchase return used to reverse claimable ITC (debit-note style).
+class GstPurchaseReturnInput {
+  final String id;
+  final DateTime returnDate;
+  final String supplierName;
+  final String? productId;
+  final String productName;
+  final double quantity;
+  final double amount;
+
+  const GstPurchaseReturnInput({
+    required this.id,
+    required this.returnDate,
+    required this.supplierName,
+    this.productId,
+    required this.productName,
+    required this.quantity,
+    required this.amount,
   });
 }
 

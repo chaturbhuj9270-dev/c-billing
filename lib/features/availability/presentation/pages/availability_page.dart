@@ -161,6 +161,24 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
     if (mounted) setState(() {});
   }
 
+  bool _groupIsLowStock(GroupedProduct group) {
+    final threshold = group.lowStockThreshold();
+    return group.totalStock > 0 && group.totalStock <= threshold;
+  }
+
+  bool _groupIsInStock(GroupedProduct group) {
+    return group.totalStock > group.lowStockThreshold();
+  }
+
+  bool _productIsLowStock(Product product) {
+    final threshold = product.lowStockThreshold();
+    return product.currentStock > 0 && product.currentStock <= threshold;
+  }
+
+  bool _productIsInStock(Product product) {
+    return product.currentStock > product.lowStockThreshold();
+  }
+
   void _applyGroupedFilters() {
     _filteredGroupedProducts = _groupedProducts.where((group) {
       // Search filter
@@ -176,9 +194,9 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
       // Stock filter
       switch (_stockFilter) {
         case 'in_stock':
-          return group.totalStock > 10;
+          return _groupIsInStock(group);
         case 'low_stock':
-          return group.totalStock > 0 && group.totalStock <= 10;
+          return _groupIsLowStock(group);
         case 'out_of_stock':
           return group.totalStock == 0;
         case 'expired':
@@ -197,8 +215,10 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
       if (a.totalStock == 0 && b.totalStock > 0) return -1;
       if (b.totalStock == 0 && a.totalStock > 0) return 1;
       // Then low stock
-      if (a.totalStock <= 10 && b.totalStock > 10) return -1;
-      if (b.totalStock <= 10 && a.totalStock > 10) return 1;
+      final aLow = _groupIsLowStock(a);
+      final bLow = _groupIsLowStock(b);
+      if (aLow && !bLow) return -1;
+      if (bLow && !aLow) return 1;
       return a.productName.compareTo(b.productName);
     });
   }
@@ -618,9 +638,9 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
       // Stock filter
       switch (_stockFilter) {
         case 'in_stock':
-          return product.currentStock > 10;
+          return _productIsInStock(product);
         case 'low_stock':
-          return product.currentStock > 0 && product.currentStock <= 10;
+          return _productIsLowStock(product);
         case 'out_of_stock':
           return product.currentStock == 0;
         default:
@@ -632,8 +652,10 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
     _filteredProducts.sort((a, b) {
       if (a.currentStock == 0 && b.currentStock > 0) return -1;
       if (b.currentStock == 0 && a.currentStock > 0) return 1;
-      if (a.currentStock <= 10 && b.currentStock > 10) return -1;
-      if (b.currentStock <= 10 && a.currentStock > 10) return 1;
+      final aLow = _productIsLowStock(a);
+      final bLow = _productIsLowStock(b);
+      if (aLow && !bLow) return -1;
+      if (bLow && !aLow) return 1;
       return a.name.compareTo(b.name);
     });
   }
@@ -716,9 +738,12 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
   Widget _buildGroupedProductCard(GroupedProduct group) {
     final accent = Theme.of(context).primaryColor;
     final isDark = AppColors.isDark(context);
-    final stockLevel = _getStockLevel(group.totalStock);
+    final stockLevel = _getStockLevel(
+      group.totalStock,
+      threshold: group.lowStockThreshold(),
+    );
     final isOut = group.totalStock == 0;
-    final isLow = group.totalStock > 0 && group.totalStock <= 10;
+    final isLow = _groupIsLowStock(group);
     final statusColor = isOut
         ? AppTheme.error
         : isLow
@@ -1069,13 +1094,13 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
     );
   }
 
-  Map<String, dynamic> _getStockLevel(num stock) {
+  Map<String, dynamic> _getStockLevel(num stock, {int threshold = 10}) {
     if (stock <= 0) {
       return {
         'label': _localizations.outOfStock.toUpperCase(),
         'color': AppTheme.red,
       };
-    } else if (stock <= 10) {
+    } else if (stock <= threshold) {
       return {
         'label': _localizations.lowStock.toUpperCase(),
         'color': AppTheme.orange,
@@ -1136,9 +1161,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
       0,
       (total, group) => total + group.totalStockValue,
     );
-    final lowStock = _groupedProducts
-        .where((group) => group.totalStock > 0 && group.totalStock <= 10)
-        .length;
+    final lowStock = _groupedProducts.where(_groupIsLowStock).length;
 
     if (DesktopCanvas.isDesktopPlatform) {
       return Padding(
@@ -1229,12 +1252,8 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
 
   Widget _buildFilterChips() {
     final total = _groupedProducts.length;
-    final inStock = _groupedProducts
-        .where((group) => group.totalStock > 10)
-        .length;
-    final lowStock = _groupedProducts
-        .where((group) => group.totalStock > 0 && group.totalStock <= 10)
-        .length;
+    final inStock = _groupedProducts.where(_groupIsInStock).length;
+    final lowStock = _groupedProducts.where(_groupIsLowStock).length;
     final outOfStock = _groupedProducts
         .where((group) => group.totalStock == 0)
         .length;

@@ -6,6 +6,7 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/pack_unit_conversion.dart';
 import '../../../../core/services/purchase_settings_service.dart';
 import '../../../../core/ui/glassy_toast.dart';
+import '../../../../core/utils/product_id_matching.dart';
 import '../../../../core/utils/qty.dart';
 import '../../domain/entities/bill_item.dart';
 import '../../../inventory_management/domain/entities/product.dart';
@@ -85,9 +86,9 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
       if (groups.containsKey(normalizedName)) {
         groups[normalizedName]!.batches.add(batch);
       } else {
-        // Find matching product for indexNo (search all products including zero-stock)
+        // Match local_<id> ↔ server id so GST/HSN/pack resolve for unsynced rows.
         final product = widget.allProducts.cast<Product?>().firstWhere(
-          (p) => p!.id == batch.productId,
+          (p) => productIdsMatch(p!.id, batch.productId),
           orElse: () => null,
         );
         groups[normalizedName] = GroupedBillingProduct(
@@ -109,8 +110,10 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
 
     // Add products that have no batch entries (fallback to product-level data)
     for (final product in widget.products) {
-      if (!productIdsWithBatches.contains(product.id) &&
-          product.currentStock > 0) {
+      final hasBatch = productIdsWithBatches.any(
+        (batchPid) => productIdsMatch(batchPid, product.id),
+      );
+      if (!hasBatch && product.currentStock > 0) {
         final normalizedName = product.name.trim().toLowerCase();
         if (!groups.containsKey(normalizedName)) {
           groups[normalizedName] = GroupedBillingProduct(

@@ -25,8 +25,15 @@ import 'package:c_billing/features/customer/offline/controllers/customer_transac
 import 'package:c_billing/features/shop/data/repositories/shop_repository.dart';
 import 'package:c_billing/features/shop/domain/entities/shop.dart';
 
-/// Amount the customer should pay for this bill (net of returns).
+/// Amount the customer should pay for this bill (amount still owed).
+///
+/// Prefers [Bill.pendingAmount] so partial payments QR the remainder, not the
+/// full [Bill.finalAmount]. When pending is unset/zero (e.g. unpaid draft
+/// without pending filled), falls back to net printable total.
 double billAmountToPay(Bill bill) {
+  if (bill.pendingAmount > 0.009) {
+    return bill.pendingAmount;
+  }
   return billPrintAmountToPay(
     grandTotal: bill.finalAmount,
     returnedAmount: bill.totalReturnedAmount,
@@ -318,6 +325,10 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
 
         if (due > 0.009) {
           final chargeable = entity.paidAmount + entity.pendingAmount;
+          final previousPaid = entity.paidAmount;
+          final previousStatus = entity.paymentStatus;
+          final previousMode = entity.paymentMode;
+
           await BillOfflineController.instance.updatePayment(
             id: entity.id,
             paidAmount: chargeable,
@@ -326,17 +337,32 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
           );
 
           final customerId = entity.customerId;
-          if (customerId != null && customerId.isNotEmpty) {
-            final billKey = entity.serverId ?? 'local_${entity.id}';
-            await CustomerTransactionOfflineController.instance
-                .addPaymentTransaction(
-              customerId: customerId,
-              customerName: entity.customerName ?? '',
-              amount: due,
-              paymentMethod: 'UPI',
-              billId: billKey,
-              description: 'UPI payment for ${widget.bill.billNumber}',
+          try {
+            if (customerId != null && customerId.isNotEmpty) {
+              final billKey = entity.serverId ?? 'local_${entity.id}';
+              await CustomerTransactionOfflineController.instance
+                  .addPaymentTransaction(
+                customerId: customerId,
+                customerName: entity.customerName ?? '',
+                amount: due,
+                paymentMethod: 'UPI',
+                billId: billKey,
+                description: 'UPI payment for ${widget.bill.billNumber}',
+              );
+            }
+          } catch (ledgerError) {
+            // Never leave the bill paid without a ledger credit.
+            debugPrint(
+              '[BillPaymentQr] Ledger failed after updatePayment — reverting: '
+              '$ledgerError',
             );
+            await BillOfflineController.instance.updatePayment(
+              id: entity.id,
+              paidAmount: previousPaid,
+              paymentStatus: previousStatus,
+              paymentMode: previousMode,
+            );
+            rethrow;
           }
 
           unawaited(CustomerTransactionSyncService.instance.syncNow());

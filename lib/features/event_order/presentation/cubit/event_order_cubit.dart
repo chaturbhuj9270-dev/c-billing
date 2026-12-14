@@ -263,7 +263,8 @@ class EventOrderCubit extends Cubit<EventOrderState> {
   /// [orderId] is the domain id (`local_N` or server id). When
   /// [refundAdvance] is true and prepaid advance remains, credits the
   /// customer ledger through [CustomerTransactionOfflineController] only
-  /// (never from the event offline controller).
+  /// (never from the event offline controller) **before** cancelling the
+  /// order so a failed refund leaves the order open for retry.
   ///
   /// Returns true when the order was cancelled (and optional refund applied).
   Future<bool> cancelEventOrder({
@@ -320,6 +321,29 @@ class EventOrderCubit extends Cubit<EventOrderState> {
       final shouldRefund =
           refundAdvance && refundable > EventOrderCancelMath.epsilon;
 
+      // Refund-first when checked: never cancel if the ledger credit fails
+      // (order stays open so the user can retry). Then cancel + mark refunded.
+      if (shouldRefund) {
+        final customerId = before.customerId;
+        if (customerId != null && customerId.isNotEmpty) {
+          final orderRef = before.serverId ?? 'local_${before.id}';
+          await CustomerTransactionOfflineController.instance
+              .addEventAdvanceRefundTransaction(
+            customerId: customerId,
+            customerName: before.customerName,
+            amount: refundable,
+            eventOrderId: orderRef,
+            description:
+                'Event cancel advance refund: ${before.orderName} — ${reason.trim()}',
+          );
+          CustomerTransactionSyncService.instance.syncNow();
+        } else {
+          debugPrint(
+            '[EventOrderCubit] Cancel refund skipped: order $id has no customerId',
+          );
+        }
+      }
+
       var entity = await _controller.cancelEventOrder(
         id: id,
         reason: reason,
@@ -342,30 +366,14 @@ class EventOrderCubit extends Cubit<EventOrderState> {
         return false;
       }
 
-      if (shouldRefund) {
-        final customerId = entity.customerId;
-        if (customerId != null && customerId.isNotEmpty) {
-          final orderRef = entity.serverId ?? 'local_${entity.id}';
-          await CustomerTransactionOfflineController.instance
-              .addEventAdvanceRefundTransaction(
-            customerId: customerId,
-            customerName: entity.customerName,
-            amount: refundable,
-            eventOrderId: orderRef,
-            description:
-                'Event cancel advance refund: ${entity.orderName} — ${reason.trim()}',
-          );
-          entity = await _controller.markAdvanceRefunded(
-                id: id,
-                amount: refundable,
-              ) ??
-              entity;
-          CustomerTransactionSyncService.instance.syncNow();
-        } else {
-          debugPrint(
-            '[EventOrderCubit] Cancel refund skipped: order $id has no customerId',
-          );
-        }
+      if (shouldRefund &&
+          before.customerId != null &&
+          before.customerId!.isNotEmpty) {
+        entity = await _controller.markAdvanceRefunded(
+              id: id,
+              amount: refundable,
+            ) ??
+            entity;
       }
 
       emit(EventOrderSaved(order: entity.toDomain(), isNew: false));

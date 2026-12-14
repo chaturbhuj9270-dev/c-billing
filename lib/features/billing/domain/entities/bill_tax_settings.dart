@@ -1,5 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:c_billing/core/access/tenant_context.dart';
+
 // GST tax mode for billing
 enum GstMode {
   // No GST applied
@@ -14,7 +16,7 @@ enum GstMode {
 
 // Model for persisting GST/tax configuration in Bill Settings
 class BillTaxSettings {
-  // SharedPreferences keys
+  // SharedPreferences base keys (owner-scoped as `${base}_${ownerId}`)
   static const String _keyEnableCgst = 'tax_enable_cgst';
   static const String _keyEnableSgst = 'tax_enable_sgst';
   static const String _keyEnableIgst = 'tax_enable_igst';
@@ -26,6 +28,45 @@ class BillTaxSettings {
   static const String _keyOtherTaxName = 'tax_other_tax_name';
   static const String _keyOtherTaxPercent = 'tax_other_tax_percent';
   static const String _keyDefaultIncludeTax = 'tax_default_include';
+
+  /// All prefs base keys for tax / extra-charges (legacy + scoped wipe).
+  static const List<String> prefsBaseKeys = [
+    _keyEnableCgst,
+    _keyEnableSgst,
+    _keyEnableIgst,
+    _keyEnableOtherTax,
+    _keyEnableExtraCharges,
+    _keyCgstPercent,
+    _keySgstPercent,
+    _keyIgstPercent,
+    _keyOtherTaxName,
+    _keyOtherTaxPercent,
+    _keyDefaultIncludeTax,
+  ];
+
+  /// Owner-scoped prefs key so account A/B on one device do not share tax toggles.
+  static String scopedPrefsKey(String base, String? ownerId) =>
+      '${base}_${ownerId ?? 'anonymous'}';
+
+  static String _key(String base) =>
+      scopedPrefsKey(base, TenantContext.dataOwnerIdOrNull);
+
+  /// True when [key] is a BillTaxSettings prefs key (legacy or owner-scoped).
+  static bool isPrefsKey(String key) {
+    for (final base in prefsBaseKeys) {
+      if (key == base || key.startsWith('${base}_')) return true;
+    }
+    return false;
+  }
+
+  /// Remove legacy + scoped tax prefs (call from LocalUserDataGuard on logout).
+  static Future<void> clearAllPrefs(SharedPreferences prefs) async {
+    final toRemove =
+        prefs.getKeys().where(isPrefsKey).toList(growable: false);
+    for (final key in toRemove) {
+      await prefs.remove(key);
+    }
+  }
 
   final bool enableCgst;
   final bool enableSgst;
@@ -93,38 +134,45 @@ class BillTaxSettings {
     return defaultIncludeTax ? GstMode.includeGst : GstMode.excludeGst;
   }
 
-  // Load from SharedPreferences
+  // Load from SharedPreferences (owner-scoped; falls back to legacy unscoped).
   static Future<BillTaxSettings> load() async {
     final prefs = await SharedPreferences.getInstance();
+    bool readBool(String base, {required bool fallback}) =>
+        prefs.getBool(_key(base)) ?? prefs.getBool(base) ?? fallback;
+    double readDouble(String base, {required double fallback}) =>
+        prefs.getDouble(_key(base)) ?? prefs.getDouble(base) ?? fallback;
+    String readString(String base, {required String fallback}) =>
+        prefs.getString(_key(base)) ?? prefs.getString(base) ?? fallback;
+
     return BillTaxSettings(
-      enableCgst: prefs.getBool(_keyEnableCgst) ?? false,
-      enableSgst: prefs.getBool(_keyEnableSgst) ?? false,
-      enableIgst: prefs.getBool(_keyEnableIgst) ?? false,
-      enableOtherTax: prefs.getBool(_keyEnableOtherTax) ?? false,
-      enableExtraCharges: prefs.getBool(_keyEnableExtraCharges) ?? false,
-      cgstPercent: prefs.getDouble(_keyCgstPercent) ?? 0.0,
-      sgstPercent: prefs.getDouble(_keySgstPercent) ?? 0.0,
-      igstPercent: prefs.getDouble(_keyIgstPercent) ?? 0.0,
-      otherTaxName: prefs.getString(_keyOtherTaxName) ?? '',
-      otherTaxPercent: prefs.getDouble(_keyOtherTaxPercent) ?? 0.0,
-      defaultIncludeTax: prefs.getBool(_keyDefaultIncludeTax) ?? true,
+      enableCgst: readBool(_keyEnableCgst, fallback: false),
+      enableSgst: readBool(_keyEnableSgst, fallback: false),
+      enableIgst: readBool(_keyEnableIgst, fallback: false),
+      enableOtherTax: readBool(_keyEnableOtherTax, fallback: false),
+      enableExtraCharges: readBool(_keyEnableExtraCharges, fallback: false),
+      cgstPercent: readDouble(_keyCgstPercent, fallback: 0.0),
+      sgstPercent: readDouble(_keySgstPercent, fallback: 0.0),
+      igstPercent: readDouble(_keyIgstPercent, fallback: 0.0),
+      otherTaxName: readString(_keyOtherTaxName, fallback: ''),
+      otherTaxPercent: readDouble(_keyOtherTaxPercent, fallback: 0.0),
+      defaultIncludeTax: readBool(_keyDefaultIncludeTax, fallback: true),
     );
   }
 
-  // Save to SharedPreferences
+  // Save to SharedPreferences (owner-scoped keys only).
   Future<void> save() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_keyEnableCgst, enableCgst);
-    await prefs.setBool(_keyEnableSgst, enableSgst);
-    await prefs.setBool(_keyEnableIgst, enableIgst);
-    await prefs.setBool(_keyEnableOtherTax, enableOtherTax);
-    await prefs.setBool(_keyEnableExtraCharges, enableExtraCharges);
-    await prefs.setDouble(_keyCgstPercent, cgstPercent);
-    await prefs.setDouble(_keySgstPercent, sgstPercent);
-    await prefs.setDouble(_keyIgstPercent, igstPercent);
-    await prefs.setString(_keyOtherTaxName, otherTaxName);
-    await prefs.setDouble(_keyOtherTaxPercent, otherTaxPercent);
-    await prefs.setBool(_keyDefaultIncludeTax, defaultIncludeTax);
+    await prefs.setBool(_key(_keyEnableCgst), enableCgst);
+    await prefs.setBool(_key(_keyEnableSgst), enableSgst);
+    await prefs.setBool(_key(_keyEnableIgst), enableIgst);
+    await prefs.setBool(_key(_keyEnableOtherTax), enableOtherTax);
+    await prefs.setBool(_key(_keyEnableExtraCharges), enableExtraCharges);
+    await prefs.setDouble(_key(_keyCgstPercent), cgstPercent);
+    await prefs.setDouble(_key(_keySgstPercent), sgstPercent);
+    await prefs.setDouble(_key(_keyIgstPercent), igstPercent);
+    await prefs.setString(_key(_keyOtherTaxName), otherTaxName);
+    await prefs.setDouble(_key(_keyOtherTaxPercent), otherTaxPercent);
+    await prefs.setBool(_key(_keyDefaultIncludeTax), defaultIncludeTax);
   }
 
   // Calculate tax breakdown for a given subtotal and GST mode

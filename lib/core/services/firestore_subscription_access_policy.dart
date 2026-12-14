@@ -36,9 +36,10 @@ class FirestoreSubscriptionAccessPolicy {
   ///
   /// Paid: `subscriptionExpiresAt` still valid, or status `active`.
   /// Trial: unpaid trialExpiresAt / trialStartedAt / createdAt, or a legacy
-  /// non-active `subscriptionDate` used as a 30-day trial start. Status
-  /// `trial` with no usable timestamps is allowed for the first moments after
-  /// signup before serverTimestamp resolves.
+  /// non-active `subscriptionDate` used as a 30-day trial start.
+  ///
+  /// Status `trial` with NO timestamps does NOT grant access (prevents
+  /// delete+recreate profile bypass). Signup must set trialStartedAt/createdAt.
   ///
   /// Status `inactive` (any casing) is a hard deny and beats leftover expiry
   /// fields (admin revoke in the console).
@@ -73,17 +74,11 @@ class FirestoreSubscriptionAccessPolicy {
         subscriptionExpiresAt == null &&
         subscriptionDate != null &&
         now.isBefore(subscriptionDate.add(const Duration(days: trialDays)));
-    final trialByStatus = unpaid &&
-        status == 'trial' &&
-        trialStartedAt == null &&
-        createdAt == null &&
-        trialExpiresAt == null;
 
     return paidActive ||
         trialByExpiry ||
         trialByField ||
         trialByCreated ||
-        trialBySubDate ||
-        trialByStatus;
+        trialBySubDate;
   }
 }

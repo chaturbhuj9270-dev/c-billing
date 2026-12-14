@@ -1556,26 +1556,8 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     final List<ProductUomConversion> uomConversions = [];
     String? defaultPurchaseUnit;
     String? defaultSalesUnit;
-    bool applyGst = false;
-    bool? purchaseTaxInclusive;
-    bool? saleTaxInclusive;
-
-    // Sync CGST and SGST values
-    bool isSyncingGst = false;
-    cgstController.addListener(() {
-      if (!isSyncingGst && cgstController.text != sgstController.text) {
-        isSyncingGst = true;
-        sgstController.text = cgstController.text;
-        isSyncingGst = false;
-      }
-    });
-    sgstController.addListener(() {
-      if (!isSyncingGst && sgstController.text != cgstController.text) {
-        isSyncingGst = true;
-        cgstController.text = sgstController.text;
-        isSyncingGst = false;
-      }
-    });
+    // Price / GST / HSN fields are intentionally omitted on add; purchase
+    // stamps them via InventoryIntegrationService.processPurchase.
 
     // Company and supplier state
     Map<String, dynamic>? dialogSelectedCompany;
@@ -1675,9 +1657,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 packUnitController: packUnitController,
                 unitsPerPackController: unitsPerPackController,
                 packSalesPriceController: packSalesPriceController,
-                applyGst: applyGst,
-                purchaseTaxInclusive: purchaseTaxInclusive,
-                saleTaxInclusive: saleTaxInclusive,
+                // Prices/GST come from purchase; add always saves zero rates.
+                applyGst: false,
+                purchaseTaxInclusive: null,
+                saleTaxInclusive: null,
                 selectedCompany: dialogSelectedCompany,
                 selectedSupplier: dialogSelectedSupplier,
                 customColumns: customColumns,
@@ -1818,6 +1801,17 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                       ),
                       const SizedBox(height: 20),
                       FormSectionTitle(_localizations.pricing),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          _localizations.productPricesGstSetOnPurchaseHint,
+                          style: TextStyle(
+                            fontFamily: 'Literata',
+                            fontSize: 13,
+                            color: AppColors.mutedText(context),
+                          ),
+                        ),
+                      ),
                       _buildProductPackPricingSection(
                         setDialogState: setDialogState,
                         selectedBaseUnit: selectedBaseUnit,
@@ -1860,6 +1854,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         packSalesPriceController: packSalesPriceController,
                         initialStockController: initialStockController,
                         showInitialStock: true,
+                        showPricingFields: false,
                         uomConversions: uomConversions,
                         defaultPurchaseUnit: defaultPurchaseUnit,
                         defaultSalesUnit: defaultSalesUnit,
@@ -1883,57 +1878,6 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           FilteringTextInputFormatter.digitsOnly,
                         ],
                       ),
-                      const SizedBox(height: 20),
-                      FormSectionTitle(_localizations.sectionTaxDetails),
-                      _buildApplyGstToggle(
-                        applyGst: applyGst,
-                        onChanged: (value) =>
-                            setDialogState(() => applyGst = value),
-                      ),
-                      if (applyGst) ...[
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _buildTextField(
-                                controller: cgstController,
-                                label: 'CGST %',
-                                keyboardType: TextInputType.number,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _buildTextField(
-                                controller: sgstController,
-                                label: 'SGST %',
-                                keyboardType: TextInputType.number,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        _buildTextField(
-                          controller: hsnController,
-                          label: 'HSN Code',
-                          icon: Icons.tag_rounded,
-                          keyboardType: TextInputType.number,
-                          maxLength: 8,
-                        ),
-                        const SizedBox(height: 12),
-                        _buildProductGstModeSelector(
-                          label: _localizations.purchaseGstMode,
-                          value: purchaseTaxInclusive,
-                          onChanged: (v) =>
-                              setDialogState(() => purchaseTaxInclusive = v),
-                        ),
-                        const SizedBox(height: 10),
-                        _buildProductGstModeSelector(
-                          label: _localizations.saleGstMode,
-                          value: saleTaxInclusive,
-                          onChanged: (v) =>
-                              setDialogState(() => saleTaxInclusive = v),
-                        ),
-                      ],
                       const SizedBox(height: 20),
                       FormSectionTitle(_localizations.description),
                       _buildTextField(
@@ -2119,9 +2063,15 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       return;
     }
 
-    final purchasePrice = double.tryParse(purchasePriceController.text) ?? 0.0;
-    final salesPrice = double.tryParse(salesPriceController.text) ?? 0.0;
+    // Prices + GST/HSN are collected on purchase; processPurchase stamps the
+    // product master (salesPrice when still 0; GST via shouldStampProductGst).
+    // Controllers remain in the signature for call-site stability / edit parity.
+    final purchasePrice =
+        double.tryParse(purchasePriceController.text.trim()) ?? 0.0;
+    final salesPrice =
+        double.tryParse(salesPriceController.text.trim()) ?? 0.0;
     final enteredStock = Qty.tryParse(initialStockController.text) ?? 0.0;
+    // Add sheet hides price/GST fields; empty controllers → 0 / no HSN.
     final cgstVal = applyGst
         ? (double.tryParse(cgstController.text) ?? 0.0)
         : 0.0;
@@ -2129,8 +2079,6 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
         ? (double.tryParse(sgstController.text) ?? 0.0)
         : 0.0;
     final hsnVal = applyGst ? hsnController.text.trim() : '';
-
-    // Validate HSN: required if CGST or SGST > 0
     if ((cgstVal > 0 || sgstVal > 0) && hsnVal.isEmpty) {
       GlassyToast.show(
         context,
@@ -2941,6 +2889,8 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     required TextEditingController packSalesPriceController,
     TextEditingController? initialStockController,
     bool showInitialStock = false,
+    /// Add-product omits prices; purchase stamps purchase/sales/pack sale.
+    bool showPricingFields = true,
     List<ProductUomConversion> uomConversions = const [],
     String? defaultPurchaseUnit,
     String? defaultSalesUnit,
@@ -3064,63 +3014,67 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             ),
           ),
         ],
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: _buildTextField(
-                controller: purchasePriceController,
-                label: _localizations.purchasePricePerUnit(unitLabel),
-                icon: Icons.shopping_cart_outlined,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+        if (showPricingFields) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _buildTextField(
+                  controller: purchasePriceController,
+                  label: _localizations.purchasePricePerUnit(unitLabel),
+                  icon: Icons.shopping_cart_outlined,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  prefix: '₹ ',
+                  onChanged: (_) => setDialogState(() {}),
                 ),
-                prefix: '₹ ',
-                onChanged: (_) => setDialogState(() {}),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildTextField(
-                controller: buyAsPack
-                    ? packSalesPriceController
-                    : salesPriceController,
-                label: buyAsPack
-                    ? _localizations.salePricePerPack(packLabel)
-                    : _localizations.salePricePerUnit(unitLabel),
-                icon: Icons.sell_outlined,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildTextField(
+                  controller: buyAsPack
+                      ? packSalesPriceController
+                      : salesPriceController,
+                  label: buyAsPack
+                      ? _localizations.salePricePerPack(packLabel)
+                      : _localizations.salePricePerUnit(unitLabel),
+                  icon: Icons.sell_outlined,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  prefix: '₹ ',
                 ),
-                prefix: '₹ ',
+              ),
+            ],
+          ),
+          if (buyAsPack) ...[
+            const SizedBox(height: 12),
+            _buildTextField(
+              controller: salesPriceController,
+              label: _localizations.salePricePerUnitLoose(unitLabel),
+              icon: Icons.sell_outlined,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              prefix: '₹ ',
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _localizations.packSaleIndependentHint(
+                packLabel: packLabel,
+                unitLabel: unitLabel,
+                unitsPerPack: unitsPerPack,
+                packCost: packCost,
+                unitCost: enteredPrice,
+              ),
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontSize: 12,
+                color: AppTheme.grey600,
               ),
             ),
           ],
-        ),
-        if (buyAsPack) ...[
-          const SizedBox(height: 12),
-          _buildTextField(
-            controller: salesPriceController,
-            label: _localizations.salePricePerUnitLoose(unitLabel),
-            icon: Icons.sell_outlined,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            prefix: '₹ ',
-          ),
-          const SizedBox(height: 8),
-          Text(
-            _localizations.packSaleIndependentHint(
-              packLabel: packLabel,
-              unitLabel: unitLabel,
-              unitsPerPack: unitsPerPack,
-              packCost: packCost,
-              unitCost: enteredPrice,
-            ),
-            style: TextStyle(
-              fontFamily: 'Literata',
-              fontSize: 12,
-              color: AppTheme.grey600,
-            ),
-          ),
         ],
         if (showInitialStock && initialStockController != null) ...[
           const SizedBox(height: 12),

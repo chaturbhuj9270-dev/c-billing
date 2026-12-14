@@ -154,12 +154,20 @@ class GstTallyReportEngine {
     for (final e in expensesIn) {
       expenseCost += e.costPaise;
       if (e.claimItc && e.gstPaise > 0) {
-        final split = splitIntraGstPaise(e.gstPaise);
-        final heads = MoneyHeads(
-          taxablePaise: e.amountPaise,
-          cgstPaise: split.$1,
-          sgstPaise: split.$2,
-        );
+        final MoneyHeads heads;
+        if (e.isInterstate) {
+          heads = MoneyHeads(
+            taxablePaise: e.amountPaise,
+            igstPaise: e.gstPaise,
+          );
+        } else {
+          final split = splitIntraGstPaise(e.gstPaise);
+          heads = MoneyHeads(
+            taxablePaise: e.amountPaise,
+            cgstPaise: split.$1,
+            sgstPaise: split.$2,
+          );
+        }
         expenseItc += heads;
         addTo(itcByMonth, e.date, heads);
       }

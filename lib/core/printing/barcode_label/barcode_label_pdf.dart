@@ -1,9 +1,11 @@
 import 'dart:typed_data';
 
+import 'package:flutter/material.dart' show FontWeight;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../services/barcode_service.dart';
+import '../indic_pdf_text.dart';
 import 'barcode_label_layout.dart';
 import 'barcode_label_models.dart';
 
@@ -17,10 +19,14 @@ class BarcodeLabelPdf {
   static const double _mm = PdfPageFormat.mm;
 
   /// One label as a PDF widget, exactly [LabelLayout.widthMm] x heightMm.
+  ///
+  /// When [indic] is warmed, Devanagari product/company lines render as PNGs
+  /// (same path as bill/report PDFs) instead of Helvetica □□□.
   static pw.Widget buildLabel(
     LabelLayout l,
     LabelContent c, {
     bool border = false,
+    IndicPdfTextCache? indic,
   }) {
     final barcode = BarcodeService.instance.getBarcodeRenderer(c.format);
 
@@ -29,16 +35,29 @@ class BarcodeLabelPdf {
       crossAxisAlignment: pw.CrossAxisAlignment.center,
       children: [
         for (final line in l.lines)
-          pw.Text(
-            line.text,
-            maxLines: line.maxLines,
-            textAlign: pw.TextAlign.center,
-            style: pw.TextStyle(
-              fontSize: line.pt,
-              height: 1.2,
-              fontWeight: line.bold ? pw.FontWeight.bold : pw.FontWeight.normal,
-            ),
-          ),
+          indic != null
+              ? indic.text(
+                  line.text,
+                  maxLines: line.maxLines,
+                  textAlign: pw.TextAlign.center,
+                  style: pw.TextStyle(
+                    fontSize: line.pt,
+                    height: 1.2,
+                    fontWeight:
+                        line.bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+                  ),
+                )
+              : pw.Text(
+                  line.text,
+                  maxLines: line.maxLines,
+                  textAlign: pw.TextAlign.center,
+                  style: pw.TextStyle(
+                    fontSize: line.pt,
+                    height: 1.2,
+                    fontWeight:
+                        line.bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+                  ),
+                ),
       ],
     );
 
@@ -103,6 +122,20 @@ class BarcodeLabelPdf {
     );
   }
 
+  /// Warm [IndicPdfTextCache] for every label line that may contain Devanagari.
+  static Future<IndicPdfTextCache> warmIndic(LabelLayout layout) async {
+    final sizes = <double>{
+      for (final line in layout.lines) line.pt,
+    };
+    final cache = IndicPdfTextCache();
+    await cache.warm(
+      layout.lines.map((l) => l.text),
+      fontSizes: sizes,
+      fontWeights: const [FontWeight.w400, FontWeight.w700],
+    );
+    return cache;
+  }
+
   /// PDF for [copies] labels for the configured printer type.
   /// `label` -> one page per label at the exact label size;
   /// anything else -> labels in a grid on A4 sheets.
@@ -117,6 +150,8 @@ class BarcodeLabelPdf {
       heightMm: settings.heightMm,
       content: content,
     );
+    // Warm before Document.save so page builders can use sync PNG widgets.
+    final indic = await warmIndic(layout);
     final doc = pw.Document();
 
     if (settings.printerType == BarcodePrinterType.label) {
@@ -130,7 +165,11 @@ class BarcodeLabelPdf {
           pw.Page(
             pageFormat: format,
             margin: pw.EdgeInsets.zero,
-            build: (_) => buildLabel(layout, content),
+            build: (_) {
+              // Capture cache inside build (same pattern as PdfBillService).
+              final cache = indic;
+              return buildLabel(layout, content, indic: cache);
+            },
           ),
         );
       }
@@ -143,24 +182,34 @@ class BarcodeLabelPdf {
     );
     for (var start = 0; start < count; start += grid.perPage) {
       final onPage = (count - start).clamp(1, grid.perPage);
-      final rows = <pw.Widget>[];
-      for (var r = 0; r * grid.cols < onPage; r++) {
-        final cells = <pw.Widget>[];
-        for (var c = 0; c < grid.cols && r * grid.cols + c < onPage; c++) {
-          if (c > 0) cells.add(pw.SizedBox(width: grid.gapMm * _mm));
-          cells.add(buildLabel(layout, content, border: settings.cutBorder));
-        }
-        if (r > 0) rows.add(pw.SizedBox(height: grid.gapMm * _mm));
-        rows.add(pw.Row(children: cells));
-      }
       doc.addPage(
         pw.Page(
           pageFormat: PdfPageFormat.a4,
           margin: pw.EdgeInsets.all(grid.marginMm * _mm),
-          build: (_) => pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: rows,
-          ),
+          build: (_) {
+            final cache = indic;
+            final rows = <pw.Widget>[];
+            for (var r = 0; r * grid.cols < onPage; r++) {
+              final cells = <pw.Widget>[];
+              for (var c = 0; c < grid.cols && r * grid.cols + c < onPage; c++) {
+                if (c > 0) cells.add(pw.SizedBox(width: grid.gapMm * _mm));
+                cells.add(
+                  buildLabel(
+                    layout,
+                    content,
+                    border: settings.cutBorder,
+                    indic: cache,
+                  ),
+                );
+              }
+              if (r > 0) rows.add(pw.SizedBox(height: grid.gapMm * _mm));
+              rows.add(pw.Row(children: cells));
+            }
+            return pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: rows,
+            );
+          },
         ),
       );
     }

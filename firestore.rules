@@ -29,6 +29,7 @@ service cloud.firestore {
 
     // Clients must not self-activate / extend paid subscription fields.
     // One-time free-trial start is allowed separately via startingFreeTrialOnly().
+    // createdAt is also locked — rewriting it would push the 30-day trial window.
     function subscriptionFieldsUnchanged() {
       return !request.resource.data
         .diff(resource.data)
@@ -41,8 +42,21 @@ service cloud.firestore {
           'lastSubscriptionOrderId',
           'subscriptionStatus',
           'subscriptionProvider',
-          'trialStartedAt'
+          'trialStartedAt',
+          'createdAt',
+          // Only setTwoStepVerification Cloud Function (Admin SDK) may toggle.
+          'twoStepVerificationEnabled',
+          'twoStepVerificationUpdatedAt'
         ]);
+    }
+
+    // Employee self-service on users/{ownUid}: identity / tenancy locked.
+    function employeeIdentityUnchanged() {
+      return request.resource.data.role == resource.data.role
+        && request.resource.data.tenantOwnerId == resource.data.tenantOwnerId
+        && request.resource.data.active == resource.data.active
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['role', 'tenantOwnerId', 'active', 'allowedModules']);
     }
 
     // Allow existing unpaid accounts to receive trialStartedAt exactly once.
@@ -111,15 +125,10 @@ service cloud.firestore {
         && !(data.subscriptionExpiresAt is timestamp)
         && data.subscriptionDate is timestamp
         && request.time < data.subscriptionDate + duration.value(30, 'd');
-      // Explicit trial flag with no paid date and no usable timestamps yet
-      // (first moments after signup before serverTimestamp resolves).
-      let trialByStatus = isUnpaid(data)
-        && data.subscriptionStatus == 'trial'
-        && !(data.trialStartedAt is timestamp)
-        && !(data.createdAt is timestamp)
-        && !(data.trialExpiresAt is timestamp);
+      // No open-ended trialByStatus: a doc with status trial and no
+      // timestamps must NOT grant access (delete+recreate bypass).
       return !revoked && (paidActive || trialByExpiry || trialByField
-        || trialByCreated || trialBySubDate || trialByStatus);
+        || trialByCreated || trialBySubDate);
     }
 
     function hasActiveSubscription(userId) {
@@ -150,15 +159,23 @@ service cloud.firestore {
           && !('subscriptionDate' in request.resource.data)
         );
 
-      allow update: if (isOwner(userId) && (
-            subscriptionFieldsUnchanged() || startingFreeTrialOnly()
-          ))
-        || (
-          isSignedIn()
-          && request.auth.uid == userId
-          && startingFreeTrialOnly()
+      allow update: if (
+          // Shop owner profile (not an employee doc under this uid).
+          isOwner(userId)
+          && (!('role' in resource.data) || resource.data.role != 'employee')
+          && (subscriptionFieldsUnchanged() || startingFreeTrialOnly())
         )
         || (
+          // Employee editing own users/{uid}: identity / tenancy locked.
+          isOwner(userId)
+          && resource.data.role == 'employee'
+          && (
+            startingFreeTrialOnly()
+            || (employeeIdentityUnchanged() && subscriptionFieldsUnchanged())
+          )
+        )
+        || (
+          // Shop owner managing an employee profile doc.
           isSignedIn()
           && resource.data.role == 'employee'
           && resource.data.tenantOwnerId == request.auth.uid
@@ -171,16 +188,16 @@ service cloud.firestore {
               'trialExpiresAt',
               'subscriptionStatus',
               'subscriptionProvider',
-              'trialStartedAt'
+              'trialStartedAt',
+              'createdAt'
             ])
         );
 
-      allow delete: if isOwner(userId)
-        || (
-          isSignedIn()
-          && resource.data.role == 'employee'
-          && resource.data.tenantOwnerId == request.auth.uid
-        );
+      // Owners must not delete their profile (trial bypass via recreate).
+      // Only the shop owner may delete employee profile docs.
+      allow delete: if isSignedIn()
+        && resource.data.role == 'employee'
+        && resource.data.tenantOwnerId == request.auth.uid;
 
       match /subscription_payments/{paymentId} {
         allow read: if isOwner(userId);
@@ -195,10 +212,20 @@ service cloud.firestore {
           && docId == 'active';
       }
 
-      // Employee roster - members can read (token lookup on bills);
-      // owners full write; members may only increment points.
+      // Login OTP + verified stamp (Admin SDK / Cloud Functions only).
+      match /security/{docId} {
+        allow read: if isSignedIn() && request.auth.uid == userId
+          && (docId == 'loginVerified' || docId == 'loginOtp');
+        allow write: if false;
+      }
+
+      // Employee roster: owner reads all; employee may only read own doc
+      // (doc id == Auth uid) so colleagues cannot see salary / PII.
+      // Owners full write; members may only increment points on any roster
+      // row (billing attribution) without needing a full PII read path.
       match /employees/{employeeId} {
-        allow read: if isOwnerOrMember(userId);
+        allow read: if isOwner(userId)
+          || (isOwnerOrMember(userId) && employeeId == request.auth.uid);
         allow create, delete: if isOwner(userId) && hasActiveSubscription(userId);
         allow update: if (isOwner(userId) && hasActiveSubscription(userId))
           || (

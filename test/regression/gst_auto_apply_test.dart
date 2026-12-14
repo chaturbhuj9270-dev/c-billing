@@ -82,6 +82,42 @@ void main() {
       expect(item.effectiveCgstPercent, 9);
     });
 
+    test('BillItem.create rebuild must pass gstApplied or it resets to true', () {
+      final off = BillItem.create(
+        productId: 'p1',
+        productName: 'Fan',
+        sellingPrice: 100,
+        quantity: 1,
+        cgstPercent: 9,
+        sgstPercent: 9,
+        gstApplied: false,
+      );
+      // Mimics _saveBill processableItems without gstApplied (the bug).
+      final dropped = BillItem.create(
+        productId: off.productId,
+        productName: off.productName,
+        sellingPrice: off.sellingPrice,
+        quantity: off.quantity,
+        cgstPercent: off.cgstPercent,
+        sgstPercent: off.sgstPercent,
+        hsnCode: off.hsnCode,
+      );
+      expect(dropped.gstApplied, isTrue);
+
+      final kept = BillItem.create(
+        productId: off.productId,
+        productName: off.productName,
+        sellingPrice: off.sellingPrice,
+        quantity: off.quantity,
+        cgstPercent: off.cgstPercent,
+        sgstPercent: off.sgstPercent,
+        gstApplied: off.gstApplied,
+        hsnCode: off.hsnCode,
+      );
+      expect(kept.gstApplied, isFalse);
+      expect(kept.effectiveCgstPercent, 0);
+    });
+
     test('gstApplied false zeroes effective rates and line tax', () {
       final on = BillItem.create(
         productId: 'p1',

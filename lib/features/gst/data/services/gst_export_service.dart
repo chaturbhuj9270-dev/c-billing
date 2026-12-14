@@ -531,6 +531,8 @@ class GstExportService {
     double verifiedTaxable = 0, verifiedCgst = 0, verifiedSgst = 0, verifiedIgst = 0, verifiedTax = 0;
     double unverifiedTaxable = 0, unverifiedCgst = 0, unverifiedSgst = 0, unverifiedIgst = 0, unverifiedTax = 0;
     for (final p in report.purchaseRows) {
+      // Claim ITC = No stays on the purchase register but never in Eligible ITC.
+      if (!p.claimItc) continue;
       final hasValidGstin = GstUtils.isValidGstinFormat(p.supplierGstin);
       if (hasValidGstin) {
         verifiedItcCount++;

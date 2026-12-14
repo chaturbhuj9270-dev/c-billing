@@ -260,7 +260,9 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
 
     // Don't hide the toggle if only the preference read fails.
     try {
-      isEnabled = await biometricService.isBiometricLockEnabled();
+      isEnabled = await biometricService.isBiometricLockEnabled(
+        userId: FirebaseAuth.instance.currentUser?.uid,
+      );
     } catch (e) {
       debugPrint('[ERROR] Failed to read biometric lock preference: $e');
       isEnabled = false;
@@ -287,7 +289,10 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
   Future<bool> _toggleBiometricLock(bool enabled) async {
     final biometricService = BiometricService.instance;
     try {
-      final ok = await biometricService.setBiometricLockEnabled(enabled);
+      final ok = await biometricService.setBiometricLockEnabled(
+        enabled,
+        userId: FirebaseAuth.instance.currentUser?.uid,
+      );
       if (!mounted) return ok;
 
       if (ok) {

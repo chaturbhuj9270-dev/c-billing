@@ -356,14 +356,21 @@ class _ReturnBillPageState extends State<ReturnBillPage>
           );
 
       if (!localResult.success) {
-        if (mounted) {
-          setState(() {
-            _isProcessing = false;
-            _errorMessage =
-                localResult.errorMessage ?? _localizations.failedToProcessReturn;
-          });
-          GlassyToast.show(context, _errorMessage!, isError: true);
-        }
+        // Reload so remaining qty reflects any prior successful return.
+        final refreshed = await BillOfflineController.instance.getBillById(
+          localBill.id,
+        );
+        if (!mounted) return;
+        setState(() {
+          _isProcessing = false;
+          _errorMessage =
+              localResult.errorMessage ?? _localizations.failedToProcessReturn;
+          if (refreshed != null) {
+            _currentBill = Bill.fromBillEntity(refreshed);
+            _initializeReturnQuantities(_currentBill!);
+          }
+        });
+        GlassyToast.show(context, _errorMessage!, isError: true);
         return;
       }
 
@@ -419,13 +426,29 @@ class _ReturnBillPageState extends State<ReturnBillPage>
         'Return processed! Print or share the receipt before leaving.',
       );
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isProcessing = false;
-          _errorMessage = '${_localizations.errorProcessingReturn}: $e';
-        });
-        GlassyToast.show(context, _errorMessage!, isError: true);
-      }
+      Bill? refreshedBill;
+      try {
+        final localBill = _currentBill != null
+            ? await _resolveLocalBill(_currentBill!)
+            : null;
+        if (localBill != null) {
+          final refreshed =
+              await BillOfflineController.instance.getBillById(localBill.id);
+          if (refreshed != null) {
+            refreshedBill = Bill.fromBillEntity(refreshed);
+          }
+        }
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() {
+        _isProcessing = false;
+        _errorMessage = '${_localizations.errorProcessingReturn}: $e';
+        if (refreshedBill != null) {
+          _currentBill = refreshedBill;
+          _initializeReturnQuantities(_currentBill!);
+        }
+      });
+      GlassyToast.show(context, _errorMessage!, isError: true);
     }
   }
 

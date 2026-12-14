@@ -5,6 +5,7 @@ import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/services/sync_cost_gate.dart';
 import '../../../../core/services/sync_cost_policy.dart';
 import '../../../../core/services/sync_signal_service.dart';
+import '../../domain/utils/adjusted_amount_sync.dart';
 import '../../offline/controllers/customer_transaction_offline_controller.dart';
 import '../../offline/entities/customer_transaction_entity.dart';
 import 'customer_transaction_api_service.dart';
@@ -466,11 +467,14 @@ class CustomerTransactionSyncService extends ChangeNotifier {
       }
     }
 
-    // Firebase ADJUSTED is a write-off magnitude (always reduces pending).
-    final serverAmount =
-        transaction.transactionType == TransactionType.adjustment
-            ? transaction.amount.abs()
-            : transaction.amount;
+    // ADJUSTED is signed locally (positive = debit / orphanPaid reverse,
+    // negative = credit). Push the signed amount and mark amountIsSigned so
+    // import preserves it; legacy cloud docs without the flag stay credit-magnitude.
+    final isAdjustment =
+        transaction.transactionType == TransactionType.adjustment;
+    final serverAmount = isAdjustment
+        ? AdjustedAmountSync.toServerAmount(transaction.amount)
+        : transaction.amount;
 
     return {
       'customerId': firebaseCustomerId,
@@ -481,6 +485,7 @@ class CustomerTransactionSyncService extends ChangeNotifier {
       'balanceAfterTransaction': transaction.balanceAfter,
       'notes': transaction.description,
       'createdAt': transaction.createdAt.toIso8601String(),
+      if (isAdjustment) AdjustedAmountSync.amountIsSignedField: true,
     };
   }
 }

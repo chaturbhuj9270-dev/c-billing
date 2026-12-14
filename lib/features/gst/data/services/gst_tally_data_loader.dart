@@ -126,6 +126,7 @@ class GstTallyDataLoader {
           ratePercent: e.gstRate,
           gstPaise: gst,
           claimItc: e.claimItc,
+          isInterstate: e.isInterstate || e.igstAmount > 0,
         ),
       );
     }

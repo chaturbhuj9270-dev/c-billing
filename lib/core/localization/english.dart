@@ -989,6 +989,8 @@ class EnglishLocalization {
   static const String hsnCode = 'HSN Code';
   static const String applyGst = 'Apply GST';
   static const String applyGstHint = 'GST stays excluded until this is on';
+  static const String productPricesGstSetOnPurchaseHint =
+      'Purchase price, sales price and GST are set when you record a purchase.';
   static const String tapToSelect = 'Tap to select';
   static const String perUnit = 'per unit';
   static const String expiryDateAfterProduction =
@@ -1527,6 +1529,8 @@ class EnglishLocalization {
   static const String compositionDealer = 'Composition dealer';
   static const String compositionDealerHint =
       'Composition shops file CMP-08; GSTR-3B style tally report is not used';
+  static const String compositionBillingNoGst =
+      'Composition dealer: GST is not charged on invoices (CMP-08).';
   static const String expenseApplyGst = 'Apply GST on this expense';
   static const String expenseInterstateGst = 'Interstate (IGST)';
   static const String expenseGstRate = 'GST rate';

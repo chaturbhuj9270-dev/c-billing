@@ -9,6 +9,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'core/config/app_store_config.dart';
 import 'core/di/injection.dart' as di;
 import 'core/ui/splash_page.dart';
+import 'core/ui/biometric_app_lock_scope.dart';
 import 'core/services/credentials_manager.dart';
 import 'core/services/language_service.dart';
 import 'core/services/theme_service.dart';
@@ -168,9 +169,11 @@ class MyApp extends StatelessWidget {
           themeMode: ThemeService.instance.themeMode,
           scrollBehavior: const AppScrollBehavior(),
           builder: (context, child) {
-            return ScrollConfiguration(
-              behavior: const AppScrollBehavior(),
-              child: child ?? const SizedBox.shrink(),
+            return BiometricAppLockScope(
+              child: ScrollConfiguration(
+                behavior: const AppScrollBehavior(),
+                child: child ?? const SizedBox.shrink(),
+              ),
             );
           },
           home: const SplashPage(),

@@ -140,82 +140,31 @@ class CustomerTransactionService {
     }
   }
 
-  // Record a bill generated for a customer (adds to pending balance) Business Rules: - Bill amount must be positive - Customer must exist - Creates transaction record for audit trail
+  /// Dead path — bills write the ledger only via
+  /// [CustomerTransactionOfflineController.addBillTransaction].
+  /// Calling this double-wrote Firestore and inflated pending.
+  @Deprecated(
+    'Use CustomerTransactionOfflineController.addBillTransaction — '
+    'never dual-write the ledger from Firestore',
+  )
   Future<TransactionResult> recordBillGenerated({
     required String customerId,
     required String billId,
     required String billNumber,
     required double billAmount,
   }) async {
-    if (billAmount <= 0) {
-      return TransactionResult.failure('Bill amount must be greater than zero');
-    }
-
-    try {
-      final result = await firestore.runTransaction<TransactionResult>((
-        transaction,
-      ) async {
-        // Step 1: Get customer
-        final customerDoc = await transaction.get(
-          firestore
-              .collection('users')
-              .doc(customerRepository.userId)
-              .collection('customers')
-              .doc(customerId),
-        );
-
-        if (!customerDoc.exists) {
-          throw Exception('Customer not found');
-        }
-
-        final customerData = customerDoc.data()!;
-        final currentPending =
-            ((customerData['currentPendingAmount'] ?? 0) as num).toDouble();
-
-        // Step 2: Calculate new balance
-        final newBalance = currentPending + billAmount;
-
-        // Step 3: Create transaction record
-        final now = DateTime.now();
-        final transactionRef = firestore
-            .collection('users')
-            .doc(customerRepository.userId)
-            .collection('customer_transactions')
-            .doc();
-
-        final customerTransaction = CustomerTransaction(
-          id: transactionRef.id,
-          customerId: customerId,
-          billId: billId,
-          billNumber: billNumber,
-          amount: billAmount,
-          transactionType: TransactionType.billGenerated,
-          paymentMode: null,
-          balanceAfterTransaction: newBalance,
-          notes: 'Bill generated',
-          createdAt: now,
-        );
-
-        transaction.set(transactionRef, customerTransaction.toJson());
-
-        // Step 4: Update customer balance
-        transaction.update(customerDoc.reference, {
-          'currentPendingAmount': newBalance,
-          'totalPurchaseAmount': FieldValue.increment(billAmount),
-          'updatedAt': now.toIso8601String(),
-        });
-
-        return TransactionResult.success(
-          transactionId: transactionRef.id,
-          newBalance: newBalance,
-        );
-      });
-
-      return result;
-    } catch (e) {
-      debugPrint('[ERROR] Failed to record bill generated: $e');
-      return TransactionResult.failure(e.toString());
-    }
+    assert(
+      false,
+      'recordBillGenerated is deprecated; use '
+      'CustomerTransactionOfflineController.addBillTransaction',
+    );
+    debugPrint(
+      '[WARN] recordBillGenerated($billNumber / $billId / $customerId / '
+      '$billAmount) ignored — offline ledger only',
+    );
+    return TransactionResult.failure(
+      'Deprecated: use CustomerTransactionOfflineController.addBillTransaction',
+    );
   }
 
   // Record an adjustment to customer balance Used for: - Write-offs - Corrections - Discounts applied after billing

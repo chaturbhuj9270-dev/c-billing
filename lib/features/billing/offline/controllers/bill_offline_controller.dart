@@ -207,6 +207,30 @@ class BillOfflineController extends ChangeNotifier {
     return bills;
   }
 
+  /// Bills whose [BillEntity.billDate] is in range, plus bills with a
+  /// [BillEntity.returnDate] in range (for CDNR period listing).
+  Future<List<BillEntity>> getBillsForGstPeriod(
+    DateTime start,
+    DateTime end,
+  ) async {
+    final byId = <int, BillEntity>{};
+    for (final bill in await _db.loadBills()) {
+      if (bill.syncStatus == BillSyncStatus.deleted) continue;
+      final billIn =
+          !bill.billDate.isBefore(start) && !bill.billDate.isAfter(end);
+      final ret = bill.returnDate;
+      final returnIn = ret != null &&
+          !ret.isBefore(start) &&
+          !ret.isAfter(end);
+      if (billIn || returnIn) {
+        byId[bill.id] = bill;
+      }
+    }
+    final bills = byId.values.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return bills;
+  }
+
   // Get today's bills
   Future<List<BillEntity>> getTodaysBills() async {
     final now = DateTime.now();
@@ -375,6 +399,8 @@ class BillOfflineController extends ChangeNotifier {
     }
 
     // Keep customer receivable in sync with the removed invoice.
+    // If ledger reverse fails, abort — never delete the bill and leave orphan
+    // ledger rows / wrong pending.
     final billKey = existing.serverId ?? 'local_${existing.id}';
     final customerId = existing.customerId;
     try {
@@ -403,8 +429,9 @@ class BillOfflineController extends ChangeNotifier {
       if (customerId != null && customerId.isNotEmpty) {
         await txCtrl.recomputeCustomerPending(customerId);
       }
-    } catch (e) {
-      debugPrint('[BillOffline] Ledger reverse on delete failed: $e');
+    } catch (e, st) {
+      debugPrint('[BillOffline] Ledger reverse on delete failed: $e\n$st');
+      return false;
     }
 
     if (existing.syncStatus == BillSyncStatus.newRecord) {

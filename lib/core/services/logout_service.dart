@@ -46,19 +46,23 @@ class LogoutService {
       await CredentialsManager().clearCredentials();
       debugPrint('[LogoutService] Credentials cleared');
 
-      // 5. Clear ALL local database data - THIS IS CRITICAL FOR SECURITY
+      // 5. Best-effort sync flush so pending local writes reach Firestore
+      // before the wipe (timed; never blocks logout forever).
+      await SyncBootstrap.flushPendingBeforeLogout();
+
+      // 6. Clear ALL local database data - THIS IS CRITICAL FOR SECURITY
       await LocalUserDataGuard.clearAllUserData();
       await LocalUserDataGuard.clearBinding();
       debugPrint('[LogoutService] Local data cleared');
 
-      // 6. Clear in-memory sync cursors so next login does a full pull
+      // 7. Clear in-memory sync cursors so next login does a full pull
       SyncBootstrap.resetOnLogout();
 
-      // 7. Sign out from Firebase
+      // 8. Sign out from Firebase
       await _auth.signOut();
       debugPrint('[LogoutService] Firebase sign out complete');
 
-      // 8. Navigate to login screen
+      // 9. Navigate to login screen
       if (context.mounted) {
         if (!sessionReleased) {
           final localizations =
@@ -102,6 +106,7 @@ class LogoutService {
         await ActiveSessionService.instance.clearIfOwned(uid);
       }
       AccessControlService.instance.clear();
+      await SyncBootstrap.flushPendingBeforeLogout();
       await LocalUserDataGuard.clearAllUserData();
       await LocalUserDataGuard.clearBinding();
       SyncBootstrap.resetOnLogout();
@@ -117,6 +122,7 @@ class LogoutService {
     } catch (e) {
       debugPrint('[LogoutService] Error during session expiry: $e');
       try {
+        await SyncBootstrap.flushPendingBeforeLogout();
         await LocalUserDataGuard.clearAllUserData();
         await LocalUserDataGuard.clearBinding();
         SyncBootstrap.resetOnLogout();

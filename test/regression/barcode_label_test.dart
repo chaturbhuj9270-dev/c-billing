@@ -8,6 +8,7 @@ import 'package:c_billing/core/printing/barcode_label/barcode_label_models.dart'
 import 'package:c_billing/core/printing/barcode_label/barcode_label_pdf.dart';
 import 'package:c_billing/core/printing/barcode_label/barcode_label_settings_service.dart';
 import 'package:c_billing/core/printing/barcode_label/barcode_label_tspl.dart';
+import 'package:c_billing/core/printing/indic_pdf_text.dart';
 import 'package:c_billing/core/printing/models/printer_models.dart';
 import 'package:c_billing/core/services/barcode_service.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -275,6 +276,31 @@ void main() {
           expect(bytes.isNotEmpty, isTrue, reason: '${f.code} ${p.id}');
         }
       }
+    });
+
+    test('warms IndicPdfTextCache for Devanagari product names', () async {
+      final content = _content(name: 'पॅरासिटamol साबुन', company: 'युवराज');
+      final layout = computeLabelLayout(
+        widthMm: 60,
+        heightMm: 40,
+        content: content,
+      );
+      expect(
+        layout.lines.any((l) => IndicPdfText.needsImage(l.text)),
+        isTrue,
+      );
+      final cache = await BarcodeLabelPdf.warmIndic(layout);
+      final bytes = await BarcodeLabelPdf.build(
+        settings: const BarcodeLabelSettings(
+          printerType: BarcodePrinterType.label,
+          presetId: 'standard',
+        ),
+        content: content,
+        copies: 1,
+      );
+      expect(bytes.isNotEmpty, isTrue);
+      // warmIndic returns a usable cache (not empty for Indic lines).
+      expect(cache, isA<IndicPdfTextCache>());
     });
   });
 

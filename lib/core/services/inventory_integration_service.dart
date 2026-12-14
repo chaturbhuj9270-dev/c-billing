@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../utils/product_id_matching.dart';
 import '../../features/inventory_management/data/services/fifo_inventory_service.dart';
 import '../../features/inventory_management/offline/controllers/purchase_offline_controller.dart';
 import '../../features/inventory_management/offline/controllers/purchase_batch_offline_controller.dart';
@@ -12,6 +13,7 @@ import '../../features/billing/domain/entities/bill_extra_charge.dart';
 import '../../features/billing/domain/entities/bill_tax_settings.dart';
 import '../../features/billing/domain/entities/bill_service_charge.dart';
 import '../../features/billing/domain/utils/bill_ledger_description.dart';
+import '../../features/billing/domain/utils/return_qty_guard.dart';
 import '../../features/billing/domain/utils/return_settlement.dart';
 import '../../features/customer/offline/controllers/customer_transaction_offline_controller.dart';
 import '../services/dashboard_refresh_service.dart';
@@ -229,7 +231,7 @@ class InventoryIntegrationService {
         }
       } else {
         // Product has a local-only ID
-        final localId = int.tryParse(productId);
+        final localId = parseLocalProductId(productId);
         if (localId != null) {
           final entity = await _productController.getProductById(localId);
           if (entity != null) {
@@ -475,6 +477,37 @@ class InventoryIntegrationService {
     try {
       debugPrint('[Integration] Processing return for bill: $billId');
 
+      // Reject over-return before any stock/ledger mutation (retry safety).
+      final billForGuard = await _billController.getBillById(billLocalId);
+      if (billForGuard == null) {
+        return IntegratedReturnResult.failure('Bill not found for return');
+      }
+      final overReturn = ReturnQtyGuard.validate(
+        billLines: [
+          for (final item in billForGuard.items)
+            ReturnQtyBillLine(
+              itemId: item.itemId,
+              productId: item.productId ?? '',
+              quantity: item.quantity,
+              returnedQuantity: item.returnedQuantity,
+            ),
+        ],
+        requests: [
+          for (final ri in returnItems)
+            ReturnQtyRequest(
+              productId: ri.productId,
+              productName: ri.productName,
+              returnQuantity: ri.returnQuantity,
+              billItemId: ri.billItemId,
+              itemId: ri.itemId,
+            ),
+        ],
+      );
+      if (overReturn != null) {
+        debugPrint('[Integration] Return rejected: $overReturn');
+        return IntegratedReturnResult.failure(overReturn);
+      }
+
       double totalRefundAmount = 0.0;
 
       for (final returnItem in returnItems) {
@@ -599,11 +632,17 @@ class InventoryIntegrationService {
                   ? BillPaymentStatus.partiallyPaid
                   : BillPaymentStatus.pending);
 
+        // CDNR uses the latest returnDate; keep earliest only when null so the
+        // first partial return is not wiped — subsequent returns advance it.
+        final now = DateTime.now();
+        final nextReturnDate = bill.returnDate == null
+            ? now
+            : (now.isAfter(bill.returnDate!) ? now : bill.returnDate);
         await _billController.updateBill(
           id: billLocalId,
           items: updatedItems,
           returnStatus: allReturned,
-          returnDate: DateTime.now(),
+          returnDate: nextReturnDate,
           pendingAmount: pendingAfterReturn,
           paidAmount: paidAfterReturn,
           paymentStatus: paymentStatus,
@@ -682,7 +721,7 @@ class InventoryIntegrationService {
         if (product != null) {
           available = product.currentStock;
         } else {
-          final localId = int.tryParse(productId);
+          final localId = parseLocalProductId(productId);
           if (localId != null) {
             final local = await _productController.getProductById(localId);
             available = local?.currentStock ?? 0;
@@ -820,7 +859,7 @@ class InventoryIntegrationService {
     if (isValidServerId) {
       await _productController.decrementStock(productId, quantity);
     } else {
-      final localId = int.tryParse(productId);
+      final localId = parseLocalProductId(productId);
       if (localId != null) {
         final entity = await _productController.getProductById(localId);
         if (entity != null) {
@@ -848,7 +887,7 @@ class InventoryIntegrationService {
     if (isValidServerId) {
       await _productController.incrementStock(productId, quantity);
     } else {
-      final localId = int.tryParse(productId);
+      final localId = parseLocalProductId(productId);
       if (localId != null) {
         final entity = await _productController.getProductById(localId);
         if (entity != null) {

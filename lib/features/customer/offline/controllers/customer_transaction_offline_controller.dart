@@ -7,6 +7,9 @@ import '../../../../core/utils/date_time_parser.dart';
 import '../../../billing/offline/controllers/bill_offline_controller.dart';
 import '../../../billing/offline/entities/bill_entity.dart';
 import '../../../billing/domain/utils/return_settlement.dart';
+import '../../domain/utils/adjusted_amount_sync.dart';
+import '../../domain/utils/bill_ledger_reference.dart';
+import '../../domain/utils/dual_write_ghost_payment.dart';
 import '../entities/customer_transaction_entity.dart';
 import '../entities/customer_entity.dart';
 
@@ -869,8 +872,11 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
     final transaction = await getTransactionById(id);
     if (transaction == null) return;
 
+    final customerId = transaction.customerId;
+    final wasPayment = transaction.transactionType == TransactionType.payment;
+
     // Reverse the effect on customer pending amount
-    final customer = await _getCustomerByIdOrServerId(transaction.customerId);
+    final customer = await _getCustomerByIdOrServerId(customerId);
 
     await _db.transaction(() async {
       transaction.syncStatus = TransactionSyncStatus.deleted;
@@ -900,6 +906,12 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
       }
     });
 
+    // Payment delete must rebuild bill paid/pending from remaining ledger rows
+    // so invoice cards do not keep a stale paid amount.
+    if (wasPayment && customerId.isNotEmpty) {
+      await reconcileBillBalancesFromLedger(customerId);
+    }
+
     notifyListeners();
     DashboardRefreshService.instance.notifyDataChanged(DataChangeType.customer);
   }
@@ -908,20 +920,15 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
   /// Returns the sum of payment amounts that were reversed (for orphan detection).
   Future<double> reverseTransactionsForBill(String billId) async {
     if (billId.isEmpty) return 0;
-    final keys = <String>{billId};
-    if (billId.startsWith('local_')) {
-      keys.add(billId.substring(6));
-    } else {
-      keys.add('local_$billId');
-    }
+    final keys = BillLedgerReference.referenceKeysFor(billId);
 
     final matches = (await _db.loadTransactions()).where((tx) {
       if (tx.syncStatus == TransactionSyncStatus.deleted) return false;
       final ref = tx.referenceId;
       if (ref != null && keys.contains(ref)) return true;
-      final desc = tx.description ?? '';
+      // Exact bill-key match only — never String.contains (local_1 ≠ local_10).
       for (final key in keys) {
-        if (desc.contains('Bill #$key') || desc.contains('bill $key')) {
+        if (BillLedgerReference.descriptionMentionsBill(tx.description, key)) {
           return true;
         }
       }
@@ -1240,9 +1247,12 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
     };
     if (expected == null) return null;
 
-    // Firebase ADJUSTED is always a credit; local stores signed amount.
+    // ADJUSTED: match signed amount (legacy positive magnitude → credit).
     final matchAmount = expected == TransactionType.adjustment
-        ? -amount.abs()
+        ? AdjustedAmountSync.twinMatchAmount(
+            serverAmount: amount,
+            amountIsSigned: AdjustedAmountSync.readAmountIsSigned(data),
+          )
         : amount;
 
     final aliases = await _aliasesForCustomerKey(customerId);
@@ -1345,6 +1355,9 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
   }
 
   /// Soft-delete a full cloud RECEIVED that duplicates already-split local credits.
+  ///
+  /// Only deletes rows whose description matches a known dual-write ghost
+  /// pattern — never amount+time alone.
   Future<void> _purgeDualWriteGhostPayments(String customerId) async {
     final aliases = await _aliasesForCustomerKey(customerId);
     final payments = (await _db.loadTransactions())
@@ -1392,18 +1405,20 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
       for (final candidate in payments) {
         if (groupIds.contains(candidate.id)) continue;
         if (victims.contains(candidate.id)) continue;
+        if (!looksLikeDualWriteGhostPayment(
+          description: candidate.description,
+          referenceId: candidate.referenceId,
+        )) {
+          continue;
+        }
         if ((candidate.amount - groupSum).abs() > 0.05) continue;
         final inWindow = !candidate.transactionDate.isBefore(
-              groupStart.subtract(const Duration(minutes: 15)),
+              groupStart.subtract(const Duration(minutes: 3)),
             ) &&
             !candidate.transactionDate.isAfter(
-              groupEnd.add(const Duration(minutes: 15)),
+              groupEnd.add(const Duration(minutes: 3)),
             );
         if (!inWindow) continue;
-        // Prefer deleting the unallocated / cloud full row, not bill splits.
-        final candidateHasBill =
-            candidate.referenceId != null && candidate.referenceId!.isNotEmpty;
-        if (candidateHasBill && candidate.serverId == null) continue;
         victims.add(candidate.id);
       }
     }
@@ -1447,9 +1462,13 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
 
     // Never fall back to balanceAfter — that corrupts recompute.
     var amount = (data['amount'] as num?)?.toDouble() ?? 0.0;
-    // Firebase ADJUSTED always reduces pending; offline recompute uses signed +=.
-    if (transactionType == TransactionType.adjustment && amount > 0) {
-      amount = -amount;
+    // ADJUSTED: preserve signed amounts (orphanPaid reverse stays positive).
+    // Legacy cloud docs without amountIsSigned used positive magnitude = credit.
+    if (transactionType == TransactionType.adjustment) {
+      amount = AdjustedAmountSync.fromServer(
+        serverAmount: amount,
+        amountIsSigned: AdjustedAmountSync.readAmountIsSigned(data),
+      );
     }
 
     final entity = CustomerTransactionEntity(

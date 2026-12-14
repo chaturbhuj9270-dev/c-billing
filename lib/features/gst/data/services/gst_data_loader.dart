@@ -1,6 +1,7 @@
 import '../../../billing/domain/entities/bill.dart';
 import '../../../billing/offline/controllers/bill_offline_controller.dart';
 import '../../../inventory_management/offline/controllers/purchase_offline_controller.dart';
+import '../../../purchase_return/data/services/purchase_return_service.dart';
 import '../../../shop/data/repositories/shop_repository.dart';
 import '../../domain/gst_models.dart';
 import '../../domain/gst_summary_engine.dart';
@@ -13,7 +14,8 @@ class GstDataLoader {
 
   static Future<GstSummaryReport> loadReport(GstPeriod period) async {
     final results = await Future.wait([
-      BillOfflineController.instance.getBillsByDateRange(
+      // Bill-date range + returns whose returnDate falls in the period (CDNR).
+      BillOfflineController.instance.getBillsForGstPeriod(
         period.start,
         period.end,
       ),
@@ -22,11 +24,13 @@ class GstDataLoader {
         period.end,
       ),
       ShopRepository().getShopDetails(),
+      _loadPurchaseReturns(period),
     ]);
 
     final billEntities = results[0] as List;
     final purchaseEntities = results[1] as List;
     final shop = results[2] as dynamic;
+    final purchaseReturns = results[3] as List<GstPurchaseReturnInput>;
 
     final sales = <GstSaleInput>[];
     for (final entity in billEntities) {
@@ -88,10 +92,12 @@ class GstDataLoader {
               : 'Supplier',
           supplierGstin: p.supplierGstin,
           productName: p.productName,
+          productId: p.productId,
           hsnCode: p.hsnCode,
           isGstApplied: p.isGstApplied,
           isTaxInclusive: p.isTaxInclusive,
           isInterstate: p.isInterstate,
+          quantity: p.quantity,
           taxableValue: p.taxableValue,
           cgstAmount: p.cgstAmount,
           sgstAmount: p.sgstAmount,
@@ -110,6 +116,35 @@ class GstDataLoader {
       shopGstin: shop.gstNumber as String?,
       sales: sales,
       purchases: purchases,
+      purchaseReturns: purchaseReturns,
     );
+  }
+
+  static Future<List<GstPurchaseReturnInput>> _loadPurchaseReturns(
+    GstPeriod period,
+  ) async {
+    try {
+      final returns = await PurchaseReturnService.instance
+          .getReturnsByDateRange(period.start, period.end);
+      final out = <GstPurchaseReturnInput>[];
+      for (final r in returns) {
+        for (final item in r.items) {
+          out.add(
+            GstPurchaseReturnInput(
+              id: '${r.id}_${item.id}',
+              returnDate: r.returnDate,
+              supplierName: r.supplierName,
+              productId: item.productId,
+              productName: item.productName,
+              quantity: item.quantity,
+              amount: item.amount,
+            ),
+          );
+        }
+      }
+      return out;
+    } catch (_) {
+      return const [];
+    }
   }
 }

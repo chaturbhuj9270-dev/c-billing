@@ -3,6 +3,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/services/sync_cost_gate.dart';
 import '../../../../core/services/sync_cost_policy.dart';
+import '../../../../core/services/sync_query_helper.dart';
 import '../../../../core/services/sync_signal_service.dart';
 import '../../offline/controllers/supplier_offline_controller.dart';
 import 'supplier_api_service.dart';
@@ -334,20 +335,38 @@ class SupplierSyncService extends ChangeNotifier {
       }
 
       // 4. Pull server changes (download new/updated from server)
+      var pullSucceeded = false;
       try {
+        final localCount = await _offlineController.getTotalCount();
+        final since = SyncQueryHelper.pullSince(
+          localCount: localCount,
+          lastSync: _lastSyncTime,
+        );
+        if (localCount == 0 && _lastSyncTime != null) {
+          debugPrint(
+            '[SupplierSync] Local suppliers empty — forcing full pull '
+            '(discarded cursor=$_lastSyncTime)',
+          );
+        }
         final serverSuppliers = await _apiService.getSuppliers(
-          updatedSince: _lastSyncTime,
+          updatedSince: since,
         );
         downloaded = await _offlineController.importFromServer(serverSuppliers);
+        pullSucceeded = true;
         debugPrint(
-          '[SupplierSync] Downloaded $downloaded suppliers from server',
+          '[SupplierSync] Downloaded $downloaded suppliers from server '
+          '(since=$since)',
         );
       } catch (e) {
         debugPrint('[SupplierSync] Failed to pull server changes: $e');
       }
 
       stopwatch.stop();
-      _lastSyncTime = DateTime.now();
+      // Do not advance the cursor when the pull failed — that permanently
+      // skips docs written while the pull was broken.
+      if (pullSucceeded) {
+        _lastSyncTime = DateTime.now();
+      }
       _status = SupplierSyncServiceStatus.success;
 
       if (created > 0 || updated > 0 || deleted > 0) {

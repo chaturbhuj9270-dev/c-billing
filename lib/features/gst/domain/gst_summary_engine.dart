@@ -10,18 +10,32 @@ import 'gst_monthly_rollup.dart';
 class GstSummaryEngine {
   GstSummaryEngine._();
 
-  static const double _b2clThreshold = 250000.0;
+  /// Interstate B2C large (B2CL) invoice-value threshold.
+  /// Notification 12/2024 lowered this from ₹2.5L to ₹1L.
+  static const double b2clThreshold = 100000.0;
 
   /// Computes a complete [GstSummaryReport] from sales and purchases in [period].
+  ///
+  /// [purchaseReturns] optionally reverse claimable ITC for returned stock
+  /// (matched by productId against [purchases]).
+  ///
+  /// CDNR/CDNUR rows are dated by [GstSaleInput.returnDate] (latest return) and
+  /// listed when that date falls in [period]. Output-tax netting of returns
+  /// still applies in the original bill's month when the bill itself is in
+  /// [period].
   static GstSummaryReport build({
     required GstPeriod period,
     required String shopName,
     String? shopGstin,
     required List<GstSaleInput> sales,
     required List<GstPurchaseInput> purchases,
+    List<GstPurchaseReturnInput> purchaseReturns = const [],
   }) {
     final normalizedShopGstin = GstUtils.normalizeGstin(shopGstin);
     final shopStateCode = GstUtils.stateCodeFromGstin(normalizedShopGstin);
+
+    bool inPeriod(DateTime d) =>
+        !d.isBefore(period.start) && !d.isAfter(period.end);
 
     final b2bRows = <Gstr1B2bRow>[];
     final cdnRows = <Gstr1CdnRow>[];
@@ -52,16 +66,15 @@ class GstSummaryEngine {
 
     for (final s in sales) {
       if (!s.isGstApplied) continue;
-      gstSalesInvoices++;
+
+      final billInPeriod = inPeriod(s.billDate);
+      final noteDate = s.returnDate ?? s.billDate;
 
       final rawCustomerGstin = GstUtils.normalizeGstin(s.customerGstin);
       final hasCustomerGstin =
           rawCustomerGstin != null && rawCustomerGstin.isNotEmpty;
       final validCustomerGstin =
           hasCustomerGstin && GstUtils.isValidGstinFormat(rawCustomerGstin);
-      if (hasCustomerGstin && !validCustomerGstin) {
-        invalidCustomerGstinCount++;
-      }
 
       final pos =
           (s.placeOfSupply != null && s.placeOfSupply!.trim().isNotEmpty)
@@ -116,16 +129,10 @@ class GstSummaryEngine {
           : (s.returnStatus ? 1.0 : 0.0);
       final netFraction = (1.0 - returnedFraction).clamp(0.0, 1.0);
 
-      // Gross outward supply
-      grossTaxable += billTaxable;
-      grossCgst += billCgst;
-      grossSgst += billSgst;
-      grossIgst += billIgst;
-      grossCess += billCess;
-      grossInv += billInvoiceVal;
-
-      // Credit Note (Sales Returns — full or partial)
-      if (returnedFraction > 0.0001) {
+      // CDNR/CDNUR listing follows returnDate (not the original bill month).
+      final cdnInPeriod =
+          returnedFraction > 0.0001 && inPeriod(noteDate);
+      if (cdnInPeriod) {
         final rTaxable = billTaxable * returnedFraction;
         final rCgst = billCgst * returnedFraction;
         final rSgst = billSgst * returnedFraction;
@@ -133,18 +140,11 @@ class GstSummaryEngine {
         final rCess = billCess * returnedFraction;
         final rVal = billInvoiceVal * returnedFraction;
 
-        retTaxable += rTaxable;
-        retCgst += rCgst;
-        retSgst += rSgst;
-        retIgst += rIgst;
-        retCess += rCess;
-        retInv += rVal;
-
         cdnRows.add(
           Gstr1CdnRow(
             billId: s.id,
             invoiceNumber: s.invoiceNumber,
-            noteDate: s.returnDate ?? s.billDate,
+            noteDate: noteDate,
             customerName: s.customerName.trim().isEmpty
                 ? 'Customer'
                 : s.customerName.trim(),
@@ -161,6 +161,39 @@ class GstSummaryEngine {
             noteValue: rVal,
           ),
         );
+      }
+
+      // Output / B2B / HSN stay on the original bill month.
+      if (!billInPeriod) continue;
+
+      gstSalesInvoices++;
+      if (hasCustomerGstin && !validCustomerGstin) {
+        invalidCustomerGstinCount++;
+      }
+
+      // Gross outward supply
+      grossTaxable += billTaxable;
+      grossCgst += billCgst;
+      grossSgst += billSgst;
+      grossIgst += billIgst;
+      grossCess += billCess;
+      grossInv += billInvoiceVal;
+
+      // Net returns against the original bill month for output tax.
+      if (returnedFraction > 0.0001) {
+        final rTaxable = billTaxable * returnedFraction;
+        final rCgst = billCgst * returnedFraction;
+        final rSgst = billSgst * returnedFraction;
+        final rIgst = billIgst * returnedFraction;
+        final rCess = billCess * returnedFraction;
+        final rVal = billInvoiceVal * returnedFraction;
+
+        retTaxable += rTaxable;
+        retCgst += rCgst;
+        retSgst += rSgst;
+        retIgst += rIgst;
+        retCess += rCess;
+        retInv += rVal;
       }
 
       // Skip fully returned bills from active B2B / B2CS / HSN net outward
@@ -210,7 +243,7 @@ class GstSummaryEngine {
         );
       } else {
         final isInter = s.isInterstate || nIgst > 0;
-        final isB2cl = isInter && nInv > _b2clThreshold;
+        final isB2cl = isInter && nInv > b2clThreshold;
         final key =
             '$pos|${isInter ? 'INTER' : 'INTRA'}|${isB2cl ? 'L' : 'S'}|${effectiveRate.toStringAsFixed(2)}';
         final acc = b2csMap.putIfAbsent(
@@ -256,26 +289,23 @@ class GstSummaryEngine {
           double lineSgst;
           double lineIgst;
 
+          // Line rates only — never fall back to bill-level rate. A 0% (exempt)
+          // line on a mixed-rate invoice must stay untaxed in HSN / B2CS splits.
           final lineRate = item.cgstPercent + item.sgstPercent;
-          final effectiveLineRate = lineRate > 0 ? lineRate : effectiveRate;
+          final cRate = item.cgstPercent;
+          final sRate = item.sgstPercent;
 
           if (s.isInterstate || billIgst > 0) {
-            if (s.isTaxInclusive && effectiveLineRate > 0) {
-              lineTaxable = lineNet / (1 + effectiveLineRate / 100);
+            if (s.isTaxInclusive && lineRate > 0) {
+              lineTaxable = lineNet / (1 + lineRate / 100);
               lineIgst = lineNet - lineTaxable;
             } else {
               lineTaxable = lineNet;
-              lineIgst = lineNet * effectiveLineRate / 100;
+              lineIgst = lineNet * lineRate / 100;
             }
             lineCgst = 0;
             lineSgst = 0;
           } else {
-            final cRate = item.cgstPercent > 0
-                ? item.cgstPercent
-                : (effectiveLineRate / 2);
-            final sRate = item.sgstPercent > 0
-                ? item.sgstPercent
-                : (effectiveLineRate / 2);
             final sumRate = cRate + sRate;
             if (s.isTaxInclusive && sumRate > 0) {
               lineTaxable = lineNet / (1 + sumRate / 100);
@@ -386,6 +416,53 @@ class GstSummaryEngine {
           igst: p.igstAmount,
           cessOrOther: p.otherTaxAmount,
           invoiceValue: p.totalAmount,
+          claimItc: p.claimItc,
+        ),
+      );
+    }
+
+    // Reverse claimable ITC for purchase returns in this period (debit-note).
+    for (final pr in purchaseReturns) {
+      if (!inPeriod(pr.returnDate)) continue;
+      if (pr.quantity <= 0.0001 && pr.amount <= 0.0001) continue;
+      final match = _matchPurchaseForReturn(purchases, pr);
+      if (match == null || !match.claimItc || !match.isGstApplied) continue;
+
+      final matchTaxable = match.taxableValue > 0
+          ? match.taxableValue
+          : (match.totalAmount - match.totalTaxAmount).clamp(
+              0.0,
+              double.infinity,
+            );
+      if (matchTaxable <= 0.0001) continue;
+
+      final frac = _purchaseReturnFraction(match: match, ret: pr);
+      if (frac <= 0.0001) continue;
+
+      final rTaxable = matchTaxable * frac;
+      final rCgst = match.cgstAmount * frac;
+      final rSgst = match.sgstAmount * frac;
+      final rIgst = match.igstAmount * frac;
+      final rCess = match.otherTaxAmount * frac;
+      final rInv = match.totalAmount * frac;
+
+      itcTaxable = (itcTaxable - rTaxable).clamp(0.0, double.infinity);
+      itcCgst = (itcCgst - rCgst).clamp(0.0, double.infinity);
+      itcSgst = (itcSgst - rSgst).clamp(0.0, double.infinity);
+      itcIgst = (itcIgst - rIgst).clamp(0.0, double.infinity);
+      itcCess = (itcCess - rCess).clamp(0.0, double.infinity);
+      itcInv = (itcInv - rInv).clamp(0.0, double.infinity);
+
+      _addToMonth(
+        itcByMonth,
+        pr.returnDate,
+        TaxHeadTotals(
+          taxable: -rTaxable,
+          cgst: -rCgst,
+          sgst: -rSgst,
+          igst: -rIgst,
+          cessOrOther: -rCess,
+          invoiceTotal: -rInv,
         ),
       );
     }
@@ -685,6 +762,44 @@ class GstSummaryEngine {
   ) {
     final key = GstMonthlyRollup.monthKey(date);
     map[key] = (map[key] ?? TaxHeadTotals.zero) + heads;
+  }
+
+  /// Pick a claimable purchase line to reverse ITC against a return.
+  static GstPurchaseInput? _matchPurchaseForReturn(
+    List<GstPurchaseInput> purchases,
+    GstPurchaseReturnInput ret,
+  ) {
+    final pid = ret.productId?.trim() ?? '';
+    final name = ret.productName.trim().toLowerCase();
+    GstPurchaseInput? best;
+    for (final p in purchases) {
+      if (!p.isGstApplied || !p.claimItc) continue;
+      final pPid = p.productId?.trim() ?? '';
+      final idMatch = pid.isNotEmpty && pPid.isNotEmpty && pPid == pid;
+      final nameMatch =
+          name.isNotEmpty && p.productName.trim().toLowerCase() == name;
+      if (!idMatch && !nameMatch) continue;
+      if (best == null || p.purchaseDate.isAfter(best.purchaseDate)) {
+        best = p;
+      }
+    }
+    return best;
+  }
+
+  static double _purchaseReturnFraction({
+    required GstPurchaseInput match,
+    required GstPurchaseReturnInput ret,
+  }) {
+    if (match.quantity > 0.0001 && ret.quantity > 0.0001) {
+      return (ret.quantity / match.quantity).clamp(0.0, 1.0);
+    }
+    final matchTaxable = match.taxableValue > 0
+        ? match.taxableValue
+        : (match.totalAmount - match.totalTaxAmount).clamp(0.0, double.infinity);
+    if (matchTaxable > 0.0001 && ret.amount > 0.0001) {
+      return (ret.amount / matchTaxable).clamp(0.0, 1.0);
+    }
+    return 0.0;
   }
 
   static double _computeBillTaxable(GstSaleInput s) {
