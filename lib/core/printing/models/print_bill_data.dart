@@ -15,7 +15,9 @@ class PrintBillItem {
   final double sgstPercent;
   final String? hsnCode;
   final String? unit; // Base unit (kg, ltr, pcs)
-  final String? sellUnit; // Unit used for sale (gm, ml, kg, ltr, pcs)
+  final String? sellUnit; // Unit used for sale (gm, ml, kg, ltr, Box…)
+  /// Pack size when selling as container; used for display qty on print.
+  final int unitsPerPack;
   // Batch details (printed per PharmacyPrintColumns; null for old bills)
   final String? batchNumber;
   final DateTime? expiryDate;
@@ -33,10 +35,40 @@ class PrintBillItem {
     this.hsnCode,
     this.unit,
     this.sellUnit,
+    this.unitsPerPack = 1,
     this.batchNumber,
     this.expiryDate,
     this.mrp,
   });
+
+  /// Label for the Unit column (report settings): selected sell unit.
+  String get displayUnitLabel {
+    final sell = sellUnit?.trim();
+    if (sell != null && sell.isNotEmpty) return sell;
+    final base = unit?.trim();
+    if (base != null && base.isNotEmpty) return base;
+    return '-';
+  }
+
+  bool get _sellingAsPackDisplay {
+    final sell = sellUnit?.trim().toLowerCase();
+    final base = unit?.trim().toLowerCase();
+    if (sell == null ||
+        base == null ||
+        sell.isEmpty ||
+        sell == base ||
+        sell == 'gm' ||
+        sell == 'ml') {
+      return false;
+    }
+    return unitsPerPack > 1;
+  }
+
+  /// Rate in the same unit as [displayQuantity] / [displayUnitLabel].
+  double get displayRate {
+    if (_sellingAsPackDisplay) return rate * unitsPerPack;
+    return rate;
+  }
 
   bool get hasBatchNumber =>
       batchNumber != null && batchNumber!.trim().isNotEmpty;
@@ -63,12 +95,23 @@ class PrintBillItem {
 
   // Get display quantity with unit conversion (for printing)
   String get displayQuantity {
-    if (sellUnit == 'gm' && unit == 'kg') {
+    final sell = sellUnit?.trim().toLowerCase();
+    final base = unit?.trim().toLowerCase();
+    if (sell == 'gm' && base == 'kg') {
       final gmQty = quantity * 1000;
       return '${gmQty == gmQty.roundToDouble() ? gmQty.toInt() : gmQty.toStringAsFixed(1)} gm';
-    } else if (sellUnit == 'ml' && unit == 'ltr') {
+    } else if (sell == 'ml' && base == 'ltr') {
       final mlQty = quantity * 1000;
       return '${mlQty == mlQty.roundToDouble() ? mlQty.toInt() : mlQty.toStringAsFixed(1)} ml';
+    } else if (sell != null &&
+        base != null &&
+        sell != base &&
+        sell != 'gm' &&
+        sell != 'ml' &&
+        unitsPerPack > 1) {
+      final packs = quantity / unitsPerPack;
+      if (packs == packs.roundToDouble()) return '${packs.toInt()}';
+      return packs.toStringAsFixed(2);
     } else if (quantity == quantity.roundToDouble()) {
       return '${quantity.toInt()}';
     } else {
@@ -114,7 +157,16 @@ class PrintBillItem {
       hsnCode: billItem.hsnCode as String?,
       unit: billItem.unit as String?,
       sellUnit: billItem.sellUnit as String?,
+      unitsPerPack: _readUnitsPerPack(billItem),
     );
+  }
+
+  static int _readUnitsPerPack(dynamic billItem) {
+    try {
+      final v = billItem.unitsPerPack;
+      if (v is num) return v.toInt() < 1 ? 1 : v.toInt();
+    } catch (_) {}
+    return 1;
   }
 
   Map<String, dynamic> toJson() {
@@ -130,6 +182,7 @@ class PrintBillItem {
       'hsnCode': hsnCode,
       'unit': unit,
       'sellUnit': sellUnit,
+      'unitsPerPack': unitsPerPack,
       if (batchNumber != null) 'batchNumber': batchNumber,
       if (expiryDate != null) 'expiryDate': BillItem.formatExpiryDate(expiryDate),
       if (mrp != null) 'mrp': mrp,

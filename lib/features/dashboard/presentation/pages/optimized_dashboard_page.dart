@@ -476,6 +476,9 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
   }
 
   final List<Widget?> _webPanes = List<Widget?>.filled(WebShell.count, null);
+  /// Mobile/tablet bottom-nav panes (indices 0..4). Lazy like [_webPanes] so a
+  /// layout error on Stock cannot freeze every other tab via IndexedStack.
+  final List<Widget?> _mobilePanes = List<Widget?>.filled(5, null);
 
   bool _webChildOpen = false;
   late final WebShellRouteObserver _webRouteObserver = WebShellRouteObserver(
@@ -875,19 +878,26 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
   }
 
   Widget _buildTabContent() {
-    return IndexedStack(
-      index: _selectedIndex,
+    // Same pattern as [_buildWebContent]: only create visited panes, and do not
+    // use IndexedStack (it layouts every child every frame — a Stock ExpansionTile
+    // FlutterError then freezes all tabs on their last frame).
+    final index = _selectedIndex.clamp(0, 4);
+    if (index == WebShell.dashboard) {
+      _mobilePanes[WebShell.dashboard] = _dashboardPane();
+    } else {
+      _mobilePanes[index] ??= _createWebPane(index);
+    }
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        // Dashboard tab (index 0)
-        _dashboardPane(),
-        // Customers tab (index 1)
-        const EnhancedCustomerPage(isEmbedded: true),
-        // Billing tab (primary - center - index 2)
-        const BillingPage(isEmbedded: true),
-        // Available tab (index 3)
-        AvailabilityPage(isEmbedded: true),
-        // Purchase tab (index 4)
-        EnhancedPurchaseScreen(isEmbedded: true),
+        for (var i = 0; i < 5; i++)
+          Offstage(
+            offstage: i != index,
+            child: TickerMode(
+              enabled: i == index,
+              child: _mobilePanes[i] ?? const SizedBox.shrink(),
+            ),
+          ),
       ],
     );
   }

@@ -77,7 +77,8 @@ class _PurchasePageState extends State<PurchasePage>
 
   /// Purchase-time pack label (Strip / Bag / Box). Null = buy in base unit.
   String? _purchasePackUnit;
-  final _unitsPerPackController = TextEditingController(text: '10');
+  /// Empty until the shopkeeper enters items-in-pack (never auto-fill 10/50).
+  final _unitsPerPackController = TextEditingController();
 
   /// Per-unit (tablet) sale price when buying packs — independent of pack sale price.
   final _unitSalesPriceController = TextEditingController();
@@ -2188,7 +2189,9 @@ class _PurchasePageState extends State<PurchasePage>
     if (packEnabled) {
       _buyAsPack = true;
       _purchasePackUnit = packUnit;
-      _unitsPerPackController.text = '${product.unitsPerPack}';
+      _unitsPerPackController.text = product.unitsPerPack > 1
+          ? '${product.unitsPerPack}'
+          : '';
       if (product.unit != null && product.unit!.trim().isNotEmpty) {
         _selectedUnit = product.unit!.trim();
       } else {
@@ -2201,7 +2204,7 @@ class _PurchasePageState extends State<PurchasePage>
 
     _buyAsPack = false;
     _purchasePackUnit = null;
-    _unitsPerPackController.text = '10';
+    _unitsPerPackController.clear();
 
     // Alternate UOM (e.g. buy Kg, stock Meter) — not a pack container.
     ProductUomConversion? alt;
@@ -2229,7 +2232,9 @@ class _PurchasePageState extends State<PurchasePage>
         preferred.toLowerCase() == packUnit.toLowerCase()) {
       _buyAsPack = true;
       _purchasePackUnit = packUnit;
-      _unitsPerPackController.text = '${product.unitsPerPack}';
+      _unitsPerPackController.text = product.unitsPerPack > 1
+          ? '${product.unitsPerPack}'
+          : '';
     }
   }
 
@@ -2299,8 +2304,10 @@ class _PurchasePageState extends State<PurchasePage>
       } else {
         _buyAsPack = true;
         _purchasePackUnit = packUnit;
-        if ((int.tryParse(_unitsPerPackController.text) ?? 1) <= 1) {
-          _unitsPerPackController.text = packUnit == 'Bag' ? '50' : '10';
+        // Leave items-in-pack empty for the user to fill (do not auto 10/50).
+        final typed = int.tryParse(_unitsPerPackController.text.trim());
+        if (typed == null || typed <= 1) {
+          _unitsPerPackController.clear();
         }
         // Align stock unit with pack type (Bag→Kg, Strip→Tablet) when empty
         // or still on an unrelated default.
@@ -2396,9 +2403,23 @@ class _PurchasePageState extends State<PurchasePage>
     // e.g. 2 Bag × 50 Kg × ₹40 = ₹4000 → stock 100 Kg @ ₹40/Kg.
     final product = _selectedProduct!;
     final purchasePackUnit = _purchasePackUnit?.trim();
+    final unitsPerPackRaw = _unitsPerPackController.text.trim();
     final unitsPerPack = PackUnitConversion.normalizeUnitsPerPack(
       _parseUnitsPerPack(),
     );
+    if (_buyAsPack &&
+        purchasePackUnit != null &&
+        purchasePackUnit.isNotEmpty &&
+        (unitsPerPackRaw.isEmpty || unitsPerPack <= 1)) {
+      GlassyToast.show(
+        context,
+        _localizations.enterUnitsPerPackHint(
+          unitLabel: _selectedUnit ?? 'unit',
+          packLabel: purchasePackUnit,
+        ),
+      );
+      return;
+    }
     final buyingAsPack =
         _buyAsPack &&
         purchasePackUnit != null &&
@@ -2590,7 +2611,7 @@ class _PurchasePageState extends State<PurchasePage>
           _purchasePackUnit = null;
           _alternatePurchaseUnit = null;
           _alternateFactorToStock = 1;
-          _unitsPerPackController.text = '10';
+          _unitsPerPackController.clear();
           _unitSalesPriceController.clear();
           _applyGst = false;
           _isInterstate = false;
@@ -4288,6 +4309,10 @@ class _PurchasePageState extends State<PurchasePage>
       alternatePurchaseUnit: _alternatePurchaseUnit,
       alternateFactorToStock: _alternateFactorToStock,
     );
+    // Show pack pricing whenever pack unit is selected — even if items-in-pack
+    // is empty/being typed. Math uses [buyingAsPack] (requires unitsPerPack > 1).
+    final showPackPricing = _buyAsPack &&
+        (_purchasePackUnit?.trim().isNotEmpty ?? false);
     final buyingAsPack = basis.buyingAsPack;
     final baseQty = basis.baseQty;
     final tax = _currentPurchaseTax(
@@ -4310,7 +4335,7 @@ class _PurchasePageState extends State<PurchasePage>
         children: [
           _sectionHeading(Icons.currency_rupee_rounded, _localizations.pricing),
           const SizedBox(height: 16),
-          if (buyingAsPack) ...[
+          if (showPackPricing) ...[
             // Pack flow: pack price → items in pack → auto base → sale prices.
             _buildPriceField(
               controller: _packPurchasePriceController,
@@ -4354,13 +4379,18 @@ class _PurchasePageState extends State<PurchasePage>
             ),
             const SizedBox(height: 8),
             Text(
-              _localizations.packBasePurchaseAutoHint(
-                packLabel: packLabel,
-                unitLabel: unitLabel,
-                unitsPerPack: unitsPerPack,
-                packCost: packCost,
-                unitCost: enteredPrice,
-              ),
+              buyingAsPack
+                  ? _localizations.packBasePurchaseAutoHint(
+                      packLabel: packLabel,
+                      unitLabel: unitLabel,
+                      unitsPerPack: unitsPerPack,
+                      packCost: packCost,
+                      unitCost: enteredPrice,
+                    )
+                  : _localizations.enterUnitsPerPackHint(
+                      unitLabel: unitLabel,
+                      packLabel: packLabel,
+                    ),
               style: TextStyle(
                 fontFamily: 'Literata',
                 fontSize: 12,
@@ -4468,7 +4498,7 @@ class _PurchasePageState extends State<PurchasePage>
             ),
             if (_applyGst) ...[
               const SizedBox(height: 8),
-              if (buyingAsPack) ...[
+              if (showPackPricing) ...[
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
                   title: Text(

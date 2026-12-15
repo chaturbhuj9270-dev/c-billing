@@ -13,14 +13,18 @@ class PurchaseSettingsService extends ChangeNotifier {
   static const String _showBatchNumberKey = 'purchase_show_batch_number';
   static const String _useFefoKey = 'purchase_use_fefo';
   
-  // All possible measurement units (built-in)
+  /// Seed names for an empty [UnitCatalogService] only.
+  /// Purchase Settings chips come from the synced catalog, not this list.
   static const List<String> builtInUnits = [
     'Item',
     'Qty',
     'Kg',
     'Grams',
+    'mg',
     'Feet',
     'Meter',
+    'inches',
+    'cm',
     'Ltr',
     'Ml',
     'Pcs',
@@ -80,6 +84,38 @@ class PurchaseSettingsService extends ChangeNotifier {
   
   // Get all warranty options
   List<int> get allWarrantyOptions => builtInWarrantyOptions;
+
+  /// Case/space-insensitive unit name equality (catalog chips vs prefs).
+  static bool unitNamesMatch(String a, String b) {
+    return a.trim().toLowerCase() == b.trim().toLowerCase();
+  }
+
+  static bool listHasUnit(Iterable<String> units, String unit) {
+    final needle = unit.trim().toLowerCase();
+    if (needle.isEmpty) return false;
+    return units.any((u) => u.trim().toLowerCase() == needle);
+  }
+
+  /// Prefer the spelling already stored in [units]; otherwise trimmed [unit].
+  static String? canonicalUnitIn(Iterable<String> units, String unit) {
+    final needle = unit.trim().toLowerCase();
+    if (needle.isEmpty) return null;
+    for (final u in units) {
+      if (u.trim().toLowerCase() == needle) return u;
+    }
+    return null;
+  }
+
+  /// Keep first spelling of each unit (case-insensitive).
+  static List<String> dedupeUnits(Iterable<String> units) {
+    final out = <String>[];
+    for (final u in units) {
+      final t = u.trim();
+      if (t.isEmpty) continue;
+      if (!listHasUnit(out, t)) out.add(t);
+    }
+    return out;
+  }
   
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
@@ -98,13 +134,16 @@ class PurchaseSettingsService extends ChangeNotifier {
     // Load available units — respect user selection; do not force-add packs.
     final savedUnits = prefs.getStringList(_availableUnitsKey);
     if (savedUnits != null && savedUnits.isNotEmpty) {
-      _availableUnits = savedUnits;
+      _availableUnits = dedupeUnits(savedUnits);
     }
     
     // Load default unit
     _defaultUnit = prefs.getString(_defaultUnitKey) ?? 'Item';
-    // Ensure default unit is in available units
-    if (!_availableUnits.contains(_defaultUnit)) {
+    // Ensure default unit is in available units (case-insensitive).
+    final canonicalDefault = canonicalUnitIn(_availableUnits, _defaultUnit);
+    if (canonicalDefault != null) {
+      _defaultUnit = canonicalDefault;
+    } else {
       _defaultUnit = _availableUnits.isNotEmpty ? _availableUnits.first : 'Item';
     }
     
@@ -189,12 +228,15 @@ class PurchaseSettingsService extends ChangeNotifier {
   }
   
   Future<void> setAvailableUnits(List<String> units) async {
-    _availableUnits = units;
+    _availableUnits = dedupeUnits(units);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_availableUnitsKey, units);
+    await prefs.setStringList(_availableUnitsKey, _availableUnits);
     
-    // If default unit is no longer available, update it
-    if (!_availableUnits.contains(_defaultUnit)) {
+    // If default unit is no longer available, update it (case-insensitive).
+    final canonicalDefault = canonicalUnitIn(_availableUnits, _defaultUnit);
+    if (canonicalDefault != null) {
+      _defaultUnit = canonicalDefault;
+    } else {
       _defaultUnit = _availableUnits.isNotEmpty ? _availableUnits.first : 'Item';
       await prefs.setString(_defaultUnitKey, _defaultUnit);
     }
@@ -202,23 +244,17 @@ class PurchaseSettingsService extends ChangeNotifier {
   }
   
   Future<void> setDefaultUnit(String unit) async {
-    if (_availableUnits.contains(unit)) {
-      _defaultUnit = unit;
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_defaultUnitKey, unit);
-      notifyListeners();
-    }
+    final canonical = canonicalUnitIn(_availableUnits, unit);
+    if (canonical == null) return;
+    _defaultUnit = canonical;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_defaultUnitKey, canonical);
+    notifyListeners();
   }
   
-  bool isUnitAvailable(String unit) {
-    final needle = unit.trim().toLowerCase();
-    if (needle.isEmpty) return false;
-    return _availableUnits.any((u) => u.trim().toLowerCase() == needle);
-  }
+  bool isUnitAvailable(String unit) => listHasUnit(_availableUnits, unit);
   
-  bool isCustomUnit(String unit) {
-    return _customUnits.contains(unit);
-  }
+  bool isCustomUnit(String unit) => listHasUnit(_customUnits, unit);
   
   Future<void> addCustomUnit(String unit) async {
     final trimmedUnit = unit.trim();
@@ -248,13 +284,13 @@ class PurchaseSettingsService extends ChangeNotifier {
   }
   
   Future<void> removeCustomUnit(String unit) async {
-    if (!_customUnits.contains(unit)) return;
+    if (!listHasUnit(_customUnits, unit)) return;
     
     // Don't allow removing if it's the default unit
-    if (_defaultUnit == unit) return;
-    
-    _customUnits.remove(unit);
-    _availableUnits.remove(unit);
+    if (unitNamesMatch(_defaultUnit, unit)) return;
+
+    _customUnits.removeWhere((u) => unitNamesMatch(u, unit));
+    _availableUnits.removeWhere((u) => unitNamesMatch(u, unit));
     
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_customUnitsKey, _customUnits);
@@ -263,13 +299,14 @@ class PurchaseSettingsService extends ChangeNotifier {
   }
   
   Future<void> toggleUnit(String unit) async {
-    if (_availableUnits.contains(unit)) {
+    if (listHasUnit(_availableUnits, unit)) {
       // Don't allow removing the last unit or the default unit
-      if (_availableUnits.length > 1 && unit != _defaultUnit) {
-        _availableUnits.remove(unit);
+      if (_availableUnits.length > 1 && !unitNamesMatch(unit, _defaultUnit)) {
+        _availableUnits.removeWhere((u) => unitNamesMatch(u, unit));
       }
     } else {
-      _availableUnits.add(unit);
+      final trimmed = unit.trim();
+      if (trimmed.isNotEmpty) _availableUnits.add(trimmed);
     }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList(_availableUnitsKey, _availableUnits);

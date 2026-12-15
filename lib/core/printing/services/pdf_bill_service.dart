@@ -1493,12 +1493,13 @@ class PdfBillService {
             );
           case 'unit':
             return _buildCompactCell(
-              '-',
+              item.displayUnitLabel,
               align: pw.TextAlign.center,
-            ); // Unit not available in PrintBillItem
+            );
           case 'rate':
+            final r = item.displayRate;
             return _buildCompactCell(
-              item.rate > 0 ? item.rate.toStringAsFixed(2) : '-',
+              r > 0 ? r.toStringAsFixed(2) : '-',
               align: pw.TextAlign.right,
             );
           case 'discount':

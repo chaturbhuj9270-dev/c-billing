@@ -5480,9 +5480,8 @@ class _BillingPageState extends State<BillingPage> {
                           ),
                         ],
                       ),
-                      // Inline unit selector for kg/ltr products
-                      if (item.unit?.toLowerCase() == 'kg' ||
-                          item.unit?.toLowerCase() == 'ltr')
+                      // Sale unit choice: pack vs base (and kg/gm, ltr/ml)
+                      if (_billItemHasSaleUnitChoices(item))
                         _buildInlineUnitSelector(
                           index: index,
                           item: item,
@@ -5628,27 +5627,168 @@ class _BillingPageState extends State<BillingPage> {
     );
   }
 
-  // Build inline unit selector chips for kg/ltr products
+  bool _billItemHasSaleUnitChoices(BillItem item) {
+    final base = item.unit?.toLowerCase() ?? '';
+    if (base == 'kg' || base == 'ltr') return true;
+    final product = _findProductById(item.productId);
+    final packUnit = product?.packUnit ?? item.sellUnit;
+    final units = product?.unitsPerPack ?? item.unitsPerPack;
+    return PackUnitConversion.hasPack(packUnit: packUnit, unitsPerPack: units);
+  }
+
+  BillItem _copyBillItemWithSaleUnit({
+    required BillItem item,
+    required String sellUnit,
+    required double quantity,
+    required double sellingPricePerBase,
+    int? unitsPerPack,
+  }) {
+    return BillItem.create(
+      productId: item.productId,
+      productName: item.productName,
+      companyName: item.companyName,
+      sellingPrice: sellingPricePerBase,
+      purchasePrice: item.purchasePrice,
+      quantity: quantity,
+      cgstPercent: item.cgstPercent,
+      sgstPercent: item.sgstPercent,
+      gstApplied: item.gstApplied,
+      hsnCode: item.hsnCode,
+      unit: item.unit,
+      sellUnit: sellUnit,
+      unitsPerPack: unitsPerPack ?? item.unitsPerPack,
+      employeeToken: item.employeeToken,
+      batchLocalId: item.batchLocalId,
+      batchNumber: item.batchNumber,
+      expiryDate: item.expiryDate,
+      mrp: item.mrp,
+      drugSchedule: item.drugSchedule,
+    );
+  }
+
+  void _applyCartSaleUnit({
+    required int index,
+    required BillItem item,
+    required String newSellUnit,
+    required double maxStock,
+    String? packUnit,
+    double? packSalesPrice,
+    double? baseSalesPrice,
+  }) {
+    final baseUnit = item.unit;
+    final unitsPerPack = item.unitsPerPack;
+    final sellingAsPack = PackUnitConversion.isSellingAsPack(
+      sellUnit: newSellUnit,
+      baseUnit: baseUnit,
+      packUnit: packUnit,
+      unitsPerPack: unitsPerPack,
+    );
+    final perBase = PackUnitConversion.sellPricePerBaseUnit(
+      baseSalesPrice: baseSalesPrice ?? item.sellingPrice,
+      packSalesPrice: packSalesPrice,
+      sellingAsPack: sellingAsPack,
+      unitsPerPack: unitsPerPack,
+    );
+    // Keep stock amount; only change how qty is labeled/priced for the line.
+    var qty = item.quantity;
+    if (sellingAsPack) {
+      final onePack = unitsPerPack.toDouble();
+      if (qty < onePack - Qty.epsilon && maxStock >= onePack - Qty.epsilon) {
+        qty = onePack;
+      } else if (qty > maxStock) {
+        qty = maxStock;
+      }
+    } else if (newSellUnit.toLowerCase() == 'gm' ||
+        newSellUnit.toLowerCase() == 'ml') {
+      // leave fractional qty as-is
+    } else {
+      if (qty > maxStock) qty = maxStock;
+      if (qty <= 0 && maxStock > 0) qty = maxStock < 1 ? maxStock : 1.0;
+    }
+    setState(() {
+      _billItems[index] = _copyBillItemWithSaleUnit(
+        item: item,
+        sellUnit: newSellUnit,
+        quantity: qty,
+        sellingPricePerBase: perBase,
+        unitsPerPack: unitsPerPack,
+      );
+    });
+  }
+
+  Widget _saleUnitChip({
+    required String label,
+    required bool selected,
+    required bool enabled,
+    required VoidCallback? onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: GestureDetector(
+        onTap: enabled ? onTap : null,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: selected
+                ? AppColors.action(context)
+                : enabled
+                ? AppColors.action(context).withValues(alpha: 0.08)
+                : AppColors.border(context),
+            borderRadius: BorderRadius.circular(6),
+            border: selected
+                ? null
+                : Border.all(
+                    color: enabled
+                        ? AppColors.action(context).withValues(alpha: 0.2)
+                        : AppTheme.grey300,
+                  ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: selected
+                  ? AppTheme.white
+                  : enabled
+                  ? AppColors.action(context)
+                  : AppTheme.grey,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Pack ↔ base (and kg/gm, ltr/ml) sale unit chips on the cart line.
   Widget _buildInlineUnitSelector({
     required int index,
     required BillItem item,
     required double maxStock,
   }) {
-    final unit = item.unit?.toLowerCase() ?? '';
-    final isKg = unit == 'kg';
-    final subUnit = isKg ? 'gm' : 'ml';
-    final unitLabel = isKg ? 'kg' : 'ltr';
+    final product = _findProductById(item.productId);
+    final baseUnit = (item.unit ?? product?.unit ?? 'pcs').trim();
+    final baseLower = baseUnit.toLowerCase();
+    final packUnit = (product?.packUnit ?? '').trim();
+    final unitsPerPack = product?.unitsPerPack ?? item.unitsPerPack;
+    final supportsPack = PackUnitConversion.hasPack(
+      packUnit: packUnit.isEmpty ? null : packUnit,
+      unitsPerPack: unitsPerPack,
+    );
+    final isKg = baseLower == 'kg';
+    final isLtr = baseLower == 'ltr';
+    final supportsSubUnit = isKg || isLtr;
+    final subUnit = isKg ? 'gm' : (isLtr ? 'ml' : null);
+    final currentSell = (item.sellUnit ?? baseUnit).trim();
+    final currentLower = currentSell.toLowerCase();
 
-    // Quick options in grams/ml
     final quickOptions = [250, 500, 750];
-
-    // Current quantity in grams/ml
     final currentInSubUnit = (item.quantity * 1000).round();
-
-    // Check if current is a custom value (not one of quick options and not whole kg/ltr)
-    final isCustomValue =
+    final isCustomValue = supportsSubUnit &&
         !quickOptions.contains(currentInSubUnit) &&
-        currentInSubUnit % 1000 != 0;
+        currentInSubUnit % 1000 != 0 &&
+        (currentLower == 'gm' || currentLower == 'ml');
 
     return Padding(
       padding: const EdgeInsets.only(top: 6, left: 30),
@@ -5656,178 +5796,127 @@ class _BillingPageState extends State<BillingPage> {
         scrollDirection: Axis.horizontal,
         child: Row(
           children: [
-            // Quick option chips
-            ...quickOptions.map((grams) {
-              final isSelected = currentInSubUnit == grams;
-              final qtyInBase = grams / 1000.0; // Convert to kg/ltr
-              final isAvailable = qtyInBase <= maxStock;
-
-              return Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: GestureDetector(
-                  onTap: isAvailable
-                      ? () {
-                          setState(() {
-                            _billItems[index] = BillItem.create(
-                              productId: item.productId,
-                              productName: item.productName,
-                              companyName: item.companyName,
-                              sellingPrice: item.sellingPrice,
-                              purchasePrice: item.purchasePrice,
-                              quantity: qtyInBase,
-                              cgstPercent: item.cgstPercent,
-                              sgstPercent: item.sgstPercent,
-                              gstApplied: item.gstApplied,
-                              hsnCode: item.hsnCode,
-                              unit: item.unit,
-                              sellUnit: subUnit,
-                              unitsPerPack: item.unitsPerPack,
-                              employeeToken: item.employeeToken,
-                            );
-                          });
-                        }
-                      : null,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppColors.action(context)
-                          : isAvailable
-                          ? AppColors.action(context).withValues(alpha: 0.08)
-                          : AppColors.border(context),
-                      borderRadius: BorderRadius.circular(6),
-                      border: isSelected
-                          ? null
-                          : Border.all(
-                              color: isAvailable
-                                  ? AppColors.action(context).withValues(alpha: 0.2)
-                                  : AppTheme.grey300,
-                            ),
-                    ),
-                    child: Text(
-                      '$grams$subUnit',
-                      style: TextStyle(
-                        fontFamily: 'Literata',
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: isSelected
-                            ? AppTheme.white
-                            : isAvailable
-                            ? AppColors.action(context)
-                            : AppTheme.grey,
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }),
-            // 1 kg/ltr option
-            Padding(
-              padding: const EdgeInsets.only(right: 6),
-              child: GestureDetector(
-                onTap: maxStock >= 1
-                    ? () {
-                        setState(() {
-                          _billItems[index] = BillItem.create(
-                            productId: item.productId,
-                            productName: item.productName,
-                            companyName: item.companyName,
-                            sellingPrice: item.sellingPrice,
-                            purchasePrice: item.purchasePrice,
-                            quantity: 1.0,
-                            cgstPercent: item.cgstPercent,
-                            sgstPercent: item.sgstPercent,
-                            gstApplied: item.gstApplied,
-                            hsnCode: item.hsnCode,
-                            unit: item.unit,
-                            sellUnit: unit,
-                            unitsPerPack: item.unitsPerPack,
-                            employeeToken: item.employeeToken,
-                          );
-                        });
-                      }
-                    : null,
-                child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color:
-                        item.quantity == 1.0 &&
-                            (item.sellUnit == 'kg' || item.sellUnit == 'ltr')
-                        ? AppColors.action(context)
-                        : maxStock >= 1
-                        ? AppColors.action(context).withValues(alpha: 0.08)
-                        : AppColors.border(context),
-                    borderRadius: BorderRadius.circular(6),
-                    border:
-                        item.quantity == 1.0 &&
-                            (item.sellUnit == 'kg' || item.sellUnit == 'ltr')
-                        ? null
-                        : Border.all(
-                            color: maxStock >= 1
-                                ? AppColors.action(context).withValues(alpha: 0.2)
-                                : AppTheme.grey300,
-                          ),
-                  ),
-                  child: Text(
-                    '1$unitLabel',
-                    style: TextStyle(
-                      fontFamily: 'Literata',
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color:
-                          item.quantity == 1.0 &&
-                              (item.sellUnit == 'kg' || item.sellUnit == 'ltr')
-                          ? AppTheme.white
-                          : maxStock >= 1
-                          ? AppColors.action(context)
-                          : AppTheme.grey,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            // Custom entry button
-            GestureDetector(
-              onTap: () => _showCustomUnitDialog(
+            // Base stock unit (Ltr / Kg / Tablet / …)
+            _saleUnitChip(
+              label: baseUnit,
+              selected: currentLower == baseLower &&
+                  currentLower != 'gm' &&
+                  currentLower != 'ml' &&
+                  !(supportsPack &&
+                      currentLower == packUnit.toLowerCase()),
+              enabled: maxStock > Qty.epsilon,
+              onTap: () => _applyCartSaleUnit(
                 index: index,
                 item: item,
+                newSellUnit: baseUnit,
                 maxStock: maxStock,
-              ),
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: isCustomValue
-                      ? AppTheme.paletteFF7B68EE
-                      : AppColors.chipFill(context),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: isCustomValue
-                        ? AppTheme.paletteFF7B68EE
-                        : AppTheme.grey300,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.edit_rounded,
-                      size: 10,
-                      color: isCustomValue ? AppTheme.white : AppTheme.grey600,
-                    ),
-                    const SizedBox(width: 3),
-                    Text(
-                      isCustomValue ? '$currentInSubUnit$subUnit' : subUnit,
-                      style: TextStyle(
-                        fontFamily: 'Literata',
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: isCustomValue ? AppTheme.white : AppTheme.grey600,
-                      ),
-                    ),
-                  ],
-                ),
+                packUnit: packUnit.isEmpty ? null : packUnit,
+                packSalesPrice: product?.packSalesPrice,
+                baseSalesPrice: product?.salesPrice ?? item.sellingPrice,
               ),
             ),
+            // Pack / container (Box, Bag, Strip…)
+            if (supportsPack)
+              _saleUnitChip(
+                label: packUnit,
+                selected: currentLower == packUnit.toLowerCase(),
+                enabled: maxStock >= unitsPerPack - Qty.epsilon,
+                onTap: () => _applyCartSaleUnit(
+                  index: index,
+                  item: item,
+                  newSellUnit: packUnit,
+                  maxStock: maxStock,
+                  packUnit: packUnit,
+                  packSalesPrice: product?.packSalesPrice,
+                  baseSalesPrice: product?.salesPrice ?? item.sellingPrice,
+                ),
+              ),
+            // Quick gm/ml for weight/volume products
+            if (supportsSubUnit && subUnit != null) ...[
+              ...quickOptions.map((grams) {
+                final isSelected =
+                    currentInSubUnit == grams && currentLower == subUnit;
+                final qtyInBase = grams / 1000.0;
+                final isAvailable = qtyInBase <= maxStock;
+                return _saleUnitChip(
+                  label: '$grams$subUnit',
+                  selected: isSelected,
+                  enabled: isAvailable,
+                  onTap: () {
+                    setState(() {
+                      _billItems[index] = _copyBillItemWithSaleUnit(
+                        item: item,
+                        sellUnit: subUnit,
+                        quantity: qtyInBase,
+                        sellingPricePerBase:
+                            product?.salesPrice ?? item.sellingPrice,
+                      );
+                    });
+                  },
+                );
+              }),
+              _saleUnitChip(
+                label: '1$baseLower',
+                selected: item.quantity == 1.0 &&
+                    (currentLower == 'kg' || currentLower == 'ltr'),
+                enabled: maxStock >= 1,
+                onTap: () {
+                  setState(() {
+                    _billItems[index] = _copyBillItemWithSaleUnit(
+                      item: item,
+                      sellUnit: baseUnit,
+                      quantity: 1.0,
+                      sellingPricePerBase:
+                          product?.salesPrice ?? item.sellingPrice,
+                    );
+                  });
+                },
+              ),
+              GestureDetector(
+                onTap: () => _showCustomUnitDialog(
+                  index: index,
+                  item: item,
+                  maxStock: maxStock,
+                ),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: isCustomValue
+                        ? AppTheme.paletteFF7B68EE
+                        : AppColors.chipFill(context),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: isCustomValue
+                          ? AppTheme.paletteFF7B68EE
+                          : AppTheme.grey300,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.edit_rounded,
+                        size: 10,
+                        color:
+                            isCustomValue ? AppTheme.white : AppTheme.grey600,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        isCustomValue ? '$currentInSubUnit$subUnit' : '$subUnit',
+                        style: TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: isCustomValue
+                              ? AppTheme.white
+                              : AppTheme.grey600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

@@ -133,8 +133,9 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
         );
   }
 
-  // Rebuild grouped product list from batches + products
-  void _rebuildGroupedProducts() {
+  // Rebuild grouped product list from batches + products.
+  // When [notify] is false the caller already wraps updates in setState.
+  void _rebuildGroupedProducts({bool notify = true}) {
     // Products with no batches
     final batchProductIds = _allBatches.map((b) => b.productId).toSet();
     final productsWithoutBatches = _products
@@ -158,7 +159,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
     );
 
     _applyGroupedFilters();
-    if (mounted) setState(() {});
+    if (notify && mounted) setState(() {});
   }
 
   bool _groupIsLowStock(GroupedProduct group) {
@@ -595,6 +596,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
   }
 
   Future<void> _loadProducts() async {
+    if (!mounted) return;
     try {
       setState(() => _isLoading = true);
 
@@ -607,14 +609,13 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
           .map((entity) => Product.fromProductEntity(entity))
           .toList();
 
-      if (mounted) {
-        setState(() {
-          _products = products;
-          _applyFilters();
-          _rebuildGroupedProducts();
-          _isLoading = false;
-        });
-      }
+      if (!mounted) return;
+      setState(() {
+        _products = products;
+        _applyFilters();
+        _rebuildGroupedProducts(notify: false);
+        _isLoading = false;
+      });
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -799,70 +800,73 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
               color: AppColors.mutedText(context),
             ),
           ),
-          title: Text(
-            group.productName,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              fontFamily: 'Literata',
-              color: AppColors.primaryText(context),
-              height: 1.2,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          subtitle: Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (company != null)
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.apartment_rounded,
-                        size: 13,
-                        color: AppColors.mutedText(context),
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          company,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.mutedText(context),
-                            fontFamily: 'Literata',
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+          // Keep badges in [title], never in [subtitle]. ExpansionTile builds a
+          // ListTile that forbids multi-line subtitles unless isThreeLine (which
+          // ExpansionTile does not forward) — that FlutterError pauses the
+          // debugger when filter chips / shell tabs rebuild this list.
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                group.productName,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  fontFamily: 'Literata',
+                  color: AppColors.primaryText(context),
+                  height: 1.2,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (company != null) ...[
+                const SizedBox(height: 4),
+                Row(
                   children: [
-                    if (group.packHint != null)
-                      _buildBadge(
-                        label: group.packHint!,
-                        color: AppColors.accent(context),
-                        icon: Icons.inventory_2_outlined,
+                    Icon(
+                      Icons.apartment_rounded,
+                      size: 13,
+                      color: AppColors.mutedText(context),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        company,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.mutedText(context),
+                          fontFamily: 'Literata',
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    _buildBadge(
-                      label: statusLabel,
-                      color: statusColor,
-                      icon: isOut
-                          ? Icons.error_outline
-                          : isLow
-                          ? Icons.warning_amber_rounded
-                          : Icons.check_circle_outline,
                     ),
                   ],
                 ),
               ],
-            ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  if (group.packHint != null)
+                    _buildBadge(
+                      label: group.packHint!,
+                      color: AppColors.accent(context),
+                      icon: Icons.inventory_2_outlined,
+                    ),
+                  _buildBadge(
+                    label: statusLabel,
+                    color: statusColor,
+                    icon: isOut
+                        ? Icons.error_outline
+                        : isLow
+                        ? Icons.warning_amber_rounded
+                        : Icons.check_circle_outline,
+                  ),
+                ],
+              ),
+            ],
           ),
           children: [
             Divider(height: 1, color: AppColors.border(context)),

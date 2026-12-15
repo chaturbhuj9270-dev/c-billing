@@ -1815,6 +1815,49 @@ class EnglishLocalization {
   static String masterUnitAddedWithSubunit(String master, String sub) =>
       '"$master" added with subunit "$sub"';
 
+  // Purchase Settings unit-system restructure
+  static const String unitsForThisShopTitle = 'Units for this shop';
+  static const String unitsForThisShopSubtitle =
+      'Turn units ON for purchase. Packs buy as box/bag and price per item auto.';
+  static const String unitsOnForPurchaseTitle = 'Units ON for purchase';
+  static const String unitsOnForPurchaseHint =
+      'Selected units appear as chips on the Purchase screen. Grouped by type for easy picking.';
+  static const String packContainersTitle = 'Pack / container units';
+  static const String packContainersHint =
+      'Buy as Box, Bag, Strip, Carton… Price per item/kg is calculated automatically.';
+  static const String addPackContainerLabel = 'Add pack / container unit';
+  static const String addPackContainerHint =
+      'e.g. Carton, Jar, Case, Bundle';
+  static const String addPackContainerExamples =
+      'Examples: Box → Pcs, Bag → Kg, Strip → Tablet, Carton → Bottle';
+  static const String defaultUnitTitle = 'Default unit';
+  static const String defaultUnitHint =
+      'Pre-selected on new purchases. Only units that are ON above.';
+  static const String unitFamilyMass = 'Weight (mass)';
+  static const String unitFamilyMassHint = 'Suggested: Kg → Gram → mg';
+  static const String unitFamilyVolume = 'Volume (liquid)';
+  static const String unitFamilyVolumeHint = 'Suggested: Liter → ml';
+  static const String unitFamilyLength = 'Length';
+  static const String unitFamilyLengthHint =
+      'Suggested: Meter → ft → inches → cm';
+  static const String unitFamilyCount = 'Count / pieces';
+  static const String unitFamilyCountHint =
+      'Item, Pcs, Qty, Tablet — stock kept in these units';
+  static const String unitFamilyPack = 'Pack / containers';
+  static const String unitFamilyPackHint =
+      'Also manage under Pack / container units below';
+  static const String unitFamilyOther = 'Other / custom';
+  static const String unitFamilyExamplesHint =
+      'Tip: Weight Kg→Gram→mg · Volume Liter→ml · Length Meter→ft→inches→cm. Custom names are fine.';
+  static const String pickSubunitFromEnabled =
+      'What is inside this pack? (pick base unit)';
+  static const String enableBaseUnitBeforePack =
+      'Turn ON at least one base unit (Kg, Pcs, Tablet…) above first.';
+  static const String noPackContainersYet =
+      'No pack units yet. Tap Add pack / container unit.';
+  static const String couldNotUpdatePackUnit =
+      'Could not update pack unit. Try again.';
+
 
   // Pharmacy / medical shop
   static const String pharmacyShop = 'Medical / pharmacy shop';

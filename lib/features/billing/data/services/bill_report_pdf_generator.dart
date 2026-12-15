@@ -426,10 +426,45 @@ class BillReportPdfGenerator {
         final m = PharmacyPrintColumns.formatMrp(item.mrp);
         return m.isEmpty ? '-' : m;
       case 'quantity':
-        return '${item.quantity}';
+        // Show qty in the selected sell unit when pack/sub-unit sale.
+        final sell = item.sellUnit?.trim().toLowerCase();
+        final base = item.unit?.trim().toLowerCase();
+        if (sell == 'gm' && base == 'kg') {
+          final g = item.quantity * 1000;
+          return g == g.roundToDouble() ? '${g.toInt()}' : g.toStringAsFixed(1);
+        }
+        if (sell == 'ml' && base == 'ltr') {
+          final m = item.quantity * 1000;
+          return m == m.roundToDouble() ? '${m.toInt()}' : m.toStringAsFixed(1);
+        }
+        if (sell != null &&
+            base != null &&
+            sell.isNotEmpty &&
+            sell != base &&
+            sell != 'gm' &&
+            sell != 'ml' &&
+            item.unitsPerPack > 1) {
+          final packs = item.quantity / item.unitsPerPack;
+          return packs == packs.roundToDouble()
+              ? '${packs.toInt()}'
+              : packs.toStringAsFixed(2);
+        }
+        return item.quantity == item.quantity.roundToDouble()
+            ? '${item.quantity.toInt()}'
+            : item.quantity.toStringAsFixed(2);
       case 'unit':
         return item.displayUnit.isNotEmpty ? item.displayUnit : '-';
       case 'rate':
+        // Rate in sell unit when selling packs (pack list price).
+        if (item.displayUnit.isNotEmpty &&
+            item.unit != null &&
+            item.displayUnit.toLowerCase() != item.unit!.toLowerCase() &&
+            item.unitsPerPack > 1 &&
+            item.sellUnit?.toLowerCase() != 'gm' &&
+            item.sellUnit?.toLowerCase() != 'ml') {
+          final packRate = item.sellingPrice * item.unitsPerPack;
+          return packRate.toStringAsFixed(2);
+        }
         return item.sellingPrice.toStringAsFixed(2);
       case 'discount':
         // Item-level discount not directly available, show bill discount

@@ -1823,6 +1823,49 @@ class MarathiLocalization {
   static String masterUnitAddedWithSubunit(String master, String sub) =>
       '"$master" उप-युनिट "$sub" सह जोडले';
 
+  // Purchase Settings unit-system restructure
+  static const String unitsForThisShopTitle = 'या दुकानाची युनिट्स';
+  static const String unitsForThisShopSubtitle =
+      'खरेदीसाठी युनिट्स चालू करा. पॅक बॉक्स/बॅगमध्ये खरेदी, प्रति आयटम किंमत आपोआप.';
+  static const String unitsOnForPurchaseTitle = 'खरेदीसाठी चालू युनिट्स';
+  static const String unitsOnForPurchaseHint =
+      'निवडलेली युनिट्स खरेदी स्क्रीनवर चिप्स म्हणून दिसतात. सोप्या निवडीसाठी प्रकारानुसार गट.';
+  static const String packContainersTitle = 'पॅक / कंटेनर युनिट्स';
+  static const String packContainersHint =
+      'बॉक्स, बॅग, स्ट्रिप, कार्टन… मध्ये खरेदी. प्रति आयटम/किलो किंमत आपोआप.';
+  static const String addPackContainerLabel = 'पॅक / कंटेनर युनिट जोडा';
+  static const String addPackContainerHint =
+      'उदा. Carton, Jar, Case, Bundle';
+  static const String addPackContainerExamples =
+      'उदाहरणे: Box → Pcs, Bag → Kg, Strip → Tablet, Carton → Bottle';
+  static const String defaultUnitTitle = 'डीफॉल्ट युनिट';
+  static const String defaultUnitHint =
+      'नवीन खरेदीवर आधीच निवडलेले. फक्त वर चालू युनिट्स.';
+  static const String unitFamilyMass = 'वजन (मास)';
+  static const String unitFamilyMassHint = 'सूचना: Kg → Gram → mg';
+  static const String unitFamilyVolume = 'आकारमान (द्रव)';
+  static const String unitFamilyVolumeHint = 'सूचना: Liter → ml';
+  static const String unitFamilyLength = 'लांबी';
+  static const String unitFamilyLengthHint =
+      'सूचना: Meter → ft → inches → cm';
+  static const String unitFamilyCount = 'संख्या / पीस';
+  static const String unitFamilyCountHint =
+      'Item, Pcs, Qty, Tablet — स्टॉक याच युनिट्समध्ये';
+  static const String unitFamilyPack = 'पॅक / कंटेनर';
+  static const String unitFamilyPackHint =
+      'खाली पॅक / कंटेनर युनिट्समध्येही व्यवस्थापित करा';
+  static const String unitFamilyOther = 'इतर / कस्टम';
+  static const String unitFamilyExamplesHint =
+      'सूचना: वजन Kg→Gram→mg · आकारमान Liter→ml · लांबी Meter→ft→inches→cm. कस्टम नावे ठीक आहेत.';
+  static const String pickSubunitFromEnabled =
+      'या पॅकमध्ये काय आहे? (बेस युनिट निवडा)';
+  static const String enableBaseUnitBeforePack =
+      'आधी वर किमान एक बेस युनिट (Kg, Pcs, Tablet…) चालू करा.';
+  static const String noPackContainersYet =
+      'अजून पॅक युनिट नाही. पॅक / कंटेनर युनिट जोडा टॅप करा.';
+  static const String couldNotUpdatePackUnit =
+      'पॅक युनिट अपडेट करता आले नाही. पुन्हा प्रयत्न करा.';
+
 
   // Pharmacy / medical shop
   static const String pharmacyShop = 'मेडिकल / फार्मसी दुकान';

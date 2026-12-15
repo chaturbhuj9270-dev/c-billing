@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:c_billing/core/services/purchase_settings_service.dart';
 import 'package:c_billing/core/services/unit_catalog_service.dart';
+import 'package:c_billing/core/services/unit_family.dart';
 import 'package:c_billing/core/services/gst_settings_service.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
@@ -85,6 +86,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
         _availableUnits = List.from(
           PurchaseSettingsService.instance.availableUnits,
         );
+        _defaultUnit = PurchaseSettingsService.instance.defaultUnit;
       });
     });
 
@@ -380,33 +382,47 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                           _buildSectionCard(
                             icon: Icons.straighten_rounded,
                             iconColor: AppTheme.paletteFF7B68EE,
-                            title: 'Measurement Units',
-                            subtitle:
-                                'Units shown on purchase and sale for this store',
+                            title: _localizations.unitsForThisShopTitle,
+                            subtitle: _localizations.unitsForThisShopSubtitle,
                             children: [
-                              // Available Units
+                              // (A) Units for this shop — catalog + family groups
                               _buildSubSectionHeader(
                                 icon: Icons.check_circle_outline,
-                                title: 'Available Units',
+                                title: _localizations.unitsOnForPurchaseTitle,
                                 color: AppColors.accent(context),
                               ),
-                              SizedBox(height: 12),
+                              const SizedBox(height: 8),
+                              Text(
+                                _localizations.unitsOnForPurchaseHint,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppTheme.grey,
+                                  fontFamily: 'Literata',
+                                ),
+                              ),
+                              const SizedBox(height: 12),
                               _buildUnitsChipSelector(),
-                              SizedBox(height: 16),
+                              const SizedBox(height: 16),
                               _buildAddCustomButton(
-                                label: 'Add Custom Unit',
+                                label: _localizations.addCustomUnitTitle,
                                 color: AppColors.accent(context),
-                                onPressed: _showAddCustomUnitDialog,
+                                onPressed: () => _showAddCustomUnitDialog(),
                               ),
                               const SizedBox(height: 20),
+                              Container(
+                                height: 1,
+                                color: AppTheme.grey.withValues(alpha: 0.1),
+                              ),
+                              const SizedBox(height: 20),
+                              // (B) Pack / containers — only marked packs + add flow
                               _buildSubSectionHeader(
                                 icon: Icons.inventory_2_outlined,
-                                title: 'Pack / container units',
+                                title: _localizations.packContainersTitle,
                                 color: AppTheme.toneCyan,
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                'Marked units open pack↔base pricing on product and purchase (e.g. Strip, Carton). Synced to your account.',
+                                _localizations.packContainersHint,
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: AppTheme.grey,
@@ -415,21 +431,28 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                               ),
                               const SizedBox(height: 12),
                               _buildPackContainerChipSelector(),
+                              const SizedBox(height: 12),
+                              _buildAddCustomButton(
+                                label: _localizations.addPackContainerLabel,
+                                color: AppTheme.toneCyan,
+                                onPressed: () =>
+                                    _showAddCustomUnitDialog(forcePack: true),
+                              ),
                               const SizedBox(height: 20),
                               Container(
                                 height: 1,
                                 color: AppTheme.grey.withValues(alpha: 0.1),
                               ),
                               const SizedBox(height: 20),
-                              // Default Unit
+                              // (C) Default unit — enabled units only
                               _buildSubSectionHeader(
                                 icon: Icons.star_rounded,
-                                title: 'Default Unit',
+                                title: _localizations.defaultUnitTitle,
                                 color: AppTheme.amber900,
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                'Pre-selected unit on new purchases',
+                                _localizations.defaultUnitHint,
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: AppTheme.grey,
@@ -780,7 +803,10 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
     );
   }
 
-  List<String> _mergedUnitNames() {
+  /// Settings chip source = synced catalog (not hardcoded builtInUnits grid).
+  /// Also keeps any currently-available unit visible if the catalog is still
+  /// loading or temporarily missing a row.
+  List<String> _catalogUnitNamesForSettings() {
     final names = <String>[];
     void addAll(Iterable<String> source) {
       for (final u in source) {
@@ -792,41 +818,98 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
       }
     }
 
-    addAll(UnitCatalogService.instance.activeUnitNames);
-    addAll(PurchaseSettingsService.instance.allUnits);
+    addAll(UnitCatalogService.instance.catalogUnitNames);
+    addAll(_availableUnits);
     return names;
   }
 
+  String _familyTitle(UnitFamilyKind kind) {
+    switch (kind) {
+      case UnitFamilyKind.mass:
+        return _localizations.unitFamilyMass;
+      case UnitFamilyKind.volume:
+        return _localizations.unitFamilyVolume;
+      case UnitFamilyKind.length:
+        return _localizations.unitFamilyLength;
+      case UnitFamilyKind.count:
+        return _localizations.unitFamilyCount;
+      case UnitFamilyKind.pack:
+        return _localizations.unitFamilyPack;
+      case UnitFamilyKind.other:
+        return _localizations.unitFamilyOther;
+    }
+  }
+
+  String? _familyHint(UnitFamilyKind kind) {
+    switch (kind) {
+      case UnitFamilyKind.mass:
+        return _localizations.unitFamilyMassHint;
+      case UnitFamilyKind.volume:
+        return _localizations.unitFamilyVolumeHint;
+      case UnitFamilyKind.length:
+        return _localizations.unitFamilyLengthHint;
+      case UnitFamilyKind.count:
+        return _localizations.unitFamilyCountHint;
+      case UnitFamilyKind.pack:
+        return _localizations.unitFamilyPackHint;
+      case UnitFamilyKind.other:
+        return null;
+    }
+  }
+
   Widget _buildPackContainerChipSelector() {
-    final catalog = UnitCatalogService.instance;
-    final names = _mergedUnitNames();
+    final packs = UnitCatalogService.instance.packContainerDefinitions;
+    if (packs.isEmpty) {
+      return Text(
+        _localizations.noPackContainersYet,
+        style: TextStyle(
+          fontSize: 13,
+          color: AppTheme.grey600,
+          fontFamily: 'Literata',
+        ),
+      );
+    }
     return Wrap(
       spacing: 8,
       runSpacing: 10,
-      children: names.map((unit) {
-        final isPack = catalog.isPackContainer(unit);
+      children: packs.map((def) {
+        final unit = def.name;
+        final sub = def.defaultSubUnit?.trim();
+        final label = (sub != null && sub.isNotEmpty) ? '$unit → $sub' : unit;
         return FilterChip(
           label: Text(
-            unit,
-            style: TextStyle(
-              color: isPack ? AppTheme.white : AppTheme.grey700,
+            label,
+            style: const TextStyle(
+              color: AppTheme.white,
               fontFamily: 'Literata',
               fontWeight: FontWeight.w500,
               fontSize: 13,
             ),
           ),
-          selected: isPack,
+          selected: true,
           onSelected: (selected) async {
-            await catalog.setPackContainer(unit, selected);
-            if (mounted) setState(() {});
+            if (selected) return;
+            final ok =
+                await UnitCatalogService.instance.setPackContainer(unit, false);
+            if (!mounted) return;
+            setState(() {
+              _availableUnits = List.from(
+                PurchaseSettingsService.instance.availableUnits,
+              );
+              _defaultUnit = PurchaseSettingsService.instance.defaultUnit;
+            });
+            if (!ok) {
+              GlassyToast.show(
+                context,
+                _localizations.couldNotUpdatePackUnit,
+                isError: true,
+              );
+            }
           },
           selectedColor: AppTheme.toneCyan,
           checkmarkColor: AppTheme.white,
           backgroundColor: AppColors.chipFill(context),
-          side: BorderSide(
-            color: isPack ? AppTheme.toneCyan : AppTheme.grey300,
-            width: isPack ? 0 : 1,
-          ),
+          side: const BorderSide(color: AppTheme.toneCyan, width: 0),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
@@ -835,71 +918,126 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
     );
   }
 
-  // Units chip selector
+  // Units chip selector — catalog units grouped by educational families
   Widget _buildUnitsChipSelector() {
-    final allUnits = _mergedUnitNames();
-    return Wrap(
-      spacing: 8,
-      runSpacing: 10,
-      children: allUnits.map((unit) {
-        final isSelected = _availableUnits.contains(unit);
-        final isDefault = _defaultUnit == unit;
-        final isCustom = PurchaseSettingsService.instance.isCustomUnit(unit) ||
-            (UnitCatalogService.instance.findByName(unit)?.isBuiltIn == false);
+    final catalog = UnitCatalogService.instance;
+    final allUnits = _catalogUnitNamesForSettings();
+    final grouped = UnitFamily.groupNames(
+      allUnits,
+      isPackContainer: catalog.isPackContainer,
+    );
 
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          child: FilterChip(
-            label: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  unit,
-                  style: TextStyle(
-                    color: isSelected ? AppTheme.white : AppTheme.grey700,
-                    fontFamily: 'Literata',
-                    fontWeight: isDefault ? FontWeight.w700 : FontWeight.w500,
-                    fontSize: 13,
-                  ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final kind in UnitFamily.orderedKinds)
+          if ((grouped[kind] ?? const []).isNotEmpty) ...[
+            Text(
+              _familyTitle(kind),
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+                color: AppColors.primaryText(context),
+              ),
+            ),
+            if (_familyHint(kind) != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                _familyHint(kind)!,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 11,
+                  color: AppTheme.grey600,
                 ),
-                if (isDefault) ...[
-                  const SizedBox(width: 4),
-                  Icon(
-                    Icons.star_rounded,
-                    size: 14,
-                    color: isSelected ? AppTheme.amber300 : AppTheme.amber,
-                  ),
-                ],
-                if (isCustom && !isDefault) ...[
-                  SizedBox(width: 4),
-                  GestureDetector(
-                    onTap: () => _showRemoveCustomUnitDialog(unit),
-                    child: Icon(
-                      Icons.close_rounded,
-                      size: 16,
-                      color: isSelected ? AppTheme.white70 : AppTheme.grey400,
-                    ),
-                  ),
-                ],
-              ],
+              ),
+            ],
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 10,
+              children: grouped[kind]!.map((unit) {
+                return _buildAvailableUnitChip(unit);
+              }).toList(),
             ),
-            selected: isSelected,
-            onSelected: (selected) =>
-                _handleUnitSelection(unit, selected, isDefault),
-            selectedColor: AppColors.action(context),
-            checkmarkColor: AppTheme.white,
-            backgroundColor: AppColors.chipFill(context),
-            side: BorderSide(
-              color: isSelected ? AppColors.action(context) : AppTheme.grey300,
-              width: isSelected ? 0 : 1,
+            const SizedBox(height: 14),
+          ],
+      ],
+    );
+  }
+
+  Widget _buildAvailableUnitChip(String unit) {
+    final isSelected = PurchaseSettingsService.listHasUnit(
+      _availableUnits,
+      unit,
+    );
+    final isDefault = PurchaseSettingsService.unitNamesMatch(
+      _defaultUnit,
+      unit,
+    );
+    final isCustom = PurchaseSettingsService.instance.isCustomUnit(unit) ||
+        (UnitCatalogService.instance.findByName(unit)?.isBuiltIn == false);
+    final isPack = UnitCatalogService.instance.isPackContainer(unit);
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      child: FilterChip(
+        label: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              unit,
+              style: TextStyle(
+                color: isSelected ? AppTheme.white : AppTheme.grey700,
+                fontFamily: 'Literata',
+                fontWeight: isDefault ? FontWeight.w700 : FontWeight.w500,
+                fontSize: 13,
+              ),
             ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          ),
-        );
-      }).toList(),
+            if (isPack) ...[
+              const SizedBox(width: 4),
+              Icon(
+                Icons.inventory_2_outlined,
+                size: 13,
+                color: isSelected ? AppTheme.white70 : AppTheme.toneCyan,
+              ),
+            ],
+            if (isDefault) ...[
+              const SizedBox(width: 4),
+              Icon(
+                Icons.star_rounded,
+                size: 14,
+                color: isSelected ? AppTheme.amber300 : AppTheme.amber,
+              ),
+            ],
+            if (isCustom && !isDefault) ...[
+              const SizedBox(width: 4),
+              GestureDetector(
+                onTap: () => _showRemoveCustomUnitDialog(unit),
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 16,
+                  color: isSelected ? AppTheme.white70 : AppTheme.grey400,
+                ),
+              ),
+            ],
+          ],
+        ),
+        selected: isSelected,
+        onSelected: (selected) =>
+            _handleUnitSelection(unit, selected, isDefault),
+        selectedColor: AppColors.action(context),
+        checkmarkColor: AppTheme.white,
+        backgroundColor: AppColors.chipFill(context),
+        side: BorderSide(
+          color: isSelected ? AppColors.action(context) : AppTheme.grey300,
+          width: isSelected ? 0 : 1,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      ),
     );
   }
 
@@ -917,12 +1055,28 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
 
     setState(() {
       if (selected) {
-        _availableUnits.add(unit);
+        if (!PurchaseSettingsService.listHasUnit(_availableUnits, unit)) {
+          _availableUnits.add(unit.trim());
+        }
       } else {
-        _availableUnits.remove(unit);
+        _availableUnits.removeWhere(
+          (u) => PurchaseSettingsService.unitNamesMatch(u, unit),
+        );
       }
     });
     await PurchaseSettingsService.instance.setAvailableUnits(_availableUnits);
+    // Keep catalog isActive aligned so Pack/container chips are not stuck
+    // unselected (isPackContainer used to require isActive).
+    await UnitCatalogService.instance.setUnitActive(unit, selected);
+    if (!mounted) return;
+    // Service may re-canonicalize or fall back the default when availability
+    // changes — keep the page chip state in sync so Default Unit stays tappable.
+    setState(() {
+      _availableUnits = List.from(
+        PurchaseSettingsService.instance.availableUnits,
+      );
+      _defaultUnit = PurchaseSettingsService.instance.defaultUnit;
+    });
   }
 
   // Show remove custom unit dialog
@@ -1002,7 +1156,10 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
       spacing: 8,
       runSpacing: 10,
       children: _availableUnits.map((unit) {
-        final isSelected = _defaultUnit == unit;
+        final isSelected = PurchaseSettingsService.unitNamesMatch(
+          _defaultUnit,
+          unit,
+        );
         return ChoiceChip(
           label: Text(
             unit,
@@ -1014,11 +1171,16 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
             ),
           ),
           selected: isSelected,
-          onSelected: (selected) async {
-            if (selected) {
-              setState(() => _defaultUnit = unit);
-              await PurchaseSettingsService.instance.setDefaultUnit(unit);
-            }
+          // Always apply on tap (including when Material tries to deselect the
+          // current chip). setDefaultUnit is case-insensitive and no-ops only
+          // when the unit is not in availableUnits.
+          onSelected: (_) async {
+            setState(() => _defaultUnit = unit);
+            await PurchaseSettingsService.instance.setDefaultUnit(unit);
+            if (!mounted) return;
+            setState(() {
+              _defaultUnit = PurchaseSettingsService.instance.defaultUnit;
+            });
           },
           selectedColor: AppTheme.amber900,
           backgroundColor: AppColors.chipFill(context),
@@ -1179,108 +1341,104 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
     );
   }
 
-  // Show add custom unit dialog
-  void _showAddCustomUnitDialog() {
+  List<String> _enabledBaseUnitOptions({String? exclude}) {
+    final catalog = UnitCatalogService.instance;
+    final excludeLower = exclude?.trim().toLowerCase();
+    return _availableUnits.where((u) {
+      final t = u.trim();
+      if (t.isEmpty) return false;
+      if (excludeLower != null && t.toLowerCase() == excludeLower) {
+        return false;
+      }
+      return !catalog.isPackContainer(t);
+    }).toList();
+  }
+
+  // Show add custom unit dialog (optional pack/container + subunit picker)
+  void _showAddCustomUnitDialog({bool forcePack = false}) {
     final controller = TextEditingController();
     final subUnitController = TextEditingController();
-    var asPackContainer = false;
+    var asPackContainer = forcePack;
+    String? selectedSubunit;
+    final baseOptions = _enabledBaseUnitOptions();
+    if (baseOptions.isNotEmpty) {
+      selectedSubunit = baseOptions.first;
+      subUnitController.text = selectedSubunit;
+    }
+
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      AppColors.action(context),
-                      AppColors.action(context).withValues(alpha: 0.8),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(Icons.add_rounded, color: AppTheme.white, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                _localizations.addCustomUnitTitle,
-                style: const TextStyle(
-                  fontFamily: 'Literata',
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+        builder: (context, setDialogState) {
+          final accent = forcePack || asPackContainer
+              ? AppTheme.toneCyan
+              : AppColors.action(context);
+          return AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            title: Row(
               children: [
-                TextField(
-                  controller: controller,
-                  autofocus: true,
-                  textCapitalization: TextCapitalization.words,
-                  style: const TextStyle(fontFamily: 'Literata'),
-                  decoration: InputDecoration(
-                    hintText: _localizations.addCustomUnitHint,
-                    hintStyle: TextStyle(
-                      color: AppTheme.grey400,
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        accent,
+                        accent.withValues(alpha: 0.8),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    forcePack
+                        ? Icons.inventory_2_outlined
+                        : Icons.add_rounded,
+                    color: AppTheme.white,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    forcePack
+                        ? _localizations.addPackContainerLabel
+                        : _localizations.addCustomUnitTitle,
+                    style: const TextStyle(
                       fontFamily: 'Literata',
-                    ),
-                    filled: true,
-                    fillColor: AppColors.scaffold(context),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide.none,
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(
-                        color: AppColors.accent(context),
-                        width: 2,
-                      ),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: asPackContainer,
-                  onChanged: (v) =>
-                      setDialogState(() => asPackContainer = v ?? false),
-                  title: Text(
-                    _localizations.masterPackUnitLabel,
-                    style: const TextStyle(fontFamily: 'Literata', fontSize: 14),
-                  ),
-                  subtitle: Text(
-                    _localizations.masterPackUnitHint,
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    forcePack
+                        ? _localizations.addPackContainerExamples
+                        : _localizations.unitFamilyExamplesHint,
                     style: TextStyle(
                       fontFamily: 'Literata',
                       fontSize: 12,
                       color: AppTheme.grey600,
                     ),
                   ),
-                  controlAffinity: ListTileControlAffinity.leading,
-                ),
-                if (asPackContainer) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
                   TextField(
-                    controller: subUnitController,
+                    controller: controller,
+                    autofocus: true,
                     textCapitalization: TextCapitalization.words,
                     style: const TextStyle(fontFamily: 'Literata'),
+                    onChanged: (_) => setDialogState(() {}),
                     decoration: InputDecoration(
-                      labelText: _localizations.subunitRequiredLabel,
-                      hintText: _localizations.subunitRequiredHint,
-                      labelStyle: const TextStyle(fontFamily: 'Literata'),
+                      hintText: forcePack
+                          ? _localizations.addPackContainerHint
+                          : _localizations.addCustomUnitHint,
                       hintStyle: TextStyle(
                         color: AppTheme.grey400,
                         fontFamily: 'Literata',
@@ -1293,10 +1451,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(
-                          color: AppColors.accent(context),
-                          width: 2,
-                        ),
+                        borderSide: BorderSide(color: accent, width: 2),
                       ),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16,
@@ -1304,96 +1459,147 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                       ),
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _localizations.subunitRequiredHelp,
-                    style: TextStyle(
-                      fontFamily: 'Literata',
-                      fontSize: 12,
-                      color: AppTheme.grey600,
+                  if (!forcePack) ...[
+                    const SizedBox(height: 12),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: asPackContainer,
+                      onChanged: (v) =>
+                          setDialogState(() => asPackContainer = v ?? false),
+                      title: Text(
+                        _localizations.masterPackUnitLabel,
+                        style: const TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 14,
+                        ),
+                      ),
+                      subtitle: Text(
+                        _localizations.masterPackUnitHint,
+                        style: TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 12,
+                          color: AppTheme.grey600,
+                        ),
+                      ),
+                      controlAffinity: ListTileControlAffinity.leading,
                     ),
-                  ),
+                  ],
+                  if (asPackContainer) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _localizations.pickSubunitFromEnabled,
+                      style: const TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (baseOptions.isEmpty)
+                      Text(
+                        _localizations.enableBaseUnitBeforePack,
+                        style: TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 12,
+                          color: AppTheme.coral,
+                        ),
+                      )
+                    else
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: baseOptions.map((u) {
+                          final selected =
+                              PurchaseSettingsService.unitNamesMatch(
+                            selectedSubunit ?? '',
+                            u,
+                          );
+                          return ChoiceChip(
+                            label: Text(
+                              u,
+                              style: TextStyle(
+                                fontFamily: 'Literata',
+                                fontSize: 13,
+                                color: selected
+                                    ? AppTheme.white
+                                    : AppTheme.grey700,
+                              ),
+                            ),
+                            selected: selected,
+                            onSelected: (_) {
+                              setDialogState(() {
+                                selectedSubunit = u;
+                                subUnitController.text = u;
+                              });
+                            },
+                            selectedColor: accent,
+                            backgroundColor: AppColors.chipFill(context),
+                          );
+                        }).toList(),
+                      ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: subUnitController,
+                      textCapitalization: TextCapitalization.words,
+                      style: const TextStyle(fontFamily: 'Literata'),
+                      onChanged: (v) => setDialogState(
+                        () => selectedSubunit = v.trim().isEmpty ? null : v,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: _localizations.subunitRequiredLabel,
+                        hintText: _localizations.subunitRequiredHint,
+                        labelStyle: const TextStyle(fontFamily: 'Literata'),
+                        hintStyle: TextStyle(
+                          color: AppTheme.grey400,
+                          fontFamily: 'Literata',
+                        ),
+                        filled: true,
+                        fillColor: AppColors.scaffold(context),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: accent, width: 2),
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _localizations.subunitRequiredHelp,
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 12,
+                        color: AppTheme.grey600,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(
-                _localizations.cancel,
-                style: TextStyle(
-                  color: AppTheme.grey600,
-                  fontFamily: 'Literata',
-                ),
               ),
             ),
-            ElevatedButton(
-              onPressed: () async {
-                final unitName = controller.text.trim();
-                final subName = subUnitController.text.trim();
-                if (unitName.isEmpty) {
-                  GlassyToast.show(
-                    context,
-                    _localizations.pleaseEnterUnitName,
-                    isError: true,
-                  );
-                  return;
-                }
-
-                if (asPackContainer && subName.isEmpty) {
-                  GlassyToast.show(
-                    context,
-                    _localizations.subunitRequiredError,
-                    isError: true,
-                  );
-                  return;
-                }
-
-                if (asPackContainer &&
-                    subName.toLowerCase() == unitName.toLowerCase()) {
-                  GlassyToast.show(
-                    context,
-                    _localizations.subunitMustDifferError,
-                    isError: true,
-                  );
-                  return;
-                }
-
-                try {
-                  final result =
-                      await UnitCatalogService.instance.addCustomUnit(
-                    unitName,
-                    isPackContainer: asPackContainer,
-                    defaultSubUnit: asPackContainer ? subName : null,
-                  );
-                  if (!mounted || !context.mounted) return;
-
-                  if (result == UnitCatalogService.addResultExists) {
-                    GlassyToast.show(
-                      context,
-                      _localizations.unitAlreadyExists,
-                      isError: true,
-                    );
-                    return;
-                  }
-                  if (result == UnitCatalogService.addResultSubunitRequired) {
-                    GlassyToast.show(
-                      context,
-                      _localizations.subunitRequiredError,
-                      isError: true,
-                    );
-                    return;
-                  }
-                  if (result == UnitCatalogService.addResultSubunitSame) {
-                    GlassyToast.show(
-                      context,
-                      _localizations.subunitMustDifferError,
-                      isError: true,
-                    );
-                    return;
-                  }
-                  if (result != UnitCatalogService.addResultOk) {
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(
+                  _localizations.cancel,
+                  style: TextStyle(
+                    color: AppTheme.grey600,
+                    fontFamily: 'Literata',
+                  ),
+                ),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  final unitName = controller.text.trim();
+                  final subName = subUnitController.text.trim().isNotEmpty
+                      ? subUnitController.text.trim()
+                      : (selectedSubunit?.trim() ?? '');
+                  if (unitName.isEmpty) {
                     GlassyToast.show(
                       context,
                       _localizations.pleaseEnterUnitName,
@@ -1402,49 +1608,157 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                     return;
                   }
 
-                  setState(() {
-                    _availableUnits = List.from(
-                      PurchaseSettingsService.instance.availableUnits,
+                  if (asPackContainer && subName.isEmpty) {
+                    GlassyToast.show(
+                      context,
+                      _localizations.subunitRequiredError,
+                      isError: true,
                     );
-                  });
-                  Navigator.pop(context);
-                  final msg = asPackContainer
-                      ? _localizations.masterUnitAddedWithSubunit(
+                    return;
+                  }
+
+                  if (asPackContainer &&
+                      subName.toLowerCase() == unitName.toLowerCase()) {
+                    GlassyToast.show(
+                      context,
+                      _localizations.subunitMustDifferError,
+                      isError: true,
+                    );
+                    return;
+                  }
+
+                  try {
+                    final existing =
+                        UnitCatalogService.instance.findByName(unitName);
+                    if (existing != null) {
+                      if (asPackContainer) {
+                        final ok = await UnitCatalogService.instance
+                            .setPackContainer(
                           unitName,
-                          subName,
-                        )
-                      : _localizations.unitAddedSuccessfully(unitName);
-                  GlassyToast.show(context, msg);
-                } catch (e) {
-                  if (!mounted || !context.mounted) return;
-                  GlassyToast.show(
-                    context,
-                    '${_localizations.error}: $e',
-                    isError: true,
-                  );
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.action(context),
-                foregroundColor: AppTheme.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+                          true,
+                          defaultSubUnit: subName,
+                        );
+                        if (!mounted || !context.mounted) return;
+                        if (!ok) {
+                          GlassyToast.show(
+                            context,
+                            _localizations.couldNotUpdatePackUnit,
+                            isError: true,
+                          );
+                          return;
+                        }
+                        setState(() {
+                          _availableUnits = List.from(
+                            PurchaseSettingsService.instance.availableUnits,
+                          );
+                          _defaultUnit =
+                              PurchaseSettingsService.instance.defaultUnit;
+                        });
+                        Navigator.pop(context);
+                        GlassyToast.show(
+                          context,
+                          _localizations.masterUnitAddedWithSubunit(
+                            unitName,
+                            subName,
+                          ),
+                        );
+                        return;
+                      }
+                      GlassyToast.show(
+                        context,
+                        _localizations.unitAlreadyExists,
+                        isError: true,
+                      );
+                      return;
+                    }
+
+                    final result =
+                        await UnitCatalogService.instance.addCustomUnit(
+                      unitName,
+                      isPackContainer: asPackContainer,
+                      defaultSubUnit: asPackContainer ? subName : null,
+                    );
+                    if (!mounted || !context.mounted) return;
+
+                    if (result == UnitCatalogService.addResultExists) {
+                      GlassyToast.show(
+                        context,
+                        _localizations.unitAlreadyExists,
+                        isError: true,
+                      );
+                      return;
+                    }
+                    if (result == UnitCatalogService.addResultSubunitRequired) {
+                      GlassyToast.show(
+                        context,
+                        _localizations.subunitRequiredError,
+                        isError: true,
+                      );
+                      return;
+                    }
+                    if (result == UnitCatalogService.addResultSubunitSame) {
+                      GlassyToast.show(
+                        context,
+                        _localizations.subunitMustDifferError,
+                        isError: true,
+                      );
+                      return;
+                    }
+                    if (result != UnitCatalogService.addResultOk) {
+                      GlassyToast.show(
+                        context,
+                        _localizations.pleaseEnterUnitName,
+                        isError: true,
+                      );
+                      return;
+                    }
+
+                    setState(() {
+                      _availableUnits = List.from(
+                        PurchaseSettingsService.instance.availableUnits,
+                      );
+                      _defaultUnit =
+                          PurchaseSettingsService.instance.defaultUnit;
+                    });
+                    Navigator.pop(context);
+                    final msg = asPackContainer
+                        ? _localizations.masterUnitAddedWithSubunit(
+                            unitName,
+                            subName,
+                          )
+                        : _localizations.unitAddedSuccessfully(unitName);
+                    GlassyToast.show(context, msg);
+                  } catch (e) {
+                    if (!mounted || !context.mounted) return;
+                    GlassyToast.show(
+                      context,
+                      '${_localizations.error}: $e',
+                      isError: true,
+                    );
+                  }
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: accent,
+                  foregroundColor: AppTheme.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 10,
+                  ),
                 ),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 10,
+                child: Text(
+                  _localizations.add,
+                  style: const TextStyle(
+                    fontFamily: 'Literata',
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-              child: Text(
-                _localizations.add,
-                style: const TextStyle(
-                  fontFamily: 'Literata',
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
+            ],
+          );
+        },
       ),
     );
   }

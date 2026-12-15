@@ -1549,7 +1549,8 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           ));
     final unitController = TextEditingController(text: defaultBase);
     final packUnitController = TextEditingController();
-    final unitsPerPackController = TextEditingController(text: '1');
+    // Empty until pack is chosen and shopkeeper enters items-in-pack.
+    final unitsPerPackController = TextEditingController();
     final packSalesPriceController = TextEditingController();
     String selectedBaseUnit = defaultBase;
     String? selectedPackUnit;
@@ -1824,7 +1825,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           selectedPackUnit = pack;
                           packUnitController.text = pack ?? '';
                           if (pack == null) {
-                            unitsPerPackController.text = '1';
+                            unitsPerPackController.clear();
                             packSalesPriceController.clear();
                           } else {
                             final suggested =
@@ -1836,15 +1837,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                               selectedBaseUnit = suggested;
                               unitController.text = suggested;
                             }
-                            final current =
-                                int.tryParse(
-                                  unitsPerPackController.text.trim(),
-                                ) ??
-                                1;
-                            if (current <= 1) {
-                              unitsPerPackController.text = pack == 'Bag'
-                                  ? '50'
-                                  : '10';
+                            final current = int.tryParse(
+                              unitsPerPackController.text.trim(),
+                            );
+                            if (current == null || current <= 1) {
+                              unitsPerPackController.clear();
                             }
                           }
                         },
@@ -2126,6 +2123,19 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       final packSalesParsed = double.tryParse(
         packSalesPriceController.text.trim(),
       );
+      if (packUnitVal.isNotEmpty &&
+          (unitsPerPackController.text.trim().isEmpty ||
+              unitsPerPackVal <= 1)) {
+        GlassyToast.show(
+          context,
+          _localizations.enterUnitsPerPackHint(
+            unitLabel: unitVal.isNotEmpty ? unitVal : 'unit',
+            packLabel: packUnitVal,
+          ),
+          isError: true,
+        );
+        return;
+      }
       // Same contract as purchase: inventory/ledger always store base units.
       final sellingAsPack = PackUnitConversion.hasPack(
         packUnit: packUnitVal,
@@ -2252,7 +2262,9 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       text: hasExistingPack ? (product.packUnit ?? '') : '',
     );
     final unitsPerPackController = TextEditingController(
-      text: '${product.unitsPerPack < 1 ? 1 : product.unitsPerPack}',
+      text: hasExistingPack && product.unitsPerPack > 1
+          ? '${product.unitsPerPack}'
+          : '',
     );
     final packSalesPriceController = TextEditingController(
       text: product.packSalesPrice != null && product.packSalesPrice! > 0
@@ -2459,7 +2471,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           selectedPackUnit = pack;
                           packUnitController.text = pack ?? '';
                           if (pack == null) {
-                            unitsPerPackController.text = '1';
+                            unitsPerPackController.clear();
                             packSalesPriceController.clear();
                           } else {
                             final suggested =
@@ -2471,15 +2483,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                               selectedBaseUnit = suggested;
                               unitController.text = suggested;
                             }
-                            final current =
-                                int.tryParse(
-                                  unitsPerPackController.text.trim(),
-                                ) ??
-                                1;
-                            if (current <= 1) {
-                              unitsPerPackController.text = pack == 'Bag'
-                                  ? '50'
-                                  : '10';
+                            final current = int.tryParse(
+                              unitsPerPackController.text.trim(),
+                            );
+                            if (current == null || current <= 1) {
+                              unitsPerPackController.clear();
                             }
                           }
                         },
@@ -2802,6 +2810,19 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       final packSalesParsed = double.tryParse(
         packSalesPriceController.text.trim(),
       );
+      if (packUnitVal.isNotEmpty &&
+          (unitsPerPackController.text.trim().isEmpty ||
+              unitsPerPackVal <= 1)) {
+        GlassyToast.show(
+          context,
+          _localizations.enterUnitsPerPackHint(
+            unitLabel: unitVal.isNotEmpty ? unitVal : 'unit',
+            packLabel: packUnitVal,
+          ),
+          isError: true,
+        );
+        return;
+      }
       final sellingAsPack = PackUnitConversion.hasPack(
         packUnit: packUnitVal,
         unitsPerPack: unitsPerPackVal,
@@ -2932,10 +2953,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     final unitsPerPack = PackUnitConversion.normalizeUnitsPerPack(
       int.tryParse(unitsPerPackController.text.trim()),
     );
-    final buyAsPack =
-        selectedPackUnit != null &&
-        selectedPackUnit.trim().isNotEmpty &&
-        unitsPerPack > 1;
+    final packSelected =
+        selectedPackUnit != null && selectedPackUnit.trim().isNotEmpty;
+    // Math only when items-in-pack is valid; UI stays while pack chip is on.
+    final buyAsPack = packSelected && unitsPerPack > 1;
     final packLabel = selectedPackUnit ?? 'pack';
     final unitLabel = selectedBaseUnit.trim().isNotEmpty
         ? selectedBaseUnit
@@ -2963,9 +2984,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             });
           },
         ),
-        if (buyAsPack ||
-            (selectedPackUnit != null &&
-                PackUnitConversion.isKnownPackUnit(selectedPackUnit))) ...[
+        if (packSelected) ...[
           const SizedBox(height: 12),
           _buildTextField(
             controller: unitsPerPackController,

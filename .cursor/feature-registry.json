@@ -1061,6 +1061,41 @@
       ]
     },
     {
+      "id": "stock-tab-layout-safety",
+      "name": "Stock tab layout safety (no debugger isolate pause)",
+      "files": [
+        "lib/features/availability/presentation/pages/availability_page.dart",
+        "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart"
+      ],
+      "invariants": [
+        "Availability/Stock product cards must not put a multi-line Column/Wrap in ExpansionTile.subtitle — ExpansionTile builds a ListTile that forbids wrapping subtitles and throws FlutterError, which pauses the debug isolate when filter chips or shell tabs rebuild the list.",
+        "Mobile/tablet bottom-nav uses lazy Offstage panes (_mobilePanes) like web (_webPanes), not IndexedStack of all five tabs, so a Stock layout error cannot freeze every other tab on its last frame.",
+        "Tab-enter LiveSyncService.refreshNow / _tabEntities / FIFO / CustomerTransactionOfflineController ledger paths are unchanged. No Timer.periodic and no collection .snapshots()."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/availability/presentation/pages/availability_page.dart",
+          "contains": "Keep badges in [title], never in [subtitle]"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "_mobilePanes"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "_mobilePanes[index] ??= _createWebPane(index)"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "Widget _buildTabContent() {\n    return IndexedStack(",
+          "why": "IndexedStack layouts every tab; Stock ExpansionTile FlutterError freezes all tabs and pauses the debugger"
+        }
+      ],
+      "tests": []
+    },
+    {
       "id": "print-formats",
       "name": "Bill / quotation print formats (POS thermal vs Normal A4)",
       "files": [
@@ -4609,6 +4644,9 @@
         "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
         "lib/features/billing/presentation/pages/billing_page.dart",
         "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+        "lib/core/printing/models/print_bill_data.dart",
+        "lib/core/printing/services/pdf_bill_service.dart",
+        "lib/features/billing/data/services/bill_report_pdf_generator.dart",
         "lib/core/localization/app_localizations.dart",
         "lib/core/localization/english.dart",
         "lib/core/localization/hindi.dart",
@@ -4620,7 +4658,9 @@
         "Purchase sticky footer Total Amount / Invoice total uses PurchaseLineTotal (base qty \u00d7 base unit price + GST) \u2014 never pack-qty \u00d7 per-item price (that showed \u20b927.80 for 10 packs \u00d7 \u20b92.78).",
         "Sale pack uses packSalesPrice (independent of loose salesPrice); BillItem.sellingPrice is per-base via sellPricePerBaseUnit when selling as pack. Barcode and index quick-add default to pack sell unit when hasPack.",
         "Pack buy defaults GST to includeGst (Exclude GST toggle OFF); toggle ON uses excludeGst. Both paths reuse PurchaseTaxCalculator / PurchaseLineTotal. Non-pack buys keep Excluding/Including chips + shop/product GstModeResolver. No separate pack GST rate. Customer ledger still written only via CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots().",
-        "Pack buy leaves pack sale and item sale empty on product/unit select (user must enter both); never auto-fill sale from purchase cost."
+        "Pack buy leaves pack sale and item sale empty on product/unit select (user must enter both); never auto-fill sale from purchase cost.",
+        "Items-in-pack (e.g. Ltr per Box) starts empty for new pack selection; the pack pricing UI stays visible while the field is empty or being edited (gated on pack unit selected, not unitsPerPack > 1). Save requires unitsPerPack > 1 when pack is selected.",
+        "Billing cart shows sale unit chips for pack vs base (same idea as purchase/add-items dialog); chosen sellUnit is what Bill Report Settings Unit column and invoice PDF print via displayUnit / PrintBillItem.displayUnitLabel."
       ],
       "anchors": [
         {
@@ -4657,6 +4697,10 @@
         },
         {
           "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "showPackPricing"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
           "contains": "excludeGstToggle"
         },
         {
@@ -4666,6 +4710,18 @@
         {
           "file": "lib/features/billing/presentation/pages/billing_page.dart",
           "contains": "_quickAddSellDefaults"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "_applyCartSaleUnit"
+        },
+        {
+          "file": "lib/core/printing/models/print_bill_data.dart",
+          "contains": "displayUnitLabel"
+        },
+        {
+          "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "contains": "item.displayUnitLabel"
         },
         {
           "file": "lib/core/localization/app_localizations.dart",
@@ -4706,12 +4762,18 @@
           "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
           "contains": "CustomerTransactionOfflineController",
           "why": "purchase pack pricing must never write the customer ledger"
+        },
+        {
+          "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "contains": "Unit not available in PrintBillItem",
+          "why": "invoice Unit column must print sellUnit via displayUnitLabel"
         }
       ],
       "tests": [
         "test/regression/pack_unit_conversion_test.dart",
         "test/regression/purchase_line_total_test.dart",
-        "test/regression/pack_purchase_pricing_test.dart"
+        "test/regression/pack_purchase_pricing_test.dart",
+        "test/regression/pack_units_per_pack_edit_test.dart"
       ]
     },
     {
@@ -4719,6 +4781,7 @@
       "name": "Multi-UOM settings + purchase \u2260 sales unit (synced catalog + product conversions)",
       "files": [
         "lib/core/services/unit_catalog_service.dart",
+        "lib/core/services/unit_family.dart",
         "lib/core/services/pack_unit_conversion.dart",
         "lib/core/services/purchase_settings_service.dart",
         "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
@@ -4734,9 +4797,49 @@
         "Pack UI uses UnitCatalogService.isPackContainer (isPackContainer flag), not only hardcoded Strip/Bag/Box; packUnit/unitsPerPack/packSalesPrice remain on the product.",
         "Adding a custom master/pack unit requires a subunit (defaultSubUnit); the subunit is auto-added to the catalog if missing. Old catalog docs without defaultSubUnit still load. suggestedBaseUnitForPack prefers catalog defaultSubUnit then built-in map.",
         "Product may store defaultPurchaseUnit, defaultSalesUnit and uomConversionsJson (decimal factorToStock). Inventory/FIFO always use stock unit (unit); purchase and sale convert via PackUnitConversion.factorToStock / toStockQuantity.",
-        "Customer ledger writes stay only in CustomerTransactionOfflineController. Event/sales orders stay stock-unit in this story."
+        "Customer ledger writes stay only in CustomerTransactionOfflineController. Event/sales orders stay stock-unit in this story.",
+        "Purchase Settings available/default unit membership is case-insensitive (PurchaseSettingsService.listHasUnit / setDefaultUnit / setAvailableUnits). After toggling Available Units the page refreshes _defaultUnit from the service so Default Unit chips stay selectable and purchase screen chips follow availableUnits.",
+        "UnitCatalogService.isPackContainer uses the pack flag only (not isActive). setPackContainer ensures the catalog row exists, re-activates when marking pack, and adds the unit to purchase availableUnits. Available Units toggles also call setUnitActive so Pack/container chips are not stuck grey after unselect.",
+        "Purchase Settings unit chips come from UnitCatalogService catalog (catalogUnitNames / packContainerDefinitions), not PurchaseSettingsService.builtInUnits as the sole UI source. builtInUnits only seed an empty catalog via _buildDefaultCatalog / ensureCatalogSeeded when empty; non-empty catalogs are not force-filled with every built-in.",
+        "Settings UI groups enable/disable chips by UnitFamily (mass/volume/length/count/pack/other) with educational hierarchy hints; pack section shows only marked pack containers plus Add pack flow with required subunit picker from enabled base units; default unit chips are enabled units only."
       ],
       "anchors": [
+        {
+          "file": "lib/core/services/purchase_settings_service.dart",
+          "contains": "static bool listHasUnit"
+        },
+        {
+          "file": "lib/core/services/purchase_settings_service.dart",
+          "contains": "canonicalUnitIn(_availableUnits, unit)"
+        },
+        {
+          "file": "lib/core/services/purchase_settings_service.dart",
+          "contains": "Seed names for an empty"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+          "contains": "_defaultUnit = PurchaseSettingsService.instance.defaultUnit"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+          "contains": "_catalogUnitNamesForSettings"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+          "contains": "UnitFamily.groupNames"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+          "contains": "forcePack: true"
+        },
+        {
+          "file": "lib/core/services/unit_catalog_service.dart",
+          "contains": "Gating on isActive hid the chip"
+        },
+        {
+          "file": "lib/core/services/unit_catalog_service.dart",
+          "contains": "Future<bool> setPackContainer"
+        },
         {
           "file": "lib/core/services/unit_catalog_service.dart",
           "contains": "product_settings"
@@ -4748,6 +4851,18 @@
         {
           "file": "lib/core/services/unit_catalog_service.dart",
           "contains": "defaultSubUnit"
+        },
+        {
+          "file": "lib/core/services/unit_catalog_service.dart",
+          "contains": "Seeds built-ins (+ legacy customs) only when the catalog is empty"
+        },
+        {
+          "file": "lib/core/services/unit_catalog_service.dart",
+          "contains": "catalogUnitNames"
+        },
+        {
+          "file": "lib/core/services/unit_family.dart",
+          "contains": "hierarchyExamples"
         },
         {
           "file": "lib/core/services/pack_unit_conversion.dart",
@@ -4764,6 +4879,10 @@
         {
           "file": "lib/features/product/offline/entities/product_entity.dart",
           "contains": "defaultPurchaseUnit"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "unitsForThisShopTitle"
         }
       ],
       "forbidden": [
@@ -4786,10 +4905,18 @@
           "file": "lib/core/services/pack_unit_conversion.dart",
           "contains": "Timer.periodic",
           "why": "no polling in conversion helpers"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+          "contains": "PurchaseSettingsService.instance.allUnits",
+          "why": "settings chips must not force the hardcoded builtInUnits grid as the sole source of truth"
         }
       ],
       "tests": [
-        "test/regression/multi_uom_conversion_test.dart"
+        "test/regression/multi_uom_conversion_test.dart",
+        "test/regression/purchase_default_unit_test.dart",
+        "test/regression/pack_container_chip_test.dart",
+        "test/regression/unit_family_settings_test.dart"
       ]
     },
     {

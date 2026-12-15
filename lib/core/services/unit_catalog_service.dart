@@ -247,7 +247,10 @@ class UnitCatalogService extends ChangeNotifier {
     if (needle == null || needle.isEmpty) return false;
     for (final u in _units) {
       if (u.name.trim().toLowerCase() == needle) {
-        return u.isPackContainer && u.isActive;
+        // Pack flag only — availability is PurchaseSettingsService.isUnitAvailable.
+        // Gating on isActive hid the chip after a unit was unchecked in Available
+        // Units (migration sets isActive=false), so tapping Box looked like a no-op.
+        return u.isPackContainer;
       }
     }
     // Fallback before catalog init / for offline first paint.
@@ -278,26 +281,21 @@ class UnitCatalogService extends ChangeNotifier {
   static const String addResultSubunitRequired = 'subunit_required';
   static const String addResultSubunitSame = 'subunit_same';
 
-  /// Ensures built-ins (+ legacy customs) are present. Repairs empty/partial
-  /// catalogs caused by an early save before init finished.
+  /// Seeds built-ins (+ legacy customs) only when the catalog is empty.
+  /// Existing shops manage their own catalog; we never force-add every
+  /// built-in into a non-empty catalog. Legacy custom names missing from the
+  /// catalog are still merged so old prefs are not lost.
   Future<void> ensureCatalogSeeded() async {
-    final defaults = _buildDefaultCatalog(
-      customNames: PurchaseSettingsService.instance.customUnits,
-    );
     if (_units.isEmpty) {
-      _units = defaults;
+      _units = _buildDefaultCatalog(
+        customNames: PurchaseSettingsService.instance.customUnits,
+      );
       await _persist();
       notifyListeners();
       return;
     }
     var changed = false;
-    for (final d in defaults) {
-      if (findByName(d.name) == null) {
-        _units.add(d);
-        changed = true;
-      }
-    }
-    // Also pick up any PurchaseSettings custom names missing from catalog.
+    // Pick up any PurchaseSettings custom names missing from catalog.
     for (final name in PurchaseSettingsService.instance.customUnits) {
       final trimmed = name.trim();
       if (trimmed.isEmpty || findByName(trimmed) != null) continue;
@@ -317,6 +315,16 @@ class UnitCatalogService extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  /// All catalog unit names (including inactive) — settings chip source.
+  List<String> get catalogUnitNames => _units
+      .map((u) => u.name.trim())
+      .where((n) => n.isNotEmpty)
+      .toList(growable: false);
+
+  /// Pack/container definitions currently marked in the catalog.
+  List<UnitDefinition> get packContainerDefinitions =>
+      _units.where((u) => u.isPackContainer && u.name.trim().isNotEmpty).toList();
 
   /// Adds a custom unit. Returns [addResultOk] or an error code.
   Future<String> addCustomUnit(
@@ -406,24 +414,147 @@ class UnitCatalogService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setPackContainer(String name, bool isPack) async {
-    final index = _units.indexWhere(
-      (u) => u.name.trim().toLowerCase() == name.trim().toLowerCase(),
-    );
-    if (index < 0) return;
-    _units[index] = _units[index].copyWith(isPackContainer: isPack);
-    await _persist();
-    notifyListeners();
+  /// Marks [name] as a pack/container (or clears it). Returns false only when
+  /// the name is empty; missing catalog rows are created. When [isPack] is true
+  /// the unit is activated and added to purchase available units so the chip and
+  /// purchase screen update immediately.
+  ///
+  /// Optional [defaultSubUnit] sets/updates the master→sub link when marking pack.
+  Future<bool> setPackContainer(
+    String name,
+    bool isPack, {
+    String? defaultSubUnit,
+  }) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return false;
+    try {
+      await ensureCatalogSeeded();
+      var index = _units.indexWhere(
+        (u) => u.name.trim().toLowerCase() == trimmed.toLowerCase(),
+      );
+      final subTrim = defaultSubUnit?.trim();
+      final effectiveSub = (subTrim != null && subTrim.isNotEmpty)
+          ? subTrim
+          : _builtInDefaultSubUnit(trimmed);
+      if (index < 0) {
+        final builtIn = PurchaseSettingsService.builtInUnits.any(
+          (b) => b.toLowerCase() == trimmed.toLowerCase(),
+        );
+        _units.add(
+          UnitDefinition(
+            id: 'unit_${trimmed.toLowerCase().replaceAll(' ', '_')}',
+            name: builtIn
+                ? PurchaseSettingsService.builtInUnits.firstWhere(
+                    (b) => b.toLowerCase() == trimmed.toLowerCase(),
+                  )
+                : trimmed,
+            isActive: true,
+            isPackContainer: isPack,
+            defaultSubUnit: isPack ? effectiveSub : null,
+            isBuiltIn: builtIn,
+          ),
+        );
+        index = _units.length - 1;
+      } else {
+        _units[index] = _units[index].copyWith(
+          isPackContainer: isPack,
+          // Re-enable when marking pack so Available/pack chips can show selected.
+          isActive: isPack ? true : _units[index].isActive,
+          defaultSubUnit: isPack
+              ? (effectiveSub ?? _units[index].defaultSubUnit)
+              : _units[index].defaultSubUnit,
+        );
+      }
+
+      if (isPack) {
+        final available = List<String>.from(
+          PurchaseSettingsService.instance.availableUnits,
+        );
+        if (!PurchaseSettingsService.listHasUnit(available, trimmed)) {
+          available.add(_units[index].name);
+          await PurchaseSettingsService.instance.setAvailableUnits(available);
+        }
+        // Ensure subunit exists and is available for purchase base-unit chips.
+        if (effectiveSub != null &&
+            effectiveSub.toLowerCase() != trimmed.toLowerCase()) {
+          if (findByName(effectiveSub) == null) {
+            _units.add(
+              UnitDefinition(
+                id: 'unit_${effectiveSub.toLowerCase().replaceAll(' ', '_')}_sub',
+                name: effectiveSub,
+                isActive: true,
+                isPackContainer: false,
+                isBuiltIn: false,
+              ),
+            );
+            await PurchaseSettingsService.instance.addCustomUnit(effectiveSub);
+          } else {
+            final subAvailable = List<String>.from(
+              PurchaseSettingsService.instance.availableUnits,
+            );
+            if (!PurchaseSettingsService.listHasUnit(
+              subAvailable,
+              effectiveSub,
+            )) {
+              subAvailable.add(effectiveSub);
+              await PurchaseSettingsService.instance
+                  .setAvailableUnits(subAvailable);
+            }
+            await setUnitActive(effectiveSub, true);
+          }
+        }
+      }
+
+      await _persist();
+      notifyListeners();
+      return true;
+    } catch (e, st) {
+      debugPrint('[UnitCatalog] setPackContainer failed: $e\n$st');
+      notifyListeners();
+      return false;
+    }
   }
 
-  Future<void> setUnitActive(String name, bool active) async {
-    final index = _units.indexWhere(
-      (u) => u.name.trim().toLowerCase() == name.trim().toLowerCase(),
-    );
-    if (index < 0) return;
-    _units[index] = _units[index].copyWith(isActive: active);
-    await _persist();
-    notifyListeners();
+  Future<bool> setUnitActive(String name, bool active) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return false;
+    try {
+      await ensureCatalogSeeded();
+      var index = _units.indexWhere(
+        (u) => u.name.trim().toLowerCase() == trimmed.toLowerCase(),
+      );
+      if (index < 0) {
+        if (!active) return true;
+        final builtIn = PurchaseSettingsService.builtInUnits.any(
+          (b) => b.toLowerCase() == trimmed.toLowerCase(),
+        );
+        _units.add(
+          UnitDefinition(
+            id: 'unit_${trimmed.toLowerCase().replaceAll(' ', '_')}',
+            name: builtIn
+                ? PurchaseSettingsService.builtInUnits.firstWhere(
+                    (b) => b.toLowerCase() == trimmed.toLowerCase(),
+                  )
+                : trimmed,
+            isActive: true,
+            isPackContainer: _defaultPackNames.any(
+              (p) => p.toLowerCase() == trimmed.toLowerCase(),
+            ),
+            defaultSubUnit: _builtInDefaultSubUnit(trimmed),
+            isBuiltIn: builtIn,
+          ),
+        );
+      } else {
+        _units[index] = _units[index].copyWith(isActive: active);
+      }
+      await _persist();
+      notifyListeners();
+      return true;
+    } catch (e, st) {
+      debugPrint('[UnitCatalog] setUnitActive failed: $e\n$st');
+      notifyListeners();
+      return false;
+    }
   }
 
   Future<void> clear() async {
