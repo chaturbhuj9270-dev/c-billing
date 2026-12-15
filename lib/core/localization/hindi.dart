@@ -872,6 +872,7 @@ class HindiLocalization {
   static const String enableOtherTax = 'अन्य कर सक्रिय करें';
   static const String cgstPercent = 'CGST प्रतिशत';
   static const String sgstPercent = 'SGST प्रतिशत';
+  static const String igstPercent = 'IGST प्रतिशत';
   static const String otherTaxName = 'अन्य कर का नाम';
   static const String otherTaxPercent = 'अन्य कर प्रतिशत';
   static const String defaultGstMode = 'डिफ़ॉल्ट GST मोड';

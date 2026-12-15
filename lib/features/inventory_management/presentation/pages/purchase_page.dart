@@ -29,6 +29,8 @@ import '../../../../core/services/inventory_integration_service.dart';
 import '../../domain/utils/purchase_line_total.dart';
 import '../../domain/utils/pack_purchase_pricing.dart';
 import '../../domain/utils/purchase_tax_calculator.dart';
+import '../../domain/utils/gst_rate_parse.dart';
+import '../../domain/utils/purchase_unit_chip_order.dart';
 import '../../../billing/domain/entities/bill_tax_settings.dart';
 import 'purchase_settings_page.dart';
 import 'invoice_scanner_page.dart';
@@ -109,8 +111,14 @@ class _PurchasePageState extends State<PurchasePage>
   double _purchaseCgstPercent = 0;
   double _purchaseSgstPercent = 0;
   String? _purchaseHsnCode;
+  final _cgstPercentController = TextEditingController();
+  final _sgstPercentController = TextEditingController();
+  final _igstPercentController = TextEditingController();
+  /// Avoid recursive CGST↔SGST mirroring while the user types.
+  bool _syncingGstRateFields = false;
 
   /// Buy-as chips — only units the store enabled in Settings.
+  /// Selected pack/base unit is ordered first so it is visible without scrolling.
   List<String> get _purchaseUnitChipOptions {
     final units = List<String>.from(
       PurchaseSettingsService.instance.availableUnits,
@@ -122,10 +130,11 @@ class _PurchasePageState extends State<PurchasePage>
         !units.any((u) => u.toLowerCase() == current.toLowerCase())) {
       units.add(current);
     }
-    return units;
+    return orderUnitsWithSelectedFirst(units, selected: current);
   }
 
   /// Stock unit inside a pack — settings units only (never pack containers).
+  /// Selected stock unit is ordered first when present.
   List<String> get _baseStockUnitOptions {
     final settings = PurchaseSettingsService.instance;
     final preferred = <String>[];
@@ -149,7 +158,7 @@ class _PurchasePageState extends State<PurchasePage>
     }
     if (preferred.isEmpty && suggested != null) preferred.add(suggested);
     if (preferred.isEmpty) preferred.add(settings.defaultUnit);
-    return preferred;
+    return orderUnitsWithSelectedFirst(preferred, selected: current);
   }
 
   final _quantityController = TextEditingController();
@@ -2241,6 +2250,69 @@ class _PurchasePageState extends State<PurchasePage>
           );
     // Keep interstate as user preference across product picks unless rates are zero.
     if (!_applyGst) _isInterstate = false;
+    _syncPurchaseGstRateControllers();
+  }
+
+  void _syncPurchaseGstRateControllers() {
+    _syncingGstRateFields = true;
+    final cgstText = formatGstPercent(_purchaseCgstPercent);
+    final sgstText = formatGstPercent(_purchaseSgstPercent);
+    final igstText = formatGstPercent(
+      _purchaseCgstPercent + _purchaseSgstPercent,
+    );
+    if (_cgstPercentController.text != cgstText) {
+      _cgstPercentController.text = cgstText;
+    }
+    if (_sgstPercentController.text != sgstText) {
+      _sgstPercentController.text = sgstText;
+    }
+    if (_igstPercentController.text != igstText) {
+      _igstPercentController.text = igstText;
+    }
+    _syncingGstRateFields = false;
+  }
+
+  void _onCgstPercentEdited(String value) {
+    if (_syncingGstRateFields) return;
+    final parsed = parseGstPercent(value);
+    setState(() {
+      _purchaseCgstPercent = parsed;
+      // Mirror CGST → SGST like product edit (typical equal dual rates).
+      _syncingGstRateFields = true;
+      _purchaseSgstPercent = parsed;
+      _sgstPercentController.text = formatGstPercent(parsed);
+      _igstPercentController.text = formatGstPercent(parsed * 2);
+      _syncingGstRateFields = false;
+    });
+    _calculateTotal();
+  }
+
+  void _onSgstPercentEdited(String value) {
+    if (_syncingGstRateFields) return;
+    final parsed = parseGstPercent(value);
+    setState(() {
+      _purchaseSgstPercent = parsed;
+      _syncingGstRateFields = true;
+      _purchaseCgstPercent = parsed;
+      _cgstPercentController.text = formatGstPercent(parsed);
+      _igstPercentController.text = formatGstPercent(parsed * 2);
+      _syncingGstRateFields = false;
+    });
+    _calculateTotal();
+  }
+
+  void _onIgstPercentEdited(String value) {
+    if (_syncingGstRateFields) return;
+    final split = splitIgstPercent(parseGstPercent(value));
+    setState(() {
+      _purchaseCgstPercent = split.cgst;
+      _purchaseSgstPercent = split.sgst;
+      _syncingGstRateFields = true;
+      _cgstPercentController.text = formatGstPercent(split.cgst);
+      _sgstPercentController.text = formatGstPercent(split.sgst);
+      _syncingGstRateFields = false;
+    });
+    _calculateTotal();
   }
 
   PurchaseTaxResult _currentPurchaseTax({
@@ -2787,6 +2859,7 @@ class _PurchasePageState extends State<PurchasePage>
           _purchaseCgstPercent = 0;
           _purchaseSgstPercent = 0;
           _purchaseHsnCode = null;
+          _syncPurchaseGstRateControllers();
         });
 
         // Reload products to show updated stock - stream auto-handles this
@@ -2831,6 +2904,9 @@ class _PurchasePageState extends State<PurchasePage>
     _innerUnitsPerPackController.dispose();
     _customBottleSizeController.dispose();
     _unitSalesPriceController.dispose();
+    _cgstPercentController.dispose();
+    _sgstPercentController.dispose();
+    _igstPercentController.dispose();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
@@ -4509,6 +4585,9 @@ class _PurchasePageState extends State<PurchasePage>
     final unitLabel = _selectedUnit ?? 'unit';
     final hasProductRates =
         _purchaseCgstPercent > 0 || _purchaseSgstPercent > 0;
+    // Keep GST section visible while Apply GST is on even if user clears rates.
+    final showGstSection =
+        _selectedProduct != null && (_applyGst || hasProductRates);
     final packCost = packPrice ??
         (buyingAsPack
             ? PackUnitConversion.toPackUnitPrice(enteredPrice, unitsPerPack)
@@ -4821,7 +4900,7 @@ class _PurchasePageState extends State<PurchasePage>
               ),
             ],
           ],
-          if (_selectedProduct != null && hasProductRates) ...[
+          if (showGstSection) ...[
             const SizedBox(height: 16),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
@@ -4834,11 +4913,9 @@ class _PurchasePageState extends State<PurchasePage>
                 ),
               ),
               subtitle: Text(
-                _isInterstate
-                    ? 'IGST ${(_purchaseCgstPercent + _purchaseSgstPercent).toStringAsFixed(0)}%'
-                    : 'CGST ${_purchaseCgstPercent.toStringAsFixed(0)}% + '
-                          'SGST ${_purchaseSgstPercent.toStringAsFixed(0)}%'
-                          '${_purchaseHsnCode != null && _purchaseHsnCode!.isNotEmpty ? ' · HSN $_purchaseHsnCode' : ''}',
+                _purchaseHsnCode != null && _purchaseHsnCode!.isNotEmpty
+                    ? 'HSN $_purchaseHsnCode'
+                    : _localizations.applyGstHint,
                 style: TextStyle(
                   fontFamily: 'Literata',
                   fontSize: 12,
@@ -4957,8 +5034,52 @@ class _PurchasePageState extends State<PurchasePage>
                   style: TextStyle(fontFamily: 'Literata', fontSize: 12),
                 ),
                 value: _isInterstate,
-                onChanged: (v) => setState(() => _isInterstate = v),
+                onChanged: (v) => setState(() {
+                  _isInterstate = v;
+                  _syncPurchaseGstRateControllers();
+                }),
               ),
+              if (_isInterstate)
+                _buildTextField(
+                  controller: _igstPercentController,
+                  label: _localizations.igstPercent,
+                  hint: '0',
+                  icon: Icons.percent_rounded,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  onChanged: _onIgstPercentEdited,
+                )
+              else
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildTextField(
+                        controller: _cgstPercentController,
+                        label: _localizations.cgstPercent,
+                        hint: '0',
+                        icon: Icons.percent_rounded,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        onChanged: _onCgstPercentEdited,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildTextField(
+                        controller: _sgstPercentController,
+                        label: _localizations.sgstPercent,
+                        hint: '0',
+                        icon: Icons.percent_rounded,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        onChanged: _onSgstPercentEdited,
+                      ),
+                    ),
+                  ],
+                ),
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 title: Text(
@@ -5003,18 +5124,18 @@ class _PurchasePageState extends State<PurchasePage>
                   ),
                   if (tax.isInterstate && tax.igstAmount > 0)
                     _purchaseTaxRow(
-                      'IGST (${tax.igstPercent.toStringAsFixed(0)}%)',
+                      'IGST (${formatGstPercent(tax.igstPercent)}%)',
                       tax.igstAmount,
                     )
                   else ...[
                     if (tax.cgstAmount > 0)
                       _purchaseTaxRow(
-                        '${_localizations.cgst} (${tax.cgstPercent.toStringAsFixed(0)}%)',
+                        '${_localizations.cgst} (${formatGstPercent(tax.cgstPercent)}%)',
                         tax.cgstAmount,
                       ),
                     if (tax.sgstAmount > 0)
                       _purchaseTaxRow(
-                        '${_localizations.sgst} (${tax.sgstPercent.toStringAsFixed(0)}%)',
+                        '${_localizations.sgst} (${formatGstPercent(tax.sgstPercent)}%)',
                         tax.sgstAmount,
                       ),
                   ],

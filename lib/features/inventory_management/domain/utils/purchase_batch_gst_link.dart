@@ -1,0 +1,45 @@
+import '../../offline/entities/purchase_batch_entity.dart';
+import '../../offline/entities/purchase_entity.dart';
+
+/// Heuristic link from a FIFO [PurchaseBatchEntity] to its invoice
+/// [PurchaseEntity] (no FK exists; both are created together in processPurchase).
+///
+/// Matching uses productId + quantity (not unit price — inclusive GST stores
+/// exclusive COGS on the batch). Closest [PurchaseEntity.createdAt] wins.
+PurchaseEntity? findLinkedPurchaseForBatch({
+  required Iterable<PurchaseEntity> purchases,
+  required PurchaseBatchEntity batch,
+}) {
+  final productId = batch.productId.trim();
+  if (productId.isEmpty) return null;
+
+  final qty = batch.quantityPurchased;
+  final supplierId = batch.supplierId?.trim();
+  final candidates = <PurchaseEntity>[];
+
+  for (final p in purchases) {
+    if (p.syncStatus == PurchaseSyncStatus.deleted) continue;
+    if (p.productId.trim() != productId) continue;
+    if ((p.quantity - qty).abs() > 0.0001) continue;
+    if (supplierId != null &&
+        supplierId.isNotEmpty &&
+        (p.supplierId?.trim().isNotEmpty ?? false) &&
+        p.supplierId!.trim() != supplierId) {
+      continue;
+    }
+    candidates.add(p);
+  }
+
+  if (candidates.isEmpty) return null;
+  if (candidates.length == 1) return candidates.first;
+
+  final anchor = batch.createdAt;
+  candidates.sort((a, b) {
+    final da = a.createdAt.difference(anchor).abs();
+    final db = b.createdAt.difference(anchor).abs();
+    final byTime = da.compareTo(db);
+    if (byTime != 0) return byTime;
+    return b.id.compareTo(a.id);
+  });
+  return candidates.first;
+}

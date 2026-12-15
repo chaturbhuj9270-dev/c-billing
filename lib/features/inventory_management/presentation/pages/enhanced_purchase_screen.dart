@@ -14,10 +14,14 @@ import 'package:c_billing/core/services/product_settings_service.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/common_widgets/file_preview_page.dart';
 import '../../offline/entities/purchase_batch_entity.dart';
+import '../../offline/entities/purchase_entity.dart';
 import '../../offline/controllers/purchase_batch_offline_controller.dart';
+import '../../offline/controllers/purchase_offline_controller.dart';
 import '../../data/services/purchase_sync_service.dart';
 import '../../data/services/purchase_batch_sync_service.dart';
 import '../../data/services/purchase_report_pdf_generator.dart';
+import '../../domain/utils/gst_rate_parse.dart';
+import '../../domain/utils/purchase_batch_gst_link.dart';
 import '../../../supplier/offline/controllers/supplier_offline_controller.dart';
 import '../../../supplier/offline/entities/supplier_entity.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
@@ -422,7 +426,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
   }
 
   // Show edit purchase form sheet (shared Add Product chrome)
-  void _showEditPurchaseDialog(PurchaseBatchEntity purchase) {
+  Future<void> _showEditPurchaseDialog(PurchaseBatchEntity purchase) async {
     final purchasePriceController = TextEditingController(
       text: MoneyFormat.amount(purchase.purchasePrice),
     );
@@ -439,6 +443,34 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
           ? purchase.warrantyMonths.toString()
           : '',
     );
+
+    // Linked PurchaseEntity holds the GST/ITC snapshot (batch is FIFO-only).
+    PurchaseEntity? linkedPurchase;
+    try {
+      final candidates = await PurchaseOfflineController.instance
+          .getPurchasesByProductId(purchase.productId);
+      linkedPurchase = findLinkedPurchaseForBatch(
+        purchases: candidates,
+        batch: purchase,
+      );
+    } catch (_) {
+      linkedPurchase = null;
+    }
+
+    final showEditGst = linkedPurchase != null;
+    final editIsInterstate = linkedPurchase?.isInterstate ?? false;
+    final cgstPercentController = TextEditingController(
+      text: formatGstPercent(linkedPurchase?.cgstPercent ?? 0),
+    );
+    final sgstPercentController = TextEditingController(
+      text: formatGstPercent(linkedPurchase?.sgstPercent ?? 0),
+    );
+    final igstPercentController = TextEditingController(
+      text: formatGstPercent(
+        (linkedPurchase?.cgstPercent ?? 0) + (linkedPurchase?.sgstPercent ?? 0),
+      ),
+    );
+    var syncingEditGstRates = false;
 
     DateTime? selectedPurchaseDate = purchase.purchaseDate;
     DateTime? selectedExpiryDate = purchase.expiryDate;
@@ -483,6 +515,22 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
         // Calculate new remaining: newQuantity - consumed
         final newRemaining = newQuantity - consumed;
 
+        double? editCgst;
+        double? editSgst;
+        bool? editGstApplied;
+        if (showEditGst) {
+          if (editIsInterstate) {
+            final split =
+                splitIgstPercent(parseGstPercent(igstPercentController.text));
+            editCgst = split.cgst;
+            editSgst = split.sgst;
+          } else {
+            editCgst = parseGstPercent(cgstPercentController.text);
+            editSgst = parseGstPercent(sgstPercentController.text);
+          }
+          editGstApplied = (editCgst > 0 || editSgst > 0);
+        }
+
         final controller = PurchaseBatchOfflineController.instance;
         await controller.updateBatch(
           id: purchase.id,
@@ -499,6 +547,33 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
           productionDate: selectedProductionDate,
           warrantyMonths: newWarranty,
         );
+
+        // Recompute PurchaseEntity GST snapshot when a linked invoice exists.
+        // Does not write supplier/customer ledger (batch edit never did).
+        if (linkedPurchase != null) {
+          // For inclusive GST, batch stores exclusive COGS — keep entity's
+          // entered purchasePrice unless user changed qty only; still pass
+          // batch price when entity price matches batch (exclusive shops).
+          final entityPrice = linkedPurchase.isTaxInclusive
+              ? linkedPurchase.purchasePrice
+              : newPurchasePrice;
+          await PurchaseOfflineController.instance.updatePurchase(
+            id: linkedPurchase.id,
+            quantity: newQuantity,
+            unit: newUnit,
+            purchasePrice: entityPrice,
+            salesPrice: newSellingPrice,
+            productionDate: selectedProductionDate,
+            expiryDate: selectedExpiryDate,
+            warrantyMonths: newWarranty,
+            notes: newNotes,
+            isGstApplied: editGstApplied,
+            cgstPercent: editCgst,
+            sgstPercent: editSgst,
+            isInterstate: linkedPurchase.isInterstate,
+          );
+          PurchaseSyncService.instance.syncNow();
+        }
 
         // Notify dashboard
         DashboardRefreshService.instance.notifyDataChanged(
@@ -525,6 +600,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
       }
     }
 
+    if (!mounted) return;
     showAppFormSheet(
       context: context,
       initialChildSize: 0.85,
@@ -593,6 +669,68 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                         ),
                       ],
                     ),
+                    if (showEditGst) ...[
+                      const SizedBox(height: 12),
+                      if (editIsInterstate)
+                        _buildEditField(
+                          controller: igstPercentController,
+                          label: _localizations.igstPercent,
+                          icon: Icons.percent_rounded,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                        )
+                      else
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildEditField(
+                                controller: cgstPercentController,
+                                label: _localizations.cgstPercent,
+                                icon: Icons.percent_rounded,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                  decimal: true,
+                                ),
+                                onChanged: (v) {
+                                  if (syncingEditGstRates) return;
+                                  syncingEditGstRates = true;
+                                  final parsed = parseGstPercent(v);
+                                  sgstPercentController.text =
+                                      formatGstPercent(parsed);
+                                  igstPercentController.text =
+                                      formatGstPercent(parsed * 2);
+                                  syncingEditGstRates = false;
+                                  setDialogState(() {});
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _buildEditField(
+                                controller: sgstPercentController,
+                                label: _localizations.sgstPercent,
+                                icon: Icons.percent_rounded,
+                                keyboardType:
+                                    const TextInputType.numberWithOptions(
+                                  decimal: true,
+                                ),
+                                onChanged: (v) {
+                                  if (syncingEditGstRates) return;
+                                  syncingEditGstRates = true;
+                                  final parsed = parseGstPercent(v);
+                                  cgstPercentController.text =
+                                      formatGstPercent(parsed);
+                                  igstPercentController.text =
+                                      formatGstPercent(parsed * 2);
+                                  syncingEditGstRates = false;
+                                  setDialogState(() {});
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 14),
@@ -821,11 +959,13 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
     required IconData icon,
     TextInputType? keyboardType,
     int maxLines = 1,
+    ValueChanged<String>? onChanged,
   }) {
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
       maxLines: maxLines,
+      onChanged: onChanged,
       style: TextStyle(fontFamily: 'Literata', fontSize: 14),
       decoration: InputDecoration(
         labelText: label,

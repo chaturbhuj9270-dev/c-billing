@@ -867,6 +867,7 @@ class EnglishLocalization {
   static const String enableOtherTax = 'Enable Other Tax';
   static const String cgstPercent = 'CGST Percentage';
   static const String sgstPercent = 'SGST Percentage';
+  static const String igstPercent = 'IGST Percentage';
   static const String otherTaxName = 'Other Tax Name';
   static const String otherTaxPercent = 'Other Tax Percentage';
   static const String defaultGstMode = 'Default GST Mode';

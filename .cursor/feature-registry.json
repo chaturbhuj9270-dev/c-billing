@@ -3966,7 +3966,10 @@
         "lib/core/services/gst_mode_resolver.dart",
         "lib/core/services/gst_settings_service.dart",
         "lib/features/inventory_management/domain/utils/purchase_tax_calculator.dart",
+        "lib/features/inventory_management/domain/utils/gst_rate_parse.dart",
+        "lib/features/inventory_management/domain/utils/purchase_batch_gst_link.dart",
         "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
         "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
         "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
         "lib/features/billing/presentation/pages/billing_page.dart",
@@ -3978,6 +3981,7 @@
         "3-tier precedence via GstModeResolver: per-transaction toggle > per-product nullable override (purchaseTaxInclusive / saleTaxInclusive) > shop-level default synced at users/{ownerId}/settings/gst_settings.",
         "PurchaseEntity always stores the full GST/ITC snapshot (isGstApplied, isTaxInclusive, isInterstate, taxableValue, cgst/sgst/igst amounts, totalTaxAmount, totalAmount, hsnCode, supplierGstin) for the upcoming GST module.",
         "FIFO batch unit cost for inclusive purchases resolves via GstModeResolver.resolvePurchaseBatchUnitCost (exclusive base for ITC shops when purchaseInclusiveCogsExclusive is true; gross price when disabled).",
+        "Add Purchase and Edit Purchase let the user edit CGST/SGST (or IGST when interstate); totals recompute via PurchaseTaxCalculator / PurchaseLineTotal without changing pack exact-line math or FIFO base qty. Edit updates linked PurchaseEntity rates/amounts via PurchaseOfflineController.updatePurchase only — never invents CustomerTransactionOfflineController writes.",
         "Customer ledger write paths (CustomerTransactionOfflineController), SaleReturnMath, ReturnSettlement and BillPrintTotals are unchanged. No Timer.periodic and no collection .snapshots()."
       ],
       "anchors": [
@@ -3996,6 +4000,14 @@
         {
           "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
           "contains": "_purchaseGstMode"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_onCgstPercentEdited"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "findLinkedPurchaseForBatch"
         },
         {
           "file": "lib/core/services/inventory_integration_service.dart",
@@ -4026,10 +4038,16 @@
           "file": "lib/core/services/gst_settings_service.dart",
           "contains": "CustomerTransactionOfflineController",
           "why": "GST settings sync must never write the customer ledger"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "edit purchase GST must never write the customer ledger"
         }
       ],
       "tests": [
-        "test/regression/gst_inclusive_exclusive_test.dart"
+        "test/regression/gst_inclusive_exclusive_test.dart",
+        "test/regression/purchase_gst_edit_and_unit_order_test.dart"
       ]
     },
     {
@@ -4039,6 +4057,7 @@
         "lib/core/services/gst_settings_service.dart",
         "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
         "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+        "lib/features/inventory_management/domain/utils/gst_rate_parse.dart",
         "lib/core/services/inventory_integration_service.dart",
         "lib/features/billing/domain/entities/bill_item.dart",
         "lib/features/billing/offline/entities/bill_entity.dart",
@@ -4054,7 +4073,8 @@
         "BillItem.gstApplied and OrderItem.gstApplied default true (old JSON omit \u2192 true); effective rates are zero when false so a sale/order line can disable GST without changing the product master.",
         "Bill Settings gstFeatureEnabled remains the sale master switch; inclusive/exclusive 3-tier GstModeResolver and PurchaseEntity GST snapshot are unchanged. No Timer.periodic, no collection .snapshots(), no CustomerTransactionOfflineController writes.",
         "Event/sales-order barcode/quick-add must pass product CGST/SGST/HSN (fromProductEntity or fromProductData with rates), not zero-rate fromProductData-only.",
-        "When billing_page rebuilds BillItem via BillItem.create from an existing cart line (qty/price edits, _saveBill processableItems), gstApplied: item.gstApplied (or prev/existing) must be passed so a disabled-GST line is not reset to true on save."
+        "When billing_page rebuilds BillItem via BillItem.create from an existing cart line (qty/price edits, _saveBill processableItems), gstApplied: item.gstApplied (or prev/existing) must be passed so a disabled-GST line is not reset to true on save.",
+        "Add Purchase seeds rates then allows editing CGST/SGST (IGST when interstate) via TextFields wired into _purchaseCgstPercent/_purchaseSgstPercent and processPurchase; edited rates do not bypass shouldStampProductGst (still stamps only when product rates are both 0)."
       ],
       "anchors": [
         {
@@ -4080,6 +4100,10 @@
         {
           "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
           "contains": "_seedPurchaseGstFromProduct"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_cgstPercentController"
         },
         {
           "file": "lib/features/billing/presentation/pages/billing_page.dart",
@@ -4109,7 +4133,8 @@
         }
       ],
       "tests": [
-        "test/regression/gst_auto_apply_test.dart"
+        "test/regression/gst_auto_apply_test.dart",
+        "test/regression/purchase_gst_edit_and_unit_order_test.dart"
       ]
     },
     {
@@ -4848,6 +4873,7 @@
         "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
         "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
         "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+        "lib/features/inventory_management/domain/utils/purchase_unit_chip_order.dart",
         "lib/features/billing/presentation/pages/billing_page.dart",
         "lib/features/product/offline/entities/product_entity.dart",
         "lib/core/database/app_database.dart",
@@ -4862,9 +4888,18 @@
         "Purchase Settings available/default unit membership is case-insensitive (PurchaseSettingsService.listHasUnit / setDefaultUnit / setAvailableUnits). After toggling Available Units the page refreshes _defaultUnit from the service so Default Unit chips stay selectable and purchase screen chips follow availableUnits.",
         "UnitCatalogService.isPackContainer uses the pack flag only (not isActive). setPackContainer ensures the catalog row exists, re-activates when marking pack, and adds the unit to purchase availableUnits. Available Units toggles also call setUnitActive so Pack/container chips are not stuck grey after unselect.",
         "Purchase Settings unit chips come from UnitCatalogService catalog (catalogUnitNames / packContainerDefinitions), not PurchaseSettingsService.builtInUnits as the sole UI source. builtInUnits only seed an empty catalog via _buildDefaultCatalog / ensureCatalogSeeded when empty; non-empty catalogs are not force-filled with every built-in.",
-        "Settings UI groups enable/disable chips by UnitFamily (mass/volume/length/count/pack/other) with educational hierarchy hints; pack section shows only marked pack containers plus Add pack flow with required subunit picker from enabled base units; default unit chips are enabled units only."
+        "Settings UI groups enable/disable chips by UnitFamily (mass/volume/length/count/pack/other) with educational hierarchy hints; pack section shows only marked pack containers plus Add pack flow with required subunit picker from enabled base units; default unit chips are enabled units only.",
+        "Add Purchase measurement-unit chip row (_purchaseUnitChipOptions) and pack stock-unit chips (_baseStockUnitOptions) order the currently selected unit first via orderUnitsWithSelectedFirst (case-insensitive) so the selection is visible without scrolling; membership still comes from availableUnits."
       ],
       "anchors": [
+        {
+          "file": "lib/features/inventory_management/domain/utils/purchase_unit_chip_order.dart",
+          "contains": "orderUnitsWithSelectedFirst"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "orderUnitsWithSelectedFirst(units, selected: current)"
+        },
         {
           "file": "lib/core/services/purchase_settings_service.dart",
           "contains": "static bool listHasUnit"
@@ -4977,7 +5012,8 @@
         "test/regression/multi_uom_conversion_test.dart",
         "test/regression/purchase_default_unit_test.dart",
         "test/regression/pack_container_chip_test.dart",
-        "test/regression/unit_family_settings_test.dart"
+        "test/regression/unit_family_settings_test.dart",
+        "test/regression/purchase_gst_edit_and_unit_order_test.dart"
       ]
     },
     {

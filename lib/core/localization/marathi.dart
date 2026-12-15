@@ -875,6 +875,7 @@ class MarathiLocalization {
   static const String enableOtherTax = 'अन्य कर सक्रिय करा';
   static const String cgstPercent = 'CGST टक्केवारी';
   static const String sgstPercent = 'SGST टक्केवारी';
+  static const String igstPercent = 'IGST टक्केवारी';
   static const String otherTaxName = 'अन्य कराचे नाव';
   static const String otherTaxPercent = 'अन्य कर टक्केवारी';
   static const String defaultGstMode = 'डीफॉल्ट GST मोड';

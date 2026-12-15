@@ -8497,6 +8497,17 @@ class AppLocalizations {
     }
   }
 
+  String get igstPercent {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.igstPercent;
+      case 'Marathi':
+        return MarathiLocalization.igstPercent;
+      default:
+        return EnglishLocalization.igstPercent;
+    }
+  }
+
   String get otherTaxName {
     switch (languageCode) {
       case 'Hindi':
