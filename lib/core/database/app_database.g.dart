@@ -2728,6 +2728,39 @@ class $ProductRecordsTable extends ProductRecords
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _innerUnitMeta = const VerificationMeta(
+    'innerUnit',
+  );
+  @override
+  late final GeneratedColumn<String> innerUnit = GeneratedColumn<String>(
+    'inner_unit',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _innerUnitsPerPackMeta = const VerificationMeta(
+    'innerUnitsPerPack',
+  );
+  @override
+  late final GeneratedColumn<int> innerUnitsPerPack = GeneratedColumn<int>(
+    'inner_units_per_pack',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _baseQtyPerInnerMeta = const VerificationMeta(
+    'baseQtyPerInner',
+  );
+  @override
+  late final GeneratedColumn<double> baseQtyPerInner = GeneratedColumn<double>(
+    'base_qty_per_inner',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _defaultPurchaseUnitMeta =
       const VerificationMeta('defaultPurchaseUnit');
   @override
@@ -2797,6 +2830,9 @@ class $ProductRecordsTable extends ProductRecords
     packUnit,
     unitsPerPack,
     packSalesPrice,
+    innerUnit,
+    innerUnitsPerPack,
+    baseQtyPerInner,
     defaultPurchaseUnit,
     defaultSalesUnit,
     uomConversionsJson,
@@ -3070,6 +3106,30 @@ class $ProductRecordsTable extends ProductRecords
         ),
       );
     }
+    if (data.containsKey('inner_unit')) {
+      context.handle(
+        _innerUnitMeta,
+        innerUnit.isAcceptableOrUnknown(data['inner_unit']!, _innerUnitMeta),
+      );
+    }
+    if (data.containsKey('inner_units_per_pack')) {
+      context.handle(
+        _innerUnitsPerPackMeta,
+        innerUnitsPerPack.isAcceptableOrUnknown(
+          data['inner_units_per_pack']!,
+          _innerUnitsPerPackMeta,
+        ),
+      );
+    }
+    if (data.containsKey('base_qty_per_inner')) {
+      context.handle(
+        _baseQtyPerInnerMeta,
+        baseQtyPerInner.isAcceptableOrUnknown(
+          data['base_qty_per_inner']!,
+          _baseQtyPerInnerMeta,
+        ),
+      );
+    }
     if (data.containsKey('default_purchase_unit')) {
       context.handle(
         _defaultPurchaseUnitMeta,
@@ -3242,6 +3302,18 @@ class $ProductRecordsTable extends ProductRecords
         DriftSqlType.double,
         data['${effectivePrefix}pack_sales_price'],
       ),
+      innerUnit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}inner_unit'],
+      ),
+      innerUnitsPerPack: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}inner_units_per_pack'],
+      ),
+      baseQtyPerInner: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}base_qty_per_inner'],
+      ),
       defaultPurchaseUnit: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}default_purchase_unit'],
@@ -3304,10 +3376,20 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
   final String? packUnit;
 
   /// How many base [unit] items are in one pack (e.g. 10 tablets per strip).
+  /// When nested (Box→Bottle→Ltr), this is the **effective** base per outer pack.
   final int unitsPerPack;
 
   /// Sale price for one pack (Strip/Bag/Box). Independent of [salesPrice] (per unit).
   final double? packSalesPrice;
+
+  /// Mid unit inside the outer pack (e.g. Bottle in a Box). Null = single-level pack.
+  final String? innerUnit;
+
+  /// Count of [innerUnit] in one [packUnit] (e.g. 12 bottles per box).
+  final int? innerUnitsPerPack;
+
+  /// Base stock quantity in one inner unit (1 for 1 Ltr bottle; 0.5 if base=Ltr and bottle=500 ml).
+  final double? baseQtyPerInner;
 
   /// Preferred UOM when purchasing (may differ from stock [unit]).
   final String? defaultPurchaseUnit;
@@ -3352,6 +3434,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     this.packUnit,
     required this.unitsPerPack,
     this.packSalesPrice,
+    this.innerUnit,
+    this.innerUnitsPerPack,
+    this.baseQtyPerInner,
     this.defaultPurchaseUnit,
     this.defaultSalesUnit,
     this.uomConversionsJson,
@@ -3430,6 +3515,15 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     map['units_per_pack'] = Variable<int>(unitsPerPack);
     if (!nullToAbsent || packSalesPrice != null) {
       map['pack_sales_price'] = Variable<double>(packSalesPrice);
+    }
+    if (!nullToAbsent || innerUnit != null) {
+      map['inner_unit'] = Variable<String>(innerUnit);
+    }
+    if (!nullToAbsent || innerUnitsPerPack != null) {
+      map['inner_units_per_pack'] = Variable<int>(innerUnitsPerPack);
+    }
+    if (!nullToAbsent || baseQtyPerInner != null) {
+      map['base_qty_per_inner'] = Variable<double>(baseQtyPerInner);
     }
     if (!nullToAbsent || defaultPurchaseUnit != null) {
       map['default_purchase_unit'] = Variable<String>(defaultPurchaseUnit);
@@ -3511,6 +3605,15 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
       packSalesPrice: packSalesPrice == null && nullToAbsent
           ? const Value.absent()
           : Value(packSalesPrice),
+      innerUnit: innerUnit == null && nullToAbsent
+          ? const Value.absent()
+          : Value(innerUnit),
+      innerUnitsPerPack: innerUnitsPerPack == null && nullToAbsent
+          ? const Value.absent()
+          : Value(innerUnitsPerPack),
+      baseQtyPerInner: baseQtyPerInner == null && nullToAbsent
+          ? const Value.absent()
+          : Value(baseQtyPerInner),
       defaultPurchaseUnit: defaultPurchaseUnit == null && nullToAbsent
           ? const Value.absent()
           : Value(defaultPurchaseUnit),
@@ -3569,6 +3672,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
       packUnit: serializer.fromJson<String?>(json['packUnit']),
       unitsPerPack: serializer.fromJson<int>(json['unitsPerPack']),
       packSalesPrice: serializer.fromJson<double?>(json['packSalesPrice']),
+      innerUnit: serializer.fromJson<String?>(json['innerUnit']),
+      innerUnitsPerPack: serializer.fromJson<int?>(json['innerUnitsPerPack']),
+      baseQtyPerInner: serializer.fromJson<double?>(json['baseQtyPerInner']),
       defaultPurchaseUnit: serializer.fromJson<String?>(
         json['defaultPurchaseUnit'],
       ),
@@ -3616,6 +3722,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
       'packUnit': serializer.toJson<String?>(packUnit),
       'unitsPerPack': serializer.toJson<int>(unitsPerPack),
       'packSalesPrice': serializer.toJson<double?>(packSalesPrice),
+      'innerUnit': serializer.toJson<String?>(innerUnit),
+      'innerUnitsPerPack': serializer.toJson<int?>(innerUnitsPerPack),
+      'baseQtyPerInner': serializer.toJson<double?>(baseQtyPerInner),
       'defaultPurchaseUnit': serializer.toJson<String?>(defaultPurchaseUnit),
       'defaultSalesUnit': serializer.toJson<String?>(defaultSalesUnit),
       'uomConversionsJson': serializer.toJson<String?>(uomConversionsJson),
@@ -3657,6 +3766,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     Value<String?> packUnit = const Value.absent(),
     int? unitsPerPack,
     Value<double?> packSalesPrice = const Value.absent(),
+    Value<String?> innerUnit = const Value.absent(),
+    Value<int?> innerUnitsPerPack = const Value.absent(),
+    Value<double?> baseQtyPerInner = const Value.absent(),
     Value<String?> defaultPurchaseUnit = const Value.absent(),
     Value<String?> defaultSalesUnit = const Value.absent(),
     Value<String?> uomConversionsJson = const Value.absent(),
@@ -3709,6 +3821,13 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     packSalesPrice: packSalesPrice.present
         ? packSalesPrice.value
         : this.packSalesPrice,
+    innerUnit: innerUnit.present ? innerUnit.value : this.innerUnit,
+    innerUnitsPerPack: innerUnitsPerPack.present
+        ? innerUnitsPerPack.value
+        : this.innerUnitsPerPack,
+    baseQtyPerInner: baseQtyPerInner.present
+        ? baseQtyPerInner.value
+        : this.baseQtyPerInner,
     defaultPurchaseUnit: defaultPurchaseUnit.present
         ? defaultPurchaseUnit.value
         : this.defaultPurchaseUnit,
@@ -3791,6 +3910,13 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
       packSalesPrice: data.packSalesPrice.present
           ? data.packSalesPrice.value
           : this.packSalesPrice,
+      innerUnit: data.innerUnit.present ? data.innerUnit.value : this.innerUnit,
+      innerUnitsPerPack: data.innerUnitsPerPack.present
+          ? data.innerUnitsPerPack.value
+          : this.innerUnitsPerPack,
+      baseQtyPerInner: data.baseQtyPerInner.present
+          ? data.baseQtyPerInner.value
+          : this.baseQtyPerInner,
       defaultPurchaseUnit: data.defaultPurchaseUnit.present
           ? data.defaultPurchaseUnit.value
           : this.defaultPurchaseUnit,
@@ -3840,6 +3966,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
           ..write('packUnit: $packUnit, ')
           ..write('unitsPerPack: $unitsPerPack, ')
           ..write('packSalesPrice: $packSalesPrice, ')
+          ..write('innerUnit: $innerUnit, ')
+          ..write('innerUnitsPerPack: $innerUnitsPerPack, ')
+          ..write('baseQtyPerInner: $baseQtyPerInner, ')
           ..write('defaultPurchaseUnit: $defaultPurchaseUnit, ')
           ..write('defaultSalesUnit: $defaultSalesUnit, ')
           ..write('uomConversionsJson: $uomConversionsJson')
@@ -3883,6 +4012,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     packUnit,
     unitsPerPack,
     packSalesPrice,
+    innerUnit,
+    innerUnitsPerPack,
+    baseQtyPerInner,
     defaultPurchaseUnit,
     defaultSalesUnit,
     uomConversionsJson,
@@ -3925,6 +4057,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
           other.packUnit == this.packUnit &&
           other.unitsPerPack == this.unitsPerPack &&
           other.packSalesPrice == this.packSalesPrice &&
+          other.innerUnit == this.innerUnit &&
+          other.innerUnitsPerPack == this.innerUnitsPerPack &&
+          other.baseQtyPerInner == this.baseQtyPerInner &&
           other.defaultPurchaseUnit == this.defaultPurchaseUnit &&
           other.defaultSalesUnit == this.defaultSalesUnit &&
           other.uomConversionsJson == this.uomConversionsJson);
@@ -3965,6 +4100,9 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
   final Value<String?> packUnit;
   final Value<int> unitsPerPack;
   final Value<double?> packSalesPrice;
+  final Value<String?> innerUnit;
+  final Value<int?> innerUnitsPerPack;
+  final Value<double?> baseQtyPerInner;
   final Value<String?> defaultPurchaseUnit;
   final Value<String?> defaultSalesUnit;
   final Value<String?> uomConversionsJson;
@@ -4003,6 +4141,9 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     this.packUnit = const Value.absent(),
     this.unitsPerPack = const Value.absent(),
     this.packSalesPrice = const Value.absent(),
+    this.innerUnit = const Value.absent(),
+    this.innerUnitsPerPack = const Value.absent(),
+    this.baseQtyPerInner = const Value.absent(),
     this.defaultPurchaseUnit = const Value.absent(),
     this.defaultSalesUnit = const Value.absent(),
     this.uomConversionsJson = const Value.absent(),
@@ -4042,6 +4183,9 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     this.packUnit = const Value.absent(),
     this.unitsPerPack = const Value.absent(),
     this.packSalesPrice = const Value.absent(),
+    this.innerUnit = const Value.absent(),
+    this.innerUnitsPerPack = const Value.absent(),
+    this.baseQtyPerInner = const Value.absent(),
     this.defaultPurchaseUnit = const Value.absent(),
     this.defaultSalesUnit = const Value.absent(),
     this.uomConversionsJson = const Value.absent(),
@@ -4084,6 +4228,9 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     Expression<String>? packUnit,
     Expression<int>? unitsPerPack,
     Expression<double>? packSalesPrice,
+    Expression<String>? innerUnit,
+    Expression<int>? innerUnitsPerPack,
+    Expression<double>? baseQtyPerInner,
     Expression<String>? defaultPurchaseUnit,
     Expression<String>? defaultSalesUnit,
     Expression<String>? uomConversionsJson,
@@ -4125,6 +4272,9 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
       if (packUnit != null) 'pack_unit': packUnit,
       if (unitsPerPack != null) 'units_per_pack': unitsPerPack,
       if (packSalesPrice != null) 'pack_sales_price': packSalesPrice,
+      if (innerUnit != null) 'inner_unit': innerUnit,
+      if (innerUnitsPerPack != null) 'inner_units_per_pack': innerUnitsPerPack,
+      if (baseQtyPerInner != null) 'base_qty_per_inner': baseQtyPerInner,
       if (defaultPurchaseUnit != null)
         'default_purchase_unit': defaultPurchaseUnit,
       if (defaultSalesUnit != null) 'default_sales_unit': defaultSalesUnit,
@@ -4168,6 +4318,9 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     Value<String?>? packUnit,
     Value<int>? unitsPerPack,
     Value<double?>? packSalesPrice,
+    Value<String?>? innerUnit,
+    Value<int?>? innerUnitsPerPack,
+    Value<double?>? baseQtyPerInner,
     Value<String?>? defaultPurchaseUnit,
     Value<String?>? defaultSalesUnit,
     Value<String?>? uomConversionsJson,
@@ -4207,6 +4360,9 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
       packUnit: packUnit ?? this.packUnit,
       unitsPerPack: unitsPerPack ?? this.unitsPerPack,
       packSalesPrice: packSalesPrice ?? this.packSalesPrice,
+      innerUnit: innerUnit ?? this.innerUnit,
+      innerUnitsPerPack: innerUnitsPerPack ?? this.innerUnitsPerPack,
+      baseQtyPerInner: baseQtyPerInner ?? this.baseQtyPerInner,
       defaultPurchaseUnit: defaultPurchaseUnit ?? this.defaultPurchaseUnit,
       defaultSalesUnit: defaultSalesUnit ?? this.defaultSalesUnit,
       uomConversionsJson: uomConversionsJson ?? this.uomConversionsJson,
@@ -4322,6 +4478,15 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     if (packSalesPrice.present) {
       map['pack_sales_price'] = Variable<double>(packSalesPrice.value);
     }
+    if (innerUnit.present) {
+      map['inner_unit'] = Variable<String>(innerUnit.value);
+    }
+    if (innerUnitsPerPack.present) {
+      map['inner_units_per_pack'] = Variable<int>(innerUnitsPerPack.value);
+    }
+    if (baseQtyPerInner.present) {
+      map['base_qty_per_inner'] = Variable<double>(baseQtyPerInner.value);
+    }
     if (defaultPurchaseUnit.present) {
       map['default_purchase_unit'] = Variable<String>(
         defaultPurchaseUnit.value,
@@ -4373,6 +4538,9 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
           ..write('packUnit: $packUnit, ')
           ..write('unitsPerPack: $unitsPerPack, ')
           ..write('packSalesPrice: $packSalesPrice, ')
+          ..write('innerUnit: $innerUnit, ')
+          ..write('innerUnitsPerPack: $innerUnitsPerPack, ')
+          ..write('baseQtyPerInner: $baseQtyPerInner, ')
           ..write('defaultPurchaseUnit: $defaultPurchaseUnit, ')
           ..write('defaultSalesUnit: $defaultSalesUnit, ')
           ..write('uomConversionsJson: $uomConversionsJson')
@@ -20433,6 +20601,9 @@ typedef $$ProductRecordsTableCreateCompanionBuilder =
       Value<String?> packUnit,
       Value<int> unitsPerPack,
       Value<double?> packSalesPrice,
+      Value<String?> innerUnit,
+      Value<int?> innerUnitsPerPack,
+      Value<double?> baseQtyPerInner,
       Value<String?> defaultPurchaseUnit,
       Value<String?> defaultSalesUnit,
       Value<String?> uomConversionsJson,
@@ -20473,6 +20644,9 @@ typedef $$ProductRecordsTableUpdateCompanionBuilder =
       Value<String?> packUnit,
       Value<int> unitsPerPack,
       Value<double?> packSalesPrice,
+      Value<String?> innerUnit,
+      Value<int?> innerUnitsPerPack,
+      Value<double?> baseQtyPerInner,
       Value<String?> defaultPurchaseUnit,
       Value<String?> defaultSalesUnit,
       Value<String?> uomConversionsJson,
@@ -20654,6 +20828,21 @@ class $$ProductRecordsTableFilterComposer
 
   ColumnFilters<double> get packSalesPrice => $composableBuilder(
     column: $table.packSalesPrice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get innerUnit => $composableBuilder(
+    column: $table.innerUnit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get innerUnitsPerPack => $composableBuilder(
+    column: $table.innerUnitsPerPack,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get baseQtyPerInner => $composableBuilder(
+    column: $table.baseQtyPerInner,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -20852,6 +21041,21 @@ class $$ProductRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get innerUnit => $composableBuilder(
+    column: $table.innerUnit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get innerUnitsPerPack => $composableBuilder(
+    column: $table.innerUnitsPerPack,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get baseQtyPerInner => $composableBuilder(
+    column: $table.baseQtyPerInner,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get defaultPurchaseUnit => $composableBuilder(
     column: $table.defaultPurchaseUnit,
     builder: (column) => ColumnOrderings(column),
@@ -21015,6 +21219,19 @@ class $$ProductRecordsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get innerUnit =>
+      $composableBuilder(column: $table.innerUnit, builder: (column) => column);
+
+  GeneratedColumn<int> get innerUnitsPerPack => $composableBuilder(
+    column: $table.innerUnitsPerPack,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get baseQtyPerInner => $composableBuilder(
+    column: $table.baseQtyPerInner,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get defaultPurchaseUnit => $composableBuilder(
     column: $table.defaultPurchaseUnit,
     builder: (column) => column,
@@ -21098,6 +21315,9 @@ class $$ProductRecordsTableTableManager
                 Value<String?> packUnit = const Value.absent(),
                 Value<int> unitsPerPack = const Value.absent(),
                 Value<double?> packSalesPrice = const Value.absent(),
+                Value<String?> innerUnit = const Value.absent(),
+                Value<int?> innerUnitsPerPack = const Value.absent(),
+                Value<double?> baseQtyPerInner = const Value.absent(),
                 Value<String?> defaultPurchaseUnit = const Value.absent(),
                 Value<String?> defaultSalesUnit = const Value.absent(),
                 Value<String?> uomConversionsJson = const Value.absent(),
@@ -21136,6 +21356,9 @@ class $$ProductRecordsTableTableManager
                 packUnit: packUnit,
                 unitsPerPack: unitsPerPack,
                 packSalesPrice: packSalesPrice,
+                innerUnit: innerUnit,
+                innerUnitsPerPack: innerUnitsPerPack,
+                baseQtyPerInner: baseQtyPerInner,
                 defaultPurchaseUnit: defaultPurchaseUnit,
                 defaultSalesUnit: defaultSalesUnit,
                 uomConversionsJson: uomConversionsJson,
@@ -21176,6 +21399,9 @@ class $$ProductRecordsTableTableManager
                 Value<String?> packUnit = const Value.absent(),
                 Value<int> unitsPerPack = const Value.absent(),
                 Value<double?> packSalesPrice = const Value.absent(),
+                Value<String?> innerUnit = const Value.absent(),
+                Value<int?> innerUnitsPerPack = const Value.absent(),
+                Value<double?> baseQtyPerInner = const Value.absent(),
                 Value<String?> defaultPurchaseUnit = const Value.absent(),
                 Value<String?> defaultSalesUnit = const Value.absent(),
                 Value<String?> uomConversionsJson = const Value.absent(),
@@ -21214,6 +21440,9 @@ class $$ProductRecordsTableTableManager
                 packUnit: packUnit,
                 unitsPerPack: unitsPerPack,
                 packSalesPrice: packSalesPrice,
+                innerUnit: innerUnit,
+                innerUnitsPerPack: innerUnitsPerPack,
+                baseQtyPerInner: baseQtyPerInner,
                 defaultPurchaseUnit: defaultPurchaseUnit,
                 defaultSalesUnit: defaultSalesUnit,
                 uomConversionsJson: uomConversionsJson,

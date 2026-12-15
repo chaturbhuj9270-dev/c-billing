@@ -1,4 +1,5 @@
 import 'package:c_billing/core/services/live_refresh_mixin.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -1087,7 +1088,7 @@ class _ExpensesPageState extends State<ExpensesPage>
     } else if (amount >= 1000) {
       return '${(amount / 1000).toStringAsFixed(1)}K';
     }
-    return amount.toStringAsFixed(0);
+    return MoneyFormat.amount(amount);
   }
 
   Future<void> _showAddExpenseSheet() async {
@@ -1496,7 +1497,7 @@ class _ExpenseCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      '₹${expense.amount.toStringAsFixed(0)}',
+                      MoneyFormat.rupee(expense.amount),
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -1605,7 +1606,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
     if (expense != null) {
       _titleController.text = expense.title;
       _descriptionController.text = expense.description ?? '';
-      _amountController.text = expense.amount.toStringAsFixed(0);
+      _amountController.text = MoneyFormat.amount(expense.amount);
       _vendorController.text = expense.vendorName ?? '';
       _receiptController.text = expense.receiptNumber ?? '';
       _notesController.text = expense.notes ?? '';
@@ -2324,7 +2325,7 @@ class _ExpenseDetailsSheet extends StatelessWidget {
                 ),
               ),
               Text(
-                '₹${expense.amount.toStringAsFixed(0)}',
+                MoneyFormat.rupee(expense.amount),
                 style: const TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w700,

@@ -29,11 +29,13 @@ import 'purchase_report_settings_page.dart';
 import 'invoice_scanner_page.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/common_widgets/glass_icon_fab.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 
 // Lets the dashboard download button trigger the visible purchase report.
 class PurchaseScreenActions {
@@ -293,29 +295,41 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
     _loadPurchasesFromLocal();
   }
 
-  // Show purchase details bottom sheet
+  // Show purchase details bottom sheet (shared Add Product chrome)
   void _showPurchaseDetails(PurchaseBatchEntity purchase) {
-    showAppBottomSheet(
+    showAppFormSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.transparent,
-      builder: (context) => GlassDraggableSheet(
-        initialChildSize: 0.65,
-        minChildSize: 0.4,
-        maxChildSize: 0.92,
-        builder: (_, controller) => _PurchaseDetailsSheet(
-          purchase: purchase,
+      initialChildSize: 0.65,
+      minChildSize: 0.4,
+      maxChildSize: 0.92,
+      builder: (sheetContext, controller) {
+        final cardBg = AppColors.isDark(sheetContext)
+            ? AppColors.card(sheetContext)
+            : AppTheme.white;
+        return AppFormSheetScaffold(
           scrollController: controller,
-          onEdit: () {
-            Navigator.pop(context);
-            _showEditPurchaseDialog(purchase);
-          },
-          onDelete: () async {
-            Navigator.pop(context);
-            _confirmDeletePurchase(purchase);
-          },
-        ),
-      ),
+          icon: Icons.inventory_2_rounded,
+          title: purchase.productName,
+          subtitle: purchase.companyName.isNotEmpty
+              ? purchase.companyName
+              : null,
+          onClose: () => Navigator.pop(sheetContext),
+          footer: _PurchaseDetailsFooter(
+            cardBg: cardBg,
+            editLabel: _localizations.edit,
+            deleteLabel: _localizations.delete,
+            onEdit: () {
+              Navigator.pop(sheetContext);
+              _showEditPurchaseDialog(purchase);
+            },
+            onDelete: () {
+              Navigator.pop(sheetContext);
+              _confirmDeletePurchase(purchase);
+            },
+          ),
+          body: _PurchaseDetailsBody(purchase: purchase),
+        );
+      },
     );
   }
 
@@ -407,16 +421,16 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
     );
   }
 
-  // Show edit purchase dialog
+  // Show edit purchase form sheet (shared Add Product chrome)
   void _showEditPurchaseDialog(PurchaseBatchEntity purchase) {
     final purchasePriceController = TextEditingController(
-      text: purchase.purchasePrice.toStringAsFixed(2),
+      text: MoneyFormat.amount(purchase.purchasePrice),
     );
     final sellingPriceController = TextEditingController(
-      text: purchase.sellingPrice.toStringAsFixed(2),
+      text: MoneyFormat.amount(purchase.sellingPrice),
     );
     final quantityController = TextEditingController(
-      text: purchase.quantityPurchased.toString(),
+      text: Qty.formatDisplay(purchase.quantityPurchased),
     );
     final unitController = TextEditingController(text: purchase.unit);
     final notesController = TextEditingController(text: purchase.notes ?? '');
@@ -437,435 +451,365 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
     // Load custom columns
     final customColumns = ProductSettingsService.instance.activeCustomColumns;
 
-    showDialog(
+    Future<void> submitUpdate(BuildContext sheetContext) async {
+      try {
+        final newPurchasePrice =
+            double.tryParse(purchasePriceController.text) ??
+            purchase.purchasePrice;
+        final newSellingPrice =
+            double.tryParse(sellingPriceController.text) ??
+            purchase.sellingPrice;
+        var newQuantity =
+            Qty.tryParse(quantityController.text) ??
+            purchase.quantityPurchased;
+        final newUnit = unitController.text.trim().isNotEmpty
+            ? unitController.text.trim()
+            : purchase.unit;
+        final newNotes = notesController.text.trim().isNotEmpty
+            ? notesController.text.trim()
+            : null;
+        final newWarranty = int.tryParse(warrantyController.text);
+
+        // Validate: quantity cannot be less than already consumed
+        if (newQuantity < consumed) {
+          GlassyToast.show(
+            sheetContext,
+            'Quantity cannot be less than $consumed (already sold)',
+            isError: true,
+          );
+          return;
+        }
+
+        // Calculate new remaining: newQuantity - consumed
+        final newRemaining = newQuantity - consumed;
+
+        final controller = PurchaseBatchOfflineController.instance;
+        await controller.updateBatch(
+          id: purchase.id,
+          purchasePrice: newPurchasePrice,
+          sellingPrice: newSellingPrice,
+          quantityPurchased: newQuantity,
+          quantityRemaining: newRemaining,
+          unit: newUnit,
+          notes: newNotes,
+          supplierId: selectedSupplierId,
+          supplierName: selectedSupplierName,
+          purchaseDate: selectedPurchaseDate,
+          expiryDate: selectedExpiryDate,
+          productionDate: selectedProductionDate,
+          warrantyMonths: newWarranty,
+        );
+
+        // Notify dashboard
+        DashboardRefreshService.instance.notifyDataChanged(
+          DataChangeType.purchase,
+        );
+
+        // Trigger background sync
+        PurchaseBatchSyncService.instance.syncNow();
+
+        if (mounted && sheetContext.mounted) {
+          Navigator.pop(sheetContext);
+          GlassyToast.show(
+            sheetContext,
+            _localizations.purchaseUpdatedSuccessfully,
+          );
+        }
+      } catch (e) {
+        if (!sheetContext.mounted) return;
+        GlassyToast.show(
+          sheetContext,
+          '${_localizations.errorUpdatingPurchase}: $e',
+          isError: true,
+        );
+      }
+    }
+
+    showAppFormSheet(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: AlertDialog(
-            backgroundColor: AppColors.card(context),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: BorderSide(
-                color: AppTheme.white.withValues(alpha: 0.3),
-                width: 1.5,
-              ),
+      initialChildSize: 0.85,
+      minChildSize: 0.45,
+      maxChildSize: 0.95,
+      builder: (sheetContext, scrollController) => StatefulBuilder(
+        builder: (sheetContext, setDialogState) {
+          final cardBg = AppColors.isDark(sheetContext)
+              ? AppColors.card(sheetContext)
+              : AppTheme.white;
+          return AppFormSheetScaffold(
+            scrollController: scrollController,
+            icon: Icons.edit_rounded,
+            title: _localizations.editPurchase,
+            subtitle: purchase.productName,
+            onClose: () => Navigator.pop(sheetContext),
+            footer: AppFormSheetFooter(
+              cancelLabel: _localizations.cancel,
+              onCancel: () => Navigator.pop(sheetContext),
+              primaryLabel: _localizations.update,
+              primaryIcon: Icons.check_rounded,
+              onPrimary: () => submitUpdate(sheetContext),
             ),
-            title: Row(
+            body: Column(
               children: [
-                Container(
-                  padding: EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: AppColors.accentSoft(context, 0.1),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    Icons.edit_rounded,
-                    color: AppColors.accent(context),
-                    size: 20,
-                  ),
+                AppFormSectionCard(
+                  background: cardBg,
+                  title: _localizations.pricing,
+                  children: [
+                    _buildEditField(
+                      controller: purchasePriceController,
+                      label: _localizations.purchasePrice,
+                      icon: Icons.currency_rupee_rounded,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildEditField(
+                      controller: sellingPriceController,
+                      label: _localizations.salesPrice,
+                      icon: Icons.sell_rounded,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildEditField(
+                            controller: quantityController,
+                            label:
+                                '${_localizations.quantity} (min: $consumed sold)',
+                            icon: Icons.inventory_2_rounded,
+                            keyboardType: TextInputType.number,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildEditField(
+                            controller: unitController,
+                            label: _localizations.unit,
+                            icon: Icons.straighten_rounded,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _localizations.editPurchase,
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                          color: AppColors.accent(context),
+                const SizedBox(height: 14),
+                AppFormSectionCard(
+                  background: cardBg,
+                  title: _localizations.supplier,
+                  children: [
+                    InkWell(
+                      onTap: () async {
+                        final supplier =
+                            await _showSupplierPickerDialog(sheetContext);
+                        if (supplier != null) {
+                          setDialogState(() {
+                            selectedSupplierId = supplier['id'] as String?;
+                            selectedSupplierName =
+                                supplier['fullName'] as String?;
+                          });
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 14,
                         ),
-                      ),
-                      Text(
-                        purchase.productName,
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontWeight: FontWeight.w500,
-                          fontSize: 12,
-                          color: AppTheme.grey600,
+                        decoration: BoxDecoration(
+                          border: Border.all(color: AppTheme.grey300),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Purchase Price
-                  _buildEditField(
-                    controller: purchasePriceController,
-                    label: _localizations.purchasePrice,
-                    icon: Icons.currency_rupee_rounded,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Selling Price
-                  _buildEditField(
-                    controller: sellingPriceController,
-                    label: _localizations.salesPrice,
-                    icon: Icons.sell_rounded,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Quantity
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildEditField(
-                          controller: quantityController,
-                          label:
-                              '${_localizations.quantity} (min: $consumed sold)',
-                          icon: Icons.inventory_2_rounded,
-                          keyboardType: TextInputType.number,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _buildEditField(
-                          controller: unitController,
-                          label: _localizations.unit,
-                          icon: Icons.straighten_rounded,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Supplier selector
-                  InkWell(
-                    onTap: () async {
-                      final supplier = await _showSupplierPickerDialog(context);
-                      if (supplier != null) {
-                        setDialogState(() {
-                          selectedSupplierId = supplier['id'] as String?;
-                          selectedSupplierName =
-                              supplier['fullName'] as String?;
-                        });
-                      }
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 14,
-                      ),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: AppTheme.grey300),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.person_rounded,
-                            size: 20,
-                            color: AppTheme.grey600,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              selectedSupplierName ??
-                                  _localizations.selectSupplier,
-                              style: TextStyle(
-                                fontFamily: 'Literata',
-                                fontSize: 14,
-                                color: selectedSupplierName != null
-                                    ? AppTheme.black87
-                                    : AppTheme.grey,
-                              ),
-                            ),
-                          ),
-                          if (selectedSupplierName != null)
-                            GestureDetector(
-                              onTap: () {
-                                setDialogState(() {
-                                  selectedSupplierId = null;
-                                  selectedSupplierName = null;
-                                });
-                              },
-                              child: Icon(
-                                Icons.close,
-                                size: 18,
-                                color: AppTheme.grey,
-                              ),
-                            ),
-                          if (selectedSupplierName == null)
-                            Icon(Icons.arrow_drop_down, color: AppTheme.grey),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Purchase Date
-                  InkWell(
-                    onTap: () async {
-                      final date = await showDatePicker(
-                        context: context,
-                        initialDate: selectedPurchaseDate ?? DateTime.now(),
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime.now().add(const Duration(days: 1)),
-                      );
-                      if (date != null) {
-                        setDialogState(() => selectedPurchaseDate = date);
-                      }
-                    },
-                    child: _buildDateField(
-                      label: _localizations.purchaseDate,
-                      date: selectedPurchaseDate,
-                      icon: Icons.calendar_today_rounded,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Production Date & Expiry Date
-                  Row(
-                    children: [
-                      Expanded(
-                        child: InkWell(
-                          onTap: () async {
-                            final date = await showDatePicker(
-                              context: context,
-                              initialDate:
-                                  selectedProductionDate ?? DateTime.now(),
-                              firstDate: DateTime(2020),
-                              lastDate: DateTime.now().add(
-                                const Duration(days: 1),
-                              ),
-                            );
-                            if (date != null) {
-                              setDialogState(
-                                () => selectedProductionDate = date,
-                              );
-                            }
-                          },
-                          child: _buildDateField(
-                            label: _localizations.mfgDate,
-                            date: selectedProductionDate,
-                            icon: Icons.factory_rounded,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: InkWell(
-                          onTap: () async {
-                            final date = await showDatePicker(
-                              context: context,
-                              initialDate:
-                                  selectedExpiryDate ??
-                                  DateTime.now().add(const Duration(days: 365)),
-                              firstDate: DateTime.now(),
-                              lastDate: DateTime(2035),
-                            );
-                            if (date != null) {
-                              setDialogState(() => selectedExpiryDate = date);
-                            }
-                          },
-                          child: _buildDateField(
-                            label: _localizations.expiry,
-                            date: selectedExpiryDate,
-                            icon: Icons.event_busy_rounded,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Warranty
-                  _buildEditField(
-                    controller: warrantyController,
-                    label: _localizations.warrantyMonths,
-                    icon: Icons.verified_user_rounded,
-                    keyboardType: TextInputType.number,
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Notes
-                  _buildEditField(
-                    controller: notesController,
-                    label: _localizations.notes,
-                    icon: Icons.notes_rounded,
-                    maxLines: 3,
-                  ),
-
-                  // Custom Fields Section (Read-only display)
-                  if (customColumns.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.tune_rounded,
-                            size: 16,
-                            color: AppTheme.grey600,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            _localizations.customFields,
-                            style: TextStyle(
-                              fontFamily: 'Literata',
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.person_rounded,
+                              size: 20,
                               color: AppTheme.grey600,
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    FutureBuilder<Map<String, dynamic>>(
-                      future: _loadProductCustomFields(purchase.productId),
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState ==
-                            ConnectionState.waiting) {
-                          return Padding(
-                            padding: EdgeInsets.all(8.0),
-                            child: Center(
-                              child: SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: AppColors.accent(context),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                selectedSupplierName ??
+                                    _localizations.selectSupplier,
+                                style: TextStyle(
+                                  fontFamily: 'Literata',
+                                  fontSize: 14,
+                                  color: selectedSupplierName != null
+                                      ? AppTheme.black87
+                                      : AppTheme.grey,
                                 ),
                               ),
                             ),
-                          );
-                        }
-                        final fieldValues = snapshot.data ?? {};
-                        return Column(
-                          children: customColumns.map((column) {
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 12),
-                              child: _buildCustomFieldDisplay(
-                                column,
-                                fieldValues[column.id],
+                            if (selectedSupplierName != null)
+                              GestureDetector(
+                                onTap: () {
+                                  setDialogState(() {
+                                    selectedSupplierId = null;
+                                    selectedSupplierName = null;
+                                  });
+                                },
+                                child: Icon(
+                                  Icons.close,
+                                  size: 18,
+                                  color: AppTheme.grey,
+                                ),
                               ),
-                            );
-                          }).toList(),
-                        );
-                      },
+                            if (selectedSupplierName == null)
+                              Icon(Icons.arrow_drop_down, color: AppTheme.grey),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 14),
+                AppFormSectionCard(
+                  background: cardBg,
+                  title: _localizations.purchaseDate,
+                  children: [
+                    InkWell(
+                      onTap: () async {
+                        final date = await showDatePicker(
+                          context: sheetContext,
+                          initialDate: selectedPurchaseDate ?? DateTime.now(),
+                          firstDate: DateTime(2020),
+                          lastDate:
+                              DateTime.now().add(const Duration(days: 1)),
+                        );
+                        if (date != null) {
+                          setDialogState(() => selectedPurchaseDate = date);
+                        }
+                      },
+                      child: _buildDateField(
+                        label: _localizations.purchaseDate,
+                        date: selectedPurchaseDate,
+                        icon: Icons.calendar_today_rounded,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: InkWell(
+                            onTap: () async {
+                              final date = await showDatePicker(
+                                context: sheetContext,
+                                initialDate:
+                                    selectedProductionDate ?? DateTime.now(),
+                                firstDate: DateTime(2020),
+                                lastDate: DateTime.now().add(
+                                  const Duration(days: 1),
+                                ),
+                              );
+                              if (date != null) {
+                                setDialogState(
+                                  () => selectedProductionDate = date,
+                                );
+                              }
+                            },
+                            child: _buildDateField(
+                              label: _localizations.mfgDate,
+                              date: selectedProductionDate,
+                              icon: Icons.factory_rounded,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: InkWell(
+                            onTap: () async {
+                              final date = await showDatePicker(
+                                context: sheetContext,
+                                initialDate: selectedExpiryDate ??
+                                    DateTime.now().add(
+                                      const Duration(days: 365),
+                                    ),
+                                firstDate: DateTime.now(),
+                                lastDate: DateTime(2035),
+                              );
+                              if (date != null) {
+                                setDialogState(() => selectedExpiryDate = date);
+                              }
+                            },
+                            child: _buildDateField(
+                              label: _localizations.expiry,
+                              date: selectedExpiryDate,
+                              icon: Icons.event_busy_rounded,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    _buildEditField(
+                      controller: warrantyController,
+                      label: _localizations.warrantyMonths,
+                      icon: Icons.verified_user_rounded,
+                      keyboardType: TextInputType.number,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                AppFormSectionCard(
+                  background: cardBg,
+                  title: _localizations.notes,
+                  children: [
+                    _buildEditField(
+                      controller: notesController,
+                      label: _localizations.notes,
+                      icon: Icons.notes_rounded,
+                      maxLines: 3,
+                    ),
+                  ],
+                ),
+                if (customColumns.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  AppFormSectionCard(
+                    background: cardBg,
+                    title: _localizations.customFields,
+                    children: [
+                      FutureBuilder<Map<String, dynamic>>(
+                        future: _loadProductCustomFields(purchase.productId),
+                        builder: (context, snapshot) {
+                          if (snapshot.connectionState ==
+                              ConnectionState.waiting) {
+                            return Padding(
+                              padding: EdgeInsets.all(8.0),
+                              child: Center(
+                                child: SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AppColors.accent(context),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                          final fieldValues = snapshot.data ?? {};
+                          return Column(
+                            children: customColumns.map((column) {
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: _buildCustomFieldDisplay(
+                                  column,
+                                  fieldValues[column.id],
+                                ),
+                              );
+                            }).toList(),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
                 ],
-              ),
+              ],
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(
-                  _localizations.cancel,
-                  style: const TextStyle(
-                    fontFamily: 'Literata',
-                    color: AppTheme.grey,
-                  ),
-                ),
-              ),
-              ElevatedButton(
-                onPressed: () async {
-                  try {
-                    final newPurchasePrice =
-                        double.tryParse(purchasePriceController.text) ??
-                        purchase.purchasePrice;
-                    final newSellingPrice =
-                        double.tryParse(sellingPriceController.text) ??
-                        purchase.sellingPrice;
-                    var newQuantity =
-                        Qty.tryParse(quantityController.text) ??
-                        purchase.quantityPurchased;
-                    final newUnit = unitController.text.trim().isNotEmpty
-                        ? unitController.text.trim()
-                        : purchase.unit;
-                    final newNotes = notesController.text.trim().isNotEmpty
-                        ? notesController.text.trim()
-                        : null;
-                    final newWarranty = int.tryParse(warrantyController.text);
-
-                    // Validate: quantity cannot be less than already consumed
-                    if (newQuantity < consumed) {
-                      GlassyToast.show(
-                        context,
-                        'Quantity cannot be less than $consumed (already sold)',
-                        isError: true,
-                      );
-                      return;
-                    }
-
-                    // Calculate new remaining: newQuantity - consumed
-                    final newRemaining = newQuantity - consumed;
-
-                    final controller = PurchaseBatchOfflineController.instance;
-                    await controller.updateBatch(
-                      id: purchase.id,
-                      purchasePrice: newPurchasePrice,
-                      sellingPrice: newSellingPrice,
-                      quantityPurchased: newQuantity,
-                      quantityRemaining: newRemaining,
-                      unit: newUnit,
-                      notes: newNotes,
-                      supplierId: selectedSupplierId,
-                      supplierName: selectedSupplierName,
-                      purchaseDate: selectedPurchaseDate,
-                      expiryDate: selectedExpiryDate,
-                      productionDate: selectedProductionDate,
-                      warrantyMonths: newWarranty,
-                    );
-
-                    // Notify dashboard
-                    DashboardRefreshService.instance.notifyDataChanged(
-                      DataChangeType.purchase,
-                    );
-
-                    // Trigger background sync
-                    PurchaseBatchSyncService.instance.syncNow();
-
-                    if (mounted && context.mounted) {
-                      Navigator.pop(context);
-                      GlassyToast.show(
-                        context,
-                        _localizations.purchaseUpdatedSuccessfully,
-                      );
-                    }
-                  } catch (e) {
-                    if (!context.mounted) return;
-                    GlassyToast.show(
-                      context,
-                      '${_localizations.errorUpdatingPurchase}: $e',
-                      isError: true,
-                    );
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.action(context),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  _localizations.update,
-                  style: const TextStyle(
-                    fontFamily: 'Literata',
-                    color: AppTheme.white,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -1228,7 +1172,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Qty: ${purchase.quantityPurchased} ${purchase.unit} • ₹${purchase.purchasePrice.toStringAsFixed(2)}/unit',
+                      'Qty: ${Qty.formatDisplay(purchase.quantityPurchased)} ${purchase.unit} • ${MoneyFormat.rupee(purchase.purchasePrice)}/unit',
                       style: TextStyle(
                         fontFamily: 'Literata',
                         fontSize: 12,
@@ -1720,30 +1664,24 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
   }
 }
 
-// Purchase details bottom sheet
-class _PurchaseDetailsSheet extends StatefulWidget {
+// Purchase details body (header/footer come from AppFormSheetScaffold)
+class _PurchaseDetailsBody extends StatefulWidget {
   final PurchaseBatchEntity purchase;
-  final ScrollController? scrollController;
-  final VoidCallback? onEdit;
-  final VoidCallback? onDelete;
 
-  const _PurchaseDetailsSheet({
-    required this.purchase,
-    this.scrollController,
-    this.onEdit,
-    this.onDelete,
-  });
+  const _PurchaseDetailsBody({required this.purchase});
 
   @override
-  State<_PurchaseDetailsSheet> createState() => _PurchaseDetailsSheetState();
+  State<_PurchaseDetailsBody> createState() => _PurchaseDetailsBodyState();
 }
 
-class _PurchaseDetailsSheetState extends State<_PurchaseDetailsSheet> {
-  // Calculate total amount for this batch
+class _PurchaseDetailsBodyState extends State<_PurchaseDetailsBody> {
+  late final AppLocalizations _localizations = AppLocalizations.of(
+    LanguageService.instance.currentLanguage,
+  );
+
   double get totalAmount =>
       widget.purchase.purchasePrice * widget.purchase.quantityPurchased;
 
-  // Load custom field values from the product
   Future<Map<String, dynamic>> _loadProductCustomFields() async {
     try {
       final product = await ProductOfflineController.instance
@@ -1764,243 +1702,147 @@ class _PurchaseDetailsSheetState extends State<_PurchaseDetailsSheet> {
     final dateFormat = DateFormat('dd MMM yyyy');
     final timeFormat = DateFormat('hh:mm a');
     final customColumns = ProductSettingsService.instance.activeCustomColumns;
+    final cardBg = AppColors.isDark(context)
+        ? AppColors.card(context)
+        : AppTheme.white;
+    final purchase = widget.purchase;
 
-    return SingleChildScrollView(
-      controller: widget.scrollController,
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const GlassSheetHandle(),
-          SizedBox(height: 12),
-
-          // Header
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AppFormSectionCard(
+          background: cardBg,
+          title: _localizations.quantity,
+          children: [
+            _buildDetailRow(
+              _localizations.quantity,
+              '${Qty.formatDisplay(purchase.quantityPurchased)} ${purchase.unit}',
+            ),
+            _buildDetailRow(
+              _localizations.purchasePrice,
+              '${MoneyFormat.rupee(purchase.purchasePrice)}/${_localizations.perUnit}',
+            ),
+            _buildDetailRow(
+              _localizations.salesPrice,
+              '${MoneyFormat.rupee(purchase.sellingPrice)}/${_localizations.perUnit}',
+            ),
+            _buildDetailRow(
+              _localizations.totalAmount,
+              MoneyFormat.rupee(totalAmount),
+              highlight: true,
+            ),
+          ],
+        ),
+        if (purchase.supplierName != null &&
+            purchase.supplierName!.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          AppFormSectionCard(
+            background: cardBg,
+            title: _localizations.supplier,
             children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: AppColors.accentSoft(context, 0.1),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(
-                  Icons.inventory_2_rounded,
-                  color: AppColors.accent(context),
-                  size: 28,
-                ),
-              ),
-              SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.purchase.productName,
-                      style: TextStyle(
-                        fontFamily: 'Literata',
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
-                        color: AppColors.accent(context),
-                      ),
-                    ),
-                    if (widget.purchase.companyName.isNotEmpty)
-                      Text(
-                        widget.purchase.companyName,
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontWeight: FontWeight.w500,
-                          fontSize: 14,
-                          color: AppTheme.grey600,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+              _buildDetailRow(_localizations.supplier, purchase.supplierName!),
             ],
           ),
-
-          const SizedBox(height: 24),
-
-          // Details grid
-          _buildDetailRow(
-            'Quantity',
-            '${widget.purchase.quantityPurchased} ${widget.purchase.unit}',
-          ),
-          _buildDetailRow(
-            'Purchase Price',
-            '₹${widget.purchase.purchasePrice.toStringAsFixed(2)}/unit',
-          ),
-          _buildDetailRow(
-            'Sales Price',
-            '₹${widget.purchase.sellingPrice.toStringAsFixed(2)}/unit',
-          ),
-          _buildDetailRow(
-            'Total Amount',
-            '₹${totalAmount.toStringAsFixed(2)}',
-            highlight: true,
-          ),
-
-          if (widget.purchase.supplierName != null &&
-              widget.purchase.supplierName!.isNotEmpty)
-            _buildDetailRow('Supplier', widget.purchase.supplierName!),
-
-          _buildDetailRow(
-            'Date',
-            dateFormat.format(widget.purchase.purchaseDate),
-          ),
-          _buildDetailRow(
-            'Time',
-            timeFormat.format(widget.purchase.purchaseDate),
-          ),
-
-          if (widget.purchase.productionDate != null)
+        ],
+        const SizedBox(height: 14),
+        AppFormSectionCard(
+          background: cardBg,
+          title: _localizations.purchaseDate,
+          children: [
             _buildDetailRow(
-              'Production Date',
-              dateFormat.format(widget.purchase.productionDate!),
+              _localizations.purchaseDate,
+              dateFormat.format(purchase.purchaseDate),
             ),
-
-          if (widget.purchase.expiryDate != null)
             _buildDetailRow(
-              'Expiry Date',
-              dateFormat.format(widget.purchase.expiryDate!),
+              'Time',
+              timeFormat.format(purchase.purchaseDate),
             ),
-
-          if (widget.purchase.warrantyMonths != null &&
-              widget.purchase.warrantyMonths! > 0)
-            _buildDetailRow(
-              'Warranty',
-              '${widget.purchase.warrantyMonths} months',
-            ),
-
-          if (widget.purchase.notes != null &&
-              widget.purchase.notes!.isNotEmpty) ...[
-            SizedBox(height: 16),
-            Text(
-              'Notes',
-              style: TextStyle(
-                fontFamily: 'Literata',
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-                color: AppColors.accent(context),
+            if (purchase.productionDate != null)
+              _buildDetailRow(
+                _localizations.productionDate,
+                dateFormat.format(purchase.productionDate!),
               ),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.chipFill(context),
-                borderRadius: BorderRadius.circular(10),
+            if (purchase.expiryDate != null)
+              _buildDetailRow(
+                _localizations.expiryDate,
+                dateFormat.format(purchase.expiryDate!),
               ),
-              child: Text(
-                widget.purchase.notes!,
-                style: TextStyle(
-                  fontFamily: 'Literata',
-                  fontWeight: FontWeight.w400,
-                  fontSize: 13,
-                  color: AppTheme.grey700,
-                ),
+            if (purchase.warrantyMonths != null &&
+                purchase.warrantyMonths! > 0)
+              _buildDetailRow(
+                _localizations.warrantyMonths,
+                '${purchase.warrantyMonths} months',
               ),
-            ),
           ],
-
-          // Custom Fields Section
-          if (customColumns.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Icon(Icons.tune_rounded, size: 16, color: AppTheme.grey600),
-                const SizedBox(width: 8),
-                Text(
-                  'Custom Fields',
+        ),
+        if (purchase.notes != null && purchase.notes!.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          AppFormSectionCard(
+            background: cardBg,
+            title: _localizations.notes,
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.chipFill(context),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  purchase.notes!,
                   style: TextStyle(
                     fontFamily: 'Literata',
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.grey600,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            FutureBuilder<Map<String, dynamic>>(
-              future: _loadProductCustomFields(),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return Padding(
-                    padding: EdgeInsets.all(8.0),
-                    child: Center(
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.accent(context),
-                        ),
-                      ),
-                    ),
-                  );
-                }
-                final fieldValues = snapshot.data ?? {};
-                return Column(
-                  children: customColumns.map((column) {
-                    final value = fieldValues[column.id];
-                    String displayValue = _formatCustomFieldValue(
-                      column,
-                      value,
-                    );
-                    return _buildDetailRow(column.name, displayValue);
-                  }).toList(),
-                );
-              },
-            ),
-          ],
-
-          SizedBox(height: 24),
-
-          // Action buttons
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: widget.onEdit,
-                  icon: Icon(Icons.edit_rounded, size: 18),
-                  label: Text('Edit'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.action(context),
-                    side: BorderSide(color: AppColors.accent(context)),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: widget.onDelete,
-                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                  label: const Text('Delete'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppTheme.red,
-                    side: const BorderSide(color: AppTheme.red),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    fontWeight: FontWeight.w400,
+                    fontSize: 13,
+                    color: AppTheme.grey700,
                   ),
                 ),
               ),
             ],
           ),
         ],
-      ),
+        if (customColumns.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          AppFormSectionCard(
+            background: cardBg,
+            title: _localizations.customFields,
+            children: [
+              FutureBuilder<Map<String, dynamic>>(
+                future: _loadProductCustomFields(),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return Padding(
+                      padding: EdgeInsets.all(8.0),
+                      child: Center(
+                        child: SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.accent(context),
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+                  final fieldValues = snapshot.data ?? {};
+                  return Column(
+                    children: customColumns.map((column) {
+                      final value = fieldValues[column.id];
+                      final displayValue =
+                          _formatCustomFieldValue(column, value);
+                      return _buildDetailRow(column.name, displayValue);
+                    }).toList(),
+                  );
+                },
+              ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 
-  // Format custom field value for display
   String _formatCustomFieldValue(CustomColumn column, dynamic value) {
     if (value == null) return '-';
 
@@ -2016,7 +1858,9 @@ class _PurchaseDetailsSheetState extends State<_PurchaseDetailsSheet> {
         }
         return '-';
       case CustomColumnType.boolean:
-        return value == true || value == 'true' ? 'Yes' : 'No';
+        return value == true || value == 'true'
+            ? _localizations.yes
+            : _localizations.no;
       default:
         return value.toString().isEmpty ? '-' : value.toString();
     }
@@ -2037,16 +1881,105 @@ class _PurchaseDetailsSheetState extends State<_PurchaseDetailsSheet> {
               color: AppTheme.grey600,
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontFamily: 'Literata',
-              fontWeight: highlight ? FontWeight.w800 : FontWeight.w600,
-              fontSize: highlight ? 16 : 14,
-              color: highlight ? AppColors.action(context) : AppTheme.grey800,
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontWeight: highlight ? FontWeight.w800 : FontWeight.w600,
+                fontSize: highlight ? 16 : 14,
+                color: highlight
+                    ? AppColors.action(context)
+                    : AppTheme.grey800,
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Sticky Edit + Delete footer matching AppFormSheetFooter chrome.
+class _PurchaseDetailsFooter extends StatelessWidget {
+  final Color cardBg;
+  final String editLabel;
+  final String deleteLabel;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  const _PurchaseDetailsFooter({
+    required this.cardBg,
+    required this.editLabel,
+    required this.deleteLabel,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+      decoration: BoxDecoration(
+        color: cardBg,
+        border: Border(
+          top: BorderSide(color: AppColors.border(context)),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: onEdit,
+                icon: const Icon(Icons.edit_rounded, size: 18),
+                label: Text(
+                  editLabel,
+                  style: const TextStyle(
+                    fontFamily: 'Literata',
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.action(context),
+                  side: BorderSide(
+                    color: AppColors.action(context).withValues(alpha: 0.45),
+                  ),
+                  backgroundColor: cardBg,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: onDelete,
+                icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                label: Text(
+                  deleteLabel,
+                  style: const TextStyle(
+                    fontFamily: 'Literata',
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.red,
+                  side: const BorderSide(color: AppTheme.red),
+                  backgroundColor: cardBg,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

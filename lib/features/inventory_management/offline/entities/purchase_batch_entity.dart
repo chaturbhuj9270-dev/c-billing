@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
+import 'package:c_billing/core/utils/firestore_payload_compact.dart';
 import 'package:c_billing/core/utils/qty.dart';
 
 // Helper to parse DateTime from Firestore Timestamp or ISO8601 string
@@ -222,33 +223,38 @@ class PurchaseBatchEntity {
     );
   }
 
-  // Convert to Map for API sync
+  // Convert to Map for API sync (compact: omit null/empty; keep FIFO qty/prices)
   Map<String, dynamic> toSyncPayload() {
-    return {
-      'batchId': serverId,
-      'productId': productId,
-      'productName': productName,
-      'companyName': companyName,
-      'modelName': modelName,
-      'category': category,
-      'productUniqueKey': productUniqueKey,
-      'purchasePrice': purchasePrice,
-      'sellingPrice': sellingPrice,
-      'quantityPurchased': quantityPurchased,
-      'quantityRemaining': quantityRemaining,
-      'purchaseDate': purchaseDate.toIso8601String(),
-      'supplierId': supplierId,
-      'supplierName': supplierName,
-      'unit': unit,
-      'batchNumber': batchNumber,
-      'expiryDate': expiryDate?.toIso8601String(),
-      'productionDate': productionDate?.toIso8601String(),
-      'warrantyMonths': warrantyMonths,
-      'notes': notes,
-      'isConsumed': isConsumed,
-      'createdAt': createdAt.toIso8601String(),
-      'updatedAt': updatedAt.toIso8601String(),
-    };
+    return compactFirestorePayload(
+      {
+        'batchId': serverId,
+        'productId': productId,
+        'productName': productName,
+        'companyName': companyName,
+        'modelName': modelName,
+        'category': category,
+        'productUniqueKey': productUniqueKey,
+        'purchasePrice': purchasePrice,
+        'sellingPrice': sellingPrice,
+        'quantityPurchased': quantityPurchased,
+        'quantityRemaining': quantityRemaining,
+        'purchaseDate': purchaseDate.toIso8601String(),
+        'supplierId': supplierId,
+        'supplierName': supplierName,
+        'unit': unit,
+        'batchNumber': batchNumber,
+        'expiryDate': expiryDate?.toIso8601String(),
+        'productionDate': productionDate?.toIso8601String(),
+        'warrantyMonths': warrantyMonths,
+        'notes': notes,
+        'isConsumed': isConsumed,
+        'createdAt': createdAt.toIso8601String(),
+        'updatedAt': updatedAt.toIso8601String(),
+      },
+      omitDefaults: const {
+        'isConsumed': false,
+      },
+    );
   }
 
   // Convert to Map for UI

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
+import 'package:c_billing/core/utils/firestore_payload_compact.dart';
 import '../../domain/utils/purchase_tax_calculator.dart';
 
 // Helper to parse DateTime from Firestore Timestamp or ISO8601 string
@@ -292,9 +293,9 @@ class PurchaseEntity {
     );
   }
 
-  // Convert to Map for API sync
+  // Convert to Map for API sync (compact: omit null/empty; skip GST zeros when unused)
   Map<String, dynamic> toSyncPayload() {
-    return {
+    final map = <String, dynamic>{
       'id': serverId,
       'productId': productId,
       'productName': productName,
@@ -311,26 +312,53 @@ class PurchaseEntity {
       'expiryDate': expiryDate?.toIso8601String(),
       'warrantyMonths': warrantyMonths,
       'notes': notes,
-      'isGstApplied': isGstApplied,
-      'isTaxInclusive': isTaxInclusive,
-      'isInterstate': isInterstate,
-      'taxableValue': taxableValue,
-      'cgstPercent': cgstPercent,
-      'sgstPercent': sgstPercent,
-      'igstPercent': igstPercent,
-      'otherTaxPercent': otherTaxPercent,
-      'otherTaxName': otherTaxName,
-      'cgstAmount': cgstAmount,
-      'sgstAmount': sgstAmount,
-      'igstAmount': igstAmount,
-      'otherTaxAmount': otherTaxAmount,
-      'totalTaxAmount': totalTaxAmount,
-      'hsnCode': hsnCode,
-      'supplierGstin': supplierGstin,
-      'claimItc': claimItc,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };
+
+    // GST snapshot only when applied (fromServer defaults missing flags/amounts).
+    if (isGstApplied) {
+      map['isGstApplied'] = true;
+      map['isTaxInclusive'] = isTaxInclusive;
+      map['isInterstate'] = isInterstate;
+      map['taxableValue'] = taxableValue;
+      map['cgstPercent'] = cgstPercent;
+      map['sgstPercent'] = sgstPercent;
+      map['igstPercent'] = igstPercent;
+      map['otherTaxPercent'] = otherTaxPercent;
+      map['otherTaxName'] = otherTaxName;
+      map['cgstAmount'] = cgstAmount;
+      map['sgstAmount'] = sgstAmount;
+      map['igstAmount'] = igstAmount;
+      map['otherTaxAmount'] = otherTaxAmount;
+      map['totalTaxAmount'] = totalTaxAmount;
+      map['hsnCode'] = hsnCode;
+      map['supplierGstin'] = supplierGstin;
+    }
+
+    // claimItc defaults to true on read; only persist the non-default.
+    if (!claimItc) {
+      map['claimItc'] = false;
+    }
+
+    return compactFirestorePayload(
+      map,
+      omitZeroKeys: const {
+        'cgstPercent',
+        'sgstPercent',
+        'igstPercent',
+        'otherTaxPercent',
+        'cgstAmount',
+        'sgstAmount',
+        'igstAmount',
+        'otherTaxAmount',
+        'totalTaxAmount',
+      },
+      omitDefaults: const {
+        'isTaxInclusive': false,
+        'isInterstate': false,
+      },
+    );
   }
 
   // Convert to Map for UI (compatible with existing purchase page)

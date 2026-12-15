@@ -1,4 +1,5 @@
 import 'package:c_billing/core/services/live_refresh_mixin.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -1010,7 +1011,7 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
       if (mounted) {
         GlassyToast.show(
           context,
-          'Payment of ₹${amount.toStringAsFixed(0)} recorded',
+          'Payment of ${MoneyFormat.rupee(amount)} recorded',
         );
       }
 
@@ -1056,7 +1057,7 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
       final order = byKey[allocation.key];
       if (order == null) continue;
       final line =
-          'Payment ₹${allocation.amount.toStringAsFixed(0)} received on $stamp'
+          'Payment ${MoneyFormat.rupee(allocation.amount)} received on $stamp'
           '${paymentMethod == null ? '' : ' via $paymentMethod'}'
           '${(description == null || description.trim().isEmpty) ? '' : ' - ${description.trim()}'}';
       final existingNotes = (order.notes ?? '').trim();
@@ -1397,7 +1398,7 @@ class _TransactionCard extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '${isCredit ? '-' : '+'}₹${transaction.amount.abs().toStringAsFixed(0)}',
+                          '${isCredit ? '-' : '+'}${MoneyFormat.rupee(transaction.amount.abs())}',
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -2049,14 +2050,14 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
   }
 
   String _pendingLine() {
-    final total = 'Pending: ₹${widget.pendingAmount.toStringAsFixed(0)}';
+    final total = 'Pending: ${MoneyFormat.rupee(widget.pendingAmount)}';
     final invoice = widget.invoicePending;
     if (invoice == null) return total;
     final events = widget.pendingAmount - invoice;
     if (events <= 0.009 || invoice <= 0.009) {
       return events > 0.009 ? '$total (events)' : total;
     }
-    return '$total (invoices ₹${invoice.toStringAsFixed(0)} + events ₹${events.toStringAsFixed(0)})';
+    return '$total (invoices ${MoneyFormat.rupee(invoice)} + events ${MoneyFormat.rupee(events)})';
   }
 
   void _savePayment() {
@@ -2270,7 +2271,7 @@ class _EventOrderCard extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          '₹${amount.toStringAsFixed(0)}',
+          MoneyFormat.rupee(amount),
           style: TextStyle(
             fontFamily: 'Literata',
             fontSize: 14,

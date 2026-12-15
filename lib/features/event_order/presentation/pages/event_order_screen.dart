@@ -24,6 +24,7 @@ import '../../../product/offline/controllers/product_offline_controller.dart';
 import '../../../product/offline/entities/product_entity.dart';
 import '../../../billing/presentation/widgets/barcode_scanner_sheet.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/common_widgets/app_tab_bar.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
@@ -172,8 +173,8 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     _serviceCharges
       ..clear()
       ..addAll(order.serviceCharges);
-    _advanceController.text = order.advanceAmount.toStringAsFixed(0);
-    _eventChargesController.text = order.eventCharges.toStringAsFixed(0);
+    _advanceController.text = MoneyFormat.amount(order.advanceAmount);
+    _eventChargesController.text = MoneyFormat.amount(order.eventCharges);
     _notesController.text = order.notes ?? '';
 
     // Load custom field values from existing order
@@ -319,9 +320,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         advanceAmount: parsed,
         totalAmount: total,
       );
-      final text = capped == capped.roundToDouble()
-          ? capped.toStringAsFixed(0)
-          : capped.toStringAsFixed(2);
+      final text = MoneyFormat.amount(capped);
       _advanceController.value = TextEditingValue(
         text: text,
         selection: TextSelection.collapsed(offset: text.length),
@@ -1567,7 +1566,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                           ),
                         ),
                         child: Text(
-                          '₹${subEvent.charges.toStringAsFixed(0)}',
+                          MoneyFormat.rupee(subEvent.charges),
                           style: TextStyle(
                             fontFamily: 'Literata',
                             color: AppTheme.green800,
@@ -1751,7 +1750,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                 ),
               ),
               Text(
-                '₹${_totalAmount.toStringAsFixed(0)}',
+                MoneyFormat.rupee(_totalAmount),
                 style: TextStyle(
                   fontFamily: 'Literata',
                   fontSize: 20,
@@ -1790,7 +1789,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
           ],
         ),
         Text(
-          '₹${amount.toStringAsFixed(0)}',
+          MoneyFormat.rupee(amount),
           style: TextStyle(
             fontFamily: 'Literata',
             fontSize: 15,
@@ -2059,7 +2058,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                         children: [
                           Text(
                             hasItems
-                                ? '${_orderItems.length} • ₹${_productsTotal.toStringAsFixed(0)}'
+                                ? '${_orderItems.length} • ${MoneyFormat.rupee(_productsTotal)}'
                                 : l10n.selectProduct,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -2230,7 +2229,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                     child: Row(
                       children: [
                         Text(
-                          '₹${item.rate.toStringAsFixed(0)}',
+                          MoneyFormat.rupee(item.rate),
                           style: TextStyle(
                             fontFamily: 'Literata',
                             fontSize: 11,
@@ -2412,7 +2411,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             SizedBox(
               width: 55,
               child: Text(
-                '₹${item.total.toStringAsFixed(0)}',
+                MoneyFormat.rupee(item.total),
                 textAlign: TextAlign.right,
                 style: TextStyle(
                   fontFamily: 'Literata',
@@ -2914,7 +2913,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             ),
             const SizedBox(height: 2),
             Text(
-              '₹${amount.toStringAsFixed(0)}',
+              MoneyFormat.rupee(amount),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -3053,7 +3052,9 @@ class _EventOrderScreenState extends State<EventOrderScreen>
   void _showSubEventDialog({SubEvent? subEvent, int? editIndex}) {
     final nameController = TextEditingController(text: subEvent?.name ?? '');
     final chargesController = TextEditingController(
-      text: subEvent?.charges.toStringAsFixed(0) ?? '',
+      text: subEvent != null
+          ? MoneyFormat.amount(subEvent.charges)
+          : '',
     );
     final notesController = TextEditingController(text: subEvent?.notes ?? '');
     DateTime selectedDate = subEvent?.date ?? _eventDate;
@@ -3829,7 +3830,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       text: item?.quantity.toString() ?? '1',
     );
     final rateController = TextEditingController(
-      text: item?.rate.toStringAsFixed(0) ?? '',
+      text: item != null ? MoneyFormat.amount(item.rate) : '',
     );
     final discountController = TextEditingController(
       text: item?.discountPercent.toString() ?? '0',
@@ -3946,7 +3947,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                 ),
                               ),
                               subtitle: Text(
-                                '₹${product.salesPrice.toStringAsFixed(0)} | Stock: ${product.currentStock}',
+                                '${MoneyFormat.amount(product.salesPrice)} | Stock: ${product.currentStock}',
                                 style: TextStyle(
                                   fontFamily: 'Literata',
                                   color: AppTheme.grey600,
@@ -3956,8 +3957,8 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                               onTap: () {
                                 setDialogState(() {
                                   selectedProduct = product;
-                                  rateController.text = product.salesPrice
-                                      .toStringAsFixed(0);
+                                  rateController.text =
+                                      MoneyFormat.amount(product.salesPrice);
                                 });
                               },
                             );
@@ -4653,7 +4654,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
   void _selectProduct(ProductEntity product) {
     setState(() {
       _selectedProduct = product;
-      _rateController.text = product.salesPrice.toStringAsFixed(0);
+      _rateController.text = MoneyFormat.amount(product.salesPrice);
     });
     // Show snackbar feedback
     GlassyToast.dismiss();
@@ -5055,7 +5056,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                                         Row(
                                           children: [
                                             Text(
-                                              '₹${product.salesPrice.toStringAsFixed(0)}',
+                                              MoneyFormat.rupee(product.salesPrice),
                                               style: TextStyle(
                                                 fontFamily: 'Literata',
                                                 fontWeight: FontWeight.w700,
@@ -5149,7 +5150,10 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                           ),
                         ),
                         Text(
-                          '₹${_rateController.text.isNotEmpty ? _rateController.text : _selectedProduct!.salesPrice.toStringAsFixed(0)}',
+                          MoneyFormat.rupee(
+                            double.tryParse(_rateController.text) ??
+                                _selectedProduct!.salesPrice,
+                          ),
                           style: TextStyle(
                             fontFamily: 'Literata',
                             fontSize: 12,

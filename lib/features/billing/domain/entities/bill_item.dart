@@ -24,6 +24,10 @@ class BillItem {
   final String? sellUnit; // Unit used for sale (kg, gm, Strip, Tablet, …)
   /// Pack size when product supports bulk↔loose (stock qty is always base).
   final int unitsPerPack;
+  /// Mid unit label when nested pack (Box→Bottle→base). Null = single-level.
+  final String? innerUnit;
+  /// Base stock qty per mid unit (for Bottle display ↔ stock).
+  final double? baseQtyPerInner;
   // Salesperson token for this line (cloth collection - per product).
   final int? employeeToken;
   /// Batch picked on the bill (Drift id); FIFO deducts it first. Null → plain FIFO.
@@ -53,6 +57,8 @@ class BillItem {
     this.unit,
     this.sellUnit,
     this.unitsPerPack = 1,
+    this.innerUnit,
+    this.baseQtyPerInner,
     this.employeeToken,
     this.batchLocalId,
     this.batchNumber,
@@ -154,6 +160,19 @@ class BillItem {
     if (sellUnit == 'ml' && unit?.toLowerCase() == 'ltr') {
       return '${fmt(quantity * 1000)} ml';
     }
+    final inner = innerUnit?.trim();
+    final innerFactor = baseQtyPerInner ?? 0;
+    final sellingInner = inner != null &&
+        inner.isNotEmpty &&
+        innerFactor > 0 &&
+        sellUnit != null &&
+        sellUnit!.trim().toLowerCase() == inner.toLowerCase() &&
+        (unit == null ||
+            sellUnit!.trim().toLowerCase() != unit!.trim().toLowerCase());
+    if (sellingInner) {
+      final q = quantity / innerFactor;
+      return '${fmt(q)} $inner';
+    }
     final pack = unitsPerPack < 1 ? 1 : unitsPerPack;
     final sellingPack = pack > 1 &&
         sellUnit != null &&
@@ -161,7 +180,10 @@ class BillItem {
         unit != null &&
         sellUnit!.trim().toLowerCase() != unit!.trim().toLowerCase() &&
         sellUnit != 'gm' &&
-        sellUnit != 'ml';
+        sellUnit != 'ml' &&
+        !(inner != null &&
+            inner.isNotEmpty &&
+            sellUnit!.trim().toLowerCase() == inner.toLowerCase());
     if (sellingPack) {
       final q = quantity / pack;
       final label = sellUnit!.trim();
@@ -221,6 +243,8 @@ class BillItem {
         unit: json['unit'] as String?,
         sellUnit: json['sellUnit'] as String?,
         unitsPerPack: (json['unitsPerPack'] as num?)?.toInt() ?? 1,
+        innerUnit: json['innerUnit'] as String?,
+        baseQtyPerInner: (json['baseQtyPerInner'] as num?)?.toDouble(),
         employeeToken: _parseToken(json['employeeToken']),
         batchLocalId: parseBatchLocalId(json['batchLocalId']),
         batchNumber: _nonEmpty(json['batchNumber']),
@@ -266,6 +290,10 @@ class BillItem {
       'unit': unit,
       'sellUnit': sellUnit,
       'unitsPerPack': unitsPerPack,
+      if (innerUnit != null && innerUnit!.trim().isNotEmpty)
+        'innerUnit': innerUnit,
+      if (baseQtyPerInner != null && baseQtyPerInner! > 0)
+        'baseQtyPerInner': baseQtyPerInner,
       if (employeeToken != null) 'employeeToken': employeeToken,
       if (batchLocalId != null) 'batchLocalId': batchLocalId,
       if (batchNumber != null) 'batchNumber': batchNumber,
@@ -300,6 +328,8 @@ class BillItem {
     String? unit,
     String? sellUnit,
     int? unitsPerPack,
+    String? innerUnit,
+    double? baseQtyPerInner,
     int? employeeToken,
     bool clearEmployeeToken = false,
     int? batchLocalId,
@@ -326,6 +356,8 @@ class BillItem {
       unit: unit ?? this.unit,
       sellUnit: sellUnit ?? this.sellUnit,
       unitsPerPack: unitsPerPack ?? this.unitsPerPack,
+      innerUnit: innerUnit ?? this.innerUnit,
+      baseQtyPerInner: baseQtyPerInner ?? this.baseQtyPerInner,
       employeeToken: clearEmployeeToken
           ? null
           : (employeeToken ?? this.employeeToken),
@@ -355,6 +387,8 @@ class BillItem {
     String? unit,
     String? sellUnit,
     int unitsPerPack = 1,
+    String? innerUnit,
+    double? baseQtyPerInner,
     int? employeeToken,
     int? batchLocalId,
     String? batchNumber,
@@ -380,6 +414,8 @@ class BillItem {
       unit: unit,
       sellUnit: sellUnit,
       unitsPerPack: unitsPerPack < 1 ? 1 : unitsPerPack,
+      innerUnit: innerUnit,
+      baseQtyPerInner: baseQtyPerInner,
       employeeToken: employeeToken,
       batchLocalId: batchLocalId,
       batchNumber: batchNumber,

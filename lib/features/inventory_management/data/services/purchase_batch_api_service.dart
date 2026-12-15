@@ -53,10 +53,12 @@ class PurchaseBatchApiService {
     return docRef.id;
   }
 
-  // Update an existing purchase batch on server
+  // Update an existing purchase batch on server (full set so omitted keys are cleared)
   Future<void> updateBatch(String serverId, Map<String, dynamic> data) async {
-    await _batchesRef.doc(serverId).update({
-      ...data,
+    final payload = Map<String, dynamic>.from(data);
+    payload['batchId'] = serverId;
+    await _batchesRef.doc(serverId).set({
+      ...payload,
       'updatedAt': FieldValue.serverTimestamp(),
     });
     debugPrint('[PurchaseBatchAPI] Updated batch: $serverId');

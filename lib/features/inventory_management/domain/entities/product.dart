@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:c_billing/core/utils/firestore_payload_compact.dart';
 import 'package:c_billing/features/product/offline/entities/product_entity.dart';
 
 class Product {
@@ -40,6 +41,12 @@ class Product {
   final int unitsPerPack;
   /// Sale price for one pack (independent of [salesPrice] per unit).
   final double? packSalesPrice;
+  /// Mid unit inside pack (e.g. Bottle). Null = single-level pack.
+  final String? innerUnit;
+  /// Count of [innerUnit] per [packUnit] (bottles per box).
+  final int? innerUnitsPerPack;
+  /// Base stock qty in one inner unit.
+  final double? baseQtyPerInner;
   /// Preferred purchase UOM (may differ from stock [unit]).
   final String? defaultPurchaseUnit;
   /// Preferred sales UOM (may differ from stock [unit]).
@@ -79,6 +86,9 @@ class Product {
     this.packUnit,
     this.unitsPerPack = 1,
     this.packSalesPrice,
+    this.innerUnit,
+    this.innerUnitsPerPack,
+    this.baseQtyPerInner,
     this.defaultPurchaseUnit,
     this.defaultSalesUnit,
     this.uomConversionsJson,
@@ -87,6 +97,13 @@ class Product {
 
   bool get hasPackSell =>
       unitsPerPack > 1 && packUnit != null && packUnit!.trim().isNotEmpty;
+
+  bool get hasNestedPack {
+    final inner = innerUnit?.trim();
+    final count = innerUnitsPerPack ?? 0;
+    final qty = baseQtyPerInner ?? 0;
+    return inner != null && inner.isNotEmpty && count > 0 && qty > 0;
+  }
 
   /// Pack list price, or derived from unit price when pack price not set.
   double get effectivePackSalesPrice {
@@ -147,6 +164,9 @@ class Product {
       packUnit: entity.packUnit as String?,
       unitsPerPack: (entity.unitsPerPack as int?) ?? 1,
       packSalesPrice: (entity.packSalesPrice as num?)?.toDouble(),
+      innerUnit: entity.innerUnit as String?,
+      innerUnitsPerPack: (entity.innerUnitsPerPack as int?),
+      baseQtyPerInner: (entity.baseQtyPerInner as num?)?.toDouble(),
       defaultPurchaseUnit: entity.defaultPurchaseUnit as String?,
       defaultSalesUnit: entity.defaultSalesUnit as String?,
       uomConversionsJson: entity.uomConversionsJson as String?,
@@ -194,6 +214,11 @@ class Product {
         packSalesPrice: json['packSalesPrice'] != null
             ? (json['packSalesPrice'] as num).toDouble()
             : null,
+        innerUnit: json['innerUnit'] as String?,
+        innerUnitsPerPack: (json['innerUnitsPerPack'] as num?)?.toInt(),
+        baseQtyPerInner: json['baseQtyPerInner'] != null
+            ? (json['baseQtyPerInner'] as num).toDouble()
+            : null,
         defaultPurchaseUnit: json['defaultPurchaseUnit'] as String?,
         defaultSalesUnit: json['defaultSalesUnit'] as String?,
         uomConversionsJson: json['uomConversionsJson'] as String?,
@@ -218,42 +243,57 @@ class Product {
     }
   }
 
-  // Convert to JSON for Firebase
+  // Convert to JSON for Firebase (same compaction as ProductEntity.toSyncPayload)
   Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'indexNo': indexNo,
-      'name': name,
-      'companyName': companyName,
-      'category': category,
-      'purchasePrice': purchasePrice,
-      'salesPrice': salesPrice,
-      'currentStock': currentStock,
-      'createdAt': createdAt.toIso8601String(),
-      'updatedAt': updatedAt.toIso8601String(),
-      'defaultSupplierId': defaultSupplierId,
-      'defaultSupplierName': defaultSupplierName,
-      'cgstPercent': cgstPercent,
-      'sgstPercent': sgstPercent,
-      'hsnCode': hsnCode,
-      'purchaseTaxInclusive': purchaseTaxInclusive,
-      'saleTaxInclusive': saleTaxInclusive,
-      'customFieldsJson': customFieldsJson,
-      'unit': unit,
-      'barcode': barcode,
-      'size': size,
-      'color': color,
-      'mrp': mrp,
-      'composition': composition,
-      'drugSchedule': drugSchedule,
-      'packUnit': packUnit,
-      'unitsPerPack': unitsPerPack,
-      'packSalesPrice': packSalesPrice,
-      'defaultPurchaseUnit': defaultPurchaseUnit,
-      'defaultSalesUnit': defaultSalesUnit,
-      'uomConversionsJson': uomConversionsJson,
-      'minStockLevel': minStockLevel,
-    };
+    return compactFirestorePayload(
+      {
+        'id': id.isEmpty ? null : id,
+        'indexNo': indexNo,
+        'name': name,
+        'companyName': companyName,
+        'category': category,
+        'purchasePrice': purchasePrice,
+        'salesPrice': salesPrice,
+        'currentStock': currentStock,
+        'createdAt': createdAt.toIso8601String(),
+        'updatedAt': updatedAt.toIso8601String(),
+        'defaultSupplierId': defaultSupplierId,
+        'defaultSupplierName': defaultSupplierName,
+        'cgstPercent': cgstPercent,
+        'sgstPercent': sgstPercent,
+        'hsnCode': hsnCode,
+        'purchaseTaxInclusive': purchaseTaxInclusive,
+        'saleTaxInclusive': saleTaxInclusive,
+        'customFieldsJson': customFieldsJson,
+        'unit': unit,
+        'barcode': barcode,
+        'size': size,
+        'color': color,
+        'mrp': mrp,
+        'composition': composition,
+        'drugSchedule': drugSchedule,
+        'packUnit': packUnit,
+        'unitsPerPack': unitsPerPack,
+        'packSalesPrice': packSalesPrice,
+        'innerUnit': innerUnit,
+        'innerUnitsPerPack': innerUnitsPerPack,
+        'baseQtyPerInner': baseQtyPerInner,
+        'defaultPurchaseUnit': defaultPurchaseUnit,
+        'defaultSalesUnit': defaultSalesUnit,
+        'uomConversionsJson': uomConversionsJson,
+        'minStockLevel': minStockLevel,
+      },
+      omitZeroKeys: const {
+        'indexNo',
+        'purchasePrice',
+        'salesPrice',
+        'cgstPercent',
+        'sgstPercent',
+      },
+      omitDefaults: const {
+        'unitsPerPack': 1,
+      },
+    );
   }
 
   // Copy with modifications
@@ -287,6 +327,9 @@ class Product {
     String? packUnit,
     int? unitsPerPack,
     double? packSalesPrice,
+    String? innerUnit,
+    int? innerUnitsPerPack,
+    double? baseQtyPerInner,
     String? defaultPurchaseUnit,
     String? defaultSalesUnit,
     String? uomConversionsJson,
@@ -322,6 +365,9 @@ class Product {
       packUnit: packUnit ?? this.packUnit,
       unitsPerPack: unitsPerPack ?? this.unitsPerPack,
       packSalesPrice: packSalesPrice ?? this.packSalesPrice,
+      innerUnit: innerUnit ?? this.innerUnit,
+      innerUnitsPerPack: innerUnitsPerPack ?? this.innerUnitsPerPack,
+      baseQtyPerInner: baseQtyPerInner ?? this.baseQtyPerInner,
       defaultPurchaseUnit: defaultPurchaseUnit ?? this.defaultPurchaseUnit,
       defaultSalesUnit: defaultSalesUnit ?? this.defaultSalesUnit,
       uomConversionsJson: uomConversionsJson ?? this.uomConversionsJson,

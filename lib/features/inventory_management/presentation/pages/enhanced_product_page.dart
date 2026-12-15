@@ -12,6 +12,7 @@ import '../../../../core/services/unit_catalog_service.dart';
 import '../../../../core/services/product_settings_service.dart';
 import '../../../../core/services/purchase_settings_service.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/utils/money_format.dart';
 import '../../../../core/utils/qty.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
 import '../../../product/offline/entities/product_entity.dart';
@@ -818,7 +819,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   ),
                   _buildGroupInfoChip(
                     Icons.account_balance_wallet_outlined,
-                    '₹${group.totalStockValue.toStringAsFixed(0)}',
+                    MoneyFormat.rupee(group.totalStockValue),
                     'Value',
                   ),
                 ],
@@ -861,7 +862,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                     Expanded(
                       flex: 2,
                       child: Text(
-                        '₹${entry.purchasePrice.toStringAsFixed(0)}',
+                        MoneyFormat.rupee(entry.purchasePrice),
                         style: const TextStyle(
                           fontSize: 12,
                           fontFamily: 'Literata',
@@ -873,7 +874,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                     Expanded(
                       flex: 2,
                       child: Text(
-                        '₹${entry.salesPrice.toStringAsFixed(0)}',
+                        MoneyFormat.rupee(entry.salesPrice),
                         style: TextStyle(
                           fontSize: 12,
                           fontFamily: 'Literata',
@@ -1100,7 +1101,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                             child: _buildPriceCard(
                               label: _localizations.purchasePrice,
                               value:
-                                  '₹${product.purchasePrice.toStringAsFixed(2)}',
+                                  MoneyFormat.rupee(product.purchasePrice),
                               color: AppTheme.grey700,
                             ),
                           ),
@@ -1109,7 +1110,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                             child: _buildPriceCard(
                               label: _localizations.salesPrice,
                               value:
-                                  '₹${product.salesPrice.toStringAsFixed(2)}',
+                                  MoneyFormat.rupee(product.salesPrice),
                               color: AppTheme.green700,
                             ),
                           ),
@@ -1552,6 +1553,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     // Empty until pack is chosen and shopkeeper enters items-in-pack.
     final unitsPerPackController = TextEditingController();
     final packSalesPriceController = TextEditingController();
+    final innerUnitsPerPackController = TextEditingController();
+    final customBottleSizeController = TextEditingController();
+    var useNestedPack = false;
+    var bottleSizeChip = '1ltr';
+    var customBottleSizeUnit = 'ml';
     String selectedBaseUnit = defaultBase;
     String? selectedPackUnit;
     final List<ProductUomConversion> uomConversions = [];
@@ -1658,6 +1664,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 packUnitController: packUnitController,
                 unitsPerPackController: unitsPerPackController,
                 packSalesPriceController: packSalesPriceController,
+                useNestedPack: useNestedPack,
+                innerUnitsPerPackController: innerUnitsPerPackController,
+                bottleSizeChip: bottleSizeChip,
+                customBottleSizeController: customBottleSizeController,
+                customBottleSizeUnit: customBottleSizeUnit,
                 // Prices/GST come from purchase; add always saves zero rates.
                 applyGst: false,
                 purchaseTaxInclusive: null,
@@ -1849,6 +1860,15 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         purchasePriceController: purchasePriceController,
                         salesPriceController: salesPriceController,
                         packSalesPriceController: packSalesPriceController,
+                        useNestedPack: useNestedPack,
+                        onUseNestedPackChanged: (v) => useNestedPack = v,
+                        innerUnitsPerPackController: innerUnitsPerPackController,
+                        bottleSizeChip: bottleSizeChip,
+                        onBottleSizeChipChanged: (v) => bottleSizeChip = v,
+                        customBottleSizeController: customBottleSizeController,
+                        customBottleSizeUnit: customBottleSizeUnit,
+                        onCustomBottleSizeUnitChanged: (v) =>
+                            customBottleSizeUnit = v,
                         initialStockController: initialStockController,
                         showInitialStock: true,
                         showPricingFields: false,
@@ -2041,6 +2061,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     required TextEditingController packUnitController,
     required TextEditingController unitsPerPackController,
     required TextEditingController packSalesPriceController,
+    bool useNestedPack = false,
+    TextEditingController? innerUnitsPerPackController,
+    String bottleSizeChip = '1ltr',
+    TextEditingController? customBottleSizeController,
+    String customBottleSizeUnit = 'ml',
     required bool applyGst,
     bool? purchaseTaxInclusive,
     bool? saleTaxInclusive,
@@ -2117,13 +2142,62 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       final mrpVal = double.tryParse(mrpController.text.trim());
       final unitVal = unitController.text.trim();
       final packUnitVal = packUnitController.text.trim();
-      final unitsPerPackVal = PackUnitConversion.normalizeUnitsPerPack(
+      String? nestedInnerUnit;
+      int? nestedInnerCount;
+      double? nestedBasePerInner;
+      var unitsPerPackVal = PackUnitConversion.normalizeUnitsPerPack(
         int.tryParse(unitsPerPackController.text.trim()),
       );
+      if (useNestedPack) {
+        nestedInnerUnit = _localizations.innerUnitBottle;
+        nestedInnerCount =
+            int.tryParse(innerUnitsPerPackController?.text.trim() ?? '') ?? 0;
+        double? sizeValue;
+        var sizeUnit = 'Ltr';
+        switch (bottleSizeChip) {
+          case '500ml':
+            sizeValue = 500;
+            sizeUnit = 'ml';
+            break;
+          case '1ltr':
+            sizeValue = 1;
+            sizeUnit = 'Ltr';
+            break;
+          case 'custom':
+            sizeValue = double.tryParse(
+              customBottleSizeController?.text.trim() ?? '',
+            );
+            sizeUnit = customBottleSizeUnit;
+            break;
+        }
+        nestedBasePerInner = (sizeValue != null && sizeValue > 0)
+            ? PackUnitConversion.baseQtyPerInnerFromSize(
+                sizeValue: sizeValue,
+                sizeUnit: sizeUnit,
+                stockUnit: unitVal,
+              )
+            : 0.0;
+        if (nestedInnerCount < 1 || nestedBasePerInner <= 0) {
+          GlassyToast.show(
+            context,
+            _localizations.nestedPackEnterHint(
+              packLabel: packUnitVal.isNotEmpty ? packUnitVal : 'pack',
+              innerUnit: nestedInnerUnit,
+            ),
+            isError: true,
+          );
+          return;
+        }
+        unitsPerPackVal = PackUnitConversion.effectiveBaseUnitsPerPack(
+          innerUnitsPerPack: nestedInnerCount,
+          baseQtyPerInner: nestedBasePerInner,
+        );
+      }
       final packSalesParsed = double.tryParse(
         packSalesPriceController.text.trim(),
       );
       if (packUnitVal.isNotEmpty &&
+          !useNestedPack &&
           (unitsPerPackController.text.trim().isEmpty ||
               unitsPerPackVal <= 1)) {
         GlassyToast.show(
@@ -2184,6 +2258,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             sellingAsPack && packSalesParsed != null && packSalesParsed > 0
             ? packSalesParsed
             : null,
+        innerUnit: sellingAsPack && useNestedPack ? nestedInnerUnit : null,
+        innerUnitsPerPack:
+            sellingAsPack && useNestedPack ? nestedInnerCount : null,
+        baseQtyPerInner:
+            sellingAsPack && useNestedPack ? nestedBasePerInner : null,
         defaultPurchaseUnit: defaultPurchaseUnit?.trim().isNotEmpty == true
             ? defaultPurchaseUnit!.trim()
             : null,
@@ -2216,10 +2295,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     final categoryController = TextEditingController(text: product.category);
     final companyController = TextEditingController(text: product.companyName);
     final purchasePriceController = TextEditingController(
-      text: product.purchasePrice.toString(),
+      text: MoneyFormat.amount(product.purchasePrice),
     );
     final salesPriceController = TextEditingController(
-      text: product.salesPrice.toString(),
+      text: MoneyFormat.amount(product.salesPrice),
     );
     final cgstController = TextEditingController(
       text: product.cgstPercent.toString(),
@@ -2262,7 +2341,9 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       text: hasExistingPack ? (product.packUnit ?? '') : '',
     );
     final unitsPerPackController = TextEditingController(
-      text: hasExistingPack && product.unitsPerPack > 1
+      text: hasExistingPack &&
+              product.unitsPerPack > 1 &&
+              !product.hasNestedPack
           ? '${product.unitsPerPack}'
           : '',
     );
@@ -2271,6 +2352,32 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           ? product.packSalesPrice!.toString()
           : '',
     );
+    final innerUnitsPerPackController = TextEditingController(
+      text: product.hasNestedPack ? '${product.innerUnitsPerPack}' : '',
+    );
+    final customBottleSizeController = TextEditingController();
+    var useNestedPack = product.hasNestedPack;
+    var bottleSizeChip = '1ltr';
+    var customBottleSizeUnit = 'ml';
+    if (product.hasNestedPack) {
+      final qty = product.baseQtyPerInner!;
+      final stock = (product.unit ?? '').trim().toLowerCase();
+      if ((stock == 'ltr' || stock == 'l') && (qty - 1).abs() < 1e-9) {
+        bottleSizeChip = '1ltr';
+      } else if ((stock == 'ltr' || stock == 'l') && (qty - 0.5).abs() < 1e-9) {
+        bottleSizeChip = '500ml';
+      } else if (stock == 'ml' && (qty - 500).abs() < 1e-9) {
+        bottleSizeChip = '500ml';
+      } else if (stock == 'ml' && (qty - 1000).abs() < 1e-9) {
+        bottleSizeChip = '1ltr';
+      } else {
+        bottleSizeChip = 'custom';
+        customBottleSizeController.text =
+            qty == qty.roundToDouble() ? qty.toInt().toString() : '$qty';
+        customBottleSizeUnit =
+            (stock == 'ml') ? 'ml' : 'Ltr';
+      }
+    }
     String selectedBaseUnit = initialBase;
     String? selectedPackUnit = hasExistingPack
         ? product.packUnit?.trim()
@@ -2495,6 +2602,15 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         purchasePriceController: purchasePriceController,
                         salesPriceController: salesPriceController,
                         packSalesPriceController: packSalesPriceController,
+                        useNestedPack: useNestedPack,
+                        onUseNestedPackChanged: (v) => useNestedPack = v,
+                        innerUnitsPerPackController: innerUnitsPerPackController,
+                        bottleSizeChip: bottleSizeChip,
+                        onBottleSizeChipChanged: (v) => bottleSizeChip = v,
+                        customBottleSizeController: customBottleSizeController,
+                        customBottleSizeUnit: customBottleSizeUnit,
+                        onCustomBottleSizeUnitChanged: (v) =>
+                            customBottleSizeUnit = v,
                         showInitialStock: false,
                         uomConversions: uomConversions,
                         defaultPurchaseUnit: defaultPurchaseUnit,
@@ -2680,6 +2796,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                     packUnitController: packUnitController,
                     unitsPerPackController: unitsPerPackController,
                     packSalesPriceController: packSalesPriceController,
+                    useNestedPack: useNestedPack,
+                    innerUnitsPerPackController: innerUnitsPerPackController,
+                    bottleSizeChip: bottleSizeChip,
+                    customBottleSizeController: customBottleSizeController,
+                    customBottleSizeUnit: customBottleSizeUnit,
                     applyGst: applyGst,
                     purchaseTaxInclusive: purchaseTaxInclusive,
                     saleTaxInclusive: saleTaxInclusive,
@@ -2735,6 +2856,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     required TextEditingController packUnitController,
     required TextEditingController unitsPerPackController,
     required TextEditingController packSalesPriceController,
+    bool useNestedPack = false,
+    TextEditingController? innerUnitsPerPackController,
+    String bottleSizeChip = '1ltr',
+    TextEditingController? customBottleSizeController,
+    String customBottleSizeUnit = 'ml',
     required bool applyGst,
     bool? purchaseTaxInclusive,
     bool? saleTaxInclusive,
@@ -2804,13 +2930,62 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       final mrpVal = double.tryParse(mrpController.text.trim());
       final unitVal = unitController.text.trim();
       final packUnitVal = packUnitController.text.trim();
-      final unitsPerPackVal = PackUnitConversion.normalizeUnitsPerPack(
+      String? nestedInnerUnit;
+      int? nestedInnerCount;
+      double? nestedBasePerInner;
+      var unitsPerPackVal = PackUnitConversion.normalizeUnitsPerPack(
         int.tryParse(unitsPerPackController.text.trim()),
       );
+      if (useNestedPack) {
+        nestedInnerUnit = _localizations.innerUnitBottle;
+        nestedInnerCount =
+            int.tryParse(innerUnitsPerPackController?.text.trim() ?? '') ?? 0;
+        double? sizeValue;
+        var sizeUnit = 'Ltr';
+        switch (bottleSizeChip) {
+          case '500ml':
+            sizeValue = 500;
+            sizeUnit = 'ml';
+            break;
+          case '1ltr':
+            sizeValue = 1;
+            sizeUnit = 'Ltr';
+            break;
+          case 'custom':
+            sizeValue = double.tryParse(
+              customBottleSizeController?.text.trim() ?? '',
+            );
+            sizeUnit = customBottleSizeUnit;
+            break;
+        }
+        nestedBasePerInner = (sizeValue != null && sizeValue > 0)
+            ? PackUnitConversion.baseQtyPerInnerFromSize(
+                sizeValue: sizeValue,
+                sizeUnit: sizeUnit,
+                stockUnit: unitVal,
+              )
+            : 0.0;
+        if (nestedInnerCount < 1 || nestedBasePerInner <= 0) {
+          GlassyToast.show(
+            context,
+            _localizations.nestedPackEnterHint(
+              packLabel: packUnitVal.isNotEmpty ? packUnitVal : 'pack',
+              innerUnit: nestedInnerUnit,
+            ),
+            isError: true,
+          );
+          return;
+        }
+        unitsPerPackVal = PackUnitConversion.effectiveBaseUnitsPerPack(
+          innerUnitsPerPack: nestedInnerCount,
+          baseQtyPerInner: nestedBasePerInner,
+        );
+      }
       final packSalesParsed = double.tryParse(
         packSalesPriceController.text.trim(),
       );
       if (packUnitVal.isNotEmpty &&
+          !useNestedPack &&
           (unitsPerPackController.text.trim().isEmpty ||
               unitsPerPackVal <= 1)) {
         GlassyToast.show(
@@ -2864,6 +3039,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             sellingAsPack && packSalesParsed != null && packSalesParsed > 0
             ? packSalesParsed
             : null,
+        innerUnit: sellingAsPack && useNestedPack ? nestedInnerUnit : null,
+        innerUnitsPerPack:
+            sellingAsPack && useNestedPack ? nestedInnerCount : null,
+        baseQtyPerInner:
+            sellingAsPack && useNestedPack ? nestedBasePerInner : null,
         defaultPurchaseUnit: defaultPurchaseUnit?.trim().isNotEmpty == true
             ? defaultPurchaseUnit!.trim()
             : null,
@@ -2918,6 +3098,14 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     ValueChanged<String?>? onDefaultPurchaseUnitChanged,
     ValueChanged<String?>? onDefaultSalesUnitChanged,
     ValueChanged<List<ProductUomConversion>>? onUomConversionsChanged,
+    bool useNestedPack = false,
+    ValueChanged<bool>? onUseNestedPackChanged,
+    TextEditingController? innerUnitsPerPackController,
+    String bottleSizeChip = '1ltr',
+    ValueChanged<String>? onBottleSizeChipChanged,
+    TextEditingController? customBottleSizeController,
+    String customBottleSizeUnit = 'ml',
+    ValueChanged<String>? onCustomBottleSizeUnitChanged,
   }) {
     final settings = PurchaseSettingsService.instance;
     final unitOptions = List<String>.from(settings.availableUnits);
@@ -2950,9 +3138,50 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       baseOptions.insert(0, selectedBaseUnit);
     }
 
-    final unitsPerPack = PackUnitConversion.normalizeUnitsPerPack(
-      int.tryParse(unitsPerPackController.text.trim()),
-    );
+    int resolveEffectiveUnitsPerPack() {
+      if (useNestedPack && innerUnitsPerPackController != null) {
+        final count =
+            int.tryParse(innerUnitsPerPackController.text.trim()) ?? 0;
+        if (count > 0) {
+          double? sizeValue;
+          String sizeUnit = 'Ltr';
+          switch (bottleSizeChip) {
+            case '500ml':
+              sizeValue = 500;
+              sizeUnit = 'ml';
+              break;
+            case '1ltr':
+              sizeValue = 1;
+              sizeUnit = 'Ltr';
+              break;
+            case 'custom':
+              sizeValue =
+                  double.tryParse(customBottleSizeController?.text.trim() ?? '');
+              sizeUnit = customBottleSizeUnit;
+              break;
+          }
+          if (sizeValue != null && sizeValue > 0) {
+            final basePer = PackUnitConversion.baseQtyPerInnerFromSize(
+              sizeValue: sizeValue,
+              sizeUnit: sizeUnit,
+              stockUnit: selectedBaseUnit,
+            );
+            if (basePer > 0) {
+              return PackUnitConversion.effectiveBaseUnitsPerPack(
+                innerUnitsPerPack: count,
+                baseQtyPerInner: basePer,
+              );
+            }
+          }
+        }
+        return 1;
+      }
+      return PackUnitConversion.normalizeUnitsPerPack(
+        int.tryParse(unitsPerPackController.text.trim()),
+      );
+    }
+
+    final unitsPerPack = resolveEffectiveUnitsPerPack();
     final packSelected =
         selectedPackUnit != null && selectedPackUnit.trim().isNotEmpty;
     // Math only when items-in-pack is valid; UI stays while pack chip is on.
@@ -2985,21 +3214,173 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           },
         ),
         if (packSelected) ...[
-          const SizedBox(height: 12),
-          _buildTextField(
-            controller: unitsPerPackController,
-            label: _localizations.unitsPerPackLabel(
-              unitLabel: unitLabel,
-              packLabel: packLabel,
-              example: PackUnitConversion.unitsPerPackExample(
-                packUnit: selectedPackUnit,
-                baseUnit: selectedBaseUnit,
+          if (onUseNestedPackChanged != null &&
+              innerUnitsPerPackController != null) ...[
+            const SizedBox(height: 8),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                _localizations.nestedPackToggle,
+                style: const TextStyle(
+                  fontFamily: 'Literata',
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                ),
+              ),
+              subtitle: Text(
+                _localizations.nestedPackToggleHint,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 12,
+                  color: AppTheme.grey600,
+                ),
+              ),
+              value: useNestedPack,
+              onChanged: (on) {
+                setDialogState(() {
+                  onUseNestedPackChanged(on);
+                  if (!on) {
+                    innerUnitsPerPackController.clear();
+                    customBottleSizeController?.clear();
+                  } else {
+                    unitsPerPackController.clear();
+                  }
+                });
+              },
+            ),
+          ],
+          if (useNestedPack && innerUnitsPerPackController != null) ...[
+            const SizedBox(height: 8),
+            _buildTextField(
+              controller: innerUnitsPerPackController,
+              label: _localizations.bottlesPerPackLabel(packLabel),
+              icon: Icons.grid_view_rounded,
+              keyboardType: const TextInputType.numberWithOptions(decimal: false),
+              onChanged: (_) => setDialogState(() {}),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              _localizations.bottleSizeLabel,
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.secondaryText(context),
               ),
             ),
-            icon: Icons.grid_view_rounded,
-            keyboardType: const TextInputType.numberWithOptions(decimal: false),
-            onChanged: (_) => setDialogState(() {}),
-          ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final chip in const ['500ml', '1ltr', 'custom'])
+                  ChoiceChip(
+                    label: Text(
+                      chip == '500ml'
+                          ? _localizations.bottleSize500ml
+                          : chip == '1ltr'
+                              ? _localizations.bottleSize1Ltr
+                              : _localizations.bottleSizeCustom,
+                    ),
+                    selected: bottleSizeChip == chip,
+                    onSelected: onBottleSizeChipChanged == null
+                        ? null
+                        : (_) => setDialogState(
+                              () => onBottleSizeChipChanged(chip),
+                            ),
+                  ),
+              ],
+            ),
+            if (bottleSizeChip == 'custom' &&
+                customBottleSizeController != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: _buildTextField(
+                      controller: customBottleSizeController,
+                      label: _localizations.bottleSizeCustom,
+                      icon: Icons.straighten_rounded,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      onChanged: (_) => setDialogState(() {}),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _buildProductUnitChipSelector(
+                      label: 'Unit',
+                      options: const ['ml', 'Ltr'],
+                      selectedValue: customBottleSizeUnit,
+                      icon: Icons.water_drop_outlined,
+                      color: AppTheme.toneCyan,
+                      onSelected: (u) {
+                        setDialogState(() {
+                          onCustomBottleSizeUnitChanged?.call(u);
+                        });
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 8),
+            Text(
+              unitsPerPack > 1
+                  ? PackUnitConversion.nestedPackHint(
+                      packUnit: packLabel,
+                      innerUnit: _localizations.innerUnitBottle,
+                      innerUnitsPerPack: int.tryParse(
+                            innerUnitsPerPackController.text.trim(),
+                          ) ??
+                          0,
+                      baseQtyPerInner: PackUnitConversion.baseQtyPerInnerFromSize(
+                        sizeValue: bottleSizeChip == '500ml'
+                            ? 500
+                            : bottleSizeChip == '1ltr'
+                                ? 1
+                                : (double.tryParse(
+                                      customBottleSizeController?.text.trim() ??
+                                          '',
+                                    ) ??
+                                    0),
+                        sizeUnit: bottleSizeChip == '500ml'
+                            ? 'ml'
+                            : bottleSizeChip == '1ltr'
+                                ? 'Ltr'
+                                : customBottleSizeUnit,
+                        stockUnit: selectedBaseUnit,
+                      ),
+                      baseUnit: unitLabel,
+                    )
+                  : _localizations.nestedPackEnterHint(
+                      packLabel: packLabel,
+                      innerUnit: _localizations.innerUnitBottle,
+                    ),
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontSize: 12,
+                color: AppTheme.grey600,
+              ),
+            ),
+          ] else ...[
+            const SizedBox(height: 12),
+            _buildTextField(
+              controller: unitsPerPackController,
+              label: _localizations.unitsPerPackLabel(
+                unitLabel: unitLabel,
+                packLabel: packLabel,
+                example: PackUnitConversion.unitsPerPackExample(
+                  packUnit: selectedPackUnit,
+                  baseUnit: selectedBaseUnit,
+                ),
+              ),
+              icon: Icons.grid_view_rounded,
+              keyboardType: const TextInputType.numberWithOptions(decimal: false),
+              onChanged: (_) => setDialogState(() {}),
+            ),
+          ],
           const SizedBox(height: 12),
           _buildProductUnitChipSelector(
             label: _localizations.stockUnitInsidePack(packLabel),
@@ -3011,27 +3392,29 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               setDialogState(() => onBaseUnitChanged(unit));
             },
           ),
-          const SizedBox(height: 8),
-          Text(
-            PackUnitConversion.hasPack(
-                  packUnit: selectedPackUnit,
-                  unitsPerPack: unitsPerPack,
-                )
-                ? _localizations.packStockExample(
-                    packLabel: packLabel,
-                    unitLabel: unitLabel,
+          if (!useNestedPack) ...[
+            const SizedBox(height: 8),
+            Text(
+              PackUnitConversion.hasPack(
+                    packUnit: selectedPackUnit,
                     unitsPerPack: unitsPerPack,
                   )
-                : _localizations.enterUnitsPerPackHint(
-                    unitLabel: unitLabel,
-                    packLabel: packLabel,
-                  ),
-            style: TextStyle(
-              fontFamily: 'Literata',
-              fontSize: 12,
-              color: AppTheme.grey600,
+                  ? _localizations.packStockExample(
+                      packLabel: packLabel,
+                      unitLabel: unitLabel,
+                      unitsPerPack: unitsPerPack,
+                    )
+                  : _localizations.enterUnitsPerPackHint(
+                      unitLabel: unitLabel,
+                      packLabel: packLabel,
+                    ),
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontSize: 12,
+                color: AppTheme.grey600,
+              ),
             ),
-          ),
+          ],
         ],
         if (showPricingFields) ...[
           const SizedBox(height: 12),

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/pack_unit_conversion.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/money_format.dart';
 import '../../../../core/utils/qty.dart';
 import '../../../inventory_management/domain/entities/product.dart';
 import '../../../inventory_management/offline/entities/purchase_batch_entity.dart';
@@ -316,7 +317,7 @@ class BillItemsDesktopTable extends StatelessWidget {
           : null,
       amount: Center(
         child: Text(
-          '₹${item.subtotal == item.subtotal.roundToDouble() ? item.subtotal.toStringAsFixed(0) : item.subtotal.toStringAsFixed(2)}',
+          MoneyFormat.rupee(item.subtotal),
           style: TextStyle(
             fontFamily: 'Literata',
             fontSize: 14,

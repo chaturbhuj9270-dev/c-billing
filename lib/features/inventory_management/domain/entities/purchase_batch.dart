@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:c_billing/core/utils/firestore_payload_compact.dart';
 import 'package:c_billing/core/utils/qty.dart';
 // Represents a purchase batch for FIFO inventory management. Each purchase creates a separate batch even for the same product. Unique product identification is based on: productNa...
 class PurchaseBatch {
@@ -167,33 +168,38 @@ class PurchaseBatch {
     }
   }
 
-  // Convert to JSON for Firebase
+  // Convert to JSON for Firebase (same compaction as PurchaseBatchEntity.toSyncPayload)
   Map<String, dynamic> toJson() {
-    return {
-      'batchId': batchId,
-      'productId': productId,
-      'productName': productName,
-      'companyName': companyName,
-      'modelName': modelName,
-      'category': category,
-      'purchasePrice': purchasePrice,
-      'sellingPrice': sellingPrice,
-      'quantityPurchased': quantityPurchased,
-      'quantityRemaining': quantityRemaining,
-      'purchaseDate': purchaseDate.toIso8601String(),
-      'supplierId': supplierId,
-      'supplierName': supplierName,
-      'unit': unit,
-      'batchNumber': batchNumber,
-      'expiryDate': expiryDate?.toIso8601String(),
-      'productionDate': productionDate?.toIso8601String(),
-      'warrantyMonths': warrantyMonths,
-      'notes': notes,
-      'isConsumed': isConsumed,
-      'createdAt': createdAt.toIso8601String(),
-      'updatedAt': updatedAt.toIso8601String(),
-      'productUniqueKey': productUniqueKey,
-    };
+    return compactFirestorePayload(
+      {
+        'batchId': batchId.isEmpty ? null : batchId,
+        'productId': productId,
+        'productName': productName,
+        'companyName': companyName,
+        'modelName': modelName,
+        'category': category,
+        'purchasePrice': purchasePrice,
+        'sellingPrice': sellingPrice,
+        'quantityPurchased': quantityPurchased,
+        'quantityRemaining': quantityRemaining,
+        'purchaseDate': purchaseDate.toIso8601String(),
+        'supplierId': supplierId,
+        'supplierName': supplierName,
+        'unit': unit,
+        'batchNumber': batchNumber,
+        'expiryDate': expiryDate?.toIso8601String(),
+        'productionDate': productionDate?.toIso8601String(),
+        'warrantyMonths': warrantyMonths,
+        'notes': notes,
+        'isConsumed': isConsumed,
+        'createdAt': createdAt.toIso8601String(),
+        'updatedAt': updatedAt.toIso8601String(),
+        'productUniqueKey': productUniqueKey,
+      },
+      omitDefaults: const {
+        'isConsumed': false,
+      },
+    );
   }
 
   // Copy with modifications

@@ -123,10 +123,11 @@ class ProductApiService {
       payload.remove('syncStatus');
       payload.remove('isSynced');
       
-      // Update timestamp
+      // Full replace so compacted (omitted) keys are removed from the doc.
+      // createdAt stays from the local payload; only updatedAt is server-stamped.
       payload['updatedAt'] = FieldValue.serverTimestamp();
 
-      await _productsRef!.doc(id).update(payload);
+      await _productsRef!.doc(id).set(payload);
       
       debugPrint('[ProductAPI] Product updated: $id');
       

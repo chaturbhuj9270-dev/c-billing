@@ -122,7 +122,8 @@ class FirebaseProductRepository implements ProductRepository {
   @override
   Future<void> updateProduct(Product product) async {
     try {
-      await _productsCollection.doc(product.id).update(product.toJson());
+      // Full set so compacted (omitted) keys are removed from the doc.
+      await _productsCollection.doc(product.id).set(product.toJson());
     } catch (e) {
       throw Exception('Failed to update product: $e');
     }

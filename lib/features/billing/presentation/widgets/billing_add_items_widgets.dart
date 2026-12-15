@@ -7,6 +7,7 @@ import '../../../../core/services/pack_unit_conversion.dart';
 import '../../../../core/services/purchase_settings_service.dart';
 import '../../../../core/ui/glassy_toast.dart';
 import '../../../../core/utils/product_id_matching.dart';
+import '../../../../core/utils/money_format.dart';
 import '../../../../core/utils/qty.dart';
 import '../../domain/entities/bill_item.dart';
 import '../../domain/utils/pharmacy_stock_policy.dart';
@@ -113,6 +114,9 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
           unitsPerPack: product?.unitsPerPack ?? 1,
           packSalesPrice: product?.packSalesPrice,
           baseSalesPrice: product?.salesPrice,
+          innerUnit: product?.innerUnit,
+          innerUnitsPerPack: product?.innerUnitsPerPack,
+          baseQtyPerInner: product?.baseQtyPerInner,
         );
       }
     }
@@ -139,6 +143,9 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
             unitsPerPack: product.unitsPerPack,
             packSalesPrice: product.packSalesPrice,
             baseSalesPrice: product.salesPrice,
+            innerUnit: product.innerUnit,
+            innerUnitsPerPack: product.innerUnitsPerPack,
+            baseQtyPerInner: product.baseQtyPerInner,
           );
         }
       }
@@ -233,6 +240,9 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
     String? packUnit,
     int unitsPerPack = 1,
     double? packSalesPrice,
+    String? innerUnit,
+    int? innerUnitsPerPack,
+    double? baseQtyPerInner,
   }) {
     // Determine if this product supports sub-unit / pack selling
     final lowerUnit = unit?.toLowerCase();
@@ -243,6 +253,11 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
     final supportsPack = PackUnitConversion.hasPack(
       packUnit: packUnit,
       unitsPerPack: unitsPerPack,
+    );
+    final supportsInner = PackUnitConversion.hasNestedPack(
+      innerUnit: innerUnit,
+      innerUnitsPerPack: innerUnitsPerPack,
+      baseQtyPerInner: baseQtyPerInner,
     );
 
     // Initialize sell unit (default to base unit)
@@ -257,6 +272,8 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
             baseUnit: unit,
             packUnit: packUnit,
             unitsPerPack: unitsPerPack,
+            innerUnit: innerUnit,
+            baseQtyPerInner: baseQtyPerInner,
           )
         : 1.0;
 
@@ -277,6 +294,8 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
               baseUnit: unit,
               packUnit: packUnit,
               unitsPerPack: unitsPerPack,
+              innerUnit: innerUnit,
+              baseQtyPerInner: baseQtyPerInner,
             );
           }
 
@@ -305,6 +324,8 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
               baseUnit: unit,
               packUnit: packUnit,
               unitsPerPack: unitsPerPack,
+              innerUnit: innerUnit,
+              baseQtyPerInner: baseQtyPerInner,
             );
           }
 
@@ -319,6 +340,8 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
               baseUnit: unit,
               packUnit: packUnit,
               unitsPerPack: unitsPerPack,
+              innerUnit: innerUnit,
+              baseQtyPerInner: baseQtyPerInner,
             );
             final newDisplayQty = PackUnitConversion.baseToDisplayQty(
               baseQty: baseQty,
@@ -326,6 +349,8 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
               baseUnit: unit,
               packUnit: packUnit,
               unitsPerPack: unitsPerPack,
+              innerUnit: innerUnit,
+              baseQtyPerInner: baseQtyPerInner,
             );
 
             setDialogState(() {
@@ -340,13 +365,25 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
             baseUnit: unit,
             packUnit: packUnit,
             unitsPerPack: unitsPerPack,
+            innerUnit: innerUnit,
           );
-          final displayPrice = PackUnitConversion.displaySellPrice(
-            baseSalesPrice: sellingPrice,
-            packSalesPrice: packSalesPrice,
-            sellingAsPack: sellingAsPack,
-            unitsPerPack: unitsPerPack,
+          final sellingAsInner = PackUnitConversion.isSellingAsInner(
+            sellUnit: selectedSellUnit,
+            baseUnit: unit,
+            innerUnit: innerUnit,
+            baseQtyPerInner: baseQtyPerInner,
           );
+          final displayPrice = sellingAsInner
+              ? PackUnitConversion.displayInnerSellPrice(
+                  baseSalesPrice: sellingPrice,
+                  baseQtyPerInner: baseQtyPerInner ?? 1,
+                )
+              : PackUnitConversion.displaySellPrice(
+                  baseSalesPrice: sellingPrice,
+                  packSalesPrice: packSalesPrice,
+                  sellingAsPack: sellingAsPack,
+                  unitsPerPack: unitsPerPack,
+                );
           final lineSellPrice = PackUnitConversion.sellPricePerBaseUnit(
             baseSalesPrice: sellingPrice,
             packSalesPrice: packSalesPrice,
@@ -417,7 +454,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Price: ₹${displayPrice.toStringAsFixed(displayPrice == displayPrice.roundToDouble() ? 0 : 2)}/$selectedSellUnit',
+                        'Price: ${MoneyFormat.rupee(displayPrice)}/$selectedSellUnit',
                         style: TextStyle(
                           fontFamily: 'Literata',
                           fontWeight: FontWeight.w600,
@@ -436,7 +473,9 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                   ),
                 ),
                 // Unit toggle for pack / kg-ltr products
-                if (supportsPack || (supportsSubUnit && subUnit != null)) ...[
+                if (supportsPack ||
+                    supportsInner ||
+                    (supportsSubUnit && subUnit != null)) ...[
                   const SizedBox(height: 12),
                   Container(
                     padding: EdgeInsets.all(4),
@@ -472,6 +511,36 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                             ),
                           ),
                         ),
+                        if (supportsInner &&
+                            innerUnit != null &&
+                            innerUnit.trim().isNotEmpty)
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () => toggleUnit(innerUnit),
+                              child: Container(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: selectedSellUnit == innerUnit
+                                      ? AppColors.action(context)
+                                      : AppTheme.transparent,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    innerUnit.toUpperCase(),
+                                    style: TextStyle(
+                                      fontFamily: 'Literata',
+                                      fontWeight: FontWeight.w600,
+                                      color: selectedSellUnit == innerUnit
+                                          ? AppTheme.white
+                                          : AppColors.mutedText(context),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         if (supportsPack && packUnit != null)
                           Expanded(
                             child: GestureDetector(
@@ -682,7 +751,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                             ),
                           ),
                           Text(
-                            '₹${lineTotal == lineTotal.roundToDouble() ? lineTotal.toStringAsFixed(0) : lineTotal.toStringAsFixed(2)}',
+                            MoneyFormat.rupee(lineTotal),
                             style: TextStyle(
                               fontFamily: 'Literata',
                               fontSize: 16,
@@ -839,6 +908,9 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
           packUnit: group.packUnit,
           unitsPerPack: group.unitsPerPack,
           packSalesPrice: group.packSalesPrice ?? product.packSalesPrice,
+          innerUnit: group.innerUnit ?? product.innerUnit,
+          innerUnitsPerPack: group.innerUnitsPerPack ?? product.innerUnitsPerPack,
+          baseQtyPerInner: group.baseQtyPerInner ?? product.baseQtyPerInner,
         );
         return;
       }
@@ -862,6 +934,9 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
           packUnit: group.packUnit,
           unitsPerPack: group.unitsPerPack,
           packSalesPrice: group.packSalesPrice ?? product.packSalesPrice,
+          innerUnit: group.innerUnit ?? product.innerUnit,
+          innerUnitsPerPack: group.innerUnitsPerPack ?? product.innerUnitsPerPack,
+          baseQtyPerInner: group.baseQtyPerInner ?? product.baseQtyPerInner,
         );
       } else {
         widget.showSnackbar(
@@ -936,6 +1011,9 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
         packUnit: group.packUnit,
         unitsPerPack: group.unitsPerPack,
         packSalesPrice: group.packSalesPrice,
+        innerUnit: group.innerUnit,
+        innerUnitsPerPack: group.innerUnitsPerPack,
+        baseQtyPerInner: group.baseQtyPerInner,
       );
       return;
     }
@@ -1364,6 +1442,9 @@ class GroupedBillingProduct {
   final int unitsPerPack;
   final double? packSalesPrice;
   final double? baseSalesPrice;
+  final String? innerUnit;
+  final int? innerUnitsPerPack;
+  final double? baseQtyPerInner;
 
   GroupedBillingProduct({
     required this.productName,
@@ -1379,6 +1460,9 @@ class GroupedBillingProduct {
     this.unitsPerPack = 1,
     this.packSalesPrice,
     this.baseSalesPrice,
+    this.innerUnit,
+    this.innerUnitsPerPack,
+    this.baseQtyPerInner,
   }) {
     // Sort batches FIFO (oldest first)
     batches.sort((a, b) => a.purchaseDate.compareTo(b.purchaseDate));
@@ -1434,16 +1518,16 @@ class GroupedBillingProduct {
     if (packSalesPrice != null &&
         packSalesPrice! > 0 &&
         supportsPackSell) {
-      return '₹${unitPrice.toStringAsFixed(0)}/${unit ?? 'pcs'} · ₹${packSalesPrice!.toStringAsFixed(0)}/$packUnit';
+      return '${MoneyFormat.rupee(unitPrice)}/${unit ?? 'pcs'} · ${MoneyFormat.rupee(packSalesPrice)}/$packUnit';
     }
     if (batches.isEmpty) {
-      return '₹${unitPrice.toStringAsFixed(0)}';
+      return MoneyFormat.rupee(unitPrice);
     }
     final prices = batches.map((b) => b.sellingPrice).toSet().toList()..sort();
     if (prices.length == 1) {
-      return '₹${prices.first.toStringAsFixed(0)}';
+      return MoneyFormat.rupee(prices.first);
     }
-    return '₹${prices.first.toStringAsFixed(0)} - ₹${prices.last.toStringAsFixed(0)}';
+    return '${MoneyFormat.rupee(prices.first)} - ${MoneyFormat.rupee(prices.last)}';
   }
 }
 
@@ -1746,7 +1830,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        'Price: ₹${_displaySellPrice(batch).toStringAsFixed(_displaySellPrice(batch) == _displaySellPrice(batch).roundToDouble() ? 0 : 2)}/$_selectedSellUnit',
+                        'Price: ${MoneyFormat.rupee(_displaySellPrice(batch))}/$_selectedSellUnit',
                         style: TextStyle(
                           fontFamily: 'Literata',
                           fontWeight: FontWeight.w600,
@@ -2469,10 +2553,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
     );
   }
 
-  String _money(double amount) {
-    if (amount == amount.roundToDouble()) return amount.toStringAsFixed(0);
-    return amount.toStringAsFixed(2);
-  }
+  String _money(double amount) => MoneyFormat.amount(amount);
 
   Widget _stepButton(IconData icon, VoidCallback onTap) {
     return Material(

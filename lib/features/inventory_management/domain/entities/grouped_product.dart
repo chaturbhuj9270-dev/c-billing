@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../../../../core/services/pack_unit_conversion.dart';
+import '../../../../core/utils/money_format.dart';
 
 // Represents a single batch/variant entry for a grouped product Each sub-entry has distinct company, price, sell price, purchase date, etc.
 class ProductSubEntry {
@@ -20,6 +21,10 @@ class ProductSubEntry {
   /// Pack container when bulk buy is configured (Bag, Strip, Box).
   final String? packUnit;
   final int unitsPerPack;
+  /// Mid unit (Bottle) when nested pack is configured.
+  final String? innerUnit;
+  final int? innerUnitsPerPack;
+  final double? baseQtyPerInner;
   /// Product min-stock alert level when set on the catalog row.
   final int? minStockLevel;
 
@@ -38,6 +43,9 @@ class ProductSubEntry {
     this.unit,
     this.packUnit,
     this.unitsPerPack = 1,
+    this.innerUnit,
+    this.innerUnitsPerPack,
+    this.baseQtyPerInner,
     this.minStockLevel,
   });
 
@@ -142,6 +150,43 @@ class GroupedProduct {
     return 1;
   }
 
+  String? get innerUnit {
+    for (final e in subEntries) {
+      final inner = e.innerUnit?.trim();
+      if (inner != null &&
+          inner.isNotEmpty &&
+          (e.innerUnitsPerPack ?? 0) > 0 &&
+          (e.baseQtyPerInner ?? 0) > 0) {
+        return inner;
+      }
+    }
+    return null;
+  }
+
+  int? get innerUnitsPerPack {
+    for (final e in subEntries) {
+      if (e.innerUnit != null &&
+          e.innerUnit!.trim().isNotEmpty &&
+          (e.innerUnitsPerPack ?? 0) > 0 &&
+          (e.baseQtyPerInner ?? 0) > 0) {
+        return e.innerUnitsPerPack;
+      }
+    }
+    return null;
+  }
+
+  double? get baseQtyPerInner {
+    for (final e in subEntries) {
+      if (e.innerUnit != null &&
+          e.innerUnit!.trim().isNotEmpty &&
+          (e.innerUnitsPerPack ?? 0) > 0 &&
+          (e.baseQtyPerInner ?? 0) > 0) {
+        return e.baseQtyPerInner;
+      }
+    }
+    return null;
+  }
+
   String get totalStockQtyText {
     final v = totalStock;
     if (v == v.roundToDouble()) return v.toInt().toString();
@@ -207,17 +252,17 @@ class GroupedProduct {
   // Price range display string for purchase price
   String get purchasePriceRange {
     if (minPurchasePrice == maxPurchasePrice) {
-      return '₹${minPurchasePrice.toStringAsFixed(2)}';
+      return MoneyFormat.rupee(minPurchasePrice);
     }
-    return '₹${minPurchasePrice.toStringAsFixed(0)} - ₹${maxPurchasePrice.toStringAsFixed(0)}';
+    return '${MoneyFormat.rupee(minPurchasePrice)} - ${MoneyFormat.rupee(maxPurchasePrice)}';
   }
 
   // Price range display string for sales price
   String get salesPriceRange {
     if (minSalesPrice == maxSalesPrice) {
-      return '₹${minSalesPrice.toStringAsFixed(2)}';
+      return MoneyFormat.rupee(minSalesPrice);
     }
-    return '₹${minSalesPrice.toStringAsFixed(0)} - ₹${maxSalesPrice.toStringAsFixed(0)}';
+    return '${MoneyFormat.rupee(minSalesPrice)} - ${MoneyFormat.rupee(maxSalesPrice)}';
   }
 
   /// Effective low-stock threshold: lowest set [ProductSubEntry.minStockLevel],
@@ -272,6 +317,10 @@ class GroupedProduct {
       final productUnit = (product?.unit as String?)?.trim();
       final productPack = (product?.packUnit as String?)?.trim();
       final productUpp = (product?.unitsPerPack as int?) ?? 1;
+      final productInner = (product?.innerUnit as String?)?.trim();
+      final productInnerCount = product?.innerUnitsPerPack as int?;
+      final productBasePerInner =
+          (product?.baseQtyPerInner as num?)?.toDouble();
       final resolvedUnit = (batchUnit != null && batchUnit.isNotEmpty)
           ? batchUnit
           : ((productUnit != null && productUnit.isNotEmpty)
@@ -298,6 +347,11 @@ class GroupedProduct {
             ? productPack
             : null,
         unitsPerPack: productUpp < 1 ? 1 : productUpp,
+        innerUnit: (productInner != null && productInner.isNotEmpty)
+            ? productInner
+            : null,
+        innerUnitsPerPack: productInnerCount,
+        baseQtyPerInner: productBasePerInner,
         minStockLevel: (product?.minStockLevel as int?),
       );
 
@@ -315,6 +369,10 @@ class GroupedProduct {
           final productPack = (product.packUnit as String?)?.trim();
           final productUpp =
               (product.unitsPerPack as int?) ?? 1;
+          final productInner = (product.innerUnit as String?)?.trim();
+          final productInnerCount = product.innerUnitsPerPack as int?;
+          final productBasePerInner =
+              (product.baseQtyPerInner as num?)?.toDouble();
           groups[normalizedName] = [
             ProductSubEntry(
               productId: product.id as String,
@@ -332,6 +390,11 @@ class GroupedProduct {
                   ? productPack
                   : null,
               unitsPerPack: productUpp < 1 ? 1 : productUpp,
+              innerUnit: (productInner != null && productInner.isNotEmpty)
+                  ? productInner
+                  : null,
+              innerUnitsPerPack: productInnerCount,
+              baseQtyPerInner: productBasePerInner,
               minStockLevel: (product.minStockLevel as int?),
             ),
           ];

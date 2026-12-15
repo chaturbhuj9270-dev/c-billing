@@ -39,6 +39,7 @@ import '../cubit/optimized_dashboard_state.dart';
 import '../widgets/sales_analysis_chart.dart';
 import '../widgets/shimmer_widgets.dart';
 import 'package:c_billing/common_widgets/app_pill_button.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'flyout_menu.dart';
@@ -3075,11 +3076,11 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
   }
 
   String _formatAmount(double amount) {
-    return '₹${amount.toStringAsFixed(0)}';
+    return MoneyFormat.rupee(amount);
   }
 
   String _formatCompactAmount(double amount) {
-    final formatted = amount.abs().toStringAsFixed(0);
+    final formatted = MoneyFormat.amount(amount.abs());
     return amount < 0 ? '-₹$formatted' : '₹$formatted';
   }
 

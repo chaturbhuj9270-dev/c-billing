@@ -12,6 +12,7 @@ import '../../offline/entities/quotation_entity.dart';
 import 'quotation_screen.dart';
 import 'quotation_settings_page.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
@@ -287,7 +288,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                               ),
                               const Spacer(),
                               Text(
-                                '₹${domain.totalAmount.toStringAsFixed(0)}',
+                                MoneyFormat.rupee(domain.totalAmount),
                                 style: TextStyle(
                                   fontFamily: 'Literata',
                                   fontWeight: FontWeight.w800,

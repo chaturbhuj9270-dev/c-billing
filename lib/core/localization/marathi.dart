@@ -1778,6 +1778,23 @@ class MarathiLocalization {
       'लेजर/FIFO साठी आधार स्टॉक म्हणून जतन होते '
       '(पॅक × $unitsPerPack $unitLabel). बॅचसह सुरुवातीच्या स्टॉकसाठी खरेदी वापरा.';
 
+  // Nested pack (Box → Bottle → Ltr/ml)
+  static const String nestedPackToggle = 'बॉक्समध्ये बाटल्या आहेत';
+  static const String nestedPackToggleHint =
+      'पर्यायी: बॉक्स → बाटली → लीटर/मि.ली. साध्या पॅकसाठी (उदा. स्ट्रिप → टॅब्लेट) बंद ठेवा.';
+  static String bottlesPerPackLabel(String packLabel) =>
+      'प्रति $packLabel बाटल्या';
+  static const String bottleSizeLabel = 'प्रत्येक बाटलीचा आकार';
+  static const String bottleSize500ml = '500 मि.ली.';
+  static const String bottleSize1Ltr = '1 लीटर';
+  static const String bottleSizeCustom = 'कस्टम';
+  static const String innerUnitBottle = 'बाटली';
+  static String nestedPackEnterHint({
+    required String packLabel,
+    required String innerUnit,
+  }) =>
+      'एका $packLabel मध्ये किती $innerUnit आहेत आणि प्रत्येक बाटलीचा आकार लिहा';
+
   // Multi-UOM
   static const String otherUnitsConversionTitle =
       'इतर युनिट्स (खरेदी ≠ विक्री)';

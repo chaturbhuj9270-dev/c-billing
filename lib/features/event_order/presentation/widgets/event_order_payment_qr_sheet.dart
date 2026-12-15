@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/printing/upi_payment_uri.dart';
@@ -243,7 +244,7 @@ class _EventOrderPaymentQrSheetState extends State<_EventOrderPaymentQrSheet> {
                 for (final option in widget.options)
                   ChoiceChip(
                     label: Text(
-                      '${_labelFor(option.kind, l10n)} · ₹${option.amount.toStringAsFixed(0)}',
+                      '${_labelFor(option.kind, l10n)} · ${MoneyFormat.amount(option.amount)}',
                       style: const TextStyle(
                         fontFamily: 'Literata',
                         fontWeight: FontWeight.w700,

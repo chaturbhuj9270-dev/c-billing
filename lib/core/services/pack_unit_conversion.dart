@@ -26,6 +26,112 @@ class PackUnitConversion {
     return n > 1 && packUnit != null && packUnit.trim().isNotEmpty;
   }
 
+  /// True when outer pack contains an inner unit (Box → Bottle → Ltr/ml).
+  /// Single-level packs (Strip→Tablet) leave these unset → false.
+  static bool hasNestedPack({
+    String? innerUnit,
+    int? innerUnitsPerPack,
+    double? baseQtyPerInner,
+  }) {
+    final inner = innerUnit?.trim();
+    final count = innerUnitsPerPack ?? 0;
+    final qty = baseQtyPerInner ?? 0;
+    return inner != null && inner.isNotEmpty && count > 0 && qty > 0;
+  }
+
+  /// Effective base units in one outer pack from nested factors.
+  /// Example: 12 Bottle × 1 Ltr → 12; 12 × 500 ml (base=ml) → 6000.
+  static int effectiveBaseUnitsPerPack({
+    required int innerUnitsPerPack,
+    required double baseQtyPerInner,
+  }) {
+    if (innerUnitsPerPack < 1 || baseQtyPerInner <= 0) {
+      return defaultUnitsPerPack;
+    }
+    final v = (innerUnitsPerPack * baseQtyPerInner).round();
+    return v < 1 ? defaultUnitsPerPack : v;
+  }
+
+  /// Resolve [unitsPerPack] for FIFO: nested → computed; else typed/single-level.
+  static int resolveUnitsPerPack({
+    int? unitsPerPack,
+    String? innerUnit,
+    int? innerUnitsPerPack,
+    double? baseQtyPerInner,
+  }) {
+    if (hasNestedPack(
+      innerUnit: innerUnit,
+      innerUnitsPerPack: innerUnitsPerPack,
+      baseQtyPerInner: baseQtyPerInner,
+    )) {
+      return effectiveBaseUnitsPerPack(
+        innerUnitsPerPack: innerUnitsPerPack!,
+        baseQtyPerInner: baseQtyPerInner!,
+      );
+    }
+    return normalizeUnitsPerPack(unitsPerPack);
+  }
+
+  /// Convert a bottle size (value + ml/Ltr) into stock [baseUnit] quantity.
+  /// Examples: 500 ml → 0.5 when stock is Ltr; 500 when stock is ml;
+  /// 1 Ltr → 1 (Ltr stock) or 1000 (ml stock).
+  static double baseQtyPerInnerFromSize({
+    required double sizeValue,
+    required String sizeUnit,
+    required String? stockUnit,
+  }) {
+    if (sizeValue <= 0) return 0;
+    final size = sizeUnit.trim().toLowerCase();
+    final stock = stockUnit?.trim().toLowerCase() ?? '';
+    double inMl;
+    if (size == 'ml') {
+      inMl = sizeValue;
+    } else if (size == 'ltr' || size == 'l' || size == 'liter' || size == 'litre') {
+      inMl = sizeValue * 1000;
+    } else {
+      // Non-volume inner (e.g. Pcs): treat size as already in stock units.
+      return sizeValue;
+    }
+    if (stock == 'ml') return inMl;
+    if (stock == 'ltr' || stock == 'l' || stock == 'liter' || stock == 'litre') {
+      return inMl / 1000;
+    }
+    // Stock is not volume — keep the numeric size as base qty.
+    return sizeValue;
+  }
+
+  /// Live purchase hint: "1 Box = 12 Bottle × 1 Ltr = 12 Ltr stock".
+  static String nestedPackHint({
+    required String? packUnit,
+    required String? innerUnit,
+    required int innerUnitsPerPack,
+    required double baseQtyPerInner,
+    required String? baseUnit,
+    String? bottleSizeLabel,
+  }) {
+    final pack = (packUnit ?? 'pack').trim();
+    final inner = (innerUnit ?? 'unit').trim();
+    final base = (baseUnit ?? 'unit').trim();
+    final effective = effectiveBaseUnitsPerPack(
+      innerUnitsPerPack: innerUnitsPerPack,
+      baseQtyPerInner: baseQtyPerInner,
+    );
+    final sizePart = (bottleSizeLabel != null && bottleSizeLabel.trim().isNotEmpty)
+        ? bottleSizeLabel.trim()
+        : _formatQtyLabel(baseQtyPerInner, base);
+    final effectiveText = effective == effective.toDouble()
+        ? '$effective'
+        : effective.toStringAsFixed(2);
+    return '1 $pack = $innerUnitsPerPack $inner × $sizePart = $effectiveText $base stock';
+  }
+
+  static String _formatQtyLabel(double qty, String unit) {
+    final q = qty == qty.roundToDouble()
+        ? qty.toInt().toString()
+        : qty.toStringAsFixed(3).replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+    return '$q $unit';
+  }
+
   static int normalizeUnitsPerPack(int? unitsPerPack) {
     final n = unitsPerPack ?? defaultUnitsPerPack;
     return n < 1 ? defaultUnitsPerPack : n;
@@ -65,14 +171,37 @@ class PackUnitConversion {
     required String? baseUnit,
     required String? packUnit,
     int? unitsPerPack,
+    String? innerUnit,
   }) {
     if (!hasPack(packUnit: packUnit, unitsPerPack: unitsPerPack)) return false;
     final sell = sellUnit?.trim().toLowerCase();
     final pack = packUnit!.trim().toLowerCase();
     if (sell == null || sell.isEmpty) return false;
+    // Mid unit (Bottle) is not the outer pack.
+    final inner = innerUnit?.trim().toLowerCase();
+    if (inner != null && inner.isNotEmpty && sell == inner) return false;
     if (sell == pack) return true;
     final base = baseUnit?.trim().toLowerCase();
     return sell != base && sell == pack;
+  }
+
+  /// Whether [sellUnit] is the nested mid unit (e.g. Bottle).
+  static bool isSellingAsInner({
+    required String? sellUnit,
+    required String? baseUnit,
+    String? innerUnit,
+    double? baseQtyPerInner,
+  }) {
+    final sell = sellUnit?.trim().toLowerCase();
+    final inner = innerUnit?.trim().toLowerCase();
+    if (sell == null || sell.isEmpty || inner == null || inner.isEmpty) {
+      return false;
+    }
+    if (sell != inner) return false;
+    final base = baseUnit?.trim().toLowerCase();
+    if (base != null && base.isNotEmpty && sell == base) return false;
+    final qty = baseQtyPerInner ?? 0;
+    return qty > 0;
   }
 
   /// Convert a UI quantity in [sellUnit] into base-unit quantity for stock.
@@ -82,6 +211,8 @@ class PackUnitConversion {
     required String? baseUnit,
     String? packUnit,
     int? unitsPerPack,
+    String? innerUnit,
+    double? baseQtyPerInner,
   }) {
     final sell = sellUnit?.trim().toLowerCase();
     final base = baseUnit?.trim().toLowerCase();
@@ -90,11 +221,21 @@ class PackUnitConversion {
     if (sell == 'gm' && base == 'kg') return displayQty / 1000;
     if (sell == 'ml' && base == 'ltr') return displayQty / 1000;
 
+    if (isSellingAsInner(
+      sellUnit: sellUnit,
+      baseUnit: baseUnit,
+      innerUnit: innerUnit,
+      baseQtyPerInner: baseQtyPerInner,
+    )) {
+      return displayQty * (baseQtyPerInner ?? 1);
+    }
+
     if (isSellingAsPack(
       sellUnit: sellUnit,
       baseUnit: baseUnit,
       packUnit: packUnit,
       unitsPerPack: unitsPerPack,
+      innerUnit: innerUnit,
     )) {
       return displayQty * normalizeUnitsPerPack(unitsPerPack);
     }
@@ -108,6 +249,8 @@ class PackUnitConversion {
     required String? baseUnit,
     String? packUnit,
     int? unitsPerPack,
+    String? innerUnit,
+    double? baseQtyPerInner,
   }) {
     final sell = sellUnit?.trim().toLowerCase();
     final base = baseUnit?.trim().toLowerCase();
@@ -115,11 +258,23 @@ class PackUnitConversion {
     if (sell == 'gm' && base == 'kg') return baseQty * 1000;
     if (sell == 'ml' && base == 'ltr') return baseQty * 1000;
 
+    if (isSellingAsInner(
+      sellUnit: sellUnit,
+      baseUnit: baseUnit,
+      innerUnit: innerUnit,
+      baseQtyPerInner: baseQtyPerInner,
+    )) {
+      final f = baseQtyPerInner ?? 1;
+      if (f <= 0) return baseQty;
+      return baseQty / f;
+    }
+
     if (isSellingAsPack(
       sellUnit: sellUnit,
       baseUnit: baseUnit,
       packUnit: packUnit,
       unitsPerPack: unitsPerPack,
+      innerUnit: innerUnit,
     )) {
       return toPackQuantity(baseQty, normalizeUnitsPerPack(unitsPerPack));
     }
@@ -133,6 +288,8 @@ class PackUnitConversion {
     required String? baseUnit,
     String? packUnit,
     int? unitsPerPack,
+    String? innerUnit,
+    double? baseQtyPerInner,
   }) {
     return baseToDisplayQty(
       baseQty: baseStock.toDouble(),
@@ -140,6 +297,8 @@ class PackUnitConversion {
       baseUnit: baseUnit,
       packUnit: packUnit,
       unitsPerPack: unitsPerPack,
+      innerUnit: innerUnit,
+      baseQtyPerInner: baseQtyPerInner,
     );
   }
 
@@ -218,13 +377,15 @@ class PackUnitConversion {
   }
 
   /// How many stock units equal one of [transactionUnit].
-  /// Order: identical to stock → 1; pack → unitsPerPack; conversion table;
-  /// kg↔gm / ltr↔ml subunits; else 1.
+  /// Order: identical to stock → 1; inner mid-unit → baseQtyPerInner;
+  /// pack → unitsPerPack; conversion table; kg↔gm / ltr↔ml subunits; else 1.
   static double factorToStock({
     required String? transactionUnit,
     required String? stockUnit,
     String? packUnit,
     int? unitsPerPack,
+    String? innerUnit,
+    double? baseQtyPerInner,
     List<ProductUomConversion> conversions = const [],
   }) {
     final tx = transactionUnit?.trim().toLowerCase();
@@ -232,11 +393,21 @@ class PackUnitConversion {
     if (tx == null || tx.isEmpty) return 1;
     if (stock != null && stock.isNotEmpty && tx == stock) return 1;
 
+    if (isSellingAsInner(
+      sellUnit: transactionUnit,
+      baseUnit: stockUnit,
+      innerUnit: innerUnit,
+      baseQtyPerInner: baseQtyPerInner,
+    )) {
+      return baseQtyPerInner!;
+    }
+
     if (isSellingAsPack(
       sellUnit: transactionUnit,
       baseUnit: stockUnit,
       packUnit: packUnit,
       unitsPerPack: unitsPerPack,
+      innerUnit: innerUnit,
     )) {
       return normalizeUnitsPerPack(unitsPerPack).toDouble();
     }
@@ -263,6 +434,8 @@ class PackUnitConversion {
     required String? stockUnit,
     String? packUnit,
     int? unitsPerPack,
+    String? innerUnit,
+    double? baseQtyPerInner,
     List<ProductUomConversion> conversions = const [],
   }) {
     final factor = factorToStock(
@@ -270,6 +443,8 @@ class PackUnitConversion {
       stockUnit: stockUnit,
       packUnit: packUnit,
       unitsPerPack: unitsPerPack,
+      innerUnit: innerUnit,
+      baseQtyPerInner: baseQtyPerInner,
       conversions: conversions,
     );
     return transactionQty.toDouble() * factor;
@@ -282,6 +457,8 @@ class PackUnitConversion {
     required String? stockUnit,
     String? packUnit,
     int? unitsPerPack,
+    String? innerUnit,
+    double? baseQtyPerInner,
     List<ProductUomConversion> conversions = const [],
   }) {
     final factor = factorToStock(
@@ -289,10 +466,21 @@ class PackUnitConversion {
       stockUnit: stockUnit,
       packUnit: packUnit,
       unitsPerPack: unitsPerPack,
+      innerUnit: innerUnit,
+      baseQtyPerInner: baseQtyPerInner,
       conversions: conversions,
     );
     if (factor <= 0) return pricePerTransactionUnit.toDouble();
     return pricePerTransactionUnit / factor;
+  }
+
+  /// UI price for one mid unit (Bottle) from per-base list price.
+  static double displayInnerSellPrice({
+    required double baseSalesPrice,
+    required double baseQtyPerInner,
+  }) {
+    if (baseQtyPerInner <= 0) return baseSalesPrice;
+    return baseSalesPrice * baseQtyPerInner;
   }
 
   /// Prefer product default sales unit, else pack when configured, else stock.

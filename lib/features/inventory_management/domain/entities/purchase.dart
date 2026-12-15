@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:c_billing/core/utils/firestore_payload_compact.dart';
+
 class Purchase {
   final String id;
   final String productId;
@@ -54,10 +56,10 @@ class Purchase {
     }
   }
 
-  // Convert to JSON
+  // Convert to JSON (compact: omit null/empty)
   Map<String, dynamic> toJson() {
-    return {
-      'id': id,
+    return compactFirestorePayload({
+      'id': id.isEmpty ? null : id,
       'productId': productId,
       'quantity': quantity,
       'purchasePrice': purchasePrice,
@@ -65,7 +67,7 @@ class Purchase {
       'notes': notes,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
-    };
+    });
   }
 
   // Copy with modifications

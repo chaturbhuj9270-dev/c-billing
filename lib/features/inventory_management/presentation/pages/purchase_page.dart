@@ -10,6 +10,7 @@ import 'package:c_billing/core/services/product_settings_service.dart';
 import 'package:c_billing/core/services/pack_unit_conversion.dart';
 import 'package:c_billing/core/services/unit_catalog_service.dart';
 import 'package:c_billing/core/utils/qty.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import '../../data/datasources/purchase_cache_datasource.dart';
 import '../../domain/entities/product.dart';
@@ -79,6 +80,15 @@ class _PurchasePageState extends State<PurchasePage>
   String? _purchasePackUnit;
   /// Empty until the shopkeeper enters items-in-pack (never auto-fill 10/50).
   final _unitsPerPackController = TextEditingController();
+
+  /// Nested pack (Box → Bottle → Ltr/ml). Off = single-level Strip→Tablet behaviour.
+  bool _useNestedPack = false;
+  String _innerUnit = 'Bottle';
+  final _innerUnitsPerPackController = TextEditingController();
+  /// '500ml' | '1ltr' | 'custom'
+  String _bottleSizeChip = '1ltr';
+  final _customBottleSizeController = TextEditingController();
+  String _customBottleSizeUnit = 'ml';
 
   /// Per-unit (tablet) sale price when buying packs — independent of pack sale price.
   final _unitSalesPriceController = TextEditingController();
@@ -1527,7 +1537,7 @@ class _PurchasePageState extends State<PurchasePage>
                                           CrossAxisAlignment.end,
                                       children: [
                                         Text(
-                                          '₹${product.purchasePrice}',
+                                          MoneyFormat.rupee(product.purchasePrice),
                                           style: TextStyle(
                                             fontWeight: FontWeight.w700,
                                             color: AppColors.accent(context),
@@ -2063,13 +2073,97 @@ class _PurchasePageState extends State<PurchasePage>
   }
 
   /// Whole units inside one pack (50 Kg/Bag, 10 Tablet/Strip).
+  /// Nested: bottles × base per bottle → effective base per outer pack.
   int _parseUnitsPerPack() {
+    if (_useNestedPack) {
+      final nested = _nestedPackFactors();
+      if (nested != null) {
+        return PackUnitConversion.effectiveBaseUnitsPerPack(
+          innerUnitsPerPack: nested.innerCount,
+          baseQtyPerInner: nested.basePerInner,
+        );
+      }
+    }
     final raw = _unitsPerPackController.text.trim();
     final asDouble = double.tryParse(raw);
     if (asDouble != null && asDouble >= 1) {
       return asDouble.round().clamp(1, 999999);
     }
     return int.tryParse(raw) ?? 1;
+  }
+
+  /// Parsed nested factors when toggle is on and fields are valid.
+  ({int innerCount, double basePerInner, String sizeLabel})? _nestedPackFactors() {
+    if (!_useNestedPack) return null;
+    final count = int.tryParse(_innerUnitsPerPackController.text.trim()) ?? 0;
+    if (count < 1) return null;
+    final size = _resolvedBottleSize();
+    if (size == null || size.value <= 0) return null;
+    final basePerInner = PackUnitConversion.baseQtyPerInnerFromSize(
+      sizeValue: size.value,
+      sizeUnit: size.unit,
+      stockUnit: _selectedUnit,
+    );
+    if (basePerInner <= 0) return null;
+    return (
+      innerCount: count,
+      basePerInner: basePerInner,
+      sizeLabel: size.label,
+    );
+  }
+
+  ({double value, String unit, String label})? _resolvedBottleSize() {
+    switch (_bottleSizeChip) {
+      case '500ml':
+        return (value: 500, unit: 'ml', label: '500 ml');
+      case '1ltr':
+        return (value: 1, unit: 'Ltr', label: '1 Ltr');
+      case 'custom':
+        final v = double.tryParse(_customBottleSizeController.text.trim());
+        if (v == null || v <= 0) return null;
+        final unit = _customBottleSizeUnit;
+        final q = v == v.roundToDouble() ? v.toInt().toString() : '$v';
+        return (value: v, unit: unit, label: '$q $unit');
+      default:
+        return null;
+    }
+  }
+
+  void _clearNestedPackFields() {
+    _useNestedPack = false;
+    _innerUnit = 'Bottle';
+    _innerUnitsPerPackController.clear();
+    _bottleSizeChip = '1ltr';
+    _customBottleSizeController.clear();
+    _customBottleSizeUnit = 'ml';
+  }
+
+  void _applyNestedFromProduct(Product product) {
+    if (product.hasNestedPack) {
+      _useNestedPack = true;
+      _innerUnit = product.innerUnit!.trim();
+      _innerUnitsPerPackController.text = '${product.innerUnitsPerPack}';
+      final qty = product.baseQtyPerInner!;
+      final stock = (product.unit ?? _selectedUnit ?? '').trim().toLowerCase();
+      // Prefer chips when stock is volume.
+      if ((stock == 'ltr' || stock == 'l') && (qty - 1).abs() < 1e-9) {
+        _bottleSizeChip = '1ltr';
+      } else if ((stock == 'ltr' || stock == 'l') && (qty - 0.5).abs() < 1e-9) {
+        _bottleSizeChip = '500ml';
+      } else if (stock == 'ml' && (qty - 500).abs() < 1e-9) {
+        _bottleSizeChip = '500ml';
+      } else if (stock == 'ml' && (qty - 1000).abs() < 1e-9) {
+        _bottleSizeChip = '1ltr';
+      } else {
+        _bottleSizeChip = 'custom';
+        _customBottleSizeController.text =
+            qty == qty.roundToDouble() ? qty.toInt().toString() : '$qty';
+        _customBottleSizeUnit =
+            (stock == 'ml' || stock == 'ltr') ? (stock == 'ml' ? 'ml' : 'Ltr') : 'Ltr';
+      }
+    } else {
+      _clearNestedPackFields();
+    }
   }
 
   /// Auto-selects a product that was just created from this screen, applying
@@ -2189,9 +2283,15 @@ class _PurchasePageState extends State<PurchasePage>
     if (packEnabled) {
       _buyAsPack = true;
       _purchasePackUnit = packUnit;
-      _unitsPerPackController.text = product.unitsPerPack > 1
-          ? '${product.unitsPerPack}'
-          : '';
+      _applyNestedFromProduct(product);
+      if (_useNestedPack) {
+        // Nested: effective base is derived; keep single-level field empty.
+        _unitsPerPackController.clear();
+      } else {
+        _unitsPerPackController.text = product.unitsPerPack > 1
+            ? '${product.unitsPerPack}'
+            : '';
+      }
       if (product.unit != null && product.unit!.trim().isNotEmpty) {
         _selectedUnit = product.unit!.trim();
       } else {
@@ -2205,6 +2305,7 @@ class _PurchasePageState extends State<PurchasePage>
     _buyAsPack = false;
     _purchasePackUnit = null;
     _unitsPerPackController.clear();
+    _clearNestedPackFields();
 
     // Alternate UOM (e.g. buy Kg, stock Meter) — not a pack container.
     ProductUomConversion? alt;
@@ -2220,7 +2321,7 @@ class _PurchasePageState extends State<PurchasePage>
       _alternatePurchaseUnit = alt.unit;
       _alternateFactorToStock = alt.factorToStock;
       if (alt.purchasePrice != null && alt.purchasePrice! > 0) {
-        _priceController.text = alt.purchasePrice!.toStringAsFixed(2);
+        _priceController.text = MoneyFormat.amount(alt.purchasePrice!);
       }
       return;
     }
@@ -2249,8 +2350,8 @@ class _PurchasePageState extends State<PurchasePage>
       return;
     }
     // Base-unit buy: purchase price is per stock unit; sale from product master.
-    _priceController.text = product.purchasePrice.toStringAsFixed(2);
-    _salesPriceController.text = product.salesPrice.toStringAsFixed(2);
+    _priceController.text = MoneyFormat.amount(product.purchasePrice);
+    _salesPriceController.text = MoneyFormat.amount(product.salesPrice);
     _unitSalesPriceController.clear();
   }
 
@@ -2313,6 +2414,8 @@ class _PurchasePageState extends State<PurchasePage>
       if (packUnit == null) {
         _buyAsPack = false;
         _purchasePackUnit = null;
+        _unitsPerPackController.clear();
+        _clearNestedPackFields();
       } else {
         _buyAsPack = true;
         _purchasePackUnit = packUnit;
@@ -2363,8 +2466,8 @@ class _PurchasePageState extends State<PurchasePage>
               double.tryParse(_unitSalesPriceController.text) ??
               product.salesPrice;
           _salesPriceController.text = unitSale > 0
-              ? unitSale.toStringAsFixed(2)
-              : product.salesPrice.toStringAsFixed(2);
+              ? MoneyFormat.amount(unitSale)
+              : MoneyFormat.amount(product.salesPrice);
         }
       }
     });
@@ -2408,16 +2511,24 @@ class _PurchasePageState extends State<PurchasePage>
     final unitsPerPack = PackUnitConversion.normalizeUnitsPerPack(
       _parseUnitsPerPack(),
     );
+    final nestedOk = !_useNestedPack || _nestedPackFactors() != null;
+    final singleLevelMissing = !_useNestedPack &&
+        (unitsPerPackRaw.isEmpty || unitsPerPack <= 1);
     if (_buyAsPack &&
         purchasePackUnit != null &&
         purchasePackUnit.isNotEmpty &&
-        (unitsPerPackRaw.isEmpty || unitsPerPack <= 1)) {
+        (!nestedOk || singleLevelMissing || unitsPerPack <= 1)) {
       GlassyToast.show(
         context,
-        _localizations.enterUnitsPerPackHint(
-          unitLabel: _selectedUnit ?? 'unit',
-          packLabel: purchasePackUnit,
-        ),
+        _useNestedPack
+            ? _localizations.nestedPackEnterHint(
+                packLabel: purchasePackUnit,
+                innerUnit: _innerUnit,
+              )
+            : _localizations.enterUnitsPerPackHint(
+                unitLabel: _selectedUnit ?? 'unit',
+                packLabel: purchasePackUnit,
+              ),
       );
       return;
     }
@@ -2524,16 +2635,16 @@ class _PurchasePageState extends State<PurchasePage>
         : quantity * price;
     final packNote = buyingAsPack
         ? 'Bought $enteredQty $purchasePackUnit × $unitsPerPack $stockUnit'
-              ' = ${quantity.toStringAsFixed(quantity == quantity.roundToDouble() ? 0 : 2)} $stockUnit'
-              ' @ ₹${price.toStringAsFixed(4)}/$stockUnit'
-              ' (total ₹${packLineTotal.toStringAsFixed(2)};'
-              ' pack sale ₹${enteredPackOrUnitSales.toStringAsFixed(2)},'
-              ' loose sale ₹${salesPrice.toStringAsFixed(2)}/$stockUnit)'
+              ' = ${Qty.formatDisplay(quantity)} $stockUnit'
+              ' @ ${MoneyFormat.rupee(price)}/$stockUnit'
+              ' (total ${MoneyFormat.rupee(packLineTotal)};'
+              ' pack sale ${MoneyFormat.rupee(enteredPackOrUnitSales)},'
+              ' loose sale ${MoneyFormat.rupee(salesPrice)}/$stockUnit)'
         : buyingAsAlternate
         ? 'Bought $enteredQty $_alternatePurchaseUnit'
               ' × $_alternateFactorToStock $stockUnit'
-              ' = ${quantity.toStringAsFixed(quantity == quantity.roundToDouble() ? 0 : 2)} $stockUnit'
-              ' @ ₹${price.toStringAsFixed(2)}/$stockUnit'
+              ' = ${Qty.formatDisplay(quantity)} $stockUnit'
+              ' @ ${MoneyFormat.rupee(price)}/$stockUnit'
         : null;
 
     setState(() => _isLoading = true);
@@ -2601,6 +2712,7 @@ class _PurchasePageState extends State<PurchasePage>
                   product.id,
                 );
           if (existing != null) {
+            final nested = _nestedPackFactors();
             await ProductOfflineController.instance.updateProduct(
               id: existing.id,
               purchasePrice: price,
@@ -2609,6 +2721,9 @@ class _PurchasePageState extends State<PurchasePage>
               packUnit: purchasePackUnit,
               unitsPerPack: unitsPerPack,
               packSalesPrice: packSalesPrice,
+              innerUnit: nested != null ? _innerUnit : null,
+              innerUnitsPerPack: nested?.innerCount,
+              baseQtyPerInner: nested?.basePerInner,
               updateVariantFields: true,
             );
           }
@@ -2659,6 +2774,7 @@ class _PurchasePageState extends State<PurchasePage>
           _alternatePurchaseUnit = null;
           _alternateFactorToStock = 1;
           _unitsPerPackController.clear();
+          _clearNestedPackFields();
           _unitSalesPriceController.clear();
           _applyGst = false;
           _isInterstate = false;
@@ -2712,6 +2828,8 @@ class _PurchasePageState extends State<PurchasePage>
     _expiryDateController.dispose();
     _batchNumberController.dispose();
     _unitsPerPackController.dispose();
+    _innerUnitsPerPackController.dispose();
+    _customBottleSizeController.dispose();
     _unitSalesPriceController.dispose();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
@@ -3427,11 +3545,11 @@ class _PurchasePageState extends State<PurchasePage>
     if (enteredQty > 0 && (packPrice != null || enteredPrice > 0)) {
       if (buyingAsPack && packPrice != null && packPrice > 0) {
         breakdown =
-            '${_formatQty(enteredQty)} $packLabel × ₹${packPrice.toStringAsFixed(2)}'
+            '${_formatQty(enteredQty)} $packLabel × ${MoneyFormat.rupee(packPrice)}'
             '${tax.isGstApplied ? ' + GST' : ''}';
       } else if (enteredPrice > 0) {
         breakdown =
-            '${_formatQty(enteredQty)} × ₹${enteredPrice.toStringAsFixed(2)}'
+            '${_formatQty(enteredQty)} × ${MoneyFormat.rupee(enteredPrice)}'
             '${tax.isGstApplied ? ' + GST' : ''}';
       }
     }
@@ -3470,7 +3588,7 @@ class _PurchasePageState extends State<PurchasePage>
                     ),
                   ),
                   Text(
-                    '₹${total.toStringAsFixed(2)}',
+                    MoneyFormat.rupee(total),
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
@@ -4415,30 +4533,193 @@ class _PurchasePageState extends State<PurchasePage>
                 _calculateTotal();
               },
             ),
-            const SizedBox(height: 12),
-            _buildTextField(
-              controller: _unitsPerPackController,
-              label: _localizations.unitsPerPackLabel(
-                unitLabel: unitLabel,
-                packLabel: packLabel,
-                example: PackUnitConversion.unitsPerPackExample(
-                  packUnit: _purchasePackUnit,
-                  baseUnit: _selectedUnit,
+            const SizedBox(height: 8),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                _localizations.nestedPackToggle,
+                style: const TextStyle(
+                  fontFamily: 'Literata',
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
                 ),
               ),
-              hint: _localizations.enterUnitsPerPackHint(
-                unitLabel: unitLabel,
-                packLabel: packLabel,
+              subtitle: Text(
+                _localizations.nestedPackToggleHint,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 12,
+                  color: AppTheme.grey600,
+                ),
               ),
-              icon: Icons.grid_view_rounded,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              onChanged: (_) {
-                _syncBasePurchaseFromPack();
+              value: _useNestedPack,
+              onChanged: (on) {
+                setState(() {
+                  _useNestedPack = on;
+                  if (!on) {
+                    _innerUnitsPerPackController.clear();
+                    _bottleSizeChip = '1ltr';
+                    _customBottleSizeController.clear();
+                  } else {
+                    _innerUnit = _localizations.innerUnitBottle;
+                    _unitsPerPackController.clear();
+                  }
+                  _syncBasePurchaseFromPack();
+                });
                 _calculateTotal();
               },
             ),
+            if (_useNestedPack) ...[
+              const SizedBox(height: 8),
+              _buildTextField(
+                controller: _innerUnitsPerPackController,
+                label: _localizations.bottlesPerPackLabel(packLabel),
+                hint: '12',
+                icon: Icons.grid_view_rounded,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: false,
+                ),
+                onChanged: (_) {
+                  _syncBasePurchaseFromPack();
+                  _calculateTotal();
+                },
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _localizations.bottleSizeLabel,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  fontFamily: 'Literata',
+                  color: AppColors.secondaryText(context),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final opt in const [
+                    ('500ml', null),
+                    ('1ltr', null),
+                    ('custom', null),
+                  ])
+                    ChoiceChip(
+                      label: Text(
+                        opt.$1 == '500ml'
+                            ? _localizations.bottleSize500ml
+                            : opt.$1 == '1ltr'
+                                ? _localizations.bottleSize1Ltr
+                                : _localizations.bottleSizeCustom,
+                      ),
+                      selected: _bottleSizeChip == opt.$1,
+                      onSelected: (_) {
+                        setState(() => _bottleSizeChip = opt.$1);
+                        _syncBasePurchaseFromPack();
+                        _calculateTotal();
+                      },
+                      selectedColor: AppColors.action(context),
+                      labelStyle: TextStyle(
+                        fontFamily: 'Literata',
+                        fontWeight: FontWeight.w600,
+                        color: _bottleSizeChip == opt.$1
+                            ? AppTheme.white
+                            : AppColors.primaryText(context),
+                      ),
+                      backgroundColor: AppColors.inputFill(context),
+                      side: BorderSide(color: AppColors.border(context)),
+                    ),
+                ],
+              ),
+              if (_bottleSizeChip == 'custom') ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: _buildTextField(
+                        controller: _customBottleSizeController,
+                        label: _localizations.bottleSizeCustom,
+                        hint: '500',
+                        icon: Icons.straighten_rounded,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        onChanged: (_) {
+                          _syncBasePurchaseFromPack();
+                          _calculateTotal();
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _buildChipSelector<String>(
+                        label: 'Unit',
+                        options: const ['ml', 'Ltr'],
+                        selectedValue: _customBottleSizeUnit,
+                        onSelected: (u) {
+                          setState(() => _customBottleSizeUnit = u);
+                          _syncBasePurchaseFromPack();
+                          _calculateTotal();
+                        },
+                        color: AppTheme.toneCyan,
+                        icon: Icons.water_drop_outlined,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 8),
+              Text(
+                () {
+                  final nested = _nestedPackFactors();
+                  if (nested == null) {
+                    return _localizations.nestedPackEnterHint(
+                      packLabel: packLabel,
+                      innerUnit: _innerUnit,
+                    );
+                  }
+                  return PackUnitConversion.nestedPackHint(
+                    packUnit: packLabel,
+                    innerUnit: _innerUnit,
+                    innerUnitsPerPack: nested.innerCount,
+                    baseQtyPerInner: nested.basePerInner,
+                    baseUnit: unitLabel,
+                    bottleSizeLabel: nested.sizeLabel,
+                  );
+                }(),
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 12,
+                  color: AppTheme.grey600,
+                ),
+              ),
+            ] else ...[
+              const SizedBox(height: 12),
+              _buildTextField(
+                controller: _unitsPerPackController,
+                label: _localizations.unitsPerPackLabel(
+                  unitLabel: unitLabel,
+                  packLabel: packLabel,
+                  example: PackUnitConversion.unitsPerPackExample(
+                    packUnit: _purchasePackUnit,
+                    baseUnit: _selectedUnit,
+                  ),
+                ),
+                hint: _localizations.enterUnitsPerPackHint(
+                  unitLabel: unitLabel,
+                  packLabel: packLabel,
+                ),
+                icon: Icons.grid_view_rounded,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                onChanged: (_) {
+                  _syncBasePurchaseFromPack();
+                  _calculateTotal();
+                },
+              ),
+            ],
             const SizedBox(height: 12),
             _buildPriceField(
               controller: _priceController,
@@ -4456,10 +4737,15 @@ class _PurchasePageState extends State<PurchasePage>
                       packCost: packCost,
                       unitCost: enteredPrice,
                     )
-                  : _localizations.enterUnitsPerPackHint(
-                      unitLabel: unitLabel,
-                      packLabel: packLabel,
-                    ),
+                  : (_useNestedPack
+                      ? _localizations.nestedPackEnterHint(
+                          packLabel: packLabel,
+                          innerUnit: _innerUnit,
+                        )
+                      : _localizations.enterUnitsPerPackHint(
+                          unitLabel: unitLabel,
+                          packLabel: packLabel,
+                        )),
               style: TextStyle(
                 fontFamily: 'Literata',
                 fontSize: 12,
@@ -4771,9 +5057,9 @@ class _PurchasePageState extends State<PurchasePage>
                             ),
                             Text(
                               buyingAsPack
-                                  ? '${_formatQty(enteredQty)} $packLabel × $unitsPerPack $unitLabel × ₹${enteredPrice.toStringAsFixed(2)}/$unitLabel'
+                                  ? '${_formatQty(enteredQty)} $packLabel × $unitsPerPack $unitLabel × ${MoneyFormat.rupee(enteredPrice)}/$unitLabel'
                                         '\n= ${_formatQty(baseQty)} $unitLabel stock'
-                                  : '${_formatQty(enteredQty)} $unitLabel × ₹${enteredPrice.toStringAsFixed(2)}/$unitLabel',
+                                  : '${_formatQty(enteredQty)} $unitLabel × ${MoneyFormat.rupee(enteredPrice)}/$unitLabel',
                               style: TextStyle(
                                 fontSize: 11,
                                 fontFamily: 'Literata',
@@ -4785,7 +5071,7 @@ class _PurchasePageState extends State<PurchasePage>
                       ],
                     ),
                     Text(
-                      '₹${tax.totalAmount.toStringAsFixed(2)}',
+                      MoneyFormat.rupee(tax.totalAmount),
                       style: TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
@@ -4818,7 +5104,7 @@ class _PurchasePageState extends State<PurchasePage>
             ),
           ),
           Text(
-            '₹${amount.toStringAsFixed(2)}',
+            MoneyFormat.rupee(amount),
             style: TextStyle(
               fontFamily: 'Literata',
               fontSize: 12,

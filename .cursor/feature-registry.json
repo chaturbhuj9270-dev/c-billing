@@ -1068,7 +1068,7 @@
         "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart"
       ],
       "invariants": [
-        "Availability/Stock product cards must not put a multi-line Column/Wrap in ExpansionTile.subtitle — ExpansionTile builds a ListTile that forbids wrapping subtitles and throws FlutterError, which pauses the debug isolate when filter chips or shell tabs rebuild the list.",
+        "Availability/Stock product cards must not put a multi-line Column/Wrap in ExpansionTile.subtitle \u2014 ExpansionTile builds a ListTile that forbids wrapping subtitles and throws FlutterError, which pauses the debug isolate when filter chips or shell tabs rebuild the list.",
         "Mobile/tablet bottom-nav uses lazy Offstage panes (_mobilePanes) like web (_webPanes), not IndexedStack of all five tabs, so a Stock layout error cannot freeze every other tab on its last frame.",
         "Tab-enter LiveSyncService.refreshNow / _tabEntities / FIFO / CustomerTransactionOfflineController ledger paths are unchanged. No Timer.periodic and no collection .snapshots()."
       ],
@@ -2297,24 +2297,25 @@
     },
     {
       "id": "local-db-schema",
-      "name": "Local database schema v23 (multi-UOM product fields + prior merges)",
+      "name": "Local database schema v25 (nested pack + prior merges)",
       "files": [
         "lib/core/database/app_database.dart",
         "lib/core/database/entity_mappers.dart"
       ],
       "invariants": [
-        "schemaVersion is 23. Upgrades only ADD missing tables/columns (_ensureTables, _addColumnIfMissing, _addMissingColumns); customers, suppliers and companies are never recreated with alterTable.",
+        "schemaVersion is 25. Upgrades only ADD missing tables/columns (_ensureTables, _addColumnIfMissing, _addMissingColumns); customers, suppliers and companies are never recreated with alterTable.",
         "Stock quantities are REAL and map to double entities (fractional stock); mappers must not round them.",
         "v19 adds event_orders.cancellation_reason (nullable TEXT) and refunded_advance_amount (REAL default 0) via the guarded _addMissingColumns sweep.",
         "v20 adds event_orders.service_charges_json (TEXT default '[]') via the guarded _addMissingColumns sweep.",
         "v21 adds products.purchase_tax_inclusive and products.sale_tax_inclusive (nullable BOOL) via the guarded _addMissingColumns sweep.",
         "v22 adds purchases.claim_itc, expense GST/ITC columns, and salary_slips table via guarded _ensureTables + _addMissingColumns.",
-        "v23 adds products.default_purchase_unit, default_sales_unit, uom_conversions_json via guarded _addMissingColumns."
+        "v23 adds products.default_purchase_unit, default_sales_unit, uom_conversions_json via guarded _addMissingColumns.",
+        "v25 adds products.inner_unit, inner_units_per_pack, base_qty_per_inner (nullable nested pack) via guarded _addMissingColumns."
       ],
       "anchors": [
         {
           "file": "lib/core/database/app_database.dart",
-          "contains": "int get schemaVersion => 24;"
+          "contains": "int get schemaVersion => 25;"
         },
         {
           "file": "lib/core/database/app_database.dart",
@@ -2339,6 +2340,22 @@
         {
           "file": "lib/core/database/app_database.dart",
           "contains": "claimItc"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "innerUnit"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "innerUnitsPerPack"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "baseQtyPerInner"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "from < 25"
         }
       ],
       "forbidden": [
@@ -3040,7 +3057,7 @@
         "BillItem / BillItemEmbedded optionally store batchLocalId, batchNumber, expiryDate, mrp, drugSchedule; returns copyWith keeps them.",
         "Pharmacy mode: blocks expired lots at add/save, skipExpiredBatches in processBill, MRP ceiling, Rx required for H1/X (patient+rx), soft warn for H; composition matches billing search for everyone.",
         "Optional Shop.drugLicenceNo prints on invoice when present; batch/expiry/MRP print via PharmacyPrintColumns when pharmacy or column settings on.",
-        "Schedule H1 register is derived from bills (ScheduleH1Register.fromBills) — no new Firestore collection.",
+        "Schedule H1 register is derived from bills (ScheduleH1Register.fromBills) \u2014 no new Firestore collection.",
         "Purchase returns optionally preferExpiryFirst (pharmacy/FEFO) and stamp debitNoteNumber; newest-first remains default.",
         "Customer ledger writes stay only in CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots()."
       ],
@@ -4654,13 +4671,14 @@
       ],
       "invariants": [
         "Inventory, FIFO batches and stock ledgers always store base units (tablets/kg/pcs); pack qty is UI/purchase convenience only via PackUnitConversion.toBaseQuantity.",
-        "Purchase pack mode: pack purchase price is primary; base purchase is auto-derived via PackPurchasePricing.basePurchaseFromPack / PackUnitConversion.toBaseUnitPrice when pack price or items-in-pack change. Only base purchasePrice is persisted into processPurchase — no packPurchasePrice Drift/Firestore column. Base-unit-only shops keep the single purchase+sale price row unchanged.",
+        "Purchase pack mode: pack purchase price is primary; base purchase is auto-derived via PackPurchasePricing.basePurchaseFromPack / PackUnitConversion.toBaseUnitPrice when pack price or items-in-pack change. Only base purchasePrice is persisted into processPurchase \u2014 no packPurchasePrice Drift/Firestore column. Base-unit-only shops keep the single purchase+sale price row unchanged.",
         "Purchase sticky footer Total Amount / Invoice total uses PurchaseLineTotal \u2014 for pack buys with typed \u20b9/pack, line = packs \u00d7 pack price (exact) so 10\u00d7\u20b970 = \u20b9700; never reconstruct from 2-decimal base (that showed \u20b9699.60). Non-pack still uses base qty \u00d7 base unit price + GST. Never pack-qty \u00d7 per-item price (that showed \u20b927.80 for 10 packs \u00d7 \u20b92.78).",
         "Sale pack uses packSalesPrice (independent of loose salesPrice); BillItem.sellingPrice is per-base via sellPricePerBaseUnit when selling as pack. Barcode and index quick-add default to pack sell unit when hasPack.",
         "Pack buy defaults GST to includeGst (Exclude GST toggle OFF); toggle ON uses excludeGst. Both paths reuse PurchaseTaxCalculator / PurchaseLineTotal. Non-pack buys keep Excluding/Including chips + shop/product GstModeResolver. No separate pack GST rate. Customer ledger still written only via CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots().",
         "Pack buy leaves pack sale and item sale empty on product/unit select (user must enter both); never auto-fill sale from purchase cost.",
         "Items-in-pack (e.g. Ltr per Box) starts empty for new pack selection; the pack pricing UI stays visible while the field is empty or being edited (gated on pack unit selected, not unitsPerPack > 1). Save requires unitsPerPack > 1 when pack is selected.",
-        "Billing cart shows sale unit chips for pack vs base (same idea as purchase/add-items dialog); chosen sellUnit is what Bill Report Settings Unit column and invoice PDF print via displayUnit / PrintBillItem.displayUnitLabel."
+        "Billing cart shows sale unit chips for pack vs base (same idea as purchase/add-items dialog); chosen sellUnit is what Bill Report Settings Unit column and invoice PDF print via displayUnit / PrintBillItem.displayUnitLabel.",
+        "Optional nested pack (Box\u2192Bottle\u2192base): innerUnit/innerUnitsPerPack/baseQtyPerInner nullable; when unset, single-level pack behaviour unchanged. Effective unitsPerPack = innerUnitsPerPack \u00d7 baseQtyPerInner is persisted so PackUnitConversion.toBaseQuantity / hasPack keep working. FIFO/stock stay base-only. Billing may sell Box/Bottle/base when nested configured."
       ],
       "anchors": [
         {
@@ -4746,6 +4764,26 @@
         {
           "file": "lib/core/localization/english.dart",
           "contains": "excludeGstToggle"
+        },
+        {
+          "file": "lib/core/services/pack_unit_conversion.dart",
+          "contains": "effectiveBaseUnitsPerPack"
+        },
+        {
+          "file": "lib/core/services/pack_unit_conversion.dart",
+          "contains": "hasNestedPack"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_useNestedPack"
+        },
+        {
+          "file": "lib/core/services/pack_unit_conversion.dart",
+          "contains": "baseQtyPerInnerFromSize"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
+          "contains": "MoneyFormat.amount"
         }
       ],
       "forbidden": [
@@ -4782,7 +4820,7 @@
         {
           "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
           "contains": "basePurchaseFromPack(\n      packPurchasePrice: pack,\n      unitsPerPack: n,\n    ).toStringAsFixed(2)",
-          "why": "do not truncate pack→base price to 2dp (caused 10×₹70 Box = ₹699.60)"
+          "why": "do not chain basePurchaseFromPack(...).toStringAsFixed(2) for FIFO/invoice math (caused 10\u00d7\u20b970 Box = \u20b9699.60). Display via PackPurchasePricing.formatBasePurchasePrice / MoneyFormat is OK because invoice uses packPurchasePrice path."
         },
         {
           "file": "lib/core/printing/services/pdf_bill_service.dart",
@@ -4794,7 +4832,9 @@
         "test/regression/pack_unit_conversion_test.dart",
         "test/regression/purchase_line_total_test.dart",
         "test/regression/pack_purchase_pricing_test.dart",
-        "test/regression/pack_units_per_pack_edit_test.dart"
+        "test/regression/pack_units_per_pack_edit_test.dart",
+        "test/regression/nested_pack_conversion_test.dart",
+        "test/regression/money_format_test.dart"
       ]
     },
     {
@@ -4957,11 +4997,13 @@
         "lib/features/expense/presentation/pages/expenses_page.dart",
         "lib/features/employee/presentation/pages/employees_page.dart",
         "lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart",
-        "lib/features/event_order/presentation/widgets/event_order_payment_qr_sheet.dart"
+        "lib/features/event_order/presentation/widgets/event_order_payment_qr_sheet.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart"
       ],
       "invariants": [
         "Form drawers share chrome via AppFormSheetHeader / AppFormSheetFooter / AppFormSectionCard / AppFormSheetScaffold / showAppFormSheet \u2014 do not restyle each sheet with a one-off green header.",
         "Purchase Add New Product uses showAppFormSheet + AppFormSheetScaffold (canonical reference look).",
+        "Purchase details drawer and Edit Purchase use showAppFormSheet + AppFormSheetScaffold / AppFormSectionCard (same chrome as Add Product), not AlertDialog for edit.",
         "Chrome-only: no change to ProductOfflineController / CompanyOfflineController / SupplierOfflineController / CustomerOfflineController save paths; ledger writes stay only in CustomerTransactionOfflineController.",
         "No Timer.periodic and no collection .snapshots() introduced for sheet chrome.",
         "showAppBottomSheet / GlassDraggableSheet / GlassFixedSheet remain available for pickers and non-form sheets.",
@@ -5010,6 +5052,18 @@
           "contains": "AppFormSheetScaffold("
         },
         {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "showAppFormSheet("
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "_showEditPurchaseDialog"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "AppFormSheetScaffold("
+        },
+        {
           "file": "lib/common_widgets/glass_bottom_sheet.dart",
           "contains": "class GlassDraggableSheet"
         },
@@ -5033,6 +5087,16 @@
           "file": "lib/common_widgets/app_form_sheet.dart",
           "contains": ".snapshots()",
           "why": "no collection listeners in shared sheet chrome"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling in purchase details/edit sheet chrome"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "purchase UI chrome must never write the customer ledger"
         }
       ],
       "tests": []
@@ -5068,6 +5132,259 @@
       ],
       "forbidden": [],
       "tests": []
+    },
+    {
+      "id": "firestore-payload-compact",
+      "name": "Compact product/purchase Firestore sync payloads",
+      "files": [
+        "lib/core/utils/firestore_payload_compact.dart",
+        "lib/features/product/offline/entities/product_entity.dart",
+        "lib/features/inventory_management/offline/entities/purchase_entity.dart",
+        "lib/features/inventory_management/offline/entities/purchase_batch_entity.dart",
+        "lib/features/inventory_management/domain/entities/product.dart",
+        "lib/features/inventory_management/domain/entities/purchase.dart",
+        "lib/features/inventory_management/domain/entities/purchase_batch.dart",
+        "lib/features/product/data/services/product_api_service.dart",
+        "lib/features/inventory_management/data/services/purchase_api_service.dart",
+        "lib/features/inventory_management/data/services/purchase_batch_api_service.dart"
+      ],
+      "invariants": [
+        "ProductEntity / PurchaseEntity / PurchaseBatchEntity toSyncPayload (and domain Product/Purchase/PurchaseBatch toJson) omit null, empty strings, and empty maps/lists via compactFirestorePayload. Drift columns and schema are unchanged.",
+        "Product add-time zero defaults (purchasePrice/salesPrice/cgstPercent/sgstPercent=0, unitsPerPack=1, isActive=true) are omitted when equal to those defaults; fromServer already defaults missing fields the same way. currentStock is always written (including 0).",
+        "Non-GST purchases omit isGstApplied and all GST snapshot keys; claimItc is written only when false (fromServer defaults missing claimItc to true). GST-applied purchases keep the tax snapshot (non-zero rates/amounts, hsn when set).",
+        "Purchase batch payloads always keep productId, names, prices, quantityPurchased/Remaining, purchaseDate, unit and productUniqueKey for FIFO; empty model/category/notes and isConsumed=false are omitted.",
+        "Product/purchase/batch API updates use set (full replace) so omitted keys are cleared on the remote doc. Customer ledger writes stay only in CustomerTransactionOfflineController; no Timer.periodic or collection .snapshots() added."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/utils/firestore_payload_compact.dart",
+          "contains": "Map<String, dynamic> compactFirestorePayload"
+        },
+        {
+          "file": "lib/features/product/offline/entities/product_entity.dart",
+          "contains": "compactFirestorePayload("
+        },
+        {
+          "file": "lib/features/inventory_management/offline/entities/purchase_entity.dart",
+          "contains": "if (isGstApplied) {"
+        },
+        {
+          "file": "lib/features/inventory_management/offline/entities/purchase_batch_entity.dart",
+          "contains": "compactFirestorePayload("
+        },
+        {
+          "file": "lib/features/product/data/services/product_api_service.dart",
+          "contains": "await _productsRef!.doc(id).set(payload);"
+        },
+        {
+          "file": "lib/features/inventory_management/data/services/purchase_api_service.dart",
+          "contains": "await _purchasesRef.doc(serverId).set({"
+        },
+        {
+          "file": "lib/features/inventory_management/data/services/purchase_batch_api_service.dart",
+          "contains": "await _batchesRef.doc(serverId).set({"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/core/utils/firestore_payload_compact.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "payload helper must never write the ledger"
+        },
+        {
+          "file": "lib/core/utils/firestore_payload_compact.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling in payload helper"
+        },
+        {
+          "file": "lib/core/utils/firestore_payload_compact.dart",
+          "contains": ".snapshots()",
+          "why": "no collection listeners in payload helper"
+        }
+      ],
+      "tests": [
+        "test/regression/firestore_payload_compact_test.dart"
+      ]
+    },
+    {
+      "id": "nested-pack-hierarchy",
+      "name": "Nested pack hierarchy (Box \u2192 Bottle \u2192 Ltr/ml)",
+      "files": [
+        "lib/core/services/pack_unit_conversion.dart",
+        "lib/features/product/offline/entities/product_entity.dart",
+        "lib/features/inventory_management/domain/entities/product.dart",
+        "lib/core/database/app_database.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
+        "lib/features/billing/presentation/pages/billing_page.dart",
+        "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+        "lib/features/billing/domain/entities/bill_item.dart",
+        "lib/core/localization/"
+      ],
+      "invariants": [
+        "Inventory/FIFO always store base units; nested UI converts to effective unitsPerPack before processPurchase.",
+        "When innerUnit/innerUnitsPerPack/baseQtyPerInner unset, single-level pack (Strip\u2192Tablet, Bag\u2192Kg) behaviour is identical to prior pack-unit-pricing.",
+        "unitsPerPack persisted as effective base per outer pack (= innerUnitsPerPack \u00d7 baseQtyPerInner) so existing hasPack/toBaseQuantity keep working.",
+        "Purchase/product nested section optional: bottles per box + bottle size chips + live hint; pack price still \u20b9/Box via PackPurchasePricing.packInvoiceLineTotal.",
+        "Billing sell chips: Box / Bottle / base when nested configured; Bottle uses baseQtyPerInner mid factor. No CustomerTransactionOfflineController writes; no Timer.periodic / .snapshots().",
+        "Firestore compact payloads omit null nested fields."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/services/pack_unit_conversion.dart",
+          "contains": "effectiveBaseUnitsPerPack"
+        },
+        {
+          "file": "lib/core/services/pack_unit_conversion.dart",
+          "contains": "hasNestedPack"
+        },
+        {
+          "file": "lib/core/services/pack_unit_conversion.dart",
+          "contains": "isSellingAsInner"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "innerUnit"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "int get schemaVersion => 25;"
+        },
+        {
+          "file": "lib/features/product/offline/entities/product_entity.dart",
+          "contains": "baseQtyPerInner"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_useNestedPack"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "nestedPackToggle"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/core/services/pack_unit_conversion.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling"
+        },
+        {
+          "file": "lib/core/services/pack_unit_conversion.dart",
+          "contains": ".snapshots()",
+          "why": "no collection listeners"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "purchase must never write customer ledger"
+        }
+      ],
+      "tests": [
+        "test/regression/nested_pack_conversion_test.dart"
+      ]
+    },
+    {
+      "id": "money-display-2dp",
+      "name": "Money display always 2 decimal places",
+      "files": [
+        "lib/core/utils/money_format.dart",
+        "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+        "lib/features/billing/presentation/pages/billing_page.dart",
+        "lib/features/billing/presentation/pages/bills_list_page.dart",
+        "lib/features/billing/presentation/widgets/billing_line_item_widgets.dart",
+        "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+        "lib/features/billing/presentation/widgets/bill_items_desktop_table.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
+        "lib/features/inventory_management/presentation/widgets/product_list_widget.dart",
+        "lib/features/inventory_management/domain/entities/grouped_product.dart",
+        "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+        "lib/features/expense/presentation/pages/expenses_page.dart",
+        "lib/features/purchase_return/presentation/pages/purchase_return_screen.dart",
+        "lib/features/event_order/presentation/",
+        "lib/features/quotation/presentation/",
+        "lib/features/customer/presentation/",
+        "lib/features/employee/presentation/pages/employees_page.dart",
+        "lib/features/reports/presentation/pages/report_page.dart",
+        "lib/features/reports/domain/models/report_filter_model.dart"
+      ],
+      "invariants": [
+        "Price / rate / amount UI (and price TextField seeds) use MoneyFormat.amount or MoneyFormat.rupee \u2014 always exactly 2 decimal places (\u20b970.00, never \u20b970 or \u20b95.833333).",
+        "Qty / stock displays keep Qty.formatDisplay (fractional kg allowed); GST/discount percents stay as percent formatting.",
+        "FIFO, tax, and pack invoice math keep full double precision. Pack sticky/invoice totals use PurchaseLineTotal packPurchasePrice path so 10\u00d7\u20b970 = \u20b9700 even when formatBasePurchasePrice shows 5.83.",
+        "Customer ledger still only via CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots()."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/utils/money_format.dart",
+          "contains": "toStringAsFixed(2)"
+        },
+        {
+          "file": "lib/core/utils/money_format.dart",
+          "contains": "static String amount(num? value)"
+        },
+        {
+          "file": "lib/core/utils/money_format.dart",
+          "contains": "static String rupee(num? value)"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
+          "contains": "MoneyFormat.amount"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/billing_line_item_widgets.dart",
+          "contains": "MoneyFormat.rupee"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+          "contains": "MoneyFormat.rupee"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "MoneyFormat.rupee(product.purchasePrice)"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "MoneyFormat.rupee(purchase.purchasePrice)"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "MoneyFormat.amount(purchase.purchasePrice)"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/billing/presentation/widgets/billing_line_item_widgets.dart",
+          "contains": "p == p.roundToDouble() ? 0 : 2",
+          "why": "unit prices must always show 2dp, not strip .00"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+          "contains": "displayPrice == displayPrice.roundToDouble() ? 0 : 2",
+          "why": "unit prices must always show 2dp, not strip .00"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "price.toStringAsFixed(4)",
+          "why": "pack notes must not show >2dp unit prices"
+        },
+        {
+          "file": "lib/core/utils/money_format.dart",
+          "contains": "Timer.periodic",
+          "why": "display helper must stay pure; no sync polling"
+        },
+        {
+          "file": "lib/core/utils/money_format.dart",
+          "contains": ".snapshots()",
+          "why": "display helper must stay pure; no Firestore listeners"
+        }
+      ],
+      "tests": [
+        "test/regression/money_format_test.dart",
+        "test/regression/pack_purchase_pricing_test.dart"
+      ]
     }
   ]
 }

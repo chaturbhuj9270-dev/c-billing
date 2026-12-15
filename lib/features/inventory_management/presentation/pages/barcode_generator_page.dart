@@ -25,6 +25,7 @@ import '../../../product/offline/entities/product_entity.dart';
 import '../../offline/controllers/purchase_batch_offline_controller.dart';
 import '../../offline/entities/purchase_batch_entity.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/common_widgets/app_tab_bar.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
@@ -1069,7 +1070,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                     return DropdownMenuItem(
                       value: batch,
                       child: Text(
-                        'Batch #${batch.id} - ₹${batch.sellingPrice.toStringAsFixed(0)} (${batch.quantityRemaining} left)',
+                        'Batch #${batch.id} - ${MoneyFormat.amount(batch.sellingPrice)} (${batch.quantityRemaining} left)',
                         style: const TextStyle(
                           fontFamily: 'Literata',
                           fontSize: 13,
@@ -1605,7 +1606,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      '₹${product.salesPrice.toStringAsFixed(0)}',
+                      MoneyFormat.rupee(product.salesPrice),
                       style: TextStyle(
                         fontFamily: 'Literata',
                         fontWeight: FontWeight.w700,
@@ -2229,7 +2230,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                       return DropdownMenuItem(
                         value: batch,
                         child: Text(
-                          'Batch #${batch.id} - ₹${batch.sellingPrice.toStringAsFixed(0)} (${batch.quantityRemaining} left)',
+                          'Batch #${batch.id} - ${MoneyFormat.amount(batch.sellingPrice)} (${batch.quantityRemaining} left)',
                           style: const TextStyle(
                             fontFamily: 'Literata',
                             fontSize: 13,

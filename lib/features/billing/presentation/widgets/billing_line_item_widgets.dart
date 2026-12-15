@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/pack_unit_conversion.dart';
 import '../../../../core/utils/product_id_matching.dart';
+import '../../../../core/utils/money_format.dart';
 import '../../../../core/utils/qty.dart';
 import '../../../inventory_management/domain/entities/product.dart';
 import '../../../inventory_management/offline/entities/purchase_batch_entity.dart';
@@ -255,7 +256,7 @@ class BillItemsLineList extends StatelessWidget {
                               );
                               _updateItem(index, updated);
                               showSnackbar(
-                                'Price updated to ₹${displayUnitSellPrice(updated).toStringAsFixed(0)}',
+                                'Price updated to ${MoneyFormat.rupee(displayUnitSellPrice(updated))}',
                               );
                             },
                           ),
@@ -264,7 +265,7 @@ class BillItemsLineList extends StatelessWidget {
                               Text(
                                 () {
                                   final p = displayUnitSellPrice(item);
-                                  return '₹${p.toStringAsFixed(p == p.roundToDouble() ? 0 : 2)}';
+                                  return MoneyFormat.rupee(p);
                                 }(),
                                 style: TextStyle(
                                   fontFamily: 'Literata',
@@ -486,7 +487,7 @@ class BillItemsLineList extends StatelessWidget {
                   SizedBox(
                     width: 68,
                     child: Text(
-                      '₹${item.subtotal == item.subtotal.roundToDouble() ? item.subtotal.toStringAsFixed(0) : item.subtotal.toStringAsFixed(2)}',
+                      MoneyFormat.rupee(item.subtotal),
                       textAlign: TextAlign.right,
                       style: TextStyle(
                         fontFamily: 'Literata',
@@ -655,7 +656,7 @@ void showEditBillItemSellPriceDialog({
                                     displayUnitSellPrice(item);
                             final line = toBaseSellPrice(entered) *
                                 item.quantity;
-                            return '₹${line.toStringAsFixed(0)}';
+                            return MoneyFormat.rupee(line);
                           }(),
                           style: TextStyle(
                             fontFamily: 'Literata',

@@ -1,4 +1,5 @@
 import 'package:c_billing/core/services/live_refresh_mixin.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -1212,7 +1213,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
     } else if (amount >= 1000) {
       return '${(amount / 1000).toStringAsFixed(1)}K';
     }
-    return amount.toStringAsFixed(0);
+    return MoneyFormat.amount(amount);
   }
 
   // Build date filter chips row
@@ -1928,7 +1929,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                     onChanged: (v) =>
                         setDialogState(() => refundAdvance = v ?? true),
                     title: Text(
-                      '${l10n.returnAdvanceToCustomer} (₹${refundable.toStringAsFixed(0)})',
+                      '${l10n.returnAdvanceToCustomer} (${MoneyFormat.rupee(refundable)})',
                       style: const TextStyle(
                         fontFamily: 'Literata',
                         fontSize: 14,

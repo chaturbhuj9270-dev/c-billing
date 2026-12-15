@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 
@@ -1738,7 +1739,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          '₹${s.netAmount.toStringAsFixed(0)}',
+                          MoneyFormat.rupee(s.netAmount),
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         if (!s.paymentDone) ...[

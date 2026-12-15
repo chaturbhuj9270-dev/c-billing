@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:c_billing/features/product/offline/entities/product_entity.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 import 'product_filter_widget.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/sync_status_icon.dart';
@@ -527,7 +528,7 @@ class _ProductCard extends StatelessWidget {
                       context: context,
                       icon: Icons.shopping_cart_outlined,
                       label: 'Purchase',
-                      value: '₹${product.purchasePrice.toStringAsFixed(0)}',
+                      value: MoneyFormat.rupee(product.purchasePrice),
                       color: AppColors.secondaryText(context),
                     ),
                     Container(
@@ -540,7 +541,7 @@ class _ProductCard extends StatelessWidget {
                       context: context,
                       icon: Icons.sell_outlined,
                       label: 'Sale',
-                      value: '₹${product.salesPrice.toStringAsFixed(0)}',
+                      value: MoneyFormat.rupee(product.salesPrice),
                       color: AppColors.isDark(context)
                           ? AppTheme.white
                           : AppTheme.green700,

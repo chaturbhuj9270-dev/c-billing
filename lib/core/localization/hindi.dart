@@ -1777,6 +1777,23 @@ class HindiLocalization {
       'लेजर/FIFO के लिए आधार स्टॉक के रूप में सहेजा जाता है '
       '(पैक × $unitsPerPack $unitLabel)। बैच सहित शुरुआती स्टॉक के लिए खरीदारी पसंद करें।';
 
+  // Nested pack (Box → Bottle → Ltr/ml)
+  static const String nestedPackToggle = 'बॉक्स में बोतलें हैं';
+  static const String nestedPackToggleHint =
+      'वैकल्पिक: बॉक्स → बोतल → लीटर/मि.ली. सरल पैक (जैसे स्ट्रिप → टैबलेट) के लिए बंद रखें।';
+  static String bottlesPerPackLabel(String packLabel) =>
+      'प्रति $packLabel बोतलें';
+  static const String bottleSizeLabel = 'प्रत्येक बोतल का आकार';
+  static const String bottleSize500ml = '500 मि.ली.';
+  static const String bottleSize1Ltr = '1 लीटर';
+  static const String bottleSizeCustom = 'कस्टम';
+  static const String innerUnitBottle = 'बोतल';
+  static String nestedPackEnterHint({
+    required String packLabel,
+    required String innerUnit,
+  }) =>
+      'एक $packLabel में कितनी $innerUnit हैं और प्रत्येक बोतल का आकार दर्ज करें';
+
   // Multi-UOM
   static const String otherUnitsConversionTitle =
       'अन्य इकाइयाँ (खरीद ≠ बिक्री)';

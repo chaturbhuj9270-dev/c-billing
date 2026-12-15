@@ -253,7 +253,8 @@ class FirebasePurchaseBatchRepository implements PurchaseBatchRepository {
   @override
   Future<void> updateBatch(PurchaseBatch batch) async {
     try {
-      await _batchesCollection.doc(batch.batchId).update(batch.toJson());
+      // Full set so compacted (omitted) keys are removed from the doc.
+      await _batchesCollection.doc(batch.batchId).set(batch.toJson());
     } catch (e) {
       throw Exception('Failed to update batch: $e');
     }

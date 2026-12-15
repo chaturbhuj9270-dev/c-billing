@@ -1772,6 +1772,23 @@ class EnglishLocalization {
       'Saved as base stock for ledger/FIFO '
       '(packs × $unitsPerPack $unitLabel). Prefer Purchase for opening stock with batches.';
 
+  // Nested pack (Box → Bottle → Ltr/ml)
+  static const String nestedPackToggle = 'Box has bottles inside';
+  static const String nestedPackToggleHint =
+      'Optional: Box → Bottle → Ltr/ml. Leave off for simple pack (e.g. Strip → Tablet).';
+  static String bottlesPerPackLabel(String packLabel) =>
+      'Bottles per $packLabel';
+  static const String bottleSizeLabel = 'Each bottle size';
+  static const String bottleSize500ml = '500 ml';
+  static const String bottleSize1Ltr = '1 Ltr';
+  static const String bottleSizeCustom = 'Custom';
+  static const String innerUnitBottle = 'Bottle';
+  static String nestedPackEnterHint({
+    required String packLabel,
+    required String innerUnit,
+  }) =>
+      'Enter how many $innerUnit are in one $packLabel, and each bottle size';
+
   // Multi-UOM
   static const String otherUnitsConversionTitle = 'Other units (purchase ≠ sales)';
   static String otherUnitsConversionHint(String stockUnit) =>

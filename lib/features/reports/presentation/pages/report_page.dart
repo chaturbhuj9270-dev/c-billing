@@ -16,6 +16,7 @@ import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/file_preview_page.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 
 // ────────────────────────────────────────────────────────── Premium Report Page - v2 ✅ Date presets (Today / This Week / This Month / This Year / Custom) ✅ Advanced filters: prod...
 
@@ -557,7 +558,7 @@ class _ReportPageState extends State<ReportPage>
     }
     if (_filter.minPrice != null || _filter.maxPrice != null) {
       final range =
-          '₹${_filter.minPrice?.toStringAsFixed(0) ?? '0'} – ₹${_filter.maxPrice?.toStringAsFixed(0) ?? '∞'}';
+          '${_filter.minPrice != null ? MoneyFormat.rupee(_filter.minPrice) : '₹0.00'} – ${_filter.maxPrice != null ? MoneyFormat.rupee(_filter.maxPrice) : '₹∞'}';
       chips.add(_buildActiveChip(range, Icons.currency_rupee));
     }
 
@@ -1400,15 +1401,15 @@ class _ReportPageState extends State<ReportPage>
   }
 
   String _fmtAmt(double val) {
-    if (val == 0) return '₹0';
+    if (val == 0) return MoneyFormat.rupee(0);
     if (val.abs() >= 100000) {
       return '₹${(val / 100000).toStringAsFixed(1)}L';
     }
     if (val.abs() >= 1000) {
       return '₹${(val / 1000).toStringAsFixed(1)}K';
     }
-    if (val < 0) return '-₹${val.abs().toStringAsFixed(0)}';
-    return '₹${val.toStringAsFixed(0)}';
+    if (val < 0) return '-${MoneyFormat.rupee(val.abs())}';
+    return MoneyFormat.rupee(val);
   }
 
   // ─── PRODUCT PICKER ───

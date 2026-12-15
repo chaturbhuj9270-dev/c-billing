@@ -109,10 +109,17 @@ class ProductRecords extends Table {
   /// Pack / strip / bag label when buying bulk and selling loose (e.g. Strip, Bag).
   TextColumn get packUnit => text().nullable()();
   /// How many base [unit] items are in one pack (e.g. 10 tablets per strip).
+  /// When nested (Box→Bottle→Ltr), this is the **effective** base per outer pack.
   IntColumn get unitsPerPack =>
       integer().withDefault(const Constant(1))();
   /// Sale price for one pack (Strip/Bag/Box). Independent of [salesPrice] (per unit).
   RealColumn get packSalesPrice => real().nullable()();
+  /// Mid unit inside the outer pack (e.g. Bottle in a Box). Null = single-level pack.
+  TextColumn get innerUnit => text().nullable()();
+  /// Count of [innerUnit] in one [packUnit] (e.g. 12 bottles per box).
+  IntColumn get innerUnitsPerPack => integer().nullable()();
+  /// Base stock quantity in one inner unit (1 for 1 Ltr bottle; 0.5 if base=Ltr and bottle=500 ml).
+  RealColumn get baseQtyPerInner => real().nullable()();
   /// Preferred UOM when purchasing (may differ from stock [unit]).
   TextColumn get defaultPurchaseUnit => text().nullable()();
   /// Preferred UOM when selling (may differ from stock [unit]).
@@ -526,8 +533,10 @@ class AppDatabase extends _$AppDatabase {
   // (multi-UOM; guarded ADD COLUMN via _addMissingColumns).
   // v24: bills.patient_name, doctor_name, rx_number (pharmacy Rx; nullable,
   // guarded ADD COLUMN via _addMissingColumns).
+  // v25: products.inner_unit, inner_units_per_pack, base_qty_per_inner
+  // (nested pack Box→Bottle→base; guarded ADD COLUMN via _addMissingColumns).
   @override
-  int get schemaVersion => 24;
+  int get schemaVersion => 25;
 
   /// Adds [column] to [table] only when it is missing (idempotent, keeps data).
   Future<void> _addColumnIfMissing(
@@ -654,13 +663,16 @@ class AppDatabase extends _$AppDatabase {
         // v22: purchases.claim_itc + expense GST columns + salary_slips.
         // v23: products multi-UOM defaults + conversion JSON.
         // v24: bills pharmacy Rx columns.
+        // v25: products nested pack (inner_unit / inner_units_per_pack /
+        // base_qty_per_inner).
         if (from < 18 ||
             from < 19 ||
             from < 20 ||
             from < 21 ||
             from < 22 ||
             from < 23 ||
-            from < 24) {
+            from < 24 ||
+            from < 25) {
           await _addMissingColumns(m);
         }
         if (from < 12) {

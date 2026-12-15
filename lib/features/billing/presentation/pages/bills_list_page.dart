@@ -1,4 +1,5 @@
 import 'package:c_billing/core/services/live_refresh_mixin.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -1046,7 +1047,7 @@ class _BillsListPageState extends State<BillsListPage>
     } else if (amount >= 1000) {
       return '${(amount / 1000).toStringAsFixed(1)}K';
     }
-    return amount.toStringAsFixed(0);
+    return MoneyFormat.amount(amount);
   }
 
   bool get _hasActiveFilters =>
@@ -3152,7 +3153,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
               SizedBox(
                 width: rateWidth,
                 child: Text(
-                  '₹${item.sellingPrice.toStringAsFixed(0)}',
+                  MoneyFormat.rupee(item.sellingPrice),
                   textAlign: TextAlign.right,
                   style: TextStyle(
                     fontFamily: 'Literata',

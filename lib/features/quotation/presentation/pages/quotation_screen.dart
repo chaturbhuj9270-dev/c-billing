@@ -14,6 +14,7 @@ import '../../domain/entities/quotation.dart';
 import '../../offline/controllers/quotation_offline_controller.dart';
 import '../widgets/quotation_products_panel.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 
 class QuotationScreen extends StatefulWidget {
@@ -573,7 +574,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                                   ),
                                 ),
                                 trailing: Text(
-                                  '₹${e.charges.toStringAsFixed(0)}',
+                                  MoneyFormat.rupee(e.charges),
                                   style: TextStyle(
                                     fontFamily: 'Literata',
                                     fontWeight: FontWeight.w800,
@@ -635,7 +636,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                               ),
                             ),
                             Text(
-                              '₹${_totalAmount.toStringAsFixed(0)}',
+                              MoneyFormat.rupee(_totalAmount),
                               style: TextStyle(
                                 fontFamily: 'Literata',
                                 fontWeight: FontWeight.w800,

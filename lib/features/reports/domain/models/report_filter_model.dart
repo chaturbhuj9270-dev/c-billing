@@ -1,3 +1,5 @@
+import 'package:c_billing/core/utils/money_format.dart';
+
 // Filter model for Report generation Encapsulates all possible filter criteria
 class ReportFilterModel {
   // Date range
@@ -148,8 +150,12 @@ class ReportFilterModel {
     if (expiredOnly) parts.add('Expired Only');
     if (expiringThisWeek) parts.add('Expiring This Week');
     if (returnedOnly) parts.add('Returned Only');
-    if (minPrice != null) parts.add('Min Price: ₹${minPrice!.toStringAsFixed(0)}');
-    if (maxPrice != null) parts.add('Max Price: ₹${maxPrice!.toStringAsFixed(0)}');
+    if (minPrice != null) {
+      parts.add('Min Price: ${MoneyFormat.rupee(minPrice)}');
+    }
+    if (maxPrice != null) {
+      parts.add('Max Price: ${MoneyFormat.rupee(maxPrice)}');
+    }
     if (lowStockOnly) parts.add('Low Stock (≤$lowStockThreshold)');
     return parts.join(' | ');
   }

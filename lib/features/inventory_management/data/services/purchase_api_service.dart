@@ -42,10 +42,11 @@ class PurchaseApiService {
     return docRef.id;
   }
 
-  // Update an existing purchase on server
+  // Update an existing purchase on server (full set so omitted keys are cleared)
   Future<void> updatePurchase(String serverId, Map<String, dynamic> data) async {
-    await _purchasesRef.doc(serverId).update({
-      ...data,
+    final payload = Map<String, dynamic>.from(data)..remove('id');
+    await _purchasesRef.doc(serverId).set({
+      ...payload,
       'updatedAt': FieldValue.serverTimestamp(),
     });
     debugPrint('[PurchaseAPI] Updated purchase: $serverId');

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import 'package:c_billing/core/access/tenant_context.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/services/purchase_settings_service.dart';
@@ -1086,7 +1087,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                   const SizedBox(width: 8),
                   // Purchase rate
                   _buildMiniTag(
-                    '₹${product.purchasePrice.toStringAsFixed(0)}/unit',
+                    '${MoneyFormat.rupee(product.purchasePrice)}/unit',
                     AppTheme.green50,
                     AppTheme.green700,
                   ),
@@ -1094,7 +1095,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                   // Amount
                   if (qty > 0)
                     Text(
-                      '₹${amount.toStringAsFixed(0)}',
+                      MoneyFormat.rupee(amount),
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 14,
@@ -1396,13 +1397,13 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                             ),
                             const SizedBox(width: 8),
                             _buildMiniTag(
-                              '₹${b.purchasePrice.toStringAsFixed(0)}',
+                              MoneyFormat.rupee(b.purchasePrice),
                               AppTheme.green50,
                               AppTheme.green700,
                             ),
                             const SizedBox(width: 8),
                             _buildMiniTag(
-                              'Sell: ₹${b.sellingPrice.toStringAsFixed(0)}',
+                              'Sell: ${MoneyFormat.rupee(b.sellingPrice)}',
                               AppTheme.purple50,
                               AppTheme.purple700,
                             ),
@@ -1489,7 +1490,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
           DesktopStat(value: '$_totalItemsWithQty', label: 'Items'),
           DesktopStat(value: '$_totalReturnQty', label: 'Total Qty'),
           DesktopStat(
-            value: '₹${_totalReturnAmount.toStringAsFixed(0)}',
+            value: MoneyFormat.rupee(_totalReturnAmount),
             label: 'Amount',
           ),
         ],
@@ -1535,7 +1536,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
               _buildSummaryStat('Total Qty', '$_totalReturnQty', Icons.numbers),
               _buildSummaryStat(
                 'Amount',
-                '₹${_totalReturnAmount.toStringAsFixed(0)}',
+                MoneyFormat.rupee(_totalReturnAmount),
                 Icons.currency_rupee,
               ),
             ],
@@ -1704,7 +1705,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                         ),
                       ),
                       Text(
-                        '${item.quantity} × ₹${item.rate.toStringAsFixed(0)}',
+                        '${item.quantity} × ${MoneyFormat.rupee(item.rate)}',
                         style: TextStyle(
                           fontFamily: 'Literata',
                           fontSize: 12,
@@ -1713,7 +1714,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                       ),
                       SizedBox(width: 10),
                       Text(
-                        '₹${item.amount.toStringAsFixed(0)}',
+                        MoneyFormat.rupee(item.amount),
                         style: TextStyle(
                           fontFamily: 'Literata',
                           fontSize: 13,
@@ -1739,12 +1740,12 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
               const SizedBox(height: 8),
               _buildImpactRow(
                 'Supplier Credit',
-                '₹${impact.supplierCreditAdjustment.toStringAsFixed(0)}',
+                MoneyFormat.rupee(impact.supplierCreditAdjustment),
                 AppTheme.blue700,
               ),
               _buildImpactRow(
                 'Inventory Value',
-                '${impact.inventoryValueChange >= 0 ? '+' : ''}₹${impact.inventoryValueChange.toStringAsFixed(0)}',
+                '${impact.inventoryValueChange >= 0 ? '+' : ''}${MoneyFormat.rupee(impact.inventoryValueChange.abs())}',
                 impact.inventoryValueChange >= 0
                     ? AppTheme.green700
                     : AppTheme.red700,
@@ -1980,7 +1981,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    '₹${ret.totalAmount.toStringAsFixed(0)}',
+                    MoneyFormat.rupee(ret.totalAmount),
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
@@ -2049,7 +2050,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                         ),
                         const Spacer(),
                         Text(
-                          '${item.quantity} × ₹${item.rate.toStringAsFixed(0)}',
+                          '${item.quantity} × ${MoneyFormat.rupee(item.rate)}',
                           style: TextStyle(
                             fontSize: 11,
                             fontFamily: 'Literata',

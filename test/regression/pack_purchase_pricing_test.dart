@@ -156,16 +156,22 @@ void main() {
       );
     });
 
-    test('formatBasePurchasePrice keeps enough digits for round-trip', () {
+    test('formatBasePurchasePrice displays 2dp; invoice uses pack price path', () {
       final base = PackPurchasePricing.basePurchaseFromPack(
         packPurchasePrice: 70,
         unitsPerPack: 12,
       );
       final formatted = PackPurchasePricing.formatBasePurchasePrice(base);
-      final parsed = double.parse(formatted);
-      expect(10 * 12 * parsed, closeTo(700, 0.01));
-      expect(formatted.contains('5.83'), isTrue);
-      expect(formatted == '5.83', isFalse); // more than 2 dp
+      expect(formatted, '5.83');
+      // Display truncation must not drive the invoice: pack × ₹/pack = ₹700.
+      expect(
+        PackPurchasePricing.packInvoiceLineTotal(
+          packQty: 10,
+          packPurchasePrice: 70,
+        ),
+        700,
+      );
+      expect(10 * 12 * double.parse(formatted), closeTo(699.60, 0.001));
     });
   });
 }

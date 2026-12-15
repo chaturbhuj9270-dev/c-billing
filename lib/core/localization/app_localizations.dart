@@ -14949,6 +14949,117 @@ class AppLocalizations {
     }
   }
 
+  String get nestedPackToggle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.nestedPackToggle;
+      case 'Marathi':
+        return MarathiLocalization.nestedPackToggle;
+      default:
+        return EnglishLocalization.nestedPackToggle;
+    }
+  }
+
+  String get nestedPackToggleHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.nestedPackToggleHint;
+      case 'Marathi':
+        return MarathiLocalization.nestedPackToggleHint;
+      default:
+        return EnglishLocalization.nestedPackToggleHint;
+    }
+  }
+
+  String bottlesPerPackLabel(String packLabel) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.bottlesPerPackLabel(packLabel);
+      case 'Marathi':
+        return MarathiLocalization.bottlesPerPackLabel(packLabel);
+      default:
+        return EnglishLocalization.bottlesPerPackLabel(packLabel);
+    }
+  }
+
+  String get bottleSizeLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.bottleSizeLabel;
+      case 'Marathi':
+        return MarathiLocalization.bottleSizeLabel;
+      default:
+        return EnglishLocalization.bottleSizeLabel;
+    }
+  }
+
+  String get bottleSize500ml {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.bottleSize500ml;
+      case 'Marathi':
+        return MarathiLocalization.bottleSize500ml;
+      default:
+        return EnglishLocalization.bottleSize500ml;
+    }
+  }
+
+  String get bottleSize1Ltr {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.bottleSize1Ltr;
+      case 'Marathi':
+        return MarathiLocalization.bottleSize1Ltr;
+      default:
+        return EnglishLocalization.bottleSize1Ltr;
+    }
+  }
+
+  String get bottleSizeCustom {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.bottleSizeCustom;
+      case 'Marathi':
+        return MarathiLocalization.bottleSizeCustom;
+      default:
+        return EnglishLocalization.bottleSizeCustom;
+    }
+  }
+
+  String get innerUnitBottle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.innerUnitBottle;
+      case 'Marathi':
+        return MarathiLocalization.innerUnitBottle;
+      default:
+        return EnglishLocalization.innerUnitBottle;
+    }
+  }
+
+  String nestedPackEnterHint({
+    required String packLabel,
+    required String innerUnit,
+  }) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.nestedPackEnterHint(
+          packLabel: packLabel,
+          innerUnit: innerUnit,
+        );
+      case 'Marathi':
+        return MarathiLocalization.nestedPackEnterHint(
+          packLabel: packLabel,
+          innerUnit: innerUnit,
+        );
+      default:
+        return EnglishLocalization.nestedPackEnterHint(
+          packLabel: packLabel,
+          innerUnit: innerUnit,
+        );
+    }
+  }
+
   String get otherUnitsConversionTitle {
     switch (languageCode) {
       case 'Hindi':

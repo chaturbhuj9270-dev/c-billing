@@ -37,6 +37,7 @@ import 'package:c_billing/core/services/inventory_integration_service.dart';
 import 'package:c_billing/core/services/pack_unit_conversion.dart';
 import 'package:c_billing/core/services/unit_catalog_service.dart';
 import 'package:c_billing/core/utils/qty.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/core/services/barcode_service.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/features/employee/data/repositories/employee_repository.dart';
@@ -1392,6 +1393,8 @@ class _BillingPageState extends State<BillingPage> {
                     unit: unit,
                     sellUnit: sellUnit,
                     unitsPerPack: unitsPerPack,
+                    innerUnit: product?.innerUnit,
+                    baseQtyPerInner: product?.baseQtyPerInner,
                     employeeToken: prev.employeeToken,
                     batchLocalId: batchLocalId,
                     batchNumber: batch?.batchNumber,
@@ -1414,6 +1417,8 @@ class _BillingPageState extends State<BillingPage> {
                       unit: unit,
                       sellUnit: sellUnit,
                       unitsPerPack: unitsPerPack,
+                      innerUnit: product?.innerUnit,
+                      baseQtyPerInner: product?.baseQtyPerInner,
                       batchLocalId: batchLocalId,
                       batchNumber: batch?.batchNumber,
                       expiryDate: BillItem.formatExpiryDate(batch?.expiryDate),
@@ -2021,7 +2026,7 @@ class _BillingPageState extends State<BillingPage> {
           // 3a. Record bill creation transaction (adds to pending amount) - Offline
           final chargeSummary = _validExtraCharges.isEmpty
               ? ''
-              : '; Extra: ${_validExtraCharges.map((c) => '${c.label} ₹${c.amount.toStringAsFixed(0)}').join(', ')}';
+              : '; Extra: ${_validExtraCharges.map((c) => '${c.label} ${MoneyFormat.rupee(c.amount)}').join(', ')}';
           final serviceSummary = _serviceCharges.isEmpty
               ? ''
               : ' (incl. ${_serviceCharges.length} service charge${_serviceCharges.length == 1 ? '' : 's'})';
@@ -4696,6 +4701,8 @@ class _BillingPageState extends State<BillingPage> {
                   unit: resolved.unit,
                   sellUnit: sellUnit,
                   unitsPerPack: resolved.unitsPerPack,
+                  innerUnit: resolved.innerUnit,
+                  baseQtyPerInner: resolved.baseQtyPerInner,
                   employeeToken: prev.employeeToken,
                 );
               } else {
@@ -4715,6 +4722,8 @@ class _BillingPageState extends State<BillingPage> {
                     unit: resolved.unit,
                     sellUnit: sellUnit,
                     unitsPerPack: resolved.unitsPerPack,
+                    innerUnit: resolved.innerUnit,
+                    baseQtyPerInner: resolved.baseQtyPerInner,
                   ),
                 );
               }
@@ -5284,7 +5293,7 @@ class _BillingPageState extends State<BillingPage> {
                                                   .isEmpty
                                               ? 'unit'
                                               : item.displayUnit;
-                                          return '₹${p.toStringAsFixed(p == p.roundToDouble() ? 0 : 2)} / $unitLabel';
+                                          return '${MoneyFormat.rupee(p)} / $unitLabel';
                                         }(),
                                         style: TextStyle(
                                           fontFamily: 'Literata',
@@ -5319,7 +5328,7 @@ class _BillingPageState extends State<BillingPage> {
                             ),
                           ),
                           Text(
-                            '₹${item.subtotal == item.subtotal.roundToDouble() ? item.subtotal.toStringAsFixed(0) : item.subtotal.toStringAsFixed(2)}',
+                            MoneyFormat.rupee(item.subtotal),
                             style: TextStyle(
                               fontFamily: 'Literata',
                               fontWeight: FontWeight.w800,
@@ -5518,7 +5527,7 @@ class _BillingPageState extends State<BillingPage> {
                 ),
                 const Spacer(),
                 Text(
-                  '${_localizations.subtotal}  ₹${_totalAmount.toStringAsFixed(0)}',
+                  '${_localizations.subtotal}  ${MoneyFormat.rupee(_totalAmount)}',
                   style: TextStyle(
                     fontFamily: 'Literata',
                     fontSize: 14,
@@ -5642,6 +5651,8 @@ class _BillingPageState extends State<BillingPage> {
     required double quantity,
     required double sellingPricePerBase,
     int? unitsPerPack,
+    String? innerUnit,
+    double? baseQtyPerInner,
   }) {
     return BillItem.create(
       productId: item.productId,
@@ -5657,6 +5668,8 @@ class _BillingPageState extends State<BillingPage> {
       unit: item.unit,
       sellUnit: sellUnit,
       unitsPerPack: unitsPerPack ?? item.unitsPerPack,
+      innerUnit: innerUnit ?? item.innerUnit,
+      baseQtyPerInner: baseQtyPerInner ?? item.baseQtyPerInner,
       employeeToken: item.employeeToken,
       batchLocalId: item.batchLocalId,
       batchNumber: item.batchNumber,
@@ -5674,14 +5687,25 @@ class _BillingPageState extends State<BillingPage> {
     String? packUnit,
     double? packSalesPrice,
     double? baseSalesPrice,
+    String? innerUnit,
+    double? baseQtyPerInner,
   }) {
     final baseUnit = item.unit;
     final unitsPerPack = item.unitsPerPack;
+    final resolvedInner = innerUnit ?? item.innerUnit;
+    final resolvedBasePerInner = baseQtyPerInner ?? item.baseQtyPerInner;
     final sellingAsPack = PackUnitConversion.isSellingAsPack(
       sellUnit: newSellUnit,
       baseUnit: baseUnit,
       packUnit: packUnit,
       unitsPerPack: unitsPerPack,
+      innerUnit: resolvedInner,
+    );
+    final sellingAsInner = PackUnitConversion.isSellingAsInner(
+      sellUnit: newSellUnit,
+      baseUnit: baseUnit,
+      innerUnit: resolvedInner,
+      baseQtyPerInner: resolvedBasePerInner,
     );
     final perBase = PackUnitConversion.sellPricePerBaseUnit(
       baseSalesPrice: baseSalesPrice ?? item.sellingPrice,
@@ -5695,6 +5719,13 @@ class _BillingPageState extends State<BillingPage> {
       final onePack = unitsPerPack.toDouble();
       if (qty < onePack - Qty.epsilon && maxStock >= onePack - Qty.epsilon) {
         qty = onePack;
+      } else if (qty > maxStock) {
+        qty = maxStock;
+      }
+    } else if (sellingAsInner) {
+      final oneInner = resolvedBasePerInner ?? 1;
+      if (qty < oneInner - Qty.epsilon && maxStock >= oneInner - Qty.epsilon) {
+        qty = oneInner;
       } else if (qty > maxStock) {
         qty = maxStock;
       }
@@ -5712,6 +5743,8 @@ class _BillingPageState extends State<BillingPage> {
         quantity: qty,
         sellingPricePerBase: perBase,
         unitsPerPack: unitsPerPack,
+        innerUnit: resolvedInner,
+        baseQtyPerInner: resolvedBasePerInner,
       );
     });
   }
@@ -5772,9 +5805,18 @@ class _BillingPageState extends State<BillingPage> {
     final baseLower = baseUnit.toLowerCase();
     final packUnit = (product?.packUnit ?? '').trim();
     final unitsPerPack = product?.unitsPerPack ?? item.unitsPerPack;
+    final innerUnit =
+        (product?.innerUnit ?? item.innerUnit ?? '').trim();
+    final baseQtyPerInner =
+        product?.baseQtyPerInner ?? item.baseQtyPerInner;
     final supportsPack = PackUnitConversion.hasPack(
       packUnit: packUnit.isEmpty ? null : packUnit,
       unitsPerPack: unitsPerPack,
+    );
+    final supportsInner = PackUnitConversion.hasNestedPack(
+      innerUnit: innerUnit.isEmpty ? null : innerUnit,
+      innerUnitsPerPack: product?.innerUnitsPerPack,
+      baseQtyPerInner: baseQtyPerInner,
     );
     final isKg = baseLower == 'kg';
     final isLtr = baseLower == 'ltr';
@@ -5803,7 +5845,9 @@ class _BillingPageState extends State<BillingPage> {
                   currentLower != 'gm' &&
                   currentLower != 'ml' &&
                   !(supportsPack &&
-                      currentLower == packUnit.toLowerCase()),
+                      currentLower == packUnit.toLowerCase()) &&
+                  !(supportsInner &&
+                      currentLower == innerUnit.toLowerCase()),
               enabled: maxStock > Qty.epsilon,
               onTap: () => _applyCartSaleUnit(
                 index: index,
@@ -5813,8 +5857,29 @@ class _BillingPageState extends State<BillingPage> {
                 packUnit: packUnit.isEmpty ? null : packUnit,
                 packSalesPrice: product?.packSalesPrice,
                 baseSalesPrice: product?.salesPrice ?? item.sellingPrice,
+                innerUnit: supportsInner ? innerUnit : null,
+                baseQtyPerInner: supportsInner ? baseQtyPerInner : null,
               ),
             ),
+            // Mid unit (Bottle) when nested pack is configured
+            if (supportsInner)
+              _saleUnitChip(
+                label: innerUnit,
+                selected: currentLower == innerUnit.toLowerCase(),
+                enabled: maxStock >=
+                    (baseQtyPerInner ?? 1) - Qty.epsilon,
+                onTap: () => _applyCartSaleUnit(
+                  index: index,
+                  item: item,
+                  newSellUnit: innerUnit,
+                  maxStock: maxStock,
+                  packUnit: packUnit.isEmpty ? null : packUnit,
+                  packSalesPrice: product?.packSalesPrice,
+                  baseSalesPrice: product?.salesPrice ?? item.sellingPrice,
+                  innerUnit: innerUnit,
+                  baseQtyPerInner: baseQtyPerInner,
+                ),
+              ),
             // Pack / container (Box, Bag, Strip…)
             if (supportsPack)
               _saleUnitChip(
@@ -5829,6 +5894,8 @@ class _BillingPageState extends State<BillingPage> {
                   packUnit: packUnit,
                   packSalesPrice: product?.packSalesPrice,
                   baseSalesPrice: product?.salesPrice ?? item.sellingPrice,
+                  innerUnit: supportsInner ? innerUnit : null,
+                  baseQtyPerInner: supportsInner ? baseQtyPerInner : null,
                 ),
               ),
             // Quick gm/ml for weight/volume products
@@ -5902,7 +5969,7 @@ class _BillingPageState extends State<BillingPage> {
                       ),
                       const SizedBox(width: 3),
                       Text(
-                        isCustomValue ? '$currentInSubUnit$subUnit' : '$subUnit',
+                        isCustomValue ? '$currentInSubUnit$subUnit' : subUnit,
                         style: TextStyle(
                           fontFamily: 'Literata',
                           fontSize: 10,
@@ -6031,7 +6098,7 @@ class _BillingPageState extends State<BillingPage> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    'Amount: ₹${liveTotal == liveTotal.roundToDouble() ? liveTotal.toStringAsFixed(0) : liveTotal.toStringAsFixed(2)}',
+                    'Amount: ${MoneyFormat.rupee(liveTotal)}',
                     style: TextStyle(
                       fontFamily: 'Literata',
                       fontSize: 14,
@@ -6115,7 +6182,7 @@ class _BillingPageState extends State<BillingPage> {
   void _showEditSellPriceDialog({required int index, required BillItem item}) {
     final asPack = billItemSellingAsPack(item);
     final priceController = TextEditingController(
-      text: displayUnitSellPrice(item).toStringAsFixed(2),
+      text: MoneyFormat.amount(displayUnitSellPrice(item)),
     );
     String? errorText;
 
@@ -6259,7 +6326,7 @@ class _BillingPageState extends State<BillingPage> {
                                       displayUnitSellPrice(item);
                               final line =
                                   toBaseSellPrice(entered) * item.quantity;
-                              return '₹${line.toStringAsFixed(0)}';
+                              return MoneyFormat.rupee(line);
                             }(),
                             style: TextStyle(
                               fontFamily: 'Literata',
@@ -6346,7 +6413,7 @@ class _BillingPageState extends State<BillingPage> {
                   final reset = asPack
                       ? product.effectivePackSalesPrice
                       : product.salesPrice;
-                  priceController.text = reset.toStringAsFixed(2);
+                  priceController.text = MoneyFormat.amount(reset);
                   validatePrice();
                 },
                 icon: Icon(
@@ -6405,7 +6472,7 @@ class _BillingPageState extends State<BillingPage> {
                           });
                           Navigator.pop(ctx);
                           _showSnackbar(
-                            'Price updated to ₹${entered.toStringAsFixed(0)}',
+                            'Price updated to ${MoneyFormat.rupee(entered)}',
                             isError: false,
                           );
                         }
@@ -7572,7 +7639,7 @@ class _BillingPageState extends State<BillingPage> {
                                     color: AppTheme.grey400,
                                   ),
                                   errorText: _receivedExceedsTotal
-                                      ? 'Cannot exceed ₹${_finalAmount.toStringAsFixed(0)}'
+                                      ? 'Cannot exceed ${MoneyFormat.rupee(_finalAmount)}'
                                       : null,
                                   border: InputBorder.none,
                                   contentPadding: const EdgeInsets.symmetric(
@@ -9026,7 +9093,7 @@ class _CustomerPickerBottomSheetState
                                           ),
                                         ),
                                         child: Text(
-                                          '₹${(customer['pendingBalance'] as num).toDouble().toStringAsFixed(0)}',
+                                          MoneyFormat.rupee((customer['pendingBalance'] as num).toDouble()),
                                           style: TextStyle(
                                             fontFamily: 'Literata',
                                             color: AppTheme.red700,

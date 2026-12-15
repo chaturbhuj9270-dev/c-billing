@@ -126,6 +126,9 @@ class ProductOfflineController extends ChangeNotifier {
     String? packUnit,
     int unitsPerPack = 1,
     double? packSalesPrice,
+    String? innerUnit,
+    int? innerUnitsPerPack,
+    double? baseQtyPerInner,
     String? defaultPurchaseUnit,
     String? defaultSalesUnit,
     String? uomConversionsJson,
@@ -183,6 +186,9 @@ class ProductOfflineController extends ChangeNotifier {
       packUnit: packUnit,
       unitsPerPack: unitsPerPack < 1 ? 1 : unitsPerPack,
       packSalesPrice: packSalesPrice,
+      innerUnit: innerUnit,
+      innerUnitsPerPack: innerUnitsPerPack,
+      baseQtyPerInner: baseQtyPerInner,
       defaultPurchaseUnit: defaultPurchaseUnit,
       defaultSalesUnit: defaultSalesUnit,
       uomConversionsJson: uomConversionsJson,
@@ -339,6 +345,9 @@ class ProductOfflineController extends ChangeNotifier {
     String? packUnit,
     int? unitsPerPack,
     double? packSalesPrice,
+    String? innerUnit,
+    int? innerUnitsPerPack,
+    double? baseQtyPerInner,
     String? defaultPurchaseUnit,
     String? defaultSalesUnit,
     String? uomConversionsJson,
@@ -408,6 +417,9 @@ class ProductOfflineController extends ChangeNotifier {
       updated.unitsPerPack =
           (unitsPerPack == null || unitsPerPack < 1) ? 1 : unitsPerPack;
       updated.packSalesPrice = packSalesPrice;
+      updated.innerUnit = innerUnit;
+      updated.innerUnitsPerPack = innerUnitsPerPack;
+      updated.baseQtyPerInner = baseQtyPerInner;
       updated.defaultPurchaseUnit = defaultPurchaseUnit;
       updated.defaultSalesUnit = defaultSalesUnit;
       updated.uomConversionsJson = uomConversionsJson;

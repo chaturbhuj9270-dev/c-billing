@@ -4,6 +4,7 @@ import 'customer_filter_widget.dart';
 import '../../domain/customer_birthday.dart';
 import '../../offline/entities/customer_entity.dart' show birthDateFromValue;
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 
@@ -420,7 +421,7 @@ class CustomerListWidget extends StatelessWidget {
                   ),
                   child: Text(
                     hasPending
-                        ? '₹${pending.toStringAsFixed(0)}'
+                        ? MoneyFormat.rupee(pending)
                         : 'No pending',
                     style: TextStyle(
                       fontFamily: 'Literata',
@@ -680,7 +681,7 @@ class _CustomerCard extends StatelessWidget {
 
   String _formatPending(double amount) {
     if (amount == amount.roundToDouble()) {
-      return amount.toStringAsFixed(0);
+      return MoneyFormat.amount(amount);
     }
     return amount.toStringAsFixed(2);
   }
@@ -804,7 +805,7 @@ class _CustomerCard extends StatelessWidget {
                         children: [
                           if (pendingAmount.round() != 0 && !showsPendingPanel)
                             Text(
-                              '₹${pendingAmount.toStringAsFixed(0)}',
+                              MoneyFormat.rupee(pendingAmount),
                               style: TextStyle(
                                 fontFamily: 'Literata',
                                 fontWeight: FontWeight.w800,
