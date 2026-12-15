@@ -26,6 +26,7 @@ import '../../../company/data/services/company_sync_service.dart';
 import '../../../product/offline/entities/product_entity.dart';
 import '../../../../core/services/inventory_integration_service.dart';
 import '../../domain/utils/purchase_line_total.dart';
+import '../../domain/utils/pack_purchase_pricing.dart';
 import '../../domain/utils/purchase_tax_calculator.dart';
 import '../../../billing/domain/entities/bill_tax_settings.dart';
 import 'purchase_settings_page.dart';
@@ -2136,11 +2137,13 @@ class _PurchasePageState extends State<PurchasePage>
       _purchaseHsnCode = product.hsnCode;
       _applyGst = false;
     }
-    _purchaseGstMode = GstModeResolver.resolvePurchaseMode(
-      productInclusive: product.purchaseTaxInclusive,
-      shopDefaultInclusive:
-          GstSettingsService.instance.defaultPurchaseTaxInclusive,
-    );
+    _purchaseGstMode = _buyAsPack
+        ? PackPurchasePricing.defaultGstModeForPackBuy()
+        : GstModeResolver.resolvePurchaseMode(
+            productInclusive: product.purchaseTaxInclusive,
+            shopDefaultInclusive:
+                GstSettingsService.instance.defaultPurchaseTaxInclusive,
+          );
     // Keep interstate as user preference across product picks unless rates are zero.
     if (!_applyGst) _isInterstate = false;
   }
@@ -2231,33 +2234,24 @@ class _PurchasePageState extends State<PurchasePage>
   }
 
   void _fillPricesForSelectedProduct(Product product) {
-    // Purchase price is always per stock unit (₹/Kg, ₹/Tablet) — even when
-    // buying bags/strips. Total = packs × unitsPerPack × rate.
-    _priceController.text = product.purchasePrice.toStringAsFixed(2);
-    _syncPackPurchaseFromBase();
-    _unitSalesPriceController.text = product.salesPrice.toStringAsFixed(2);
-    if (_buyAsPack) {
-      _salesPriceController.text = product.effectivePackSalesPrice
-          .toStringAsFixed(2);
-    } else {
-      _salesPriceController.text = product.salesPrice.toStringAsFixed(2);
+    // Pack buy: user enters pack purchase + items-in-pack; base auto-derives.
+    // Sale prices stay empty (never from purchase cost).
+    if (PackPurchasePricing.shouldLeaveSalePricesEmpty(buyAsPack: _buyAsPack)) {
+      _priceController.clear();
+      _packPurchasePriceController.clear();
+      _salesPriceController.clear();
+      _unitSalesPriceController.clear();
+      return;
     }
+    // Base-unit buy: purchase price is per stock unit; sale from product master.
+    _priceController.text = product.purchasePrice.toStringAsFixed(2);
+    _salesPriceController.text = product.salesPrice.toStringAsFixed(2);
+    _unitSalesPriceController.clear();
   }
 
   int _currentUnitsPerPack() => PackUnitConversion.normalizeUnitsPerPack(
         _parseUnitsPerPack(),
       );
-
-  /// Base (tablet) cost → pack (strip) cost display.
-  void _syncPackPurchaseFromBase() {
-    if (_syncingPurchaseCost) return;
-    final n = _currentUnitsPerPack();
-    final base = double.tryParse(_priceController.text.trim()) ?? 0;
-    _syncingPurchaseCost = true;
-    _packPurchasePriceController.text =
-        PackUnitConversion.toPackUnitPrice(base, n).toStringAsFixed(2);
-    _syncingPurchaseCost = false;
-  }
 
   /// Pack (strip) cost → base (tablet) cost for FIFO.
   void _syncBasePurchaseFromPack() {
@@ -2265,9 +2259,23 @@ class _PurchasePageState extends State<PurchasePage>
     final n = _currentUnitsPerPack();
     final pack = double.tryParse(_packPurchasePriceController.text.trim()) ?? 0;
     _syncingPurchaseCost = true;
-    _priceController.text =
-        PackUnitConversion.toBaseUnitPrice(pack, n).toStringAsFixed(2);
+    _priceController.text = PackPurchasePricing.basePurchaseFromPack(
+      packPurchasePrice: pack,
+      unitsPerPack: n,
+    ).toStringAsFixed(2);
     _syncingPurchaseCost = false;
+  }
+
+  void _applyPackBuyGstDefault() {
+    _purchaseGstMode = PackPurchasePricing.defaultGstModeForPackBuy();
+  }
+
+  void _restoreNonPackGstMode(Product? product) {
+    _purchaseGstMode = GstModeResolver.resolvePurchaseMode(
+      productInclusive: product?.purchaseTaxInclusive,
+      shopDefaultInclusive:
+          GstSettingsService.instance.defaultPurchaseTaxInclusive,
+    );
   }
 
   void _onPurchaseUnitSelected(String unit) {
@@ -2317,28 +2325,28 @@ class _PurchasePageState extends State<PurchasePage>
         }
       }
 
-      // Purchase rate stays per-base (₹/Kg). Do not multiply/divide when
-      // toggling Bag/Strip — that was causing ₹40/kg → ₹400/bag confusion.
-      if (product != null) {
-        if (_buyAsPack) {
-          if (_salesPriceController.text.trim().isEmpty || !previousBuyAsPack) {
-            _salesPriceController.text = product.effectivePackSalesPrice
-                .toStringAsFixed(2);
-          }
-          if (_unitSalesPriceController.text.trim().isEmpty) {
-            _unitSalesPriceController.text = product.salesPrice.toStringAsFixed(
-              2,
-            );
-          }
-        } else if (previousBuyAsPack) {
+      if (_buyAsPack) {
+        // Pack price is primary; derive base. Sale prices stay empty.
+        _applyPackBuyGstDefault();
+        _salesPriceController.clear();
+        _unitSalesPriceController.clear();
+        if (previousBuyAsPack) {
+          _syncBasePurchaseFromPack();
+        } else {
+          // Fresh pack buy: user enters pack price + items-in-pack.
+          _packPurchasePriceController.clear();
+          _priceController.clear();
+        }
+      } else if (previousBuyAsPack) {
+        _restoreNonPackGstMode(product);
+        if (product != null) {
           final unitSale =
               double.tryParse(_unitSalesPriceController.text) ??
               product.salesPrice;
-          _salesPriceController.text = unitSale.toStringAsFixed(2);
+          _salesPriceController.text = unitSale > 0
+              ? unitSale.toStringAsFixed(2)
+              : product.salesPrice.toStringAsFixed(2);
         }
-      }
-      if (_buyAsPack) {
-        _syncPackPurchaseFromBase();
       }
     });
   }
@@ -2396,6 +2404,14 @@ class _PurchasePageState extends State<PurchasePage>
         purchasePackUnit != null &&
         purchasePackUnit.isNotEmpty &&
         unitsPerPack > 1;
+    if (buyingAsPack) {
+      final enteredUnitSales =
+          double.tryParse(_unitSalesPriceController.text.trim());
+      if (enteredUnitSales == null || enteredUnitSales < 0) {
+        GlassyToast.show(context, _localizations.pleaseEnterValidSalesPrice);
+        return;
+      }
+    }
     final buyingAsAlternate =
         !buyingAsPack &&
         _alternatePurchaseUnit != null &&
@@ -2430,13 +2446,8 @@ class _PurchasePageState extends State<PurchasePage>
     );
     final double? packSalesPrice = buyingAsPack ? enteredPackOrUnitSales : null;
     final double salesPrice = buyingAsPack
-        ? (double.tryParse(_unitSalesPriceController.text) ??
-              product.salesPrice)
+        ? double.parse(_unitSalesPriceController.text.trim())
         : enteredPackOrUnitSales;
-    if (buyingAsPack && salesPrice < 0) {
-      GlassyToast.show(context, _localizations.pleaseEnterValidSalesPrice);
-      return;
-    }
     final stockUnit =
         (_selectedUnit != null && _selectedUnit!.trim().isNotEmpty)
         ? _selectedUnit!.trim()
@@ -3682,26 +3693,11 @@ class _PurchasePageState extends State<PurchasePage>
             icon: Icons.straighten_rounded,
           ),
           if (_buyAsPack) ...[
-            const SizedBox(height: 16),
-            _buildTextField(
-              controller: _unitsPerPackController,
-              label:
-                  '${_selectedUnit ?? 'Units'} per ${_purchasePackUnit ?? 'pack'} '
-                  '(${PackUnitConversion.unitsPerPackExample(packUnit: _purchasePackUnit, baseUnit: _selectedUnit)})',
-              hint:
-                  'How many ${_selectedUnit ?? 'units'} in one ${_purchasePackUnit ?? 'pack'}',
-              icon: Icons.grid_view_rounded,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              onChanged: (_) {
-                _syncPackPurchaseFromBase();
-                _calculateTotal();
-              },
-            ),
             const SizedBox(height: 12),
             _buildChipSelector(
-              label: 'Stock unit (inside ${_purchasePackUnit ?? 'pack'})',
+              label: _localizations.stockUnitInsidePack(
+                _purchasePackUnit ?? 'pack',
+              ),
               options: _baseStockUnitOptions,
               selectedValue: _selectedUnit,
               onSelected: (unit) => setState(() {
@@ -4315,32 +4311,61 @@ class _PurchasePageState extends State<PurchasePage>
           _sectionHeading(Icons.currency_rupee_rounded, _localizations.pricing),
           const SizedBox(height: 16),
           if (buyingAsPack) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: _buildPriceField(
-                    controller: _packPurchasePriceController,
-                    label: _localizations.purchasePricePerPack(packLabel),
-                    hint: '0.00',
-                    onChanged: (_) {
-                      _syncBasePurchaseFromPack();
-                      _calculateTotal();
-                    },
-                  ),
+            // Pack flow: pack price → items in pack → auto base → sale prices.
+            _buildPriceField(
+              controller: _packPurchasePriceController,
+              label: _localizations.purchasePricePerPack(packLabel),
+              hint: '0.00',
+              onChanged: (_) {
+                _syncBasePurchaseFromPack();
+                _calculateTotal();
+              },
+            ),
+            const SizedBox(height: 12),
+            _buildTextField(
+              controller: _unitsPerPackController,
+              label: _localizations.unitsPerPackLabel(
+                unitLabel: unitLabel,
+                packLabel: packLabel,
+                example: PackUnitConversion.unitsPerPackExample(
+                  packUnit: _purchasePackUnit,
+                  baseUnit: _selectedUnit,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildPriceField(
-                    controller: _priceController,
-                    label: _localizations.purchasePricePerUnit(unitLabel),
-                    hint: '0.00',
-                    onChanged: (_) {
-                      _syncPackPurchaseFromBase();
-                      _calculateTotal();
-                    },
-                  ),
-                ),
-              ],
+              ),
+              hint: _localizations.enterUnitsPerPackHint(
+                unitLabel: unitLabel,
+                packLabel: packLabel,
+              ),
+              icon: Icons.grid_view_rounded,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              onChanged: (_) {
+                _syncBasePurchaseFromPack();
+                _calculateTotal();
+              },
+            ),
+            const SizedBox(height: 12),
+            _buildPriceField(
+              controller: _priceController,
+              label: _localizations.purchasePricePerUnit(unitLabel),
+              hint: '0.00',
+              readOnly: true,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _localizations.packBasePurchaseAutoHint(
+                packLabel: packLabel,
+                unitLabel: unitLabel,
+                unitsPerPack: unitsPerPack,
+                packCost: packCost,
+                unitCost: enteredPrice,
+              ),
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontSize: 12,
+                color: AppTheme.grey600,
+              ),
             ),
             const SizedBox(height: 12),
             Row(
@@ -4364,13 +4389,7 @@ class _PurchasePageState extends State<PurchasePage>
             ),
             const SizedBox(height: 8),
             Text(
-              _localizations.packPurchasePriceHint(
-                packLabel: packLabel,
-                unitLabel: unitLabel,
-                unitsPerPack: unitsPerPack,
-                packCost: packCost,
-                unitCost: enteredPrice,
-              ),
+              _localizations.packSalePricesEnterHint,
               style: TextStyle(
                 fontFamily: 'Literata',
                 fontSize: 12,
@@ -4449,55 +4468,95 @@ class _PurchasePageState extends State<PurchasePage>
             ),
             if (_applyGst) ...[
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ChoiceChip(
-                    label: Text(
-                      _localizations.excludingGst,
-                      style: TextStyle(
-                        fontFamily: 'Literata',
-                        fontSize: 12,
-                        fontWeight: _purchaseGstMode == GstMode.excludeGst
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                      ),
-                    ),
-                    selected: _purchaseGstMode == GstMode.excludeGst,
-                    onSelected: (_) => setState(
-                      () => _purchaseGstMode = GstMode.excludeGst,
+              if (buyingAsPack) ...[
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    _localizations.excludeGstToggle,
+                    style: const TextStyle(
+                      fontFamily: 'Literata',
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
                     ),
                   ),
-                  ChoiceChip(
-                    label: Text(
-                      _localizations.includingGst,
-                      style: TextStyle(
-                        fontFamily: 'Literata',
-                        fontSize: 12,
-                        fontWeight: _purchaseGstMode == GstMode.includeGst
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                      ),
-                    ),
-                    selected: _purchaseGstMode == GstMode.includeGst,
-                    onSelected: (_) => setState(
-                      () => _purchaseGstMode = GstMode.includeGst,
+                  subtitle: Text(
+                    _localizations.excludeGstToggleHint,
+                    style: TextStyle(
+                      fontFamily: 'Literata',
+                      fontSize: 12,
+                      color: AppTheme.grey600,
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                _purchaseGstMode == GstMode.includeGst
-                    ? _localizations.includingGstPurchaseHint
-                    : _localizations.excludingGstPurchaseHint,
-                style: TextStyle(
-                  fontFamily: 'Literata',
-                  fontSize: 11,
-                  color: AppTheme.grey600,
+                  value: PackPurchasePricing.excludeToggleFromGstMode(
+                    _purchaseGstMode,
+                  ),
+                  onChanged: (exclude) {
+                    _purchaseGstMode =
+                        PackPurchasePricing.gstModeFromExcludeToggle(exclude);
+                    _calculateTotal();
+                  },
                 ),
-              ),
+                Text(
+                  _purchaseGstMode == GstMode.includeGst
+                      ? _localizations.includingGstPurchaseHint
+                      : _localizations.excludingGstPurchaseHint,
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontSize: 11,
+                    color: AppTheme.grey600,
+                  ),
+                ),
+              ] else ...[
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: Text(
+                        _localizations.excludingGst,
+                        style: TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 12,
+                          fontWeight: _purchaseGstMode == GstMode.excludeGst
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        ),
+                      ),
+                      selected: _purchaseGstMode == GstMode.excludeGst,
+                      onSelected: (_) => setState(
+                        () => _purchaseGstMode = GstMode.excludeGst,
+                      ),
+                    ),
+                    ChoiceChip(
+                      label: Text(
+                        _localizations.includingGst,
+                        style: TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 12,
+                          fontWeight: _purchaseGstMode == GstMode.includeGst
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        ),
+                      ),
+                      selected: _purchaseGstMode == GstMode.includeGst,
+                      onSelected: (_) => setState(
+                        () => _purchaseGstMode = GstMode.includeGst,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _purchaseGstMode == GstMode.includeGst
+                      ? _localizations.includingGstPurchaseHint
+                      : _localizations.excludingGstPurchaseHint,
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontSize: 11,
+                    color: AppTheme.grey600,
+                  ),
+                ),
+              ],
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
                 title: const Text(
@@ -4684,6 +4743,7 @@ class _PurchasePageState extends State<PurchasePage>
     required String label,
     required String hint,
     Function(String)? onChanged,
+    bool readOnly = false,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -4700,13 +4760,16 @@ class _PurchasePageState extends State<PurchasePage>
         const SizedBox(height: 8),
         TextField(
           controller: controller,
+          readOnly: readOnly,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          onChanged: onChanged,
+          onChanged: readOnly ? null : onChanged,
           style: TextStyle(
             fontFamily: 'Literata',
             fontWeight: FontWeight.w600,
             fontSize: 15,
-            color: AppColors.primaryText(context),
+            color: readOnly
+                ? AppColors.mutedText(context)
+                : AppColors.primaryText(context),
           ),
           decoration: InputDecoration(
             hintText: hint,
@@ -4718,7 +4781,9 @@ class _PurchasePageState extends State<PurchasePage>
               fontSize: 15,
             ),
             filled: true,
-            fillColor: AppColors.inputFill(context),
+            fillColor: readOnly
+                ? AppColors.inputFill(context).withValues(alpha: 0.7)
+                : AppColors.inputFill(context),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide.none,

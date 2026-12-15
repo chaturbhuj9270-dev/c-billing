@@ -3,6 +3,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
 import '../../../../core/utils/date_time_parser.dart';
+import '../../../../core/utils/list_ordering.dart';
 import '../entities/customer_entity.dart';
 import 'customer_transaction_offline_controller.dart';
 
@@ -94,7 +95,13 @@ class CustomerOfflineController extends ChangeNotifier {
     final customers = (await _db.loadCustomers())
         .where((customer) => customer.isDeleted == false)
         .toList();
-    customers.sort((a, b) => b.name.compareTo(a.name));
+    customers.sort(
+      (a, b) => ListOrdering.newestCreatedFirst(
+        a.createdAt,
+        b.createdAt,
+        tieBreak: () => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+      ),
+    );
     return customers;
   }
 
@@ -104,7 +111,13 @@ class CustomerOfflineController extends ChangeNotifier {
       final customers = rows
           .where((customer) => customer.isDeleted == false)
           .toList();
-      customers.sort((a, b) => b.name.compareTo(a.name));
+      customers.sort(
+        (a, b) => ListOrdering.newestCreatedFirst(
+          a.createdAt,
+          b.createdAt,
+          tieBreak: () => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        ),
+      );
       return customers;
     });
   }

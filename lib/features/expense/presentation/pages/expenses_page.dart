@@ -881,17 +881,32 @@ class _ExpensesPageState extends State<ExpensesPage>
       );
     }
 
-    // Group expenses by date
+    // Group expenses by date (keep newest-first within each day)
     final Map<String, List<ExpenseEntity>> groupedExpenses = {};
+    final Map<String, DateTime> dateKeyOrder = {};
     final dateFormat = DateFormat('dd MMM yyyy');
 
     for (final expense in _expenses) {
       final dateKey = dateFormat.format(expense.expenseDate);
       groupedExpenses.putIfAbsent(dateKey, () => []);
       groupedExpenses[dateKey]!.add(expense);
+      final day = DateTime(
+        expense.expenseDate.year,
+        expense.expenseDate.month,
+        expense.expenseDate.day,
+      );
+      final existing = dateKeyOrder[dateKey];
+      if (existing == null || day.isAfter(existing)) {
+        dateKeyOrder[dateKey] = day;
+      }
     }
 
-    final sortedDates = groupedExpenses.keys.toList();
+    final sortedDates = groupedExpenses.keys.toList()
+      ..sort((a, b) {
+        final da = dateKeyOrder[a] ?? DateTime(2000);
+        final db = dateKeyOrder[b] ?? DateTime(2000);
+        return db.compareTo(da);
+      });
 
     return PullToRefresh(
       onRefresh: _onPullRefresh,

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
+import '../../../../core/utils/list_ordering.dart';
 import '../entities/supplier_entity.dart';
 
 // Controller for handling offline-first Supplier CRUD operations All UI reads should go through this controller (never directly from API) Key features: - Immediate local saves (no...
@@ -86,7 +87,15 @@ class SupplierOfflineController extends ChangeNotifier {
     final suppliers = (await _db.loadSuppliers())
         .where((supplier) => supplier.syncStatus != SupplierSyncStatus.deleted)
         .toList();
-    suppliers.sort((a, b) => a.firstName.compareTo(b.firstName));
+    suppliers.sort(
+      (a, b) => ListOrdering.newestCreatedFirst(
+        a.createdAt,
+        b.createdAt,
+        tieBreak: () => a.firstName.toLowerCase().compareTo(
+          b.firstName.toLowerCase(),
+        ),
+      ),
+    );
     return suppliers;
   }
 
@@ -96,7 +105,15 @@ class SupplierOfflineController extends ChangeNotifier {
       final suppliers = rows
           .where((supplier) => supplier.syncStatus != SupplierSyncStatus.deleted)
           .toList();
-      suppliers.sort((a, b) => a.firstName.compareTo(b.firstName));
+      suppliers.sort(
+        (a, b) => ListOrdering.newestCreatedFirst(
+          a.createdAt,
+          b.createdAt,
+          tieBreak: () => a.firstName.toLowerCase().compareTo(
+            b.firstName.toLowerCase(),
+          ),
+        ),
+      );
       return suppliers;
     });
   }

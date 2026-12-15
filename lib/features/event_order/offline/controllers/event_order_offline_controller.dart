@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
+import '../../../../core/utils/list_ordering.dart';
 import '../../../customer/offline/controllers/customer_transaction_offline_controller.dart';
 import '../entities/event_order_entity.dart';
 import '../../domain/entities/event_order.dart';
@@ -20,6 +21,15 @@ DateTime? _parseDateTime(dynamic value) {
   if (value is DateTime) return value;
   if (value is String) return DateTime.tryParse(value);
   return null;
+}
+
+/// Latest booking on top for list UIs (createdAt); eventDate is tie-break only.
+int _newestEntryFirst(EventOrderEntity a, EventOrderEntity b) {
+  return ListOrdering.newestCreatedFirst(
+    a.createdAt,
+    b.createdAt,
+    tieBreak: () => b.eventDate.compareTo(a.eventDate),
+  );
 }
 
 // Offline-first controller for Event/Sales Order CRUD operations. All operations go to the local database first, then sync in the background.
@@ -117,7 +127,7 @@ class EventOrderOfflineController extends ChangeNotifier {
     final orders = (await _db.loadEventOrders())
         .where((order) => order.syncStatus != EventOrderSyncStatus.deleted)
         .toList();
-    orders.sort((a, b) => b.eventDate.compareTo(a.eventDate));
+    orders.sort(_newestEntryFirst);
     return orders;
   }
 
@@ -127,7 +137,7 @@ class EventOrderOfflineController extends ChangeNotifier {
       final orders = rows
           .where((order) => order.syncStatus != EventOrderSyncStatus.deleted)
           .toList();
-      orders.sort((a, b) => b.eventDate.compareTo(a.eventDate));
+      orders.sort(_newestEntryFirst);
       return orders;
     });
   }
@@ -154,7 +164,7 @@ class EventOrderOfflineController extends ChangeNotifier {
       return order.orderType == type.index &&
           order.syncStatus != EventOrderSyncStatus.deleted;
     }).toList();
-    orders.sort((a, b) => b.eventDate.compareTo(a.eventDate));
+    orders.sort(_newestEntryFirst);
     return orders;
   }
 
@@ -167,7 +177,7 @@ class EventOrderOfflineController extends ChangeNotifier {
       return keys.contains(order.customerId) &&
           order.syncStatus != EventOrderSyncStatus.deleted;
     }).toList();
-    orders.sort((a, b) => b.eventDate.compareTo(a.eventDate));
+    orders.sort(_newestEntryFirst);
     return orders;
   }
 
@@ -188,7 +198,7 @@ class EventOrderOfflineController extends ChangeNotifier {
       if (!keys.contains(order.customerId)) continue;
       if (seen.add(order.id)) orders.add(order);
     }
-    orders.sort((a, b) => b.eventDate.compareTo(a.eventDate));
+    orders.sort(_newestEntryFirst);
     return orders;
   }
 
@@ -220,7 +230,7 @@ class EventOrderOfflineController extends ChangeNotifier {
       return order.status == status.index &&
           order.syncStatus != EventOrderSyncStatus.deleted;
     }).toList();
-    orders.sort((a, b) => b.eventDate.compareTo(a.eventDate));
+    orders.sort(_newestEntryFirst);
     return orders;
   }
 
@@ -234,7 +244,7 @@ class EventOrderOfflineController extends ChangeNotifier {
       return !order.eventDate.isBefore(startDate) &&
           !order.eventDate.isAfter(endDate);
     }).toList();
-    orders.sort((a, b) => b.eventDate.compareTo(a.eventDate));
+    orders.sort(_newestEntryFirst);
     return orders;
   }
 
@@ -314,7 +324,7 @@ class EventOrderOfflineController extends ChangeNotifier {
           order.customerName.toLowerCase().contains(needle) ||
           order.customerContact.contains(query);
     }).toList();
-    orders.sort((a, b) => b.eventDate.compareTo(a.eventDate));
+    orders.sort(_newestEntryFirst);
     return orders;
   }
 

@@ -41,6 +41,7 @@ class EmployeeRepository {
       final list = snap.docs
           .map((d) => Employee.fromJson(d.data(), id: d.id))
           .toList();
+      list.sort(_newestEmployeeFirst);
       await _cacheLocal(list);
       return list;
     } catch (e) {
@@ -518,10 +519,18 @@ class EmployeeRepository {
   Future<List<Employee>> _loadLocal() async {
     try {
       final rows = await _db.select(_db.employeeRecords).get();
-      return rows.map(_fromRecord).toList()
-        ..sort((a, b) => a.tokenNumber.compareTo(b.tokenNumber));
+      return rows.map(_fromRecord).toList()..sort(_newestEmployeeFirst);
     } catch (_) {
       return [];
     }
+  }
+
+  /// Latest hired / created employee on top; token as stable tie-break.
+  static int _newestEmployeeFirst(Employee a, Employee b) {
+    final aCreated = a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+    final bCreated = b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+    final byCreated = bCreated.compareTo(aCreated);
+    if (byCreated != 0) return byCreated;
+    return b.tokenNumber.compareTo(a.tokenNumber);
   }
 }

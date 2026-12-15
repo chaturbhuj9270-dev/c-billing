@@ -981,16 +981,31 @@
       "id": "list-ordering",
       "name": "Newest-first default ordering of lists",
       "files": [
+        "lib/core/utils/list_ordering.dart",
         "lib/features/customer/presentation/",
+        "lib/features/customer/offline/controllers/customer_offline_controller.dart",
         "lib/features/supplier/presentation/",
+        "lib/features/supplier/offline/controllers/supplier_offline_controller.dart",
         "lib/features/company/presentation/",
+        "lib/features/company/offline/controllers/company_offline_controller.dart",
         "lib/features/inventory_management/presentation/",
-        "lib/features/expense/offline/controllers/expense_offline_controller.dart"
+        "lib/features/product/offline/controllers/product_offline_controller.dart",
+        "lib/features/expense/offline/controllers/expense_offline_controller.dart",
+        "lib/features/expense/presentation/pages/expenses_page.dart",
+        "lib/features/event_order/offline/controllers/event_order_offline_controller.dart",
+        "lib/features/employee/data/repositories/employee_repository.dart",
+        "lib/features/billing/presentation/pages/bills_list_page.dart",
+        "lib/features/quotation/offline/controllers/quotation_offline_controller.dart"
       ],
       "invariants": [
         "Customers, suppliers, companies and products default to Date (created) descending so a new record is on top; other sort chips still work and reset direction sensibly.",
         "Equal sort keys fall back to name so the order is stable.",
-        "Expenses: newest expense date first, then most recently created."
+        "Expenses: newest expense date first, then most recently created; expense screen date groups are newest day first.",
+        "Event / sales order list methods (getAll / watch / byType / byStatus / search / byCustomer) sort by createdAt descending; upcoming/today/pending calendar helpers keep eventDate ascending.",
+        "Employees list is newest createdAt first (tokenNumber tie-break). nextTokenNumber still uses max token + 1.",
+        "Bills list default newest sorts by billDate then createdAt; oldest / amount chips still work.",
+        "Quotations and purchases already newest-first; FIFO batch deduction and payment allocation stay oldest-first.",
+        "Availability / stock screens keep critical-stock-first ordering (not chronological)."
       ],
       "anchors": [
         {
@@ -1012,10 +1027,38 @@
         {
           "file": "lib/features/expense/offline/controllers/expense_offline_controller.dart",
           "contains": "_newestFirst"
+        },
+        {
+          "file": "lib/core/utils/list_ordering.dart",
+          "contains": "newestCreatedFirst"
+        },
+        {
+          "file": "lib/features/event_order/offline/controllers/event_order_offline_controller.dart",
+          "contains": "_newestEntryFirst"
+        },
+        {
+          "file": "lib/features/employee/data/repositories/employee_repository.dart",
+          "contains": "_newestEmployeeFirst"
+        },
+        {
+          "file": "lib/features/product/offline/controllers/product_offline_controller.dart",
+          "contains": "_newestFirst"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/bills_list_page.dart",
+          "contains": "String _sortOrder = 'newest'"
         }
       ],
-      "forbidden": [],
-      "tests": []
+      "forbidden": [
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_selectedProduct = _products.last",
+          "why": "selects the wrong product when the stream is late or ordered newest-first"
+        }
+      ],
+      "tests": [
+        "test/regression/list_ordering_test.dart"
+      ]
     },
     {
       "id": "print-formats",
@@ -4561,6 +4604,7 @@
       "files": [
         "lib/core/services/pack_unit_conversion.dart",
         "lib/features/inventory_management/domain/utils/purchase_line_total.dart",
+        "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
         "lib/features/inventory_management/presentation/pages/purchase_page.dart",
         "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
         "lib/features/billing/presentation/pages/billing_page.dart",
@@ -4572,10 +4616,11 @@
       ],
       "invariants": [
         "Inventory, FIFO batches and stock ledgers always store base units (tablets/kg/pcs); pack qty is UI/purchase convenience only via PackUnitConversion.toBaseQuantity.",
-        "Purchase pack mode shows linked Purchase/pack and Purchase/base fields; editing either syncs the other (toBaseUnitPrice / toPackUnitPrice). Only base purchasePrice is persisted into processPurchase \u2014 no packPurchasePrice Drift/Firestore column.",
+        "Purchase pack mode: pack purchase price is primary; base purchase is auto-derived via PackPurchasePricing.basePurchaseFromPack / PackUnitConversion.toBaseUnitPrice when pack price or items-in-pack change. Only base purchasePrice is persisted into processPurchase — no packPurchasePrice Drift/Firestore column. Base-unit-only shops keep the single purchase+sale price row unchanged.",
         "Purchase sticky footer Total Amount / Invoice total uses PurchaseLineTotal (base qty \u00d7 base unit price + GST) \u2014 never pack-qty \u00d7 per-item price (that showed \u20b927.80 for 10 packs \u00d7 \u20b92.78).",
         "Sale pack uses packSalesPrice (independent of loose salesPrice); BillItem.sellingPrice is per-base via sellPricePerBaseUnit when selling as pack. Barcode and index quick-add default to pack sell unit when hasPack.",
-        "GST continues to follow Bill Settings + Include/Exclude/No GST + per-line gstApplied on subtotal; no separate pack GST rate. Customer ledger still written only via CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots()."
+        "Pack buy defaults GST to includeGst (Exclude GST toggle OFF); toggle ON uses excludeGst. Both paths reuse PurchaseTaxCalculator / PurchaseLineTotal. Non-pack buys keep Excluding/Including chips + shop/product GstModeResolver. No separate pack GST rate. Customer ledger still written only via CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots().",
+        "Pack buy leaves pack sale and item sale empty on product/unit select (user must enter both); never auto-fill sale from purchase cost."
       ],
       "anchors": [
         {
@@ -4595,12 +4640,24 @@
           "contains": "static PurchaseTaxResult invoiceTotal"
         },
         {
+          "file": "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
+          "contains": "basePurchaseFromPack"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
+          "contains": "defaultGstModeForPackBuy"
+        },
+        {
           "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
           "contains": "_packPurchasePriceController"
         },
         {
           "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
           "contains": "_syncBasePurchaseFromPack"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "excludeGstToggle"
         },
         {
           "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
@@ -4613,6 +4670,10 @@
         {
           "file": "lib/core/localization/app_localizations.dart",
           "contains": "purchasePricePerPack"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "excludeGstToggle"
         }
       ],
       "forbidden": [
@@ -4632,6 +4693,16 @@
           "why": "no Firestore listeners in pack conversion helpers"
         },
         {
+          "file": "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling in pack purchase helpers"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
+          "contains": ".snapshots()",
+          "why": "no Firestore listeners in pack purchase helpers"
+        },
+        {
           "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
           "contains": "CustomerTransactionOfflineController",
           "why": "purchase pack pricing must never write the customer ledger"
@@ -4639,7 +4710,8 @@
       ],
       "tests": [
         "test/regression/pack_unit_conversion_test.dart",
-        "test/regression/purchase_line_total_test.dart"
+        "test/regression/purchase_line_total_test.dart",
+        "test/regression/pack_purchase_pricing_test.dart"
       ]
     },
     {

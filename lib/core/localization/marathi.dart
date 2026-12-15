@@ -1475,6 +1475,21 @@ class MarathiLocalization {
       'एकूण = खरेदी किंमत (ITC साठी GST वेगळा काढला जातो)';
   static const String excludingGstPurchaseHint =
       'एकूण = खरेदी किंमत + GST';
+  static const String excludeGstToggle = 'GST वेगळा ठेवा';
+  static const String excludeGstToggleHint =
+      'बंद (डीफॉल्ट): पॅक किमतीत GST समाविष्ट. चालू: पॅक किमतीवर GST वेगळा जोडला जातो.';
+  static const String packSalePricesEnterHint =
+      'पॅक विक्री आणि आयटम विक्री किंमत लिहा. या रिकाम्या राहतात आणि खरेदीतून भरत नाहीत.';
+  static String packBasePurchaseAutoHint({
+    required String packLabel,
+    required String unitLabel,
+    required int unitsPerPack,
+    required double packCost,
+    required double unitCost,
+  }) =>
+      'प्रति-$unitLabel खरेदी = ₹${packCost.toStringAsFixed(2)}/$packLabel'
+      ' ÷ $unitsPerPack = ₹${unitCost.toStringAsFixed(2)}. '
+      'स्टॉक आणि FIFO नेहमी आधार ($unitLabel) किंमत वापरतात.';
   static const String useExclusiveCogsForInclusive =
       'स्टॉक किमतीसाठी GST वगळून ठेवा (ITC)';
   static const String useExclusiveCogsForInclusiveHint =

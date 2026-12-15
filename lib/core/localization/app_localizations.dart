@@ -12496,6 +12496,74 @@ class AppLocalizations {
     }
   }
 
+  String get excludeGstToggle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.excludeGstToggle;
+      case 'Marathi':
+        return MarathiLocalization.excludeGstToggle;
+      default:
+        return EnglishLocalization.excludeGstToggle;
+    }
+  }
+
+  String get excludeGstToggleHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.excludeGstToggleHint;
+      case 'Marathi':
+        return MarathiLocalization.excludeGstToggleHint;
+      default:
+        return EnglishLocalization.excludeGstToggleHint;
+    }
+  }
+
+  String get packSalePricesEnterHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.packSalePricesEnterHint;
+      case 'Marathi':
+        return MarathiLocalization.packSalePricesEnterHint;
+      default:
+        return EnglishLocalization.packSalePricesEnterHint;
+    }
+  }
+
+  String packBasePurchaseAutoHint({
+    required String packLabel,
+    required String unitLabel,
+    required int unitsPerPack,
+    required double packCost,
+    required double unitCost,
+  }) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.packBasePurchaseAutoHint(
+          packLabel: packLabel,
+          unitLabel: unitLabel,
+          unitsPerPack: unitsPerPack,
+          packCost: packCost,
+          unitCost: unitCost,
+        );
+      case 'Marathi':
+        return MarathiLocalization.packBasePurchaseAutoHint(
+          packLabel: packLabel,
+          unitLabel: unitLabel,
+          unitsPerPack: unitsPerPack,
+          packCost: packCost,
+          unitCost: unitCost,
+        );
+      default:
+        return EnglishLocalization.packBasePurchaseAutoHint(
+          packLabel: packLabel,
+          unitLabel: unitLabel,
+          unitsPerPack: unitsPerPack,
+          packCost: packCost,
+          unitCost: unitCost,
+        );
+    }
+  }
+
   String get useExclusiveCogsForInclusive {
     switch (languageCode) {
       case 'Hindi':

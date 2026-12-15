@@ -706,15 +706,18 @@ class _BillsListPageState extends State<BillsListPage>
     _filteredBills.sort((a, b) {
       switch (_sortOrder) {
         case 'newest':
-          return b.billDate.compareTo(a.billDate);
+          final byDate = b.billDate.compareTo(a.billDate);
+          return byDate != 0 ? byDate : b.createdAt.compareTo(a.createdAt);
         case 'oldest':
-          return a.billDate.compareTo(b.billDate);
+          final byDate = a.billDate.compareTo(b.billDate);
+          return byDate != 0 ? byDate : a.createdAt.compareTo(b.createdAt);
         case 'highest':
           return b.totalAmount.compareTo(a.totalAmount);
         case 'lowest':
           return a.totalAmount.compareTo(b.totalAmount);
         default:
-          return b.billDate.compareTo(a.billDate);
+          final byDate = b.billDate.compareTo(a.billDate);
+          return byDate != 0 ? byDate : b.createdAt.compareTo(a.createdAt);
       }
     });
   }

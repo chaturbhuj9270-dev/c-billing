@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
+import '../../../../core/utils/list_ordering.dart';
 import '../entities/company_entity.dart';
 
 // Offline-first controller for Company CRUD operations. All operations go to the local database first, then sync in the background.
@@ -76,7 +77,15 @@ class CompanyOfflineController extends ChangeNotifier {
     final companies = (await _db.loadCompanies())
         .where((company) => company.syncStatus != CompanySyncStatus.deleted)
         .toList();
-    companies.sort((a, b) => a.companyName.compareTo(b.companyName));
+    companies.sort(
+      (a, b) => ListOrdering.newestCreatedFirst(
+        a.createdAt,
+        b.createdAt,
+        tieBreak: () => a.companyName.toLowerCase().compareTo(
+          b.companyName.toLowerCase(),
+        ),
+      ),
+    );
     return companies;
   }
 
@@ -85,7 +94,15 @@ class CompanyOfflineController extends ChangeNotifier {
       final companies = rows
           .where((company) => company.syncStatus != CompanySyncStatus.deleted)
           .toList();
-      companies.sort((a, b) => a.companyName.compareTo(b.companyName));
+      companies.sort(
+        (a, b) => ListOrdering.newestCreatedFirst(
+          a.createdAt,
+          b.createdAt,
+          tieBreak: () => a.companyName.toLowerCase().compareTo(
+            b.companyName.toLowerCase(),
+          ),
+        ),
+      );
       return companies;
     });
   }

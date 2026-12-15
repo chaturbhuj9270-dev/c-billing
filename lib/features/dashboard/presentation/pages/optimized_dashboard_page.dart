@@ -860,6 +860,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                 LiveSyncPolicy.shellWatchEntities,
                 minGap: Duration.zero,
               );
+              if (!mounted) return;
               await context
                   .read<OptimizedDashboardCubit>()
                   .refresh(force: true);

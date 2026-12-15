@@ -1467,6 +1467,21 @@ class EnglishLocalization {
       'Total = Purchase price (GST extracted for ITC)';
   static const String excludingGstPurchaseHint =
       'Total = Purchase price + GST';
+  static const String excludeGstToggle = 'Exclude GST';
+  static const String excludeGstToggleHint =
+      'Off (default): pack price includes GST. On: GST is added on top of pack price.';
+  static const String packSalePricesEnterHint =
+      'Enter pack sale and item sale prices. They stay empty and are not filled from purchase.';
+  static String packBasePurchaseAutoHint({
+    required String packLabel,
+    required String unitLabel,
+    required int unitsPerPack,
+    required double packCost,
+    required double unitCost,
+  }) =>
+      'Per-$unitLabel purchase = ₹${packCost.toStringAsFixed(2)}/$packLabel'
+      ' ÷ $unitsPerPack = ₹${unitCost.toStringAsFixed(2)}. '
+      'Stock and FIFO always use base ($unitLabel) cost.';
   static const String useExclusiveCogsForInclusive =
       'Use exclusive base for stock cost (ITC)';
   static const String useExclusiveCogsForInclusiveHint =

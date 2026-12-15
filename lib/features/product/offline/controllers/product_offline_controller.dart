@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
+import '../../../../core/utils/list_ordering.dart';
 import '../../../../core/utils/qty.dart';
 import '../../../inventory_management/offline/controllers/purchase_batch_offline_controller.dart';
 import '../entities/product_entity.dart';
@@ -32,6 +33,19 @@ class ProductOfflineController extends ChangeNotifier {
   List<ProductEntity> _byName(Iterable<ProductEntity> products) {
     final list = products.toList();
     list.sort((a, b) => a.name.compareTo(b.name));
+    return list;
+  }
+
+  /// Newest product first for browse/list; search keeps name order via [_byName].
+  List<ProductEntity> _newestFirst(Iterable<ProductEntity> products) {
+    final list = products.toList();
+    list.sort(
+      (a, b) => ListOrdering.newestCreatedFirst(
+        a.createdAt,
+        b.createdAt,
+        tieBreak: () => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+      ),
+    );
     return list;
   }
 
@@ -195,7 +209,7 @@ class ProductOfflineController extends ChangeNotifier {
   }
 
   Future<List<ProductEntity>> getAllProducts() async {
-    return _byName(
+    return _newestFirst(
       (await _db.loadProducts()).where(
         (product) => product.syncStatus != SyncStatus.deleted,
       ),
@@ -204,7 +218,7 @@ class ProductOfflineController extends ChangeNotifier {
 
   Stream<List<ProductEntity>> watchAllProducts() {
     return _db.watchProducts().map(
-      (rows) => _byName(
+      (rows) => _newestFirst(
         rows.where((product) => product.syncStatus != SyncStatus.deleted),
       ),
     );
