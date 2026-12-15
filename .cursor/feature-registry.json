@@ -4655,7 +4655,7 @@
       "invariants": [
         "Inventory, FIFO batches and stock ledgers always store base units (tablets/kg/pcs); pack qty is UI/purchase convenience only via PackUnitConversion.toBaseQuantity.",
         "Purchase pack mode: pack purchase price is primary; base purchase is auto-derived via PackPurchasePricing.basePurchaseFromPack / PackUnitConversion.toBaseUnitPrice when pack price or items-in-pack change. Only base purchasePrice is persisted into processPurchase — no packPurchasePrice Drift/Firestore column. Base-unit-only shops keep the single purchase+sale price row unchanged.",
-        "Purchase sticky footer Total Amount / Invoice total uses PurchaseLineTotal (base qty \u00d7 base unit price + GST) \u2014 never pack-qty \u00d7 per-item price (that showed \u20b927.80 for 10 packs \u00d7 \u20b92.78).",
+        "Purchase sticky footer Total Amount / Invoice total uses PurchaseLineTotal \u2014 for pack buys with typed \u20b9/pack, line = packs \u00d7 pack price (exact) so 10\u00d7\u20b970 = \u20b9700; never reconstruct from 2-decimal base (that showed \u20b9699.60). Non-pack still uses base qty \u00d7 base unit price + GST. Never pack-qty \u00d7 per-item price (that showed \u20b927.80 for 10 packs \u00d7 \u20b92.78).",
         "Sale pack uses packSalesPrice (independent of loose salesPrice); BillItem.sellingPrice is per-base via sellPricePerBaseUnit when selling as pack. Barcode and index quick-add default to pack sell unit when hasPack.",
         "Pack buy defaults GST to includeGst (Exclude GST toggle OFF); toggle ON uses excludeGst. Both paths reuse PurchaseTaxCalculator / PurchaseLineTotal. Non-pack buys keep Excluding/Including chips + shop/product GstModeResolver. No separate pack GST rate. Customer ledger still written only via CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots().",
         "Pack buy leaves pack sale and item sale empty on product/unit select (user must enter both); never auto-fill sale from purchase cost.",
@@ -4688,12 +4688,28 @@
           "contains": "defaultGstModeForPackBuy"
         },
         {
+          "file": "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
+          "contains": "packInvoiceLineTotal"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
+          "contains": "formatBasePurchasePrice"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/purchase_line_total.dart",
+          "contains": "packPurchasePrice"
+        },
+        {
           "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
           "contains": "_packPurchasePriceController"
         },
         {
           "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
           "contains": "_syncBasePurchaseFromPack"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_enteredPackPurchasePrice"
         },
         {
           "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
@@ -4762,6 +4778,11 @@
           "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
           "contains": "CustomerTransactionOfflineController",
           "why": "purchase pack pricing must never write the customer ledger"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "basePurchaseFromPack(\n      packPurchasePrice: pack,\n      unitsPerPack: n,\n    ).toStringAsFixed(2)",
+          "why": "do not truncate pack→base price to 2dp (caused 10×₹70 Box = ₹699.60)"
         },
         {
           "file": "lib/core/printing/services/pdf_bill_service.dart",

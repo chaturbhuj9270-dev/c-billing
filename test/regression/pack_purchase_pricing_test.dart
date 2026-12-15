@@ -116,4 +116,56 @@ void main() {
       );
     });
   });
+
+  group('Pack buy invoice total must not lose paise to 2dp base rounding', () {
+    test('10 Box × ₹70 with 12 Ltr/Box = ₹700 (not ₹699.60)', () {
+      // Old bug: 70/12 → toStringAsFixed(2) = 5.83; 10×12×5.83 = 699.60
+      const packQty = 10.0;
+      const packPrice = 70.0;
+      const unitsPerPack = 12;
+      final roundedBase = double.parse(
+        PackPurchasePricing.basePurchaseFromPack(
+          packPurchasePrice: packPrice,
+          unitsPerPack: unitsPerPack,
+        ).toStringAsFixed(2),
+      );
+      expect(packQty * unitsPerPack * roundedBase, closeTo(699.60, 0.001));
+
+      final invoice = PurchaseLineTotal.invoiceTotal(
+        enteredQty: packQty,
+        enteredUnitPrice: PackPurchasePricing.basePurchaseFromPack(
+          packPurchasePrice: packPrice,
+          unitsPerPack: unitsPerPack,
+        ),
+        buyAsPack: true,
+        packUnit: 'Box',
+        unitsPerPack: unitsPerPack,
+        packPurchasePrice: packPrice,
+        isGstApplied: true,
+        gstMode: GstMode.includeGst,
+        cgstPercent: 9,
+        sgstPercent: 9,
+      );
+      expect(invoice.totalAmount, closeTo(700, 0.01));
+      expect(
+        PackPurchasePricing.packInvoiceLineTotal(
+          packQty: packQty,
+          packPurchasePrice: packPrice,
+        ),
+        700,
+      );
+    });
+
+    test('formatBasePurchasePrice keeps enough digits for round-trip', () {
+      final base = PackPurchasePricing.basePurchaseFromPack(
+        packPurchasePrice: 70,
+        unitsPerPack: 12,
+      );
+      final formatted = PackPurchasePricing.formatBasePurchasePrice(base);
+      final parsed = double.parse(formatted);
+      expect(10 * 12 * parsed, closeTo(700, 0.01));
+      expect(formatted.contains('5.83'), isTrue);
+      expect(formatted == '5.83', isFalse); // more than 2 dp
+    });
+  });
 }

@@ -1,27 +1,34 @@
 import 'package:c_billing/core/services/pack_unit_conversion.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_tax_settings.dart';
+import 'package:c_billing/features/inventory_management/domain/utils/pack_purchase_pricing.dart';
 import 'package:c_billing/features/inventory_management/domain/utils/purchase_tax_calculator.dart';
 
 /// Resolves purchase qty/price into stock-unit inputs for tax + footer totals.
 ///
-/// Pack buys: entered qty is packs, [enteredUnitPrice] is **per stock unit**
-/// (same as the purchase page `_priceController`). Alternate UOM buys: entered
-/// price is per alternate unit and is converted via [alternateFactorToStock].
+/// Pack buys: entered qty is packs. Prefer [packPurchasePrice] (₹/pack) when
+/// set so invoice line = packs × ₹/pack exactly; [enteredUnitPrice] is the
+/// derived ₹/stock-unit (FIFO). Alternate UOM buys: entered price is per
+/// alternate unit and is converted via [alternateFactorToStock].
 class PurchaseLineBasis {
   final double baseQty;
   final double baseUnitPrice;
   final bool buyingAsPack;
   final bool buyingAsAlternate;
+  /// When set (pack buy with ₹/pack), invoice line uses this instead of
+  /// baseQty × rounded baseUnitPrice.
+  final double? packLineTotal;
 
   const PurchaseLineBasis({
     required this.baseQty,
     required this.baseUnitPrice,
     required this.buyingAsPack,
     required this.buyingAsAlternate,
+    this.packLineTotal,
   });
 
   /// Pre-GST line (taxable / untaxed total).
-  double get exclusiveLineTotal => baseQty * baseUnitPrice;
+  double get exclusiveLineTotal =>
+      packLineTotal ?? (baseQty * baseUnitPrice);
 }
 
 class PurchaseLineTotal {
@@ -35,6 +42,8 @@ class PurchaseLineTotal {
     int unitsPerPack = 1,
     String? alternatePurchaseUnit,
     double alternateFactorToStock = 1,
+    /// ₹ per pack when the shopkeeper typed Purchase / Box (source of truth).
+    double? packPurchasePrice,
   }) {
     final n = PackUnitConversion.normalizeUnitsPerPack(unitsPerPack);
     final buyingAsPack =
@@ -50,11 +59,24 @@ class PurchaseLineTotal {
         alternateFactorToStock != 1;
 
     if (buyingAsPack) {
+      final baseQty =
+          PackUnitConversion.toBaseQuantity(enteredQty, n).toDouble();
+      final hasPackPrice =
+          packPurchasePrice != null && packPurchasePrice >= 0;
+      final basePrice = hasPackPrice
+          ? PackUnitConversion.toBaseUnitPrice(packPurchasePrice, n)
+          : enteredUnitPrice;
       return PurchaseLineBasis(
-        baseQty: PackUnitConversion.toBaseQuantity(enteredQty, n).toDouble(),
-        baseUnitPrice: enteredUnitPrice,
+        baseQty: baseQty,
+        baseUnitPrice: basePrice,
         buyingAsPack: true,
         buyingAsAlternate: false,
+        packLineTotal: hasPackPrice
+            ? PackPurchasePricing.packInvoiceLineTotal(
+                packQty: enteredQty,
+                packPurchasePrice: packPurchasePrice,
+              )
+            : null,
       );
     }
     if (buyingAsAlternate) {
@@ -82,6 +104,7 @@ class PurchaseLineTotal {
     int unitsPerPack = 1,
     String? alternatePurchaseUnit,
     double alternateFactorToStock = 1,
+    double? packPurchasePrice,
     double cgstPercent = 0,
     double sgstPercent = 0,
     bool isInterstate = false,
@@ -97,10 +120,17 @@ class PurchaseLineTotal {
       unitsPerPack: unitsPerPack,
       alternatePurchaseUnit: alternatePurchaseUnit,
       alternateFactorToStock: alternateFactorToStock,
+      packPurchasePrice: packPurchasePrice,
     );
+    // Pack + ₹/pack: tax on packs × pack price (exact). Else base qty × base ₹.
+    final usePackLine =
+        basis.buyingAsPack &&
+        packPurchasePrice != null &&
+        packPurchasePrice >= 0;
     return PurchaseTaxCalculator.calculate(
-      quantity: basis.baseQty,
-      purchasePrice: basis.baseUnitPrice,
+      quantity: usePackLine ? enteredQty : basis.baseQty,
+      purchasePrice:
+          usePackLine ? packPurchasePrice : basis.baseUnitPrice,
       cgstPercent: cgstPercent,
       sgstPercent: sgstPercent,
       isInterstate: isInterstate,

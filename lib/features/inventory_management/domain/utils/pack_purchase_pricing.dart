@@ -29,6 +29,25 @@ class PackPurchasePricing {
     return PackUnitConversion.toBaseUnitPrice(packPurchasePrice, unitsPerPack);
   }
 
+  /// Format base unit price for the read-only field without 2-decimal truncation
+  /// that breaks pack totals (e.g. ₹70 ÷ 12 → ₹5.83 → 10×12×5.83 = ₹699.60).
+  static String formatBasePurchasePrice(double baseUnitPrice) {
+    if (baseUnitPrice == baseUnitPrice.roundToDouble()) {
+      return baseUnitPrice.toInt().toString();
+    }
+    final raw = baseUnitPrice.toStringAsFixed(6);
+    return raw.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+  }
+
+  /// Invoice / footer line for pack buy: packs × ₹/pack (exact), not
+  /// packs × unitsPerPack × round(₹/pack ÷ units, 2).
+  static double packInvoiceLineTotal({
+    required double packQty,
+    required double packPurchasePrice,
+  }) {
+    return packQty * packPurchasePrice;
+  }
+
   /// Sale fields start empty on pack buy — never auto-fill from purchase cost.
   static bool shouldLeaveSalePricesEmpty({required bool buyAsPack}) =>
       buyAsPack;
