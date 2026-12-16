@@ -144,6 +144,63 @@ void main() {
       expect(merged[3]['name'], 'Batch');
     });
 
+    test('applySavedColumnOrder restores drag-and-drop sequence', () {
+      const defaults = [
+        {
+          'id': 'sr_no',
+          'name': 'Sr No',
+          'isDefault': true,
+          'isVisible': true,
+        },
+        {
+          'id': 'product_name',
+          'name': 'Product Name',
+          'isDefault': true,
+          'isVisible': true,
+        },
+        {
+          'id': 'rate',
+          'name': 'Rate',
+          'isDefault': true,
+          'isVisible': true,
+        },
+      ];
+      final saved = [
+        {
+          'id': 'rate',
+          'name': 'Rate',
+          'isDefault': true,
+          'isVisible': true,
+        },
+        {
+          'id': 'product_name',
+          'name': 'Product Name',
+          'isDefault': true,
+          'isVisible': true,
+        },
+        {
+          'id': 'custom_imei',
+          'name': 'IMEI',
+          'isDefault': false,
+          'isVisible': false,
+        },
+      ];
+      final merged = ReportColumnSettingsSync.mergeSavedWithDefaults(
+        defaults: defaults,
+        saved: saved,
+      );
+      final ordered = ReportColumnSettingsSync.applySavedColumnOrder(
+        merged: merged,
+        saved: saved,
+      );
+      expect(ordered.map((e) => e['id']).toList(), [
+        'rate',
+        'product_name',
+        'custom_imei',
+        'sr_no',
+      ]);
+    });
+
     test('coerceBool accepts Firestore / JSON quirks without throwing', () {
       expect(
         ReportColumnSettingsSync.coerceBool(true, fallback: false),

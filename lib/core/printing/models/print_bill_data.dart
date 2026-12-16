@@ -22,6 +22,11 @@ class PrintBillItem {
   final String? batchNumber;
   final DateTime? expiryDate;
   final double? mrp;
+  /// Product key used to load custom field values for invoice print.
+  final String? productId;
+  /// Product customFields map (field id → value). Filled by enricher when
+  /// Bill Print Settings has enabled `custom_*` columns.
+  final Map<String, dynamic> customFields;
 
   const PrintBillItem({
     required this.name,
@@ -39,7 +44,29 @@ class PrintBillItem {
     this.batchNumber,
     this.expiryDate,
     this.mrp,
+    this.productId,
+    this.customFields = const {},
   });
+
+  PrintBillItem withCustomFields(Map<String, dynamic> fields) => PrintBillItem(
+    name: name,
+    companyName: companyName,
+    quantity: quantity,
+    rate: rate,
+    amount: amount,
+    returnedQuantity: returnedQuantity,
+    cgstPercent: cgstPercent,
+    sgstPercent: sgstPercent,
+    hsnCode: hsnCode,
+    unit: unit,
+    sellUnit: sellUnit,
+    unitsPerPack: unitsPerPack,
+    batchNumber: batchNumber,
+    expiryDate: expiryDate,
+    mrp: mrp,
+    productId: productId,
+    customFields: fields,
+  );
 
   /// Label for the Unit column (report settings): selected sell unit.
   String get displayUnitLabel {
@@ -137,10 +164,15 @@ class PrintBillItem {
     String? batchNumber;
     DateTime? expiry;
     double? mrp;
+    String? productId;
     try {
       batchNumber = billItem.batchNumber as String?;
       expiry = BillItem.parseExpiryDate(billItem.expiryDate);
       mrp = (billItem.mrp as num?)?.toDouble();
+    } catch (_) {}
+    try {
+      final raw = (billItem.productId as String?)?.trim();
+      if (raw != null && raw.isNotEmpty) productId = raw;
     } catch (_) {}
     return PrintBillItem(
       batchNumber: batchNumber,
@@ -158,6 +190,7 @@ class PrintBillItem {
       unit: billItem.unit as String?,
       sellUnit: billItem.sellUnit as String?,
       unitsPerPack: _readUnitsPerPack(billItem),
+      productId: productId,
     );
   }
 
@@ -186,6 +219,8 @@ class PrintBillItem {
       if (batchNumber != null) 'batchNumber': batchNumber,
       if (expiryDate != null) 'expiryDate': BillItem.formatExpiryDate(expiryDate),
       if (mrp != null) 'mrp': mrp,
+      if (productId != null) 'productId': productId,
+      if (customFields.isNotEmpty) 'customFields': customFields,
     };
   }
 }
@@ -378,6 +413,56 @@ class PrintBillData {
     paidAmount: paidAmount,
     pendingAmount: pendingAmount,
     totalDueAmount: totalDue,
+    employeeToken: employeeToken,
+    isGstApplied: isGstApplied,
+    isTaxInclusive: isTaxInclusive,
+    cgstPercent: cgstPercent,
+    sgstPercent: sgstPercent,
+    igstPercent: igstPercent,
+    otherTaxPercent: otherTaxPercent,
+    otherTaxName: otherTaxName,
+    cgstAmount: cgstAmount,
+    sgstAmount: sgstAmount,
+    igstAmount: igstAmount,
+    otherTaxAmount: otherTaxAmount,
+    totalTaxAmount: totalTaxAmount,
+    customerGstin: customerGstin,
+    extraCharges: extraCharges,
+    customerId: customerId,
+    roundOff: roundOff,
+    patientName: patientName,
+    doctorName: doctorName,
+    rxNumber: rxNumber,
+  );
+
+  /// Copy with replaced line items (e.g. after custom-field enrichment).
+  PrintBillData withItems(List<PrintBillItem> nextItems) => PrintBillData(
+    billNumber: billNumber,
+    dateTime: dateTime,
+    customerName: customerName,
+    customerPhone: customerPhone,
+    items: nextItems,
+    subtotal: subtotal,
+    discountAmount: discountAmount,
+    discountPercent: discountPercent,
+    taxAmount: taxAmount,
+    taxPercent: taxPercent,
+    grandTotal: grandTotal,
+    paymentMethod: paymentMethod,
+    notes: notes,
+    isReturnBill: isReturnBill,
+    isQuotation: isQuotation,
+    validUntil: validUntil,
+    eventOrderDate: eventOrderDate,
+    quotationTitle: quotationTitle,
+    formatOverride: formatOverride,
+    documentTitle: documentTitle,
+    numberLabelText: numberLabelText,
+    qrAmountOverride: qrAmountOverride,
+    refundAmount: refundAmount,
+    paidAmount: paidAmount,
+    pendingAmount: pendingAmount,
+    totalDueAmount: totalDueAmount,
     employeeToken: employeeToken,
     isGstApplied: isGstApplied,
     isTaxInclusive: isTaxInclusive,

@@ -22,10 +22,12 @@ import '../../data/services/purchase_batch_sync_service.dart';
 import '../../data/services/purchase_report_pdf_generator.dart';
 import '../../domain/utils/gst_rate_parse.dart';
 import '../../domain/utils/purchase_batch_gst_link.dart';
+import '../../domain/utils/purchase_product_custom_fields.dart';
 import '../../domain/utils/purchase_totals_math.dart';
 import '../../../supplier/offline/controllers/supplier_offline_controller.dart';
 import '../../../supplier/offline/entities/supplier_entity.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
+import '../../../product/data/services/product_sync_service.dart';
 import '../widgets/purchase_filter_widget.dart';
 import '../widgets/purchase_list_widget.dart';
 import 'purchase_page.dart';
@@ -86,7 +88,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
   bool _isLoading = true;
 
   // Filters
-  PurchaseDateFilter _dateFilter = PurchaseDateFilter.today;
+  PurchaseDateFilter _dateFilter = PurchaseDateFilter.all;
   String? _supplierFilter;
   DateTime? _customStartDate;
   DateTime? _customEndDate;
@@ -481,8 +483,29 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
     final originalQty = purchase.quantityPurchased;
     final consumed = originalQty - purchase.quantityRemaining;
 
-    // Load custom columns
+    // Load custom columns + existing product values (editable on this sheet).
     final customColumns = ProductSettingsService.instance.activeCustomColumns;
+    final existingCustomFields =
+        await _loadProductCustomFields(purchase.productId);
+    final Map<String, TextEditingController> customTextControllers = {};
+    final Map<String, dynamic> customFieldValues = {};
+    for (final column in customColumns) {
+      if (column.type == CustomColumnType.text ||
+          column.type == CustomColumnType.number ||
+          column.type == CustomColumnType.decimal) {
+        customTextControllers[column.id] = TextEditingController(
+          text: PurchaseProductCustomFields.textSeed(
+            column: column,
+            existing: existingCustomFields,
+          ),
+        );
+      } else {
+        customFieldValues[column.id] = PurchaseProductCustomFields.fieldSeed(
+          column: column,
+          existing: existingCustomFields,
+        );
+      }
+    }
 
     Future<void> submitUpdate(BuildContext sheetContext) async {
       try {
@@ -574,6 +597,36 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
             isInterstate: linkedPurchase.isInterstate,
           );
           PurchaseSyncService.instance.syncNow();
+        }
+
+        // Persist product custom fields (Brand/Color/Serial…) on the product
+        // master — not the batch. Never touches customer ledger.
+        if (customColumns.isNotEmpty) {
+          final textValues = <String, String>{
+            for (final e in customTextControllers.entries) e.key: e.value.text,
+          };
+          final collected = PurchaseProductCustomFields.collect(
+            columns: customColumns,
+            textValues: textValues,
+            fieldValues: customFieldValues,
+          );
+          try {
+            final product = await ProductOfflineController.instance
+                .getProductByServerId(purchase.productId);
+            if (product != null && product.id != 0) {
+              await ProductOfflineController.instance.updateProduct(
+                id: product.id,
+                customFieldsJson:
+                    PurchaseProductCustomFields.encodeJsonForUpdate(collected),
+              );
+              ProductSyncService.instance.syncNow();
+              DashboardRefreshService.instance.notifyDataChanged(
+                DataChangeType.product,
+              );
+            }
+          } catch (e) {
+            debugPrint('[EditPurchase] Could not save custom fields: $e');
+          }
         }
 
         // Notify dashboard
@@ -907,41 +960,18 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                   const SizedBox(height: 14),
                   AppFormSectionCard(
                     background: cardBg,
-                    title: _localizations.customFields,
+                    // No "CUSTOM FIELDS" label — same chrome as Notes / dates.
                     children: [
-                      FutureBuilder<Map<String, dynamic>>(
-                        future: _loadProductCustomFields(purchase.productId),
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState ==
-                              ConnectionState.waiting) {
-                            return Padding(
-                              padding: EdgeInsets.all(8.0),
-                              child: Center(
-                                child: SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: AppColors.accent(context),
-                                  ),
-                                ),
-                              ),
-                            );
-                          }
-                          final fieldValues = snapshot.data ?? {};
-                          return Column(
-                            children: customColumns.map((column) {
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
-                                child: _buildCustomFieldDisplay(
-                                  column,
-                                  fieldValues[column.id],
-                                ),
-                              );
-                            }).toList(),
-                          );
-                        },
-                      ),
+                      for (var i = 0; i < customColumns.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 12),
+                        _buildEditCustomField(
+                          column: customColumns[i],
+                          textController:
+                              customTextControllers[customColumns[i].id],
+                          fieldValues: customFieldValues,
+                          setDialogState: setDialogState,
+                        ),
+                      ],
                     ],
                   ),
                 ],
@@ -1063,92 +1093,151 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
     return {};
   }
 
-  // Build a read-only custom field display widget
-  Widget _buildCustomFieldDisplay(CustomColumn column, dynamic value) {
-    final primaryColor = AppColors.action(context);
-    String displayValue = '';
-    IconData icon = Icons.text_fields_rounded;
+  /// Editable custom field matching Notes / date field chrome (white card inputs).
+  Widget _buildEditCustomField({
+    required CustomColumn column,
+    required TextEditingController? textController,
+    required Map<String, dynamic> fieldValues,
+    required StateSetter setDialogState,
+  }) {
+    final primaryColor = AppColors.accent(context);
+    final label = column.name + (column.isRequired ? ' *' : '');
+    final hint =
+        column.placeholder ?? 'Enter ${column.name.toLowerCase()}';
 
     switch (column.type) {
       case CustomColumnType.text:
-        displayValue = value?.toString() ?? '-';
-        icon = Icons.text_fields_rounded;
-        break;
+        return _buildEditField(
+          controller: textController!,
+          label: label,
+          icon: Icons.text_fields_rounded,
+        );
       case CustomColumnType.number:
-        displayValue = value?.toString() ?? '-';
-        icon = Icons.numbers_rounded;
-        break;
+        return _buildEditField(
+          controller: textController!,
+          label: label,
+          icon: Icons.numbers_rounded,
+          keyboardType: TextInputType.number,
+        );
       case CustomColumnType.decimal:
-        displayValue = value?.toString() ?? '-';
-        icon = Icons.percent_rounded;
-        break;
+        return _buildEditField(
+          controller: textController!,
+          label: label,
+          icon: Icons.percent_rounded,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        );
       case CustomColumnType.date:
-        if (value != null && value.toString().isNotEmpty) {
+        final currentValue = fieldValues[column.id]?.toString();
+        DateTime? selectedDate;
+        if (currentValue != null && currentValue.isNotEmpty) {
           try {
-            final date = DateTime.parse(value.toString());
-            displayValue = DateFormat('dd MMM yyyy').format(date);
-          } catch (_) {
-            displayValue = value.toString();
-          }
-        } else {
-          displayValue = '-';
+            selectedDate = DateTime.parse(currentValue);
+          } catch (_) {}
         }
-        icon = Icons.calendar_today_rounded;
-        break;
+        return InkWell(
+          onTap: () async {
+            final date = await showDatePicker(
+              context: context,
+              initialDate: selectedDate ?? DateTime.now(),
+              firstDate: DateTime(2000),
+              lastDate: DateTime(2100),
+            );
+            if (date != null) {
+              setDialogState(() {
+                fieldValues[column.id] =
+                    date.toIso8601String().split('T').first;
+              });
+            }
+          },
+          child: _buildDateField(
+            label: label,
+            date: selectedDate,
+            icon: Icons.calendar_today_rounded,
+          ),
+        );
       case CustomColumnType.dropdown:
-        displayValue = value?.toString() ?? '-';
-        icon = Icons.arrow_drop_down_circle_rounded;
-        break;
-      case CustomColumnType.boolean:
-        displayValue = value == true || value == 'true'
-            ? _localizations.yes
-            : _localizations.no;
-        icon = Icons.check_circle_outline_rounded;
-        break;
-    }
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-      decoration: BoxDecoration(
-        border: Border.all(color: AppTheme.grey300),
-        borderRadius: BorderRadius.circular(12),
-        color: AppColors.scaffold(context),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 18, color: primaryColor),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  column.name,
-                  style: TextStyle(
-                    fontFamily: 'Literata',
-                    fontSize: 10,
-                    color: AppTheme.grey600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  displayValue,
-                  style: TextStyle(
-                    fontFamily: 'Literata',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: displayValue != '-'
-                        ? AppTheme.black87
-                        : AppTheme.grey400,
-                  ),
-                ),
-              ],
+        final currentValue = fieldValues[column.id]?.toString();
+        return DropdownButtonFormField<String>(
+          initialValue: (currentValue != null && currentValue.isNotEmpty)
+              ? currentValue
+              : null,
+          decoration: InputDecoration(
+            labelText: label,
+            labelStyle: TextStyle(
+              fontFamily: 'Literata',
+              fontSize: 13,
+              color: AppTheme.grey600,
+            ),
+            prefixIcon: Icon(
+              Icons.arrow_drop_down_circle_rounded,
+              size: 20,
+              color: primaryColor,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppTheme.grey300),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: AppTheme.grey300),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: primaryColor, width: 1.5),
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 14,
+            ),
+            isDense: true,
+          ),
+          hint: Text(
+            hint,
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontSize: 14,
+              color: AppTheme.grey400,
             ),
           ),
-        ],
-      ),
-    );
+          items: (column.dropdownOptions ?? []).map((option) {
+            return DropdownMenuItem<String>(
+              value: option,
+              child: Text(option, style: const TextStyle(fontFamily: 'Literata')),
+            );
+          }).toList(),
+          onChanged: (value) {
+            setDialogState(() => fieldValues[column.id] = value);
+          },
+        );
+      case CustomColumnType.boolean:
+        final currentValue = fieldValues[column.id] == true;
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            border: Border.all(color: AppTheme.grey300),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.toggle_on_rounded, size: 20, color: primaryColor),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(fontFamily: 'Literata', fontSize: 14),
+                ),
+              ),
+              Switch(
+                value: currentValue,
+                activeThumbColor: AppColors.action(context),
+                onChanged: (value) {
+                  setDialogState(() => fieldValues[column.id] = value);
+                },
+              ),
+            ],
+          ),
+        );
+    }
   }
 
   // Show supplier picker dialog
@@ -1905,7 +1994,7 @@ class _PurchaseDetailsBodyState extends State<_PurchaseDetailsBody> {
           const SizedBox(height: 14),
           AppFormSectionCard(
             background: cardBg,
-            title: _localizations.customFields,
+            // No CUSTOM FIELDS label — field names are the row labels.
             children: [
               FutureBuilder<Map<String, dynamic>>(
                 future: _loadProductCustomFields(),

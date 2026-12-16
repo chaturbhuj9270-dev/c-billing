@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/printing/bill_print_custom_columns.dart';
 import 'package:c_billing/core/services/bill_report_settings_service.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/features/billing/domain/utils/bill_report_column_catalog.dart';
+import 'package:c_billing/features/shop/data/repositories/shop_repository.dart';
 
 // Page for managing which columns appear in bill prints/reports
 class BillReportSettingsPage extends StatefulWidget {
@@ -21,6 +24,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
   late AnimationController _animController;
   late Animation<double> _fadeAnimation;
   late AppLocalizations _localizations;
+  final ShopRepository _shopRepository = ShopRepository();
 
   @override
   void initState() {
@@ -60,6 +64,16 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
     // reload() hydrates from Firestore for the logged-in owner (reinstall-safe).
     await BillReportSettingsService.instance.reload();
     await BillReportSettingsService.instance.refreshCustomColumns();
+
+    var isPharmacy = false;
+    try {
+      final shop = await _shopRepository.getShopDetails();
+      isPharmacy = shop.isPharmacy;
+    } catch (_) {}
+    await BillReportSettingsService.instance.syncPharmacyColumns(
+      isPharmacy: isPharmacy,
+    );
+
     setState(() {
       _columns = List.from(BillReportSettingsService.instance.columns);
       _isLoading = false;
@@ -68,6 +82,58 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
   }
 
   Future<void> _toggleColumn(String columnId, bool isVisible) async {
+    if (BillReportColumnCatalog.isLockedAlwaysOn(columnId) && !isVisible) {
+      return;
+    }
+
+    // Built-in + custom_* share one 6-column cap for bill display.
+    if (isVisible &&
+        !BillPrintCustomColumns.canEnable(
+          _columns.map((c) => (id: c.id, isVisible: c.isVisible)),
+          columnId,
+        )) {
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Text(
+            _localizations.billPrintMaxColumnsTitle,
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontWeight: FontWeight.w700,
+              color: AppColors.accent(context),
+            ),
+          ),
+          content: Text(
+            _localizations.billPrintMaxColumnsMessage,
+            style: const TextStyle(fontFamily: 'Literata'),
+          ),
+          actions: [
+            ElevatedButton(
+              onPressed: () => Navigator.pop(context),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.action(context),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: Text(
+                _localizations.close,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  color: AppTheme.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
     await BillReportSettingsService.instance.setColumnVisibility(
       columnId,
       isVisible,
@@ -78,6 +144,20 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
         _columns[index] = _columns[index].copyWith(isVisible: isVisible);
       }
     });
+  }
+
+  Future<void> _onReorder(int oldIndex, int newIndex) async {
+    setState(() {
+      _columns = BillReportColumnCatalog.moveForReorderItem(
+        _columns,
+        oldIndex: oldIndex,
+        newIndex: newIndex,
+      );
+    });
+    await BillReportSettingsService.instance.reorderColumns(
+      oldIndex,
+      newIndex,
+    );
   }
 
   Future<void> _resetToDefaults() async {
@@ -155,118 +235,60 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
                   ],
                 ),
                 Expanded(
-                  child: CustomScrollView(
-              slivers: [
-                // Main Content
-                SliverToBoxAdapter(
                   child: FadeTransition(
                     opacity: _fadeAnimation,
-                    child: Padding(
+                    child: ReorderableListView.builder(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-                      child: Column(
+                      itemCount: _columns.length,
+                      onReorderItem: _onReorder,
+                      header: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Summary card
                           _buildSummaryCard(),
-                          const SizedBox(height: 24),
-
-                          // Product Info Columns
-                          _buildSectionTitle(
-                            _localizations.productInformation,
-                            Icons.inventory_2_rounded,
-                          ),
                           const SizedBox(height: 12),
-                          ..._columns
-                              .where((c) => _isProductInfoColumn(c.id))
-                              .map((column) => _buildColumnTile(column)),
-
-                          const SizedBox(height: 24),
-
-                          // Pricing Columns
-                          _buildSectionTitle(
-                            _localizations.pricingAndAmount,
-                            Icons.currency_rupee_rounded,
-                          ),
-                          const SizedBox(height: 12),
-                          ..._columns
-                              .where((c) => _isPricingColumn(c.id))
-                              .map((column) => _buildColumnTile(column)),
-
-                          const SizedBox(height: 24),
-
-                          // Custom columns (product custom fields) — same pattern as purchase/stock reports
-                          _buildSectionTitle(
-                            _localizations.customColumns,
-                            Icons.tune_rounded,
-                          ),
-                          const SizedBox(height: 12),
-                          if (_columns.any((c) => !c.isDefault))
-                            ..._columns
-                                .where((c) => !c.isDefault)
-                                .map((column) => _buildColumnTile(column))
-                          else
-                            _buildNoCustomColumnsCard(),
-
-                          const SizedBox(height: 24),
-
-                          // Info Card
-                          _buildInfoCard(),
-
-                          const SizedBox(height: 40),
+                          _buildDragHint(),
+                          const SizedBox(height: 16),
                         ],
                       ),
+                      footer: Padding(
+                        padding: const EdgeInsets.only(top: 16),
+                        child: _buildInfoCard(),
+                      ),
+                      itemBuilder: (context, index) {
+                        final column = _columns[index];
+                        return _buildColumnTile(column, index);
+                      },
                     ),
                   ),
-                ),
-              ],
-            ),
                 ),
               ],
             ),
     );
   }
 
-  bool _isProductInfoColumn(String id) {
-    return [
-      'sr_no',
-      'product_name',
-      'hsn_code',
-      'company',
-      'batch_no',
-      'expiry',
-      'mrp',
-      'quantity',
-      'unit',
-    ].contains(id);
-  }
-
-  bool _isPricingColumn(String id) {
-    return ['rate', 'discount', 'tax', 'amount'].contains(id);
-  }
-
-  Widget _buildNoCustomColumnsCard() {
+  Widget _buildDragHint() {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border(context)),
+        color: AppColors.accentSoft(context, 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.accentSoft(context, 0.15)),
       ),
       child: Row(
         children: [
           Icon(
-            Icons.info_outline_rounded,
-            color: AppTheme.grey400,
-            size: 24,
+            Icons.drag_indicator_rounded,
+            size: 20,
+            color: AppColors.accent(context),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
-              _localizations.noCustomColumnsInBillReport,
+              _localizations.billPrintDragHint,
               style: TextStyle(
                 fontFamily: 'Literata',
                 fontSize: 13,
-                color: AppTheme.grey600,
+                color: AppColors.accent(context),
               ),
             ),
           ),
@@ -277,6 +299,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
 
   Widget _buildSummaryCard() {
     final visibleCount = _columns.where((c) => c.isVisible).length;
+    final maxVisible = BillPrintCustomColumns.maxVisibleColumns;
 
     return Container(
       padding: EdgeInsets.all(20),
@@ -322,7 +345,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '$visibleCount / ${_columns.length} ${_localizations.columnsVisible}',
+                  '$visibleCount / $maxVisible ${_localizations.columnsVisible}',
                   style: TextStyle(
                     fontFamily: 'Literata',
                     fontWeight: FontWeight.w700,
@@ -348,45 +371,23 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
     );
   }
 
-  Widget _buildSectionTitle(String title, IconData icon) {
-    return Row(
-      children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: AppColors.accentSoft(context, 0.1),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(icon, size: 18, color: AppColors.accent(context)),
-        ),
-        SizedBox(width: 10),
-        Text(
-          title,
-          style: TextStyle(
-            fontFamily: 'Literata',
-            fontWeight: FontWeight.w700,
-            fontSize: 16,
-            color: AppColors.accent(context),
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _buildColumnTile(BillReportColumn column, int index) {
+    final locked = BillReportColumnCatalog.isLockedAlwaysOn(column.id);
+    final effectiveVisible = locked || column.isVisible;
 
-  Widget _buildColumnTile(BillReportColumn column) {
     return Container(
+      key: ValueKey(column.id),
       margin: EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: column.isVisible
+          color: effectiveVisible
               ? AppColors.action(context).withValues(alpha: 0.3)
               : AppColors.border(context),
-          width: column.isVisible ? 1.5 : 1,
+          width: effectiveVisible ? 1.5 : 1,
         ),
-        boxShadow: column.isVisible
+        boxShadow: effectiveVisible
             ? [
                 BoxShadow(
                   color: AppColors.accentSoft(context, 0.08),
@@ -403,29 +404,44 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
               ],
       ),
       child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-        leading: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            gradient: column.isVisible
-                ? LinearGradient(
-                    colors: [
-                      AppColors.action(context).withValues(alpha: 0.15),
-                      AppColors.action(context).withValues(alpha: 0.08),
-                    ],
-                  )
-                : null,
-            color: column.isVisible ? null : AppColors.chipFill(context),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(
-            _getColumnIcon(column.id),
-            color: column.isVisible
-                ? AppColors.action(context)
-                : AppTheme.grey400,
-            size: 22,
-          ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        leading: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ReorderableDragStartListener(
+              index: index,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Icon(
+                  Icons.drag_indicator_rounded,
+                  color: AppTheme.grey400,
+                ),
+              ),
+            ),
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                gradient: effectiveVisible
+                    ? LinearGradient(
+                        colors: [
+                          AppColors.action(context).withValues(alpha: 0.15),
+                          AppColors.action(context).withValues(alpha: 0.08),
+                        ],
+                      )
+                    : null,
+                color: effectiveVisible ? null : AppColors.chipFill(context),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                _getColumnIcon(column.id),
+                color: effectiveVisible
+                    ? AppColors.action(context)
+                    : AppTheme.grey400,
+                size: 22,
+              ),
+            ),
+          ],
         ),
         title: Text(
           column.name,
@@ -433,11 +449,13 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
             fontFamily: 'Literata',
             fontWeight: FontWeight.w600,
             fontSize: 15,
-            color: column.isVisible ? AppTheme.black87 : AppTheme.grey600,
+            color: effectiveVisible ? AppTheme.black87 : AppTheme.grey600,
           ),
         ),
         subtitle: Text(
-          _getColumnDescription(column.id),
+          locked
+              ? _localizations.billPrintRequiredColumn
+              : _getColumnDescription(column.id),
           style: TextStyle(
             fontFamily: 'Literata',
             fontSize: 12,
@@ -447,8 +465,10 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
         trailing: Transform.scale(
           scale: 0.9,
           child: Switch(
-            value: column.isVisible,
-            onChanged: (value) => _toggleColumn(column.id, value),
+            value: effectiveVisible,
+            onChanged: locked
+                ? null
+                : (value) => _toggleColumn(column.id, value),
             activeThumbColor: AppTheme.white,
             activeTrackColor: AppColors.action(context),
             inactiveThumbColor: AppTheme.white,

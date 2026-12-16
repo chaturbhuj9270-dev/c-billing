@@ -1208,6 +1208,12 @@ class EnglishLocalization {
   static const String proTip = 'Pro Tip';
   static const String columnSelectionTip =
       'Selected columns will appear on both POS thermal receipts and PDF bills. Changes are saved automatically.';
+  static const String billPrintMaxColumnsTitle = 'Column limit';
+  static const String billPrintMaxColumnsMessage =
+      'More than 6 columns cannot be shown on the bill.';
+  static const String billPrintDragHint =
+      'Drag the handle to rearrange column order on bills and reports.';
+  static const String billPrintRequiredColumn = 'Always shown on the bill';
 
   // Bill Item Labels
   static const String qtyLabel = 'qty';

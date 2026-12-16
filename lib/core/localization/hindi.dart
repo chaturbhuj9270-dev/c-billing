@@ -1216,6 +1216,12 @@ class HindiLocalization {
   static const String proTip = 'सुझाव';
   static const String columnSelectionTip =
       'चयनित कॉलम POS थर्मल रसीदों और PDF बिलों दोनों पर दिखाई देंगे। परिवर्तन स्वचालित रूप से सहेजे जाते हैं।';
+  static const String billPrintMaxColumnsTitle = 'कॉलम सीमा';
+  static const String billPrintMaxColumnsMessage =
+      'बिल पर 6 से अधिक कॉलम नहीं दिखाए जा सकते।';
+  static const String billPrintDragHint =
+      'बिल और रिपोर्ट पर कॉलम क्रम बदलने के लिए हैंडल खींचें।';
+  static const String billPrintRequiredColumn = 'बिल पर हमेशा दिखता है';
 
   // Bill Item Labels
   static const String qtyLabel = 'मात्रा';

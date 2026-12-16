@@ -3,11 +3,14 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/print_bill_data.dart';
 import '../receipt_text_layout.dart';
+import '../bill_print_custom_columns.dart';
 import '../services/customer_due_resolver.dart';
+import '../services/print_bill_custom_fields_enricher.dart';
 import '../models/printer_models.dart';
 import '../upi_payment_uri.dart';
 import '../../../features/shop/domain/entities/shop.dart';
 import '../../services/bill_report_settings_service.dart';
+import '../../services/product_settings_service.dart';
 
 // ESC/POS Commands for thermal printer control
 class EscPosCommands {
@@ -179,6 +182,8 @@ class EscPosBillFormatter {
     final b = <int>[];
     // Customer's total pending till date (local read; no-op for walk-ins).
     billData = await CustomerDueResolver.apply(billData);
+    // Enabled Bill Print Settings custom_* columns → product field values.
+    billData = await PrintBillCustomFieldsEnricher.apply(billData);
 
     // 1 - Initialise & set tight line spacing for readability
     b.addAll(EscPosCommands.init);
@@ -363,6 +368,11 @@ class EscPosBillFormatter {
         b.addAll(_left('  HSN: $hsn'));
       }
 
+      // Enabled custom product fields (Bill Print Settings)
+      for (final line in _customFieldDetailLines(item)) {
+        b.addAll(_left('  $line'));
+      }
+
       // Per-item return note
       if (item.hasReturns) {
         final retQty =
@@ -416,6 +426,21 @@ class EscPosBillFormatter {
     }
 
     return b;
+  }
+
+  List<String> _customFieldDetailLines(PrintBillItem item) {
+    final settings = BillReportSettingsService.instance;
+    final visible = BillPrintCustomColumns.visibleFromSettings(
+      settings.columns.map(
+        (c) => (id: c.id, name: c.name, isVisible: c.isVisible),
+      ),
+    );
+    if (visible.isEmpty) return const [];
+    return BillPrintCustomColumns.detailLines(
+      visibleCustomColumns: visible,
+      productCustomFields: item.customFields,
+      definitions: ProductSettingsService.instance.activeCustomColumns,
+    );
   }
 
   // Dynamic item row that only shows visible columns

@@ -15,11 +15,15 @@ import '../models/print_bill_data.dart';
 import '../print_bill_labels.dart';
 import '../receipt_text_layout.dart';
 import 'customer_due_resolver.dart';
+import 'print_bill_custom_fields_enricher.dart';
 import '../upi_payment_uri.dart';
 import '../../../features/quotation/data/services/quotation_format_settings.dart';
 import '../../../features/shop/domain/entities/shop.dart';
 import '../../services/bill_report_settings_service.dart';
+import '../../services/product_settings_service.dart';
+import '../bill_print_custom_columns.dart';
 import '../pharmacy_print_columns.dart';
+import '../../../features/billing/domain/utils/bill_report_custom_fields.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 
 // Service for generating PDF bills and sharing them
@@ -101,6 +105,15 @@ class PdfBillService {
       for (final i in billData.items) ...[
         i.name,
         if (i.companyName != null) i.companyName!,
+        // POS/thermal sub-lines + Normal A4 custom_* table cell values.
+        ..._customFieldDetailLines(i),
+        for (final col in _visibleCustomPrintColumns())
+          BillPrintCustomColumns.tableCellValue(
+            columnId: col.id,
+            productCustomFields: i.customFields,
+            definitions: ProductSettingsService.instance.activeCustomColumns,
+          ),
+        for (final col in _visibleCustomPrintColumns()) col.name,
       ],
       // Localized chrome (HI/MR labels need PNGs too).
       ...labels.warmTexts,
@@ -200,6 +213,8 @@ class PdfBillService {
     final pdf = pw.Document();
     // Customer's total pending till date (local read; no-op for walk-ins).
     billData = await CustomerDueResolver.apply(billData);
+    // Enabled Bill Print Settings custom_* columns → product field values.
+    billData = await PrintBillCustomFieldsEnricher.apply(billData);
 
     // Check if customer details should be shown
     final prefs = await SharedPreferences.getInstance();
@@ -292,6 +307,8 @@ class PdfBillService {
     final pdf = pw.Document();
     // Customer's total pending till date (local read; no-op for walk-ins).
     billData = await CustomerDueResolver.apply(billData);
+    // Enabled Bill Print Settings custom_* columns → product field values.
+    billData = await PrintBillCustomFieldsEnricher.apply(billData);
 
     // Check if customer details should be shown
     final prefs = await SharedPreferences.getInstance();
@@ -1281,6 +1298,25 @@ class PdfBillService {
     return '$finalResult Only';
   }
 
+  List<({String id, String name})> _visibleCustomPrintColumns() {
+    final settings = BillReportSettingsService.instance;
+    return BillPrintCustomColumns.visibleFromSettings(
+      settings.columns.map(
+        (c) => (id: c.id, name: c.name, isVisible: c.isVisible),
+      ),
+    );
+  }
+
+  List<String> _customFieldDetailLines(PrintBillItem item) {
+    final visible = _visibleCustomPrintColumns();
+    if (visible.isEmpty) return const [];
+    return BillPrintCustomColumns.detailLines(
+      visibleCustomColumns: visible,
+      productCustomFields: item.customFields,
+      definitions: ProductSettingsService.instance.activeCustomColumns,
+    );
+  }
+
   // Compact table header cell
   pw.Widget _buildCompactHeaderCell(
     String text, {
@@ -1325,7 +1361,7 @@ class PdfBillService {
       isPharmacy: isPharmacy,
     );
 
-    // Define column configurations
+    // Define column configurations (built-ins). custom_* added below.
     final allColumns = <String, _ColumnConfig>{
       'sr_no': _ColumnConfig(
         _billLabels.sr,
@@ -1394,31 +1430,30 @@ class PdfBillService {
       ),
     };
 
-    // Get visible columns in order - ensure at least basic columns are shown
-    final visibleColumnIds = <String>[];
-    for (final colId in [
-      'sr_no',
-      'product_name',
-      'hsn_code',
-      'company',
-      ...pharmacyCols,
-      'quantity',
-      'unit',
-      'rate',
-      'discount',
-      'tax',
-      'amount',
-    ]) {
-      if (colId == PharmacyPrintColumns.batchNo ||
-          colId == PharmacyPrintColumns.expiry ||
-          colId == PharmacyPrintColumns.mrp) {
-        visibleColumnIds.add(colId);
-        continue;
-      }
-      if (settings.isColumnVisible(colId)) {
-        visibleColumnIds.add(colId);
+    // Settings order: every enabled built-in + custom_* becomes a real table
+    // column (not only sub-lines). Pharmacy Batch/Expiry/MRP may be forced on.
+    final invoiceColumns = BillPrintCustomColumns.visibleInvoiceTableColumns(
+      settings.columns.map(
+        (c) => (id: c.id, name: c.name, isVisible: c.isVisible),
+      ),
+      forceIncludeIds: pharmacyCols,
+    );
+    for (final col in invoiceColumns) {
+      if (BillReportCustomFields.isCustomColumnId(col.id) &&
+          !allColumns.containsKey(col.id)) {
+        final header = col.name.trim().isEmpty ? col.id : col.name.trim();
+        allColumns[col.id] = _ColumnConfig(
+          header,
+          const pw.FixedColumnWidth(52),
+          pw.TextAlign.left,
+        );
       }
     }
+
+    final visibleColumnIds = <String>[
+      for (final col in invoiceColumns)
+        if (allColumns.containsKey(col.id)) col.id,
+    ];
 
     // Fallback: if no columns are visible, show default columns
     if (visibleColumnIds.isEmpty) {
@@ -1456,6 +1491,7 @@ class PdfBillService {
               align: pw.TextAlign.center,
             );
           case 'product_name':
+            // Custom_* are real table columns on Normal A4 — no sub-lines here.
             return pw.Padding(
               padding: const pw.EdgeInsets.all(4),
               child: _t(
@@ -1519,6 +1555,23 @@ class PdfBillService {
               align: pw.TextAlign.right,
             );
           default:
+            if (BillReportCustomFields.isCustomColumnId(colId)) {
+              return pw.Padding(
+                padding: const pw.EdgeInsets.symmetric(
+                  horizontal: 4,
+                  vertical: 3,
+                ),
+                child: _t(
+                  BillPrintCustomColumns.tableCellValue(
+                    columnId: colId,
+                    productCustomFields: item.customFields,
+                    definitions:
+                        ProductSettingsService.instance.activeCustomColumns,
+                  ),
+                  style: const pw.TextStyle(fontSize: 8),
+                ),
+              );
+            }
             return _buildCompactCell('-');
         }
       }).toList();
@@ -1966,6 +2019,11 @@ class PdfBillService {
                         if (item.hsnCode != null && item.hsnCode!.isNotEmpty)
                           pw.Text(
                             'HSN:${item.hsnCode}',
+                            style: pw.TextStyle(fontSize: 6, color: muted),
+                          ),
+                        for (final line in _customFieldDetailLines(item))
+                          _t(
+                            line,
                             style: pw.TextStyle(fontSize: 6, color: muted),
                           ),
                       ],

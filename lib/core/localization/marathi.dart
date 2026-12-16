@@ -1216,6 +1216,12 @@ class MarathiLocalization {
   static const String proTip = 'सूचना';
   static const String columnSelectionTip =
       'निवडलेले कॉलम POS थर्मल पावत्या आणि PDF बिले दोन्हीवर दिसतील. बदल आपोआप जतन होतात.';
+  static const String billPrintMaxColumnsTitle = 'कॉलम मर्यादा';
+  static const String billPrintMaxColumnsMessage =
+      'बिलावर ६ पेक्षा जास्त कॉलम दाखवता येत नाहीत.';
+  static const String billPrintDragHint =
+      'बिल आणि अहवालावरील कॉलम क्रम बदलण्यासाठी हॅंडल ओढा.';
+  static const String billPrintRequiredColumn = 'बिलावर नेहमी दिसते';
 
   // Bill Item Labels
   static const String qtyLabel = 'प्रमाण';

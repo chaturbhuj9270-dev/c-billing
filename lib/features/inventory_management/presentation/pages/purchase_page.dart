@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
@@ -31,6 +30,7 @@ import '../../domain/utils/pack_purchase_pricing.dart';
 import '../../domain/utils/purchase_tax_calculator.dart';
 import '../../domain/utils/gst_rate_parse.dart';
 import '../../domain/utils/purchase_unit_chip_order.dart';
+import '../../domain/utils/purchase_product_custom_fields.dart';
 import '../../../billing/domain/entities/bill_tax_settings.dart';
 import 'purchase_settings_page.dart';
 import 'invoice_scanner_page.dart';
@@ -197,6 +197,10 @@ class _PurchasePageState extends State<PurchasePage>
   /// Optional dates / company / warranty / notes — collapsed by default so
   /// shopkeepers can record a purchase in a few taps.
   bool _moreDetailsExpanded = false;
+
+  /// Product custom fields (Brand / Color / Serial…) editable on Add Purchase.
+  final Map<String, TextEditingController> _customTextControllers = {};
+  final Map<String, dynamic> _customFieldValues = {};
 
   @override
   void initState() {
@@ -506,27 +510,18 @@ class _PurchasePageState extends State<PurchasePage>
                         setSheetState(() {});
                       },
                     ),
+                    // Custom fields sit as normal inputs — no "CUSTOM FIELDS" label.
+                    for (final column in customColumns) ...[
+                      const SizedBox(height: 14),
+                      _buildCustomFieldWidgetForPurchase(
+                        column,
+                        customTextControllers[column.id],
+                        customFieldValues,
+                        setSheetState,
+                      ),
+                    ],
                   ],
                 ),
-                if (customColumns.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  AppFormSectionCard(
-                    background: cardBg,
-                    title: 'CUSTOM FIELDS',
-                    children: [
-                      for (final column in customColumns)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: _buildCustomFieldWidgetForPurchase(
-                            column,
-                            customTextControllers[column.id],
-                            customFieldValues,
-                            setSheetState,
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
               ],
             ),
           );
@@ -721,30 +716,16 @@ class _PurchasePageState extends State<PurchasePage>
     Map<String, dynamic> customFieldValues,
   ) async {
     try {
-      // Collect custom field values
-      final Map<String, dynamic> finalCustomFields = {};
-      for (final column in customColumns) {
-        String? value;
-        if (column.type == CustomColumnType.text ||
-            column.type == CustomColumnType.number ||
-            column.type == CustomColumnType.decimal) {
-          value = customTextControllers[column.id]?.text.trim();
-        } else if (column.type == CustomColumnType.boolean) {
-          value = (customFieldValues[column.id] ?? false).toString();
-        } else if (column.type == CustomColumnType.dropdown ||
-            column.type == CustomColumnType.date) {
-          value = customFieldValues[column.id]?.toString();
-        }
-        if (value != null && value.isNotEmpty) {
-          finalCustomFields[column.id] = value;
-        }
-      }
-
-      // Convert to JSON string
-      String? customFieldsJson;
-      if (finalCustomFields.isNotEmpty) {
-        customFieldsJson = jsonEncode(finalCustomFields);
-      }
+      final textValues = <String, String>{
+        for (final e in customTextControllers.entries) e.key: e.value.text,
+      };
+      final customFieldsJson = PurchaseProductCustomFields.encodeJsonOrNull(
+        PurchaseProductCustomFields.collect(
+          columns: customColumns,
+          textValues: textValues,
+          fieldValues: customFieldValues,
+        ),
+      );
 
       // Use offline controller for consistent offline-first behavior
       final productOfflineController = ProductOfflineController.instance;
@@ -1390,6 +1371,7 @@ class _PurchasePageState extends State<PurchasePage>
                                   _applyProductPackDefaults(product);
                                   _fillPricesForSelectedProduct(product);
                                   _seedPurchaseGstFromProduct(product);
+                                  _seedCustomFieldsFromProduct(product);
 
                                   // Auto-populate company from product
                                   if (product.companyName.isNotEmpty) {
@@ -2175,6 +2157,40 @@ class _PurchasePageState extends State<PurchasePage>
     }
   }
 
+  void _disposeCustomFieldEditors() {
+    for (final c in _customTextControllers.values) {
+      c.dispose();
+    }
+    _customTextControllers.clear();
+    _customFieldValues.clear();
+  }
+
+  /// Rebuild custom-field editors from the selected product's stored JSON.
+  void _seedCustomFieldsFromProduct(Product? product) {
+    _disposeCustomFieldEditors();
+    if (product == null) return;
+    final existing =
+        PurchaseProductCustomFields.parseJson(product.customFieldsJson);
+    final columns = ProductSettingsService.instance.activeCustomColumns;
+    for (final column in columns) {
+      if (column.type == CustomColumnType.text ||
+          column.type == CustomColumnType.number ||
+          column.type == CustomColumnType.decimal) {
+        _customTextControllers[column.id] = TextEditingController(
+          text: PurchaseProductCustomFields.textSeed(
+            column: column,
+            existing: existing,
+          ),
+        );
+      } else {
+        _customFieldValues[column.id] = PurchaseProductCustomFields.fieldSeed(
+          column: column,
+          existing: existing,
+        );
+      }
+    }
+  }
+
   /// Auto-selects a product that was just created from this screen, applying
   /// the same defaults as picking it from the product list (pack defaults,
   /// prices, GST, company, supplier). Call inside setState.
@@ -2194,6 +2210,7 @@ class _PurchasePageState extends State<PurchasePage>
     _applyProductPackDefaults(product);
     _fillPricesForSelectedProduct(product);
     _seedPurchaseGstFromProduct(product);
+    _seedCustomFieldsFromProduct(product);
 
     // Company: the one chosen while creating, else match by name.
     if (company != null && company.isNotEmpty) {
@@ -2772,8 +2789,22 @@ class _PurchasePageState extends State<PurchasePage>
         '[DEBUG] Purchase fully processed: PurchaseEntity + PurchaseBatch + StockLedger + Product stock updated',
       );
 
-      // Persist pack config on product so billing can sell Strip/Bag later.
-      if (buyingAsPack) {
+      // Persist pack config + custom fields on product master (not ledger).
+      final customColumns =
+          ProductSettingsService.instance.activeCustomColumns;
+      final customFieldsJson = customColumns.isEmpty
+          ? null
+          : PurchaseProductCustomFields.encodeJsonForUpdate(
+              PurchaseProductCustomFields.collect(
+                columns: customColumns,
+                textValues: {
+                  for (final e in _customTextControllers.entries)
+                    e.key: e.value.text,
+                },
+                fieldValues: _customFieldValues,
+              ),
+            );
+      if (buyingAsPack || customFieldsJson != null) {
         try {
           final localId = int.tryParse(
             product.id.startsWith('local_') ? product.id.substring(6) : '',
@@ -2784,23 +2815,33 @@ class _PurchasePageState extends State<PurchasePage>
                   product.id,
                 );
           if (existing != null) {
-            final nested = _nestedPackFactors();
-            await ProductOfflineController.instance.updateProduct(
-              id: existing.id,
-              purchasePrice: price,
-              salesPrice: salesPrice,
-              unit: stockUnit,
-              packUnit: purchasePackUnit,
-              unitsPerPack: unitsPerPack,
-              packSalesPrice: packSalesPrice,
-              innerUnit: nested != null ? _innerUnit : null,
-              innerUnitsPerPack: nested?.innerCount,
-              baseQtyPerInner: nested?.basePerInner,
-              updateVariantFields: true,
-            );
+            if (buyingAsPack) {
+              final nested = _nestedPackFactors();
+              await ProductOfflineController.instance.updateProduct(
+                id: existing.id,
+                purchasePrice: price,
+                salesPrice: salesPrice,
+                unit: stockUnit,
+                packUnit: purchasePackUnit,
+                unitsPerPack: unitsPerPack,
+                packSalesPrice: packSalesPrice,
+                innerUnit: nested != null ? _innerUnit : null,
+                innerUnitsPerPack: nested?.innerCount,
+                baseQtyPerInner: nested?.basePerInner,
+                customFieldsJson: customFieldsJson,
+                updateVariantFields: true,
+              );
+            } else if (customFieldsJson != null) {
+              await ProductOfflineController.instance.updateProduct(
+                id: existing.id,
+                customFieldsJson: customFieldsJson,
+              );
+            }
           }
         } catch (e) {
-          debugPrint('[Purchase] Could not save pack config on product: $e');
+          debugPrint(
+            '[Purchase] Could not save pack/custom fields on product: $e',
+          );
         }
       }
 
@@ -2860,6 +2901,7 @@ class _PurchasePageState extends State<PurchasePage>
           _purchaseSgstPercent = 0;
           _purchaseHsnCode = null;
           _syncPurchaseGstRateControllers();
+          _seedCustomFieldsFromProduct(null);
         });
 
         // Reload products to show updated stock - stream auto-handles this
@@ -2907,6 +2949,7 @@ class _PurchasePageState extends State<PurchasePage>
     _cgstPercentController.dispose();
     _sgstPercentController.dispose();
     _igstPercentController.dispose();
+    _disposeCustomFieldEditors();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
@@ -4159,6 +4202,18 @@ class _PurchasePageState extends State<PurchasePage>
                       contentPadding: const EdgeInsets.all(14),
                     ),
                   ),
+                  // Product custom fields — same inputs as Notes, no section label.
+                  if (_selectedProduct != null)
+                    for (final column
+                        in ProductSettingsService.instance.activeCustomColumns) ...[
+                      const SizedBox(height: 14),
+                      _buildCustomFieldWidgetForPurchase(
+                        column,
+                        _customTextControllers[column.id],
+                        _customFieldValues,
+                        setState,
+                      ),
+                    ],
                 ],
               ),
             ),

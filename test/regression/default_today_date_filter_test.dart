@@ -9,19 +9,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('default-today-date-filter', () {
-    test('PurchaseListWidget and PurchaseSummaryWidget default to today', () {
+    test('PurchaseListWidget and PurchaseSummaryWidget default to all', () {
+      // Purchase tab intentionally opens on All (not Today).
       const list = PurchaseListWidget(purchases: []);
-      expect(list.dateFilter, PurchaseDateFilter.today);
+      expect(list.dateFilter, PurchaseDateFilter.all);
       expect(
         purchaseDateFilterToPeriod(list.dateFilter),
-        PurchaseTotalsPeriod.today,
+        PurchaseTotalsPeriod.all,
       );
 
       const summary = PurchaseSummaryWidget(purchases: []);
-      expect(summary.dateFilter, PurchaseDateFilter.today);
+      expect(summary.dateFilter, PurchaseDateFilter.all);
       expect(
         purchaseDateFilterToPeriod(summary.dateFilter),
-        PurchaseTotalsPeriod.today,
+        PurchaseTotalsPeriod.all,
       );
     });
 

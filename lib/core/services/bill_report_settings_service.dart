@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:c_billing/core/access/tenant_context.dart';
 import 'package:c_billing/core/services/product_settings_service.dart';
 import 'package:c_billing/core/services/report_column_settings_sync.dart';
+import 'package:c_billing/features/billing/domain/utils/bill_report_column_catalog.dart';
 import 'package:c_billing/features/billing/domain/utils/bill_report_custom_fields.dart';
 
 // Model for a bill report column configuration
@@ -61,45 +62,16 @@ class BillReportSettingsService {
   static const String _firestoreDocId =
       ReportColumnSettingsSync.billReportDocId;
 
-  // Default columns for bill/invoice
-  static const List<Map<String, dynamic>> _defaultColumns = [
-    {'id': 'sr_no', 'name': 'Sr No', 'isDefault': true, 'isVisible': true},
-    {
-      'id': 'product_name',
-      'name': 'Product Name',
-      'isDefault': true,
-      'isVisible': true,
-    },
-    {
-      'id': 'hsn_code',
-      'name': 'HSN Code',
-      'isDefault': true,
-      'isVisible': false,
-    },
-    {'id': 'company', 'name': 'Company', 'isDefault': true, 'isVisible': false},
-    {'id': 'batch_no', 'name': 'Batch No', 'isDefault': true, 'isVisible': false},
-    {'id': 'expiry', 'name': 'Expiry', 'isDefault': true, 'isVisible': false},
-    {'id': 'mrp', 'name': 'MRP', 'isDefault': true, 'isVisible': false},
-    {
-      'id': 'quantity',
-      'name': 'Quantity',
-      'isDefault': true,
-      'isVisible': true,
-    },
-    {'id': 'unit', 'name': 'Unit', 'isDefault': true, 'isVisible': false},
-    {'id': 'rate', 'name': 'Rate', 'isDefault': true, 'isVisible': true},
-    {
-      'id': 'discount',
-      'name': 'Discount',
-      'isDefault': true,
-      'isVisible': false,
-    },
-    {'id': 'tax', 'name': 'Tax', 'isDefault': true, 'isVisible': true},
-    {'id': 'amount', 'name': 'Amount', 'isDefault': true, 'isVisible': true},
-  ];
+  /// When true, merge/reset seed includes pharmacy Batch/Expiry/MRP.
+  bool _includePharmacy = false;
+
+  List<Map<String, dynamic>> get _defaultColumns =>
+      BillReportColumnCatalog.defaultsForMerge(
+        includePharmacy: _includePharmacy,
+      );
 
   // Initialize with defaults immediately so visibleColumns never returns empty
-  late List<BillReportColumn> _columns = _defaultColumns
+  late List<BillReportColumn> _columns = BillReportColumnCatalog.coreDefaults
       .map((e) => BillReportColumn.fromJson(e))
       .toList();
   bool _initialized = false;
@@ -135,9 +107,11 @@ class BillReportSettingsService {
 
   // Check if a column is visible by ID
   bool isColumnVisible(String columnId) {
+    if (BillReportColumnCatalog.isLockedAlwaysOn(columnId)) return true;
+
     // If not initialized or columns are empty, use default visibility
     if (!_initialized || _columns.isEmpty) {
-      // Return default visibility based on _defaultColumns
+      // Return default visibility based on core defaults (+ pharmacy if seeded)
       final defaultCol = _defaultColumns.firstWhere(
         (c) => c['id'] == columnId,
         orElse: () => {'isVisible': false},
@@ -270,6 +244,7 @@ class BillReportSettingsService {
             .map((e) => BillReportColumn.fromJson(e))
             .toList();
         _addCustomColumns();
+        _enforceLockedVisibility();
 
         debugPrint(
           '[BillReportSettings] Initialized with ${_columns.length} default columns',
@@ -281,17 +256,29 @@ class BillReportSettingsService {
           .map((e) => BillReportColumn.fromJson(e))
           .toList();
       _addCustomColumns();
+      _enforceLockedVisibility();
     }
   }
 
   List<BillReportColumn> _mergeWithDefaults(List<BillReportColumn> saved) {
+    final savedMaps = saved.map((c) => c.toJson()).toList();
+    // Keep pharmacy rows in the merge catalog when the shop already saved them
+    // (or pharmacy mode previously injected them).
+    _includePharmacy = _includePharmacy ||
+        BillReportColumnCatalog.savedHasPharmacyColumns(savedMaps);
+
     final merged = ReportColumnSettingsSync.mergeSavedWithDefaults(
       defaults: _defaultColumns,
-      saved: saved.map((c) => c.toJson()).toList(),
+      saved: savedMaps,
+    );
+    final ordered = ReportColumnSettingsSync.applySavedColumnOrder(
+      merged: merged,
+      saved: savedMaps,
     );
     final result =
-        merged.map(BillReportColumn.fromJson).toList(growable: true);
+        ordered.map(BillReportColumn.fromJson).toList(growable: true);
     _addCustomColumnsToList(result);
+    _enforceLockedVisibilityOn(result);
     return result;
   }
 
@@ -316,6 +303,19 @@ class BillReportSettingsService {
     }
   }
 
+  void _enforceLockedVisibility() {
+    _enforceLockedVisibilityOn(_columns);
+  }
+
+  void _enforceLockedVisibilityOn(List<BillReportColumn> list) {
+    for (var i = 0; i < list.length; i++) {
+      if (BillReportColumnCatalog.isLockedAlwaysOn(list[i].id) &&
+          !list[i].isVisible) {
+        list[i] = list[i].copyWith(isVisible: true);
+      }
+    }
+  }
+
   /// Refresh custom columns (call when product custom columns change / settings open).
   Future<void> refreshCustomColumns() async {
     final before = _columns.length;
@@ -328,13 +328,49 @@ class BillReportSettingsService {
     }
   }
 
+  /// Ensure pharmacy Batch/Expiry/MRP appear in settings when the shop is a
+  /// medical/pharmacy vertical. No-op for general shops. Does not remove
+  /// already-saved pharmacy columns if the flag is false.
+  Future<void> syncPharmacyColumns({required bool isPharmacy}) async {
+    _includePharmacy = isPharmacy || _includePharmacy;
+    if (!isPharmacy) return;
+
+    final asMaps = _columns.map((c) => c.toJson()).toList();
+    final ensured = BillReportColumnCatalog.ensurePharmacyColumns(asMaps);
+    if (ensured.length == _columns.length) return;
+
+    _columns = ensured.map(BillReportColumn.fromJson).toList(growable: true);
+    _enforceLockedVisibility();
+    await _saveColumns();
+  }
+
   // Update column visibility
   Future<void> setColumnVisibility(String columnId, bool isVisible) async {
+    if (BillReportColumnCatalog.isLockedAlwaysOn(columnId) && !isVisible) {
+      return;
+    }
     final index = _columns.indexWhere((c) => c.id == columnId);
     if (index != -1) {
       _columns[index] = _columns[index].copyWith(isVisible: isVisible);
       await _saveColumns();
     }
+  }
+
+  /// Persist drag-and-drop order. [newIndex] matches
+  /// [ReorderableListView.onReorderItem] (already adjusted for removal).
+  Future<void> reorderColumns(int oldIndex, int newIndex) async {
+    if (oldIndex < 0 ||
+        oldIndex >= _columns.length ||
+        newIndex < 0 ||
+        newIndex > _columns.length) {
+      return;
+    }
+    _columns = BillReportColumnCatalog.moveForReorderItem(
+      _columns,
+      oldIndex: oldIndex,
+      newIndex: newIndex,
+    );
+    await _saveColumns();
   }
 
   // Save columns to SharedPreferences then Firestore (prefs must not depend on cloud).
@@ -414,6 +450,7 @@ class BillReportSettingsService {
         .map((e) => BillReportColumn.fromJson(e))
         .toList();
     _addCustomColumns();
+    _enforceLockedVisibility();
     await _saveColumns();
   }
 }

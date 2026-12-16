@@ -11422,6 +11422,50 @@ class AppLocalizations {
     }
   }
 
+  String get billPrintMaxColumnsTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.billPrintMaxColumnsTitle;
+      case 'Marathi':
+        return MarathiLocalization.billPrintMaxColumnsTitle;
+      default:
+        return EnglishLocalization.billPrintMaxColumnsTitle;
+    }
+  }
+
+  String get billPrintMaxColumnsMessage {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.billPrintMaxColumnsMessage;
+      case 'Marathi':
+        return MarathiLocalization.billPrintMaxColumnsMessage;
+      default:
+        return EnglishLocalization.billPrintMaxColumnsMessage;
+    }
+  }
+
+  String get billPrintDragHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.billPrintDragHint;
+      case 'Marathi':
+        return MarathiLocalization.billPrintDragHint;
+      default:
+        return EnglishLocalization.billPrintDragHint;
+    }
+  }
+
+  String get billPrintRequiredColumn {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.billPrintRequiredColumn;
+      case 'Marathi':
+        return MarathiLocalization.billPrintRequiredColumn;
+      default:
+        return EnglishLocalization.billPrintRequiredColumn;
+    }
+  }
+
   String get qtyLabel {
     switch (languageCode) {
       case 'Hindi':

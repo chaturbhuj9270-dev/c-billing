@@ -38,6 +38,9 @@ class BillReportCustomFields {
     dynamic value,
     CustomColumnType type, {
     DateFormat? dateFmt,
+    /// Report cells stay compact (15). Pass a larger value (or null) for
+    /// invoice print lines so IMEI / serial numbers are not clipped.
+    int? maxTextLength = 15,
   }) {
     if (value == null) return '-';
 
@@ -58,7 +61,8 @@ class BillReportCustomFields {
       case CustomColumnType.text:
       case CustomColumnType.dropdown:
         final str = value.toString();
-        return str.length > 15 ? '${str.substring(0, 15)}...' : str;
+        if (maxTextLength == null || str.length <= maxTextLength) return str;
+        return '${str.substring(0, maxTextLength)}...';
     }
   }
 
@@ -68,6 +72,7 @@ class BillReportCustomFields {
     required Map<String, dynamic> productCustomFields,
     required List<CustomColumn> definitions,
     DateFormat? dateFmt,
+    int? maxTextLength = 15,
   }) {
     if (!isCustomColumnId(columnId)) return '-';
     final customId = customFieldIdFrom(columnId);
@@ -82,6 +87,11 @@ class BillReportCustomFields {
         type: CustomColumnType.text,
       ),
     );
-    return formatValue(value, colDef.type, dateFmt: dateFmt);
+    return formatValue(
+      value,
+      colDef.type,
+      dateFmt: dateFmt,
+      maxTextLength: maxTextLength,
+    );
   }
 }

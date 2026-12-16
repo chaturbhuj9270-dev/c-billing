@@ -122,4 +122,38 @@ class ReportColumnSettingsSync {
     }
     return result;
   }
+
+  /// After [mergeSavedWithDefaults], restore the user's saved list order so
+  /// drag-and-drop column sequence survives reload. New ids (not in [saved])
+  /// keep their relative merge order and are appended after known ids.
+  static List<Map<String, dynamic>> applySavedColumnOrder({
+    required List<Map<String, dynamic>> merged,
+    required List<Map<String, dynamic>> saved,
+  }) {
+    if (saved.isEmpty) return merged;
+
+    final byId = <String, Map<String, dynamic>>{
+      for (final c in merged)
+        if (c['id'] is String) c['id'] as String: c,
+    };
+    final result = <Map<String, dynamic>>[];
+    final seen = <String>{};
+
+    for (final s in saved) {
+      final id = s['id'];
+      if (id is! String) continue;
+      final col = byId[id];
+      if (col == null || seen.contains(id)) continue;
+      result.add(col);
+      seen.add(id);
+    }
+
+    for (final c in merged) {
+      final id = c['id'];
+      if (id is! String || seen.contains(id)) continue;
+      result.add(c);
+      seen.add(id);
+    }
+    return result;
+  }
 }

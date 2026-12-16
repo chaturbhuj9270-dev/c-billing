@@ -1122,7 +1122,8 @@
         "IndicPdfTextCache must stay reachable when package:pdf runs the page build at Document.save(): generateBillPdf / generateNormalBillPdf capture the cache in a local and assign _indic = indic inside the page build closure. Never clear _indic in a finally that runs before save() \u2014 that regresses to Helvetica \u25a1\u25a1\u25a1 on Customer and other free text.",
         "Indic PNG glyphs must match surrounding pw.Text size: warm/render honor fontSize (+ weight) in the cache key; IndicPdfTextCache.text caps image height to style.fontSize * lineHeight and width to min(aspect*height, layout maxWidth) with BoxFit.contain. Never use uncapped BoxFit.fitHeight alone in a Row/Expanded \u2014 that overflows pdf Flex (childSize <= maxChildExtent) and breaks Normal A4 / Marathi bill+report save.",
         "Report/PDF generators (bill/purchase/stock/event/customer-pending/GST compliance/unified export) must use IndicPdfTable (warm + fromTextArray) or IndicPdfTextCache \u2014 never Helvetica-only pw.TableHelper.fromTextArray for cells that may contain Gboard Marathi/Hindi names (\u25a1\u25a1\u25a1).",
-        "POS/Normal bill PDF chrome labels (Customer, Mobile, Date, ITEM/QTY/RATE/AMT, Subtotal, GRAND TOTAL, PAID, Bank Details, Terms, Thank you, Scan to Pay, etc.) come from PrintBillLabels \u2190 AppLocalizations(LanguageService.currentLanguage). English string values stay identical to the prior hard-coded copy. Thermal ESC/POS stays Latin-1 English."
+        "POS/Normal bill PDF chrome labels (Customer, Mobile, Date, ITEM/QTY/RATE/AMT, Subtotal, GRAND TOTAL, PAID, Bank Details, Terms, Thank you, Scan to Pay, etc.) come from PrintBillLabels \u2190 AppLocalizations(LanguageService.currentLanguage). English string values stay identical to the prior hard-coded copy. Thermal ESC/POS stays Latin-1 English.",
+        "Enabled Bill Print Settings columns (built-in + custom_*) appear as real table columns on Normal A4 via BillPrintCustomColumns.visibleInvoiceTableColumns; POS PDF / ESC/POS keep custom_* as compact sub-lines under the item name. BillPrintTotals math stays unchanged."
       ],
       "anchors": [
         {
@@ -1243,7 +1244,8 @@
         "test/regression/print_bill_data_test.dart",
         "test/regression/bill_print_totals_test.dart",
         "test/regression/indic_pdf_text_test.dart",
-        "test/regression/indic_pdf_table_test.dart"
+        "test/regression/indic_pdf_table_test.dart",
+        "test/regression/bill_print_custom_columns_test.dart"
       ]
     },
     {
@@ -3769,14 +3771,23 @@
         "lib/features/billing/presentation/pages/bill_report_settings_page.dart",
         "lib/features/billing/data/services/bill_report_pdf_generator.dart",
         "lib/features/billing/domain/utils/bill_report_custom_fields.dart",
-        "lib/features/billing/domain/utils/bill_report_table_columns.dart"
+        "lib/features/billing/domain/utils/bill_report_table_columns.dart",
+        "lib/features/billing/domain/utils/bill_report_column_catalog.dart",
+        "lib/core/printing/bill_print_custom_columns.dart",
+        "lib/core/printing/services/print_bill_custom_fields_enricher.dart",
+        "lib/core/printing/services/pdf_bill_service.dart",
+        "lib/core/printing/formatters/esc_pos_bill_formatter.dart",
+        "lib/core/printing/models/print_bill_data.dart",
+        "lib/core/services/report_column_settings_sync.dart"
       ],
       "invariants": [
         "Bill report column settings expose active product custom columns from ProductSettingsService with ids custom_<id>, defaulting to hidden \u2014 same scheme as purchase/stock report settings.",
         "BillReportPdfGenerator resolves custom_* cells from the product's customFieldsJson via ProductOfflineController (read-only). Report generation never writes the customer ledger or pending amounts.",
-        "Built-in bill report columns (sr_no, product_name, hsn_code, company, quantity, unit, rate, discount, tax, amount), filters, PDF totals and SaleReturnMath behaviour stay intact; custom columns are additive.",
+        "Bill Print Settings seeds a minimal built-in catalog (sr_no, product_name, hsn_code, quantity, unit, rate, discount, tax, amount) via BillReportColumnCatalog — no company/Brand/Color/Serial hardcoded seeds; pharmacy Batch/Expiry/MRP are injected only when Shop.isPharmacy (or already saved). product_name and quantity stay locked always-on. Filters, PDF totals and SaleReturnMath stay intact; custom_* remain additive.",
+        "Column list order is user-reorderable (drag-and-drop on Bill Print Settings) and persisted; ReportColumnSettingsSync.applySavedColumnOrder restores that sequence on reload so Normal A4 visibleInvoiceTableColumns and BillReportTableColumns follow settings order. Reordering never bypasses the 6-cap.",
         "Every column with isVisible=true in BillReportSettingsService (built-in and custom_*) appears on the bill report PDF via BillReportTableColumns + prepareForReportGeneration (local prefs preferred over stale cloud).",
-        "Invoice print formatters keep using the known built-in column ids only; enabling a custom column for reports must not remove or rename those print columns.",
+        "Normal A4 invoice table includes every enabled settings column (built-in + custom_*) as real table columns via BillPrintCustomColumns.visibleInvoiceTableColumns + PrintBillCustomFieldsEnricher (product customFieldsJson, read-only). POS PDF / ESC/POS keep custom_* as compact sub-lines. Disabled columns must not appear. Built-in Rate/Discount/Tax/Amount toggles stay unchanged and are never removed or renamed by enabling custom columns.",
+        "Bill Print Settings allows at most 6 visible columns total (built-in + custom_* share one cap via BillPrintCustomColumns.maxVisibleColumns / canEnable). Enabling a 7th shows a localized popup and does not turn the toggle on; turning OFF always works. Existing over-cap configs are not auto-shrunk.",
         "No Timer.periodic and no Firestore collection .snapshots() for bill report custom fields."
       ],
       "anchors": [
@@ -3814,11 +3825,83 @@
         },
         {
           "file": "lib/features/billing/presentation/pages/bill_report_settings_page.dart",
-          "contains": "_localizations.customColumns"
+          "contains": "refreshCustomColumns"
         },
         {
           "file": "lib/features/billing/presentation/pages/bill_report_settings_page.dart",
-          "contains": "refreshCustomColumns"
+          "contains": "BillPrintCustomColumns.canEnable"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/bill_report_settings_page.dart",
+          "contains": "billPrintMaxColumnsMessage"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/bill_report_settings_page.dart",
+          "contains": "onReorderItem"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/bill_report_settings_page.dart",
+          "contains": "billPrintDragHint"
+        },
+        {
+          "file": "lib/features/billing/domain/utils/bill_report_column_catalog.dart",
+          "contains": "coreDefaults"
+        },
+        {
+          "file": "lib/features/billing/domain/utils/bill_report_column_catalog.dart",
+          "contains": "lockedAlwaysOnIds"
+        },
+        {
+          "file": "lib/core/services/bill_report_settings_service.dart",
+          "contains": "reorderColumns"
+        },
+        {
+          "file": "lib/core/services/bill_report_settings_service.dart",
+          "contains": "syncPharmacyColumns"
+        },
+        {
+          "file": "lib/core/services/report_column_settings_sync.dart",
+          "contains": "applySavedColumnOrder"
+        },
+        {
+          "file": "lib/core/printing/bill_print_custom_columns.dart",
+          "contains": "visibleFromSettings"
+        },
+        {
+          "file": "lib/core/printing/bill_print_custom_columns.dart",
+          "contains": "detailLines"
+        },
+        {
+          "file": "lib/core/printing/bill_print_custom_columns.dart",
+          "contains": "visibleInvoiceTableColumns"
+        },
+        {
+          "file": "lib/core/printing/bill_print_custom_columns.dart",
+          "contains": "maxVisibleColumns = 6"
+        },
+        {
+          "file": "lib/core/printing/bill_print_custom_columns.dart",
+          "contains": "static bool canEnable"
+        },
+        {
+          "file": "lib/core/printing/services/print_bill_custom_fields_enricher.dart",
+          "contains": "class PrintBillCustomFieldsEnricher"
+        },
+        {
+          "file": "lib/core/printing/services/print_bill_custom_fields_enricher.dart",
+          "contains": "withCustomFields"
+        },
+        {
+          "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "contains": "PrintBillCustomFieldsEnricher.apply"
+        },
+        {
+          "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "contains": "visibleInvoiceTableColumns"
+        },
+        {
+          "file": "lib/core/printing/formatters/esc_pos_bill_formatter.dart",
+          "contains": "PrintBillCustomFieldsEnricher.apply"
         }
       ],
       "forbidden": [
@@ -3841,11 +3924,38 @@
           "file": "lib/core/services/bill_report_settings_service.dart",
           "contains": "Timer.periodic",
           "why": "settings must not poll"
+        },
+        {
+          "file": "lib/core/printing/services/print_bill_custom_fields_enricher.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "invoice custom-field enricher must stay read-only for the ledger"
+        },
+        {
+          "file": "lib/core/printing/services/print_bill_custom_fields_enricher.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling when enriching print items"
+        },
+        {
+          "file": "lib/core/printing/services/print_bill_custom_fields_enricher.dart",
+          "contains": ".snapshots()",
+          "why": "no collection listeners when enriching print items"
+        },
+        {
+          "file": "lib/features/billing/domain/utils/bill_report_column_catalog.dart",
+          "contains": "'id': 'company'",
+          "why": "company must not return as a seeded hardcoded bill-print column for general shops"
+        },
+        {
+          "file": "lib/features/billing/domain/utils/bill_report_column_catalog.dart",
+          "contains": "'id': 'brand'",
+          "why": "Brand/Color/Serial must come from ProductSettingsService custom_* only"
         }
       ],
       "tests": [
         "test/regression/bill_report_custom_fields_test.dart",
-        "test/regression/bill_report_table_columns_test.dart"
+        "test/regression/bill_report_table_columns_test.dart",
+        "test/regression/bill_print_custom_columns_test.dart",
+        "test/regression/bill_report_column_catalog_test.dart"
       ]
     },
     {
@@ -5040,7 +5150,8 @@
         "Form drawers share chrome via AppFormSheetHeader / AppFormSheetFooter / AppFormSectionCard / AppFormSheetScaffold / showAppFormSheet \u2014 do not restyle each sheet with a one-off green header.",
         "Purchase Add New Product uses showAppFormSheet + AppFormSheetScaffold (canonical reference look).",
         "Purchase details drawer and Edit Purchase use showAppFormSheet + AppFormSheetScaffold / AppFormSectionCard (same chrome as Add Product), not AlertDialog for edit.",
-        "Chrome-only: no change to ProductOfflineController / CompanyOfflineController / SupplierOfflineController / CustomerOfflineController save paths; ledger writes stay only in CustomerTransactionOfflineController.",
+        "AppFormSectionCard.title is optional — omit it when fields should sit as normal form inputs without a green ALL-CAPS section label (e.g. product custom fields on purchase).",
+        "Chrome-only: sheet chrome itself does not invent ledger writes; CustomerTransactionOfflineController remains the only customer-ledger writer. Product custom-field saves on purchase use ProductOfflineController (see purchase-product-custom-fields).",
         "No Timer.periodic and no collection .snapshots() introduced for sheet chrome.",
         "showAppBottomSheet / GlassDraggableSheet / GlassFixedSheet remain available for pickers and non-form sheets.",
         "Payment QR sheets keep GlassDraggableSheet body but use AppFormSheetHeader for title + close.",
@@ -5500,7 +5611,7 @@
     },
     {
       "id": "default-today-date-filter",
-      "name": "List/module date filters open on Today by default",
+      "name": "List/module date filters open on Today by default (Purchase = All)",
       "files": [
         "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
         "lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart",
@@ -5513,8 +5624,8 @@
         "lib/features/reports/presentation/pages/unified_reports_page.dart"
       ],
       "invariants": [
-        "Screens that already expose a Today (or equivalent day) date-filter chip open with Today selected: Purchase (_dateFilter / PurchaseListWidget / PurchaseSummaryWidget), Bills (_BillDateFilter.today), Event/Orders (DateFilter.today), Dashboard (DashboardParams / DashboardState / cache default), Report page and Unified Reports (preset index 0 / ReportFilterModel.today / _today range).",
-        "User can still tap All / Month / Year / Custom (and clear Today) using each screen's existing clear behaviour — do not invent new chips or rewrite filter logic.",
+        "Purchase tab opens with All selected (_dateFilter / PurchaseListWidget / PurchaseSummaryWidget = PurchaseDateFilter.all). Other screens that expose a Today chip open on Today: Bills (_BillDateFilter.today), Event/Orders (DateFilter.today), Dashboard (DashboardParams / DashboardState / cache default), Report page and Unified Reports (preset index 0 / ReportFilterModel.today / _today range).",
+        "User can still tap All / Today / Month / Year / Custom (and clear) using each screen's existing clear behaviour — do not invent new chips or rewrite filter logic.",
         "TOTAL VALUE / summary cards / reports still respect the active filter (PurchaseTotalsMath.filterByPeriod + sumBatchLineTotals for purchase; dashboard/report period math unchanged aside from the default preset).",
         "Do not invent a Today chip where the enum has none: Expenses, Customer transactions, Customer list (CustomerDateFilter), GST filing presets, and Sales chart Week/Month/Year stay as-is.",
         "Customer ledger writes stay only in CustomerTransactionOfflineController. No Timer.periodic and no Firestore collection .snapshots() for date-filter defaults. FIFO, GST, pack pricing, list ordering, pull-to-refresh, and sales-after-returns are untouched."
@@ -5522,11 +5633,11 @@
       "anchors": [
         {
           "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
-          "contains": "PurchaseDateFilter _dateFilter = PurchaseDateFilter.today;"
+          "contains": "PurchaseDateFilter _dateFilter = PurchaseDateFilter.all;"
         },
         {
           "file": "lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart",
-          "contains": "this.dateFilter = PurchaseDateFilter.today,"
+          "contains": "this.dateFilter = PurchaseDateFilter.all,"
         },
         {
           "file": "lib/features/billing/presentation/pages/bills_list_page.dart",
@@ -5560,13 +5671,13 @@
       "forbidden": [
         {
           "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
-          "contains": "PurchaseDateFilter _dateFilter = PurchaseDateFilter.all;",
-          "why": "Purchase list must open on Today, not All"
+          "contains": "PurchaseDateFilter _dateFilter = PurchaseDateFilter.today;",
+          "why": "Purchase tab must open on All, not Today"
         },
         {
           "file": "lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart",
-          "contains": "this.dateFilter = PurchaseDateFilter.all,",
-          "why": "PurchaseListWidget / PurchaseSummaryWidget default must be Today"
+          "contains": "this.dateFilter = PurchaseDateFilter.today,",
+          "why": "PurchaseListWidget / PurchaseSummaryWidget default must be All"
         },
         {
           "file": "lib/features/event_order/presentation/pages/event_order_list_page.dart",
@@ -5596,6 +5707,88 @@
       ],
       "tests": [
         "test/regression/default_today_date_filter_test.dart"
+      ]
+    },
+    {
+      "id": "purchase-product-custom-fields",
+      "name": "Editable product custom fields on Add/Edit Purchase",
+      "files": [
+        "lib/features/inventory_management/domain/utils/purchase_product_custom_fields.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+        "lib/common_widgets/app_form_sheet.dart"
+      ],
+      "invariants": [
+        "Add Purchase and Edit Purchase show active product custom columns as editable form fields (same white OutlineInputBorder chrome as Notes/date), not a gray read-only block.",
+        "No green ALL-CAPS 'CUSTOM FIELDS' / customFields section label on Add Purchase (quick-add product + more details) or Edit Purchase — AppFormSectionCard title is omitted for those fields.",
+        "Values persist on the product via ProductOfflineController.updateProduct / addProduct customFieldsJson (PurchaseProductCustomFields.collect + encode). Batch/FIFO/GST/pack totals and PurchaseBatchOfflineController paths are unchanged.",
+        "Customer ledger writes stay only in CustomerTransactionOfflineController. No Timer.periodic and no Firestore collection .snapshots() for custom fields.",
+        "Empty text values use empty/placeholder inputs — Edit Purchase must not render forced '-' read-only gray containers (_buildCustomFieldDisplay removed)."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/inventory_management/domain/utils/purchase_product_custom_fields.dart",
+          "contains": "class PurchaseProductCustomFields"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/purchase_product_custom_fields.dart",
+          "contains": "encodeJsonForUpdate"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "_buildEditCustomField"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "PurchaseProductCustomFields.encodeJsonForUpdate"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_seedCustomFieldsFromProduct"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_buildCustomFieldWidgetForPurchase"
+        },
+        {
+          "file": "lib/common_widgets/app_form_sheet.dart",
+          "contains": "final String? title;"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "_buildCustomFieldDisplay",
+          "why": "Edit Purchase must not show gray read-only custom field tiles"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "title: _localizations.customFields",
+          "why": "Edit Purchase must not show a CUSTOM FIELDS section label"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "title: 'CUSTOM FIELDS'",
+          "why": "Add Product from purchase must not use a CUSTOM FIELDS section label"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "purchase custom fields must never write the customer ledger"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/purchase_product_custom_fields.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling in custom-field helpers"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/purchase_product_custom_fields.dart",
+          "contains": ".snapshots()",
+          "why": "no collection listeners in custom-field helpers"
+        }
+      ],
+      "tests": [
+        "test/regression/purchase_product_custom_fields_test.dart"
       ]
     }
   ]

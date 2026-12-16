@@ -244,15 +244,18 @@ class AppFormSheetFooter extends StatelessWidget {
   }
 }
 
-/// White card with soft shadow and dark-green ALL CAPS section title.
+/// White card with soft shadow and optional dark-green ALL CAPS section title.
+///
+/// Pass [title] null/empty when fields should sit as normal form inputs without
+/// a separate section label (e.g. product custom fields on Edit Purchase).
 class AppFormSectionCard extends StatelessWidget {
-  final String title;
+  final String? title;
   final List<Widget> children;
   final Color? background;
 
   const AppFormSectionCard({
     super.key,
-    required this.title,
+    this.title,
     required this.children,
     this.background,
   });
@@ -261,6 +264,8 @@ class AppFormSectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final bg = background ??
         (AppColors.isDark(context) ? AppColors.card(context) : AppTheme.white);
+    final heading = title?.trim();
+    final showTitle = heading != null && heading.isNotEmpty;
 
     return Container(
       width: double.infinity,
@@ -282,17 +287,19 @@ class AppFormSectionCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title.toUpperCase(),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.8,
-              fontFamily: 'Literata',
-              color: AppColors.action(context),
+          if (showTitle) ...[
+            Text(
+              heading.toUpperCase(),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.8,
+                fontFamily: 'Literata',
+                color: AppColors.action(context),
+              ),
             ),
-          ),
-          const SizedBox(height: 14),
+            const SizedBox(height: 14),
+          ],
           ...children,
         ],
       ),

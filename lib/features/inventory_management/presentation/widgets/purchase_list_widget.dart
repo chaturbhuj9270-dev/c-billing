@@ -38,7 +38,7 @@ class PurchaseListWidget extends StatefulWidget {
     super.key,
     required this.purchases,
     this.isLoading = false,
-    this.dateFilter = PurchaseDateFilter.today,
+    this.dateFilter = PurchaseDateFilter.all,
     this.supplierFilter,
     this.customStartDate,
     this.customEndDate,
@@ -391,7 +391,7 @@ class PurchaseSummaryWidget extends StatelessWidget {
   const PurchaseSummaryWidget({
     super.key,
     required this.purchases,
-    this.dateFilter = PurchaseDateFilter.today,
+    this.dateFilter = PurchaseDateFilter.all,
     this.supplierFilter,
     this.customStartDate,
     this.customEndDate,
