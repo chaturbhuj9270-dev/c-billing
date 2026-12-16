@@ -36,12 +36,20 @@ class UnifiedReportsPage extends StatefulWidget {
 class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
   UnifiedReportKind? _selected;
   UnifiedExportFormat _format = UnifiedExportFormat.pdf;
-  int _preset = 2; // This month
-  DateTimeRange _range = _thisMonth();
+  int _preset = 0; // Today
+  DateTimeRange _range = _today();
   bool _generating = false;
   UnifiedReportCategory? _categoryFilter; // null = All
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+
+  static DateTimeRange _today() {
+    final now = DateTime.now();
+    return DateTimeRange(
+      start: DateTime(now.year, now.month, now.day),
+      end: DateTime(now.year, now.month, now.day, 23, 59, 59),
+    );
+  }
 
   static DateTimeRange _thisMonth() {
     final now = DateTime.now();

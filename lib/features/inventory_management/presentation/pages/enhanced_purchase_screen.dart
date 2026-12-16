@@ -86,7 +86,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
   bool _isLoading = true;
 
   // Filters
-  PurchaseDateFilter _dateFilter = PurchaseDateFilter.all;
+  PurchaseDateFilter _dateFilter = PurchaseDateFilter.today;
   String? _supplierFilter;
   DateTime? _customStartDate;
   DateTime? _customEndDate;

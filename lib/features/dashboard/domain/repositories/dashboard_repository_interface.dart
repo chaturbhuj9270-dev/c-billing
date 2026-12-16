@@ -10,7 +10,7 @@ class DashboardParams {
   final DateTime? endDate;
 
   const DashboardParams({
-    this.filter = DashboardFilter.thisMonth,
+    this.filter = DashboardFilter.today,
     this.startDate,
     this.endDate,
   });

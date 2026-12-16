@@ -119,7 +119,7 @@ class DashboardCacheDataSource {
   Future<void> preloadDefaultCache() async {
     await init();
     // Load thisMonth filter by default as it's the most common
-    final defaultParams = const DashboardParams(filter: DashboardFilter.thisMonth);
+    final defaultParams = const DashboardParams(filter: DashboardFilter.today);
     await getCached(defaultParams);
   }
 }

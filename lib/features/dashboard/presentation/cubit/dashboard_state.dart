@@ -11,7 +11,7 @@ sealed class DashboardState extends Equatable {
   final DateTime? customEndDate;
 
   const DashboardState({
-    this.filter = DashboardFilter.thisMonth,
+    this.filter = DashboardFilter.today,
     this.customStartDate,
     this.customEndDate,
   });

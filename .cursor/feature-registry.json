@@ -5497,6 +5497,106 @@
       "tests": [
         "test/regression/purchase_totals_math_test.dart"
       ]
+    },
+    {
+      "id": "default-today-date-filter",
+      "name": "List/module date filters open on Today by default",
+      "files": [
+        "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+        "lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart",
+        "lib/features/event_order/presentation/pages/event_order_list_page.dart",
+        "lib/features/billing/presentation/pages/bills_list_page.dart",
+        "lib/features/dashboard/domain/repositories/dashboard_repository_interface.dart",
+        "lib/features/dashboard/presentation/cubit/dashboard_state.dart",
+        "lib/features/dashboard/data/datasources/dashboard_cache_datasource.dart",
+        "lib/features/reports/presentation/pages/report_page.dart",
+        "lib/features/reports/presentation/pages/unified_reports_page.dart"
+      ],
+      "invariants": [
+        "Screens that already expose a Today (or equivalent day) date-filter chip open with Today selected: Purchase (_dateFilter / PurchaseListWidget / PurchaseSummaryWidget), Bills (_BillDateFilter.today), Event/Orders (DateFilter.today), Dashboard (DashboardParams / DashboardState / cache default), Report page and Unified Reports (preset index 0 / ReportFilterModel.today / _today range).",
+        "User can still tap All / Month / Year / Custom (and clear Today) using each screen's existing clear behaviour — do not invent new chips or rewrite filter logic.",
+        "TOTAL VALUE / summary cards / reports still respect the active filter (PurchaseTotalsMath.filterByPeriod + sumBatchLineTotals for purchase; dashboard/report period math unchanged aside from the default preset).",
+        "Do not invent a Today chip where the enum has none: Expenses, Customer transactions, Customer list (CustomerDateFilter), GST filing presets, and Sales chart Week/Month/Year stay as-is.",
+        "Customer ledger writes stay only in CustomerTransactionOfflineController. No Timer.periodic and no Firestore collection .snapshots() for date-filter defaults. FIFO, GST, pack pricing, list ordering, pull-to-refresh, and sales-after-returns are untouched."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "PurchaseDateFilter _dateFilter = PurchaseDateFilter.today;"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart",
+          "contains": "this.dateFilter = PurchaseDateFilter.today,"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/bills_list_page.dart",
+          "contains": "_BillDateFilter _dateFilter = _BillDateFilter.today;"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_list_page.dart",
+          "contains": "DateFilter _selectedDateFilter = DateFilter.today;"
+        },
+        {
+          "file": "lib/features/dashboard/domain/repositories/dashboard_repository_interface.dart",
+          "contains": "this.filter = DashboardFilter.today,"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/cubit/dashboard_state.dart",
+          "contains": "this.filter = DashboardFilter.today,"
+        },
+        {
+          "file": "lib/features/dashboard/data/datasources/dashboard_cache_datasource.dart",
+          "contains": "const DashboardParams(filter: DashboardFilter.today)"
+        },
+        {
+          "file": "lib/features/reports/presentation/pages/report_page.dart",
+          "contains": "ReportFilterModel _filter = ReportFilterModel.today();"
+        },
+        {
+          "file": "lib/features/reports/presentation/pages/unified_reports_page.dart",
+          "contains": "int _preset = 0; // Today"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "PurchaseDateFilter _dateFilter = PurchaseDateFilter.all;",
+          "why": "Purchase list must open on Today, not All"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart",
+          "contains": "this.dateFilter = PurchaseDateFilter.all,",
+          "why": "PurchaseListWidget / PurchaseSummaryWidget default must be Today"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_list_page.dart",
+          "contains": "DateFilter _selectedDateFilter = DateFilter.thisWeek;",
+          "why": "Event/Orders list must open on Today, not This Week"
+        },
+        {
+          "file": "lib/features/dashboard/domain/repositories/dashboard_repository_interface.dart",
+          "contains": "this.filter = DashboardFilter.thisMonth,",
+          "why": "DashboardParams must default to Today"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/cubit/dashboard_state.dart",
+          "contains": "this.filter = DashboardFilter.thisMonth,",
+          "why": "DashboardState must default to Today"
+        },
+        {
+          "file": "lib/features/reports/presentation/pages/report_page.dart",
+          "contains": "ReportFilterModel _filter = ReportFilterModel.thisMonth();",
+          "why": "Report page must open on Today preset"
+        },
+        {
+          "file": "lib/features/reports/presentation/pages/unified_reports_page.dart",
+          "contains": "int _preset = 2; // This month",
+          "why": "Unified Reports must open on Today preset (index 0)"
+        }
+      ],
+      "tests": [
+        "test/regression/default_today_date_filter_test.dart"
+      ]
     }
   ]
 }

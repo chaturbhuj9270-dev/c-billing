@@ -36,8 +36,8 @@ class _ReportPageState extends State<ReportPage>
   late final ReportRepository _repo;
 
   // ── Filter state ──
-  ReportFilterModel _filter = ReportFilterModel.thisMonth();
-  int _selectedPreset = 2; // This Month
+  ReportFilterModel _filter = ReportFilterModel.today();
+  int _selectedPreset = 0; // Today
 
   // ── Advanced filters ──
   bool _showAdvanced = false;

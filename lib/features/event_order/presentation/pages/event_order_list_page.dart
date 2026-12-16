@@ -81,7 +81,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
   String? _processingOrderId;
 
   // Date filter
-  DateFilter _selectedDateFilter = DateFilter.thisWeek;
+  DateFilter _selectedDateFilter = DateFilter.today;
   DateTime? _customStartDate;
   DateTime? _customEndDate;
 
