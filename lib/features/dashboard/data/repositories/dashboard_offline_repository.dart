@@ -8,6 +8,7 @@ import '../../../company/offline/controllers/company_offline_controller.dart';
 import '../../../billing/offline/controllers/bill_offline_controller.dart';
 import '../../../inventory_management/offline/controllers/purchase_offline_controller.dart';
 import '../../../inventory_management/offline/controllers/purchase_batch_offline_controller.dart';
+import '../../../inventory_management/domain/utils/purchase_totals_math.dart';
 import '../../../event_order/offline/controllers/event_order_offline_controller.dart';
 import '../../../event_order/domain/entities/event_order.dart';
 import '../../../event_order/domain/utils/event_order_math.dart';
@@ -199,28 +200,35 @@ class DashboardOfflineRepository {
     };
   }
 
-  // Get purchase data for the specified period
+  // Purchase totals from batches (same PurchaseTotalsMath as Purchase TOTAL VALUE).
+  // Uses purchaseDate + qty×price — not PurchaseEntity.totalAmount (may include GST)
+  // or createdAt, which previously drifted from the Purchase page.
   Future<Map<String, dynamic>> _getPurchaseDataForPeriod(
     DateTime? startDate,
     DateTime? endDate,
   ) async {
-    final purchases = await PurchaseOfflineController.instance
-        .getPurchasesByDateRange(
+    final batches = await PurchaseBatchOfflineController.instance
+        .getBatchesByDateRange(
           startDate ?? DateTime(2000),
           endDate ?? DateTime.now().add(const Duration(days: 1)),
         );
 
-    double totalAmount = 0;
+    final totalAmount = PurchaseTotalsMath.sumBatchLineTotals(
+      batches.map(
+        (batch) => (
+          quantityPurchased: batch.quantityPurchased,
+          purchasePrice: batch.purchasePrice,
+        ),
+      ),
+    );
     double totalQty = 0;
-
-    for (final purchase in purchases) {
-      totalAmount += purchase.totalAmount;
-      totalQty += purchase.quantity;
+    for (final batch in batches) {
+      totalQty += batch.quantityPurchased;
     }
 
     return {
       'totalAmount': totalAmount,
-      'ordersCount': purchases.length,
+      'ordersCount': batches.length,
       'totalQty': totalQty,
     };
   }

@@ -8,6 +8,7 @@ import '../../../../core/services/purchase_report_settings_service.dart';
 import '../../../../core/services/product_settings_service.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
 import '../../offline/entities/purchase_batch_entity.dart';
+import '../../domain/utils/purchase_totals_math.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 
 // Fast PDF generator for Purchase Reports. Generates reports with columns based on user's Report Settings.
@@ -42,14 +43,20 @@ class PurchaseReportPdfGenerator {
       // Get custom columns definition
       final customColumnsDef = ProductSettingsService.instance.activeCustomColumns;
 
-      // Calculate totals
+      // Calculate totals (same PurchaseTotalsMath as Purchase TOTAL VALUE)
       double totalQty = 0, totalRemaining = 0;
-      double totalPurchaseAmt = 0;
       for (final p in purchases) {
         totalQty += p.quantityPurchased;
         totalRemaining += p.quantityRemaining;
-        totalPurchaseAmt += p.purchasePrice * p.quantityPurchased;
       }
+      final totalPurchaseAmt = PurchaseTotalsMath.sumBatchLineTotals(
+        purchases.map(
+          (p) => (
+            quantityPurchased: p.quantityPurchased,
+            purchasePrice: p.purchasePrice,
+          ),
+        ),
+      );
       
       debugPrint('[PurchaseReport] Totals calculated');
 
@@ -285,7 +292,10 @@ class PurchaseReportPdfGenerator {
       case 'selling_price':
         return p.sellingPrice.toStringAsFixed(2);
       case 'total':
-        return (p.purchasePrice * p.quantityPurchased).toStringAsFixed(2);
+        return PurchaseTotalsMath.batchLineTotal(
+          quantityPurchased: p.quantityPurchased,
+          purchasePrice: p.purchasePrice,
+        ).toStringAsFixed(2);
       case 'unit':
         return p.unit;
       case 'production_date':

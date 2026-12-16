@@ -5,9 +5,26 @@ import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/features/inventory_management/domain/utils/purchase_totals_math.dart';
 
 // Filter options for purchase list
 enum PurchaseDateFilter { all, today, thisMonth, thisYear, custom }
+
+/// Maps UI filter chips to [PurchaseTotalsPeriod] (shared TOTAL VALUE math).
+PurchaseTotalsPeriod purchaseDateFilterToPeriod(PurchaseDateFilter filter) {
+  switch (filter) {
+    case PurchaseDateFilter.all:
+      return PurchaseTotalsPeriod.all;
+    case PurchaseDateFilter.today:
+      return PurchaseTotalsPeriod.today;
+    case PurchaseDateFilter.thisMonth:
+      return PurchaseTotalsPeriod.thisMonth;
+    case PurchaseDateFilter.thisYear:
+      return PurchaseTotalsPeriod.thisYear;
+    case PurchaseDateFilter.custom:
+      return PurchaseTotalsPeriod.custom;
+  }
+}
 
 // Sticky filter widget for purchase list Features: All/Today toggle, Supplier searchable dropdown
 class PurchaseFilterWidget extends StatefulWidget {

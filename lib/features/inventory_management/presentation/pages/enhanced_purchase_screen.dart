@@ -22,6 +22,7 @@ import '../../data/services/purchase_batch_sync_service.dart';
 import '../../data/services/purchase_report_pdf_generator.dart';
 import '../../domain/utils/gst_rate_parse.dart';
 import '../../domain/utils/purchase_batch_gst_link.dart';
+import '../../domain/utils/purchase_totals_math.dart';
 import '../../../supplier/offline/controllers/supplier_offline_controller.dart';
 import '../../../supplier/offline/entities/supplier_entity.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
@@ -1499,62 +1500,19 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
     );
   }
 
-  // ── Filtered purchases (same logic as PurchaseListWidget) ──
+  // ── Filtered purchases (same PurchaseTotalsMath as list / TOTAL VALUE) ──
   List<PurchaseBatchEntity> get _filteredPurchases {
-    var filtered = _purchases;
-
-    // Date filter
-    if (_dateFilter == PurchaseDateFilter.today) {
-      final today = DateTime.now();
-      filtered = filtered.where((p) {
-        return p.purchaseDate.year == today.year &&
-            p.purchaseDate.month == today.month &&
-            p.purchaseDate.day == today.day;
-      }).toList();
-    } else if (_dateFilter == PurchaseDateFilter.thisMonth) {
-      final now = DateTime.now();
-      filtered = filtered.where((p) {
-        return p.purchaseDate.year == now.year &&
-            p.purchaseDate.month == now.month;
-      }).toList();
-    } else if (_dateFilter == PurchaseDateFilter.thisYear) {
-      final now = DateTime.now();
-      filtered = filtered.where((p) {
-        return p.purchaseDate.year == now.year;
-      }).toList();
-    } else if (_dateFilter == PurchaseDateFilter.custom &&
-        _customStartDate != null) {
-      final start = DateTime(
-        _customStartDate!.year,
-        _customStartDate!.month,
-        _customStartDate!.day,
-      );
-      final end = _customEndDate != null
-          ? DateTime(
-              _customEndDate!.year,
-              _customEndDate!.month,
-              _customEndDate!.day,
-              23,
-              59,
-              59,
-            )
-          : DateTime(start.year, start.month, start.day, 23, 59, 59);
-      filtered = filtered.where((p) {
-        return p.purchaseDate.isAfter(
-              start.subtract(const Duration(seconds: 1)),
-            ) &&
-            p.purchaseDate.isBefore(end.add(const Duration(seconds: 1)));
-      }).toList();
-    }
-
-    // Supplier filter
-    if (_supplierFilter != null && _supplierFilter!.isNotEmpty) {
-      filtered = filtered
-          .where((p) => p.supplierId == _supplierFilter)
-          .toList();
-    }
-
-    return filtered;
+    return PurchaseTotalsMath.filterByPeriod(
+      _purchases,
+      purchaseDateOf: (p) => p.purchaseDate,
+      period: purchaseDateFilterToPeriod(_dateFilter),
+      customStart: _customStartDate,
+      customEnd: _customEndDate,
+      extraKeep: (p) {
+        if (_supplierFilter == null || _supplierFilter!.isEmpty) return true;
+        return p.supplierId == _supplierFilter;
+      },
+    );
   }
 
   String _buildFilterDescription() {
@@ -1819,8 +1777,10 @@ class _PurchaseDetailsBodyState extends State<_PurchaseDetailsBody> {
     LanguageService.instance.currentLanguage,
   );
 
-  double get totalAmount =>
-      widget.purchase.purchasePrice * widget.purchase.quantityPurchased;
+  double get totalAmount => PurchaseTotalsMath.batchLineTotal(
+        quantityPurchased: widget.purchase.quantityPurchased,
+        purchasePrice: widget.purchase.purchasePrice,
+      );
 
   Future<Map<String, dynamic>> _loadProductCustomFields() async {
     try {

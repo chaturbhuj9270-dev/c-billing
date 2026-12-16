@@ -1,0 +1,195 @@
+import 'package:c_billing/features/inventory_management/domain/utils/pack_purchase_pricing.dart';
+import 'package:c_billing/features/inventory_management/domain/utils/purchase_line_total.dart';
+import 'package:c_billing/features/inventory_management/domain/utils/purchase_totals_math.dart';
+import 'package:c_billing/features/billing/domain/entities/bill_tax_settings.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('PurchaseTotalsMath.batchLineTotal', () {
+    test('simple line is qty × unit price', () {
+      expect(
+        PurchaseTotalsMath.batchLineTotal(
+          quantityPurchased: 5,
+          purchasePrice: 10000,
+        ),
+        50000,
+      );
+    });
+
+    test('pack buy stored as base qty × base price matches pack invoice exclusive', () {
+      const packQty = 10.0;
+      const packPrice = 70.0;
+      const unitsPerPack = 12;
+      final base = PackPurchasePricing.basePurchaseFromPack(
+        packPurchasePrice: packPrice,
+        unitsPerPack: unitsPerPack,
+      );
+      final baseQty = packQty * unitsPerPack;
+      final storedLine = PurchaseTotalsMath.batchLineTotal(
+        quantityPurchased: baseQty,
+        purchasePrice: base,
+      );
+      final packExact = PackPurchasePricing.packInvoiceLineTotal(
+        packQty: packQty,
+        packPurchasePrice: packPrice,
+      );
+      expect(storedLine, closeTo(packExact, 0.0001));
+      expect(storedLine, closeTo(700, 0.0001));
+    });
+
+    test('GST exclusive invoice totalAmount differs from batch line total', () {
+      final invoice = PurchaseLineTotal.invoiceTotal(
+        enteredQty: 10,
+        enteredUnitPrice: 100,
+        buyAsPack: false,
+        cgstPercent: 9,
+        sgstPercent: 9,
+        isGstApplied: true,
+        gstMode: GstMode.excludeGst,
+      );
+      final batchLine = PurchaseTotalsMath.batchLineTotal(
+        quantityPurchased: 10,
+        purchasePrice: 100,
+      );
+      expect(batchLine, 1000);
+      expect(invoice.totalAmount, closeTo(1180, 0.01));
+      expect(invoice.totalAmount, isNot(closeTo(batchLine, 0.01)));
+    });
+  });
+
+  group('PurchaseTotalsMath.sumBatchLineTotals', () {
+    test('empty filter sums to zero', () {
+      expect(PurchaseTotalsMath.sumBatchLineTotals(const []), 0);
+    });
+
+    test('multi-day All tab equals sum of day groups', () {
+      final day1 = [
+        (quantityPurchased: 5.0, purchasePrice: 10000.0),
+        (quantityPurchased: 50.0, purchasePrice: 10.0),
+        (quantityPurchased: 5.0, purchasePrice: 50000.0),
+      ];
+      final day2 = [
+        (quantityPurchased: 5.0, purchasePrice: 25000.0),
+        (quantityPurchased: 65.0, purchasePrice: 10.0),
+      ];
+      final day1Total = PurchaseTotalsMath.sumBatchLineTotals(day1);
+      final day2Total = PurchaseTotalsMath.sumBatchLineTotals(day2);
+      final allTotal = PurchaseTotalsMath.sumBatchLineTotals([
+        ...day1,
+        ...day2,
+      ]);
+      expect(day1Total, 300500);
+      expect(day2Total, 125650);
+      expect(allTotal, day1Total + day2Total);
+      expect(allTotal, 426150);
+    });
+  });
+
+  group('PurchaseTotalsMath.matchesPeriod / filterByPeriod', () {
+    final now = DateTime(2026, 12, 15, 12);
+
+    test('today keeps only same calendar day', () {
+      final items = [
+        DateTime(2026, 12, 15, 9),
+        DateTime(2026, 12, 14, 9),
+        DateTime(2026, 12, 15, 23),
+      ];
+      final filtered = PurchaseTotalsMath.filterByPeriod(
+        items,
+        purchaseDateOf: (d) => d,
+        period: PurchaseTotalsPeriod.today,
+        now: now,
+      );
+      expect(filtered, [items[0], items[2]]);
+    });
+
+    test('thisMonth and thisYear', () {
+      final items = [
+        DateTime(2026, 12, 1),
+        DateTime(2026, 11, 30),
+        DateTime(2025, 12, 15),
+      ];
+      expect(
+        PurchaseTotalsMath.filterByPeriod(
+          items,
+          purchaseDateOf: (d) => d,
+          period: PurchaseTotalsPeriod.thisMonth,
+          now: now,
+        ),
+        [items[0]],
+      );
+      expect(
+        PurchaseTotalsMath.filterByPeriod(
+          items,
+          purchaseDateOf: (d) => d,
+          period: PurchaseTotalsPeriod.thisYear,
+          now: now,
+        ),
+        [items[0], items[1]],
+      );
+    });
+
+    test('custom inclusive range', () {
+      final items = [
+        DateTime(2026, 12, 7, 7),
+        DateTime(2026, 12, 8, 21),
+        DateTime(2026, 12, 9, 1),
+      ];
+      final filtered = PurchaseTotalsMath.filterByPeriod(
+        items,
+        purchaseDateOf: (d) => d,
+        period: PurchaseTotalsPeriod.custom,
+        customStart: DateTime(2026, 12, 7),
+        customEnd: DateTime(2026, 12, 8),
+        now: now,
+      );
+      expect(filtered, [items[0], items[1]]);
+    });
+
+    test('all with empty supplier-style extraKeep still returns all', () {
+      final items = [DateTime(2020, 1, 1), DateTime(2026, 12, 15)];
+      final filtered = PurchaseTotalsMath.filterByPeriod(
+        items,
+        purchaseDateOf: (d) => d,
+        period: PurchaseTotalsPeriod.all,
+        now: now,
+      );
+      expect(filtered.length, 2);
+    });
+
+    test('TOTAL VALUE for filtered period equals sum of filtered lines', () {
+      final lines = [
+        (
+          date: DateTime(2026, 12, 8),
+          quantityPurchased: 5.0,
+          purchasePrice: 10000.0,
+        ),
+        (
+          date: DateTime(2026, 12, 7),
+          quantityPurchased: 5.0,
+          purchasePrice: 25000.0,
+        ),
+        (
+          date: DateTime(2026, 11, 1),
+          quantityPurchased: 1.0,
+          purchasePrice: 999.0,
+        ),
+      ];
+      final monthLines = PurchaseTotalsMath.filterByPeriod(
+        lines,
+        purchaseDateOf: (l) => l.date,
+        period: PurchaseTotalsPeriod.thisMonth,
+        now: now,
+      );
+      final total = PurchaseTotalsMath.sumBatchLineTotals(
+        monthLines.map(
+          (l) => (
+            quantityPurchased: l.quantityPurchased,
+            purchasePrice: l.purchasePrice,
+          ),
+        ),
+      );
+      expect(total, 50000 + 125000);
+    });
+  });
+}

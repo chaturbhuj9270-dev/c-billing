@@ -5421,6 +5421,82 @@
         "test/regression/money_format_test.dart",
         "test/regression/pack_purchase_pricing_test.dart"
       ]
+    },
+    {
+      "id": "purchase-totals-alignment",
+      "name": "Purchase TOTAL VALUE / Dashboard purchase totals alignment",
+      "files": [
+        "lib/features/inventory_management/domain/utils/purchase_totals_math.dart",
+        "lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart",
+        "lib/features/inventory_management/presentation/widgets/purchase_card_widget.dart",
+        "lib/features/inventory_management/presentation/widgets/purchase_filter_widget.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+        "lib/features/inventory_management/data/services/purchase_report_pdf_generator.dart",
+        "lib/features/dashboard/data/repositories/dashboard_offline_repository.dart",
+        "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart"
+      ],
+      "invariants": [
+        "Purchase TOTAL VALUE, day group headers, purchase cards, purchase report line totals, and Dashboard period purchase amount all use PurchaseTotalsMath: sum of quantityPurchased \u00d7 purchasePrice on PurchaseBatchEntity rows filtered by purchaseDate (not PurchaseEntity.totalAmount / createdAt).",
+        "All / Today / Month / Year / Custom tabs: TOTAL VALUE equals the sum of visible filtered list line totals for that filter (and supplier filter when set), via PurchaseTotalsMath.filterByPeriod + sumBatchLineTotals.",
+        "PurchaseEntity GST snapshot (totalAmount inclusive of tax when applied) is unchanged for the GST module; list/dashboard aggregates intentionally stay on batch stock-cost lines so they match cards.",
+        "Dashboard may still subtract purchase returns on the displayed Total Purchase card (net); stockValue remains remaining \u00d7 purchasePrice. Supplier/customer ledgers and FIFO write paths are untouched (CustomerTransactionOfflineController only for customer ledger).",
+        "No Timer.periodic and no Firestore collection .snapshots() for purchase totals."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/inventory_management/domain/utils/purchase_totals_math.dart",
+          "contains": "static double batchLineTotal"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/purchase_totals_math.dart",
+          "contains": "static double sumBatchLineTotals"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/purchase_totals_math.dart",
+          "contains": "static bool matchesPeriod"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart",
+          "contains": "PurchaseTotalsMath.sumBatchLineTotals"
+        },
+        {
+          "file": "lib/features/dashboard/data/repositories/dashboard_offline_repository.dart",
+          "contains": "PurchaseTotalsMath.sumBatchLineTotals"
+        },
+        {
+          "file": "lib/features/dashboard/data/repositories/dashboard_offline_repository.dart",
+          "contains": "getBatchesByDateRange"
+        },
+        {
+          "file": "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
+          "contains": "PurchaseTotalsMath.sumBatchLineTotals"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/dashboard/data/repositories/dashboard_offline_repository.dart",
+          "contains": "totalAmount += purchase.totalAmount",
+          "why": "Dashboard must not sum GST PurchaseEntity.totalAmount; use batch qty\u00d7price via PurchaseTotalsMath"
+        },
+        {
+          "file": "lib/features/dashboard/data/repositories/dashboard_offline_repository.dart",
+          "contains": "getPurchasesByDateRange",
+          "why": "Dashboard purchase period must use batches by purchaseDate, not PurchaseEntity by createdAt"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/purchase_totals_math.dart",
+          "contains": "Timer.periodic",
+          "why": "pure math helper must not poll"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/purchase_totals_math.dart",
+          "contains": ".snapshots()",
+          "why": "pure math helper must not listen to Firestore"
+        }
+      ],
+      "tests": [
+        "test/regression/purchase_totals_math_test.dart"
+      ]
     }
   ]
 }

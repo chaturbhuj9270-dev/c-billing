@@ -10,6 +10,7 @@ import '../../../customer/offline/entities/customer_transaction_entity.dart';
 import '../../../inventory_management/offline/controllers/purchase_offline_controller.dart';
 import '../../../inventory_management/offline/controllers/purchase_batch_offline_controller.dart';
 import '../../../inventory_management/offline/entities/purchase_batch_entity.dart';
+import '../../../inventory_management/domain/utils/purchase_totals_math.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
 import '../../../supplier/offline/controllers/supplier_offline_controller.dart';
 import '../../../company/offline/controllers/company_offline_controller.dart';
@@ -333,24 +334,27 @@ class DashboardLocalDataSource {
 
   // ==================== PURCHASE CALCULATION ====================
 
-  // Calculate purchase totals from PurchaseBatchEntity for real-time accuracy. Using batches instead of PurchaseEntity ensures dashboard updates immediately when users edit purchase...
+  // Purchase totals via PurchaseTotalsMath (same as Purchase page TOTAL VALUE).
   Future<_PurchaseResult> _getPurchaseDataForPeriod(
     DateTime? startDate,
     DateTime? endDate,
   ) async {
-    // Use PurchaseBatchEntity for real-time accuracy since edits update batches
     final batches = await PurchaseBatchOfflineController.instance
         .getBatchesByDateRange(
           startDate ?? DateTime(2000),
           endDate ?? DateTime.now().add(const Duration(days: 1)),
         );
 
-    double totalAmount = 0;
+    final totalAmount = PurchaseTotalsMath.sumBatchLineTotals(
+      batches.map(
+        (batch) => (
+          quantityPurchased: batch.quantityPurchased,
+          purchasePrice: batch.purchasePrice,
+        ),
+      ),
+    );
     double totalQty = 0;
-
     for (final batch in batches) {
-      // Calculate total purchase amount: quantityPurchased × purchasePrice
-      totalAmount += batch.quantityPurchased * batch.purchasePrice;
       totalQty += batch.quantityPurchased;
     }
 

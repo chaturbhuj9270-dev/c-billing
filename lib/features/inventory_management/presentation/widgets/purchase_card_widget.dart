@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:c_billing/features/inventory_management/domain/utils/purchase_totals_math.dart';
 import '../../offline/entities/purchase_batch_entity.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/sync_status_icon.dart';
@@ -19,8 +20,11 @@ class PurchaseCardWidget extends StatelessWidget {
     this.showSyncStatus = false,
   });
 
-  // Calculate total amount for this batch
-  double get totalAmount => purchase.purchasePrice * purchase.quantityPurchased;
+  // Same definition as TOTAL VALUE / day headers (PurchaseTotalsMath).
+  double get totalAmount => PurchaseTotalsMath.batchLineTotal(
+        quantityPurchased: purchase.quantityPurchased,
+        purchasePrice: purchase.purchasePrice,
+      );
 
   String get _qtyText {
     final q = purchase.quantityPurchased;

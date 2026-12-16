@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/services/language_service.dart';
+import 'package:c_billing/features/inventory_management/domain/utils/purchase_totals_math.dart';
 import '../../offline/entities/purchase_batch_entity.dart';
 import 'purchase_card_widget.dart';
 import 'purchase_filter_widget.dart';
@@ -62,62 +63,21 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
     super.dispose();
   }
 
-  // Filter purchases based on date and supplier
+  // Filter purchases based on date and supplier (same math as TOTAL VALUE).
   List<PurchaseBatchEntity> get _filteredPurchases {
-    var filtered = widget.purchases;
-
-    // Apply date filter
-    if (widget.dateFilter == PurchaseDateFilter.today) {
-      final today = DateTime.now();
-      filtered = filtered.where((p) {
-        return p.purchaseDate.year == today.year &&
-            p.purchaseDate.month == today.month &&
-            p.purchaseDate.day == today.day;
-      }).toList();
-    } else if (widget.dateFilter == PurchaseDateFilter.thisMonth) {
-      final now = DateTime.now();
-      filtered = filtered.where((p) {
-        return p.purchaseDate.year == now.year &&
-            p.purchaseDate.month == now.month;
-      }).toList();
-    } else if (widget.dateFilter == PurchaseDateFilter.thisYear) {
-      final now = DateTime.now();
-      filtered = filtered.where((p) {
-        return p.purchaseDate.year == now.year;
-      }).toList();
-    } else if (widget.dateFilter == PurchaseDateFilter.custom &&
-        widget.customStartDate != null) {
-      final start = DateTime(
-        widget.customStartDate!.year,
-        widget.customStartDate!.month,
-        widget.customStartDate!.day,
-      );
-      final end = widget.customEndDate != null
-          ? DateTime(
-              widget.customEndDate!.year,
-              widget.customEndDate!.month,
-              widget.customEndDate!.day,
-              23,
-              59,
-              59,
-            )
-          : DateTime(start.year, start.month, start.day, 23, 59, 59);
-      filtered = filtered.where((p) {
-        return p.purchaseDate.isAfter(
-              start.subtract(const Duration(seconds: 1)),
-            ) &&
-            p.purchaseDate.isBefore(end.add(const Duration(seconds: 1)));
-      }).toList();
-    }
-
-    // Apply supplier filter
-    if (widget.supplierFilter != null && widget.supplierFilter!.isNotEmpty) {
-      filtered = filtered
-          .where((p) => p.supplierId == widget.supplierFilter)
-          .toList();
-    }
-
-    return filtered;
+    return PurchaseTotalsMath.filterByPeriod(
+      widget.purchases,
+      purchaseDateOf: (p) => p.purchaseDate,
+      period: purchaseDateFilterToPeriod(widget.dateFilter),
+      customStart: widget.customStartDate,
+      customEnd: widget.customEndDate,
+      extraKeep: (p) {
+        if (widget.supplierFilter == null || widget.supplierFilter!.isEmpty) {
+          return true;
+        }
+        return p.supplierId == widget.supplierFilter;
+      },
+    );
   }
 
   @override
@@ -211,9 +171,13 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
   }
 
   Widget _dateHeader(BuildContext context, _PurchaseDayGroup group) {
-    final total = group.items.fold<double>(
-      0,
-      (sum, p) => sum + (p.purchasePrice * p.quantityPurchased),
+    final total = PurchaseTotalsMath.sumBatchLineTotals(
+      group.items.map(
+        (p) => (
+          quantityPurchased: p.quantityPurchased,
+          purchasePrice: p.purchasePrice,
+        ),
+      ),
     );
     final countLabel = group.items.length == 1
         ? '1 purchase'
@@ -434,56 +398,17 @@ class PurchaseSummaryWidget extends StatelessWidget {
   });
 
   List<PurchaseBatchEntity> get _filteredPurchases {
-    var filtered = purchases;
-
-    if (dateFilter == PurchaseDateFilter.today) {
-      final today = DateTime.now();
-      filtered = filtered.where((p) {
-        return p.purchaseDate.year == today.year &&
-            p.purchaseDate.month == today.month &&
-            p.purchaseDate.day == today.day;
-      }).toList();
-    } else if (dateFilter == PurchaseDateFilter.thisMonth) {
-      final now = DateTime.now();
-      filtered = filtered.where((p) {
-        return p.purchaseDate.year == now.year &&
-            p.purchaseDate.month == now.month;
-      }).toList();
-    } else if (dateFilter == PurchaseDateFilter.thisYear) {
-      final now = DateTime.now();
-      filtered = filtered.where((p) {
-        return p.purchaseDate.year == now.year;
-      }).toList();
-    } else if (dateFilter == PurchaseDateFilter.custom &&
-        customStartDate != null) {
-      final start = DateTime(
-        customStartDate!.year,
-        customStartDate!.month,
-        customStartDate!.day,
-      );
-      final end = customEndDate != null
-          ? DateTime(
-              customEndDate!.year,
-              customEndDate!.month,
-              customEndDate!.day,
-              23,
-              59,
-              59,
-            )
-          : DateTime(start.year, start.month, start.day, 23, 59, 59);
-      filtered = filtered.where((p) {
-        return p.purchaseDate.isAfter(
-              start.subtract(const Duration(seconds: 1)),
-            ) &&
-            p.purchaseDate.isBefore(end.add(const Duration(seconds: 1)));
-      }).toList();
-    }
-
-    if (supplierFilter != null && supplierFilter!.isNotEmpty) {
-      filtered = filtered.where((p) => p.supplierId == supplierFilter).toList();
-    }
-
-    return filtered;
+    return PurchaseTotalsMath.filterByPeriod(
+      purchases,
+      purchaseDateOf: (p) => p.purchaseDate,
+      period: purchaseDateFilterToPeriod(dateFilter),
+      customStart: customStartDate,
+      customEnd: customEndDate,
+      extraKeep: (p) {
+        if (supplierFilter == null || supplierFilter!.isEmpty) return true;
+        return p.supplierId == supplierFilter;
+      },
+    );
   }
 
   bool _isWeightUnit(String unit) {
@@ -506,9 +431,13 @@ class PurchaseSummaryWidget extends StatelessWidget {
       LanguageService.instance.currentLanguage,
     );
     final filtered = _filteredPurchases;
-    final totalAmount = filtered.fold<double>(
-      0,
-      (total, p) => total + (p.purchasePrice * p.quantityPurchased),
+    final totalAmount = PurchaseTotalsMath.sumBatchLineTotals(
+      filtered.map(
+        (p) => (
+          quantityPurchased: p.quantityPurchased,
+          purchasePrice: p.purchasePrice,
+        ),
+      ),
     );
 
     double weightQty = 0;
