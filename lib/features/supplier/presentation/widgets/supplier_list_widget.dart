@@ -16,7 +16,10 @@ class SupplierListWidget extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final void Function(Map<String, dynamic>) onSupplierTap;
   final void Function(Map<String, dynamic>)? onSupplierLongPress;
-  
+  final void Function(Map<String, dynamic>)? onLedgerTap;
+  final String? pendingPayableLabel;
+  final String? viewLedgerLabel;
+
   // Labels
   final String emptyTitle;
   final String emptySubtitle;
@@ -33,6 +36,9 @@ class SupplierListWidget extends StatelessWidget {
     required this.onRefresh,
     required this.onSupplierTap,
     this.onSupplierLongPress,
+    this.onLedgerTap,
+    this.pendingPayableLabel,
+    this.viewLedgerLabel,
     this.emptyTitle = 'No suppliers yet',
     this.emptySubtitle = 'Add your first supplier to get started',
     this.noResultsTitle = 'No results found',
@@ -174,6 +180,11 @@ class SupplierListWidget extends StatelessWidget {
               onLongPress: onSupplierLongPress != null
                   ? () => onSupplierLongPress!(filtered[index])
                   : null,
+              onLedgerTap: onLedgerTap != null
+                  ? () => onLedgerTap!(filtered[index])
+                  : null,
+              pendingPayableLabel: pendingPayableLabel,
+              viewLedgerLabel: viewLedgerLabel,
             ),
           );
         },
@@ -251,11 +262,17 @@ class _SupplierCard extends StatelessWidget {
   final Map<String, dynamic> supplier;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
+  final VoidCallback? onLedgerTap;
+  final String? pendingPayableLabel;
+  final String? viewLedgerLabel;
 
   const _SupplierCard({
     required this.supplier,
     required this.onTap,
     this.onLongPress,
+    this.onLedgerTap,
+    this.pendingPayableLabel,
+    this.viewLedgerLabel,
   });
 
   @override
@@ -270,6 +287,8 @@ class _SupplierCard extends StatelessWidget {
     final supplierCode = (supplier['supplierCode'] ?? '').toString();
     final isActive = supplier['isActive'] as bool? ?? true;
     final isSynced = supplier['isSynced'] as bool? ?? true;
+    final pendingPayable =
+        (supplier['pendingPayable'] as num?)?.toDouble() ?? 0.0;
 
     final accentColors = [
       AppColors.action(context),
@@ -494,21 +513,69 @@ class _SupplierCard extends StatelessWidget {
                   ),
                 ),
               ],
-              // Communication action icons (call, SMS, WhatsApp)
-              if (contact.isNotEmpty) ...[  
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
+              if (pendingPayable > 0.009) ...[
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.orange.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: AppTheme.orange.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.account_balance_wallet_rounded,
+                        size: 16,
+                        color: AppTheme.orange,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '${pendingPayableLabel ?? 'Pending payable'}: '
+                          '₹${pendingPayable.toStringAsFixed(0)}',
+                          style: TextStyle(
+                            fontFamily: 'Literata',
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                            color: AppTheme.orange,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  if (onLedgerTap != null)
+                    TextButton.icon(
+                      onPressed: onLedgerTap,
+                      icon: const Icon(Icons.receipt_long_rounded, size: 16),
+                      label: Text(
+                        viewLedgerLabel ?? 'Supplier ledger',
+                        style: const TextStyle(
+                          fontFamily: 'Literata',
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  const Spacer(),
+                  if (contact.isNotEmpty)
                     CommunicationActionIcons(
                       phoneNumber: contact,
                       iconSize: 16,
                       containerSize: 32,
                       spacing: 8,
                     ),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ],
           ),
         ),

@@ -14,6 +14,7 @@ import '../../features/product/offline/entities/product_entity.dart';
 import '../../features/quotation/offline/entities/quotation_entity.dart';
 import '../../features/shop/offline/entities/shop_image_cache_entity.dart';
 import '../../features/supplier/offline/entities/supplier_entity.dart';
+import '../../features/supplier/offline/entities/supplier_transaction_entity.dart';
 import 'app_database.dart';
 import 'entity_codec.dart';
 
@@ -104,6 +105,7 @@ SupplierEntity supplierFromRecord(SupplierRecord row) {
     email: row.email,
     gstNumber: row.gstNumber,
     isActive: row.isActive,
+    pendingPayable: row.pendingPayable,
     syncStatus: enumAt(SupplierSyncStatus.values, row.syncStatus),
     updatedAt: row.updatedAt,
     createdAt: row.createdAt,
@@ -123,6 +125,7 @@ SupplierRecordsCompanion supplierCompanion(SupplierEntity entity) {
     email: Value(entity.email),
     gstNumber: Value(entity.gstNumber),
     isActive: Value(entity.isActive),
+    pendingPayable: Value(entity.pendingPayable),
     syncStatus: Value(entity.syncStatus.index),
     updatedAt: Value(entity.updatedAt),
     createdAt: Value(entity.createdAt),
@@ -794,6 +797,55 @@ CustomerTransactionRecordsCompanion transactionCompanion(
     serverId: Value(entity.serverId),
     customerId: Value(entity.customerId),
     customerName: Value(entity.customerName),
+    transactionType: Value(entity.transactionType.index),
+    amount: Value(entity.amount),
+    balanceAfter: Value(entity.balanceAfter),
+    referenceId: Value(entity.referenceId),
+    referenceType: Value(entity.referenceType),
+    description: Value(entity.description),
+    paymentMethod: Value(entity.paymentMethod),
+    transactionDate: Value(entity.transactionDate),
+    syncStatus: Value(entity.syncStatus.index),
+    createdAt: Value(entity.createdAt),
+    updatedAt: Value(entity.updatedAt),
+  );
+}
+
+SupplierTransactionEntity supplierTransactionFromRecord(
+  SupplierTransactionRecord row,
+) {
+  return SupplierTransactionEntity(
+    serverId: row.serverId,
+    supplierId: row.supplierId,
+    supplierName: row.supplierName,
+    transactionType: enumAt(
+      SupplierTransactionType.values,
+      row.transactionType,
+    ),
+    amount: row.amount,
+    balanceAfter: row.balanceAfter,
+    referenceId: row.referenceId,
+    referenceType: row.referenceType,
+    description: row.description,
+    paymentMethod: row.paymentMethod,
+    transactionDate: row.transactionDate,
+    syncStatus: enumAt(
+      SupplierTransactionSyncStatus.values,
+      row.syncStatus,
+    ),
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  )..id = row.id;
+}
+
+SupplierTransactionRecordsCompanion supplierTransactionCompanion(
+  SupplierTransactionEntity entity,
+) {
+  return SupplierTransactionRecordsCompanion(
+    id: rowId(entity.id),
+    serverId: Value(entity.serverId),
+    supplierId: Value(entity.supplierId),
+    supplierName: Value(entity.supplierName),
     transactionType: Value(entity.transactionType.index),
     amount: Value(entity.amount),
     balanceAfter: Value(entity.balanceAfter),

@@ -59,6 +59,10 @@ class SupplierEntity {
   // Whether supplier is active
   bool isActive;
 
+  /// Pending amount owed to this supplier (payable). Written only via
+  /// [SupplierTransactionOfflineController] — never from the supplier form.
+  double pendingPayable;
+
   // Sync status for delta sync
   SupplierSyncStatus syncStatus;
 
@@ -79,6 +83,7 @@ class SupplierEntity {
     this.email = '',
     this.gstNumber = '',
     this.isActive = true,
+    this.pendingPayable = 0.0,
     this.syncStatus = SupplierSyncStatus.newRecord,
     required this.updatedAt,
     required this.createdAt,
@@ -106,6 +111,7 @@ class SupplierEntity {
     String email = '',
     String gstNumber = '',
     bool isActive = true,
+    double pendingPayable = 0.0,
     SupplierSyncStatus syncStatus = SupplierSyncStatus.newRecord,
   }) {
     final now = DateTime.now();
@@ -120,6 +126,7 @@ class SupplierEntity {
       email: email,
       gstNumber: gstNumber,
       isActive: isActive,
+      pendingPayable: pendingPayable,
       syncStatus: syncStatus,
       updatedAt: now,
       createdAt: now,
@@ -140,6 +147,8 @@ class SupplierEntity {
       email: data['email'] as String? ?? '',
       gstNumber: data['gstNumber'] as String? ?? '',
       isActive: data['isActive'] as bool? ?? true,
+      pendingPayable:
+          (data['pendingPayable'] as num?)?.toDouble() ?? 0.0,
       syncStatus: SupplierSyncStatus.synced,
       updatedAt: _parseDateTime(data['updatedAt']) ?? now,
       createdAt: _parseDateTime(data['createdAt']) ?? now,
@@ -159,6 +168,7 @@ class SupplierEntity {
       'email': email,
       'gstNumber': gstNumber,
       'isActive': isActive,
+      'pendingPayable': pendingPayable,
       'updatedAt': updatedAt.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
     };
@@ -178,6 +188,7 @@ class SupplierEntity {
       'email': email,
       'gstNumber': gstNumber,
       'isActive': isActive,
+      'pendingPayable': pendingPayable,
       'syncStatus': syncStatus.name,
       'isSynced': syncStatus == SupplierSyncStatus.synced,
       'updatedAt': updatedAt,
@@ -198,6 +209,7 @@ class SupplierEntity {
     String? email,
     String? gstNumber,
     bool? isActive,
+    double? pendingPayable,
     SupplierSyncStatus? syncStatus,
     DateTime? updatedAt,
     DateTime? createdAt,
@@ -213,6 +225,7 @@ class SupplierEntity {
       email: email ?? this.email,
       gstNumber: gstNumber ?? this.gstNumber,
       isActive: isActive ?? this.isActive,
+      pendingPayable: pendingPayable ?? this.pendingPayable,
       syncStatus: syncStatus ?? this.syncStatus,
       updatedAt: updatedAt ?? DateTime.now(),
       createdAt: createdAt ?? this.createdAt,

@@ -19,6 +19,7 @@ import '../../features/inventory_management/data/services/purchase_batch_sync_se
 import '../../features/inventory_management/data/services/purchase_sync_service.dart';
 import '../../features/product/data/services/product_sync_service.dart';
 import '../../features/supplier/data/services/supplier_sync_service.dart';
+import '../../features/supplier/data/services/supplier_transaction_sync_service.dart';
 import '../access/tenant_context.dart';
 import '../database/app_database.dart';
 import 'dashboard_refresh_service.dart';
@@ -709,6 +710,23 @@ class LiveSyncService with WidgetsBindingObserver {
         sync: () => SupplierSyncService.instance.syncNow(),
         pending: () => SupplierSyncService.instance.getPendingSyncCount(),
         invalidateCursor: SupplierSyncService.instance.invalidatePullCursor,
+        changeType: DataChangeType.supplier,
+      ),
+      _LiveEntity(
+        name: 'supplier_transactions',
+        collection: 'supplier_transactions',
+        table: 'supplier_transactions',
+        cursorField: 'createdAt',
+        liveWhere: _liveByStatus,
+        syncedWhere: _syncedByStatus,
+        tableOf: (db) => db.supplierTransactionRecords,
+        serviceListenable: SupplierTransactionSyncService.instance,
+        isSyncing: () => SupplierTransactionSyncService.instance.isSyncing,
+        sync: () => SupplierTransactionSyncService.instance.syncNow(),
+        pending: () =>
+            SupplierTransactionSyncService.instance.getPendingSyncCount(),
+        invalidateCursor:
+            SupplierTransactionSyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.supplier,
       ),
       _LiveEntity(

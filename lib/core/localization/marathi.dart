@@ -1934,4 +1934,21 @@ class MarathiLocalization {
       'Rx क्रमांकाशिवाय शेड्यूल H औषध: $names. पुढे जायचे?';
   static String debitNoteIssued(String number) =>
       'परतावा जतन झाला. डेबिट नोट $number';
+
+  // Supplier ledger
+  static const String supplierLedger = 'पुरवठादार लेजर';
+  static const String pendingPayable = 'थकबाकी देय';
+  static const String payable = 'देय';
+  static const String paidToSupplier = 'दिलेले';
+  static const String recordSupplierPayment = 'पेमेंट नोंदवा';
+  static const String supplierPaymentMethod = 'पेमेंट पद्धत';
+  static const String supplierPaymentRecorded = 'पेमेंट नोंदवले';
+  static const String noSupplierTransactionsYet =
+      'अद्याप खरेदी किंवा पेमेंट नाही';
+  static const String purchaseEntry = 'खरेदी';
+  static const String paymentToSupplier = 'पेमेंट';
+  static const String adjustment = 'समायोजन';
+  static const String viewSupplierLedger = 'पुरवठादार लेजर';
+  static String cannotExceedPendingPayable(String amount) =>
+      'थकबाकी देय ₹$amount पेक्षा जास्त असू शकत नाही';
 }

@@ -1687,6 +1687,18 @@ class $SupplierRecordsTable extends SupplierRecords
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _pendingPayableMeta = const VerificationMeta(
+    'pendingPayable',
+  );
+  @override
+  late final GeneratedColumn<double> pendingPayable = GeneratedColumn<double>(
+    'pending_payable',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _syncStatusMeta = const VerificationMeta(
     'syncStatus',
   );
@@ -1733,6 +1745,7 @@ class $SupplierRecordsTable extends SupplierRecords
     email,
     gstNumber,
     isActive,
+    pendingPayable,
     syncStatus,
     updatedAt,
     createdAt,
@@ -1819,6 +1832,15 @@ class $SupplierRecordsTable extends SupplierRecords
         isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
       );
     }
+    if (data.containsKey('pending_payable')) {
+      context.handle(
+        _pendingPayableMeta,
+        pendingPayable.isAcceptableOrUnknown(
+          data['pending_payable']!,
+          _pendingPayableMeta,
+        ),
+      );
+    }
     if (data.containsKey('sync_status')) {
       context.handle(
         _syncStatusMeta,
@@ -1896,6 +1918,10 @@ class $SupplierRecordsTable extends SupplierRecords
         DriftSqlType.bool,
         data['${effectivePrefix}is_active'],
       )!,
+      pendingPayable: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}pending_payable'],
+      )!,
       syncStatus: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}sync_status'],
@@ -1929,6 +1955,9 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
   final String email;
   final String gstNumber;
   final bool isActive;
+
+  /// Pending amount owed to supplier (payable). Ledger-owned; default 0.
+  final double pendingPayable;
   final int syncStatus;
   final DateTime updatedAt;
   final DateTime createdAt;
@@ -1944,6 +1973,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
     required this.email,
     required this.gstNumber,
     required this.isActive,
+    required this.pendingPayable,
     required this.syncStatus,
     required this.updatedAt,
     required this.createdAt,
@@ -1964,6 +1994,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
     map['email'] = Variable<String>(email);
     map['gst_number'] = Variable<String>(gstNumber);
     map['is_active'] = Variable<bool>(isActive);
+    map['pending_payable'] = Variable<double>(pendingPayable);
     map['sync_status'] = Variable<int>(syncStatus);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -1985,6 +2016,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
       email: Value(email),
       gstNumber: Value(gstNumber),
       isActive: Value(isActive),
+      pendingPayable: Value(pendingPayable),
       syncStatus: Value(syncStatus),
       updatedAt: Value(updatedAt),
       createdAt: Value(createdAt),
@@ -2008,6 +2040,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
       email: serializer.fromJson<String>(json['email']),
       gstNumber: serializer.fromJson<String>(json['gstNumber']),
       isActive: serializer.fromJson<bool>(json['isActive']),
+      pendingPayable: serializer.fromJson<double>(json['pendingPayable']),
       syncStatus: serializer.fromJson<int>(json['syncStatus']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -2028,6 +2061,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
       'email': serializer.toJson<String>(email),
       'gstNumber': serializer.toJson<String>(gstNumber),
       'isActive': serializer.toJson<bool>(isActive),
+      'pendingPayable': serializer.toJson<double>(pendingPayable),
       'syncStatus': serializer.toJson<int>(syncStatus),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -2046,6 +2080,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
     String? email,
     String? gstNumber,
     bool? isActive,
+    double? pendingPayable,
     int? syncStatus,
     DateTime? updatedAt,
     DateTime? createdAt,
@@ -2061,6 +2096,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
     email: email ?? this.email,
     gstNumber: gstNumber ?? this.gstNumber,
     isActive: isActive ?? this.isActive,
+    pendingPayable: pendingPayable ?? this.pendingPayable,
     syncStatus: syncStatus ?? this.syncStatus,
     updatedAt: updatedAt ?? this.updatedAt,
     createdAt: createdAt ?? this.createdAt,
@@ -2082,6 +2118,9 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
       email: data.email.present ? data.email.value : this.email,
       gstNumber: data.gstNumber.present ? data.gstNumber.value : this.gstNumber,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
+      pendingPayable: data.pendingPayable.present
+          ? data.pendingPayable.value
+          : this.pendingPayable,
       syncStatus: data.syncStatus.present
           ? data.syncStatus.value
           : this.syncStatus,
@@ -2104,6 +2143,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
           ..write('email: $email, ')
           ..write('gstNumber: $gstNumber, ')
           ..write('isActive: $isActive, ')
+          ..write('pendingPayable: $pendingPayable, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('createdAt: $createdAt')
@@ -2124,6 +2164,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
     email,
     gstNumber,
     isActive,
+    pendingPayable,
     syncStatus,
     updatedAt,
     createdAt,
@@ -2143,6 +2184,7 @@ class SupplierRecord extends DataClass implements Insertable<SupplierRecord> {
           other.email == this.email &&
           other.gstNumber == this.gstNumber &&
           other.isActive == this.isActive &&
+          other.pendingPayable == this.pendingPayable &&
           other.syncStatus == this.syncStatus &&
           other.updatedAt == this.updatedAt &&
           other.createdAt == this.createdAt);
@@ -2160,6 +2202,7 @@ class SupplierRecordsCompanion extends UpdateCompanion<SupplierRecord> {
   final Value<String> email;
   final Value<String> gstNumber;
   final Value<bool> isActive;
+  final Value<double> pendingPayable;
   final Value<int> syncStatus;
   final Value<DateTime> updatedAt;
   final Value<DateTime> createdAt;
@@ -2175,6 +2218,7 @@ class SupplierRecordsCompanion extends UpdateCompanion<SupplierRecord> {
     this.email = const Value.absent(),
     this.gstNumber = const Value.absent(),
     this.isActive = const Value.absent(),
+    this.pendingPayable = const Value.absent(),
     this.syncStatus = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -2191,6 +2235,7 @@ class SupplierRecordsCompanion extends UpdateCompanion<SupplierRecord> {
     this.email = const Value.absent(),
     this.gstNumber = const Value.absent(),
     this.isActive = const Value.absent(),
+    this.pendingPayable = const Value.absent(),
     required int syncStatus,
     required DateTime updatedAt,
     required DateTime createdAt,
@@ -2211,6 +2256,7 @@ class SupplierRecordsCompanion extends UpdateCompanion<SupplierRecord> {
     Expression<String>? email,
     Expression<String>? gstNumber,
     Expression<bool>? isActive,
+    Expression<double>? pendingPayable,
     Expression<int>? syncStatus,
     Expression<DateTime>? updatedAt,
     Expression<DateTime>? createdAt,
@@ -2227,6 +2273,7 @@ class SupplierRecordsCompanion extends UpdateCompanion<SupplierRecord> {
       if (email != null) 'email': email,
       if (gstNumber != null) 'gst_number': gstNumber,
       if (isActive != null) 'is_active': isActive,
+      if (pendingPayable != null) 'pending_payable': pendingPayable,
       if (syncStatus != null) 'sync_status': syncStatus,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (createdAt != null) 'created_at': createdAt,
@@ -2245,6 +2292,7 @@ class SupplierRecordsCompanion extends UpdateCompanion<SupplierRecord> {
     Value<String>? email,
     Value<String>? gstNumber,
     Value<bool>? isActive,
+    Value<double>? pendingPayable,
     Value<int>? syncStatus,
     Value<DateTime>? updatedAt,
     Value<DateTime>? createdAt,
@@ -2261,6 +2309,7 @@ class SupplierRecordsCompanion extends UpdateCompanion<SupplierRecord> {
       email: email ?? this.email,
       gstNumber: gstNumber ?? this.gstNumber,
       isActive: isActive ?? this.isActive,
+      pendingPayable: pendingPayable ?? this.pendingPayable,
       syncStatus: syncStatus ?? this.syncStatus,
       updatedAt: updatedAt ?? this.updatedAt,
       createdAt: createdAt ?? this.createdAt,
@@ -2303,6 +2352,9 @@ class SupplierRecordsCompanion extends UpdateCompanion<SupplierRecord> {
     if (isActive.present) {
       map['is_active'] = Variable<bool>(isActive.value);
     }
+    if (pendingPayable.present) {
+      map['pending_payable'] = Variable<double>(pendingPayable.value);
+    }
     if (syncStatus.present) {
       map['sync_status'] = Variable<int>(syncStatus.value);
     }
@@ -2329,6 +2381,7 @@ class SupplierRecordsCompanion extends UpdateCompanion<SupplierRecord> {
           ..write('email: $email, ')
           ..write('gstNumber: $gstNumber, ')
           ..write('isActive: $isActive, ')
+          ..write('pendingPayable: $pendingPayable, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('createdAt: $createdAt')
@@ -18289,6 +18342,898 @@ class CustomerTransactionRecordsCompanion
   }
 }
 
+class $SupplierTransactionRecordsTable extends SupplierTransactionRecords
+    with
+        TableInfo<$SupplierTransactionRecordsTable, SupplierTransactionRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SupplierTransactionRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _serverIdMeta = const VerificationMeta(
+    'serverId',
+  );
+  @override
+  late final GeneratedColumn<String> serverId = GeneratedColumn<String>(
+    'server_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _supplierIdMeta = const VerificationMeta(
+    'supplierId',
+  );
+  @override
+  late final GeneratedColumn<String> supplierId = GeneratedColumn<String>(
+    'supplier_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _supplierNameMeta = const VerificationMeta(
+    'supplierName',
+  );
+  @override
+  late final GeneratedColumn<String> supplierName = GeneratedColumn<String>(
+    'supplier_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _transactionTypeMeta = const VerificationMeta(
+    'transactionType',
+  );
+  @override
+  late final GeneratedColumn<int> transactionType = GeneratedColumn<int>(
+    'transaction_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _balanceAfterMeta = const VerificationMeta(
+    'balanceAfter',
+  );
+  @override
+  late final GeneratedColumn<double> balanceAfter = GeneratedColumn<double>(
+    'balance_after',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _referenceIdMeta = const VerificationMeta(
+    'referenceId',
+  );
+  @override
+  late final GeneratedColumn<String> referenceId = GeneratedColumn<String>(
+    'reference_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _referenceTypeMeta = const VerificationMeta(
+    'referenceType',
+  );
+  @override
+  late final GeneratedColumn<String> referenceType = GeneratedColumn<String>(
+    'reference_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paymentMethodMeta = const VerificationMeta(
+    'paymentMethod',
+  );
+  @override
+  late final GeneratedColumn<String> paymentMethod = GeneratedColumn<String>(
+    'payment_method',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _transactionDateMeta = const VerificationMeta(
+    'transactionDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> transactionDate =
+      GeneratedColumn<DateTime>(
+        'transaction_date',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _syncStatusMeta = const VerificationMeta(
+    'syncStatus',
+  );
+  @override
+  late final GeneratedColumn<int> syncStatus = GeneratedColumn<int>(
+    'sync_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    serverId,
+    supplierId,
+    supplierName,
+    transactionType,
+    amount,
+    balanceAfter,
+    referenceId,
+    referenceType,
+    description,
+    paymentMethod,
+    transactionDate,
+    syncStatus,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'supplier_transactions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SupplierTransactionRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('server_id')) {
+      context.handle(
+        _serverIdMeta,
+        serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
+      );
+    }
+    if (data.containsKey('supplier_id')) {
+      context.handle(
+        _supplierIdMeta,
+        supplierId.isAcceptableOrUnknown(data['supplier_id']!, _supplierIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_supplierIdMeta);
+    }
+    if (data.containsKey('supplier_name')) {
+      context.handle(
+        _supplierNameMeta,
+        supplierName.isAcceptableOrUnknown(
+          data['supplier_name']!,
+          _supplierNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('transaction_type')) {
+      context.handle(
+        _transactionTypeMeta,
+        transactionType.isAcceptableOrUnknown(
+          data['transaction_type']!,
+          _transactionTypeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_transactionTypeMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    if (data.containsKey('balance_after')) {
+      context.handle(
+        _balanceAfterMeta,
+        balanceAfter.isAcceptableOrUnknown(
+          data['balance_after']!,
+          _balanceAfterMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reference_id')) {
+      context.handle(
+        _referenceIdMeta,
+        referenceId.isAcceptableOrUnknown(
+          data['reference_id']!,
+          _referenceIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reference_type')) {
+      context.handle(
+        _referenceTypeMeta,
+        referenceType.isAcceptableOrUnknown(
+          data['reference_type']!,
+          _referenceTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payment_method')) {
+      context.handle(
+        _paymentMethodMeta,
+        paymentMethod.isAcceptableOrUnknown(
+          data['payment_method']!,
+          _paymentMethodMeta,
+        ),
+      );
+    }
+    if (data.containsKey('transaction_date')) {
+      context.handle(
+        _transactionDateMeta,
+        transactionDate.isAcceptableOrUnknown(
+          data['transaction_date']!,
+          _transactionDateMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_transactionDateMeta);
+    }
+    if (data.containsKey('sync_status')) {
+      context.handle(
+        _syncStatusMeta,
+        syncStatus.isAcceptableOrUnknown(data['sync_status']!, _syncStatusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_syncStatusMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SupplierTransactionRecord map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SupplierTransactionRecord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      serverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_id'],
+      ),
+      supplierId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}supplier_id'],
+      )!,
+      supplierName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}supplier_name'],
+      )!,
+      transactionType: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}transaction_type'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount'],
+      )!,
+      balanceAfter: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}balance_after'],
+      )!,
+      referenceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference_id'],
+      ),
+      referenceType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reference_type'],
+      ),
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      paymentMethod: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payment_method'],
+      ),
+      transactionDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}transaction_date'],
+      )!,
+      syncStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sync_status'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SupplierTransactionRecordsTable createAlias(String alias) {
+    return $SupplierTransactionRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class SupplierTransactionRecord extends DataClass
+    implements Insertable<SupplierTransactionRecord> {
+  final int id;
+  final String? serverId;
+  final String supplierId;
+  final String supplierName;
+  final int transactionType;
+  final double amount;
+  final double balanceAfter;
+  final String? referenceId;
+  final String? referenceType;
+  final String? description;
+  final String? paymentMethod;
+  final DateTime transactionDate;
+  final int syncStatus;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const SupplierTransactionRecord({
+    required this.id,
+    this.serverId,
+    required this.supplierId,
+    required this.supplierName,
+    required this.transactionType,
+    required this.amount,
+    required this.balanceAfter,
+    this.referenceId,
+    this.referenceType,
+    this.description,
+    this.paymentMethod,
+    required this.transactionDate,
+    required this.syncStatus,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || serverId != null) {
+      map['server_id'] = Variable<String>(serverId);
+    }
+    map['supplier_id'] = Variable<String>(supplierId);
+    map['supplier_name'] = Variable<String>(supplierName);
+    map['transaction_type'] = Variable<int>(transactionType);
+    map['amount'] = Variable<double>(amount);
+    map['balance_after'] = Variable<double>(balanceAfter);
+    if (!nullToAbsent || referenceId != null) {
+      map['reference_id'] = Variable<String>(referenceId);
+    }
+    if (!nullToAbsent || referenceType != null) {
+      map['reference_type'] = Variable<String>(referenceType);
+    }
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    if (!nullToAbsent || paymentMethod != null) {
+      map['payment_method'] = Variable<String>(paymentMethod);
+    }
+    map['transaction_date'] = Variable<DateTime>(transactionDate);
+    map['sync_status'] = Variable<int>(syncStatus);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  SupplierTransactionRecordsCompanion toCompanion(bool nullToAbsent) {
+    return SupplierTransactionRecordsCompanion(
+      id: Value(id),
+      serverId: serverId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverId),
+      supplierId: Value(supplierId),
+      supplierName: Value(supplierName),
+      transactionType: Value(transactionType),
+      amount: Value(amount),
+      balanceAfter: Value(balanceAfter),
+      referenceId: referenceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(referenceId),
+      referenceType: referenceType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(referenceType),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      paymentMethod: paymentMethod == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paymentMethod),
+      transactionDate: Value(transactionDate),
+      syncStatus: Value(syncStatus),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory SupplierTransactionRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SupplierTransactionRecord(
+      id: serializer.fromJson<int>(json['id']),
+      serverId: serializer.fromJson<String?>(json['serverId']),
+      supplierId: serializer.fromJson<String>(json['supplierId']),
+      supplierName: serializer.fromJson<String>(json['supplierName']),
+      transactionType: serializer.fromJson<int>(json['transactionType']),
+      amount: serializer.fromJson<double>(json['amount']),
+      balanceAfter: serializer.fromJson<double>(json['balanceAfter']),
+      referenceId: serializer.fromJson<String?>(json['referenceId']),
+      referenceType: serializer.fromJson<String?>(json['referenceType']),
+      description: serializer.fromJson<String?>(json['description']),
+      paymentMethod: serializer.fromJson<String?>(json['paymentMethod']),
+      transactionDate: serializer.fromJson<DateTime>(json['transactionDate']),
+      syncStatus: serializer.fromJson<int>(json['syncStatus']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'serverId': serializer.toJson<String?>(serverId),
+      'supplierId': serializer.toJson<String>(supplierId),
+      'supplierName': serializer.toJson<String>(supplierName),
+      'transactionType': serializer.toJson<int>(transactionType),
+      'amount': serializer.toJson<double>(amount),
+      'balanceAfter': serializer.toJson<double>(balanceAfter),
+      'referenceId': serializer.toJson<String?>(referenceId),
+      'referenceType': serializer.toJson<String?>(referenceType),
+      'description': serializer.toJson<String?>(description),
+      'paymentMethod': serializer.toJson<String?>(paymentMethod),
+      'transactionDate': serializer.toJson<DateTime>(transactionDate),
+      'syncStatus': serializer.toJson<int>(syncStatus),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  SupplierTransactionRecord copyWith({
+    int? id,
+    Value<String?> serverId = const Value.absent(),
+    String? supplierId,
+    String? supplierName,
+    int? transactionType,
+    double? amount,
+    double? balanceAfter,
+    Value<String?> referenceId = const Value.absent(),
+    Value<String?> referenceType = const Value.absent(),
+    Value<String?> description = const Value.absent(),
+    Value<String?> paymentMethod = const Value.absent(),
+    DateTime? transactionDate,
+    int? syncStatus,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => SupplierTransactionRecord(
+    id: id ?? this.id,
+    serverId: serverId.present ? serverId.value : this.serverId,
+    supplierId: supplierId ?? this.supplierId,
+    supplierName: supplierName ?? this.supplierName,
+    transactionType: transactionType ?? this.transactionType,
+    amount: amount ?? this.amount,
+    balanceAfter: balanceAfter ?? this.balanceAfter,
+    referenceId: referenceId.present ? referenceId.value : this.referenceId,
+    referenceType: referenceType.present
+        ? referenceType.value
+        : this.referenceType,
+    description: description.present ? description.value : this.description,
+    paymentMethod: paymentMethod.present
+        ? paymentMethod.value
+        : this.paymentMethod,
+    transactionDate: transactionDate ?? this.transactionDate,
+    syncStatus: syncStatus ?? this.syncStatus,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  SupplierTransactionRecord copyWithCompanion(
+    SupplierTransactionRecordsCompanion data,
+  ) {
+    return SupplierTransactionRecord(
+      id: data.id.present ? data.id.value : this.id,
+      serverId: data.serverId.present ? data.serverId.value : this.serverId,
+      supplierId: data.supplierId.present
+          ? data.supplierId.value
+          : this.supplierId,
+      supplierName: data.supplierName.present
+          ? data.supplierName.value
+          : this.supplierName,
+      transactionType: data.transactionType.present
+          ? data.transactionType.value
+          : this.transactionType,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      balanceAfter: data.balanceAfter.present
+          ? data.balanceAfter.value
+          : this.balanceAfter,
+      referenceId: data.referenceId.present
+          ? data.referenceId.value
+          : this.referenceId,
+      referenceType: data.referenceType.present
+          ? data.referenceType.value
+          : this.referenceType,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      paymentMethod: data.paymentMethod.present
+          ? data.paymentMethod.value
+          : this.paymentMethod,
+      transactionDate: data.transactionDate.present
+          ? data.transactionDate.value
+          : this.transactionDate,
+      syncStatus: data.syncStatus.present
+          ? data.syncStatus.value
+          : this.syncStatus,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SupplierTransactionRecord(')
+          ..write('id: $id, ')
+          ..write('serverId: $serverId, ')
+          ..write('supplierId: $supplierId, ')
+          ..write('supplierName: $supplierName, ')
+          ..write('transactionType: $transactionType, ')
+          ..write('amount: $amount, ')
+          ..write('balanceAfter: $balanceAfter, ')
+          ..write('referenceId: $referenceId, ')
+          ..write('referenceType: $referenceType, ')
+          ..write('description: $description, ')
+          ..write('paymentMethod: $paymentMethod, ')
+          ..write('transactionDate: $transactionDate, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    serverId,
+    supplierId,
+    supplierName,
+    transactionType,
+    amount,
+    balanceAfter,
+    referenceId,
+    referenceType,
+    description,
+    paymentMethod,
+    transactionDate,
+    syncStatus,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SupplierTransactionRecord &&
+          other.id == this.id &&
+          other.serverId == this.serverId &&
+          other.supplierId == this.supplierId &&
+          other.supplierName == this.supplierName &&
+          other.transactionType == this.transactionType &&
+          other.amount == this.amount &&
+          other.balanceAfter == this.balanceAfter &&
+          other.referenceId == this.referenceId &&
+          other.referenceType == this.referenceType &&
+          other.description == this.description &&
+          other.paymentMethod == this.paymentMethod &&
+          other.transactionDate == this.transactionDate &&
+          other.syncStatus == this.syncStatus &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class SupplierTransactionRecordsCompanion
+    extends UpdateCompanion<SupplierTransactionRecord> {
+  final Value<int> id;
+  final Value<String?> serverId;
+  final Value<String> supplierId;
+  final Value<String> supplierName;
+  final Value<int> transactionType;
+  final Value<double> amount;
+  final Value<double> balanceAfter;
+  final Value<String?> referenceId;
+  final Value<String?> referenceType;
+  final Value<String?> description;
+  final Value<String?> paymentMethod;
+  final Value<DateTime> transactionDate;
+  final Value<int> syncStatus;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  const SupplierTransactionRecordsCompanion({
+    this.id = const Value.absent(),
+    this.serverId = const Value.absent(),
+    this.supplierId = const Value.absent(),
+    this.supplierName = const Value.absent(),
+    this.transactionType = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.balanceAfter = const Value.absent(),
+    this.referenceId = const Value.absent(),
+    this.referenceType = const Value.absent(),
+    this.description = const Value.absent(),
+    this.paymentMethod = const Value.absent(),
+    this.transactionDate = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  SupplierTransactionRecordsCompanion.insert({
+    this.id = const Value.absent(),
+    this.serverId = const Value.absent(),
+    required String supplierId,
+    this.supplierName = const Value.absent(),
+    required int transactionType,
+    this.amount = const Value.absent(),
+    this.balanceAfter = const Value.absent(),
+    this.referenceId = const Value.absent(),
+    this.referenceType = const Value.absent(),
+    this.description = const Value.absent(),
+    this.paymentMethod = const Value.absent(),
+    required DateTime transactionDate,
+    required int syncStatus,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+  }) : supplierId = Value(supplierId),
+       transactionType = Value(transactionType),
+       transactionDate = Value(transactionDate),
+       syncStatus = Value(syncStatus),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<SupplierTransactionRecord> custom({
+    Expression<int>? id,
+    Expression<String>? serverId,
+    Expression<String>? supplierId,
+    Expression<String>? supplierName,
+    Expression<int>? transactionType,
+    Expression<double>? amount,
+    Expression<double>? balanceAfter,
+    Expression<String>? referenceId,
+    Expression<String>? referenceType,
+    Expression<String>? description,
+    Expression<String>? paymentMethod,
+    Expression<DateTime>? transactionDate,
+    Expression<int>? syncStatus,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (serverId != null) 'server_id': serverId,
+      if (supplierId != null) 'supplier_id': supplierId,
+      if (supplierName != null) 'supplier_name': supplierName,
+      if (transactionType != null) 'transaction_type': transactionType,
+      if (amount != null) 'amount': amount,
+      if (balanceAfter != null) 'balance_after': balanceAfter,
+      if (referenceId != null) 'reference_id': referenceId,
+      if (referenceType != null) 'reference_type': referenceType,
+      if (description != null) 'description': description,
+      if (paymentMethod != null) 'payment_method': paymentMethod,
+      if (transactionDate != null) 'transaction_date': transactionDate,
+      if (syncStatus != null) 'sync_status': syncStatus,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  SupplierTransactionRecordsCompanion copyWith({
+    Value<int>? id,
+    Value<String?>? serverId,
+    Value<String>? supplierId,
+    Value<String>? supplierName,
+    Value<int>? transactionType,
+    Value<double>? amount,
+    Value<double>? balanceAfter,
+    Value<String?>? referenceId,
+    Value<String?>? referenceType,
+    Value<String?>? description,
+    Value<String?>? paymentMethod,
+    Value<DateTime>? transactionDate,
+    Value<int>? syncStatus,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+  }) {
+    return SupplierTransactionRecordsCompanion(
+      id: id ?? this.id,
+      serverId: serverId ?? this.serverId,
+      supplierId: supplierId ?? this.supplierId,
+      supplierName: supplierName ?? this.supplierName,
+      transactionType: transactionType ?? this.transactionType,
+      amount: amount ?? this.amount,
+      balanceAfter: balanceAfter ?? this.balanceAfter,
+      referenceId: referenceId ?? this.referenceId,
+      referenceType: referenceType ?? this.referenceType,
+      description: description ?? this.description,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      transactionDate: transactionDate ?? this.transactionDate,
+      syncStatus: syncStatus ?? this.syncStatus,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (serverId.present) {
+      map['server_id'] = Variable<String>(serverId.value);
+    }
+    if (supplierId.present) {
+      map['supplier_id'] = Variable<String>(supplierId.value);
+    }
+    if (supplierName.present) {
+      map['supplier_name'] = Variable<String>(supplierName.value);
+    }
+    if (transactionType.present) {
+      map['transaction_type'] = Variable<int>(transactionType.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (balanceAfter.present) {
+      map['balance_after'] = Variable<double>(balanceAfter.value);
+    }
+    if (referenceId.present) {
+      map['reference_id'] = Variable<String>(referenceId.value);
+    }
+    if (referenceType.present) {
+      map['reference_type'] = Variable<String>(referenceType.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (paymentMethod.present) {
+      map['payment_method'] = Variable<String>(paymentMethod.value);
+    }
+    if (transactionDate.present) {
+      map['transaction_date'] = Variable<DateTime>(transactionDate.value);
+    }
+    if (syncStatus.present) {
+      map['sync_status'] = Variable<int>(syncStatus.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SupplierTransactionRecordsCompanion(')
+          ..write('id: $id, ')
+          ..write('serverId: $serverId, ')
+          ..write('supplierId: $supplierId, ')
+          ..write('supplierName: $supplierName, ')
+          ..write('transactionType: $transactionType, ')
+          ..write('amount: $amount, ')
+          ..write('balanceAfter: $balanceAfter, ')
+          ..write('referenceId: $referenceId, ')
+          ..write('referenceType: $referenceType, ')
+          ..write('description: $description, ')
+          ..write('paymentMethod: $paymentMethod, ')
+          ..write('transactionDate: $transactionDate, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $EmployeeRecordsTable extends EmployeeRecords
     with TableInfo<$EmployeeRecordsTable, EmployeeRecord> {
   @override
@@ -19489,6 +20434,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $CustomerTransactionRecordsTable customerTransactionRecords =
       $CustomerTransactionRecordsTable(this);
+  late final $SupplierTransactionRecordsTable supplierTransactionRecords =
+      $SupplierTransactionRecordsTable(this);
   late final $EmployeeRecordsTable employeeRecords = $EmployeeRecordsTable(
     this,
   );
@@ -19511,6 +20458,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     salarySlipRecords,
     shopImageRecords,
     customerTransactionRecords,
+    supplierTransactionRecords,
     employeeRecords,
   ];
 }
@@ -20259,6 +21207,7 @@ typedef $$SupplierRecordsTableCreateCompanionBuilder =
       Value<String> email,
       Value<String> gstNumber,
       Value<bool> isActive,
+      Value<double> pendingPayable,
       required int syncStatus,
       required DateTime updatedAt,
       required DateTime createdAt,
@@ -20276,6 +21225,7 @@ typedef $$SupplierRecordsTableUpdateCompanionBuilder =
       Value<String> email,
       Value<String> gstNumber,
       Value<bool> isActive,
+      Value<double> pendingPayable,
       Value<int> syncStatus,
       Value<DateTime> updatedAt,
       Value<DateTime> createdAt,
@@ -20342,6 +21292,11 @@ class $$SupplierRecordsTableFilterComposer
 
   ColumnFilters<bool> get isActive => $composableBuilder(
     column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get pendingPayable => $composableBuilder(
+    column: $table.pendingPayable,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -20425,6 +21380,11 @@ class $$SupplierRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get pendingPayable => $composableBuilder(
+    column: $table.pendingPayable,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get syncStatus => $composableBuilder(
     column: $table.syncStatus,
     builder: (column) => ColumnOrderings(column),
@@ -20487,6 +21447,11 @@ class $$SupplierRecordsTableAnnotationComposer
   GeneratedColumn<bool> get isActive =>
       $composableBuilder(column: $table.isActive, builder: (column) => column);
 
+  GeneratedColumn<double> get pendingPayable => $composableBuilder(
+    column: $table.pendingPayable,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get syncStatus => $composableBuilder(
     column: $table.syncStatus,
     builder: (column) => column,
@@ -20547,6 +21512,7 @@ class $$SupplierRecordsTableTableManager
                 Value<String> email = const Value.absent(),
                 Value<String> gstNumber = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
+                Value<double> pendingPayable = const Value.absent(),
                 Value<int> syncStatus = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -20562,6 +21528,7 @@ class $$SupplierRecordsTableTableManager
                 email: email,
                 gstNumber: gstNumber,
                 isActive: isActive,
+                pendingPayable: pendingPayable,
                 syncStatus: syncStatus,
                 updatedAt: updatedAt,
                 createdAt: createdAt,
@@ -20579,6 +21546,7 @@ class $$SupplierRecordsTableTableManager
                 Value<String> email = const Value.absent(),
                 Value<String> gstNumber = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
+                Value<double> pendingPayable = const Value.absent(),
                 required int syncStatus,
                 required DateTime updatedAt,
                 required DateTime createdAt,
@@ -20594,6 +21562,7 @@ class $$SupplierRecordsTableTableManager
                 email: email,
                 gstNumber: gstNumber,
                 isActive: isActive,
+                pendingPayable: pendingPayable,
                 syncStatus: syncStatus,
                 updatedAt: updatedAt,
                 createdAt: createdAt,
@@ -27656,6 +28625,429 @@ typedef $$CustomerTransactionRecordsTableProcessedTableManager =
       CustomerTransactionRecord,
       PrefetchHooks Function()
     >;
+typedef $$SupplierTransactionRecordsTableCreateCompanionBuilder =
+    SupplierTransactionRecordsCompanion Function({
+      Value<int> id,
+      Value<String?> serverId,
+      required String supplierId,
+      Value<String> supplierName,
+      required int transactionType,
+      Value<double> amount,
+      Value<double> balanceAfter,
+      Value<String?> referenceId,
+      Value<String?> referenceType,
+      Value<String?> description,
+      Value<String?> paymentMethod,
+      required DateTime transactionDate,
+      required int syncStatus,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+    });
+typedef $$SupplierTransactionRecordsTableUpdateCompanionBuilder =
+    SupplierTransactionRecordsCompanion Function({
+      Value<int> id,
+      Value<String?> serverId,
+      Value<String> supplierId,
+      Value<String> supplierName,
+      Value<int> transactionType,
+      Value<double> amount,
+      Value<double> balanceAfter,
+      Value<String?> referenceId,
+      Value<String?> referenceType,
+      Value<String?> description,
+      Value<String?> paymentMethod,
+      Value<DateTime> transactionDate,
+      Value<int> syncStatus,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+    });
+
+class $$SupplierTransactionRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $SupplierTransactionRecordsTable> {
+  $$SupplierTransactionRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get supplierId => $composableBuilder(
+    column: $table.supplierId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get supplierName => $composableBuilder(
+    column: $table.supplierName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get transactionType => $composableBuilder(
+    column: $table.transactionType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get balanceAfter => $composableBuilder(
+    column: $table.balanceAfter,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get referenceId => $composableBuilder(
+    column: $table.referenceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get referenceType => $composableBuilder(
+    column: $table.referenceType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paymentMethod => $composableBuilder(
+    column: $table.paymentMethod,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get transactionDate => $composableBuilder(
+    column: $table.transactionDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SupplierTransactionRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SupplierTransactionRecordsTable> {
+  $$SupplierTransactionRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get supplierId => $composableBuilder(
+    column: $table.supplierId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get supplierName => $composableBuilder(
+    column: $table.supplierName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get transactionType => $composableBuilder(
+    column: $table.transactionType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get balanceAfter => $composableBuilder(
+    column: $table.balanceAfter,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get referenceId => $composableBuilder(
+    column: $table.referenceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get referenceType => $composableBuilder(
+    column: $table.referenceType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paymentMethod => $composableBuilder(
+    column: $table.paymentMethod,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get transactionDate => $composableBuilder(
+    column: $table.transactionDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SupplierTransactionRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SupplierTransactionRecordsTable> {
+  $$SupplierTransactionRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get serverId =>
+      $composableBuilder(column: $table.serverId, builder: (column) => column);
+
+  GeneratedColumn<String> get supplierId => $composableBuilder(
+    column: $table.supplierId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get supplierName => $composableBuilder(
+    column: $table.supplierName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get transactionType => $composableBuilder(
+    column: $table.transactionType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<double> get balanceAfter => $composableBuilder(
+    column: $table.balanceAfter,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get referenceId => $composableBuilder(
+    column: $table.referenceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get referenceType => $composableBuilder(
+    column: $table.referenceType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get paymentMethod => $composableBuilder(
+    column: $table.paymentMethod,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get transactionDate => $composableBuilder(
+    column: $table.transactionDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$SupplierTransactionRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SupplierTransactionRecordsTable,
+          SupplierTransactionRecord,
+          $$SupplierTransactionRecordsTableFilterComposer,
+          $$SupplierTransactionRecordsTableOrderingComposer,
+          $$SupplierTransactionRecordsTableAnnotationComposer,
+          $$SupplierTransactionRecordsTableCreateCompanionBuilder,
+          $$SupplierTransactionRecordsTableUpdateCompanionBuilder,
+          (
+            SupplierTransactionRecord,
+            BaseReferences<
+              _$AppDatabase,
+              $SupplierTransactionRecordsTable,
+              SupplierTransactionRecord
+            >,
+          ),
+          SupplierTransactionRecord,
+          PrefetchHooks Function()
+        > {
+  $$SupplierTransactionRecordsTableTableManager(
+    _$AppDatabase db,
+    $SupplierTransactionRecordsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SupplierTransactionRecordsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$SupplierTransactionRecordsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$SupplierTransactionRecordsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String?> serverId = const Value.absent(),
+                Value<String> supplierId = const Value.absent(),
+                Value<String> supplierName = const Value.absent(),
+                Value<int> transactionType = const Value.absent(),
+                Value<double> amount = const Value.absent(),
+                Value<double> balanceAfter = const Value.absent(),
+                Value<String?> referenceId = const Value.absent(),
+                Value<String?> referenceType = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<String?> paymentMethod = const Value.absent(),
+                Value<DateTime> transactionDate = const Value.absent(),
+                Value<int> syncStatus = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => SupplierTransactionRecordsCompanion(
+                id: id,
+                serverId: serverId,
+                supplierId: supplierId,
+                supplierName: supplierName,
+                transactionType: transactionType,
+                amount: amount,
+                balanceAfter: balanceAfter,
+                referenceId: referenceId,
+                referenceType: referenceType,
+                description: description,
+                paymentMethod: paymentMethod,
+                transactionDate: transactionDate,
+                syncStatus: syncStatus,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String?> serverId = const Value.absent(),
+                required String supplierId,
+                Value<String> supplierName = const Value.absent(),
+                required int transactionType,
+                Value<double> amount = const Value.absent(),
+                Value<double> balanceAfter = const Value.absent(),
+                Value<String?> referenceId = const Value.absent(),
+                Value<String?> referenceType = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<String?> paymentMethod = const Value.absent(),
+                required DateTime transactionDate,
+                required int syncStatus,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+              }) => SupplierTransactionRecordsCompanion.insert(
+                id: id,
+                serverId: serverId,
+                supplierId: supplierId,
+                supplierName: supplierName,
+                transactionType: transactionType,
+                amount: amount,
+                balanceAfter: balanceAfter,
+                referenceId: referenceId,
+                referenceType: referenceType,
+                description: description,
+                paymentMethod: paymentMethod,
+                transactionDate: transactionDate,
+                syncStatus: syncStatus,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SupplierTransactionRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SupplierTransactionRecordsTable,
+      SupplierTransactionRecord,
+      $$SupplierTransactionRecordsTableFilterComposer,
+      $$SupplierTransactionRecordsTableOrderingComposer,
+      $$SupplierTransactionRecordsTableAnnotationComposer,
+      $$SupplierTransactionRecordsTableCreateCompanionBuilder,
+      $$SupplierTransactionRecordsTableUpdateCompanionBuilder,
+      (
+        SupplierTransactionRecord,
+        BaseReferences<
+          _$AppDatabase,
+          $SupplierTransactionRecordsTable,
+          SupplierTransactionRecord
+        >,
+      ),
+      SupplierTransactionRecord,
+      PrefetchHooks Function()
+    >;
 typedef $$EmployeeRecordsTableCreateCompanionBuilder =
     EmployeeRecordsCompanion Function({
       Value<int> id,
@@ -28213,6 +29605,12 @@ class $AppDatabaseManager {
       $$CustomerTransactionRecordsTableTableManager(
         _db,
         _db.customerTransactionRecords,
+      );
+  $$SupplierTransactionRecordsTableTableManager
+  get supplierTransactionRecords =>
+      $$SupplierTransactionRecordsTableTableManager(
+        _db,
+        _db.supplierTransactionRecords,
       );
   $$EmployeeRecordsTableTableManager get employeeRecords =>
       $$EmployeeRecordsTableTableManager(_db, _db.employeeRecords);

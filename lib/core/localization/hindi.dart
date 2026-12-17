@@ -1933,4 +1933,21 @@ class HindiLocalization {
       'Rx नंबर के बिना शेड्यूल H दवा: $names. जारी रखें?';
   static String debitNoteIssued(String number) =>
       'रिटर्न सेव हुआ। डेबिट नोट $number';
+
+  // Supplier ledger
+  static const String supplierLedger = 'सप्लायर लेजर';
+  static const String pendingPayable = 'बकाया देय';
+  static const String payable = 'देय';
+  static const String paidToSupplier = 'भुगतान';
+  static const String recordSupplierPayment = 'भुगतान दर्ज करें';
+  static const String supplierPaymentMethod = 'भुगतान विधि';
+  static const String supplierPaymentRecorded = 'भुगतान दर्ज हो गया';
+  static const String noSupplierTransactionsYet =
+      'अभी कोई खरीद या भुगतान नहीं';
+  static const String purchaseEntry = 'खरीद';
+  static const String paymentToSupplier = 'भुगतान';
+  static const String adjustment = 'समायोजन';
+  static const String viewSupplierLedger = 'सप्लायर लेजर';
+  static String cannotExceedPendingPayable(String amount) =>
+      'बकाया देय ₹$amount से अधिक नहीं हो सकता';
 }

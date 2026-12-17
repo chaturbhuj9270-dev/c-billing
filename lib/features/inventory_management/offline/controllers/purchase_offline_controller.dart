@@ -4,6 +4,8 @@ import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
 import '../../domain/utils/purchase_tax_calculator.dart';
 import '../../../billing/domain/entities/bill_tax_settings.dart';
+import '../../../supplier/domain/utils/supplier_ledger_math.dart';
+import '../../../supplier/offline/controllers/supplier_transaction_offline_controller.dart';
 import '../entities/purchase_entity.dart';
 
 // Offline-first controller for Purchase CRUD operations. All operations go to the local database first, then sync in the background.
@@ -101,11 +103,42 @@ class PurchaseOfflineController extends ChangeNotifier {
 
     await _db.savePurchase(purchase);
 
+    // One payable increase per purchase document (invoice total) — never
+    // per line for a future bulk bill. Supplier ledger only (not customer AR).
+    await _postSupplierPayableForPurchase(purchase);
+
     debugPrint(
       '[PurchaseOffline] Purchase added: ${purchase.id}, product: ${purchase.productName}, status: NEW',
     );
     notifyListeners();
     return purchase;
+  }
+
+  Future<void> _postSupplierPayableForPurchase(PurchaseEntity purchase) async {
+    final supplierId = purchase.supplierId?.trim();
+    if (supplierId == null || supplierId.isEmpty) return;
+    final amount = purchase.displayTotalAmount;
+    if (amount <= SupplierLedgerMath.epsilon) return;
+    try {
+      final ref = SupplierLedgerMath.purchaseLineReference(
+        purchase.id,
+        serverId: purchase.serverId,
+      );
+      await SupplierTransactionOfflineController.instance.addPurchaseTransaction(
+        supplierId: supplierId,
+        supplierName: purchase.supplierName?.trim().isNotEmpty == true
+            ? purchase.supplierName!.trim()
+            : 'Supplier',
+        amount: amount,
+        invoiceReferenceId: ref,
+        referenceType: 'purchase',
+        description:
+            'Purchase: ${purchase.productName} × ${purchase.quantity}',
+        transactionDate: purchase.createdAt,
+      );
+    } catch (e) {
+      debugPrint('[PurchaseOffline] Supplier ledger post failed: $e');
+    }
   }
 
   Future<List<PurchaseEntity>> getAllPurchases() async {

@@ -14,6 +14,7 @@ import '../../data/services/supplier_sync_service.dart';
 import '../widgets/supplier_summary_widget.dart';
 import '../widgets/supplier_filter_widget.dart';
 import '../widgets/supplier_list_widget.dart';
+import 'supplier_transactions_page.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/master_data_form.dart';
@@ -40,7 +41,8 @@ class EnhancedSupplierPage extends StatefulWidget {
 class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
     with SingleTickerProviderStateMixin, LiveRefreshMixin<EnhancedSupplierPage> {
   @override
-  Set<String> get liveRefreshEntities => const {'suppliers'};
+  Set<String> get liveRefreshEntities =>
+      const {'suppliers', 'supplier_transactions'};
 
   // Animation
   late AnimationController _animController;
@@ -666,6 +668,14 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
                 _showEditSupplierSheet(supplier);
               },
             ),
+            _buildContextMenuItem(
+              icon: Icons.receipt_long_rounded,
+              label: _localizations.viewSupplierLedger,
+              onTap: () {
+                Navigator.pop(ctx);
+                openSupplierTransactionsPage(context, supplier: supplier);
+              },
+            ),
             if ((supplier['contact'] ?? '').toString().isNotEmpty)
               _buildContextMenuItem(
                 icon: Icons.phone_rounded,
@@ -785,6 +795,10 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
                     onRefresh: _onPullRefresh,
                     onSupplierTap: _showEditSupplierSheet,
                     onSupplierLongPress: _showContextMenu,
+                    onLedgerTap: (s) =>
+                        openSupplierTransactionsPage(context, supplier: s),
+                    pendingPayableLabel: _localizations.pendingPayable,
+                    viewLedgerLabel: _localizations.viewSupplierLedger,
                     emptyTitle: _localizations.noSuppliersYetPage,
                     emptySubtitle: _localizations.createFirstSupplier,
                     noResultsTitle: _localizations.noResultsFound,

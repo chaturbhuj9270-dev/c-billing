@@ -1926,4 +1926,20 @@ class EnglishLocalization {
       'Schedule H drug without Rx number: $names. Continue?';
   static String debitNoteIssued(String number) =>
       'Return saved. Debit note $number';
+
+  // Supplier ledger
+  static const String supplierLedger = 'Supplier Ledger';
+  static const String pendingPayable = 'Pending payable';
+  static const String payable = 'Payable';
+  static const String paidToSupplier = 'Paid';
+  static const String recordSupplierPayment = 'Record payment';
+  static const String supplierPaymentMethod = 'Payment method';
+  static const String supplierPaymentRecorded = 'Payment recorded';
+  static const String noSupplierTransactionsYet = 'No purchases or payments yet';
+  static const String purchaseEntry = 'Purchase';
+  static const String paymentToSupplier = 'Payment';
+  static const String adjustment = 'Adjustment';
+  static const String viewSupplierLedger = 'Supplier ledger';
+  static String cannotExceedPendingPayable(String amount) =>
+      'Cannot exceed pending payable ₹$amount';
 }
