@@ -29,6 +29,7 @@ import '../../../../core/services/inventory_integration_service.dart';
 import '../../../shop/data/repositories/shop_repository.dart';
 import '../../domain/utils/purchase_line_total.dart';
 import '../../domain/utils/pack_purchase_pricing.dart';
+import '../../domain/utils/sale_price_policy.dart';
 import '../../domain/utils/purchase_tax_calculator.dart';
 import '../../domain/utils/gst_rate_parse.dart';
 import '../../domain/utils/purchase_unit_chip_order.dart';
@@ -2693,11 +2694,25 @@ class _PurchasePageState extends State<PurchasePage>
       return;
     }
 
+    double? enteredUnitSales;
     if (buyingAsPack) {
-      final enteredUnitSales =
+      enteredUnitSales =
           double.tryParse(_unitSalesPriceController.text.trim());
       if (enteredUnitSales == null || enteredUnitSales < 0) {
         GlassyToast.show(context, _localizations.pleaseEnterValidSalesPrice, kind: GlassyToastKind.warning);
+        return;
+      }
+      // Same-unit gate: Sale/master > Purchase/master; Sale/subunit > auto base.
+      if (!SalePricePolicy.isPackBuySalesAboveCost(
+            packSale: enteredPackOrUnitSales,
+            packPurchase: packPurchasePrice!,
+            unitSale: enteredUnitSales,
+            unitPurchase: enteredPrice,
+          )) {
+        GlassyToast.warning(
+          context,
+          _localizations.salePriceMustExceedPurchasePrice,
+        );
         return;
       }
     }
@@ -2728,6 +2743,18 @@ class _PurchasePageState extends State<PurchasePage>
             ],
           )
         : enteredPrice;
+    // Flat / alternate: sale and purchase in stock-unit terms after conversion.
+    if (!buyingAsPack &&
+        !SalePricePolicy.isFlatSaleAboveCost(
+          sale: enteredPackOrUnitSales,
+          purchase: price,
+        )) {
+      GlassyToast.warning(
+        context,
+        _localizations.salePriceMustExceedPurchasePrice,
+      );
+      return;
+    }
     // Tax on packs × ₹/pack when pack buy so invoice matches what was typed.
     final taxSnapshot = buyingAsPack && packPurchasePrice != null
         ? PurchaseLineTotal.invoiceTotal(

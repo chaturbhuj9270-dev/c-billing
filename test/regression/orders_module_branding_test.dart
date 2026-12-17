@@ -32,6 +32,10 @@ void main() {
       expect(EnglishLocalization.eventsAndOrders, 'Orders');
       expect(EnglishLocalization.eventBooking, 'Event booking');
       expect(EnglishLocalization.eventBookings, 'Event bookings');
+      expect(EnglishLocalization.newEvent, 'Event booking');
+      expect(EnglishLocalization.editEvent, 'Edit Event booking');
+      expect(EnglishLocalization.newOrder, 'New Order');
+      expect(EnglishLocalization.editOrder, 'Edit Order');
       expect(EnglishLocalization.salesOrder, 'Sales order');
       expect(EnglishLocalization.salesOrders, 'Sales orders');
       expect(EnglishLocalization.searchEventsOrOrders, 'Search orders...');
@@ -45,10 +49,14 @@ void main() {
     test('Hindi and Marathi expose eventBookings and orders keys', () {
       expect(HindiLocalization.eventBookings, isNotEmpty);
       expect(HindiLocalization.eventBooking, isNotEmpty);
+      expect(HindiLocalization.newEvent, isNotEmpty);
+      expect(HindiLocalization.editEvent, isNotEmpty);
       expect(HindiLocalization.orders, isNotEmpty);
       expect(HindiLocalization.searchEventsOrOrders, isNotEmpty);
       expect(MarathiLocalization.eventBookings, isNotEmpty);
       expect(MarathiLocalization.eventBooking, isNotEmpty);
+      expect(MarathiLocalization.newEvent, isNotEmpty);
+      expect(MarathiLocalization.editEvent, isNotEmpty);
       expect(MarathiLocalization.orders, isNotEmpty);
       expect(MarathiLocalization.searchEventsOrOrders, isNotEmpty);
     });

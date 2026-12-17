@@ -68,6 +68,28 @@ void main() {
       expect(total, 275);
     });
 
+    test('charges-only order still raises total and remaining (model B display)', () {
+      // UX allows booking with Other service charges and no products.
+      final eventTotal = EventOrderMath.computeTotalAmount(
+        orderType: OrderType.event,
+        serviceCharges: [_svc('Labour', 400)],
+      );
+      expect(eventTotal, 400);
+      expect(
+        EventOrderMath.computeRemainingAmount(
+          totalAmount: eventTotal,
+          advanceAmount: 100,
+        ),
+        300,
+      );
+
+      final salesTotal = EventOrderMath.computeTotalAmount(
+        orderType: OrderType.salesOrder,
+        serviceCharges: [_svc('Delivery', 80)],
+      );
+      expect(salesTotal, 80);
+    });
+
     test('invalid service lines are ignored in the sum', () {
       expect(
         EventOrderMath.serviceChargesTotal([

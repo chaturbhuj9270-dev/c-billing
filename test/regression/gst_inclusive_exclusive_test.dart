@@ -1,5 +1,6 @@
 import 'package:c_billing/core/services/gst_mode_resolver.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_tax_settings.dart';
+import 'package:c_billing/features/event_order/domain/entities/order_item.dart';
 import 'package:c_billing/features/inventory_management/domain/utils/purchase_tax_calculator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -88,6 +89,73 @@ void main() {
       expect(breakdown.taxableValue, closeTo(100.0, 0.01));
       expect(breakdown.totalTaxAmount, closeTo(18.0, 0.01));
       expect(breakdown.grandTotal(), closeTo(118.0, 0.01));
+    });
+  });
+
+  group('OrderItem sale GST parity (₹250 @ 18%)', () {
+    test('excludeGst adds tax → total ≈ 295', () {
+      final item = OrderItem.fromProductData(
+        id: '1',
+        productId: 'p1',
+        productName: 'PLIER',
+        quantity: 1,
+        rate: 250,
+        cgstPercent: 9,
+        sgstPercent: 9,
+        gstMode: GstMode.excludeGst,
+      );
+      expect(item.isTaxInclusive, isFalse);
+      expect(item.taxAmount, closeTo(45.0, 0.01));
+      expect(item.cgstAmount + item.sgstAmount, closeTo(45.0, 0.01));
+      expect(item.total, closeTo(295.0, 0.01));
+    });
+
+    test('includeGst extracts tax → total ≈ 250', () {
+      final item = OrderItem.fromProductData(
+        id: '1',
+        productId: 'p1',
+        productName: 'PLIER',
+        quantity: 1,
+        rate: 250,
+        cgstPercent: 9,
+        sgstPercent: 9,
+        gstMode: GstMode.includeGst,
+      );
+      expect(item.isTaxInclusive, isTrue);
+      expect(item.total, closeTo(250.0, 0.01));
+      expect(item.taxAmount, closeTo(250.0 - (250.0 / 1.18), 0.01));
+      expect(item.cgstAmount, closeTo(item.taxAmount / 2, 0.01));
+      expect(item.sgstAmount, closeTo(item.taxAmount / 2, 0.01));
+    });
+
+    test('noGst zeroes tax; JSON round-trip keeps isTaxInclusive', () {
+      final none = OrderItem.fromProductData(
+        id: '1',
+        productId: 'p1',
+        productName: 'PLIER',
+        quantity: 1,
+        rate: 250,
+        cgstPercent: 9,
+        sgstPercent: 9,
+        gstMode: GstMode.noGst,
+      );
+      expect(none.taxAmount, 0);
+      expect(none.total, closeTo(250.0, 0.01));
+
+      final inclusive = OrderItem.fromProductData(
+        id: '2',
+        productId: 'p1',
+        productName: 'PLIER',
+        quantity: 1,
+        rate: 250,
+        cgstPercent: 9,
+        sgstPercent: 9,
+        gstMode: GstMode.includeGst,
+      );
+      final restored = OrderItem.fromJson(inclusive.toJson());
+      expect(restored.isTaxInclusive, isTrue);
+      expect(restored.total, closeTo(250.0, 0.01));
+      expect(restored.cgstAmount, closeTo(inclusive.cgstAmount, 0.01));
     });
   });
 

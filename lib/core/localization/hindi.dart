@@ -228,6 +228,8 @@ class HindiLocalization {
       'कृपया मान्य खरीद मूल्य दर्ज करें';
   static const String pleaseEnterValidSalesPrice =
       'कृपया मान्य बिक्री मूल्य दर्ज करें';
+  static const String salePriceMustExceedPurchasePrice =
+      'बिक्री मूल्य खरीद मूल्य से अधिक होना चाहिए';
   static const String error = 'त्रुटि';
 
   // Billing Page
@@ -1116,9 +1118,9 @@ class HindiLocalization {
   static const String orderUpdated = 'ऑर्डर अपडेट किया गया';
   static const String orderSaved = 'ऑर्डर सेव किया गया';
   static const String errorSavingOrder = 'ऑर्डर सेव करने में त्रुटि';
-  static const String editEvent = 'कार्यक्रम संपादित करें';
+  static const String editEvent = 'इवेंट बुकिंग संपादित करें';
   static const String editOrder = 'ऑर्डर संपादित करें';
-  static const String newEvent = 'नया कार्यक्रम';
+  static const String newEvent = 'इवेंट बुकिंग';
   static const String newOrder = 'नया ऑर्डर';
   static const String event = 'कार्यक्रम';
   static const String eventBooking = 'इवेंट बुकिंग';

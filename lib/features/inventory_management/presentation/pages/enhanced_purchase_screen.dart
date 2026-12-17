@@ -24,6 +24,7 @@ import '../../data/services/purchase_batch_sync_service.dart';
 import '../../data/services/purchase_report_pdf_generator.dart';
 import '../../domain/utils/gst_rate_parse.dart';
 import '../../domain/utils/pack_purchase_pricing.dart';
+import '../../domain/utils/sale_price_policy.dart';
 import '../../domain/utils/purchase_batch_gst_link.dart';
 import '../../domain/utils/purchase_product_custom_fields.dart';
 import '../../domain/utils/purchase_totals_math.dart';
@@ -644,6 +645,18 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
             );
             return;
           }
+          if (!SalePricePolicy.isPackBuySalesAboveCost(
+                packSale: packSale,
+                packPurchase: packPurchase,
+                unitSale: unitSale,
+                unitPurchase: packSave.basePurchasePrice,
+              )) {
+            GlassyToast.warning(
+              sheetContext,
+              _localizations.salePriceMustExceedPurchasePrice,
+            );
+            return;
+          }
           newQuantity = packSave.baseQty;
           newPurchasePrice = packSave.basePurchasePrice;
           newSellingPrice = packSave.unitSalesPrice;
@@ -658,6 +671,16 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
           newUnit = unitController.text.trim().isNotEmpty
               ? unitController.text.trim()
               : purchase.unit;
+          if (!SalePricePolicy.isFlatSaleAboveCost(
+                sale: newSellingPrice,
+                purchase: newPurchasePrice,
+              )) {
+            GlassyToast.warning(
+              sheetContext,
+              _localizations.salePriceMustExceedPurchasePrice,
+            );
+            return;
+          }
         }
 
         final newNotes = notesController.text.trim().isNotEmpty

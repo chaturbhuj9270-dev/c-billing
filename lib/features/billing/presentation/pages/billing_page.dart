@@ -13,6 +13,7 @@ import 'package:c_billing/features/billing/domain/entities/bill_item.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_extra_charge.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_service_charge.dart';
 import 'package:c_billing/features/inventory_management/domain/entities/product.dart';
+import 'package:c_billing/features/inventory_management/domain/utils/sale_price_policy.dart';
 import 'package:c_billing/features/billing/data/datasources/bill_cache_datasource.dart';
 import 'package:c_billing/core/printing/printing.dart';
 import 'package:c_billing/core/gst/gst_utils.dart';
@@ -67,6 +68,7 @@ import 'package:c_billing/features/dashboard/presentation/pages/web_shell.dart';
 import 'package:c_billing/features/billing/presentation/widgets/barcode_scanner_sheet.dart';
 import 'package:c_billing/features/billing/presentation/widgets/billing_add_items_widgets.dart';
 import 'package:c_billing/features/billing/domain/utils/billing_stock_availability.dart';
+import 'package:c_billing/features/billing/domain/utils/bill_cart_sale_unit.dart';
 import 'package:c_billing/features/billing/domain/utils/bill_processable_item.dart';
 import 'package:c_billing/features/billing/domain/utils/pharmacy_stock_policy.dart';
 import 'package:c_billing/features/billing/domain/utils/medical_storage_location.dart';
@@ -5697,64 +5699,34 @@ class _BillingPageState extends State<BillingPage> {
     String? packUnit,
     double? packSalesPrice,
     double? baseSalesPrice,
+    int? catalogUnitsPerPack,
     String? innerUnit,
     double? baseQtyPerInner,
   }) {
-    final baseUnit = item.unit;
-    final unitsPerPack = item.unitsPerPack;
-    final resolvedInner = innerUnit ?? item.innerUnit;
-    final resolvedBasePerInner = baseQtyPerInner ?? item.baseQtyPerInner;
-    final sellingAsPack = PackUnitConversion.isSellingAsPack(
-      sellUnit: newSellUnit,
-      baseUnit: baseUnit,
+    // Prefer catalog pack size / prices over a line stuck at unitsPerPack=1 so
+    // Strip↔Tablet chips recalculate sellingPrice + subtotal (not label-only).
+    final resolved = BillCartSaleUnit.apply(
+      currentBaseQty: item.quantity,
+      newSellUnit: newSellUnit,
+      baseUnit: item.unit,
       packUnit: packUnit,
-      unitsPerPack: unitsPerPack,
-      innerUnit: resolvedInner,
-    );
-    final sellingAsInner = PackUnitConversion.isSellingAsInner(
-      sellUnit: newSellUnit,
-      baseUnit: baseUnit,
-      innerUnit: resolvedInner,
-      baseQtyPerInner: resolvedBasePerInner,
-    );
-    final perBase = PackUnitConversion.sellPricePerBaseUnit(
+      itemUnitsPerPack: item.unitsPerPack,
+      catalogUnitsPerPack: catalogUnitsPerPack,
       baseSalesPrice: baseSalesPrice ?? item.sellingPrice,
       packSalesPrice: packSalesPrice,
-      sellingAsPack: sellingAsPack,
-      unitsPerPack: unitsPerPack,
+      innerUnit: innerUnit ?? item.innerUnit,
+      baseQtyPerInner: baseQtyPerInner ?? item.baseQtyPerInner,
+      maxStock: maxStock,
     );
-    // Keep stock amount; only change how qty is labeled/priced for the line.
-    var qty = item.quantity;
-    if (sellingAsPack) {
-      final onePack = unitsPerPack.toDouble();
-      if (qty < onePack - Qty.epsilon && maxStock >= onePack - Qty.epsilon) {
-        qty = onePack;
-      } else if (qty > maxStock) {
-        qty = maxStock;
-      }
-    } else if (sellingAsInner) {
-      final oneInner = resolvedBasePerInner ?? 1;
-      if (qty < oneInner - Qty.epsilon && maxStock >= oneInner - Qty.epsilon) {
-        qty = oneInner;
-      } else if (qty > maxStock) {
-        qty = maxStock;
-      }
-    } else if (newSellUnit.toLowerCase() == 'gm' ||
-        newSellUnit.toLowerCase() == 'ml') {
-      // leave fractional qty as-is
-    } else {
-      if (qty > maxStock) qty = maxStock;
-      if (qty <= 0 && maxStock > 0) qty = maxStock < 1 ? maxStock : 1.0;
-    }
     setState(() {
       _billItems[index] = _copyBillItemWithSaleUnit(
         item: item,
-        sellUnit: newSellUnit,
-        quantity: qty,
-        sellingPricePerBase: perBase,
-        unitsPerPack: unitsPerPack,
-        innerUnit: resolvedInner,
-        baseQtyPerInner: resolvedBasePerInner,
+        sellUnit: resolved.sellUnit,
+        quantity: resolved.quantity,
+        sellingPricePerBase: resolved.sellingPricePerBase,
+        unitsPerPack: resolved.unitsPerPack,
+        innerUnit: resolved.innerUnit,
+        baseQtyPerInner: resolved.baseQtyPerInner,
       );
     });
   }
@@ -5866,7 +5838,10 @@ class _BillingPageState extends State<BillingPage> {
                 maxStock: maxStock,
                 packUnit: packUnit.isEmpty ? null : packUnit,
                 packSalesPrice: product?.packSalesPrice,
-                baseSalesPrice: product?.salesPrice ?? item.sellingPrice,
+                baseSalesPrice: (product != null && product.salesPrice > 0)
+                    ? product.salesPrice
+                    : item.sellingPrice,
+                catalogUnitsPerPack: unitsPerPack,
                 innerUnit: supportsInner ? innerUnit : null,
                 baseQtyPerInner: supportsInner ? baseQtyPerInner : null,
               ),
@@ -5885,7 +5860,10 @@ class _BillingPageState extends State<BillingPage> {
                   maxStock: maxStock,
                   packUnit: packUnit.isEmpty ? null : packUnit,
                   packSalesPrice: product?.packSalesPrice,
-                  baseSalesPrice: product?.salesPrice ?? item.sellingPrice,
+                  baseSalesPrice: (product != null && product.salesPrice > 0)
+                      ? product.salesPrice
+                      : item.sellingPrice,
+                  catalogUnitsPerPack: unitsPerPack,
                   innerUnit: innerUnit,
                   baseQtyPerInner: baseQtyPerInner,
                 ),
@@ -5902,8 +5880,11 @@ class _BillingPageState extends State<BillingPage> {
                   newSellUnit: packUnit,
                   maxStock: maxStock,
                   packUnit: packUnit,
-                  packSalesPrice: product?.packSalesPrice,
-                  baseSalesPrice: product?.salesPrice ?? item.sellingPrice,
+                  packSalesPrice: product?.effectivePackSalesPrice,
+                  baseSalesPrice: (product != null && product.salesPrice > 0)
+                      ? product.salesPrice
+                      : item.sellingPrice,
+                  catalogUnitsPerPack: unitsPerPack,
                   innerUnit: supportsInner ? innerUnit : null,
                   baseQtyPerInner: supportsInner ? baseQtyPerInner : null,
                 ),
@@ -6203,6 +6184,42 @@ class _BillingPageState extends State<BillingPage> {
       return entered;
     }
 
+    Product resolveProduct() {
+      final realProductId = item.productId.split('_batch_').first;
+      return _products.firstWhere(
+        (p) => p.id == realProductId,
+        orElse: () => Product(
+          id: realProductId,
+          indexNo: 0,
+          name: item.productName,
+          companyName: '',
+          category: '',
+          purchasePrice: item.purchasePrice,
+          salesPrice: item.sellingPrice,
+          currentStock: 0,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        ),
+      );
+    }
+
+    double costPerBase() {
+      final product = resolveProduct();
+      return SalePricePolicy.resolveBillingCostPerBase(
+        productPurchasePrice: product.purchasePrice,
+        linePurchasePrice: item.purchasePrice,
+      );
+    }
+
+    bool saleAboveCost(double enteredPerSellUnit) {
+      return SalePricePolicy.isBillingSaleAboveCost(
+        salePerSellUnit: enteredPerSellUnit,
+        purchasePricePerBase: costPerBase(),
+        sellingAsPack: asPack,
+        unitsPerPack: item.unitsPerPack,
+      );
+    }
+
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -6212,6 +6229,8 @@ class _BillingPageState extends State<BillingPage> {
             setDialogState(() {
               if (price <= 0) {
                 errorText = _localizations.pleaseEnterValidPrice;
+              } else if (!saleAboveCost(price)) {
+                errorText = _localizations.salePriceMustExceedPurchasePrice;
               } else {
                 errorText = null;
               }
@@ -6460,32 +6479,38 @@ class _BillingPageState extends State<BillingPage> {
                     ? () {
                         final entered =
                             double.tryParse(priceController.text) ?? 0;
-                        if (entered > 0) {
-                          final price = toBaseSellPrice(entered);
-                          setState(() {
-                            _billItems[index] = BillItem.create(
-                              productId: item.productId,
-                              productName: item.productName,
-                              companyName: item.companyName,
-                              sellingPrice: price,
-                              purchasePrice: item.purchasePrice,
-                              quantity: item.quantity,
-                              cgstPercent: item.cgstPercent,
-                              sgstPercent: item.sgstPercent,
-                              gstApplied: item.gstApplied,
-                              hsnCode: item.hsnCode,
-                              unit: item.unit,
-                              sellUnit: item.sellUnit,
-                              unitsPerPack: item.unitsPerPack,
-                              employeeToken: item.employeeToken,
-                            );
-                          });
-                          Navigator.pop(ctx);
-                          _showSnackbar(
-                            'Price updated to ${MoneyFormat.rupee(entered)}',
-                            isError: false,
+                        if (entered <= 0 || !saleAboveCost(entered)) {
+                          GlassyToast.warning(
+                            context,
+                            _localizations.salePriceMustExceedPurchasePrice,
                           );
+                          validatePrice();
+                          return;
                         }
+                        final price = toBaseSellPrice(entered);
+                        setState(() {
+                          _billItems[index] = BillItem.create(
+                            productId: item.productId,
+                            productName: item.productName,
+                            companyName: item.companyName,
+                            sellingPrice: price,
+                            purchasePrice: item.purchasePrice,
+                            quantity: item.quantity,
+                            cgstPercent: item.cgstPercent,
+                            sgstPercent: item.sgstPercent,
+                            gstApplied: item.gstApplied,
+                            hsnCode: item.hsnCode,
+                            unit: item.unit,
+                            sellUnit: item.sellUnit,
+                            unitsPerPack: item.unitsPerPack,
+                            employeeToken: item.employeeToken,
+                          );
+                        });
+                        Navigator.pop(ctx);
+                        _showSnackbar(
+                          'Price updated to ${MoneyFormat.rupee(entered)}',
+                          isError: false,
+                        );
                       }
                     : null,
                 style: ElevatedButton.styleFrom(

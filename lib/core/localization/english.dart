@@ -228,6 +228,8 @@ class EnglishLocalization {
       'Please enter a valid purchase price';
   static const String pleaseEnterValidSalesPrice =
       'Please enter a valid sales price';
+  static const String salePriceMustExceedPurchasePrice =
+      'Sale price must be greater than purchase price';
   static const String error = 'Error';
 
   // Billing Page
@@ -1108,9 +1110,9 @@ class EnglishLocalization {
   static const String orderUpdated = 'Order updated';
   static const String orderSaved = 'Order saved';
   static const String errorSavingOrder = 'Error saving order';
-  static const String editEvent = 'Edit Event';
+  static const String editEvent = 'Edit Event booking';
   static const String editOrder = 'Edit Order';
-  static const String newEvent = 'New Event';
+  static const String newEvent = 'Event booking';
   static const String newOrder = 'New Order';
   static const String event = 'Event';
   static const String eventBooking = 'Event booking';

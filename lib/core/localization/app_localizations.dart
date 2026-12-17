@@ -2656,6 +2656,17 @@ class AppLocalizations {
     }
   }
 
+  String get salePriceMustExceedPurchasePrice {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.salePriceMustExceedPurchasePrice;
+      case 'Marathi':
+        return MarathiLocalization.salePriceMustExceedPurchasePrice;
+      default:
+        return EnglishLocalization.salePriceMustExceedPurchasePrice;
+    }
+  }
+
   String get error {
     switch (languageCode) {
       case 'Hindi':

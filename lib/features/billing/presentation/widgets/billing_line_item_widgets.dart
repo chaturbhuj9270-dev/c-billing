@@ -8,6 +8,7 @@ import '../../../../core/utils/product_id_matching.dart';
 import '../../../../core/utils/money_format.dart';
 import '../../../../core/utils/qty.dart';
 import '../../../inventory_management/domain/entities/product.dart';
+import '../../../inventory_management/domain/utils/sale_price_policy.dart';
 import '../../../inventory_management/offline/entities/purchase_batch_entity.dart';
 import '../../domain/entities/bill_item.dart';
 import '../../domain/utils/billing_stock_availability.dart';
@@ -529,6 +530,42 @@ void showEditBillItemSellPriceDialog({
     return entered;
   }
 
+  Product _resolveProduct() {
+    final realProductId = item.productId.split('_batch_').first;
+    return products.firstWhere(
+      (p) => p.id == realProductId,
+      orElse: () => Product(
+        id: realProductId,
+        indexNo: 0,
+        name: item.productName,
+        companyName: '',
+        category: '',
+        purchasePrice: item.purchasePrice,
+        salesPrice: item.sellingPrice,
+        currentStock: 0,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ),
+    );
+  }
+
+  double _costPerBase() {
+    final product = _resolveProduct();
+    return SalePricePolicy.resolveBillingCostPerBase(
+      productPurchasePrice: product.purchasePrice,
+      linePurchasePrice: item.purchasePrice,
+    );
+  }
+
+  bool _saleAboveCost(double enteredPerSellUnit) {
+    return SalePricePolicy.isBillingSaleAboveCost(
+      salePerSellUnit: enteredPerSellUnit,
+      purchasePricePerBase: _costPerBase(),
+      sellingAsPack: asPack,
+      unitsPerPack: item.unitsPerPack,
+    );
+  }
+
   showDialog(
     context: context,
     builder: (ctx) => StatefulBuilder(
@@ -538,6 +575,8 @@ void showEditBillItemSellPriceDialog({
           setDialogState(() {
             if (price <= 0) {
               errorText = localizations.pleaseEnterValidPrice;
+            } else if (!_saleAboveCost(price)) {
+              errorText = localizations.salePriceMustExceedPurchasePrice;
             } else {
               errorText = null;
             }
@@ -777,10 +816,16 @@ void showEditBillItemSellPriceDialog({
               onPressed: errorText == null
                   ? () {
                       final price = double.tryParse(priceController.text) ?? 0;
-                      if (price > 0) {
-                        onPriceUpdated(toBaseSellPrice(price));
-                        Navigator.pop(ctx);
+                      if (price <= 0 || !_saleAboveCost(price)) {
+                        GlassyToast.warning(
+                          context,
+                          localizations.salePriceMustExceedPurchasePrice,
+                        );
+                        validatePrice();
+                        return;
                       }
+                      onPriceUpdated(toBaseSellPrice(price));
+                      Navigator.pop(ctx);
                     }
                   : null,
               style: ElevatedButton.styleFrom(
