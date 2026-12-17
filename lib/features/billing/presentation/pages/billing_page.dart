@@ -8357,7 +8357,7 @@ class _BillingPageState extends State<BillingPage> {
       _QuickStatItem(
         icon: Icons.celebration_rounded,
         value: '',
-        label: _localizations.events,
+        label: _localizations.orders,
         color: AppTheme.paletteFF6C63FF,
         gradient: [AppTheme.paletteFF6C63FF, AppTheme.paletteFF8B5CF6],
         onTap: () {

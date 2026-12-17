@@ -13,6 +13,7 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/language_service.dart';
 import '../../domain/entities/event_order.dart';
 import '../../domain/utils/event_order_cancel_math.dart';
+import '../../domain/utils/order_list_date_default.dart';
 import '../cubit/event_order_cubit.dart';
 import '../cubit/event_order_state.dart';
 import '../../data/services/event_order_pdf_service.dart';
@@ -80,8 +81,8 @@ class _EventOrderListPageState extends State<EventOrderListPage>
   OrderType? _selectedType;
   String? _processingOrderId;
 
-  // Date filter
-  DateFilter _selectedDateFilter = DateFilter.today;
+  // Date filter — Event bookings → Today; All / Sales orders → All dates
+  DateFilter _selectedDateFilter = DateFilter.all;
   DateTime? _customStartDate;
   DateTime? _customEndDate;
 
@@ -99,8 +100,15 @@ class _EventOrderListPageState extends State<EventOrderListPage>
   void initState() {
     super.initState();
     _selectedType = widget.filterType;
+    _selectedDateFilter = _dateFilterForType(_selectedType);
     EventOrderScreenActions.add = () => _navigateToCreate(context);
     _initSyncService();
+  }
+
+  DateFilter _dateFilterForType(OrderType? type) {
+    return OrderListDateDefault.forFilter(type) == OrderListDatePreset.today
+        ? DateFilter.today
+        : DateFilter.all;
   }
 
   void _initSyncService() {
@@ -197,10 +205,10 @@ class _EventOrderListPageState extends State<EventOrderListPage>
   Widget _buildPremiumAppBar(BuildContext context) {
     final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
     final title = _selectedType == OrderType.event
-        ? l10n.events
+        ? l10n.eventBookings
         : _selectedType == OrderType.salesOrder
         ? l10n.salesOrders
-        : l10n.eventsAndOrders;
+        : l10n.orders;
     final subtitle = _selectedType == OrderType.event
         ? l10n.manageYourEvents
         : _selectedType == OrderType.salesOrder
@@ -329,7 +337,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
           ),
           _buildStatCard(
             expand: expand,
-            title: l10n.events,
+            title: l10n.eventBookings,
             value: eventCount,
             icon: Icons.celebration_rounded,
             gradient: [_eventColor, AppTheme.purple300],
@@ -338,7 +346,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
           ),
           _buildStatCard(
             expand: expand,
-            title: l10n.sales,
+            title: l10n.salesOrders,
             value: salesCount,
             icon: Icons.shopping_bag_rounded,
             gradient: [_salesColor, AppTheme.blue300],
@@ -388,13 +396,13 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                 ),
                 DesktopStat(
                   value: '$eventCount',
-                  label: l10n.events,
+                  label: l10n.eventBookings,
                   selected: _selectedType == OrderType.event,
                   onTap: () => _onTypeFilterChanged(context, OrderType.event),
                 ),
                 DesktopStat(
                   value: '$salesCount',
-                  label: l10n.sales,
+                  label: l10n.salesOrders,
                   selected: _selectedType == OrderType.salesOrder,
                   onTap: () =>
                       _onTypeFilterChanged(context, OrderType.salesOrder),
@@ -1465,6 +1473,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
     setState(() {
       _selectedType = type;
       _selectedStatus = null;
+      _selectedDateFilter = _dateFilterForType(type);
     });
     ctx.read<EventOrderCubit>().loadEventOrders(
       filterType: type,
@@ -1526,6 +1535,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         onTypeChanged: (newType) {
           setState(() {
             _selectedType = newType;
+            _selectedDateFilter = _dateFilterForType(newType);
           });
           cubit.loadEventOrders(filterType: newType, searchQuery: _searchQuery);
         },
@@ -2173,10 +2183,10 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                       ),
                       Text(
                         '${filteredOrders.length} ${_selectedType == OrderType.event
-                            ? 'events'
+                            ? 'event bookings'
                             : _selectedType == OrderType.salesOrder
-                            ? 'orders'
-                            : 'items'} will be included',
+                            ? 'sales orders'
+                            : 'orders'} will be included',
                         style: TextStyle(
                           fontFamily: 'Literata',
                           fontSize: 12,

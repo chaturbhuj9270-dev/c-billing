@@ -1076,7 +1076,7 @@ class HindiLocalization {
       'खरीदारी वापसी सफलतापूर्वक प्रोसेस हुई!';
 
   // Dashboard Extended
-  static const String upcomingEvents = 'आगामी कार्यक्रम';
+  static const String upcomingEvents = 'आगामी ऑर्डर';
   static const String upcoming = 'आगामी';
   static const String margin = 'मार्जिन';
   static const String itemsReturned = 'आइटम वापस किए गए';
@@ -1121,6 +1121,8 @@ class HindiLocalization {
   static const String newEvent = 'नया कार्यक्रम';
   static const String newOrder = 'नया ऑर्डर';
   static const String event = 'कार्यक्रम';
+  static const String eventBooking = 'इवेंट बुकिंग';
+  static const String eventBookings = 'इवेंट बुकिंग';
   static const String salesOrder = 'सेल्स ऑर्डर';
   static const String customerDetails = 'ग्राहक विवरण';
   static const String customerNameRequired = 'ग्राहक का नाम आवश्यक है';
@@ -1137,16 +1139,15 @@ class HindiLocalization {
   static const String noSubEventsAdded = 'कोई उप-कार्यक्रम नहीं जोड़ा गया';
   static const String tapToAddSubEvents =
       'हल्दी, संगीत आदि जैसे कार्यक्रम जोड़ने के लिए + टैप करें';
-  static const String eventsAndOrders = 'कार्यक्रम और ऑर्डर';
+  static const String eventsAndOrders = 'ऑर्डर';
   static const String salesOrders = 'सेल्स ऑर्डर';
-  static const String manageYourEvents = 'अपने कार्यक्रम प्रबंधित करें';
+  static const String manageYourEvents = 'अपनी इवेंट बुकिंग प्रबंधित करें';
   static const String manageYourOrders = 'अपने सेल्स ऑर्डर प्रबंधित करें';
-  static const String manageYourEventsAndOrders =
-      'अपने कार्यक्रम और सेल्स ऑर्डर प्रबंधित करें';
-  static const String searchEventsOrOrders = 'कार्यक्रम या ऑर्डर खोजें...';
+  static const String manageYourEventsAndOrders = 'अपने ऑर्डर प्रबंधित करें';
+  static const String searchEventsOrOrders = 'ऑर्डर खोजें...';
   static const String ordersCount = 'ऑर्डर';
   static const String clearStatus = 'स्थिति साफ़ करें';
-  static const String noEventsFound = 'कोई कार्यक्रम नहीं मिला';
+  static const String noEventsFound = 'कोई इवेंट बुकिंग नहीं मिली';
   static const String noSalesOrdersFound = 'कोई सेल्स ऑर्डर नहीं मिला';
   static const String noOrdersFound = 'कोई ऑर्डर नहीं मिला';
   static const String tapToCreateFirstOrder =
@@ -1162,18 +1163,18 @@ class HindiLocalization {
   static const String subEventsCount = 'उप-कार्यक्रम';
   static const String productsCount = 'उत्पाद';
   static const String displayMode = 'प्रदर्शन मोड';
-  static const String showEvents = 'कार्यक्रम दिखाएं';
-  static const String eventModeActive = 'कार्यक्रम मोड सक्रिय है';
-  static const String orderModeActive = 'ऑर्डर मोड सक्रिय है';
-  static const String eventModeTitle = 'कार्यक्रम मोड';
-  static const String orderModeTitle = 'ऑर्डर मोड';
+  static const String showEvents = 'इवेंट बुकिंग दिखाएं';
+  static const String eventModeActive = 'इवेंट बुकिंग मोड सक्रिय है';
+  static const String orderModeActive = 'सेल्स ऑर्डर मोड सक्रिय है';
+  static const String eventModeTitle = 'इवेंट बुकिंग';
+  static const String orderModeTitle = 'सेल्स ऑर्डर';
   static const String eventModeDescription =
-      'उप-कार्यक्रम, वेन्यू और शेड्यूल के साथ कार्यक्रम प्रबंधन के लिए';
+      'उप-कार्यक्रम, वेन्यू और शेड्यूल के साथ इवेंट बुकिंग प्रबंधन के लिए';
   static const String orderModeDescription =
       'उत्पादों और डिलीवरी के साथ सेल्स ऑर्डर प्रबंधन के लिए';
   static const String howItWorks = 'यह कैसे काम करता है';
   static const String settingsDescription =
-      'सक्षम होने पर, सूची कार्यक्रम-विशिष्ट सुविधाओं के साथ कार्यक्रमों पर केंद्रित होगी। '
+      'सक्षम होने पर, सूची इवेंट-विशिष्ट सुविधाओं के साथ इवेंट बुकिंग पर केंद्रित होगी। '
       'अक्षम होने पर, यह ऑर्डर-विशिष्ट सुविधाओं के साथ सेल्स ऑर्डर पर केंद्रित होगी। '
       'रिपोर्ट और इनवॉइस तदनुसार जेनरेट होंगे।';
   static const String addColumn = 'कॉलम जोड़ें';

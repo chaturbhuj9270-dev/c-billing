@@ -1070,7 +1070,7 @@ class EnglishLocalization {
       'Purchase return processed successfully!';
 
   // Dashboard Extended
-  static const String upcomingEvents = 'Upcoming Events';
+  static const String upcomingEvents = 'Upcoming orders';
   static const String upcoming = 'Upcoming';
   static const String margin = 'Margin';
   static const String itemsReturned = 'items returned';
@@ -1113,7 +1113,9 @@ class EnglishLocalization {
   static const String newEvent = 'New Event';
   static const String newOrder = 'New Order';
   static const String event = 'Event';
-  static const String salesOrder = 'Sales Order';
+  static const String eventBooking = 'Event booking';
+  static const String eventBookings = 'Event bookings';
+  static const String salesOrder = 'Sales order';
   static const String customerDetails = 'Customer Details';
   static const String customerNameRequired = 'Customer name is required';
   static const String eventDetails = 'Event Details';
@@ -1129,16 +1131,15 @@ class EnglishLocalization {
   static const String noSubEventsAdded = 'No sub-events added';
   static const String tapToAddSubEvents =
       'Tap + to add events like Haldi, Sangeet, etc.';
-  static const String eventsAndOrders = 'Events & Orders';
-  static const String salesOrders = 'Sales Orders';
-  static const String manageYourEvents = 'Manage your events';
+  static const String eventsAndOrders = 'Orders';
+  static const String salesOrders = 'Sales orders';
+  static const String manageYourEvents = 'Manage your event bookings';
   static const String manageYourOrders = 'Manage your sales orders';
-  static const String manageYourEventsAndOrders =
-      'Manage your events and sales orders';
-  static const String searchEventsOrOrders = 'Search events or orders...';
+  static const String manageYourEventsAndOrders = 'Manage your orders';
+  static const String searchEventsOrOrders = 'Search orders...';
   static const String ordersCount = 'orders';
   static const String clearStatus = 'Clear status';
-  static const String noEventsFound = 'No events found';
+  static const String noEventsFound = 'No event bookings found';
   static const String noSalesOrdersFound = 'No sales orders found';
   static const String noOrdersFound = 'No orders found';
   static const String tapToCreateFirstOrder =
@@ -1154,20 +1155,20 @@ class EnglishLocalization {
   static const String subEventsCount = 'sub-events';
   static const String productsCount = 'products';
   static const String displayMode = 'Display Mode';
-  static const String showEvents = 'Show Events';
-  static const String eventModeActive = 'Event mode is active';
-  static const String orderModeActive = 'Order mode is active';
-  static const String eventModeTitle = 'Event Mode';
-  static const String orderModeTitle = 'Order Mode';
+  static const String showEvents = 'Show event bookings';
+  static const String eventModeActive = 'Event booking mode is active';
+  static const String orderModeActive = 'Sales order mode is active';
+  static const String eventModeTitle = 'Event booking';
+  static const String orderModeTitle = 'Sales order';
   static const String eventModeDescription =
-      'For managing events with sub-events, venues, and schedules';
+      'For managing event bookings with sub-events, venues, and schedules';
   static const String orderModeDescription =
       'For managing sales orders with products and deliveries';
   static const String howItWorks = 'How it works';
   static const String settingsDescription =
-      'When enabled, the list will focus on Events with event-specific features. '
-      'When disabled, it will focus on Sales Orders with order-specific features. '
-      'Reports and invoices will be generated accordingly.';
+      'When enabled, the list focuses on event bookings with event-specific features. '
+      'When disabled, it focuses on sales orders with order-specific features. '
+      'Reports and invoices are generated accordingly.';
   static const String addColumn = 'Add Column';
   static const String addCustomFieldsDesc =
       'Add custom fields for events & sub-events';

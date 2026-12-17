@@ -709,7 +709,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       case WebShell.purchaseReturn:
         return _localizations.purchaseReturn;
       case WebShell.events:
-        return _localizations.events;
+        return _localizations.orders;
       case WebShell.quotations:
         return _localizations.quotations;
       case WebShell.barcode:
@@ -1401,7 +1401,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       Icons.keyboard_return_rounded,
       _localizations.purchaseReturnShort,
     );
-    add(WebShell.events, Icons.auto_awesome_rounded, _localizations.events);
+    add(WebShell.events, Icons.auto_awesome_rounded, _localizations.orders);
     add(WebShell.quotations, Icons.description_outlined, _localizations.quotations);
     add(WebShell.barcode, Icons.barcode_reader, _localizations.barcode);
     add(WebShell.expenses, Icons.account_balance_wallet_outlined, 'Expenses');
@@ -2483,7 +2483,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     // Events & sales orders booked in the selected period (cancelled and
     // converted orders excluded).
     final eventsCard = _buildWebMetricCard(
-      title: _localizations.eventsAndOrders,
+      title: _localizations.orders,
       amount: _formatWebAmount(data.eventOrdersAmount),
       subtitle:
           '${data.totalEventOrders} ${_localizations.dashEventsBookings} · ${_localizations.dashEventsAdvance} ${_formatWebAmount(data.eventOrdersAdvance)} · ${_localizations.dashEventsDue} ${_formatWebAmount(data.eventOrdersPending)}',
@@ -3371,7 +3371,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     // Events & sales orders booked in the selected period (cancelled and
     // converted orders excluded). Same style as the sales cards.
     final eventsCard = _buildGradientMetricCard(
-      title: _localizations.eventsAndOrders,
+      title: _localizations.orders,
       amount: _formatAmount(data.eventOrdersAmount),
       subtitle:
           '${data.totalEventOrders} ${_localizations.dashEventsBookings} • ${_localizations.dashEventsAdvance}: ${_formatAmount(data.eventOrdersAdvance)} • ${_localizations.dashEventsDue}: ${_formatAmount(data.eventOrdersPending)}',

@@ -10617,6 +10617,28 @@ class AppLocalizations {
     }
   }
 
+  String get eventBooking {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.eventBooking;
+      case 'Marathi':
+        return MarathiLocalization.eventBooking;
+      default:
+        return EnglishLocalization.eventBooking;
+    }
+  }
+
+  String get eventBookings {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.eventBookings;
+      case 'Marathi':
+        return MarathiLocalization.eventBookings;
+      default:
+        return EnglishLocalization.eventBookings;
+    }
+  }
+
   String get salesOrder {
     switch (languageCode) {
       case 'Hindi':

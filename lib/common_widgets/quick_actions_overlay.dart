@@ -209,7 +209,7 @@ List<QuickActionItem> buildQuickActionItems(
     QuickActionItem(
       id: QuickActionIds.events,
       icon: Icons.auto_awesome_rounded,
-      label: l10n.events,
+      label: l10n.orders,
       color: AppTheme.deepPurple200,
       gradient: const [AppTheme.paletteFF6C63FF, AppTheme.paletteFF8B5CF6],
       onTap: () => open(const EventOrderListPage(), WebShell.events),

@@ -755,7 +755,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               Text(
                 AppLocalizations.of(
                   LanguageService.instance.currentLanguage,
-                ).event,
+                ).eventBooking,
               ),
             ],
           ),
