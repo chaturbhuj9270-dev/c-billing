@@ -2392,30 +2392,55 @@ class _PurchasePageState extends State<PurchasePage>
       unitsPerPack: product.unitsPerPack,
     );
     final packUnit = product.packUnit?.trim();
-    final packEnabled =
-        product.hasPackSell &&
+    final packAvailable = packUnit != null &&
+        packUnit.isNotEmpty &&
+        PurchaseSettingsService.instance.isUnitAvailable(packUnit);
+    final fallbackStock = PurchaseSettingsService.instance.defaultUnit;
+
+    // Nested pack (Box→Bottle→base) when product already has inner factors.
+    final nestedConfigured = PackUnitConversion.hasNestedPack(
+      innerUnit: product.innerUnit,
+      innerUnitsPerPack: product.innerUnitsPerPack,
+      baseQtyPerInner: product.baseQtyPerInner,
+    );
+    if (product.hasPackSell &&
         packUnit != null &&
         packUnit.isNotEmpty &&
-        PurchaseSettingsService.instance.isUnitAvailable(packUnit) &&
-        preferred.toLowerCase() == packUnit.toLowerCase();
-    if (packEnabled) {
+        preferred.toLowerCase() == packUnit.toLowerCase() &&
+        nestedConfigured) {
       _buyAsPack = true;
       _purchasePackUnit = packUnit;
       _applyNestedFromProduct(product);
-      if (_useNestedPack) {
-        // Nested: effective base is derived; keep single-level field empty.
-        _unitsPerPackController.clear();
-      } else {
-        _unitsPerPackController.text = product.unitsPerPack > 1
-            ? '${product.unitsPerPack}'
-            : '';
-      }
+      _unitsPerPackController.clear();
       if (product.unit != null && product.unit!.trim().isNotEmpty) {
         _selectedUnit = product.unit!.trim();
       } else {
         _selectedUnit =
             PackUnitConversion.suggestedBaseUnitForPack(_purchasePackUnit) ??
-            PurchaseSettingsService.instance.defaultUnit;
+            fallbackStock;
+      }
+      return;
+    }
+
+    final packSel = PackPurchasePricing.resolvePackBuySelection(
+      stockUnit: product.unit,
+      packUnit: product.packUnit,
+      unitsPerPack: product.unitsPerPack,
+      preferredPurchaseUnit: preferred,
+      packUnitAvailable: packAvailable,
+      isPackContainer: PackUnitConversion.isKnownPackUnit,
+      suggestedBaseUnit: PackUnitConversion.suggestedBaseUnitForPack,
+      fallbackStockUnit: fallbackStock,
+    );
+    if (packSel != null) {
+      _buyAsPack = true;
+      _purchasePackUnit = packSel.purchasePackUnit;
+      _selectedUnit = packSel.stockUnit;
+      _applyNestedFromProduct(product);
+      if (_useNestedPack) {
+        _unitsPerPackController.clear();
+      } else {
+        _unitsPerPackController.text = packSel.unitsPerPackText;
       }
       return;
     }
@@ -2441,19 +2466,6 @@ class _PurchasePageState extends State<PurchasePage>
       if (alt.purchasePrice != null && alt.purchasePrice! > 0) {
         _priceController.text = MoneyFormat.amount(alt.purchasePrice!);
       }
-      return;
-    }
-
-    // Preferred may still be pack even if packEnabled failed availability —
-    // fall back to pack when product has pack and preferred matches.
-    if (product.hasPackSell &&
-        packUnit != null &&
-        preferred.toLowerCase() == packUnit.toLowerCase()) {
-      _buyAsPack = true;
-      _purchasePackUnit = packUnit;
-      _unitsPerPackController.text = product.unitsPerPack > 1
-          ? '${product.unitsPerPack}'
-          : '';
     }
   }
 
@@ -4035,9 +4047,11 @@ class _PurchasePageState extends State<PurchasePage>
             ),
           ),
           const SizedBox(height: 14),
-          // Measurement units from Settings → Available Units (incl. packs).
+          // Master unit (pack) or flat subunit from Settings → available units.
           _buildChipSelector(
-            label: _localizations.measurementUnit,
+            label: _buyAsPack
+                ? _localizations.masterUnitPurchaseLabel
+                : _localizations.measurementUnit,
             options: _purchaseUnitChipOptions,
             selectedValue: _buyAsPack ? _purchasePackUnit : _selectedUnit,
             onSelected: _onPurchaseUnitSelected,
@@ -4047,7 +4061,7 @@ class _PurchasePageState extends State<PurchasePage>
           if (_buyAsPack) ...[
             const SizedBox(height: 12),
             _buildChipSelector(
-              label: _localizations.stockUnitInsidePack(
+              label: _localizations.subunitPurchaseLabel(
                 _purchasePackUnit ?? 'pack',
               ),
               options: _baseStockUnitOptions,
@@ -4699,17 +4713,20 @@ class _PurchasePageState extends State<PurchasePage>
           _sectionHeading(Icons.currency_rupee_rounded, _localizations.pricing),
           const SizedBox(height: 16),
           if (showPackPricing) ...[
-            // Pack flow: pack price → items in pack → auto base → sale prices.
-            _buildPriceField(
-              controller: _packPurchasePriceController,
-              label: _localizations.purchasePricePerPack(packLabel),
-              hint: '0.00',
-              onChanged: (_) {
-                _syncBasePurchaseFromPack();
-                _calculateTotal();
-              },
+            // Master/subunit flow: units-per-master → ₹/master → auto ₹/subunit
+            // → sale master + sale subunit. Nested pack toggle stays optional.
+            Text(
+              _localizations.packPricingStepsHint(
+                packLabel: packLabel,
+                unitLabel: unitLabel,
+              ),
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontSize: 12,
+                color: AppTheme.grey600,
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
               title: Text(
@@ -4871,7 +4888,6 @@ class _PurchasePageState extends State<PurchasePage>
                 ),
               ),
             ] else ...[
-              const SizedBox(height: 12),
               _buildTextField(
                 controller: _unitsPerPackController,
                 label: _localizations.unitsPerPackLabel(
@@ -4898,8 +4914,18 @@ class _PurchasePageState extends State<PurchasePage>
             ],
             const SizedBox(height: 12),
             _buildPriceField(
+              controller: _packPurchasePriceController,
+              label: _localizations.purchasePricePerPack(packLabel),
+              hint: '0.00',
+              onChanged: (_) {
+                _syncBasePurchaseFromPack();
+                _calculateTotal();
+              },
+            ),
+            const SizedBox(height: 12),
+            _buildPriceField(
               controller: _priceController,
-              label: _localizations.purchasePricePerUnit(unitLabel),
+              label: _localizations.purchasePricePerUnitAuto(unitLabel),
               hint: '0.00',
               readOnly: true,
             ),

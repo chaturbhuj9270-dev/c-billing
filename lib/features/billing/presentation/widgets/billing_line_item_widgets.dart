@@ -20,7 +20,7 @@ double resolveBillItemMaxStock({
   required List<PurchaseBatchEntity> availableBatches,
   List<Product> allProducts = const [],
 }) {
-  final realProductId = item.productId.split('_batch_').first;
+  final realProductId = billLineProductId(item.productId);
   Product? product;
   for (final p in products) {
     if (productIdsMatch(p.id, realProductId)) {

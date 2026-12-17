@@ -3420,6 +3420,63 @@
       ]
     },
     {
+      "id": "glassy-toast",
+      "name": "Glass 3D toasts tinted by severity (success/error/warning/primary)",
+      "files": [
+        "lib/core/ui/glassy_toast.dart",
+        "lib/core/ui/glassy_toast_style.dart",
+        "lib/common_widgets/glass_bevel_frame.dart"
+      ],
+      "invariants": [
+        "App feedback uses GlassyToast.show (Overlay top pill). isError:true still maps to error; omitting kind with isError:false maps to success. Explicit kind wins over isError.",
+        "Toast chrome matches bottom-nav glass: BackdropFilter blur, kind-tinted gradient fill, upper gloss sheen, GlassBevelBorderPainter rim, accent-tinted soft shadow. Not an opaque solid white/card-only pill.",
+        "Severity accents: success=greenPrimary, error=toneRose, warning=toneAmber, primary=AppColors.action at paint time. Progress bar and icon use the same accent. Optional GlassyToast.success/error/warning/primary wrappers call show with kind.",
+        "Does not write customer or supplier ledgers, open collection .snapshots(), or use Timer.periodic. GlassyBottomNavBar behaviour is unchanged."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/ui/glassy_toast_style.dart",
+          "contains": "enum GlassyToastKind"
+        },
+        {
+          "file": "lib/core/ui/glassy_toast_style.dart",
+          "contains": "resolveKind"
+        },
+        {
+          "file": "lib/core/ui/glassy_toast.dart",
+          "contains": "BackdropFilter"
+        },
+        {
+          "file": "lib/core/ui/glassy_toast.dart",
+          "contains": "GlassBevelBorderPainter"
+        },
+        {
+          "file": "lib/core/ui/glassy_toast.dart",
+          "contains": "bool isError = false"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/core/ui/glassy_toast.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "toast UI must not touch the ledger"
+        },
+        {
+          "file": "lib/core/ui/glassy_toast.dart",
+          "contains": "Timer.periodic",
+          "why": "toast must not poll"
+        },
+        {
+          "file": "lib/core/ui/glassy_toast.dart",
+          "contains": ".snapshots()",
+          "why": "toast must not open Firestore listeners"
+        }
+      ],
+      "tests": [
+        "test/regression/glassy_toast_style_test.dart"
+      ]
+    },
+    {
       "id": "event-order-service-charges",
       "name": "Event / sales order named other service charges (like billing)",
       "files": [
@@ -3982,6 +4039,10 @@
         {
           "file": "lib/features/customer/presentation/widgets/customer_summary_widget.dart",
           "contains": "OverviewCollapsePrefs.pageCustomers"
+        },
+        {
+          "file": "lib/features/supplier/presentation/widgets/supplier_summary_widget.dart",
+          "contains": "OverviewCollapsePrefs.pageSuppliers"
         },
         {
           "file": "lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart",
@@ -5115,9 +5176,11 @@
         "lib/features/inventory_management/domain/utils/purchase_line_total.dart",
         "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
         "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
         "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
         "lib/features/billing/presentation/pages/billing_page.dart",
         "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+        "lib/core/utils/product_id_matching.dart",
         "lib/core/printing/models/print_bill_data.dart",
         "lib/core/printing/services/pdf_bill_service.dart",
         "lib/features/billing/data/services/bill_report_pdf_generator.dart",
@@ -5134,8 +5197,11 @@
         "Pack buy defaults GST to includeGst (Exclude GST toggle OFF); toggle ON uses excludeGst. Both paths reuse PurchaseTaxCalculator / PurchaseLineTotal. Non-pack buys keep Excluding/Including chips + shop/product GstModeResolver. No separate pack GST rate. Customer ledger still written only via CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots().",
         "Pack buy leaves pack sale and item sale empty on product/unit select (user must enter both); never auto-fill sale from purchase cost.",
         "Items-in-pack (e.g. Ltr per Box) starts empty for new pack selection; the pack pricing UI stays visible while the field is empty or being edited (gated on pack unit selected, not unitsPerPack > 1). Save requires unitsPerPack > 1 when pack is selected.",
+        "Strip>>Tablet: selecting Strip (chip or product.unit=Strip) shows unitsPerPack + Purchase/Strip + auto ₹/Tablet + Sale/Strip and Sale/Tablet (loose); totals use PackPurchasePricing / PurchaseLineTotal pack path.",
         "Billing cart shows sale unit chips for pack vs base (same idea as purchase/add-items dialog); chosen sellUnit is what Bill Report Settings Unit column and invoice PDF print via displayUnit / PrintBillItem.displayUnitLabel.",
-        "Optional nested pack (Box\u2192Bottle\u2192base): innerUnit/innerUnitsPerPack/baseQtyPerInner nullable; when unset, single-level pack behaviour unchanged. Effective unitsPerPack = innerUnitsPerPack \u00d7 baseQtyPerInner is persisted so PackUnitConversion.toBaseQuantity / hasPack keep working. FIFO/stock stay base-only. Billing may sell Box/Bottle/base when nested configured."
+        "Optional nested pack (Box\u2192Bottle\u2192base): innerUnit/innerUnitsPerPack/baseQtyPerInner nullable; when unset, single-level pack behaviour unchanged. Effective unitsPerPack = innerUnitsPerPack \u00d7 baseQtyPerInner is persisted so PackUnitConversion.toBaseQuantity / hasPack keep working. FIFO/stock stay base-only. Billing may sell Box/Bottle/base when nested configured.",
+        "Edit Purchase for pack products shows the same master/subunit pricing fields as Add (units-per-master, Purchase ₹/master, auto ₹/subunit, Sale ₹/master, Sale ₹/subunit) via PackPurchasePricing.seedEditPackForm / resolveEditPackSave; FIFO batch still stores base qty and base unit cost. Non-pack edits keep the flat purchase+sale row.",
+        "Billing _findProductById uses billLineProductId (strip `_batch_`) + productIdsMatch so cart lines keyed as productId_batch_N still load packSalesPrice when switching Strip↔Tablet; never treat pack list price as per-base without ÷ unitsPerPack."
       ],
       "anchors": [
         {
@@ -5241,6 +5307,38 @@
         {
           "file": "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
           "contains": "MoneyFormat.amount"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
+          "contains": "resolvePackBuySelection"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "PackPurchasePricing.resolvePackBuySelection"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
+          "contains": "seedEditPackForm"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
+          "contains": "resolveEditPackSave"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "PackPurchasePricing.seedEditPackForm"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "salePricePerPack"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "billLineProductId"
+        },
+        {
+          "file": "lib/core/utils/product_id_matching.dart",
+          "contains": "String billLineProductId"
         }
       ],
       "forbidden": [
@@ -5283,6 +5381,16 @@
           "file": "lib/core/printing/services/pdf_bill_service.dart",
           "contains": "Unit not available in PrintBillItem",
           "why": "invoice Unit column must print sellUnit via displayUnitLabel"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "if (p.id == productId) return p;",
+          "why": "cart keys include _batch_; exact id match drops packSalesPrice when switching Strip/Tablet"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "edit purchase pack pricing must never write the customer ledger"
         }
       ],
       "tests": [
@@ -5291,7 +5399,9 @@
         "test/regression/pack_purchase_pricing_test.dart",
         "test/regression/pack_units_per_pack_edit_test.dart",
         "test/regression/nested_pack_conversion_test.dart",
-        "test/regression/money_format_test.dart"
+        "test/regression/money_format_test.dart",
+        "test/regression/strip_tablet_pack_flow_test.dart",
+        "test/regression/product_id_local_parse_test.dart"
       ]
     },
     {
@@ -5313,15 +5423,16 @@
       ],
       "invariants": [
         "Shop unit catalog syncs to users/{ownerId}/product_settings/units (custom-fields pattern) with local cache; no Timer.periodic and no collection .snapshots().",
-        "Pack UI uses UnitCatalogService.isPackContainer (isPackContainer flag), not only hardcoded Strip/Bag/Box; packUnit/unitsPerPack/packSalesPrice remain on the product.",
+        "Pack UI uses UnitCatalogService.isPackContainer: catalog isPackContainer flag, with built-in Strip/Bag/Box/Dozen always treated as packs even when a stale Firestore row omitted the flag (repairBuiltInPackDefinitions heals persistence). Custom pack names still require the flag + defaultSubUnit. packUnit/unitsPerPack/packSalesPrice remain on the product.",
         "Adding a custom master/pack unit requires a subunit (defaultSubUnit); the subunit is auto-added to the catalog if missing. Old catalog docs without defaultSubUnit still load. suggestedBaseUnitForPack prefers catalog defaultSubUnit then built-in map.",
         "Product may store defaultPurchaseUnit, defaultSalesUnit and uomConversionsJson (decimal factorToStock). Inventory/FIFO always use stock unit (unit); purchase and sale convert via PackUnitConversion.factorToStock / toStockQuantity.",
         "Customer ledger writes stay only in CustomerTransactionOfflineController. Event/sales orders stay stock-unit in this story.",
         "Purchase Settings available/default unit membership is case-insensitive (PurchaseSettingsService.listHasUnit / setDefaultUnit / setAvailableUnits). After toggling Available Units the page refreshes _defaultUnit from the service so Default Unit chips stay selectable and purchase screen chips follow availableUnits.",
-        "UnitCatalogService.isPackContainer uses the pack flag only (not isActive). setPackContainer ensures the catalog row exists, re-activates when marking pack, and adds the unit to purchase availableUnits. Available Units toggles also call setUnitActive so Pack/container chips are not stuck grey after unselect.",
+        "UnitCatalogService.isPackContainer does not require isActive. setPackContainer ensures the catalog row exists, re-activates when marking pack, and adds the unit to purchase availableUnits. Available Units toggles also call setUnitActive; enabling a pack-family / built-in pack name persists isPackContainer + defaultSubUnit so Add Purchase never shows flat ₹/Strip without tablets-per-strip.",
         "Purchase Settings unit chips come from UnitCatalogService catalog (catalogUnitNames / packContainerDefinitions), not PurchaseSettingsService.builtInUnits as the sole UI source. builtInUnits only seed an empty catalog via _buildDefaultCatalog / ensureCatalogSeeded when empty; non-empty catalogs are not force-filled with every built-in.",
-        "Settings UI groups enable/disable chips by UnitFamily (mass/volume/length/count/pack/other) with educational hierarchy hints; pack section shows only marked pack containers plus Add pack flow with required subunit picker from enabled base units; default unit chips are enabled units only.",
-        "Add Purchase measurement-unit chip row (_purchaseUnitChipOptions) and pack stock-unit chips (_baseStockUnitOptions) order the currently selected unit first via orderUnitsWithSelectedFirst (case-insensitive) so the selection is visible without scrolling; membership still comes from availableUnits."
+        "Settings UI groups enable/disable chips as Master units vs Subunits via UnitFamily.splitMasterAndSubunits (isPackContainer / pack-family aliases) — not Weight/Volume/Length/Count/Other as the primary UX. Add Custom asks Master vs Subunit; Master requires defaultSubUnit from enabled base units. Default unit chips are enabled units only. UnitFamily.groupNames remains for catalog education/tests.",
+        "Add Purchase measurement-unit chip row (_purchaseUnitChipOptions) and pack stock-unit chips (_baseStockUnitOptions) order the currently selected unit first via orderUnitsWithSelectedFirst (case-insensitive) so the selection is visible without scrolling; membership still comes from availableUnits.",
+        "Add Purchase uses PackPurchasePricing.resolvePackBuySelection so product.unit=Strip (or other pack container) without packUnit still opens pack UI (units-per-pack + ₹/Strip + ₹/Tablet sale). Correct Strip→Tablet masters keep stock as Tablet."
       ],
       "anchors": [
         {
@@ -5354,11 +5465,31 @@
         },
         {
           "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
-          "contains": "UnitFamily.groupNames"
+          "contains": "UnitFamily.splitMasterAndSubunits"
         },
         {
           "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
-          "contains": "forcePack: true"
+          "contains": "_buildMasterUnitsChipSelector"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+          "contains": "_buildSubunitChipsSelector"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+          "contains": "unitKindPickerLabel"
+        },
+        {
+          "file": "lib/core/services/unit_family.dart",
+          "contains": "splitMasterAndSubunits"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "masterUnitPurchaseLabel"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "purchasePricePerUnitAuto"
         },
         {
           "file": "lib/core/services/unit_catalog_service.dart",
@@ -5383,6 +5514,26 @@
         {
           "file": "lib/core/services/unit_catalog_service.dart",
           "contains": "Seeds built-ins (+ legacy customs) only when the catalog is empty"
+        },
+        {
+          "file": "lib/core/services/unit_catalog_service.dart",
+          "contains": "repairBuiltInPackDefinitions"
+        },
+        {
+          "file": "lib/core/services/unit_catalog_service.dart",
+          "contains": "isBuiltInPackName"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+          "contains": "looksLikePack"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
+          "contains": "resolvePackBuySelection"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "PackPurchasePricing.resolvePackBuySelection"
         },
         {
           "file": "lib/core/services/unit_catalog_service.dart",
@@ -5438,6 +5589,16 @@
           "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
           "contains": "PurchaseSettingsService.instance.allUnits",
           "why": "settings chips must not force the hardcoded builtInUnits grid as the sole source of truth"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+          "contains": "UnitFamily.groupNames",
+          "why": "Purchase Settings primary UX is Master vs Subunit (splitMasterAndSubunits), not six Weight/Volume/Length family groups"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+          "contains": "unitFamilyMass",
+          "why": "do not resurrect Weight/Volume/Length section titles as the settings chip grouping"
         }
       ],
       "tests": [
@@ -5445,7 +5606,9 @@
         "test/regression/purchase_default_unit_test.dart",
         "test/regression/pack_container_chip_test.dart",
         "test/regression/unit_family_settings_test.dart",
-        "test/regression/purchase_gst_edit_and_unit_order_test.dart"
+        "test/regression/master_subunit_settings_test.dart",
+        "test/regression/purchase_gst_edit_and_unit_order_test.dart",
+        "test/regression/strip_tablet_pack_flow_test.dart"
       ]
     },
     {
@@ -6143,7 +6306,9 @@
         "supplier_transactions syncs offline-first Drift + Firestore (rules match, SupplierTransactionSyncService, LiveSyncService entry). No Timer.periodic and no collection .snapshots().",
         "UI terminology uses Payable / Pending payable / Paid \u2014 not customer Collect words. Strings exist in english, hindi and marathi.",
         "Supplier profile form never writes pendingPayable; supplier sync preserves local pendingPayable on profile import until ledger recompute.",
-        "Ledger recompute skips rewriting SupplierEntity.pendingPayable (and does not flip syncStatus to updated) when the value is unchanged within epsilon — pendingPayableNeedsWrite — so LiveSync does not thrash supplier pushes / cloud icons."
+        "Ledger recompute skips rewriting SupplierEntity.pendingPayable (and does not flip syncStatus to updated) when the value is unchanged within epsilon — pendingPayableNeedsWrite — so LiveSync does not thrash supplier pushes / cloud icons.",
+        "Supplier list / ledger chrome mirrors customer visual language (GlassIconFab, GlassSummaryCard, SyncStatusIcon + Synced text, pending-payable panel, ledger header card, summary icon cards, Add payable / Record payment CTAs) without changing ledger math or writers.",
+        "Supplier list maps include pendingPayable from SupplierEntity for display only; writes still only via SupplierTransactionOfflineController."
       ],
       "anchors": [
         {
@@ -6193,6 +6358,38 @@
         {
           "file": "lib/features/supplier/presentation/pages/enhanced_supplier_page.dart",
           "contains": "openSupplierTransactionsPage"
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/enhanced_supplier_page.dart",
+          "contains": "GlassIconFab("
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/enhanced_supplier_page.dart",
+          "contains": "'pendingPayable': e.pendingPayable"
+        },
+        {
+          "file": "lib/features/supplier/presentation/widgets/supplier_list_widget.dart",
+          "contains": "SyncStatusIcon("
+        },
+        {
+          "file": "lib/features/supplier/presentation/widgets/supplier_list_widget.dart",
+          "contains": "onPayTap"
+        },
+        {
+          "file": "lib/features/supplier/presentation/widgets/supplier_summary_widget.dart",
+          "contains": "GlassSummaryCard("
+        },
+        {
+          "file": "lib/features/supplier/presentation/widgets/supplier_summary_widget.dart",
+          "contains": "OverviewCollapsePrefs.pageSuppliers"
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/supplier_transactions_page.dart",
+          "contains": "_buildHeader()"
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/supplier_transactions_page.dart",
+          "contains": "_PaymentMethodChip"
         },
         {
           "file": "lib/core/database/app_database.dart",
@@ -6246,6 +6443,16 @@
           "file": "lib/features/supplier/presentation/pages/supplier_transactions_page.dart",
           "contains": "Collect",
           "why": "supplier UI must not use customer Collect wording"
+        },
+        {
+          "file": "lib/features/supplier/presentation/widgets/supplier_list_widget.dart",
+          "contains": "Collect",
+          "why": "supplier list must not use customer Collect wording"
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/enhanced_supplier_page.dart",
+          "contains": "Collect",
+          "why": "supplier page must not use customer Collect wording"
         },
         {
           "file": "lib/features/supplier/offline/controllers/supplier_transaction_offline_controller.dart",

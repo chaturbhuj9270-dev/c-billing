@@ -54,8 +54,8 @@ void main() {
     });
 
     test('settings must not treat builtInUnits list as the only chip source', () {
-      // Regression intent: chip source is catalog names + available, grouped
-      // by UnitFamily — free custom names land in other/pack, not a fixed grid.
+      // Educational groupNames still classifies free custom names; Purchase
+      // Settings primary UX uses splitMasterAndSubunits (Master vs Subunit).
       final customOnly = UnitFamily.groupNames(
         ['Carton', 'Jar', 'MyUnit'],
         isPackContainer: (n) {
@@ -66,6 +66,16 @@ void main() {
       expect(customOnly[UnitFamilyKind.pack], ['Carton', 'Jar']);
       expect(customOnly[UnitFamilyKind.other], ['MyUnit']);
       expect(customOnly[UnitFamilyKind.mass], isEmpty);
+
+      final roles = UnitFamily.splitMasterAndSubunits(
+        ['Carton', 'Jar', 'MyUnit'],
+        isPackContainer: (n) {
+          final l = n.toLowerCase();
+          return l == 'carton' || l == 'jar';
+        },
+      );
+      expect(roles.masters, ['Carton', 'Jar']);
+      expect(roles.subunits, ['MyUnit']);
     });
   });
 }

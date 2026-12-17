@@ -1666,7 +1666,15 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
   void initState() {
     super.initState();
     _filteredBatches = widget.batches;
-    _selectedSellUnit = widget.unit ?? 'pcs';
+    // Prefer pack sell unit when configured (matches barcode/index quick-add).
+    final preferred = PackUnitConversion.resolveDefaultSalesUnit(
+      stockUnit: widget.unit,
+      packUnit: widget.packUnit,
+      unitsPerPack: widget.unitsPerPack,
+    );
+    _selectedSellUnit = widget.supportsPackSell
+        ? preferred
+        : (widget.unit ?? 'pcs');
     if (widget.batches.isNotEmpty) {
       _selectedBatchIndex = 0;
     }

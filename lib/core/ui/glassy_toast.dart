@@ -1,7 +1,13 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/common_widgets/glass_bevel_frame.dart';
+import 'package:c_billing/core/ui/glassy_toast_style.dart';
 
-/// Top pill toast: icon + title/subtitle + close + lifetime progress bar.
+export 'glassy_toast_style.dart';
+
+/// Top pill toast: frosted glass (like the bottom tab bar), tinted by severity.
 class GlassyToast {
   static OverlayEntry? _currentEntry;
 
@@ -10,6 +16,7 @@ class GlassyToast {
     String message, {
     String? subtitle,
     bool isError = false,
+    GlassyToastKind? kind,
     IconData? icon,
     Duration duration = const Duration(milliseconds: 3200),
   }) {
@@ -26,13 +33,19 @@ class GlassyToast {
           WidgetsBinding.instance.platformDispatcher.views.first,
         );
 
+    final resolved = GlassyToastStyle.resolveKind(isError: isError, kind: kind);
     final isDark = AppColors.isDark(context);
+    final themeAction = AppColors.action(context);
+    final accent =
+        GlassyToastStyle.fixedAccent(resolved) ?? themeAction;
+
     late OverlayEntry entry;
     entry = OverlayEntry(
       builder: (_) => _GlassyToastWidget(
         title: message,
         subtitle: subtitle,
-        isError: isError,
+        kind: resolved,
+        accent: accent,
         isDark: isDark,
         icon: icon,
         duration: duration,
@@ -48,6 +61,74 @@ class GlassyToast {
     overlay.insert(entry);
   }
 
+  static void success(
+    BuildContext context,
+    String message, {
+    String? subtitle,
+    IconData? icon,
+    Duration duration = const Duration(milliseconds: 3200),
+  }) {
+    show(
+      context,
+      message,
+      subtitle: subtitle,
+      kind: GlassyToastKind.success,
+      icon: icon,
+      duration: duration,
+    );
+  }
+
+  static void error(
+    BuildContext context,
+    String message, {
+    String? subtitle,
+    IconData? icon,
+    Duration duration = const Duration(milliseconds: 3200),
+  }) {
+    show(
+      context,
+      message,
+      subtitle: subtitle,
+      kind: GlassyToastKind.error,
+      icon: icon,
+      duration: duration,
+    );
+  }
+
+  static void warning(
+    BuildContext context,
+    String message, {
+    String? subtitle,
+    IconData? icon,
+    Duration duration = const Duration(milliseconds: 3200),
+  }) {
+    show(
+      context,
+      message,
+      subtitle: subtitle,
+      kind: GlassyToastKind.warning,
+      icon: icon,
+      duration: duration,
+    );
+  }
+
+  static void primary(
+    BuildContext context,
+    String message, {
+    String? subtitle,
+    IconData? icon,
+    Duration duration = const Duration(milliseconds: 3200),
+  }) {
+    show(
+      context,
+      message,
+      subtitle: subtitle,
+      kind: GlassyToastKind.primary,
+      icon: icon,
+      duration: duration,
+    );
+  }
+
   static void dismiss() {
     _currentEntry?.remove();
     _currentEntry = null;
@@ -57,7 +138,8 @@ class GlassyToast {
 class _GlassyToastWidget extends StatefulWidget {
   final String title;
   final String? subtitle;
-  final bool isError;
+  final GlassyToastKind kind;
+  final Color accent;
   final bool isDark;
   final IconData? icon;
   final Duration duration;
@@ -67,7 +149,8 @@ class _GlassyToastWidget extends StatefulWidget {
   const _GlassyToastWidget({
     required this.title,
     this.subtitle,
-    required this.isError,
+    required this.kind,
+    required this.accent,
     required this.isDark,
     this.icon,
     required this.duration,
@@ -88,6 +171,8 @@ class _GlassyToastWidgetState extends State<_GlassyToastWidget>
   late final Animation<double> _scale;
 
   bool _dismissed = false;
+
+  static const double _radius = 28;
 
   @override
   void initState() {
@@ -135,14 +220,15 @@ class _GlassyToastWidgetState extends State<_GlassyToastWidget>
 
   @override
   Widget build(BuildContext context) {
-    final isError = widget.isError;
+    final accent = widget.accent;
     final isDark = widget.isDark;
-    final accent = isError ? AppTheme.toneRose : AppColors.action(context);
-    final iconBg = accent.withValues(alpha: isDark ? 0.22 : 0.12);
-    final iconData = widget.icon ??
-        (isError ? Icons.error_outline_rounded : Icons.check_rounded);
+    final iconBg = accent.withValues(alpha: isDark ? 0.28 : 0.16);
+    final iconData = widget.icon ?? GlassyToastStyle.defaultIcon(widget.kind);
     final screenW = MediaQuery.sizeOf(context).width;
     final toastW = (screenW - 32).clamp(280.0, 420.0);
+    final textColor = isDark ? AppTheme.darkTextPrimary : AppTheme.black87;
+    final mutedColor =
+        isDark ? AppTheme.darkTextMuted : AppTheme.black.withValues(alpha: 0.55);
 
     final card = AnimatedBuilder(
       animation: Listenable.merge([_enter, _life]),
@@ -154,120 +240,200 @@ class _GlassyToastWidgetState extends State<_GlassyToastWidget>
             scale: _scale,
             child: Material(
               color: AppTheme.transparent,
-              child: Container(
-                width: toastW,
+              child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: isDark ? AppColors.card(context) : AppTheme.white,
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: isDark
-                        ? AppColors.border(context)
-                        : AppTheme.black.withValues(alpha: 0.06),
-                  ),
+                  borderRadius: BorderRadius.circular(_radius),
                   boxShadow: [
                     BoxShadow(
-                      color: AppTheme.black.withValues(
-                        alpha: isDark ? 0.35 : 0.10,
-                      ),
-                      blurRadius: 18,
+                      color: accent.withValues(alpha: isDark ? 0.32 : 0.18),
+                      blurRadius: 22,
                       offset: const Offset(0, 8),
+                    ),
+                    BoxShadow(
+                      color: AppTheme.black.withValues(
+                        alpha: isDark ? 0.40 : 0.10,
+                      ),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: Stack(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 12, 8, 14),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: iconBg,
-                            ),
-                            child: Icon(iconData, color: accent, size: 22),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  widget.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: 'Literata',
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w800,
-                                    height: 1.2,
-                                    color: AppColors.primaryText(context),
-                                    decoration: TextDecoration.none,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(_radius),
+                  child: BackdropFilter(
+                    filter: ImageFilter.compose(
+                      outer: const ColorFilter.matrix(<double>[
+                        1.25, -0.12, -0.12, 0, 0, //
+                        -0.12, 1.25, -0.12, 0, 0, //
+                        -0.12, -0.12, 1.25, 0, 0, //
+                        0, 0, 0, 1, 0,
+                      ]),
+                      inner: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                    ),
+                    child: CustomPaint(
+                      foregroundPainter: GlassBevelBorderPainter(
+                        isDark: isDark,
+                        themeColor: accent,
+                        radius: _radius,
+                        strokeWidth: 1.1,
+                      ),
+                      child: SizedBox(
+                        width: toastW,
+                        child: Stack(
+                          children: [
+                            // Kind-tinted glass fill (nav-bar style).
+                            Positioned.fill(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Color.lerp(
+                                        AppTheme.white,
+                                        accent,
+                                        isDark ? 0.22 : 0.10,
+                                      )!.withValues(
+                                        alpha: isDark ? 0.28 : 0.55,
+                                      ),
+                                      accent.withValues(
+                                        alpha: isDark ? 0.18 : 0.20,
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                if (widget.subtitle != null &&
-                                    widget.subtitle!.trim().isNotEmpty) ...[
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    widget.subtitle!,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontFamily: 'Literata',
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w500,
-                                      height: 1.25,
-                                      color: AppColors.mutedText(context),
-                                      decoration: TextDecoration.none,
+                              ),
+                            ),
+                            // Glossy upper sheen.
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              top: 0,
+                              height: 36,
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        AppTheme.white.withValues(
+                                          alpha: isDark ? 0.28 : 0.72,
+                                        ),
+                                        AppTheme.white.withValues(alpha: 0),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(12, 12, 8, 14),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: iconBg,
+                                      border: Border.all(
+                                        color: accent.withValues(
+                                          alpha: isDark ? 0.45 : 0.35,
+                                        ),
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      iconData,
+                                      color: accent,
+                                      size: 22,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          widget.title,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontFamily: 'Literata',
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w800,
+                                            height: 1.2,
+                                            color: textColor,
+                                            decoration: TextDecoration.none,
+                                          ),
+                                        ),
+                                        if (widget.subtitle != null &&
+                                            widget.subtitle!
+                                                .trim()
+                                                .isNotEmpty) ...[
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            widget.subtitle!,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontFamily: 'Literata',
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w500,
+                                              height: 1.25,
+                                              color: mutedColor,
+                                              decoration: TextDecoration.none,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                  IconButton(
+                                    onPressed: _autoDismiss,
+                                    visualDensity: VisualDensity.compact,
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 36,
+                                      minHeight: 36,
+                                    ),
+                                    icon: Icon(
+                                      Icons.close_rounded,
+                                      size: 18,
+                                      color: mutedColor,
                                     ),
                                   ),
                                 ],
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: _autoDismiss,
-                            visualDensity: VisualDensity.compact,
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(
-                              minWidth: 36,
-                              minHeight: 36,
-                            ),
-                            icon: Icon(
-                              Icons.close_rounded,
-                              size: 18,
-                              color: AppColors.mutedText(context),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Positioned(
-                      left: 14,
-                      right: 14,
-                      bottom: 0,
-                      child: IgnorePointer(
-                        child: SizedBox(
-                          height: 3,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(99),
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: FractionallySizedBox(
-                                widthFactor: life.clamp(0.0, 1.0),
-                                child: ColoredBox(color: accent),
                               ),
                             ),
-                          ),
+                            Positioned(
+                              left: 14,
+                              right: 14,
+                              bottom: 0,
+                              child: IgnorePointer(
+                                child: SizedBox(
+                                  height: 3,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(99),
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: FractionallySizedBox(
+                                        widthFactor: life.clamp(0.0, 1.0),
+                                        child: ColoredBox(color: accent),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

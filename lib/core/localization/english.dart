@@ -1721,13 +1721,27 @@ class EnglishLocalization {
 
   // Pack / subunit pricing
   static String purchasePricePerPack(String packLabel) =>
-      'Purchase / $packLabel';
+      'Purchase price / $packLabel';
   static String purchasePricePerUnit(String unitLabel) =>
-      'Purchase / $unitLabel';
-  static String salePricePerPack(String packLabel) => 'Sale / $packLabel';
-  static String salePricePerUnit(String unitLabel) => 'Sale / $unitLabel';
+      'Purchase price / $unitLabel';
+  static String purchasePricePerUnitAuto(String unitLabel) =>
+      'Purchase price / $unitLabel (auto)';
+  static String salePricePerPack(String packLabel) =>
+      'Sale price / $packLabel';
+  static String salePricePerUnit(String unitLabel) =>
+      'Sale price / $unitLabel';
   static String salePricePerUnitLoose(String unitLabel) =>
-      'Sale / $unitLabel (loose)';
+      'Sale price / $unitLabel';
+  static String packPricingStepsHint({
+    required String packLabel,
+    required String unitLabel,
+  }) =>
+      'Enter units per $packLabel, then purchase price per $packLabel. '
+      'Price per $unitLabel is calculated. Set both sale prices to sell as '
+      '$packLabel or $unitLabel at billing.';
+  static const String masterUnitPurchaseLabel = 'Master unit';
+  static String subunitPurchaseLabel(String packLabel) =>
+      'Subunit (inside $packLabel)';
   static String packPurchasePriceHint({
     required String packLabel,
     required String unitLabel,
@@ -1843,10 +1857,21 @@ class EnglishLocalization {
   // Purchase Settings unit-system restructure
   static const String unitsForThisShopTitle = 'Units for this shop';
   static const String unitsForThisShopSubtitle =
-      'Turn units ON for purchase. Packs buy as box/bag and price per item auto.';
+      'Master units (Strip/Box) hold subunits (Tablet/Item). Turn ON what you buy with.';
   static const String unitsOnForPurchaseTitle = 'Units ON for purchase';
   static const String unitsOnForPurchaseHint =
-      'Selected units appear as chips on the Purchase screen. Grouped by type for easy picking.';
+      'Selected units appear as chips on Add Purchase. Master = pack you buy; Subunit = stock inside.';
+  static const String masterUnitsTitle = 'Master units';
+  static const String masterUnitsHint =
+      'Pack / containers you buy as (Strip, Box, Jar…). Pair each with a subunit.';
+  static const String subunitsTitle = 'Subunits';
+  static const String subunitsHint =
+      'Stock / base units (Tablet, Item, Liter, Kg…). Inventory and FIFO use these.';
+  static const String noSubunitsYet =
+      'No subunits yet. Turn ON Item/Tablet/Kg… or add a custom subunit.';
+  static const String unitKindPickerLabel = 'Is this a Master or Subunit?';
+  static const String addCustomUnitTypeHint =
+      'Master = pack (needs a subunit). Subunit = stock unit used for FIFO.';
   static const String packContainersTitle = 'Pack / container units';
   static const String packContainersHint =
       'Buy as Box, Bag, Strip, Carton… Price per item/kg is calculated automatically.';

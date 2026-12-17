@@ -55,6 +55,9 @@ class UnitFamily {
 
   /// Groups [names] by family. Pack-flagged names go under pack even if the
   /// name alone would classify as count (e.g. custom "Bottle" marked pack).
+  ///
+  /// Kept for catalog education / tests. Purchase Settings primary UX uses
+  /// [splitMasterAndSubunits] (Master vs Subunit) instead of six families.
   static Map<UnitFamilyKind, List<String>> groupNames(
     Iterable<String> names, {
     bool Function(String name)? isPackContainer,
@@ -73,6 +76,44 @@ class UnitFamily {
       }
     }
     return out;
+  }
+
+  /// True when [name] should appear under Master units in settings:
+  /// pack-container flag, or pack-family alias (Strip/Box/Carton…).
+  static bool looksLikeMaster(
+    String name, {
+    required bool Function(String name) isPackContainer,
+  }) {
+    final t = name.trim();
+    if (t.isEmpty) return false;
+    if (isPackContainer(t)) return true;
+    return classify(t) == UnitFamilyKind.pack;
+  }
+
+  /// Purchase Settings primary grouping: Master (pack) vs Subunit (stock).
+  /// Preserves first-seen casing; no duplicates (case-insensitive).
+  static ({List<String> masters, List<String> subunits}) splitMasterAndSubunits(
+    Iterable<String> names, {
+    required bool Function(String name) isPackContainer,
+  }) {
+    final masters = <String>[];
+    final subunits = <String>[];
+    void addUnique(List<String> list, String name) {
+      if (!list.any((e) => e.toLowerCase() == name.toLowerCase())) {
+        list.add(name);
+      }
+    }
+
+    for (final raw in names) {
+      final name = raw.trim();
+      if (name.isEmpty) continue;
+      if (looksLikeMaster(name, isPackContainer: isPackContainer)) {
+        addUnique(masters, name);
+      } else {
+        addUnique(subunits, name);
+      }
+    }
+    return (masters: masters, subunits: subunits);
   }
 
   static const Set<String> _massAliases = {

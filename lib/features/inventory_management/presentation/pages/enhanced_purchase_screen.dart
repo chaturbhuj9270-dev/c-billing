@@ -8,6 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:c_billing/core/services/language_service.dart';
+import 'package:c_billing/core/services/pack_unit_conversion.dart';
+import 'package:c_billing/core/services/unit_catalog_service.dart';
 import 'package:c_billing/core/utils/qty.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
 import 'package:c_billing/core/services/product_settings_service.dart';
@@ -21,12 +23,14 @@ import '../../data/services/purchase_sync_service.dart';
 import '../../data/services/purchase_batch_sync_service.dart';
 import '../../data/services/purchase_report_pdf_generator.dart';
 import '../../domain/utils/gst_rate_parse.dart';
+import '../../domain/utils/pack_purchase_pricing.dart';
 import '../../domain/utils/purchase_batch_gst_link.dart';
 import '../../domain/utils/purchase_product_custom_fields.dart';
 import '../../domain/utils/purchase_totals_math.dart';
 import '../../../supplier/offline/controllers/supplier_offline_controller.dart';
 import '../../../supplier/offline/entities/supplier_entity.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
+import '../../../product/offline/entities/product_entity.dart';
 import '../../../product/data/services/product_sync_service.dart';
 import '../widgets/purchase_filter_widget.dart';
 import '../widgets/purchase_list_widget.dart';
@@ -430,22 +434,102 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
 
   // Show edit purchase form sheet (shared Add Product chrome)
   Future<void> _showEditPurchaseDialog(PurchaseBatchEntity purchase) async {
+    // Load product first so pack/master–subunit fields match Add Purchase.
+    ProductEntity? editProduct;
+    try {
+      editProduct = await ProductOfflineController.instance
+          .getProductByServerId(purchase.productId);
+      if (editProduct == null) {
+        final localId = int.tryParse(
+          purchase.productId.startsWith('local_')
+              ? purchase.productId.substring('local_'.length)
+              : purchase.productId,
+        );
+        if (localId != null) {
+          editProduct = await ProductOfflineController.instance
+              .getProductById(localId);
+        }
+      }
+    } catch (_) {
+      editProduct = null;
+    }
+
+    final packSeed = editProduct == null
+        ? null
+        : PackPurchasePricing.seedEditPackForm(
+            baseQty: purchase.quantityPurchased,
+            basePurchasePrice: purchase.purchasePrice,
+            batchSellingPrice: purchase.sellingPrice,
+            productStockUnit: editProduct.unit,
+            productPackUnit: editProduct.packUnit,
+            productUnitsPerPack: editProduct.unitsPerPack,
+            productPackSalesPrice: editProduct.packSalesPrice,
+            productSalesPrice: editProduct.salesPrice,
+            isPackContainer: UnitCatalogService.instance.isPackContainer,
+            suggestedBaseUnit: PackUnitConversion.suggestedBaseUnitForPack,
+            fallbackStockUnit: purchase.unit,
+          );
+    final editingAsPack = packSeed != null;
+
     final purchasePriceController = TextEditingController(
-      text: MoneyFormat.amount(purchase.purchasePrice),
+      text: editingAsPack
+          ? MoneyFormat.amount(packSeed.basePurchasePrice)
+          : MoneyFormat.amount(purchase.purchasePrice),
+    );
+    final packPurchasePriceController = TextEditingController(
+      text: editingAsPack
+          ? MoneyFormat.amount(packSeed.packPurchasePrice)
+          : '',
     );
     final sellingPriceController = TextEditingController(
-      text: MoneyFormat.amount(purchase.sellingPrice),
+      text: MoneyFormat.amount(
+        editingAsPack ? packSeed.packSalesPrice : purchase.sellingPrice,
+      ),
+    );
+    final unitSalesPriceController = TextEditingController(
+      text: editingAsPack
+          ? MoneyFormat.amount(packSeed.unitSalesPrice)
+          : '',
+    );
+    final unitsPerPackController = TextEditingController(
+      text: editingAsPack && packSeed.unitsPerPack > 1
+          ? '${packSeed.unitsPerPack}'
+          : '',
     );
     final quantityController = TextEditingController(
-      text: Qty.formatDisplay(purchase.quantityPurchased),
+      text: Qty.formatDisplay(
+        editingAsPack ? packSeed.packQty : purchase.quantityPurchased,
+      ),
     );
-    final unitController = TextEditingController(text: purchase.unit);
+    final unitController = TextEditingController(
+      text: editingAsPack ? packSeed.stockUnit : purchase.unit,
+    );
+    final packUnitLabel = editingAsPack ? packSeed.packUnit : '';
+    final stockUnitLabel = editingAsPack ? packSeed.stockUnit : purchase.unit;
     final notesController = TextEditingController(text: purchase.notes ?? '');
     final warrantyController = TextEditingController(
       text: (purchase.warrantyMonths ?? 0) > 0
           ? purchase.warrantyMonths.toString()
           : '',
     );
+    var syncingEditPackCost = false;
+
+    void syncEditBaseFromPack() {
+      if (!editingAsPack || syncingEditPackCost) return;
+      final n = PackUnitConversion.normalizeUnitsPerPack(
+        int.tryParse(unitsPerPackController.text.trim()),
+      );
+      final packPrice = double.tryParse(packPurchasePriceController.text.trim());
+      if (n <= 1 || packPrice == null) return;
+      syncingEditPackCost = true;
+      purchasePriceController.text = PackPurchasePricing.formatBasePurchasePrice(
+        PackPurchasePricing.basePurchaseFromPack(
+          packPurchasePrice: packPrice,
+          unitsPerPack: n,
+        ),
+      );
+      syncingEditPackCost = false;
+    }
 
     // Linked PurchaseEntity holds the GST/ITC snapshot (batch is FIFO-only).
     PurchaseEntity? linkedPurchase;
@@ -509,18 +593,73 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
 
     Future<void> submitUpdate(BuildContext sheetContext) async {
       try {
-        final newPurchasePrice =
-            double.tryParse(purchasePriceController.text) ??
-            purchase.purchasePrice;
-        final newSellingPrice =
-            double.tryParse(sellingPriceController.text) ??
-            purchase.sellingPrice;
-        var newQuantity =
-            Qty.tryParse(quantityController.text) ??
-            purchase.quantityPurchased;
-        final newUnit = unitController.text.trim().isNotEmpty
-            ? unitController.text.trim()
-            : purchase.unit;
+        double newPurchasePrice;
+        double newSellingPrice;
+        double newQuantity;
+        String newUnit;
+        EditPackPurchaseSave? packSave;
+
+        if (editingAsPack) {
+          final packQty = Qty.tryParse(quantityController.text);
+          final packPurchase =
+              double.tryParse(packPurchasePriceController.text.trim());
+          final packSale =
+              double.tryParse(sellingPriceController.text.trim()) ?? 0;
+          final unitSale =
+              double.tryParse(unitSalesPriceController.text.trim()) ?? 0;
+          final units = PackUnitConversion.normalizeUnitsPerPack(
+            int.tryParse(unitsPerPackController.text.trim()),
+          );
+          if (packQty == null ||
+              packQty <= 0 ||
+              packPurchase == null ||
+              packPurchase < 0 ||
+              units <= 1) {
+            GlassyToast.show(
+              sheetContext,
+              units <= 1
+                  ? _localizations.enterUnitsPerPackHint(
+                      unitLabel: stockUnitLabel,
+                      packLabel: packUnitLabel,
+                    )
+                  : _localizations.pleaseEnterValidPurchasePrice,
+              isError: true,
+            );
+            return;
+          }
+          packSave = PackPurchasePricing.resolveEditPackSave(
+            packQty: packQty,
+            packPurchasePrice: packPurchase,
+            packSalesPrice: packSale,
+            unitSalesPrice: unitSale,
+            unitsPerPack: units,
+            packUnit: packUnitLabel,
+            stockUnit: stockUnitLabel,
+          );
+          if (packSave == null) {
+            GlassyToast.show(
+              sheetContext,
+              _localizations.pleaseEnterValidPurchasePrice,
+              isError: true,
+            );
+            return;
+          }
+          newQuantity = packSave.baseQty;
+          newPurchasePrice = packSave.basePurchasePrice;
+          newSellingPrice = packSave.unitSalesPrice;
+          newUnit = packSave.stockUnit;
+        } else {
+          newPurchasePrice = double.tryParse(purchasePriceController.text) ??
+              purchase.purchasePrice;
+          newSellingPrice = double.tryParse(sellingPriceController.text) ??
+              purchase.sellingPrice;
+          newQuantity = Qty.tryParse(quantityController.text) ??
+              purchase.quantityPurchased;
+          newUnit = unitController.text.trim().isNotEmpty
+              ? unitController.text.trim()
+              : purchase.unit;
+        }
+
         final newNotes = notesController.text.trim().isNotEmpty
             ? notesController.text.trim()
             : null;
@@ -599,34 +738,55 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
           PurchaseSyncService.instance.syncNow();
         }
 
-        // Persist product custom fields (Brand/Color/Serial…) on the product
+        // Persist product custom fields + pack sale stamps on the product
         // master — not the batch. Never touches customer ledger.
-        if (customColumns.isNotEmpty) {
-          final textValues = <String, String>{
-            for (final e in customTextControllers.entries) e.key: e.value.text,
-          };
-          final collected = PurchaseProductCustomFields.collect(
-            columns: customColumns,
-            textValues: textValues,
-            fieldValues: customFieldValues,
-          );
-          try {
-            final product = await ProductOfflineController.instance
-                .getProductByServerId(purchase.productId);
-            if (product != null && product.id != 0) {
+        final textValues = <String, String>{
+          for (final e in customTextControllers.entries) e.key: e.value.text,
+        };
+        final collected = customColumns.isEmpty
+            ? null
+            : PurchaseProductCustomFields.collect(
+                columns: customColumns,
+                textValues: textValues,
+                fieldValues: customFieldValues,
+              );
+        try {
+          final product = editProduct ??
+              await ProductOfflineController.instance
+                  .getProductByServerId(purchase.productId);
+          if (product != null && product.id != 0) {
+            if (packSave != null) {
+              await ProductOfflineController.instance.updateProduct(
+                id: product.id,
+                purchasePrice: packSave.basePurchasePrice,
+                salesPrice: packSave.unitSalesPrice,
+                unit: packSave.stockUnit,
+                packUnit: packSave.packUnit,
+                unitsPerPack: packSave.unitsPerPack,
+                packSalesPrice: packSave.packSalesPrice,
+                customFieldsJson: collected == null
+                    ? null
+                    : PurchaseProductCustomFields.encodeJsonForUpdate(
+                        collected,
+                      ),
+                updateVariantFields: true,
+              );
+            } else if (collected != null) {
               await ProductOfflineController.instance.updateProduct(
                 id: product.id,
                 customFieldsJson:
                     PurchaseProductCustomFields.encodeJsonForUpdate(collected),
               );
+            }
+            if (packSave != null || collected != null) {
               ProductSyncService.instance.syncNow();
               DashboardRefreshService.instance.notifyDataChanged(
                 DataChangeType.product,
               );
             }
-          } catch (e) {
-            debugPrint('[EditPurchase] Could not save custom fields: $e');
           }
+        } catch (e) {
+          debugPrint('[EditPurchase] Could not save product fields: $e');
         }
 
         // Notify dashboard
@@ -684,45 +844,168 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                   background: cardBg,
                   title: _localizations.pricing,
                   children: [
-                    _buildEditField(
-                      controller: purchasePriceController,
-                      label: _localizations.purchasePrice,
-                      icon: Icons.currency_rupee_rounded,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
+                    if (editingAsPack) ...[
+                      Text(
+                        '${_localizations.masterUnitPurchaseLabel}: $packUnitLabel  ·  '
+                        '${_localizations.subunitPurchaseLabel(packUnitLabel)}: $stockUnitLabel',
+                        style: TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 12,
+                          color: AppTheme.grey600,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    _buildEditField(
-                      controller: sellingPriceController,
-                      label: _localizations.salesPrice,
-                      icon: Icons.sell_rounded,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _buildEditField(
-                            controller: quantityController,
-                            label:
-                                '${_localizations.quantity} (min: $consumed sold)',
-                            icon: Icons.inventory_2_rounded,
-                            keyboardType: TextInputType.number,
+                      const SizedBox(height: 12),
+                      _buildEditField(
+                        controller: unitsPerPackController,
+                        label: _localizations.unitsPerPackLabel(
+                          unitLabel: stockUnitLabel,
+                          packLabel: packUnitLabel,
+                          example: PackUnitConversion.unitsPerPackExample(
+                            packUnit: packUnitLabel,
+                            baseUnit: stockUnitLabel,
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _buildEditField(
-                            controller: unitController,
-                            label: _localizations.unit,
-                            icon: Icons.straighten_rounded,
-                          ),
+                        icon: Icons.grid_view_rounded,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: false,
                         ),
-                      ],
-                    ),
+                        onChanged: (_) {
+                          syncEditBaseFromPack();
+                          setDialogState(() {});
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      _buildEditField(
+                        controller: packPurchasePriceController,
+                        label: _localizations.purchasePricePerPack(packUnitLabel),
+                        icon: Icons.currency_rupee_rounded,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        onChanged: (_) {
+                          syncEditBaseFromPack();
+                          setDialogState(() {});
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      _buildEditField(
+                        controller: purchasePriceController,
+                        label: _localizations.purchasePricePerUnitAuto(
+                          stockUnitLabel,
+                        ),
+                        icon: Icons.currency_rupee_rounded,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        readOnly: true,
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildEditField(
+                              controller: sellingPriceController,
+                              label: _localizations.salePricePerPack(
+                                packUnitLabel,
+                              ),
+                              icon: Icons.sell_rounded,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                decimal: true,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildEditField(
+                              controller: unitSalesPriceController,
+                              label: _localizations.salePricePerUnitLoose(
+                                stockUnitLabel,
+                              ),
+                              icon: Icons.sell_outlined,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                decimal: true,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        _localizations.packSalePricesEnterHint,
+                        style: TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 12,
+                          color: AppTheme.grey600,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildEditField(
+                              controller: quantityController,
+                              label:
+                                  '${_localizations.quantity} ($packUnitLabel; min base: ${Qty.formatDisplay(consumed)} sold)',
+                              icon: Icons.inventory_2_rounded,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                decimal: true,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildEditField(
+                              controller: unitController,
+                              label: _localizations.unit,
+                              icon: Icons.straighten_rounded,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ] else ...[
+                      _buildEditField(
+                        controller: purchasePriceController,
+                        label: _localizations.purchasePrice,
+                        icon: Icons.currency_rupee_rounded,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _buildEditField(
+                        controller: sellingPriceController,
+                        label: _localizations.salesPrice,
+                        icon: Icons.sell_rounded,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildEditField(
+                              controller: quantityController,
+                              label:
+                                  '${_localizations.quantity} (min: $consumed sold)',
+                              icon: Icons.inventory_2_rounded,
+                              keyboardType: TextInputType.number,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _buildEditField(
+                              controller: unitController,
+                              label: _localizations.unit,
+                              icon: Icons.straighten_rounded,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                     if (showEditGst) ...[
                       const SizedBox(height: 12),
                       if (editIsInterstate)
@@ -991,12 +1274,14 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
     TextInputType? keyboardType,
     int maxLines = 1,
     ValueChanged<String>? onChanged,
+    bool readOnly = false,
   }) {
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
       maxLines: maxLines,
       onChanged: onChanged,
+      readOnly: readOnly,
       style: TextStyle(fontFamily: 'Literata', fontSize: 14),
       decoration: InputDecoration(
         labelText: label,

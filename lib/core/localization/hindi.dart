@@ -1726,13 +1726,27 @@ class HindiLocalization {
 
   // Pack / subunit pricing
   static String purchasePricePerPack(String packLabel) =>
-      'खरीद / $packLabel';
+      'खरीद मूल्य / $packLabel';
   static String purchasePricePerUnit(String unitLabel) =>
-      'खरीद / $unitLabel';
-  static String salePricePerPack(String packLabel) => 'बिक्री / $packLabel';
-  static String salePricePerUnit(String unitLabel) => 'बिक्री / $unitLabel';
+      'खरीद मूल्य / $unitLabel';
+  static String purchasePricePerUnitAuto(String unitLabel) =>
+      'खरीद मूल्य / $unitLabel (स्वतः)';
+  static String salePricePerPack(String packLabel) =>
+      'बिक्री मूल्य / $packLabel';
+  static String salePricePerUnit(String unitLabel) =>
+      'बिक्री मूल्य / $unitLabel';
   static String salePricePerUnitLoose(String unitLabel) =>
-      'बिक्री / $unitLabel (खुला)';
+      'बिक्री मूल्य / $unitLabel';
+  static String packPricingStepsHint({
+    required String packLabel,
+    required String unitLabel,
+  }) =>
+      'प्रति $packLabel इकाइयाँ दर्ज करें, फिर खरीद मूल्य /$packLabel। '
+      'प्रति $unitLabel मूल्य अपने आप निकलेगा। बिलिंग पर $packLabel या $unitLabel '
+      'में बेचने के लिए दोनों बिक्री मूल्य भरें।';
+  static const String masterUnitPurchaseLabel = 'मास्टर इकाई';
+  static String subunitPurchaseLabel(String packLabel) =>
+      'सबयूनिट ($packLabel के अंदर)';
   static String packPurchasePriceHint({
     required String packLabel,
     required String unitLabel,
@@ -1850,10 +1864,21 @@ class HindiLocalization {
   // Purchase Settings unit-system restructure
   static const String unitsForThisShopTitle = 'इस दुकान की इकाइयाँ';
   static const String unitsForThisShopSubtitle =
-      'खरीद के लिए इकाइयाँ चालू करें। पैक बॉक्स/बैग में खरीदें, प्रति आइटम कीमत अपने आप।';
+      'मास्टर इकाइयाँ (स्ट्रिप/बॉक्स) में सबयूनिट (टैबलेट/आइटम) होते हैं। खरीद वाली चालू करें।';
   static const String unitsOnForPurchaseTitle = 'खरीद के लिए चालू इकाइयाँ';
   static const String unitsOnForPurchaseHint =
-      'चयनित इकाइयाँ खरीद स्क्रीन पर चिप्स के रूप में दिखेंगी। आसान चयन के लिए प्रकार के अनुसार समूहित।';
+      'चयनित इकाइयाँ खरीद स्क्रीन पर चिप्स हैं। मास्टर = पैक; सबयूनिट = अंदर का स्टॉक।';
+  static const String masterUnitsTitle = 'मास्टर इकाइयाँ';
+  static const String masterUnitsHint =
+      'पैक / कंटेनर जिनमें आप खरीदते हैं (स्ट्रिप, बॉक्स, जार…)। प्रत्येक के साथ सबयूनिट जोड़ें।';
+  static const String subunitsTitle = 'सबयूनिट';
+  static const String subunitsHint =
+      'स्टॉक / बेस इकाइयाँ (टैबलेट, आइटम, लीटर, किलो…)। इन्वेंटरी और FIFO इन्हीं का उपयोग करते हैं।';
+  static const String noSubunitsYet =
+      'अभी कोई सबयूनिट नहीं। आइटम/टैबलेट/किलो चालू करें या कस्टम जोड़ें।';
+  static const String unitKindPickerLabel = 'यह मास्टर है या सबयूनिट?';
+  static const String addCustomUnitTypeHint =
+      'मास्टर = पैक (सबयूनिट ज़रूरी)। सबयूनिट = FIFO के लिए स्टॉक इकाई।';
   static const String packContainersTitle = 'पैक / कंटेनर इकाइयाँ';
   static const String packContainersHint =
       'बॉक्स, बैग, स्ट्रिप, कार्टन… में खरीदें। प्रति आइटम/किलो कीमत अपने आप निकलेगी।';

@@ -3,10 +3,11 @@ import 'package:c_billing/common_widgets/master_data_form.dart';
 import '../../../../core/services/communication_service.dart';
 import 'supplier_filter_widget.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
-import 'package:c_billing/core/ui/sync_status_icon.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
+import 'package:c_billing/core/ui/sync_status_icon.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 
-// Enhanced list widget for displaying suppliers Features: Shimmer loading, Enhanced cards with sync icons, Empty states
+/// Supplier list with customer-parity card chrome (icons, pending panel, sync).
 class SupplierListWidget extends StatelessWidget {
   final List<Map<String, dynamic>> suppliers;
   final bool isLoading;
@@ -17,10 +18,11 @@ class SupplierListWidget extends StatelessWidget {
   final void Function(Map<String, dynamic>) onSupplierTap;
   final void Function(Map<String, dynamic>)? onSupplierLongPress;
   final void Function(Map<String, dynamic>)? onLedgerTap;
+  final void Function(Map<String, dynamic>)? onPayTap;
   final String? pendingPayableLabel;
   final String? viewLedgerLabel;
+  final String pendingLabel;
 
-  // Labels
   final String emptyTitle;
   final String emptySubtitle;
   final String noResultsTitle;
@@ -37,8 +39,10 @@ class SupplierListWidget extends StatelessWidget {
     required this.onSupplierTap,
     this.onSupplierLongPress,
     this.onLedgerTap,
+    this.onPayTap,
     this.pendingPayableLabel,
     this.viewLedgerLabel,
+    this.pendingLabel = 'pending',
     this.emptyTitle = 'No suppliers yet',
     this.emptySubtitle = 'Add your first supplier to get started',
     this.noResultsTitle = 'No results found',
@@ -48,7 +52,6 @@ class SupplierListWidget extends StatelessWidget {
   List<Map<String, dynamic>> get _filteredAndSortedSuppliers {
     var filtered = suppliers.toList();
 
-    // Apply search filter
     if (searchQuery.isNotEmpty) {
       final query = searchQuery.toLowerCase();
       filtered = filtered.where((s) {
@@ -69,7 +72,6 @@ class SupplierListWidget extends StatelessWidget {
       }).toList();
     }
 
-    // Apply sort
     filtered.sort((a, b) {
       int result;
       switch (sortField) {
@@ -97,7 +99,6 @@ class SupplierListWidget extends StatelessWidget {
           break;
       }
       if (result != 0) return sortAscending ? result : -result;
-      // Stable tie-break by name so the order never jumps around
       return '${a['firstName'] ?? ''} ${a['lastName'] ?? ''}'
           .toLowerCase()
           .compareTo(
@@ -110,12 +111,10 @@ class SupplierListWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Show shimmer while loading
     if (isLoading && suppliers.isEmpty) {
       return _buildShimmerList();
     }
 
-    // Empty state - no suppliers at all
     if (suppliers.isEmpty) {
       return RefreshIndicator(
         color: AppColors.accent(context),
@@ -141,7 +140,6 @@ class SupplierListWidget extends StatelessWidget {
 
     final filtered = _filteredAndSortedSuppliers;
 
-    // Empty state - no search results
     if (filtered.isEmpty) {
       return RefreshIndicator(
         color: AppColors.accent(context),
@@ -183,8 +181,12 @@ class SupplierListWidget extends StatelessWidget {
               onLedgerTap: onLedgerTap != null
                   ? () => onLedgerTap!(filtered[index])
                   : null,
+              onPayTap: onPayTap != null
+                  ? () => onPayTap!(filtered[index])
+                  : null,
               pendingPayableLabel: pendingPayableLabel,
               viewLedgerLabel: viewLedgerLabel,
+              pendingLabel: pendingLabel,
             ),
           );
         },
@@ -211,7 +213,7 @@ class SupplierListWidget extends StatelessWidget {
   }) {
     return Center(
       child: Padding(
-        padding: EdgeInsets.all(32),
+        padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -257,29 +259,31 @@ class SupplierListWidget extends StatelessWidget {
   }
 }
 
-// Enhanced supplier card widget
 class _SupplierCard extends StatelessWidget {
   final Map<String, dynamic> supplier;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
   final VoidCallback? onLedgerTap;
+  final VoidCallback? onPayTap;
   final String? pendingPayableLabel;
   final String? viewLedgerLabel;
+  final String pendingLabel;
 
   const _SupplierCard({
     required this.supplier,
     required this.onTap,
     this.onLongPress,
     this.onLedgerTap,
+    this.onPayTap,
     this.pendingPayableLabel,
     this.viewLedgerLabel,
+    this.pendingLabel = 'pending',
   });
 
   @override
   Widget build(BuildContext context) {
     final fullName =
         '${supplier['firstName'] ?? ''} ${supplier['lastName'] ?? ''}'.trim();
-    final firstName = (supplier['firstName'] ?? '').toString();
     final contact = (supplier['contact'] ?? '').toString();
     final address = (supplier['address'] ?? '').toString();
     final email = (supplier['email'] ?? '').toString().trim();
@@ -289,294 +293,369 @@ class _SupplierCard extends StatelessWidget {
     final isSynced = supplier['isSynced'] as bool? ?? true;
     final pendingPayable =
         (supplier['pendingPayable'] as num?)?.toDouble() ?? 0.0;
+    final showsPendingPanel = pendingPayable > 0.009 && onPayTap != null;
+    final initial = fullName.isNotEmpty ? fullName[0].toUpperCase() : 'S';
 
-    final accentColors = [
-      AppColors.action(context),
-      AppColors.primaryDark(context),
-      AppColors.primaryLight(context),
-      AppColors.headerEnd(context),
-    ];
-    final accentColor =
-        accentColors[((supplier['id'] ?? '').hashCode.abs()) % 4];
-    final initials = firstName.isNotEmpty ? firstName[0].toUpperCase() : 'S';
+    final accent = Theme.of(context).primaryColor;
+    final isDark = AppColors.isDark(context);
 
-    return GestureDetector(
-      onTap: onTap,
-      onLongPress: onLongPress,
-      child: Container(
-        margin: EdgeInsets.only(bottom: 12),
-        decoration: BoxDecoration(
-          color: AppColors.card(context),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: AppTheme.black.withValues(alpha: 0.03),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-            BoxShadow(
-              color: accentColor.withValues(alpha: 0.08),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Row: Avatar + Info + Arrow
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border(context)),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.black.withValues(alpha: isDark ? 0.18 : 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Material(
+          color: AppTheme.transparent,
+          child: InkWell(
+            onTap: onTap,
+            onLongPress: onLongPress,
+            splashColor: accent.withValues(alpha: 0.08),
+            highlightColor: accent.withValues(alpha: 0.04),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Avatar with gradient
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [accentColor, accentColor.withValues(alpha: 0.7)],
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: accentColor.withValues(alpha: 0.3),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: isDark ? 0.18 : 0.12),
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                      ],
-                    ),
-                    child: Center(
-                      child: Text(
-                        initials,
-                        style: TextStyle(
-                          color: AppTheme.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: 'Literata',
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  // Name + Contact + Code
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                fullName.isNotEmpty ? fullName : '-',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.accent(context),
-                                  fontFamily: 'Literata',
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                        child: Center(
+                          child: Text(
+                            initial,
+                            style: TextStyle(
+                              fontFamily: 'Literata',
+                              fontWeight: FontWeight.w800,
+                              fontSize: 18,
+                              color: accent,
                             ),
-                            SyncStatusIcon(isSynced: isSynced),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    fullName.isNotEmpty ? fullName : '—',
+                                    style: TextStyle(
+                                      fontFamily: 'Literata',
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 16,
+                                      color: AppColors.primaryText(context),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                if (supplierCode.isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.accentSoft(context, 0.1),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      '#$supplierCode',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.accent(context),
+                                        fontFamily: 'Literata',
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.phone_outlined,
+                                  size: 13,
+                                  color: AppColors.mutedText(context),
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    contact.isNotEmpty ? contact : '—',
+                                    style: TextStyle(
+                                      fontFamily: 'Literata',
+                                      fontSize: 12,
+                                      color: AppColors.mutedText(context),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ],
                         ),
-                        const SizedBox(height: 4),
-                        // Contact and Code
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.phone_rounded,
-                              size: 13,
-                              color: AppColors.mutedText(context),
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          if (pendingPayable > 0.009 && !showsPendingPanel)
+                            Text(
+                              MoneyFormat.rupee(pendingPayable),
+                              style: const TextStyle(
+                                fontFamily: 'Literata',
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                                color: AppTheme.toneRose,
+                              ),
+                            )
+                          else if (!isActive)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.chipFill(context),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                               child: Text(
-                                contact.isNotEmpty ? contact : '-',
+                                'Inactive',
                                 style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
                                   color: AppColors.secondaryText(context),
                                   fontFamily: 'Literata',
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                               ),
+                            )
+                          else
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 22,
+                              color: AppColors.mutedText(context),
                             ),
-                            if (supplierCode.isNotEmpty) ...[
-                              SizedBox(width: 8),
-                              Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.accentSoft(context, 0.1),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  '#$supplierCode',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.accent(context),
-                                    fontFamily: 'Literata',
-                                  ),
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SyncStatusIcon(
+                                isSynced: isSynced,
+                                size: 14,
+                                padded: false,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                isSynced ? 'Synced' : pendingLabel,
+                                style: TextStyle(
+                                  fontFamily: 'Literata',
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: isSynced
+                                      ? (isDark
+                                          ? AppColors.action(context)
+                                          : AppTheme.primaryLight)
+                                      : AppTheme.toneAmber,
                                 ),
                               ),
                             ],
-                          ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  if (email.isNotEmpty || gstNumber.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    if (email.isNotEmpty)
+                      CardInfoLine(icon: Icons.email_outlined, text: email),
+                    if (email.isNotEmpty && gstNumber.isNotEmpty)
+                      const SizedBox(height: 4),
+                    if (gstNumber.isNotEmpty)
+                      CardInfoLine(
+                        icon: Icons.receipt_long_outlined,
+                        text: 'GST $gstNumber',
+                      ),
+                  ],
+                  if (address.isNotEmpty && address != 'N/A') ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.location_on_outlined,
+                          size: 14,
+                          color: AppColors.mutedText(context),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            address,
+                            style: TextStyle(
+                              fontFamily: 'Literata',
+                              fontSize: 12,
+                              color: AppColors.mutedText(context),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  // Status badge or arrow
-                  if (!isActive)
+                  ],
+                  if (showsPendingPanel) ...[
+                    const SizedBox(height: 12),
                     Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 6,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
                       decoration: BoxDecoration(
-                        color: AppColors.chipFill(context),
-                        borderRadius: BorderRadius.circular(10),
+                        color: AppTheme.toneRose.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: AppTheme.grey300,
-                          width: 1,
+                          color: AppTheme.toneRose.withValues(alpha: 0.22),
                         ),
                       ),
-                      child: Text(
-                        'Inactive',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.secondaryText(context),
-                          fontFamily: 'Literata',
-                        ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  pendingPayableLabel ?? 'Pending payable',
+                                  style: TextStyle(
+                                    fontFamily: 'Literata',
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppTheme.toneRose.withValues(
+                                      alpha: 0.9,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  MoneyFormat.rupee(pendingPayable),
+                                  style: const TextStyle(
+                                    fontFamily: 'Literata',
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppTheme.toneRose,
+                                    height: 1.1,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Material(
+                            color: AppTheme.transparent,
+                            child: InkWell(
+                              onTap: onPayTap,
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: accent,
+                                  borderRadius: BorderRadius.circular(12),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: accent.withValues(alpha: 0.28),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.payments_rounded,
+                                      size: 15,
+                                      color: AppTheme.white,
+                                    ),
+                                    SizedBox(width: 4),
+                                    Text(
+                                      'Pay',
+                                      style: TextStyle(
+                                        fontFamily: 'Literata',
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13,
+                                        color: AppTheme.white,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    )
-                  else
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 24,
-                      color: AppTheme.grey400,
                     ),
+                  ],
+                  if (contact.isNotEmpty || onLedgerTap != null) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        if (onLedgerTap != null)
+                          Tooltip(
+                            message: viewLedgerLabel ?? 'Supplier ledger',
+                            child: GestureDetector(
+                              onTap: onLedgerTap,
+                              child: Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: AppTheme.toneAmber.withValues(
+                                    alpha: 0.16,
+                                  ),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(
+                                  Icons.swap_horiz_rounded,
+                                  size: 16,
+                                  color: AppTheme.toneAmber,
+                                ),
+                              ),
+                            ),
+                          ),
+                        if (onLedgerTap != null && contact.isNotEmpty)
+                          const SizedBox(width: 8),
+                        if (contact.isNotEmpty)
+                          CommunicationActionIcons(
+                            phoneNumber: contact,
+                            iconSize: 16,
+                            containerSize: 34,
+                            spacing: 8,
+                          ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
-              if (email.isNotEmpty || gstNumber.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                if (email.isNotEmpty)
-                  CardInfoLine(icon: Icons.email_outlined, text: email),
-                if (email.isNotEmpty && gstNumber.isNotEmpty)
-                  const SizedBox(height: 4),
-                if (gstNumber.isNotEmpty)
-                  CardInfoLine(
-                    icon: Icons.receipt_long_outlined,
-                    text: 'GST $gstNumber',
-                  ),
-              ],
-              // Address row (if exists)
-              if (address.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Container(
-                  padding: EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppColors.scaffold(context),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.location_on_rounded,
-                        size: 14,
-                        color: AppColors.mutedText(context),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          address,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.secondaryText(context),
-                            fontFamily: 'Literata',
-                          ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              if (pendingPayable > 0.009) ...[
-                const SizedBox(height: 10),
-                Container(
-                  width: double.infinity,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: AppTheme.orange.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: AppTheme.orange.withValues(alpha: 0.25),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.account_balance_wallet_rounded,
-                        size: 16,
-                        color: AppTheme.orange,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          '${pendingPayableLabel ?? 'Pending payable'}: '
-                          '₹${pendingPayable.toStringAsFixed(0)}',
-                          style: TextStyle(
-                            fontFamily: 'Literata',
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                            color: AppTheme.orange,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  if (onLedgerTap != null)
-                    TextButton.icon(
-                      onPressed: onLedgerTap,
-                      icon: const Icon(Icons.receipt_long_rounded, size: 16),
-                      label: Text(
-                        viewLedgerLabel ?? 'Supplier ledger',
-                        style: const TextStyle(
-                          fontFamily: 'Literata',
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                  const Spacer(),
-                  if (contact.isNotEmpty)
-                    CommunicationActionIcons(
-                      phoneNumber: contact,
-                      iconSize: 16,
-                      containerSize: 32,
-                      spacing: 8,
-                    ),
-                ],
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -584,7 +663,6 @@ class _SupplierCard extends StatelessWidget {
   }
 }
 
-// Shimmer loading card
 class _ShimmerCard extends StatefulWidget {
   const _ShimmerCard();
 
@@ -621,8 +699,8 @@ class _ShimmerCardState extends State<_ShimmerCard>
       animation: _animation,
       builder: (context, child) {
         return Container(
-          margin: EdgeInsets.only(bottom: 12),
-          padding: EdgeInsets.all(14),
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: AppColors.card(context),
             borderRadius: BorderRadius.circular(16),
@@ -636,10 +714,8 @@ class _ShimmerCardState extends State<_ShimmerCard>
           ),
           child: Row(
             children: [
-              // Avatar shimmer
-              _buildShimmerBox(52, 52, isCircle: true),
+              _buildShimmerBox(42, 42, radius: 12),
               const SizedBox(width: 12),
-              // Content shimmer
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -659,13 +735,12 @@ class _ShimmerCardState extends State<_ShimmerCard>
     );
   }
 
-  Widget _buildShimmerBox(double width, double height, {bool isCircle = false}) {
+  Widget _buildShimmerBox(double width, double height, {double? radius}) {
     return Container(
       width: width,
       height: height,
       decoration: BoxDecoration(
-        borderRadius: isCircle ? null : BorderRadius.circular(8),
-        shape: isCircle ? BoxShape.circle : BoxShape.rectangle,
+        borderRadius: BorderRadius.circular(radius ?? 8),
         gradient: LinearGradient(
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,

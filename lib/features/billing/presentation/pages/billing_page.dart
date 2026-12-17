@@ -38,6 +38,7 @@ import 'package:c_billing/core/services/pack_unit_conversion.dart';
 import 'package:c_billing/core/services/unit_catalog_service.dart';
 import 'package:c_billing/core/utils/qty.dart';
 import 'package:c_billing/core/utils/money_format.dart';
+import 'package:c_billing/core/utils/product_id_matching.dart';
 import 'package:c_billing/core/services/barcode_service.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/features/employee/data/repositories/employee_repository.dart';
@@ -1556,11 +1557,14 @@ class _BillingPageState extends State<BillingPage> {
   }
 
   Product? _findProductById(String productId) {
+    // Cart keys are often `{id}_batch_{batchId}` — strip before lookup so pack
+    // sale prices (packSalesPrice vs salesPrice) resolve when switching Strip/Tablet.
+    final catalogId = billLineProductId(productId);
     for (final p in _products) {
-      if (p.id == productId) return p;
+      if (productIdsMatch(p.id, catalogId)) return p;
     }
     for (final p in _allProducts) {
-      if (p.id == productId) return p;
+      if (productIdsMatch(p.id, catalogId)) return p;
     }
     return null;
   }

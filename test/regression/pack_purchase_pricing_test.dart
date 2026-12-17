@@ -174,4 +174,84 @@ void main() {
       expect(10 * 12 * double.parse(formatted), closeTo(699.60, 0.001));
     });
   });
+
+  group('Edit Purchase pack seed / save', () {
+    bool isPack(String? u) {
+      final n = (u ?? '').trim().toLowerCase();
+      return n == 'strip' || n == 'bag' || n == 'box' || n == 'dozen';
+    }
+
+    String? suggested(String? pack) {
+      switch ((pack ?? '').trim().toLowerCase()) {
+        case 'strip':
+          return 'Tablet';
+        case 'bag':
+          return 'Kg';
+        default:
+          return null;
+      }
+    }
+
+    test('seedEditPackForm loads Strip→Tablet qty/prices from base batch', () {
+      final seed = PackPurchasePricing.seedEditPackForm(
+        baseQty: 100,
+        basePurchasePrice: 5,
+        batchSellingPrice: 8,
+        productStockUnit: 'Tablet',
+        productPackUnit: 'Strip',
+        productUnitsPerPack: 10,
+        productPackSalesPrice: 90,
+        productSalesPrice: 8,
+        isPackContainer: isPack,
+        suggestedBaseUnit: suggested,
+        fallbackStockUnit: 'Tablet',
+      );
+      expect(seed, isNotNull);
+      expect(seed!.packUnit, 'Strip');
+      expect(seed.stockUnit, 'Tablet');
+      expect(seed.unitsPerPack, 10);
+      expect(seed.packQty, 10);
+      expect(seed.packPurchasePrice, 50);
+      expect(seed.packSalesPrice, 90);
+      expect(seed.unitSalesPrice, 8);
+    });
+
+    test('resolveEditPackSave converts pack form back to FIFO base', () {
+      final saved = PackPurchasePricing.resolveEditPackSave(
+        packQty: 10,
+        packPurchasePrice: 70,
+        packSalesPrice: 100,
+        unitSalesPrice: 12,
+        unitsPerPack: 10,
+        packUnit: 'Strip',
+        stockUnit: 'Tablet',
+      );
+      expect(saved, isNotNull);
+      expect(saved!.baseQty, 100);
+      expect(saved.basePurchasePrice, 7);
+      expect(saved.packSalesPrice, 100);
+      expect(saved.unitSalesPrice, 12);
+      expect(saved.packUnit, 'Strip');
+      expect(saved.stockUnit, 'Tablet');
+    });
+
+    test('non-pack product seed returns null (flat edit UI)', () {
+      expect(
+        PackPurchasePricing.seedEditPackForm(
+          baseQty: 5,
+          basePurchasePrice: 20,
+          batchSellingPrice: 30,
+          productStockUnit: 'Pcs',
+          productPackUnit: null,
+          productUnitsPerPack: 1,
+          productPackSalesPrice: null,
+          productSalesPrice: 30,
+          isPackContainer: isPack,
+          suggestedBaseUnit: suggested,
+          fallbackStockUnit: 'Pcs',
+        ),
+        isNull,
+      );
+    });
+  });
 }

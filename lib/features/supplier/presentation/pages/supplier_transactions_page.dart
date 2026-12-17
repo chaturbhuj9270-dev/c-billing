@@ -229,49 +229,69 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                           },
                         ),
                         const SizedBox(height: 16),
-                        FilledButton(
-                          onPressed: () async {
-                            if (!(formKey.currentState?.validate() ?? false)) {
-                              return;
-                            }
-                            final amount = double.parse(amountCtrl.text.trim());
-                            final note = noteCtrl.text.trim();
-                            final ref = SupplierLedgerMath.manualPayableReference(
-                              const Uuid().v4(),
-                            );
-                            try {
-                              await SupplierTransactionOfflineController
-                                  .instance
-                                  .addPurchaseTransaction(
-                                supplierId: widget.supplierId,
-                                supplierName: widget.supplierName,
-                                amount: amount,
-                                invoiceReferenceId: ref,
-                                referenceType: 'manual',
-                                description: note.isEmpty
-                                    ? _localizations.manualPayableEntry
-                                    : note,
-                                transactionDate: date,
+                        SizedBox(
+                          height: 48,
+                          child: FilledButton.icon(
+                            onPressed: () async {
+                              if (!(formKey.currentState?.validate() ??
+                                  false)) {
+                                return;
+                              }
+                              final amount =
+                                  double.parse(amountCtrl.text.trim());
+                              final note = noteCtrl.text.trim();
+                              final ref =
+                                  SupplierLedgerMath.manualPayableReference(
+                                const Uuid().v4(),
                               );
-                              if (ctx.mounted) Navigator.pop(ctx);
-                              if (mounted) {
-                                GlassyToast.show(
-                                  context,
-                                  _localizations.supplierPayableRecorded,
+                              try {
+                                await SupplierTransactionOfflineController
+                                    .instance
+                                    .addPurchaseTransaction(
+                                  supplierId: widget.supplierId,
+                                  supplierName: widget.supplierName,
+                                  amount: amount,
+                                  invoiceReferenceId: ref,
+                                  referenceType: 'manual',
+                                  description: note.isEmpty
+                                      ? _localizations.manualPayableEntry
+                                      : note,
+                                  transactionDate: date,
                                 );
-                                await _loadTransactions();
+                                if (ctx.mounted) Navigator.pop(ctx);
+                                if (mounted) {
+                                  GlassyToast.show(
+                                    context,
+                                    _localizations.supplierPayableRecorded,
+                                  );
+                                  await _loadTransactions();
+                                }
+                              } catch (e) {
+                                if (mounted) {
+                                  GlassyToast.show(
+                                    context,
+                                    '$e',
+                                    isError: true,
+                                  );
+                                }
                               }
-                            } catch (e) {
-                              if (mounted) {
-                                GlassyToast.show(
-                                  context,
-                                  '$e',
-                                  isError: true,
-                                );
-                              }
-                            }
-                          },
-                          child: Text(_localizations.addSupplierPayable),
+                            },
+                            icon: const Icon(Icons.add_rounded, size: 20),
+                            label: Text(
+                              _localizations.addSupplierPayable,
+                              style: const TextStyle(
+                                fontFamily: 'Literata',
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.action(ctx),
+                              foregroundColor: AppTheme.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -352,6 +372,9 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                           decoration: InputDecoration(
                             labelText: _localizations.amount,
                             prefixText: '₹ ',
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                           validator: (v) {
                             final n = double.tryParse((v ?? '').trim());
@@ -380,12 +403,13 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 8,
+                          runSpacing: 8,
                           children: [
                             for (final m in const ['Cash', 'UPI', 'Bank'])
-                              ChoiceChip(
-                                label: Text(m),
+                              _PaymentMethodChip(
+                                label: m,
                                 selected: method == m,
-                                onSelected: (_) =>
+                                onTap: () =>
                                     setSheetState(() => method = m),
                               ),
                           ],
@@ -395,6 +419,9 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                           controller: noteCtrl,
                           decoration: InputDecoration(
                             labelText: _localizations.notes,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -420,44 +447,63 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                           },
                         ),
                         const SizedBox(height: 16),
-                        FilledButton(
-                          onPressed: () async {
-                            if (!(formKey.currentState?.validate() ?? false)) {
-                              return;
-                            }
-                            final amount = double.parse(amountCtrl.text.trim());
-                            try {
-                              await SupplierTransactionOfflineController
-                                  .instance
-                                  .addPaymentTransaction(
-                                supplierId: widget.supplierId,
-                                supplierName: widget.supplierName,
-                                amount: amount,
-                                paymentMethod: method,
-                                description: noteCtrl.text.trim().isEmpty
-                                    ? null
-                                    : noteCtrl.text.trim(),
-                                transactionDate: date,
-                              );
-                              if (ctx.mounted) Navigator.pop(ctx);
-                              if (mounted) {
-                                GlassyToast.show(
-                                  context,
-                                  _localizations.supplierPaymentRecorded,
-                                );
-                                await _loadTransactions();
+                        SizedBox(
+                          height: 48,
+                          child: FilledButton.icon(
+                            onPressed: () async {
+                              if (!(formKey.currentState?.validate() ??
+                                  false)) {
+                                return;
                               }
-                            } catch (e) {
-                              if (mounted) {
-                                GlassyToast.show(
-                                  context,
-                                  '$e',
-                                  isError: true,
+                              final amount =
+                                  double.parse(amountCtrl.text.trim());
+                              try {
+                                await SupplierTransactionOfflineController
+                                    .instance
+                                    .addPaymentTransaction(
+                                  supplierId: widget.supplierId,
+                                  supplierName: widget.supplierName,
+                                  amount: amount,
+                                  paymentMethod: method,
+                                  description: noteCtrl.text.trim().isEmpty
+                                      ? null
+                                      : noteCtrl.text.trim(),
+                                  transactionDate: date,
                                 );
+                                if (ctx.mounted) Navigator.pop(ctx);
+                                if (mounted) {
+                                  GlassyToast.show(
+                                    context,
+                                    _localizations.supplierPaymentRecorded,
+                                  );
+                                  await _loadTransactions();
+                                }
+                              } catch (e) {
+                                if (mounted) {
+                                  GlassyToast.show(
+                                    context,
+                                    '$e',
+                                    isError: true,
+                                  );
+                                }
                               }
-                            }
-                          },
-                          child: Text(_localizations.recordSupplierPayment),
+                            },
+                            icon: const Icon(Icons.payments_rounded, size: 20),
+                            label: Text(
+                              _localizations.recordSupplierPayment,
+                              style: const TextStyle(
+                                fontFamily: 'Literata',
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.action(ctx),
+                              foregroundColor: AppTheme.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -479,16 +525,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
       backgroundColor: AppColors.scaffold(context),
       body: Column(
         children: [
-          AppTopBar(
-            title: _localizations.supplierLedger,
-            subtitle: widget.supplierName,
-            actions: [
-              AppTopBar.action(
-                icon: Icons.refresh_rounded,
-                onTap: _syncAndLoad,
-              ),
-            ],
-          ),
+          _buildHeader(),
           Expanded(
             child: _isLoading
                 ? Center(
@@ -507,7 +544,22 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                             hasScrollBody: false,
                             child: _buildEmptyState(),
                           )
-                        else
+                        else ...[
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                              child: Text(
+                                _localizations.supplierLedger,
+                                style: TextStyle(
+                                  fontFamily: 'Literata',
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                  letterSpacing: 0.4,
+                                  color: AppColors.mutedText(context),
+                                ),
+                              ),
+                            ),
+                          ),
                           SliverPadding(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                             sliver: SliverList(
@@ -518,6 +570,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                               ),
                             ),
                           ),
+                        ],
                       ],
                     ),
                   ),
@@ -528,45 +581,206 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
     );
   }
 
+  Widget _buildHeader() {
+    final initials = widget.supplierName.isNotEmpty
+        ? widget.supplierName[0].toUpperCase()
+        : 'S';
+    return Column(
+      children: [
+        AppTopBar(
+          title: _localizations.supplierLedger,
+          subtitle: widget.supplierName,
+          actions: [
+            AppTopBar.action(
+              icon: Icons.refresh_rounded,
+              onTap: _syncAndLoad,
+            ),
+          ],
+        ),
+        Container(
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          decoration: BoxDecoration(
+            color: AppColors.appBar(context),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppTheme.white.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: AppTheme.white.withValues(alpha: 0.15),
+                  width: 1,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          AppTheme.white.withValues(alpha: 0.25),
+                          AppTheme.white.withValues(alpha: 0.1),
+                        ],
+                      ),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Text(
+                        initials,
+                        style: const TextStyle(
+                          color: AppTheme.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Literata',
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.supplierName,
+                          style: const TextStyle(
+                            color: AppTheme.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            fontFamily: 'Literata',
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (widget.supplierContact.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.phone_rounded,
+                                size: 12,
+                                color: AppTheme.white.withValues(alpha: 0.7),
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                widget.supplierContact,
+                                style: TextStyle(
+                                  color: AppColors.card(context),
+                                  fontSize: 12,
+                                  fontFamily: 'Literata',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildEmptyState() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            _localizations.noSupplierTransactionsYet,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Literata',
-              fontWeight: FontWeight.w600,
-              fontSize: 15,
-              color: AppColors.mutedText(context),
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(32, 8, 32, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                color: AppColors.accentSoft(context, 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.receipt_long_rounded,
+                size: 40,
+                color: AppColors.accentSoft(context, 0.5),
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            _localizations.supplierLedgerEmptyHint,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Literata',
-              fontSize: 13,
-              color: AppColors.mutedText(context),
+            const SizedBox(height: 20),
+            Text(
+              _localizations.noSupplierTransactionsYet,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontWeight: FontWeight.w600,
+                fontSize: 18,
+                color: AppColors.accent(context),
+              ),
             ),
-          ),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            onPressed: _showAddPayableSheet,
-            icon: const Icon(Icons.add_rounded),
-            label: Text(_localizations.addSupplierPayable),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: _onRecordPaymentPressed,
-            icon: const Icon(Icons.payments_rounded),
-            label: Text(_localizations.recordSupplierPayment),
-          ),
-        ],
+            const SizedBox(height: 8),
+            Text(
+              _localizations.supplierLedgerEmptyHint,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontSize: 14,
+                color: AppTheme.grey600,
+              ),
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: FilledButton.icon(
+                onPressed: _showAddPayableSheet,
+                icon: const Icon(Icons.add_rounded, size: 20),
+                label: Text(
+                  _localizations.addSupplierPayable,
+                  style: const TextStyle(
+                    fontFamily: 'Literata',
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.action(context),
+                  foregroundColor: AppTheme.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: OutlinedButton.icon(
+                onPressed: _onRecordPaymentPressed,
+                icon: const Icon(Icons.payments_rounded, size: 20),
+                label: Text(
+                  _localizations.recordSupplierPayment,
+                  style: const TextStyle(
+                    fontFamily: 'Literata',
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.action(context),
+                  side: BorderSide(color: AppColors.border(context)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -577,7 +791,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
     if (_transactions.isEmpty) return const SizedBox.shrink();
 
     return Material(
-      elevation: 6,
+      elevation: 8,
       color: AppColors.card(context),
       child: SafeArea(
         top: false,
@@ -586,18 +800,50 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
           child: Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _showAddPayableSheet,
-                  icon: const Icon(Icons.add_rounded),
-                  label: Text(_localizations.addSupplierPayable),
+                child: SizedBox(
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    onPressed: _showAddPayableSheet,
+                    icon: const Icon(Icons.add_rounded, size: 20),
+                    label: Text(
+                      _localizations.addSupplierPayable,
+                      style: const TextStyle(
+                        fontFamily: 'Literata',
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.action(context),
+                      side: BorderSide(color: AppColors.border(context)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: FilledButton.icon(
-                  onPressed: _onRecordPaymentPressed,
-                  icon: const Icon(Icons.payments_rounded),
-                  label: Text(_localizations.recordSupplierPayment),
+                child: SizedBox(
+                  height: 48,
+                  child: FilledButton.icon(
+                    onPressed: _onRecordPaymentPressed,
+                    icon: const Icon(Icons.payments_rounded, size: 20),
+                    label: Text(
+                      _localizations.recordSupplierPayment,
+                      style: const TextStyle(
+                        fontFamily: 'Literata',
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.action(context),
+                      foregroundColor: AppTheme.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -608,25 +854,29 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
   }
 
   Widget _buildSummary() {
+    final pendingColor =
+        _pendingPayable > 0 ? AppTheme.toneRose : AppTheme.green;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Row(
         children: [
           Expanded(
             child: _SummaryCard(
+              icon: Icons.schedule_rounded,
               label: _localizations.pendingPayable,
               value: MoneyFormat.rupee(_pendingPayable),
-              color: _pendingPayable > 0
-                  ? AppTheme.orange
-                  : AppColors.accent(context),
+              color: pendingColor,
+              iconBackground: pendingColor.withValues(alpha: 0.1),
             ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: _SummaryCard(
+              icon: Icons.arrow_upward_rounded,
               label: _localizations.paidToSupplier,
               value: MoneyFormat.rupee(_totalPaid),
-              color: AppColors.accent(context),
+              color: AppTheme.green,
+              iconBackground: AppTheme.green.withValues(alpha: 0.1),
             ),
           ),
         ],
@@ -645,47 +895,171 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
             : _localizations.adjustment;
     final subtitleParts = <String>[
       DateFormat('dd MMM yyyy').format(tx.transactionDate),
-      if (isPayment && (tx.paymentMethod ?? '').isNotEmpty) tx.paymentMethod!,
     ];
     final amountPrefix = isPurchase ? '+' : isPayment ? '−' : '';
     final amountColor = isPurchase
         ? AppTheme.orange
         : isPayment
-            ? AppColors.accent(context)
+            ? AppTheme.green
             : AppColors.secondaryText(context);
+    final isDark = AppColors.isDark(context);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border(context)),
         boxShadow: [
           BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+            color: AppTheme.black.withValues(alpha: isDark ? 0.18 : 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: amountColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                isPurchase
+                    ? Icons.inventory_2_rounded
+                    : isPayment
+                        ? Icons.arrow_upward_rounded
+                        : Icons.tune_rounded,
+                color: amountColor,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontFamily: 'Literata',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      color: AppColors.primaryText(context),
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitleParts.join(' · '),
+                    style: TextStyle(
+                      fontFamily: 'Literata',
+                      fontSize: 12,
+                      color: AppColors.mutedText(context),
+                    ),
+                  ),
+                  if (isPayment && (tx.paymentMethod ?? '').isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.accentSoft(context, 0.12),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        tx.paymentMethod!,
+                        style: TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.action(context),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '$amountPrefix${MoneyFormat.rupee(tx.amount)}',
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                    color: amountColor,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${_localizations.payable}: '
+                  '${MoneyFormat.rupee(tx.balanceAfter)}',
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontSize: 11,
+                    color: AppColors.mutedText(context),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryCard extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color color;
+  final Color iconBackground;
+
+  const _SummaryCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+    required this.iconBackground,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.08),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Row(
         children: [
           Container(
-            width: 40,
-            height: 40,
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
-              color: amountColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
+              color: iconBackground,
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(
-              isPurchase
-                  ? Icons.inventory_2_rounded
-                  : isPayment
-                      ? Icons.payments_rounded
-                      : Icons.tune_rounded,
-              color: amountColor,
-              size: 20,
-            ),
+            child: Icon(icon, color: color, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -693,50 +1067,29 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
+                  value,
                   style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: color,
                     fontFamily: 'Literata',
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
-                    color: AppColors.accent(context),
                   ),
-                  maxLines: 2,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  subtitleParts.join(' · '),
+                  label,
                   style: TextStyle(
-                    fontFamily: 'Literata',
                     fontSize: 12,
-                    color: AppColors.mutedText(context),
+                    color: AppTheme.grey600,
+                    fontFamily: 'Literata',
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                '$amountPrefix${MoneyFormat.rupee(tx.amount)}',
-                style: TextStyle(
-                  fontFamily: 'Literata',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                  color: amountColor,
-                ),
-              ),
-              Text(
-                '${_localizations.payable}: '
-                '${MoneyFormat.rupee(tx.balanceAfter)}',
-                style: TextStyle(
-                  fontFamily: 'Literata',
-                  fontSize: 11,
-                  color: AppColors.mutedText(context),
-                ),
-              ),
-            ],
           ),
         ],
       ),
@@ -744,48 +1097,46 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
   }
 }
 
-class _SummaryCard extends StatelessWidget {
+class _PaymentMethodChip extends StatelessWidget {
   final String label;
-  final String value;
-  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
 
-  const _SummaryCard({
+  const _PaymentMethodChip({
     required this.label,
-    required this.value,
-    required this.color,
+    required this.selected,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'Literata',
-              fontSize: 12,
-              color: AppColors.mutedText(context),
-            ),
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.selectedFill(context)
+              : AppColors.card(context),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected
+                ? AppColors.selectedFill(context)
+                : AppColors.border(context),
           ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: TextStyle(
-              fontFamily: 'Literata',
-              fontWeight: FontWeight.w700,
-              fontSize: 16,
-              color: color,
-            ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontFamily: 'Literata',
+            fontWeight: FontWeight.w600,
+            fontSize: 13,
+            color: selected
+                ? AppColors.selectedOnFill(context)
+                : AppColors.secondaryText(context),
           ),
-        ],
+        ),
       ),
     );
   }

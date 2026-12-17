@@ -128,12 +128,54 @@ class UnitCatalogService extends ChangeNotifier {
   static const String _legacyMigratedKey = 'unit_catalog_legacy_migrated';
 
   /// Built-in pack containers (pharmacy / wholesale).
-  static const Set<String> _defaultPackNames = {
+  /// Public for heal/tests; purchase/billing treat these names as packs even
+  /// when a stale catalog row cleared [UnitDefinition.isPackContainer].
+  static const Set<String> defaultPackNames = {
     'Strip',
     'Bag',
     'Box',
     'Dozen',
   };
+
+  static const Set<String> _defaultPackNames = defaultPackNames;
+
+  /// True for Strip/Bag/Box/Dozen (case-insensitive).
+  static bool isBuiltInPackName(String? unit) {
+    final needle = unit?.trim().toLowerCase();
+    if (needle == null || needle.isEmpty) return false;
+    return _defaultPackNames.any((p) => p.toLowerCase() == needle);
+  }
+
+  /// Repairs stale catalog rows where a built-in pack lost its flag/subunit
+  /// (e.g. old Firestore docs omitted [isPackContainer] → false). Pure — no I/O.
+  static List<UnitDefinition> repairBuiltInPackDefinitions(
+    List<UnitDefinition> units,
+  ) {
+    if (units.isEmpty) return units;
+    var changed = false;
+    final out = <UnitDefinition>[];
+    for (final u in units) {
+      if (!isBuiltInPackName(u.name)) {
+        out.add(u);
+        continue;
+      }
+      final sub = u.defaultSubUnit?.trim();
+      final needPack = !u.isPackContainer;
+      final needSub = sub == null || sub.isEmpty;
+      if (!needPack && !needSub) {
+        out.add(u);
+        continue;
+      }
+      changed = true;
+      out.add(
+        u.copyWith(
+          isPackContainer: true,
+          defaultSubUnit: needSub ? _builtInDefaultSubUnit(u.name) : u.defaultSubUnit,
+        ),
+      );
+    }
+    return changed ? out : units;
+  }
 
   static UnitCatalogService? _instance;
 
@@ -187,6 +229,8 @@ class UnitCatalogService extends ChangeNotifier {
             customNames: PurchaseSettingsService.instance.customUnits,
           );
           await _saveToLocalCache();
+        } else {
+          await _healBuiltInPackDefinitions();
         }
         return;
       }
@@ -204,6 +248,7 @@ class UnitCatalogService extends ChangeNotifier {
           // Repair catalogs that were partially overwritten (e.g. only one
           // custom unit saved before built-ins were seeded).
           await ensureCatalogSeeded();
+          await _healBuiltInPackDefinitions();
           await _saveToLocalCache();
           await _syncAvailableUnitsFromCatalog();
           return;
@@ -214,6 +259,7 @@ class UnitCatalogService extends ChangeNotifier {
       if (_units.isEmpty) {
         await _migrateFromLegacyPrefs();
       }
+      await _healBuiltInPackDefinitions();
       if (_units.isNotEmpty) {
         await _saveToFirestore();
         await _saveToLocalCache();
@@ -250,11 +296,14 @@ class UnitCatalogService extends ChangeNotifier {
         // Pack flag only — availability is PurchaseSettingsService.isUnitAvailable.
         // Gating on isActive hid the chip after a unit was unchecked in Available
         // Units (migration sets isActive=false), so tapping Box looked like a no-op.
-        return u.isPackContainer;
+        if (u.isPackContainer) return true;
+        // Stale catalogs (Firestore omitted isPackContainer → false) still treat
+        // built-in Strip/Bag/Box/Dozen as packs so Add Purchase shows hierarchy.
+        return isBuiltInPackName(needle);
       }
     }
     // Fallback before catalog init / for offline first paint.
-    return _defaultPackNames.any((p) => p.toLowerCase() == needle);
+    return isBuiltInPackName(needle);
   }
 
   UnitDefinition? findByName(String name) {
@@ -280,6 +329,16 @@ class UnitCatalogService extends ChangeNotifier {
   static const String addResultExists = 'exists';
   static const String addResultSubunitRequired = 'subunit_required';
   static const String addResultSubunitSame = 'subunit_same';
+
+  /// Persist [repairBuiltInPackDefinitions] when stale Strip/Bag/Box/Dozen rows
+  /// lost their pack flag (Add Purchase then showed ₹/Strip only, no tablets-per-strip).
+  Future<void> _healBuiltInPackDefinitions() async {
+    final repaired = repairBuiltInPackDefinitions(_units);
+    if (identical(repaired, _units)) return;
+    _units = repaired;
+    await _persist();
+    notifyListeners();
+  }
 
   /// Seeds built-ins (+ legacy customs) only when the catalog is empty.
   /// Existing shops manage their own catalog; we never force-add every

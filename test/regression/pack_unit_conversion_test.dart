@@ -113,6 +113,64 @@ void main() {
         12,
       );
     });
+
+    test(
+      'Strip vs Tablet bill line: packSalesPrice for Strip, loose salesPrice for Tablet '
+      '(no double × unitsPerPack)',
+      () {
+        const packSale = 100.0;
+        const tabletSale = 12.0;
+        const n = 10;
+
+        final stripPerBase = PackUnitConversion.sellPricePerBaseUnit(
+          baseSalesPrice: tabletSale,
+          packSalesPrice: packSale,
+          sellingAsPack: true,
+          unitsPerPack: n,
+        );
+        expect(stripPerBase, 10);
+        // 1 Strip → 10 tablets stock; line total must be ₹100 not ₹1000.
+        final stripBaseQty = PackUnitConversion.displayToBaseQty(
+          displayQty: 1,
+          sellUnit: 'Strip',
+          baseUnit: 'Tablet',
+          packUnit: 'Strip',
+          unitsPerPack: n,
+        );
+        expect(stripBaseQty, 10);
+        expect(stripPerBase * stripBaseQty, 100);
+
+        final tabletPerBase = PackUnitConversion.sellPricePerBaseUnit(
+          baseSalesPrice: tabletSale,
+          packSalesPrice: packSale,
+          sellingAsPack: false,
+          unitsPerPack: n,
+        );
+        expect(tabletPerBase, 12);
+        expect(tabletPerBase * 1, 12);
+
+        // Missing packSalesPrice must not use tablet list as if it were pack/N
+        // then multiply again for display — fallback is base × N for pack UI only.
+        expect(
+          PackUnitConversion.displaySellPrice(
+            baseSalesPrice: tabletSale,
+            packSalesPrice: null,
+            sellingAsPack: true,
+            unitsPerPack: n,
+          ),
+          120,
+        );
+        expect(
+          PackUnitConversion.sellPricePerBaseUnit(
+            baseSalesPrice: tabletSale,
+            packSalesPrice: null,
+            sellingAsPack: true,
+            unitsPerPack: n,
+          ),
+          tabletSale,
+        );
+      },
+    );
   });
 
   group('PackUnitConversion hasPack / selling', () {
