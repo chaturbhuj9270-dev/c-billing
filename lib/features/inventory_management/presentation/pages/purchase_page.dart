@@ -176,7 +176,6 @@ class _PurchasePageState extends State<PurchasePage>
   final _batchNumberController = TextEditingController();
   /// Medical shops: compartment / rack where the medicine is stored.
   final _storageLocationController = TextEditingController();
-  bool _isPharmacy = false;
 
   // For adding new supplier/company
   final _newSupplierFirstNameController = TextEditingController();
@@ -277,24 +276,20 @@ class _PurchasePageState extends State<PurchasePage>
 
   Future<void> _loadPharmacyFlag() async {
     try {
-      final shop = await ShopRepository().getShopDetails();
+      // Touch shop details so tenant prefs are warm; compartment is for all shops.
+      await ShopRepository().getShopDetails();
       if (!mounted) return;
-      setState(() {
-        _isPharmacy = shop.isPharmacy;
-        // Shop flag may load after the user already picked a product —
-        // re-seed so an existing compartment is not left blank.
-        if (_isPharmacy && _selectedProduct != null) {
-          _seedStorageLocationFromProduct(_selectedProduct);
-        }
-      });
+      // Re-seed if the user already picked a product before shop load finished.
+      if (_selectedProduct != null) {
+        setState(() => _seedStorageLocationFromProduct(_selectedProduct));
+      }
     } catch (_) {
-      // Non-medical default; purchase still works without shop details.
+      // Purchase still works without shop details.
     }
   }
 
   void _seedStorageLocationFromProduct(Product? product) {
     _storageLocationController.text = MedicalStorageLocation.seedForPurchase(
-      isPharmacy: _isPharmacy,
       productStorageLocation: product?.storageLocation,
     );
   }
@@ -2839,54 +2834,48 @@ class _PurchasePageState extends State<PurchasePage>
               ),
             );
       final locationTrimmed = _storageLocationController.text.trim();
-      final shouldUpdateLocation = _isPharmacy;
-      if (buyingAsPack || customFieldsJson != null || shouldUpdateLocation) {
-        try {
-          final localId = parseLocalProductId(product.id);
-          final existing = localId != null
-              ? await ProductOfflineController.instance.getProductById(localId)
-              : await ProductOfflineController.instance.getProductByServerId(
-                  product.id,
-                );
-          if (existing != null) {
-            if (buyingAsPack) {
-              final nested = _nestedPackFactors();
-              await ProductOfflineController.instance.updateProduct(
-                id: existing.id,
-                purchasePrice: price,
-                salesPrice: salesPrice,
-                unit: stockUnit,
-                packUnit: purchasePackUnit,
-                unitsPerPack: unitsPerPack,
-                packSalesPrice: packSalesPrice,
-                innerUnit: nested != null ? _innerUnit : null,
-                innerUnitsPerPack: nested?.innerCount,
-                baseQtyPerInner: nested?.basePerInner,
-                storageLocation:
-                    shouldUpdateLocation
-                        ? (locationTrimmed.isEmpty ? null : locationTrimmed)
-                        : null,
-                customFieldsJson: customFieldsJson,
-                updateVariantFields: true,
-                updateStorageLocation: shouldUpdateLocation,
+      final locationValue =
+          locationTrimmed.isEmpty ? null : locationTrimmed;
+      // Persist compartment for every shop type; also pack / custom fields.
+      try {
+        final localId = parseLocalProductId(product.id);
+        final existing = localId != null
+            ? await ProductOfflineController.instance.getProductById(localId)
+            : await ProductOfflineController.instance.getProductByServerId(
+                product.id,
               );
-            } else {
-              await ProductOfflineController.instance.updateProduct(
-                id: existing.id,
-                customFieldsJson: customFieldsJson,
-                storageLocation:
-                    shouldUpdateLocation
-                        ? (locationTrimmed.isEmpty ? null : locationTrimmed)
-                        : null,
-                updateStorageLocation: shouldUpdateLocation,
-              );
-            }
+        if (existing != null) {
+          if (buyingAsPack) {
+            final nested = _nestedPackFactors();
+            await ProductOfflineController.instance.updateProduct(
+              id: existing.id,
+              purchasePrice: price,
+              salesPrice: salesPrice,
+              unit: stockUnit,
+              packUnit: purchasePackUnit,
+              unitsPerPack: unitsPerPack,
+              packSalesPrice: packSalesPrice,
+              innerUnit: nested != null ? _innerUnit : null,
+              innerUnitsPerPack: nested?.innerCount,
+              baseQtyPerInner: nested?.basePerInner,
+              storageLocation: locationValue,
+              customFieldsJson: customFieldsJson,
+              updateVariantFields: true,
+              updateStorageLocation: true,
+            );
+          } else {
+            await ProductOfflineController.instance.updateProduct(
+              id: existing.id,
+              customFieldsJson: customFieldsJson,
+              storageLocation: locationValue,
+              updateStorageLocation: true,
+            );
           }
-        } catch (e) {
-          debugPrint(
-            '[Purchase] Could not save pack/custom/location on product: $e',
-          );
         }
+      } catch (e) {
+        debugPrint(
+          '[Purchase] Could not save pack/custom/location on product: $e',
+        );
       }
 
       // Stock/prices already written locally via InventoryIntegrationService +
@@ -3994,15 +3983,13 @@ class _PurchasePageState extends State<PurchasePage>
             ),
             const SizedBox(height: 14),
           ],
-          if (_isPharmacy) ...[
-            _buildTextField(
-              controller: _storageLocationController,
-              label: _localizations.medicineCompartment,
-              hint: _localizations.medicineCompartmentHint,
-              icon: Icons.grid_view_rounded,
-            ),
-            const SizedBox(height: 14),
-          ],
+          _buildTextField(
+            controller: _storageLocationController,
+            label: _localizations.medicineCompartment,
+            hint: _localizations.medicineCompartmentHint,
+            icon: Icons.grid_view_rounded,
+          ),
+          const SizedBox(height: 14),
           _buildTextField(
             controller: _quantityController,
             label: _buyAsPack && _purchasePackUnit != null

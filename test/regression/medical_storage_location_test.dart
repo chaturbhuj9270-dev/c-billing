@@ -3,41 +3,38 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('MedicalStorageLocation', () {
-    test('seedForPurchase prefills only when pharmacy', () {
+    test('seedForPurchase prefills for every shop type', () {
       expect(
         MedicalStorageLocation.seedForPurchase(
-          isPharmacy: true,
           productStorageLocation: ' AB1 ',
         ),
         'AB1',
       );
       expect(
         MedicalStorageLocation.seedForPurchase(
-          isPharmacy: true,
           productStorageLocation: null,
         ),
         '',
       );
+      // Legacy isPharmacy arg ignored — hardware/supermart still get seed.
       expect(
         MedicalStorageLocation.seedForPurchase(
           isPharmacy: false,
           productStorageLocation: 'AB1',
         ),
-        '',
+        'AB1',
       );
     });
 
-    test('showInBilling only when pharmacy and location set', () {
+    test('showInBilling when location set (any shop type)', () {
       expect(
         MedicalStorageLocation.showInBilling(
-          isPharmacy: true,
           storageLocation: 'AB1',
         ),
         isTrue,
       );
       expect(
         MedicalStorageLocation.showInBilling(
-          isPharmacy: true,
           storageLocation: '  ',
         ),
         isFalse,
@@ -47,14 +44,13 @@ void main() {
           isPharmacy: false,
           storageLocation: 'AB1',
         ),
-        isFalse,
+        isTrue,
       );
     });
 
     test('forBatchSheet returns trimmed location or null', () {
       expect(
         MedicalStorageLocation.forBatchSheet(
-          isPharmacy: true,
           storageLocation: ' AB1 ',
         ),
         'AB1',
@@ -63,6 +59,12 @@ void main() {
         MedicalStorageLocation.forBatchSheet(
           isPharmacy: false,
           storageLocation: 'AB1',
+        ),
+        'AB1',
+      );
+      expect(
+        MedicalStorageLocation.forBatchSheet(
+          storageLocation: '  ',
         ),
         isNull,
       );

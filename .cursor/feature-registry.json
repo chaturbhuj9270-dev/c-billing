@@ -3238,9 +3238,9 @@
         "Purchase returns optionally preferExpiryFirst (pharmacy/FEFO) and stamp debitNoteNumber; newest-first remains default.",
         "Customer ledger writes stay only in CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots().",
         "Medical (skipExpiredBatches): processFifoSale re-sorts remaining lots FEFO (earliest expiry, null expiry last) before deduction; non-medical keep purchase-date FIFO unless PurchaseSettings useFefo is on.",
-        "Product.storageLocation (compartment/section) is product-level, optional, synced; set on Add Purchase when Medical via ProductOfflineController.updateProduct(updateStorageLocation: true); shown on billing search and BatchSelectionSheet only when isPharmacy; Stock/Track stock cards show it whenever non-empty (any shop type) via MedicalStorageLocation.showOnStockCard.",
+        "Product.storageLocation (compartment/section) is product-level, optional, synced for ALL shop types (Medical, Hardware, Supermart, Other). Add Purchase always shows the field and saves via ProductOfflineController.updateProduct(updateStorageLocation: true). Billing search and BatchSelectionSheet show it whenever non-empty (MedicalStorageLocation.showInBilling / forBatchSheet are not pharmacy-gated). Stock/Track stock cards show it whenever non-empty via showOnStockCard.",
         "updateProduct writes storageLocation only when updateStorageLocation is true — pack/variant edits must not wipe an existing compartment.",
-        "Add Purchase auto-fills the compartment field from product.storageLocation when selecting an existing Medical product (user can still edit)."
+        "Add Purchase auto-fills the compartment field from product.storageLocation when selecting an existing product (any shop type; user can still edit)."
       ],
       "anchors": [
         {

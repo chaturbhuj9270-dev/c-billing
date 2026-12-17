@@ -1,40 +1,32 @@
-/// Medical / pharmacy compartment helpers (product-level `storageLocation`).
+/// Product compartment / section helpers (`storageLocation`).
 ///
+/// Available for **all shop types** (Medical, Hardware, Supermart, Other).
 /// Pure display/seed rules — no I/O. Ledger and FIFO are untouched.
 class MedicalStorageLocation {
   MedicalStorageLocation._();
 
-  /// Prefill Add Purchase compartment from an existing product.
-  /// Non-pharmacy shops always get an empty field.
+  /// Prefill Add Purchase compartment from an existing product (any shop).
   static String seedForPurchase({
-    required bool isPharmacy,
     String? productStorageLocation,
+    @Deprecated('Location is for all shop types; ignored') bool? isPharmacy,
   }) {
-    if (!isPharmacy) return '';
     return productStorageLocation?.trim() ?? '';
   }
 
-  /// Billing search / batch sheet show the chip only for pharmacy + non-empty.
+  /// Billing search / batch sheet: show when location is non-empty (any shop).
   static bool showInBilling({
-    required bool isPharmacy,
     String? storageLocation,
+    @Deprecated('Location is for all shop types; ignored') bool? isPharmacy,
   }) {
-    final loc = storageLocation?.trim() ?? '';
-    return isPharmacy && loc.isNotEmpty;
+    return trimmedOrNull(storageLocation) != null;
   }
 
   /// Value passed into [BatchSelectionSheet] (null hides the chip).
   static String? forBatchSheet({
-    required bool isPharmacy,
     String? storageLocation,
+    @Deprecated('Location is for all shop types; ignored') bool? isPharmacy,
   }) {
-    if (!showInBilling(
-      isPharmacy: isPharmacy,
-      storageLocation: storageLocation,
-    )) {
-      return null;
-    }
-    return storageLocation!.trim();
+    return trimmedOrNull(storageLocation);
   }
 
   /// Stock / Track stock cards: show compartment whenever set (any shop type).
