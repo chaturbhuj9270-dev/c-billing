@@ -10,6 +10,7 @@ import 'package:c_billing/core/services/pack_unit_conversion.dart';
 import 'package:c_billing/core/services/unit_catalog_service.dart';
 import 'package:c_billing/core/utils/qty.dart';
 import 'package:c_billing/core/utils/money_format.dart';
+import 'package:c_billing/core/utils/product_id_matching.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import '../../data/datasources/purchase_cache_datasource.dart';
 import '../../domain/entities/product.dart';
@@ -33,6 +34,7 @@ import '../../domain/utils/gst_rate_parse.dart';
 import '../../domain/utils/purchase_unit_chip_order.dart';
 import '../../domain/utils/purchase_product_custom_fields.dart';
 import '../../../billing/domain/entities/bill_tax_settings.dart';
+import '../../../billing/domain/utils/medical_storage_location.dart';
 import 'purchase_settings_page.dart';
 import 'invoice_scanner_page.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
@@ -277,18 +279,24 @@ class _PurchasePageState extends State<PurchasePage>
     try {
       final shop = await ShopRepository().getShopDetails();
       if (!mounted) return;
-      setState(() => _isPharmacy = shop.isPharmacy);
+      setState(() {
+        _isPharmacy = shop.isPharmacy;
+        // Shop flag may load after the user already picked a product —
+        // re-seed so an existing compartment is not left blank.
+        if (_isPharmacy && _selectedProduct != null) {
+          _seedStorageLocationFromProduct(_selectedProduct);
+        }
+      });
     } catch (_) {
       // Non-medical default; purchase still works without shop details.
     }
   }
 
   void _seedStorageLocationFromProduct(Product? product) {
-    if (!_isPharmacy) {
-      _storageLocationController.clear();
-      return;
-    }
-    _storageLocationController.text = product?.storageLocation?.trim() ?? '';
+    _storageLocationController.text = MedicalStorageLocation.seedForPurchase(
+      isPharmacy: _isPharmacy,
+      productStorageLocation: product?.storageLocation,
+    );
   }
 
   void _onScroll() {
@@ -2834,9 +2842,7 @@ class _PurchasePageState extends State<PurchasePage>
       final shouldUpdateLocation = _isPharmacy;
       if (buyingAsPack || customFieldsJson != null || shouldUpdateLocation) {
         try {
-          final localId = int.tryParse(
-            product.id.startsWith('local_') ? product.id.substring(6) : '',
-          );
+          final localId = parseLocalProductId(product.id);
           final existing = localId != null
               ? await ProductOfflineController.instance.getProductById(localId)
               : await ProductOfflineController.instance.getProductByServerId(

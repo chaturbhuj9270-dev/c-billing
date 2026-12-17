@@ -350,6 +350,7 @@ class _QuotationProductsPanelState extends State<QuotationProductsPanel> {
           unitsPerPack: product.unitsPerPack,
           packSalesPrice: product.packSalesPrice,
           baseSalesPrice: product.salesPrice,
+          storageLocation: product.storageLocation,
           onBatchSelected: (batch, quantity, sellUnit) {
             final uniqueKey = '${product.id}_batch_${batch.id}';
             final sellingAsPack = PackUnitConversion.isSellingAsPack(

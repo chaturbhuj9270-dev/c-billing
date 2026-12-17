@@ -181,9 +181,14 @@
         "Billing customer maps from _publishBillingCustomers include legacy 'gstin' from CustomerEntity when present so interstate / place-of-supply works for old data; customer add/edit UI still does not collect GSTIN.",
         "Add Items (billing_add_items_widgets) resolves product GST/HSN/pack via productIdsMatch(local_<id>↔id), not exact string equality alone.",
         "BillOfflineController.deleteBill aborts (returns false, does not soft/hard delete) when ledger reverse / orphan payment adjustment fails, so bills are never voided while leaving orphan ledger rows.",
-        "Bill.billNumber is stable across sync: formatBillDisplayNumber uses Drift localId (BILL-{date}-{localId}), never the first 6 chars of a Firestore serverId."
+        "Bill.billNumber is stable across sync: formatBillDisplayNumber uses Drift localId (BILL-{date}-{localId}), never the first 6 chars of a Firestore serverId.",
+        "BatchSelectionSheet quantity bar (_buildQuantityBar / batch_sheet_qty_stepper) is chrome-only: polished capsule stepper with ≥44px −/+ taps and sell-unit label outside the editable number; min/max clamp, +/−, manual edit, and Add to Bill = qty × sell price stay unchanged. Quotation reuses the same sheet."
       ],
       "anchors": [
+        {
+          "file": "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+          "contains": "batch_sheet_qty_stepper"
+        },
         {
           "file": "lib/features/billing/offline/controllers/bill_offline_controller.dart",
           "contains": "debugPrint('[BillOffline] Ledger reverse on delete failed: $e\\n$st');\n      return false;"
@@ -400,6 +405,11 @@
           "file": "lib/features/billing/domain/entities/bill.dart",
           "contains": "id.substring(0, id.length > 6 ? 6 : id.length)",
           "why": "Truncating serverId made printed bill numbers change after sync"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+          "contains": "suffixText: _selectedSellUnit",
+          "why": "BatchSelectionSheet qty field must keep the sell-unit as a calm label outside the editable number (not crowded inside via InputDecoration.suffixText)"
         }
       ],
       "tests": [
@@ -1094,6 +1104,80 @@
         }
       ],
       "tests": []
+    },
+    {
+      "id": "stock-card-meta-badges",
+      "name": "Stock list cards: location + product code badges",
+      "files": [
+        "lib/features/availability/presentation/pages/availability_page.dart",
+        "lib/features/inventory_management/domain/entities/grouped_product.dart",
+        "lib/features/inventory_management/domain/entities/product.dart",
+        "lib/core/utils/product_id_matching.dart",
+        "lib/features/billing/domain/utils/medical_storage_location.dart"
+      ],
+      "invariants": [
+        "Stock product cards show storageLocation as a place badge when non-empty (show-when-present; not pharmacy-gated) and product code as #indexNo (else barcode) when present — both in ExpansionTile title Wrap only, never subtitle.",
+        "GroupedProduct/ProductSubEntry carry optional indexNo, barcode, storageLocation from Product during buildFromBatches; stock math, FIFO, filters, expand/collapse, STOCK VALUE and search behaviour stay unchanged.",
+        "Stock grouping resolves Product for batch enrichment via productLookupKeys (id + local_<driftId> + serverId aliases) and resolveProductForBatchLookup name fallback — so badges still populate when Product.id is a Firestore serverId but batch.productId remains local_<driftId>. Product.localId is retained from ProductEntity.id for that indexing. Never invent a product code when indexNo is 0 and barcode is empty.",
+        "Customer ledger writes stay only in CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots().",
+        "New UI labels reuse medicineLocationLabel / productCode (en/hi/mr already present); no ledger or purchase math changes."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/availability/presentation/pages/availability_page.dart",
+          "contains": "Location + product code stay in [title] Wrap"
+        },
+        {
+          "file": "lib/features/availability/presentation/pages/availability_page.dart",
+          "contains": "productLookupKeys(id: p.id, localId: p.localId)"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/entities/grouped_product.dart",
+          "contains": "String? get productCodeBadge"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/entities/grouped_product.dart",
+          "contains": "resolveProductForBatchLookup"
+        },
+        {
+          "file": "lib/core/utils/product_id_matching.dart",
+          "contains": "Set<String> productLookupKeys"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/entities/product.dart",
+          "contains": "final int? localId"
+        },
+        {
+          "file": "lib/features/billing/domain/utils/medical_storage_location.dart",
+          "contains": "showOnStockCard"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/availability/presentation/pages/availability_page.dart",
+          "contains": "subtitle: Column(",
+          "why": "Badges must stay in title; multi-line ExpansionTile.subtitle pauses the debugger"
+        },
+        {
+          "file": "lib/features/availability/presentation/pages/availability_page.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "Stock card UI must not touch ledger"
+        },
+        {
+          "file": "lib/features/availability/presentation/pages/availability_page.dart",
+          "contains": "Timer.periodic",
+          "why": "No polling on Stock tab"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/entities/grouped_product.dart",
+          "contains": "final product = productById?[productId];",
+          "why": "Must use resolveProductForBatchLookup (aliases + name) — exact id miss drops location/code badges after sync"
+        }
+      ],
+      "tests": [
+        "test/regression/stock_card_meta_badges_test.dart",
+        "test/regression/medical_storage_location_test.dart"
+      ]
     },
     {
       "id": "print-formats",
@@ -3121,6 +3205,7 @@
         "lib/features/shop/domain/entities/shop.dart",
         "lib/features/shop/presentation/pages/shop_details_page.dart",
         "lib/features/billing/domain/utils/pharmacy_stock_policy.dart",
+        "lib/features/billing/domain/utils/medical_storage_location.dart",
         "lib/features/billing/domain/utils/bill_line_batch_key.dart",
         "lib/features/billing/domain/utils/bill_processable_item.dart",
         "lib/features/billing/domain/utils/schedule_h1_register.dart",
@@ -3139,6 +3224,7 @@
         "lib/features/shop/domain/entities/shop_type.dart",
         "lib/features/inventory_management/presentation/pages/purchase_page.dart",
         "lib/features/product/offline/entities/product_entity.dart",
+        "lib/features/product/offline/controllers/product_offline_controller.dart",
         "lib/core/services/inventory_batch_sort.dart"
       ],
       "invariants": [
@@ -3152,7 +3238,9 @@
         "Purchase returns optionally preferExpiryFirst (pharmacy/FEFO) and stamp debitNoteNumber; newest-first remains default.",
         "Customer ledger writes stay only in CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots().",
         "Medical (skipExpiredBatches): processFifoSale re-sorts remaining lots FEFO (earliest expiry, null expiry last) before deduction; non-medical keep purchase-date FIFO unless PurchaseSettings useFefo is on.",
-        "Product.storageLocation (compartment/section) is product-level, optional, synced; set on Add Purchase when Medical; shown on billing search only when isPharmacy."
+        "Product.storageLocation (compartment/section) is product-level, optional, synced; set on Add Purchase when Medical via ProductOfflineController.updateProduct(updateStorageLocation: true); shown on billing search and BatchSelectionSheet only when isPharmacy; Stock/Track stock cards show it whenever non-empty (any shop type) via MedicalStorageLocation.showOnStockCard.",
+        "updateProduct writes storageLocation only when updateStorageLocation is true — pack/variant edits must not wipe an existing compartment.",
+        "Add Purchase auto-fills the compartment field from product.storageLocation when selecting an existing Medical product (user can still edit)."
       ],
       "anchors": [
         {
@@ -3190,6 +3278,26 @@
         {
           "file": "lib/features/product/offline/entities/product_entity.dart",
           "contains": "storageLocation"
+        },
+        {
+          "file": "lib/features/billing/domain/utils/medical_storage_location.dart",
+          "contains": "class MedicalStorageLocation"
+        },
+        {
+          "file": "lib/features/billing/domain/utils/medical_storage_location.dart",
+          "contains": "showOnStockCard"
+        },
+        {
+          "file": "lib/features/product/offline/controllers/product_offline_controller.dart",
+          "contains": "if (updateStorageLocation)"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+          "contains": "batch_sheet_storage_location"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_seedStorageLocationFromProduct"
         }
       ],
       "forbidden": [
@@ -3202,12 +3310,18 @@
           "file": "lib/features/inventory_management/data/services/fifo_inventory_service.dart",
           "contains": ".snapshots()",
           "why": "FIFO sale must not open collection listeners"
+        },
+        {
+          "file": "lib/features/product/offline/controllers/product_offline_controller.dart",
+          "contains": "updated.drugSchedule = drugSchedule;\n      updated.storageLocation = storageLocation;",
+          "why": "updateVariantFields must not unconditionally assign storageLocation (wipes medical compartment on product edit)"
         }
       ],
       "tests": [
         "test/regression/pharmacy_stock_policy_test.dart",
         "test/regression/bill_item_return_copy_test.dart",
-        "test/regression/shop_type_and_fefo_test.dart"
+        "test/regression/shop_type_and_fefo_test.dart",
+        "test/regression/medical_storage_location_test.dart"
       ]
     },
     {

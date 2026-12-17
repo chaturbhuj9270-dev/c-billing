@@ -68,6 +68,7 @@ import 'package:c_billing/features/billing/presentation/widgets/billing_add_item
 import 'package:c_billing/features/billing/domain/utils/billing_stock_availability.dart';
 import 'package:c_billing/features/billing/domain/utils/bill_processable_item.dart';
 import 'package:c_billing/features/billing/domain/utils/pharmacy_stock_policy.dart';
+import 'package:c_billing/features/billing/domain/utils/medical_storage_location.dart';
 import 'package:c_billing/core/printing/pharmacy_print_columns.dart';
 import 'package:c_billing/features/billing/presentation/widgets/billing_line_item_widgets.dart';
 import 'package:c_billing/features/billing/presentation/widgets/bill_items_desktop_table.dart';
@@ -4657,6 +4658,10 @@ class _BillingPageState extends State<BillingPage> {
           unitsPerPack: resolved.unitsPerPack,
           packSalesPrice: resolved.packSalesPrice,
           baseSalesPrice: resolved.salesPrice,
+          storageLocation: MedicalStorageLocation.forBatchSheet(
+            isPharmacy: _isPharmacy,
+            storageLocation: resolved.storageLocation,
+          ),
           onBatchSelected: (batch, quantity, sellUnit) {
             final uniqueKey = '${resolved.id}_batch_${batch.id}';
             final existingIndex = _billItems.indexWhere(

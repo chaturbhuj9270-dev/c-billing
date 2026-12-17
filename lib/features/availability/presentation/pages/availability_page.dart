@@ -9,6 +9,8 @@ import 'package:c_billing/features/product/data/services/product_sync_service.da
 import 'package:c_billing/features/inventory_management/domain/entities/product.dart';
 import 'package:c_billing/features/inventory_management/domain/entities/report_item.dart';
 import 'package:c_billing/features/inventory_management/domain/entities/grouped_product.dart';
+import 'package:c_billing/features/billing/domain/utils/medical_storage_location.dart';
+import 'package:c_billing/core/utils/product_id_matching.dart';
 import 'package:c_billing/features/inventory_management/offline/controllers/purchase_batch_offline_controller.dart';
 import 'package:c_billing/features/inventory_management/offline/entities/purchase_batch_entity.dart';
 import 'package:c_billing/features/availability/presentation/pages/report_preview_screen.dart';
@@ -136,19 +138,24 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
   // Rebuild grouped product list from batches + products.
   // When [notify] is false the caller already wraps updates in setState.
   void _rebuildGroupedProducts({bool notify = true}) {
-    // Products with no batches
+    // Products with no batches (match local_<driftId> ↔ serverId aliases).
     final batchProductIds = _allBatches.map((b) => b.productId).toSet();
-    final productsWithoutBatches = _products
-        .where((p) => !batchProductIds.contains(p.id))
-        .toList();
+    final productsWithoutBatches = _products.where((p) {
+      final keys = productLookupKeys(id: p.id, localId: p.localId);
+      return !keys.any(batchProductIds.contains);
+    }).toList();
+
+    // Index by id, local_<driftId>, bare drift id, and serverId aliases so
+    // batches that still store local_* after product sync still resolve meta.
     final productById = <String, Product>{};
+    final productByNormalizedName = <String, Product>{};
     for (final p in _products) {
-      productById[p.id] = p;
-      // Batches may key by either serverId or local_<id>.
-      if (p.id.startsWith('local_')) {
-        productById[p.id.substring(6)] = p;
-      } else {
-        productById['local_${p.id}'] = p;
+      for (final key in productLookupKeys(id: p.id, localId: p.localId)) {
+        productById[key] = p;
+      }
+      final norm = p.name.trim().toLowerCase();
+      if (norm.isNotEmpty) {
+        productByNormalizedName.putIfAbsent(norm, () => p);
       }
     }
 
@@ -156,6 +163,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
       _allBatches,
       productsWithoutBatches: productsWithoutBatches,
       productById: productById,
+      productByNormalizedName: productByNormalizedName,
     );
 
     _applyGroupedFilters();
@@ -754,6 +762,10 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
         ? '${_localizations.lowStock.toUpperCase()} · ${group.variantCount} ${_localizations.batch.toUpperCase()}'
         : (stockLevel['label'] as String).toUpperCase();
     final company = group.companies.isNotEmpty ? group.companies.first : null;
+    final locationBadge = MedicalStorageLocation.trimmedOrNull(
+      group.storageLocationBadge,
+    );
+    final codeBadge = group.productCodeBadge;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -849,6 +861,23 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                 spacing: 6,
                 runSpacing: 6,
                 children: [
+                  // Location + product code stay in [title] Wrap (layout safety).
+                  if (locationBadge != null)
+                    _buildBadge(
+                      label: locationBadge,
+                      color: accent,
+                      icon: Icons.place_outlined,
+                      semanticsLabel:
+                          '${_localizations.medicineLocationLabel}: $locationBadge',
+                    ),
+                  if (codeBadge != null)
+                    _buildBadge(
+                      label: codeBadge,
+                      color: AppColors.secondaryText(context),
+                      icon: Icons.tag_rounded,
+                      semanticsLabel:
+                          '${_localizations.productCode}: $codeBadge',
+                    ),
                   if (group.packHint != null)
                     _buildBadge(
                       label: group.packHint!,
@@ -887,6 +916,14 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
               final brand = entry.companyName.isNotEmpty
                   ? entry.companyName
                   : (company ?? '-');
+              final batchLocation = MedicalStorageLocation.trimmedOrNull(
+                entry.storageLocation,
+              );
+              final batchCode = entry.indexNo > 0
+                  ? '#${entry.indexNo}'
+                  : (entry.barcode?.trim().isNotEmpty == true
+                      ? entry.barcode!.trim()
+                      : null);
 
               return Container(
                 padding:
@@ -915,16 +952,37 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                     ),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        '${_localizations.batch} ${i + 1} · $brand',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: 'Literata',
-                          color: AppColors.primaryText(context),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${_localizations.batch} ${i + 1} · $brand',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              fontFamily: 'Literata',
+                              color: AppColors.primaryText(context),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (batchLocation != null || batchCode != null) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              [
+                                if (batchLocation != null) batchLocation,
+                                if (batchCode != null) batchCode,
+                              ].join(' · '),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontFamily: 'Literata',
+                                color: AppColors.mutedText(context),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -1070,8 +1128,9 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
     required String label,
     required Color color,
     IconData? icon,
+    String? semanticsLabel,
   }) {
-    return Container(
+    final chip = Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: color.withValues(alpha: AppColors.isDark(context) ? 0.16 : 0.12),
@@ -1096,6 +1155,8 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
         ],
       ),
     );
+    if (semanticsLabel == null) return chip;
+    return Semantics(label: semanticsLabel, child: chip);
   }
 
   Map<String, dynamic> _getStockLevel(num stock, {int threshold = 10}) {

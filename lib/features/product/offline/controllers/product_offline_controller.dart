@@ -417,7 +417,6 @@ class ProductOfflineController extends ChangeNotifier {
       updated.mrp = mrp;
       updated.composition = composition;
       updated.drugSchedule = drugSchedule;
-      updated.storageLocation = storageLocation;
       updated.unit = unit;
       updated.packUnit = packUnit;
       updated.unitsPerPack =
@@ -430,7 +429,9 @@ class ProductOfflineController extends ChangeNotifier {
       updated.defaultSalesUnit = defaultSalesUnit;
       updated.uomConversionsJson = uomConversionsJson;
     }
-    if (updateStorageLocation && !updateVariantFields) {
+    // Compartment is opt-in: product edit / pack updates must not wipe a
+    // medical storageLocation unless the caller asked to update it.
+    if (updateStorageLocation) {
       updated.storageLocation = storageLocation;
     }
 

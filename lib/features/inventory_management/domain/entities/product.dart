@@ -4,6 +4,9 @@ import 'package:c_billing/features/product/offline/entities/product_entity.dart'
 
 class Product {
   final String id;
+  /// Drift local row id when known (from [ProductEntity.id]). Used so stock
+  /// grouping can index `local_<id>` after [id] has become a Firestore serverId.
+  final int? localId;
   final int
   indexNo; // Unique index number for quick lookup (e.g., 101, 102, 103)
   final String name;
@@ -60,6 +63,7 @@ class Product {
 
   Product({
     required this.id,
+    this.localId,
     required this.indexNo,
     required this.name,
     required this.companyName,
@@ -139,6 +143,7 @@ class Product {
   factory Product.fromProductEntity(dynamic entity) {
     return Product(
       id: entity.serverId ?? 'local_${entity.id}',
+      localId: entity.id is int ? entity.id as int : int.tryParse('${entity.id}'),
       indexNo: entity.indexNo ?? 0,
       name: entity.name ?? '',
       companyName: entity.companyName ?? '',
@@ -305,6 +310,7 @@ class Product {
   // Copy with modifications
   Product copyWith({
     String? id,
+    int? localId,
     int? indexNo,
     String? name,
     String? companyName,
@@ -344,6 +350,7 @@ class Product {
   }) {
     return Product(
       id: id ?? this.id,
+      localId: localId ?? this.localId,
       indexNo: indexNo ?? this.indexNo,
       name: name ?? this.name,
       companyName: companyName ?? this.companyName,

@@ -18,6 +18,49 @@ Set<String> productIdAliases(String productId) {
   return aliases;
 }
 
+/// All keys under which a catalog product should be findable for stock grouping.
+///
+/// After sync, [Product.id] is often the Firestore server id while batches still
+/// store `local_<driftId>`. Indexing only `productIdAliases(id)` misses that
+/// case — callers must also pass [localId] (Drift row id) when known.
+Set<String> productLookupKeys({
+  required String id,
+  int? localId,
+  String? serverId,
+}) {
+  final keys = <String>{};
+  keys.addAll(productIdAliases(id));
+  if (localId != null) {
+    keys.add('$localId');
+    keys.add('local_$localId');
+  }
+  final sid = serverId?.trim() ?? '';
+  if (sid.isNotEmpty) {
+    keys.addAll(productIdAliases(sid));
+  }
+  return keys;
+}
+
+/// Resolve a product from an id-keyed map, trying aliases then normalized name.
+T? resolveProductForBatchLookup<T>({
+  required String batchProductId,
+  required String normalizedProductName,
+  Map<String, T>? productById,
+  Map<String, T>? productByNormalizedName,
+}) {
+  if (productById != null) {
+    final direct = productById[batchProductId];
+    if (direct != null) return direct;
+    for (final alias in productIdAliases(batchProductId)) {
+      final hit = productById[alias];
+      if (hit != null) return hit;
+    }
+  }
+  final name = normalizedProductName.trim().toLowerCase();
+  if (name.isEmpty) return null;
+  return productByNormalizedName?[name];
+}
+
 bool productIdsMatch(String a, String b) {
   final left = a.trim();
   final right = b.trim();

@@ -12,6 +12,7 @@ import '../../../../core/utils/money_format.dart';
 import '../../../../core/utils/qty.dart';
 import '../../domain/entities/bill_item.dart';
 import '../../domain/utils/pharmacy_stock_policy.dart';
+import '../../domain/utils/medical_storage_location.dart';
 import '../../../inventory_management/domain/entities/product.dart';
 import '../../../inventory_management/offline/entities/purchase_batch_entity.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
@@ -956,27 +957,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
       return;
     }
 
-    // Has batches — pick FIFO batch, then qty dialog for custom amount.
-    PurchaseBatchEntity? batchAlreadyOnBill;
-    for (final b in group.batches) {
-      final key = '${b.productId}_batch_${b.id}';
-      final qty = widget.billItems
-          .where((item) => item.productId == key)
-          .fold<double>(0, (s, item) => s + item.quantity);
-      if (qty > 0) {
-        batchAlreadyOnBill = b;
-        break;
-      }
-    }
-
-    final PurchaseBatchEntity? batch = batchAlreadyOnBill ??
-        group.batches.cast<PurchaseBatchEntity?>().firstWhere(
-              (b) => (b?.quantityRemaining ?? 0) > 0,
-              orElse: () =>
-                  group.batches.isNotEmpty ? group.batches.first : null,
-            );
-
-    if (batch == null) {
+    if (group.batches.isEmpty) {
       widget.showSnackbar(
         widget.localizations.noProductsFound,
         isError: true,
@@ -984,52 +965,74 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
       return;
     }
 
-    final uniqueKey = '${batch.productId}_batch_${batch.id}';
-    final existingItem = widget.billItems.cast<BillItem?>().firstWhere(
-          (item) => item!.productId == uniqueKey,
-          orElse: () => null,
-        );
-    final existingQty = existingItem?.quantity ?? 0.0;
-
-    final batchBillName = Product.formatBillName(
-      batch.productName,
-      size: group.fallbackProduct?.size,
-      color: group.fallbackProduct?.color,
-      batchNumber: batch.batchNumber,
-    );
-    // Always open qty dialog — type custom qty; price updates live before add.
-    if (batch.quantityRemaining > 0 || existingQty > 0) {
-      final baseList = (group.baseSalesPrice != null &&
-              group.baseSalesPrice! > 0)
-          ? group.baseSalesPrice!
-          : batch.sellingPrice;
-      _showProductQuantityDialog(
-        productId: batch.productId,
-        productName: batchBillName,
-        companyName: batch.companyName,
-        batchLocalId: batch.id,
-        sellingPrice: baseList,
-        purchasePrice: batch.purchasePrice,
-        currentQty: existingQty,
-        maxStock: batch.quantityRemaining,
+    // Same batch picker as product-code add — shows medical compartment when set.
+    showAppBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppTheme.transparent,
+      builder: (ctx) => BatchSelectionSheet(
+        productName: group.productName,
+        productCode: group.indexNo,
+        batches: group.batches,
+        localizations: widget.localizations,
+        existingBillItems: widget.billItems,
         cgstPercent: group.cgstPercent,
         sgstPercent: group.sgstPercent,
         hsnCode: group.hsnCode,
         unit: group.unit,
-        currentSellUnit: existingItem?.sellUnit,
         packUnit: group.packUnit,
         unitsPerPack: group.unitsPerPack,
         packSalesPrice: group.packSalesPrice,
-        innerUnit: group.innerUnit,
-        innerUnitsPerPack: group.innerUnitsPerPack,
-        baseQtyPerInner: group.baseQtyPerInner,
-      );
-      return;
-    }
-
-    widget.showSnackbar(
-      '${widget.localizations.maxStock}: 0',
-      isError: true,
+        baseSalesPrice: group.baseSalesPrice,
+        storageLocation: MedicalStorageLocation.forBatchSheet(
+          isPharmacy: widget.isPharmacy,
+          storageLocation: group.storageLocation,
+        ),
+        onBatchSelected: (batch, quantity, sellUnit) {
+          final sellingAsPack = PackUnitConversion.isSellingAsPack(
+            sellUnit: sellUnit,
+            baseUnit: group.unit,
+            packUnit: group.packUnit,
+            unitsPerPack: group.unitsPerPack,
+          );
+          final baseList =
+              (group.baseSalesPrice != null && group.baseSalesPrice! > 0)
+                  ? group.baseSalesPrice!
+                  : batch.sellingPrice;
+          final lineSellPrice = PackUnitConversion.sellPricePerBaseUnit(
+            baseSalesPrice: baseList,
+            packSalesPrice: group.packSalesPrice,
+            sellingAsPack: sellingAsPack,
+            unitsPerPack: group.unitsPerPack,
+          );
+          final billName = Product.formatBillName(
+            batch.productName,
+            size: group.fallbackProduct?.size,
+            color: group.fallbackProduct?.color,
+            batchNumber: batch.batchNumber,
+          );
+          widget.onBatchItemAdded(
+            batch.productId,
+            billName,
+            batch.companyName,
+            batch.id,
+            lineSellPrice,
+            batch.purchasePrice,
+            quantity,
+            batch.quantityRemaining,
+            group.cgstPercent,
+            group.sgstPercent,
+            group.hsnCode,
+            group.unit,
+            sellUnit,
+            group.unitsPerPack,
+          );
+          Navigator.pop(ctx);
+        },
+        onItemRemoved: (uniqueKey) {
+          widget.onItemRemoved(uniqueKey);
+        },
+      ),
     );
   }
 
@@ -1224,11 +1227,11 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                           ),
-                                          if (widget.isPharmacy &&
-                                              group.storageLocation != null &&
-                                              group.storageLocation!
-                                                  .trim()
-                                                  .isNotEmpty) ...[
+                                          if (MedicalStorageLocation.showInBilling(
+                                            isPharmacy: widget.isPharmacy,
+                                            storageLocation:
+                                                group.storageLocation,
+                                          )) ...[
                                             const SizedBox(height: 3),
                                             Row(
                                               children: [
@@ -1606,6 +1609,8 @@ class BatchSelectionSheet extends StatefulWidget {
   final int unitsPerPack;
   final double? packSalesPrice;
   final double? baseSalesPrice;
+  /// Medical: product-level compartment / rack (shown when non-empty).
+  final String? storageLocation;
 
   const BatchSelectionSheet({
     super.key,
@@ -1624,6 +1629,7 @@ class BatchSelectionSheet extends StatefulWidget {
     this.unitsPerPack = 1,
     this.packSalesPrice,
     this.baseSalesPrice,
+    this.storageLocation,
   });
 
   // Check if this product supports sub-unit selling (kg -> gm, ltr -> ml)
@@ -2147,6 +2153,49 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                   )
                 : null,
           ),
+            if (widget.storageLocation != null &&
+                widget.storageLocation!.trim().isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentSoft(context, 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppColors.accent(context).withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.place_outlined,
+                        size: 18,
+                        color: AppColors.accent(context),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          '${widget.localizations.medicineLocationLabel}: ${widget.storageLocation!.trim()}',
+                          key: const Key('batch_sheet_storage_location'),
+                          style: TextStyle(
+                            fontFamily: 'Literata',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.accent(context),
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             if (widget.supportsPackSell ||
                 (widget.supportsSubUnit && widget.subUnit != null))
               Padding(
@@ -2508,72 +2557,105 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
       child: Column(
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.localizations.quantity,
-                    style: TextStyle(
-                      fontFamily: 'Literata',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                      color: AppColors.primaryText(context),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.localizations.quantity,
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        color: AppColors.primaryText(context),
+                      ),
                     ),
-                  ),
-                  Text(
-                    'Max ${Qty.formatDisplay(maxDisplay)} $_selectedSellUnit',
-                    style: TextStyle(
-                      fontFamily: 'Literata',
-                      fontSize: 12,
-                      color: AppColors.mutedText(context),
-                    ),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              _stepButton(Icons.remove, () => changeQty(-1)),
-              SizedBox(
-                width: 88,
-                child: TextField(
-                  controller: _qtyController,
-                  textAlign: TextAlign.center,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(
-                      RegExp(r'^\d*\.?\d{0,3}'),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Max ${Qty.formatDisplay(maxDisplay)} $_selectedSellUnit',
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 12,
+                        height: 1.2,
+                        color: AppColors.mutedText(context),
+                      ),
                     ),
                   ],
-                  onTap: () {
-                    _qtyController.selection = TextSelection(
-                      baseOffset: 0,
-                      extentOffset: _qtyController.text.length,
-                    );
-                  },
-                  onChanged: (_) => _validateQuantity(),
-                  style: TextStyle(
-                    fontFamily: 'Literata',
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primaryText(context),
-                  ),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    border: InputBorder.none,
-                    contentPadding: EdgeInsets.zero,
-                    suffixText: _selectedSellUnit,
-                    suffixStyle: TextStyle(
-                      fontFamily: 'Literata',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.mutedText(context),
-                    ),
-                  ),
                 ),
               ),
-              _stepButton(Icons.add, () => changeQty(1)),
+              const SizedBox(width: 12),
+              // Polished qty stepper: 48px taps, unit outside the editable number.
+              Container(
+                key: const Key('batch_sheet_qty_stepper'),
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppColors.inputFill(context),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.border(context)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _stepButton(
+                      Icons.remove,
+                      () => changeQty(-1),
+                      accent: false,
+                    ),
+                    SizedBox(
+                      width: 56,
+                      child: TextField(
+                        controller: _qtyController,
+                        textAlign: TextAlign.center,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.allow(
+                            RegExp(r'^\d*\.?\d{0,3}'),
+                          ),
+                        ],
+                        onTap: () {
+                          _qtyController.selection = TextSelection(
+                            baseOffset: 0,
+                            extentOffset: _qtyController.text.length,
+                          );
+                        },
+                        onChanged: (_) => _validateQuantity(),
+                        style: TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primaryText(context),
+                        ),
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Text(
+                        _selectedSellUnit,
+                        style: TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.mutedText(context),
+                        ),
+                      ),
+                    ),
+                    _stepButton(
+                      Icons.add,
+                      () => changeQty(1),
+                      accent: true,
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
           if (_qtyError != null) ...[
@@ -2612,20 +2694,32 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
 
   String _money(double amount) => MoneyFormat.amount(amount);
 
-  Widget _stepButton(IconData icon, VoidCallback onTap) {
+  /// Batch-sheet qty −/+ control. [accent] uses Action green (plus side).
+  Widget _stepButton(
+    IconData icon,
+    VoidCallback onTap, {
+    required bool accent,
+  }) {
+    final radius = BorderRadius.horizontal(
+      left: accent ? Radius.zero : const Radius.circular(13),
+      right: accent ? const Radius.circular(13) : Radius.zero,
+    );
+    final fill = accent
+        ? AppColors.action(context).withValues(alpha: 0.14)
+        : AppColors.accentSoft(context, 0.1);
+    final iconColor = accent
+        ? AppColors.action(context)
+        : AppColors.primaryText(context);
     return Material(
-      color: AppTheme.transparent,
+      color: fill,
+      borderRadius: radius,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.border(context)),
-          ),
-          child: Icon(icon, size: 18, color: AppColors.primaryText(context)),
+        borderRadius: radius,
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Icon(icon, size: 22, color: iconColor),
         ),
       ),
     );

@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/services/pack_unit_conversion.dart';
 import '../../../../core/utils/money_format.dart';
+import '../../../../core/utils/product_id_matching.dart';
 
 // Represents a single batch/variant entry for a grouped product Each sub-entry has distinct company, price, sell price, purchase date, etc.
 class ProductSubEntry {
@@ -27,6 +28,12 @@ class ProductSubEntry {
   final double? baseQtyPerInner;
   /// Product min-stock alert level when set on the catalog row.
   final int? minStockLevel;
+  /// Catalog product code (index number) when set.
+  final int indexNo;
+  /// Manufacturer / app barcode when set.
+  final String? barcode;
+  /// Medical compartment / section when set (product-level).
+  final String? storageLocation;
 
   const ProductSubEntry({
     required this.productId,
@@ -47,6 +54,9 @@ class ProductSubEntry {
     this.innerUnitsPerPack,
     this.baseQtyPerInner,
     this.minStockLevel,
+    this.indexNo = 0,
+    this.barcode,
+    this.storageLocation,
   });
 
   String get unitLabel {
@@ -249,6 +259,41 @@ class GroupedProduct {
   Set<String> get companies =>
       subEntries.map((e) => e.companyName).where((c) => c.isNotEmpty).toSet();
 
+  /// First non-zero catalog [ProductSubEntry.indexNo] (product code).
+  int get indexNo {
+    for (final e in subEntries) {
+      if (e.indexNo > 0) return e.indexNo;
+    }
+    return 0;
+  }
+
+  /// First non-empty barcode among sub-entries.
+  String? get barcode {
+    for (final e in subEntries) {
+      final b = e.barcode?.trim();
+      if (b != null && b.isNotEmpty) return b;
+    }
+    return null;
+  }
+
+  /// First non-empty product-level storage compartment among sub-entries.
+  String? get storageLocation {
+    for (final e in subEntries) {
+      final loc = e.storageLocation?.trim();
+      if (loc != null && loc.isNotEmpty) return loc;
+    }
+    return null;
+  }
+
+  /// Compact stock-card product-code badge: `#indexNo`, else barcode, else null.
+  String? get productCodeBadge {
+    if (indexNo > 0) return '#$indexNo';
+    return barcode;
+  }
+
+  /// Compact stock-card location badge value (null when unset).
+  String? get storageLocationBadge => storageLocation;
+
   // Price range display string for purchase price
   String get purchasePriceRange {
     if (minPurchasePrice == maxPurchasePrice) {
@@ -299,11 +344,15 @@ class GroupedProduct {
   bool get hasExpiredStock => expiredBatchCount > 0;
 
   // Build grouped products from a flat list of products + batch data. Groups by normalized product name (lowercase, trimmed). Products without batch data appear as single-entry groups.
-  /// [productById] enriches batch rows with product unit / pack (Bag→Kg, Strip→Tablet).
+  /// [productById] enriches batch rows with product unit / pack (Bag→Kg, Strip→Tablet)
+  /// and catalog meta (indexNo / barcode / storageLocation). Prefer indexing via
+  /// [productLookupKeys] (id + local_<driftId> + serverId). [productByNormalizedName]
+  /// is a name fallback when batch productId diverged after sync.
   static List<GroupedProduct> buildFromBatches(
     List<dynamic> batches, {
     List<dynamic>? productsWithoutBatches,
     Map<String, dynamic>? productById,
+    Map<String, dynamic>? productByNormalizedName,
   }) {
     final Map<String, List<ProductSubEntry>> groups = {};
 
@@ -311,7 +360,12 @@ class GroupedProduct {
       final name = (batch.productName as String).trim();
       final normalizedName = name.toLowerCase();
       final productId = batch.productId as String;
-      final product = productById?[productId];
+      final product = resolveProductForBatchLookup(
+        batchProductId: productId,
+        normalizedProductName: normalizedName,
+        productById: productById,
+        productByNormalizedName: productByNormalizedName,
+      );
 
       final batchUnit = (batch.unit as String?)?.trim();
       final productUnit = (product?.unit as String?)?.trim();
@@ -326,6 +380,10 @@ class GroupedProduct {
           : ((productUnit != null && productUnit.isNotEmpty)
               ? productUnit
               : null);
+
+      final productIndex = (product?.indexNo as int?) ?? 0;
+      final productBarcode = (product?.barcode as String?)?.trim();
+      final productStorage = (product?.storageLocation as String?)?.trim();
 
       final entry = ProductSubEntry(
         productId: productId,
@@ -353,6 +411,14 @@ class GroupedProduct {
         innerUnitsPerPack: productInnerCount,
         baseQtyPerInner: productBasePerInner,
         minStockLevel: (product?.minStockLevel as int?),
+        indexNo: productIndex,
+        barcode: (productBarcode != null && productBarcode.isNotEmpty)
+            ? productBarcode
+            : null,
+        storageLocation:
+            (productStorage != null && productStorage.isNotEmpty)
+                ? productStorage
+                : null,
       );
 
       groups.putIfAbsent(normalizedName, () => []).add(entry);
@@ -373,6 +439,10 @@ class GroupedProduct {
           final productInnerCount = product.innerUnitsPerPack as int?;
           final productBasePerInner =
               (product.baseQtyPerInner as num?)?.toDouble();
+          final productIndex = (product.indexNo as int?) ?? 0;
+          final productBarcode = (product.barcode as String?)?.trim();
+          final productStorage =
+              (product.storageLocation as String?)?.trim();
           groups[normalizedName] = [
             ProductSubEntry(
               productId: product.id as String,
@@ -396,6 +466,14 @@ class GroupedProduct {
               innerUnitsPerPack: productInnerCount,
               baseQtyPerInner: productBasePerInner,
               minStockLevel: (product.minStockLevel as int?),
+              indexNo: productIndex,
+              barcode: (productBarcode != null && productBarcode.isNotEmpty)
+                  ? productBarcode
+                  : null,
+              storageLocation:
+                  (productStorage != null && productStorage.isNotEmpty)
+                      ? productStorage
+                      : null,
             ),
           ];
         }
