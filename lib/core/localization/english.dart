@@ -912,6 +912,7 @@ class EnglishLocalization {
   static const String excl = 'Excl.';
   static const String selectPaymentMethod = 'Select payment method';
   static const String quickActions = 'Quick Actions';
+  static const String jumpToAnySection = 'Jump to any section';
   static const String events = 'Events';
   static const String quotations = 'Quotations';
   static const String quotation = 'Quotation';
@@ -1933,9 +1934,15 @@ class EnglishLocalization {
   static const String payable = 'Payable';
   static const String paidToSupplier = 'Paid';
   static const String recordSupplierPayment = 'Record payment';
+  static const String addSupplierPayable = 'Add payable';
   static const String supplierPaymentMethod = 'Payment method';
   static const String supplierPaymentRecorded = 'Payment recorded';
+  static const String supplierPayableRecorded = 'Payable added';
+  static const String addPayableFirst = 'Add payable first';
   static const String noSupplierTransactionsYet = 'No purchases or payments yet';
+  static const String supplierLedgerEmptyHint =
+      'New Purchases add payable automatically. Use Add payable for opening balance or past dues.';
+  static const String manualPayableEntry = 'Opening / past dues';
   static const String purchaseEntry = 'Purchase';
   static const String paymentToSupplier = 'Payment';
   static const String adjustment = 'Adjustment';

@@ -917,6 +917,7 @@ class HindiLocalization {
   static const String excl = 'अलग';
   static const String selectPaymentMethod = 'भुगतान विधि चुनें';
   static const String quickActions = 'त्वरित कार्य';
+  static const String jumpToAnySection = 'किसी भी अनुभाग पर जाएँ';
   static const String events = 'कार्यक्रम';
   static const String quotations = 'कोटेशन';
   static const String quotation = 'कोटेशन';
@@ -1940,10 +1941,16 @@ class HindiLocalization {
   static const String payable = 'देय';
   static const String paidToSupplier = 'भुगतान';
   static const String recordSupplierPayment = 'भुगतान दर्ज करें';
+  static const String addSupplierPayable = 'देय जोड़ें';
   static const String supplierPaymentMethod = 'भुगतान विधि';
   static const String supplierPaymentRecorded = 'भुगतान दर्ज हो गया';
+  static const String supplierPayableRecorded = 'देय जोड़ दिया गया';
+  static const String addPayableFirst = 'पहले देय जोड़ें';
   static const String noSupplierTransactionsYet =
       'अभी कोई खरीद या भुगतान नहीं';
+  static const String supplierLedgerEmptyHint =
+      'नई खरीदारी अपने आप देय जोड़ती है। शुरुआती बकाया या पुराना बकाया जोड़ने के लिए देय जोड़ें उपयोग करें।';
+  static const String manualPayableEntry = 'शुरुआती / पुराना बकाया';
   static const String purchaseEntry = 'खरीद';
   static const String paymentToSupplier = 'भुगतान';
   static const String adjustment = 'समायोजन';

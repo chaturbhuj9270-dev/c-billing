@@ -3367,7 +3367,8 @@
       ],
       "invariants": [
         "A yellow NetworkStatusDot appears on the floating bottom nav (and the common header for wide/desktop) when NetworkStatusPolicy says offline (no link) or poor (link but reachability failed/timeout). It is hidden when the network is ok.",
-        "NetworkStatusService listens to connectivity_plus and runs a short dns.google probe (2s timeout) only when a link exists; recovery re-probes about every 45s while the yellow dot is showing. It does not write the ledger, open collection snapshots, or change sync cadence.",
+        "NetworkStatusDot is steady (no AnimationController / ..repeat pulse) so a long-lived offline/poor state does not look like endless cloud-sync blinking.",
+        "NetworkStatusService listens to connectivity_plus and runs a short dns.google probe (2s timeout) only when a link exists; recovery re-probes about every 45s while the yellow dot is showing. LiveSync clock snapshots call markReachableFromSync so a flaky dns.google miss does not keep yellow on while Firestore works. It does not write the ledger, open collection snapshots, or change sync cadence.",
         "GlassyBottomNavBar and tab navigation (onTap / AccessControl / _refreshTabData) are unchanged aside from the overlay indicator."
       ],
       "anchors": [
@@ -3382,6 +3383,14 @@
         {
           "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
           "contains": "_buildNetworkStatusAction"
+        },
+        {
+          "file": "lib/core/services/network_status_service.dart",
+          "contains": "markReachableFromSync"
+        },
+        {
+          "file": "lib/core/services/live_sync_service.dart",
+          "contains": "markReachableFromSync"
         }
       ],
       "forbidden": [
@@ -3394,6 +3403,16 @@
           "file": "lib/common_widgets/glassy_bottom_nav_bar.dart",
           "contains": ".snapshots()",
           "why": "navbar must not open Firestore listeners"
+        },
+        {
+          "file": "lib/common_widgets/network_status_dot.dart",
+          "contains": "..repeat(",
+          "why": "yellow network dot must not pulse forever (looks like stuck cloud sync)"
+        },
+        {
+          "file": "lib/common_widgets/network_status_dot.dart",
+          "contains": "AnimationController",
+          "why": "yellow network dot stays steady StatelessWidget"
         }
       ],
       "tests": [
@@ -5458,12 +5477,17 @@
         "No Timer.periodic and no collection .snapshots() introduced for sheet chrome.",
         "showAppBottomSheet / GlassDraggableSheet / GlassFixedSheet remain available for pickers and non-form sheets.",
         "Payment QR sheets keep GlassDraggableSheet body but use AppFormSheetHeader for title + close.",
-        "Billing drawers (Add Items, batch select, customer picker, held bills) use AppFormSheetHeader / AppFormSheetFooter chrome like Add Product \u2014 not the old light header + GlassSheetHandle title row."
+        "Billing drawers (Add Items, batch select, customer picker, held bills) use AppFormSheetHeader / AppFormSheetFooter chrome like Add Product \u2014 not the old light header + GlassSheetHandle title row.",
+        "Quick Actions sheet uses AppFormSheetHeader (green chrome) without AppFormSheetFooter \u2014 navigation-only; see quick-actions-sheet."
       ],
       "anchors": [
         {
           "file": "lib/common_widgets/app_form_sheet.dart",
           "contains": "class AppFormSheetHeader"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "AppFormSheetHeader("
         },
         {
           "file": "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
@@ -6113,11 +6137,13 @@
       "invariants": [
         "Supplier ledger rows and SupplierEntity.pendingPayable are written ONLY through SupplierTransactionOfflineController (addPurchaseTransaction / addPaymentTransaction). Never use CustomerTransactionOfflineController for suppliers.",
         "One purchase/invoice document posts one payable increase for the invoice total (invoiceReferenceId). Duplicate posts for the same reference are skipped. Future bulk purchase must post once with the batch/invoice id and bill total \u2014 never per line item.",
-        "Record payment is hidden/blocked when pendingPayable <= 0 and amount cannot exceed pending. Payment method is Cash, UPI or Bank.",
+        "Supplier Ledger always shows Add payable and Record payment (empty-state CTAs and/or sticky footer). Record payment posting is blocked when pendingPayable <= 0 (toast addPayableFirst); amount cannot exceed pending. Payment method is Cash, UPI or Bank.",
+        "Add payable posts one purchase-type debit via addPurchaseTransaction with a unique manual_<uuid> reference (referenceType manual) — one row per amount, never per line. Raises pendingPayable.",
         "PurchaseOfflineController.addPurchase posts payable via SupplierTransactionOfflineController when supplierId is set; it never dual-writes customer ledger.",
         "supplier_transactions syncs offline-first Drift + Firestore (rules match, SupplierTransactionSyncService, LiveSyncService entry). No Timer.periodic and no collection .snapshots().",
         "UI terminology uses Payable / Pending payable / Paid \u2014 not customer Collect words. Strings exist in english, hindi and marathi.",
-        "Supplier profile form never writes pendingPayable; supplier sync preserves local pendingPayable on profile import until ledger recompute."
+        "Supplier profile form never writes pendingPayable; supplier sync preserves local pendingPayable on profile import until ledger recompute.",
+        "Ledger recompute skips rewriting SupplierEntity.pendingPayable (and does not flip syncStatus to updated) when the value is unchanged within epsilon — pendingPayableNeedsWrite — so LiveSync does not thrash supplier pushes / cloud icons."
       ],
       "anchors": [
         {
@@ -6137,12 +6163,32 @@
           "contains": "bulkInvoiceReference"
         },
         {
+          "file": "lib/features/supplier/domain/utils/supplier_ledger_math.dart",
+          "contains": "manualPayableReference"
+        },
+        {
+          "file": "lib/features/supplier/domain/utils/supplier_ledger_math.dart",
+          "contains": "pendingPayableNeedsWrite"
+        },
+        {
           "file": "lib/features/inventory_management/offline/controllers/purchase_offline_controller.dart",
           "contains": "_postSupplierPayableForPurchase"
         },
         {
           "file": "lib/features/supplier/presentation/pages/supplier_transactions_page.dart",
           "contains": "recordSupplierPayment"
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/supplier_transactions_page.dart",
+          "contains": "addSupplierPayable"
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/supplier_transactions_page.dart",
+          "contains": "manualPayableReference"
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/supplier_transactions_page.dart",
+          "contains": "addPayableFirst"
         },
         {
           "file": "lib/features/supplier/presentation/pages/enhanced_supplier_page.dart",
@@ -6165,12 +6211,24 @@
           "contains": "pendingPayable = 'Pending payable'"
         },
         {
+          "file": "lib/core/localization/english.dart",
+          "contains": "addSupplierPayable = 'Add payable'"
+        },
+        {
           "file": "lib/core/localization/hindi.dart",
           "contains": "pendingPayable ="
         },
         {
+          "file": "lib/core/localization/hindi.dart",
+          "contains": "addSupplierPayable ="
+        },
+        {
           "file": "lib/core/localization/marathi.dart",
           "contains": "pendingPayable ="
+        },
+        {
+          "file": "lib/core/localization/marathi.dart",
+          "contains": "addSupplierPayable ="
         }
       ],
       "forbidden": [
@@ -6197,6 +6255,108 @@
       ],
       "tests": [
         "test/regression/supplier_ledger_test.dart"
+      ]
+    },
+    {
+      "id": "quick-actions-sheet",
+      "name": "Quick Actions drawer (usage order + form-sheet chrome)",
+      "description": "Bottom Quick Actions sheet opens from dashboard/billing, lists every existing shell destination the user can access, ordered most-used-first for retail billing, and uses the shared Add Customer / AppFormSheetHeader green chrome without Cancel/Add footer buttons.",
+      "files": [
+        "lib/common_widgets/quick_actions_overlay.dart",
+        "lib/common_widgets/quick_actions_order.dart",
+        "lib/common_widgets/app_form_sheet.dart",
+        "lib/core/localization/english.dart",
+        "lib/core/localization/hindi.dart",
+        "lib/core/localization/marathi.dart",
+        "lib/core/localization/app_localizations.dart"
+      ],
+      "invariants": [
+        "showQuickActionsSheet and QuickActionsPanel remain the public entry points; GlobalQuickActionsFAB still opens the same panel.",
+        "Action display order is locked by kQuickActionsDisplayOrder / orderQuickActionIds (billing, invoices, products, customers, availability, purchase, suppliers, companies, purchaseReturn, events, quotations, barcode, gst). Every existing Quick Action is preserved; AccessControlService.canAccessShellIndex still gates each tile.",
+        "Quick Actions uses AppFormSheetHeader (green icon tile + title + circular close) and light scaffold body with white bordered tiles — not the old GlassSheetHandle + plain serif title row. No AppFormSheetFooter Cancel/Add buttons (navigation-only).",
+        "WebShell.gst remains reachable from Quick Actions for owners; employee permission filtering via canAccessShellIndex is unchanged.",
+        "No Timer.periodic, no Firestore collection .snapshots(), and no customer ledger writes from Quick Actions.",
+        "jumpToAnySection subtitle exists in english, hindi and marathi localization files."
+      ],
+      "anchors": [
+        {
+          "file": "lib/common_widgets/quick_actions_order.dart",
+          "contains": "const List<String> kQuickActionsDisplayOrder = ["
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_order.dart",
+          "contains": "QuickActionIds.billing,"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_order.dart",
+          "contains": "QuickActionIds.gst,"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "Future<void> showQuickActionsSheet"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "class QuickActionsPanel"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "AppFormSheetHeader("
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "WebShell.gst"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "canAccessShellIndex"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "orderQuickActionIds"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "jumpToAnySection = 'Jump to any section'"
+        },
+        {
+          "file": "lib/core/localization/hindi.dart",
+          "contains": "jumpToAnySection ="
+        },
+        {
+          "file": "lib/core/localization/marathi.dart",
+          "contains": "jumpToAnySection ="
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "GlassSheetHandle()",
+          "why": "Quick Actions must use AppFormSheetHeader chrome, not the old grabber+serif title"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "AppFormSheetFooter(",
+          "why": "Quick Actions is navigation-only — no Cancel/Add footer"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "Timer.periodic(",
+          "why": "no polling"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": ".snapshots()",
+          "why": "no collection listeners"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "Quick Actions must not write the customer ledger"
+        }
+      ],
+      "tests": [
+        "test/regression/quick_actions_order_test.dart"
       ]
     }
   ]

@@ -15,6 +15,7 @@ import 'package:c_billing/core/utils/money_format.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../domain/utils/supplier_ledger_math.dart';
 import '../../offline/controllers/supplier_offline_controller.dart';
@@ -118,6 +119,172 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
       debugPrint('[SupplierTransactions] load failed: $e');
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  void _onRecordPaymentPressed() {
+    if (!_canRecordPayment) {
+      GlassyToast.show(context, _localizations.addPayableFirst);
+      return;
+    }
+    _showRecordPaymentSheet();
+  }
+
+  Future<void> _showAddPayableSheet() async {
+    final amountCtrl = TextEditingController();
+    final noteCtrl = TextEditingController();
+    var date = DateTime.now();
+    final formKey = GlobalKey<FormState>();
+
+    await showAppBottomSheet(
+      context: context,
+      backgroundColor: AppTheme.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.viewInsetsOf(ctx).bottom,
+              ),
+              child: GlassFixedSheet(
+                child: Form(
+                  key: formKey,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const GlassSheetHandle(),
+                        const SizedBox(height: 8),
+                        Text(
+                          _localizations.addSupplierPayable,
+                          style: TextStyle(
+                            fontFamily: 'Literata',
+                            fontWeight: FontWeight.w700,
+                            fontSize: 18,
+                            color: AppColors.accent(ctx),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _localizations.supplierLedgerEmptyHint,
+                          style: TextStyle(
+                            fontFamily: 'Literata',
+                            fontSize: 13,
+                            color: AppColors.secondaryText(ctx),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: amountCtrl,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                              RegExp(r'^\d*\.?\d{0,2}'),
+                            ),
+                          ],
+                          decoration: InputDecoration(
+                            labelText: _localizations.amount,
+                            prefixText: '₹ ',
+                          ),
+                          validator: (v) {
+                            final n = double.tryParse((v ?? '').trim());
+                            if (n == null || n <= 0) {
+                              return _localizations.enterValidAmount;
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: noteCtrl,
+                          decoration: InputDecoration(
+                            labelText: _localizations.notes,
+                            hintText: _localizations.manualPayableEntry,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(_localizations.date),
+                          subtitle: Text(
+                            DateFormat('dd MMM yyyy').format(date),
+                          ),
+                          trailing: const Icon(Icons.calendar_today_rounded),
+                          onTap: () async {
+                            final picked = await showDatePicker(
+                              context: ctx,
+                              initialDate: date,
+                              firstDate: DateTime(2000),
+                              lastDate: DateTime.now().add(
+                                const Duration(days: 1),
+                              ),
+                            );
+                            if (picked != null) {
+                              setSheetState(() => date = picked);
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton(
+                          onPressed: () async {
+                            if (!(formKey.currentState?.validate() ?? false)) {
+                              return;
+                            }
+                            final amount = double.parse(amountCtrl.text.trim());
+                            final note = noteCtrl.text.trim();
+                            final ref = SupplierLedgerMath.manualPayableReference(
+                              const Uuid().v4(),
+                            );
+                            try {
+                              await SupplierTransactionOfflineController
+                                  .instance
+                                  .addPurchaseTransaction(
+                                supplierId: widget.supplierId,
+                                supplierName: widget.supplierName,
+                                amount: amount,
+                                invoiceReferenceId: ref,
+                                referenceType: 'manual',
+                                description: note.isEmpty
+                                    ? _localizations.manualPayableEntry
+                                    : note,
+                                transactionDate: date,
+                              );
+                              if (ctx.mounted) Navigator.pop(ctx);
+                              if (mounted) {
+                                GlassyToast.show(
+                                  context,
+                                  _localizations.supplierPayableRecorded,
+                                );
+                                await _loadTransactions();
+                              }
+                            } catch (e) {
+                              if (mounted) {
+                                GlassyToast.show(
+                                  context,
+                                  '$e',
+                                  isError: true,
+                                );
+                              }
+                            }
+                          },
+                          child: Text(_localizations.addSupplierPayable),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    amountCtrl.dispose();
+    noteCtrl.dispose();
   }
 
   Future<void> _showRecordPaymentSheet() async {
@@ -335,31 +502,10 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                       physics: AppScrollPhysics.alwaysScrollable(),
                       slivers: [
                         SliverToBoxAdapter(child: _buildSummary()),
-                        if (_canRecordPayment)
-                          SliverToBoxAdapter(
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                              child: FilledButton.icon(
-                                onPressed: _showRecordPaymentSheet,
-                                icon: const Icon(Icons.payments_rounded),
-                                label: Text(
-                                  _localizations.recordSupplierPayment,
-                                ),
-                              ),
-                            ),
-                          ),
                         if (_transactions.isEmpty)
                           SliverFillRemaining(
                             hasScrollBody: false,
-                            child: Center(
-                              child: Text(
-                                _localizations.noSupplierTransactionsYet,
-                                style: TextStyle(
-                                  fontFamily: 'Literata',
-                                  color: AppColors.mutedText(context),
-                                ),
-                              ),
-                            ),
+                            child: _buildEmptyState(),
                           )
                         else
                           SliverPadding(
@@ -376,7 +522,87 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                     ),
                   ),
           ),
+          if (!_isLoading) _buildActionBar(),
         ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            _localizations.noSupplierTransactionsYet,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontWeight: FontWeight.w600,
+              fontSize: 15,
+              color: AppColors.mutedText(context),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _localizations.supplierLedgerEmptyHint,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontSize: 13,
+              color: AppColors.mutedText(context),
+            ),
+          ),
+          const SizedBox(height: 20),
+          FilledButton.icon(
+            onPressed: _showAddPayableSheet,
+            icon: const Icon(Icons.add_rounded),
+            label: Text(_localizations.addSupplierPayable),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: _onRecordPaymentPressed,
+            icon: const Icon(Icons.payments_rounded),
+            label: Text(_localizations.recordSupplierPayment),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildActionBar() {
+    // Empty state already shows both CTAs; keep a compact sticky bar when
+    // there is history so actions stay reachable without scrolling up.
+    if (_transactions.isEmpty) return const SizedBox.shrink();
+
+    return Material(
+      elevation: 6,
+      color: AppColors.card(context),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _showAddPayableSheet,
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(_localizations.addSupplierPayable),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _onRecordPaymentPressed,
+                  icon: const Icon(Icons.payments_rounded),
+                  label: Text(_localizations.recordSupplierPayment),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

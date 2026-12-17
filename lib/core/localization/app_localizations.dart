@@ -8861,6 +8861,17 @@ class AppLocalizations {
     }
   }
 
+  String get jumpToAnySection {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.jumpToAnySection;
+      case 'Marathi':
+        return MarathiLocalization.jumpToAnySection;
+      default:
+        return EnglishLocalization.jumpToAnySection;
+    }
+  }
+
   String get events {
     switch (languageCode) {
       case 'Hindi':
@@ -16111,6 +16122,17 @@ class AppLocalizations {
     }
   }
 
+  String get addSupplierPayable {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.addSupplierPayable;
+      case 'Marathi':
+        return MarathiLocalization.addSupplierPayable;
+      default:
+        return EnglishLocalization.addSupplierPayable;
+    }
+  }
+
   String get supplierPaymentMethod {
     switch (languageCode) {
       case 'Hindi':
@@ -16133,6 +16155,28 @@ class AppLocalizations {
     }
   }
 
+  String get supplierPayableRecorded {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.supplierPayableRecorded;
+      case 'Marathi':
+        return MarathiLocalization.supplierPayableRecorded;
+      default:
+        return EnglishLocalization.supplierPayableRecorded;
+    }
+  }
+
+  String get addPayableFirst {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.addPayableFirst;
+      case 'Marathi':
+        return MarathiLocalization.addPayableFirst;
+      default:
+        return EnglishLocalization.addPayableFirst;
+    }
+  }
+
   String get noSupplierTransactionsYet {
     switch (languageCode) {
       case 'Hindi':
@@ -16141,6 +16185,28 @@ class AppLocalizations {
         return MarathiLocalization.noSupplierTransactionsYet;
       default:
         return EnglishLocalization.noSupplierTransactionsYet;
+    }
+  }
+
+  String get supplierLedgerEmptyHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.supplierLedgerEmptyHint;
+      case 'Marathi':
+        return MarathiLocalization.supplierLedgerEmptyHint;
+      default:
+        return EnglishLocalization.supplierLedgerEmptyHint;
+    }
+  }
+
+  String get manualPayableEntry {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.manualPayableEntry;
+      case 'Marathi':
+        return MarathiLocalization.manualPayableEntry;
+      default:
+        return EnglishLocalization.manualPayableEntry;
     }
   }
 

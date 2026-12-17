@@ -181,6 +181,7 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
     });
 
     var pending = 0.0;
+    var wroteRow = false;
     for (final tx in rows) {
       switch (tx.transactionType) {
         case SupplierTransactionType.purchaseCreated:
@@ -193,13 +194,22 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
           pending += tx.amount;
           break;
       }
-      tx.balanceAfter = pending;
-      await _db.saveSupplierTransaction(tx);
+      // Only persist when the running balance actually changed — avoids Drift
+      // tableUpdates that re-trigger LiveSync while every row is already synced.
+      if ((tx.balanceAfter - pending).abs() > SupplierLedgerMath.epsilon) {
+        tx.balanceAfter = pending;
+        await _db.saveSupplierTransaction(tx);
+        wroteRow = true;
+      }
     }
 
-    await _applyPending(supplier, pending <= SupplierLedgerMath.epsilon ? 0 : pending);
-    notifyListeners();
-    return pending;
+    final nextPending =
+        pending <= SupplierLedgerMath.epsilon ? 0.0 : pending;
+    final pendingChanged = await _applyPending(supplier, nextPending);
+    if (wroteRow || pendingChanged) {
+      notifyListeners();
+    }
+    return nextPending;
   }
 
   Future<List<SupplierTransactionEntity>> getTransactionsNeedingPush() async {
@@ -396,13 +406,25 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
     return refs;
   }
 
-  Future<void> _applyPending(SupplierEntity supplier, double pending) async {
-    supplier.pendingPayable = pending <= SupplierLedgerMath.epsilon ? 0 : pending;
+  /// Writes [pending] onto the supplier profile when it changed.
+  ///
+  /// Returns false when the value was already correct so callers (and LiveSync
+  /// Drift watchers) do not re-dirty a synced supplier on every ledger recompute.
+  Future<bool> _applyPending(SupplierEntity supplier, double pending) async {
+    final next = pending <= SupplierLedgerMath.epsilon ? 0.0 : pending;
+    if (!SupplierLedgerMath.pendingPayableNeedsWrite(
+      supplier.pendingPayable,
+      next,
+    )) {
+      return false;
+    }
+    supplier.pendingPayable = next;
     supplier.updatedAt = DateTime.now();
     if (supplier.syncStatus == SupplierSyncStatus.synced) {
       supplier.syncStatus = SupplierSyncStatus.updated;
     }
     await _db.saveSupplier(supplier);
+    return true;
   }
 
   Future<SupplierEntity?> _getSupplierByIdOrServerId(String key) async {

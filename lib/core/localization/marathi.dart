@@ -920,6 +920,7 @@ class MarathiLocalization {
   static const String excl = 'वेगळा';
   static const String selectPaymentMethod = 'पेमेंट पद्धत निवडा';
   static const String quickActions = 'जलद क्रिया';
+  static const String jumpToAnySection = 'कोणत्याही विभागावर जा';
   static const String events = 'कार्यक्रम';
   static const String quotations = 'कोटेशन';
   static const String quotation = 'कोटेशन';
@@ -1941,10 +1942,16 @@ class MarathiLocalization {
   static const String payable = 'देय';
   static const String paidToSupplier = 'दिलेले';
   static const String recordSupplierPayment = 'पेमेंट नोंदवा';
+  static const String addSupplierPayable = 'देय जोडा';
   static const String supplierPaymentMethod = 'पेमेंट पद्धत';
   static const String supplierPaymentRecorded = 'पेमेंट नोंदवले';
+  static const String supplierPayableRecorded = 'देय जोडले';
+  static const String addPayableFirst = 'आधी देय जोडा';
   static const String noSupplierTransactionsYet =
       'अद्याप खरेदी किंवा पेमेंट नाही';
+  static const String supplierLedgerEmptyHint =
+      'नवीन खरेदी आपोआप देय जोडते. सुरुवातीची थकबाकी किंवा जुनी थकबाकीसाठी देय जोडा वापरा.';
+  static const String manualPayableEntry = 'सुरुवातीची / जुनी थकबाकी';
   static const String purchaseEntry = 'खरेदी';
   static const String paymentToSupplier = 'पेमेंट';
   static const String adjustment = 'समायोजन';

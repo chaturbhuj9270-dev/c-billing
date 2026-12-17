@@ -25,6 +25,7 @@ import '../database/app_database.dart';
 import 'dashboard_refresh_service.dart';
 import 'live_sync_policy.dart';
 import 'local_database.dart';
+import 'network_status_service.dart';
 import 'sync_bootstrap.dart';
 import 'sync_cost_gate.dart';
 import 'sync_cost_policy.dart';
@@ -305,6 +306,9 @@ class LiveSyncService with WidgetsBindingObserver {
 
   void _onClockSnapshot(DocumentSnapshot<Map<String, dynamic>> snap) {
     if (_uid == null || !_interactive) return;
+    // Firestore delivered a clock snapshot → cloud is reachable. Clear a
+    // false "poor network" yellow when dns.google fails but sync works.
+    NetworkStatusService.instance.markReachableFromSync();
     final data = snap.data();
     final rev = SyncSignalPolicy.parseRevision(data?['revision']);
     if (!_clockSeeded) {
