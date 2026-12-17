@@ -155,7 +155,7 @@ class CommunicationService {
   // Show error snackbar if context is available
   void _showError(BuildContext? context, String message) {
     if (context != null && context.mounted) {
-      GlassyToast.show(context, message);
+      GlassyToast.show(context, message, isError: true);
     }
   }
 }

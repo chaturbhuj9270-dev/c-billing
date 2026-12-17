@@ -546,7 +546,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
     if (_printerService.isConnected) return true;
     final selectedPrinter = await PrinterSelectionWidget.show(context);
     if (selectedPrinter == null) {
-      _showSnackBar('No printer selected', isError: true);
+      _showSnackBar('No printer selected', kind: GlassyToastKind.warning);
       return false;
     }
     return true;
@@ -586,7 +586,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
       final content = _currentLabelContent();
       final paper = _printerService.config.paperSize;
       if (!BarcodeLabelEscPos.fitsPaper(paper: paper, content: content)) {
-        _showSnackBar(_l.posBarcodeTooLong, isError: true);
+        _showSnackBar(_l.posBarcodeTooLong, kind: GlassyToastKind.warning);
         return;
       }
       final bytes = BarcodeLabelEscPos.build(
@@ -636,8 +636,12 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
     _showSnackBar('Barcode copied to clipboard!', isError: false);
   }
 
-  void _showSnackBar(String message, {required bool isError}) {
-    GlassyToast.show(context, message, isError: isError);
+  void _showSnackBar(
+    String message, {
+    bool isError = false,
+    GlassyToastKind? kind,
+  }) {
+    GlassyToast.show(context, message, isError: isError, kind: kind);
   }
 
   @override

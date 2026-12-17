@@ -574,7 +574,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
       _clearForm();
     } catch (e) {
       if (mounted && ctx.mounted) {
-        GlassyToast.show(context, 'Error: $e', isError: true);
+        GlassyToast.show(context, GlassyToastStyle.userFacingMessage(e), isError: true);
       }
     } finally {
       if (mounted) {
@@ -641,7 +641,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
       _clearForm();
     } catch (e) {
       if (mounted && ctx.mounted) {
-        GlassyToast.show(context, 'Error: $e', isError: true);
+        GlassyToast.show(context, GlassyToastStyle.userFacingMessage(e), isError: true);
       }
     } finally {
       if (mounted) {
@@ -669,7 +669,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
         (supplier['pendingPayable'] as num?)?.toDouble() ?? 0.0;
     if (pending <= 0) {
       if (mounted) {
-        GlassyToast.show(context, _localizations.addPayableFirst);
+        GlassyToast.show(context, _localizations.addPayableFirst, kind: GlassyToastKind.warning);
       }
       return;
     }

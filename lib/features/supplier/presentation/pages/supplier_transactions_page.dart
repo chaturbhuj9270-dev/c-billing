@@ -123,7 +123,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
 
   void _onRecordPaymentPressed() {
     if (!_canRecordPayment) {
-      GlassyToast.show(context, _localizations.addPayableFirst);
+      GlassyToast.show(context, _localizations.addPayableFirst, kind: GlassyToastKind.warning);
       return;
     }
     _showRecordPaymentSheet();

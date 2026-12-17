@@ -618,7 +618,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
             ElevatedButton(
               onPressed: () async {
                 if (signatureController.isEmpty) {
-                  GlassyToast.show(context, 'Please draw your signature');
+                  GlassyToast.show(context, 'Please draw your signature', kind: GlassyToastKind.warning);
                   return;
                 }
                 Navigator.of(context).pop(true);

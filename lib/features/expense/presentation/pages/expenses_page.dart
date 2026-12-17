@@ -344,11 +344,11 @@ class _ExpensesPageState extends State<ExpensesPage>
     if (_reporting) return;
     final active = _expenses.where(ExpenseMath.isActive).toList();
     if (active.isEmpty) {
-      GlassyToast.show(context, _t.noExpensesToReport, isError: true);
+      GlassyToast.show(context, _t.noExpensesToReport, kind: GlassyToastKind.warning);
       return;
     }
     setState(() => _reporting = true);
-    GlassyToast.show(context, _t.generatingExpenseReport);
+    GlassyToast.show(context, _t.generatingExpenseReport, kind: GlassyToastKind.primary);
     try {
       final table = ExpenseReport.build(
         active,
@@ -1234,7 +1234,7 @@ class _ExpensesPageState extends State<ExpensesPage>
       _loadExpenses();
 
       if (mounted) {
-        GlassyToast.show(context, 'Expense deleted', isError: true);
+        GlassyToast.show(context, 'Expense deleted', kind: GlassyToastKind.success);
       }
     }
   }

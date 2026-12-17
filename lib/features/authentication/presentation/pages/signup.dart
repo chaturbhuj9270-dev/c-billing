@@ -124,18 +124,18 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
 
     // Validate all required fields
     if (email.isEmpty || contact.isEmpty || pw.isEmpty || cpw.isEmpty) {
-      GlassyToast.show(context, _localizations.pleaseFillAllFields);
+      GlassyToast.show(context, _localizations.pleaseFillAllFields, kind: GlassyToastKind.warning);
       return;
     }
 
     if (pw != cpw) {
-      GlassyToast.show(context, _localizations.passwordsDoNotMatch);
+      GlassyToast.show(context, _localizations.passwordsDoNotMatch, kind: GlassyToastKind.warning);
       return;
     }
 
     // Validate phone number format
     if (!RegExp(r'^[6-9]\d{9}$').hasMatch(contact)) {
-      GlassyToast.show(context, _localizations.enterValid10DigitPhone);
+      GlassyToast.show(context, _localizations.enterValid10DigitPhone, kind: GlassyToastKind.warning);
       return;
     }
 
@@ -146,7 +146,7 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
           if (!mounted) return;
           final currentUser = userCredential.user;
           if (currentUser == null) {
-            GlassyToast.show(context, _localizations.accountCreationFailed);
+            GlassyToast.show(context, _localizations.accountCreationFailed, isError: true);
             return;
           }
 
@@ -200,7 +200,7 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
           } catch (e) {
             debugPrint('[ERROR] Account setup error: $e');
             if (mounted) {
-              GlassyToast.show(context, 'Error: ${e.toString()}');
+              GlassyToast.show(context, GlassyToastStyle.userFacingMessage(e), isError: true);
             }
           }
         })
@@ -210,7 +210,7 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
             final msg = e is FirebaseAuthException
                 ? e.message ?? 'Account creation failed'
                 : e.toString();
-            GlassyToast.show(context, msg);
+            GlassyToast.show(context, GlassyToastStyle.userFacingMessage(msg), isError: true);
           }
         });
   }

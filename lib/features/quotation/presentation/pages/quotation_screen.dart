@@ -255,7 +255,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
 
   Future<void> _printQuotation() async {
     if (_titleController.text.trim().isEmpty) {
-      GlassyToast.show(context, 'Please enter a title', isError: true);
+      GlassyToast.show(context, 'Please enter a title', kind: GlassyToastKind.warning);
       return;
     }
     if (_isPrinting) return;
@@ -275,7 +275,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     if (_titleController.text.trim().isEmpty) {
-      GlassyToast.show(context, 'Please enter a title', isError: true);
+      GlassyToast.show(context, 'Please enter a title', kind: GlassyToastKind.warning);
       return;
     }
 

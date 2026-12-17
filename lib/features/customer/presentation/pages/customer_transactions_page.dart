@@ -918,7 +918,7 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
   Future<void> _showReceivePaymentSheet() async {
     if (!_canReceivePayment) {
       if (mounted) {
-        GlassyToast.show(context, 'No pending amount to collect');
+        GlassyToast.show(context, 'No pending amount to collect', kind: GlassyToastKind.warning);
       }
       return;
     }
@@ -939,7 +939,7 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
       eventDues: eventDues,
     );
     if (maxAmount <= 0.009) {
-      GlassyToast.show(context, 'No pending amount to collect');
+      GlassyToast.show(context, 'No pending amount to collect', kind: GlassyToastKind.warning);
       return;
     }
     final ledgerCap = ledgerPending > 0.009 ? ledgerPending : 0.0;
@@ -967,6 +967,7 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
           amount > maxAmount
               ? 'Amount cannot exceed pending ₹${maxAmount.toStringAsFixed(2)}'
               : 'Please enter a valid amount',
+          kind: GlassyToastKind.warning,
         );
         return;
       }

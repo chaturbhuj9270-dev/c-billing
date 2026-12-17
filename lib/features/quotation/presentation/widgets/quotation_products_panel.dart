@@ -183,8 +183,8 @@ class _QuotationProductsPanelState extends State<QuotationProductsPanel> {
     );
   }
 
-  void _showSnackbar(String message, {bool isError = false}) {
-    GlassyToast.show(context, message, isError: isError);
+  void _showSnackbar(String message, {bool isError = false, GlassyToastKind? kind}) {
+    GlassyToast.show(context, message, isError: isError, kind: kind);
   }
 
   void _upsertFromBillItem(BillItem billItem) {
@@ -295,7 +295,7 @@ class _QuotationProductsPanelState extends State<QuotationProductsPanel> {
 
     final indexNo = int.tryParse(indexText);
     if (indexNo == null) {
-      _showSnackbar(widget.localizations.pleaseEnterValidNumber, isError: true);
+      _showSnackbar(widget.localizations.pleaseEnterValidNumber, kind: GlassyToastKind.warning);
       _indexNoController.clear();
       return;
     }
@@ -304,7 +304,7 @@ class _QuotationProductsPanelState extends State<QuotationProductsPanel> {
     if (product == null) {
       _showSnackbar(
         '${widget.localizations.productNotFound} #$indexNo',
-        isError: true,
+        kind: GlassyToastKind.warning,
       );
       _indexNoController.clear();
       return;
@@ -324,7 +324,7 @@ class _QuotationProductsPanelState extends State<QuotationProductsPanel> {
     if (effectiveStock <= 0) {
       _showSnackbar(
         '${product.name} ${widget.localizations.outOfStock}',
-        isError: true,
+        kind: GlassyToastKind.warning,
       );
       _indexNoController.clear();
       return;
@@ -421,7 +421,7 @@ class _QuotationProductsPanelState extends State<QuotationProductsPanel> {
       } else {
         _showSnackbar(
           '${widget.localizations.maxStock}: $effectiveStock',
-          isError: true,
+          kind: GlassyToastKind.warning,
         );
         _indexNoController.clear();
         return;

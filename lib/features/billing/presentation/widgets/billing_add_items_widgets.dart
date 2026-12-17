@@ -46,7 +46,7 @@ class AddItemsBottomSheet extends StatefulWidget {
   )
   onBatchItemAdded;
   final Function(String uniqueKey) onItemRemoved;
-  final Function(String message, {bool isError}) showSnackbar;
+  final void Function(String message, {bool isError, GlassyToastKind? kind}) showSnackbar;
   final AppLocalizations localizations;
   /// When true, expired batches are hidden from sale and composition matches search.
   final bool isPharmacy;
@@ -951,7 +951,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
       } else {
         widget.showSnackbar(
           '${widget.localizations.maxStock}: ${product.currentStock}',
-          isError: true,
+          kind: GlassyToastKind.warning,
         );
       }
       return;
@@ -960,7 +960,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
     if (group.batches.isEmpty) {
       widget.showSnackbar(
         widget.localizations.noProductsFound,
-        isError: true,
+        kind: GlassyToastKind.warning,
       );
       return;
     }

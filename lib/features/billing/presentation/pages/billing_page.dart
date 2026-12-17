@@ -1349,7 +1349,7 @@ class _BillingPageState extends State<BillingPage> {
                   PharmacyStockPolicy.isExpired(batch?.expiryDate)) {
                 _showSnackbar(
                   _localizations.expiredStockCannotSell(productName),
-                  isError: true,
+                  kind: GlassyToastKind.warning,
                 );
                 return;
               }
@@ -1363,7 +1363,7 @@ class _BillingPageState extends State<BillingPage> {
                 final mrpTxt = PharmacyPrintColumns.formatMrp(product?.mrp);
                 _showSnackbar(
                   _localizations.priceAboveMrp(productName, mrpTxt),
-                  isError: true,
+                  kind: GlassyToastKind.warning,
                 );
                 price = PharmacyStockPolicy.clampToMrp(
                   sellingPricePerBase: price,
@@ -1606,7 +1606,7 @@ class _BillingPageState extends State<BillingPage> {
           productName: productName,
           available: 0,
         ),
-        isError: true,
+        kind: GlassyToastKind.warning,
       );
       return;
     }
@@ -1667,7 +1667,7 @@ class _BillingPageState extends State<BillingPage> {
               productName: productName,
               available: availableStock,
             ),
-            isError: true,
+            kind: GlassyToastKind.warning,
           );
           return;
         }
@@ -1679,7 +1679,7 @@ class _BillingPageState extends State<BillingPage> {
               productName: productName,
               available: 0,
             ),
-            isError: true,
+            kind: GlassyToastKind.warning,
           );
           return;
         }
@@ -1776,14 +1776,14 @@ class _BillingPageState extends State<BillingPage> {
 
   Future<void> _saveBill() async {
     if (_billItems.isEmpty) {
-      _showSnackbar(_localizations.pleaseAddAtLeastOneItem, isError: true);
+      _showSnackbar(_localizations.pleaseAddAtLeastOneItem, kind: GlassyToastKind.warning);
       return;
     }
 
     // Hard stop: never print/save a bill that would drive stock negative.
     final stockBlock = _validateCartStockLocally();
     if (stockBlock != null) {
-      _showSnackbar(stockBlock, isError: true);
+      _showSnackbar(stockBlock, kind: GlassyToastKind.warning);
       return;
     }
     final processablePreview = _billItems
@@ -1801,7 +1801,7 @@ class _BillingPageState extends State<BillingPage> {
       skipExpiredBatches: _isPharmacy,
     );
     if (remoteStockErrors.isNotEmpty) {
-      _showSnackbar(remoteStockErrors.values.first, isError: true);
+      _showSnackbar(remoteStockErrors.values.first, kind: GlassyToastKind.warning);
       return;
     }
 
@@ -1811,7 +1811,7 @@ class _BillingPageState extends State<BillingPage> {
         if (PharmacyStockPolicy.isExpired(item.expiryDateTime)) {
           _showSnackbar(
             _localizations.expiredStockCannotSell(item.productName),
-            isError: true,
+            kind: GlassyToastKind.warning,
           );
           return;
         }
@@ -1825,7 +1825,7 @@ class _BillingPageState extends State<BillingPage> {
               item.productName,
               PharmacyPrintColumns.formatMrp(item.mrp),
             ),
-            isError: true,
+            kind: GlassyToastKind.warning,
           );
           return;
         }
@@ -1850,7 +1850,7 @@ class _BillingPageState extends State<BillingPage> {
             rxCheck.blockingLine!.productName,
             sched,
           ),
-          isError: true,
+          kind: GlassyToastKind.warning,
         );
         return;
       }
@@ -1860,7 +1860,7 @@ class _BillingPageState extends State<BillingPage> {
     if (_generateBillViaContact) {
       final contact = _customerContactController.text.trim();
       if (contact.isEmpty || contact.length < 10) {
-        _showSnackbar(_localizations.pleaseEnterValidContact, isError: true);
+        _showSnackbar(_localizations.pleaseEnterValidContact, kind: GlassyToastKind.warning);
         return;
       }
     }
@@ -1872,7 +1872,7 @@ class _BillingPageState extends State<BillingPage> {
         if (token == null || token <= 0) {
           _showSnackbar(
             'Enter employee token for "${item.productName}"',
-            isError: true,
+            kind: GlassyToastKind.warning,
           );
           _focusAfterProductAdded(item.productId);
           return;
@@ -1881,7 +1881,7 @@ class _BillingPageState extends State<BillingPage> {
         if (tokenEmp == null) {
           _showSnackbar(
             'No active employee for token $token (${item.productName})',
-            isError: true,
+            kind: GlassyToastKind.warning,
           );
           _focusAfterProductAdded(item.productId);
           return;
@@ -1898,7 +1898,7 @@ class _BillingPageState extends State<BillingPage> {
           customerContact.length < 10) {
         _showSnackbar(
           'Customer details (name & phone) are required for partial payment',
-          isError: true,
+          kind: GlassyToastKind.warning,
         );
         return;
       }
@@ -1920,7 +1920,7 @@ class _BillingPageState extends State<BillingPage> {
           if (mounted) setState(() => _isSavingBill = false);
           _showSnackbar(
             'Select or create a customer for unpaid bills so the ledger updates',
-            isError: true,
+            kind: GlassyToastKind.warning,
           );
           return;
         }
@@ -2243,7 +2243,7 @@ class _BillingPageState extends State<BillingPage> {
     final drafts = await HeldBillStore.loadAll();
     if (!mounted) return;
     if (drafts.isEmpty) {
-      _showSnackbar('No held bills', isError: false);
+      _showSnackbar('No held bills', kind: GlassyToastKind.warning);
       await _refreshHeldBillCount();
       return;
     }
@@ -2379,7 +2379,7 @@ class _BillingPageState extends State<BillingPage> {
     await HeldBillStore.remove(id);
     await _refreshHeldBillCount();
     if (mounted) {
-      _showSnackbar('Held bill discarded', isError: false);
+      _showSnackbar('Held bill discarded', kind: GlassyToastKind.primary);
     }
   }
 
@@ -2492,7 +2492,7 @@ class _BillingPageState extends State<BillingPage> {
     await HeldBillStore.remove(draft.id);
     await _refreshHeldBillCount();
     if (mounted) {
-      _showSnackbar('Held bill restored — continue & Print when ready');
+      _showSnackbar('Held bill restored — continue & Print when ready', kind: GlassyToastKind.primary);
     }
   }
 
@@ -2745,7 +2745,7 @@ class _BillingPageState extends State<BillingPage> {
 
       if (mounted) {
         _showSnackbar(
-          '${_localizations.failedToGeneratePdf}: ${e.toString()}',
+          '${_localizations.failedToGeneratePdf}: ${GlassyToastStyle.userFacingMessage(e)}',
           isError: true,
           action: SnackBarAction(
             label: _localizations.retry,
@@ -2763,10 +2763,11 @@ class _BillingPageState extends State<BillingPage> {
   void _showSnackbar(
     String message, {
     bool isError = false,
+    GlassyToastKind? kind,
     SnackBarAction? action,
   }) {
     if (!mounted) return;
-    GlassyToast.show(context, message, isError: isError);
+    GlassyToast.show(context, message, isError: isError, kind: kind);
   }
 
   bool get _desktopBill =>
@@ -4599,7 +4600,7 @@ class _BillingPageState extends State<BillingPage> {
         indexNo != null
             ? '${_localizations.productNotFound} #$indexNo'
             : '${_localizations.productNotFound}: $indexText',
-        isError: true,
+        kind: GlassyToastKind.warning,
       );
       _indexNoController.clear();
       _indexNoFocusNode.requestFocus();
@@ -4635,7 +4636,7 @@ class _BillingPageState extends State<BillingPage> {
     if (effectiveStock <= 0) {
       _showSnackbar(
         '${resolved.name} ${_localizations.outOfStock}',
-        isError: true,
+        kind: GlassyToastKind.warning,
       );
       _indexNoController.clear();
       return;
@@ -4814,7 +4815,7 @@ class _BillingPageState extends State<BillingPage> {
               productName: resolved.name,
               available: effectiveStock,
             ),
-            isError: true,
+            kind: GlassyToastKind.warning,
           );
           _indexNoController.clear();
           return;
@@ -4827,7 +4828,7 @@ class _BillingPageState extends State<BillingPage> {
               productName: resolved.name,
               available: 0,
             ),
-            isError: true,
+            kind: GlassyToastKind.warning,
           );
           _indexNoController.clear();
           return;
@@ -5434,7 +5435,7 @@ class _BillingPageState extends State<BillingPage> {
                                   productName: item.productName,
                                   available: maxStock,
                                 ),
-                                isError: true,
+                                kind: GlassyToastKind.warning,
                               );
                             },
                           ),
@@ -5474,7 +5475,7 @@ class _BillingPageState extends State<BillingPage> {
                                     productName: item.productName,
                                     available: maxStock,
                                   ),
-                                  isError: true,
+                                  kind: GlassyToastKind.warning,
                                 );
                               }
                             },
@@ -8717,7 +8718,7 @@ class _BillingPageState extends State<BillingPage> {
   /// Pre-print UPI QR for the current cart total (does not save or touch ledger).
   void _showPrePrintPaymentQr() {
     if (_billItems.isEmpty) {
-      _showSnackbar(_localizations.pleaseAddAtLeastOneItem, isError: true);
+      _showSnackbar(_localizations.pleaseAddAtLeastOneItem, kind: GlassyToastKind.warning);
       return;
     }
     final actualPaid = _isFullPayment

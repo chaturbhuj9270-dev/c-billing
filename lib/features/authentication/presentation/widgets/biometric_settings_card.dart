@@ -101,7 +101,7 @@ class _BiometricSettingsCardState extends State<BiometricSettingsCard> {
     } catch (e) {
       debugPrint('[ERROR] Error toggling biometric: $e');
       if (mounted) {
-        GlassyToast.show(context, 'Error: $e');
+        GlassyToast.show(context, GlassyToastStyle.userFacingMessage(e), isError: true);
       }
     }
   }

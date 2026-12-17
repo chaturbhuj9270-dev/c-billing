@@ -504,7 +504,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
   Future<void> _openPreviewScreen(ReportFormat format) async {
     try {
       if (_filteredGroupedProducts.isEmpty) {
-        GlassyToast.show(context, _localizations.noProductsForFilter);
+        GlassyToast.show(context, _localizations.noProductsForFilter, kind: GlassyToastKind.warning);
         return;
       }
 
@@ -627,7 +627,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
-        GlassyToast.show(context, 'Error loading products: $e');
+        GlassyToast.show(context, '${GlassyToastStyle.userFacingMessage(e, fallback: "Error loading products")}', isError: true);
       }
     }
   }

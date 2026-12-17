@@ -102,13 +102,14 @@ Future<void> showBillPaymentQrSheet({
   );
   final amount = billAmountToPay(bill);
   if (amount <= 0) {
-    GlassyToast.show(context, localizations.noAmountToCollect, isError: true);
+    GlassyToast.show(context, localizations.noAmountToCollect, kind: GlassyToastKind.warning);
     return;
   }
 
   GlassyToast.show(
     context,
     localizations.preparingPaymentQr,
+    kind: GlassyToastKind.primary,
     icon: Icons.qr_code_2_rounded,
   );
 
@@ -128,7 +129,7 @@ Future<void> showBillPaymentQrSheet({
     GlassyToast.show(
       context,
       localizations.addUpiIdInShopDetails,
-      isError: true,
+      kind: GlassyToastKind.warning,
     );
     return;
   }
@@ -184,6 +185,7 @@ Future<void> _openPaymentReceiptPreview({
     GlassyToast.show(
       context,
       localizations.preparingPdf,
+      kind: GlassyToastKind.primary,
       icon: Icons.receipt_long_rounded,
     );
 
@@ -390,7 +392,7 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
     } catch (e) {
       debugPrint('[BillPaymentQr] Payment received failed: $e');
       if (mounted) {
-        GlassyToast.show(context, '${l10n.error}: $e', isError: true);
+        GlassyToast.show(context, '${l10n.error}: ${GlassyToastStyle.userFacingMessage(e)}', isError: true);
         setState(() => _isProcessing = false);
       }
     }

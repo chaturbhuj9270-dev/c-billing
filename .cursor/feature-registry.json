@@ -3431,6 +3431,8 @@
         "App feedback uses GlassyToast.show (Overlay top pill). isError:true still maps to error; omitting kind with isError:false maps to success. Explicit kind wins over isError.",
         "Toast chrome matches bottom-nav glass: BackdropFilter blur, kind-tinted gradient fill, upper gloss sheen, GlassBevelBorderPainter rim, accent-tinted soft shadow. Not an opaque solid white/card-only pill.",
         "Severity accents: success=greenPrimary, error=toneRose, warning=toneAmber, primary=AppColors.action at paint time. Progress bar and icon use the same accent. Optional GlassyToast.success/error/warning/primary wrappers call show with kind.",
+        "High-traffic call sites use correct severity: validation/blocked module/empty selection/addPayableFirst → warning; failures → error (isError or kind); tips/preparing → primary; saved/paid/synced → success. Wrappers that accept isError must pass it through (never drop severity).",
+        "GlassyToastStyle.userFacingMessage keeps short first-line user text (no stack traces) for exception toasts.",
         "Does not write customer or supplier ledgers, open collection .snapshots(), or use Timer.periodic. GlassyBottomNavBar behaviour is unchanged."
       ],
       "anchors": [
@@ -3443,6 +3445,10 @@
           "contains": "resolveKind"
         },
         {
+          "file": "lib/core/ui/glassy_toast_style.dart",
+          "contains": "userFacingMessage"
+        },
+        {
           "file": "lib/core/ui/glassy_toast.dart",
           "contains": "BackdropFilter"
         },
@@ -3453,6 +3459,14 @@
         {
           "file": "lib/core/ui/glassy_toast.dart",
           "contains": "bool isError = false"
+        },
+        {
+          "file": "lib/features/customer/presentation/pages/enhanced_customer_page.dart",
+          "contains": "GlassyToast.show(context, message, isError: isError)"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "kind: GlassyToastKind.warning"
         }
       ],
       "forbidden": [

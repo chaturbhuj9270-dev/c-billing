@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -114,7 +115,7 @@ class BillItemsLineList extends StatelessWidget {
   final List<PurchaseBatchEntity> availableBatches;
   final AppLocalizations localizations;
   final ValueChanged<List<BillItem>> onItemsChanged;
-  final void Function(String message, {bool isError}) showSnackbar;
+  final void Function(String message, {bool isError, GlassyToastKind? kind}) showSnackbar;
 
   const BillItemsLineList({
     super.key,
@@ -455,7 +456,7 @@ class BillItemsLineList extends StatelessWidget {
                             } else {
                               showSnackbar(
                                 '${localizations.maxStock}: $maxStock',
-                                isError: true,
+                                kind: GlassyToastKind.warning,
                               );
                             }
                           },

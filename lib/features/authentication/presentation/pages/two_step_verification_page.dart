@@ -108,7 +108,7 @@ class _TwoStepVerificationPageState extends State<TwoStepVerificationPage> {
       GlassyToast.show(
         context,
         _localizations.enterSixDigitCode,
-        isError: true,
+        kind: GlassyToastKind.warning,
       );
       return;
     }

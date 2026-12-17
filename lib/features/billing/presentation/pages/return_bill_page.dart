@@ -204,6 +204,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
       GlassyToast.show(
         context,
         'Cannot return more than $displayMax units (sold qty: ${item.quantity.toStringAsFixed(item.quantity == item.quantity.roundToDouble() ? 0 : 2)})',
+        kind: GlassyToastKind.warning,
       );
     }
 

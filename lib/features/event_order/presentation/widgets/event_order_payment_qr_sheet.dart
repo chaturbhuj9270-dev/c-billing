@@ -38,7 +38,7 @@ Future<void> showEventOrderPaymentQrSheet({
     GlassyToast.show(
       context,
       localizations.noAmountForOrderQr,
-      isError: true,
+      kind: GlassyToastKind.warning,
     );
     return;
   }
@@ -46,6 +46,7 @@ Future<void> showEventOrderPaymentQrSheet({
   GlassyToast.show(
     context,
     localizations.preparingPaymentQr,
+    kind: GlassyToastKind.primary,
     icon: Icons.qr_code_2_rounded,
   );
 
@@ -65,7 +66,7 @@ Future<void> showEventOrderPaymentQrSheet({
     GlassyToast.show(
       context,
       localizations.addUpiIdInShopDetails,
-      isError: true,
+      kind: GlassyToastKind.warning,
     );
     return;
   }

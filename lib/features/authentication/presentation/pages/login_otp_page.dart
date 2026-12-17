@@ -78,7 +78,7 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
       GlassyToast.show(
         context,
         _localizations.enterSixDigitCode,
-        isError: true,
+        kind: GlassyToastKind.warning,
       );
       return;
     }
@@ -129,7 +129,7 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
     final sessionManager = SessionManager();
     sessionManager.initializeSession(user, () {
       if (mounted) {
-        GlassyToast.show(context, _localizations.sessionExpired);
+        GlassyToast.show(context, _localizations.sessionExpired, kind: GlassyToastKind.warning);
         LogoutService.instance.onSessionExpired(context);
       }
     });

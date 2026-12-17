@@ -453,7 +453,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
 
   void _showSnackbar(String msg, bool isError) {
     if (!mounted) return;
-    GlassyToast.show(context, msg);
+    GlassyToast.show(context, msg, isError: isError);
   }
 
   // ━━━━━━━━━━━━ BUILD ━━━━━━━━━━━━

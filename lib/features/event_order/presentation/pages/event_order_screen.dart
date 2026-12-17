@@ -386,7 +386,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     // the validation message is visible.
     if (_customerNameController.text.trim().isEmpty) {
       setState(() => _customerFieldsOpen = true);
-      _showErrorSnackBar(l10n.customerNameRequired);
+      _showWarningSnackBar(l10n.customerNameRequired);
       return;
     }
     if (!_formKey.currentState!.validate()) return;
@@ -397,7 +397,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       GlassyToast.show(
         context,
         l10n.advanceCannotExceedTotal,
-        isError: true,
+        kind: GlassyToastKind.warning,
       );
       return;
     }
@@ -507,6 +507,10 @@ class _EventOrderScreenState extends State<EventOrderScreen>
 
   void _showErrorSnackBar(String message) {
     GlassyToast.show(context, message, isError: true);
+  }
+
+  void _showWarningSnackBar(String message) {
+    GlassyToast.show(context, message, kind: GlassyToastKind.warning);
   }
 
   @override
@@ -3363,7 +3367,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                       double.tryParse(chargesController.text) ?? 0.0;
 
                   if (name.isEmpty) {
-                    GlassyToast.show(context, 'Please enter event name');
+                    GlassyToast.show(context, 'Please enter event name', kind: GlassyToastKind.warning);
                     return;
                   }
 
@@ -3779,14 +3783,14 @@ class _EventOrderScreenState extends State<EventOrderScreen>
 
     final code = int.tryParse(codeText);
     if (code == null) {
-      GlassyToast.show(context, 'Invalid product code', isError: true);
+      GlassyToast.show(context, 'Invalid product code', kind: GlassyToastKind.warning);
       _productCodeController.clear();
       return;
     }
 
     final product = _productByIndexNo[code];
     if (product == null) {
-      GlassyToast.show(context, 'Product #$code not found', isError: true);
+      GlassyToast.show(context, 'Product #$code not found', kind: GlassyToastKind.warning);
       _productCodeController.clear();
       return;
     }
@@ -4092,7 +4096,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               ElevatedButton(
                 onPressed: () {
                   if (editIndex == null && selectedProduct == null) {
-                    GlassyToast.show(context, 'Please select a product');
+                    GlassyToast.show(context, 'Please select a product', kind: GlassyToastKind.warning);
                     return;
                   }
 
@@ -4102,7 +4106,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                       double.tryParse(discountController.text) ?? 0.0;
 
                   if (rate <= 0) {
-                    GlassyToast.show(context, 'Please enter valid rate');
+                    GlassyToast.show(context, 'Please enter valid rate', kind: GlassyToastKind.warning);
                     return;
                   }
 
@@ -4226,7 +4230,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       );
     } catch (e) {
       if (mounted) {
-        GlassyToast.show(context, 'Failed to share: $e', isError: true);
+        GlassyToast.show(context, GlassyToastStyle.userFacingMessage(e, fallback: 'Failed to share'), isError: true);
       }
     } finally {
       if (mounted) {
@@ -4247,7 +4251,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       );
     } catch (e) {
       if (mounted) {
-        GlassyToast.show(context, 'Failed to print: $e', isError: true);
+        GlassyToast.show(context, GlassyToastStyle.userFacingMessage(e, fallback: 'Failed to print'), isError: true);
       }
     } finally {
       if (mounted) {
@@ -4667,14 +4671,14 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
 
     final code = int.tryParse(codeText);
     if (code == null) {
-      GlassyToast.show(context, 'Invalid code', isError: true);
+      GlassyToast.show(context, 'Invalid code', kind: GlassyToastKind.warning);
       _codeController.clear();
       return;
     }
 
     final product = widget.productByIndexNo[code];
     if (product == null) {
-      GlassyToast.show(context, 'Product not found #$code', isError: true);
+      GlassyToast.show(context, 'Product not found #$code', kind: GlassyToastKind.warning);
       _codeController.clear();
       return;
     }
@@ -4694,7 +4698,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
 
   void _addProduct() {
     if (_selectedProduct == null) {
-      GlassyToast.show(context, 'Please select a product');
+      GlassyToast.show(context, 'Please select a product', kind: GlassyToastKind.warning);
       return;
     }
 
@@ -4703,7 +4707,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
     final discount = double.tryParse(_discountController.text) ?? 0.0;
 
     if (rate <= 0) {
-      GlassyToast.show(context, 'Please enter valid rate');
+      GlassyToast.show(context, 'Please enter valid rate', kind: GlassyToastKind.warning);
       return;
     }
 

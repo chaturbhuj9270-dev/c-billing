@@ -2605,12 +2605,12 @@ class _PurchasePageState extends State<PurchasePage>
 
   Future<void> _processPurchase() async {
     if (_selectedProduct == null) {
-      GlassyToast.show(context, _localizations.pleaseSelectProduct);
+      GlassyToast.show(context, _localizations.pleaseSelectProduct, kind: GlassyToastKind.warning);
       return;
     }
 
     if (_selectedSupplier == null) {
-      GlassyToast.show(context, _localizations.pleaseSelectSupplier);
+      GlassyToast.show(context, _localizations.pleaseSelectSupplier, kind: GlassyToastKind.warning);
       return;
     }
 
@@ -2620,7 +2620,7 @@ class _PurchasePageState extends State<PurchasePage>
     if (_productionDate != null &&
         _expiryDate != null &&
         _expiryDate!.isBefore(_productionDate!)) {
-      GlassyToast.show(context, _localizations.expiryDateAfterProduction);
+      GlassyToast.show(context, _localizations.expiryDateAfterProduction, kind: GlassyToastKind.warning);
       return;
     }
 
@@ -2628,7 +2628,7 @@ class _PurchasePageState extends State<PurchasePage>
     final enteredPackOrUnitSales = double.tryParse(_salesPriceController.text);
 
     if (enteredQty == null || enteredQty <= 0) {
-      GlassyToast.show(context, _localizations.pleaseEnterValidQuantity);
+      GlassyToast.show(context, _localizations.pleaseEnterValidQuantity, kind: GlassyToastKind.warning);
       return;
     }
 
@@ -2659,6 +2659,7 @@ class _PurchasePageState extends State<PurchasePage>
                 unitLabel: _selectedUnit ?? 'unit',
                 packLabel: purchasePackUnit,
               ),
+        kind: GlassyToastKind.warning,
       );
       return;
     }
@@ -2672,7 +2673,7 @@ class _PurchasePageState extends State<PurchasePage>
         : null;
     if (buyingAsPack &&
         (packPurchasePrice == null || packPurchasePrice < 0)) {
-      GlassyToast.show(context, _localizations.pleaseEnterValidPurchasePrice);
+      GlassyToast.show(context, _localizations.pleaseEnterValidPurchasePrice, kind: GlassyToastKind.warning);
       return;
     }
     // Sync base from pack with full precision before reading ₹/unit.
@@ -2683,12 +2684,12 @@ class _PurchasePageState extends State<PurchasePage>
         ? PackUnitConversion.toBaseUnitPrice(packPurchasePrice, unitsPerPack)
         : double.tryParse(_priceController.text);
     if (enteredPrice == null || enteredPrice < 0) {
-      GlassyToast.show(context, _localizations.pleaseEnterValidPurchasePrice);
+      GlassyToast.show(context, _localizations.pleaseEnterValidPurchasePrice, kind: GlassyToastKind.warning);
       return;
     }
 
     if (enteredPackOrUnitSales == null || enteredPackOrUnitSales < 0) {
-      GlassyToast.show(context, _localizations.pleaseEnterValidSalesPrice);
+      GlassyToast.show(context, _localizations.pleaseEnterValidSalesPrice, kind: GlassyToastKind.warning);
       return;
     }
 
@@ -2696,7 +2697,7 @@ class _PurchasePageState extends State<PurchasePage>
       final enteredUnitSales =
           double.tryParse(_unitSalesPriceController.text.trim());
       if (enteredUnitSales == null || enteredUnitSales < 0) {
-        GlassyToast.show(context, _localizations.pleaseEnterValidSalesPrice);
+        GlassyToast.show(context, _localizations.pleaseEnterValidSalesPrice, kind: GlassyToastKind.warning);
         return;
       }
     }
@@ -2955,7 +2956,7 @@ class _PurchasePageState extends State<PurchasePage>
     } catch (e) {
       debugPrint('[ERROR] Failed to process purchase: $e');
       if (mounted) {
-        GlassyToast.show(context, '${_localizations.error}: $e');
+        GlassyToast.show(context, '${_localizations.error}: ${GlassyToastStyle.userFacingMessage(e)}', isError: true);
       }
     } finally {
       setState(() => _isLoading = false);
@@ -3276,7 +3277,7 @@ class _PurchasePageState extends State<PurchasePage>
         GlassyToast.show(
           dialogContext,
           _localizations.firstLastNameRequired,
-          isError: true,
+          kind: GlassyToastKind.warning,
         );
       }
       return;
@@ -3511,7 +3512,7 @@ class _PurchasePageState extends State<PurchasePage>
         GlassyToast.show(
           dialogContext,
           _localizations.companyNameIsRequired,
-          isError: true,
+          kind: GlassyToastKind.warning,
         );
       }
       return;
@@ -3545,7 +3546,7 @@ class _PurchasePageState extends State<PurchasePage>
       );
     } catch (e) {
       if (mounted) {
-        GlassyToast.show(context, 'Error adding company: $e', isError: true);
+        GlassyToast.show(context, GlassyToastStyle.userFacingMessage(e, fallback: 'Error adding company'), isError: true);
       }
     }
   }

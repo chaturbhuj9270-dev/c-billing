@@ -268,7 +268,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       WebShell.register((index) {
         if (!mounted) return;
         if (!AccessControlService.instance.canAccessShellIndex(index)) {
-          GlassyToast.show(context, 'Access not allowed for this module');
+          GlassyToast.show(context, 'Access not allowed for this module', kind: GlassyToastKind.warning);
           return;
         }
         setState(() => _selectedIndex = index);
@@ -3001,7 +3001,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
 
   void _openCustomersWithPendingFilter() {
     if (!AccessControlService.instance.canAccessShellIndex(WebShell.customers)) {
-      GlassyToast.show(context, 'Access not allowed for this module');
+      GlassyToast.show(context, 'Access not allowed for this module', kind: GlassyToastKind.warning);
       return;
     }
     if (DesktopCanvas.isDesktopPlatform) {
@@ -3992,7 +3992,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
   void _navigateToPage(int index) {
     _resetSessionTimer();
     if (!AccessControlService.instance.canAccessShellIndex(index)) {
-      GlassyToast.show(context, 'Access not allowed for this module');
+      GlassyToast.show(context, 'Access not allowed for this module', kind: GlassyToastKind.warning);
       return;
     }
     if (DesktopCanvas.isDesktopPlatform) WebShell.popToRoot();

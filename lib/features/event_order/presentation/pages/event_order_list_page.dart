@@ -234,7 +234,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         GestureDetector(
           onTap: () {
             EventOrderSyncService.instance.syncNow();
-            GlassyToast.show(context, l10n.syncing);
+            GlassyToast.show(context, l10n.syncing, kind: GlassyToastKind.primary);
           },
           child: Chip(
             backgroundColor: AppTheme.toneAmber.withValues(alpha: 0.16),
@@ -1773,7 +1773,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
     setState(() => _processingOrderId = order.id);
 
     // Show loading indicator
-    GlassyToast.show(context, 'Preparing to share...');
+    GlassyToast.show(context, 'Preparing to share...', kind: GlassyToastKind.primary);
 
     try {
       final shop = await ShopRepository().getShopDetails().timeout(
@@ -1819,7 +1819,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
     setState(() => _processingOrderId = order.id);
 
     // Show loading indicator
-    GlassyToast.show(context, 'Preparing to print...');
+    GlassyToast.show(context, 'Preparing to print...', kind: GlassyToastKind.primary);
 
     try {
       final shop = await ShopRepository().getShopDetails().timeout(
@@ -2349,7 +2349,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
   Future<void> _generateReport(List<EventOrder> orders) async {
     try {
       // Show loading
-      GlassyToast.show(context, 'Generating report...');
+      GlassyToast.show(context, 'Generating report...', kind: GlassyToastKind.primary);
 
       final isEvent = _selectedType == OrderType.event;
       final filterDesc = _getDateFilterLabel();
@@ -2442,7 +2442,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       debugPrint('[EventOrderList] Report generation error: $e');
       if (mounted) {
         GlassyToast.dismiss();
-        GlassyToast.show(context, 'Failed to generate report: ${e.toString()}');
+        GlassyToast.show(context, GlassyToastStyle.userFacingMessage(e, fallback: 'Failed to generate report'), isError: true);
       }
     }
   }

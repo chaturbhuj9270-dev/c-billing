@@ -2081,7 +2081,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     // Validate
     final name = nameController.text.trim();
     if (name.isEmpty) {
-      GlassyToast.show(context, 'Product name is required', isError: true);
+      GlassyToast.show(context, 'Product name is required', kind: GlassyToastKind.warning);
       return;
     }
 
@@ -2874,7 +2874,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     // Validate
     final name = nameController.text.trim();
     if (name.isEmpty) {
-      GlassyToast.show(context, 'Product name is required', isError: true);
+      GlassyToast.show(context, 'Product name is required', kind: GlassyToastKind.warning);
       return;
     }
 

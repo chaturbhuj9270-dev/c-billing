@@ -1943,7 +1943,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
     if (filtered.isEmpty) {
       debugPrint('[PurchaseReport] No data - showing snackbar');
       if (mounted) {
-        GlassyToast.show(context, 'No purchase data to generate report');
+        GlassyToast.show(context, 'No purchase data to generate report', kind: GlassyToastKind.warning);
       }
       return;
     }
@@ -1952,7 +1952,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
 
     // Show loading indicator
     if (mounted) {
-      GlassyToast.show(context, 'Generating PDF report...');
+      GlassyToast.show(context, 'Generating PDF report...', kind: GlassyToastKind.primary);
     }
 
     try {
@@ -2025,7 +2025,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
       debugPrint('[PurchaseReport] Stack: $stack');
       if (mounted) {
         GlassyToast.dismiss();
-        GlassyToast.show(context, 'Failed to generate report: $e');
+        GlassyToast.show(context, GlassyToastStyle.userFacingMessage(e, fallback: 'Failed to generate report'), isError: true);
       }
     } finally {
       _isGeneratingReport = false;

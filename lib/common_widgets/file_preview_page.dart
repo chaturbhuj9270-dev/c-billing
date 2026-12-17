@@ -576,7 +576,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
       ], subject: widget.fileName);
     } catch (e) {
       if (mounted) {
-        _showSnackBar('Error sharing file: $e', isError: true);
+        _showSnackBar('${GlassyToastStyle.userFacingMessage(e, fallback: "Error sharing file")}', isError: true);
       }
     } finally {
       if (mounted) {
@@ -608,13 +608,13 @@ class _FilePreviewPageState extends State<FilePreviewPage>
       }
       // Check if file exists
       if (!await widget.file!.exists()) {
-        _showSnackBar('File not found', isError: true);
+        _showSnackBar('File not found', kind: GlassyToastKind.warning);
         return;
       }
 
       // Show guidance message
       if (customerPhone != null && customerPhone.isNotEmpty) {
-        _showSnackBar('Tap WhatsApp → Select "$customerPhone"', isError: false);
+        _showSnackBar('Tap WhatsApp → Select "$customerPhone"', kind: GlassyToastKind.primary);
       }
 
       // Share file directly - this opens share sheet with file attached User selects WhatsApp from sheet, then picks the contact
@@ -627,7 +627,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
       );
     } catch (e) {
       if (mounted) {
-        _showSnackBar('Error sharing: $e', isError: true);
+        _showSnackBar('${GlassyToastStyle.userFacingMessage(e, fallback: "Error sharing")}', isError: true);
       }
     } finally {
       if (mounted) {
@@ -671,6 +671,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
           AppLocalizations.of(
             LanguageService.instance.currentLanguage,
           ).customerReportOpeningMessage,
+          kind: GlassyToastKind.primary,
         );
         await Future<void>.delayed(const Duration(milliseconds: 700));
         if (!mounted || !_hasPendingMessage(phone)) return;
@@ -746,6 +747,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
         AppLocalizations.of(
           LanguageService.instance.currentLanguage,
         ).customerReportAttachHint,
+        kind: GlassyToastKind.primary,
       );
     }
   }
@@ -800,12 +802,12 @@ class _FilePreviewPageState extends State<FilePreviewPage>
           onLayout: (_) async => bytes,
           name: widget.fileName,
         );
-        if (mounted) _showSnackBar('Print job sent successfully');
+        if (mounted) _showSnackBar('Print job sent successfully', kind: GlassyToastKind.success);
       }
     } catch (e) {
       if (mounted) {
         setState(() => _isPrinting = false);
-        _showSnackBar('Error printing: $e', isError: true);
+        _showSnackBar('${GlassyToastStyle.userFacingMessage(e, fallback: "Error printing")}', isError: true);
       }
     }
   }
@@ -927,8 +929,12 @@ class _FilePreviewPageState extends State<FilePreviewPage>
     return doc.save();
   }
 
-  void _showSnackBar(String message, {bool isError = false}) {
-    GlassyToast.show(context, message, isError: isError);
+  void _showSnackBar(
+    String message, {
+    bool isError = false,
+    GlassyToastKind? kind,
+  }) {
+    GlassyToast.show(context, message, isError: isError, kind: kind);
   }
 
   @override

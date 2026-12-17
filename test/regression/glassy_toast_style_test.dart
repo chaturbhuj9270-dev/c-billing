@@ -77,4 +77,26 @@ void main() {
       );
     });
   });
+
+  group('GlassyToastStyle.userFacingMessage', () {
+    test('keeps first line and strips Exception prefix', () {
+      expect(
+        GlassyToastStyle.userFacingMessage(
+          'Exception: Network failed\n#0 foo\n#1 bar',
+        ),
+        'Network failed',
+      );
+    });
+
+    test('truncates long messages and uses fallback for empty', () {
+      final long = 'x' * 200;
+      final out = GlassyToastStyle.userFacingMessage(long, maxLength: 40);
+      expect(out.length, 40);
+      expect(out.endsWith('…'), isTrue);
+      expect(
+        GlassyToastStyle.userFacingMessage('   \nstack', fallback: 'Oops'),
+        'Oops',
+      );
+    });
+  });
 }

@@ -32,6 +32,29 @@ abstract final class GlassyToastStyle {
     return isError ? GlassyToastKind.error : GlassyToastKind.success;
   }
 
+  /// Short user-facing text for toasts — first line only, no stack traces.
+  static String userFacingMessage(
+    Object error, {
+    String fallback = 'Something went wrong',
+    int maxLength = 160,
+  }) {
+    final raw = error is String ? error : error.toString();
+    var line = raw.split('\n').first.trim();
+    if (line.isEmpty) return fallback;
+    const prefixes = ['Exception: ', 'Error: ', 'StateError: '];
+    for (final p in prefixes) {
+      if (line.startsWith(p)) {
+        line = line.substring(p.length).trim();
+        break;
+      }
+    }
+    if (line.isEmpty) return fallback;
+    if (line.length > maxLength) {
+      return '${line.substring(0, maxLength - 1)}…';
+    }
+    return line;
+  }
+
   /// Fixed accent for success / error / warning; null for primary (theme).
   static Color? fixedAccent(GlassyToastKind kind) {
     return switch (kind) {
