@@ -6,6 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../../../core/gst/gst_utils.dart';
 import '../../../../core/printing/indic_pdf_table.dart';
+import '../../../../core/printing/report_branding_footer.dart';
 import '../../domain/gst_models.dart';
 import '../../domain/gst_tally_models.dart';
 import 'gst_tally_csv_builder.dart';
@@ -859,6 +860,7 @@ class GstExportService {
   /// Generates a complete Tally-style 10-Section A4 PDF Compliance Report for CAs.
   static Future<Uint8List> buildPdf(GstSummaryReport report) async {
     final agg = _computeAggregates(report);
+    await ReportBrandingFooter.ensureLogoLoaded();
     final doc = pw.Document();
 
     final titleStyle = pw.TextStyle(
@@ -983,26 +985,28 @@ class GstExportService {
             ],
           ),
         ),
-        footer: (ctx) => pw.Container(
-          padding: const pw.EdgeInsets.only(top: 5),
-          decoration: const pw.BoxDecoration(
-            border: pw.Border(
-              top: pw.BorderSide(color: PdfColors.grey400, width: 0.5),
+        footer: (ctx) => ReportBrandingFooter.below(
+          pw.Container(
+            padding: const pw.EdgeInsets.only(top: 5),
+            decoration: const pw.BoxDecoration(
+              border: pw.Border(
+                top: pw.BorderSide(color: PdfColors.grey400, width: 0.5),
+              ),
             ),
-          ),
-          child: pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            children: [
-              indic.text(
-                'Generated for CA Review  •  ${report.shopName}  •  FP ${report.period.fp}',
-                style: smallStyle,
-                asciiSafe: IndicPdfTable.pdfSafe,
-              ),
-              pw.Text(
-                'Page ${ctx.pageNumber} of ${ctx.pagesCount}',
-                style: smallStyle,
-              ),
-            ],
+            child: pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                indic.text(
+                  'Generated for CA Review  •  ${report.shopName}  •  FP ${report.period.fp}',
+                  style: smallStyle,
+                  asciiSafe: IndicPdfTable.pdfSafe,
+                ),
+                pw.Text(
+                  'Page ${ctx.pageNumber} of ${ctx.pagesCount}',
+                  style: smallStyle,
+                ),
+              ],
+            ),
           ),
         ),
         build: (ctx) => [

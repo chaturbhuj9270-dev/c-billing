@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:intl/intl.dart';
 import 'package:c_billing/core/printing/indic_pdf_table.dart';
 import 'package:c_billing/core/printing/indic_pdf_text.dart';
+import 'package:c_billing/core/printing/report_branding_footer.dart';
 import 'package:c_billing/features/inventory_management/domain/entities/product.dart';
 import 'stock_report_settings_service.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
@@ -108,6 +109,7 @@ class InventoryReportService {
       shopName: finalShopName,
       subtitle: reportSubtitle,
     );
+    await ReportBrandingFooter.ensureLogoLoaded();
 
     pdf.addPage(
       pw.MultiPage(
@@ -225,12 +227,17 @@ class InventoryReportService {
   }
 
   pw.Widget _buildPdfFooter(pw.Context context) {
-    return pw.Container(
-      alignment: pw.Alignment.centerRight,
-      margin: const pw.EdgeInsets.only(top: 8),
-      child: pw.Text(
-        'Page ${context.pageNumber} of ${context.pagesCount}',
-        style: pw.TextStyle(fontSize: 10, color: PdfColor.fromInt(AppTheme.grey600.toARGB32())),
+    return ReportBrandingFooter.below(
+      pw.Container(
+        alignment: pw.Alignment.centerRight,
+        margin: const pw.EdgeInsets.only(top: 8),
+        child: pw.Text(
+          'Page ${context.pageNumber} of ${context.pagesCount}',
+          style: pw.TextStyle(
+            fontSize: 10,
+            color: PdfColor.fromInt(AppTheme.grey600.toARGB32()),
+          ),
+        ),
       ),
     );
   }
@@ -562,6 +569,7 @@ class InventoryReportService {
       shopName: finalShopName,
       subtitle: reportSubtitle,
     );
+    await ReportBrandingFooter.ensureLogoLoaded();
 
     pdf.addPage(
       pw.MultiPage(
@@ -613,6 +621,7 @@ class InventoryReportService {
       shopName: finalShopName,
       subtitle: reportSubtitle,
     );
+    await ReportBrandingFooter.ensureLogoLoaded();
 
     pdf.addPage(
       pw.MultiPage(

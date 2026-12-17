@@ -14,6 +14,7 @@ import '../indic_pdf_text.dart';
 import '../models/print_bill_data.dart';
 import '../print_bill_labels.dart';
 import '../receipt_text_layout.dart';
+import '../report_branding_footer.dart';
 import 'customer_due_resolver.dart';
 import 'print_bill_custom_fields_enricher.dart';
 import '../upi_payment_uri.dart';
@@ -21,6 +22,7 @@ import '../../../features/quotation/data/services/quotation_format_settings.dart
 import '../../../features/shop/domain/entities/shop.dart';
 import '../../services/bill_report_settings_service.dart';
 import '../../services/product_settings_service.dart';
+import '../bill_print_column_widths.dart';
 import '../bill_print_custom_columns.dart';
 import '../pharmacy_print_columns.dart';
 import '../../../features/billing/domain/utils/bill_report_custom_fields.dart';
@@ -239,6 +241,7 @@ class PdfBillService {
     // because _t() ran after the cache was already null.
     final indic = await _warmIndic(billData, shopDetails);
     final labels = _labels ?? PrintBillLabels.current();
+    await ReportBrandingFooter.ensureLogoLoaded();
     pdf.addPage(
       pw.Page(
         pageFormat: resolvedFormat,
@@ -317,6 +320,7 @@ class PdfBillService {
     // See generateBillPdf: page build runs at save() — capture cache locally.
     final indic = await _warmIndic(billData, shopDetails);
     final labels = _labels ?? PrintBillLabels.current();
+    await ReportBrandingFooter.ensureLogoLoaded();
     // Use standard A4 - content will naturally occupy half page for small bills
     pdf.addPage(
       pw.Page(
@@ -347,13 +351,16 @@ class PdfBillService {
     final borderColor = PdfColor.fromInt(AppTheme.grey400.toARGB32());
     final thinBorder = pw.BorderSide(color: borderColor, width: 0.5);
 
-    return pw.Container(
-      decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: primaryColor, width: 1.5),
-      ),
-      child: pw.Column(
-        mainAxisSize: pw.MainAxisSize.min,
-        children: [
+    return pw.Column(
+      mainAxisSize: pw.MainAxisSize.min,
+      children: [
+        pw.Container(
+          decoration: pw.BoxDecoration(
+            border: pw.Border.all(color: primaryColor, width: 1.5),
+          ),
+          child: pw.Column(
+            mainAxisSize: pw.MainAxisSize.min,
+            children: [
           // ═══════════════════════════════════════════ HEADER - Logo, Shop Name, Contact Details ═══════════════════════════════════════════
           pw.Container(
             width: double.infinity,
@@ -1160,8 +1167,11 @@ class PdfBillService {
               ],
             ),
           ),
-        ],
-      ),
+            ],
+          ),
+        ),
+        ReportBrandingFooter.build(),
+      ],
     );
   }
 
@@ -1362,70 +1372,58 @@ class PdfBillService {
     );
 
     // Define column configurations (built-ins). custom_* added below.
+    // Widths are proportional flex via BillPrintColumnWidths (not fixed px).
     final allColumns = <String, _ColumnConfig>{
       'sr_no': _ColumnConfig(
         _billLabels.sr,
-        const pw.FixedColumnWidth(28),
         pw.TextAlign.center,
       ),
       'product_name': _ColumnConfig(
         _billLabels.particulars,
-        const pw.FlexColumnWidth(3.5),
         pw.TextAlign.left,
       ),
       'hsn_code': _ColumnConfig(
         _billLabels.hsn,
-        const pw.FixedColumnWidth(55),
         pw.TextAlign.center,
       ),
       'company': _ColumnConfig(
         _billLabels.company,
-        const pw.FixedColumnWidth(70),
         pw.TextAlign.left,
       ),
       PharmacyPrintColumns.batchNo: _ColumnConfig(
         _billLabels.batch,
-        const pw.FixedColumnWidth(48),
         pw.TextAlign.center,
       ),
       PharmacyPrintColumns.expiry: _ColumnConfig(
         _billLabels.exp,
-        const pw.FixedColumnWidth(40),
         pw.TextAlign.center,
       ),
       PharmacyPrintColumns.mrp: _ColumnConfig(
         _billLabels.mrp,
-        const pw.FixedColumnWidth(45),
         pw.TextAlign.right,
       ),
       'quantity': _ColumnConfig(
         _billLabels.qtyLabel,
-        const pw.FixedColumnWidth(35),
         pw.TextAlign.center,
       ),
       'unit': _ColumnConfig(
         _billLabels.unit,
-        const pw.FixedColumnWidth(35),
         pw.TextAlign.center,
       ),
       'rate': _ColumnConfig(
         _billLabels.rate,
-        const pw.FixedColumnWidth(55),
         pw.TextAlign.right,
       ),
       'discount': _ColumnConfig(
         _billLabels.disc,
-        const pw.FixedColumnWidth(45),
         pw.TextAlign.right,
       ),
       'tax': _ColumnConfig(
         _billLabels.tax,
-        const pw.FixedColumnWidth(45),
         pw.TextAlign.right,
       ),
       'amount': _ColumnConfig(
         _billLabels.amount,
-        const pw.FixedColumnWidth(65),
         pw.TextAlign.right,
       ),
     };
@@ -1444,7 +1442,6 @@ class PdfBillService {
         final header = col.name.trim().isEmpty ? col.id : col.name.trim();
         allColumns[col.id] = _ColumnConfig(
           header,
-          const pw.FixedColumnWidth(52),
           pw.TextAlign.left,
         );
       }
@@ -1466,11 +1463,12 @@ class PdfBillService {
       ]);
     }
 
-    // Build column widths map
-    final columnWidths = <int, pw.TableColumnWidth>{};
-    for (int i = 0; i < visibleColumnIds.length; i++) {
-      columnWidths[i] = allColumns[visibleColumnIds[i]]!.width;
-    }
+    // Proportional flex widths — scale with visible column count (1–6 + customs).
+    final flexByIndex = BillPrintColumnWidths.flexByIndex(visibleColumnIds);
+    final columnWidths = <int, pw.TableColumnWidth>{
+      for (final e in flexByIndex.entries)
+        e.key: pw.FlexColumnWidth(e.value),
+    };
 
     // Build header row
     final headerCells = visibleColumnIds.map((colId) {
@@ -2540,6 +2538,7 @@ class PdfBillService {
             ],
           ),
         ),
+        ReportBrandingFooter.build(logoHeight: 16),
         pw.SizedBox(height: 4),
       ],
     );
@@ -2982,11 +2981,10 @@ class PdfBillService {
   }
 }
 
-// Helper class for column configuration
+// Helper class for column configuration (widths come from BillPrintColumnWidths)
 class _ColumnConfig {
   final String header;
-  final pw.TableColumnWidth width;
   final pw.TextAlign align;
 
-  const _ColumnConfig(this.header, this.width, this.align);
+  const _ColumnConfig(this.header, this.align);
 }

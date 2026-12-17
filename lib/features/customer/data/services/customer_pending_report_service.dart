@@ -10,6 +10,7 @@ import '../../../event_order/offline/controllers/event_order_offline_controller.
 import '../../../event_order/offline/entities/event_order_entity.dart';
 import '../../../shop/domain/entities/shop.dart';
 import '../../../../core/printing/indic_pdf_table.dart';
+import '../../../../core/printing/report_branding_footer.dart';
 import '../../../../core/printing/upi_payment_uri.dart';
 
 /// One unpaid bill in the report.
@@ -214,6 +215,7 @@ class CustomerPendingReportService {
     String? message,
   }) async {
     final note = (message ?? '').trim().replaceAll('\u20B9', 'Rs.');
+    await ReportBrandingFooter.ensureLogoLoaded();
     final doc = pw.Document();
     const accent = PdfColors.blueGrey800;
     const light = PdfColors.grey200;
@@ -531,6 +533,7 @@ class CustomerPendingReportService {
               color: PdfColors.grey700,
             ),
           ),
+          ReportBrandingFooter.build(),
         ],
       ),
     );

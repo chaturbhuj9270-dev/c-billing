@@ -6,6 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import 'package:c_billing/core/printing/indic_pdf_table.dart';
+import 'package:c_billing/core/printing/report_branding_footer.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import '../../domain/models/unified_report_kind.dart';
 
@@ -77,6 +78,7 @@ class UnifiedReportExportService {
       fontSizes: const [9, 16],
     );
 
+    await ReportBrandingFooter.ensureLogoLoaded();
     final pdf = pw.Document();
     pdf.addPage(
       pw.MultiPage(
@@ -112,32 +114,34 @@ class UnifiedReportExportService {
             pw.SizedBox(height: 6),
           ],
         ),
-        footer: (context) => pw.Column(
-          children: [
-            pw.Divider(),
-            pw.SizedBox(height: 4),
-            pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                pw.Text(
-                  'Page ${context.pageNumber} of ${context.pagesCount}',
-                  style: const pw.TextStyle(fontSize: 8),
-                ),
-                if (summary != null && summary.isNotEmpty)
-                  pw.Expanded(
-                    child: cache.text(
-                      summary,
-                      style: pw.TextStyle(
-                        fontSize: 8,
-                        fontWeight: pw.FontWeight.bold,
-                      ),
-                      textAlign: pw.TextAlign.right,
-                      asciiSafe: IndicPdfTable.pdfSafe,
-                    ),
+        footer: (context) => ReportBrandingFooter.below(
+          pw.Column(
+            children: [
+              pw.Divider(),
+              pw.SizedBox(height: 4),
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Text(
+                    'Page ${context.pageNumber} of ${context.pagesCount}',
+                    style: const pw.TextStyle(fontSize: 8),
                   ),
-              ],
-            ),
-          ],
+                  if (summary != null && summary.isNotEmpty)
+                    pw.Expanded(
+                      child: cache.text(
+                        summary,
+                        style: pw.TextStyle(
+                          fontSize: 8,
+                          fontWeight: pw.FontWeight.bold,
+                        ),
+                        textAlign: pw.TextAlign.right,
+                        asciiSafe: IndicPdfTable.pdfSafe,
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
         build: (context) => [
           if (rows.isEmpty)

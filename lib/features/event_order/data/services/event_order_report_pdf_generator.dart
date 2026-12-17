@@ -7,6 +7,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../../../../core/printing/indic_pdf_table.dart';
 import '../../../../core/printing/indic_pdf_text.dart';
+import '../../../../core/printing/report_branding_footer.dart';
 import '../../domain/entities/event_order.dart';
 import '../../../shop/domain/entities/shop.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
@@ -136,6 +137,8 @@ class EventOrderReportPdfGenerator {
         fontSizes: const [7, 9, 10, 11, 12, 14],
       );
 
+      await ReportBrandingFooter.ensureLogoLoaded();
+
       // Add page with professional design
       pdf.addPage(
         pw.MultiPage(
@@ -156,14 +159,16 @@ class EventOrderReportPdfGenerator {
             totalDue: totalDue,
             indic: indic,
           ),
-          footer: (context) => _buildCompactFooter(
-            shopDetails: shopDetails,
-            pageNumber: context.pageNumber,
-            totalPages: context.pagesCount,
-            totalOrders: orders.length,
-            totalAmount: totalAmount,
-            totalAdvance: totalAdvance,
-            totalDue: totalDue,
+          footer: (context) => ReportBrandingFooter.below(
+            _buildCompactFooter(
+              shopDetails: shopDetails,
+              pageNumber: context.pageNumber,
+              totalPages: context.pagesCount,
+              totalOrders: orders.length,
+              totalAmount: totalAmount,
+              totalAdvance: totalAdvance,
+              totalDue: totalDue,
+            ),
           ),
           build: (context) => [
             // Data Table - Full Width (Indic-safe for Marathi names)

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/print_bill_data.dart';
 import '../receipt_text_layout.dart';
 import '../bill_print_custom_columns.dart';
+import '../report_branding_footer.dart';
 import '../services/customer_due_resolver.dart';
 import '../services/print_bill_custom_fields_enricher.dart';
 import '../models/printer_models.dart';
@@ -615,6 +616,8 @@ class EscPosBillFormatter {
     b.addAll(_thinDiv());
     b.addAll(_center('*** THANK YOU ***', bold: true));
     b.addAll(_center('Please Visit Again!'));
+    b.addAll(_lf());
+    b.addAll(_center(ReportBrandingFooter.thermalVisitLine));
     b.addAll(_lf());
     return b;
   }

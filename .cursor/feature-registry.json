@@ -1123,12 +1123,17 @@
         "Indic PNG glyphs must match surrounding pw.Text size: warm/render honor fontSize (+ weight) in the cache key; IndicPdfTextCache.text caps image height to style.fontSize * lineHeight and width to min(aspect*height, layout maxWidth) with BoxFit.contain. Never use uncapped BoxFit.fitHeight alone in a Row/Expanded \u2014 that overflows pdf Flex (childSize <= maxChildExtent) and breaks Normal A4 / Marathi bill+report save.",
         "Report/PDF generators (bill/purchase/stock/event/customer-pending/GST compliance/unified export) must use IndicPdfTable (warm + fromTextArray) or IndicPdfTextCache \u2014 never Helvetica-only pw.TableHelper.fromTextArray for cells that may contain Gboard Marathi/Hindi names (\u25a1\u25a1\u25a1).",
         "POS/Normal bill PDF chrome labels (Customer, Mobile, Date, ITEM/QTY/RATE/AMT, Subtotal, GRAND TOTAL, PAID, Bank Details, Terms, Thank you, Scan to Pay, etc.) come from PrintBillLabels \u2190 AppLocalizations(LanguageService.currentLanguage). English string values stay identical to the prior hard-coded copy. Thermal ESC/POS stays Latin-1 English.",
-        "Enabled Bill Print Settings columns (built-in + custom_*) appear as real table columns on Normal A4 via BillPrintCustomColumns.visibleInvoiceTableColumns; POS PDF / ESC/POS keep custom_* as compact sub-lines under the item name. BillPrintTotals math stays unchanged."
+        "Enabled Bill Print Settings columns (built-in + custom_*) appear as real table columns on Normal A4 via BillPrintCustomColumns.visibleInvoiceTableColumns; POS PDF / ESC/POS keep custom_* as compact sub-lines under the item name. BillPrintTotals math stays unchanged.",
+        "Normal A4 dynamic invoice table column widths use BillPrintColumnWidths flex (not FixedColumnWidth) so visible column count changes scale proportionally."
       ],
       "anchors": [
         {
           "file": "lib/core/printing/services/pdf_bill_service.dart",
           "contains": "resolvePdfFormat"
+        },
+        {
+          "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "contains": "BillPrintColumnWidths.flexByIndex"
         },
         {
           "file": "lib/core/printing/services/pdf_bill_service.dart",
@@ -1246,6 +1251,84 @@
         "test/regression/indic_pdf_text_test.dart",
         "test/regression/indic_pdf_table_test.dart",
         "test/regression/bill_print_custom_columns_test.dart"
+      ]
+    },
+    {
+      "id": "report-branding-footer",
+      "name": "Shared Visit www.cbillings.com branding on report / invoice PDFs",
+      "files": [
+        "lib/core/printing/report_branding_footer.dart",
+        "lib/core/printing/services/pdf_bill_service.dart",
+        "lib/core/printing/formatters/esc_pos_bill_formatter.dart",
+        "lib/features/billing/data/services/bill_report_pdf_generator.dart",
+        "lib/features/inventory_management/data/services/purchase_report_pdf_generator.dart",
+        "lib/features/reports/data/services/unified_report_export_service.dart",
+        "lib/features/reports/data/services/report_pdf_generator.dart",
+        "lib/core/services/inventory_report_service.dart",
+        "lib/features/event_order/data/services/event_order_report_pdf_generator.dart",
+        "lib/features/event_order/data/services/event_order_pdf_service.dart",
+        "lib/features/customer/data/services/customer_pending_report_service.dart",
+        "lib/features/gst/data/services/gst_tally_pdf_builder.dart",
+        "lib/features/gst/data/services/gst_export_service.dart"
+      ],
+      "invariants": [
+        "All user-facing report/invoice PDFs share ReportBrandingFooter (ensureLogoLoaded + build/below): bill report, purchase report, stock/inventory, expense (via unified export), customer pending, event/order report + A4 invoice, GST tally/compliance PDFs, ReportPdfGenerator, unified export, and bill print Normal A4 / POS PDF.",
+        "Footer copy is exactly 'Visit www.cbillings.com' with assets/images/app_logo.png at defaultLogoHeight in the 16–24pt band; logo bytes load once. Thermal ESC/POS adds text-only thermalVisitLine after thank-you (logo optional/skipped).",
+        "Branding is presentation-only: no BillPrintTotals, SaleReturnMath, FIFO, GST math, or CustomerTransactionOfflineController changes. IndicPdfText / IndicPdfTable paths for shop/customer/product names stay intact.",
+        "No Timer.periodic and no Firestore collection .snapshots() for branding."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/printing/report_branding_footer.dart",
+          "contains": "Visit www.cbillings.com"
+        },
+        {
+          "file": "lib/core/printing/report_branding_footer.dart",
+          "contains": "assets/images/app_logo.png"
+        },
+        {
+          "file": "lib/core/printing/report_branding_footer.dart",
+          "contains": "ensureLogoLoaded"
+        },
+        {
+          "file": "lib/core/printing/report_branding_footer.dart",
+          "contains": "static pw.Widget below"
+        },
+        {
+          "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "contains": "ReportBrandingFooter.build"
+        },
+        {
+          "file": "lib/core/printing/formatters/esc_pos_bill_formatter.dart",
+          "contains": "ReportBrandingFooter.thermalVisitLine"
+        },
+        {
+          "file": "lib/features/billing/data/services/bill_report_pdf_generator.dart",
+          "contains": "ReportBrandingFooter.below"
+        },
+        {
+          "file": "lib/features/reports/data/services/unified_report_export_service.dart",
+          "contains": "ReportBrandingFooter.below"
+        },
+        {
+          "file": "lib/features/customer/data/services/customer_pending_report_service.dart",
+          "contains": "ReportBrandingFooter.build"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/core/printing/report_branding_footer.dart",
+          "contains": "Timer.periodic",
+          "why": "branding must not poll"
+        },
+        {
+          "file": "lib/core/printing/report_branding_footer.dart",
+          "contains": ".snapshots()",
+          "why": "branding must not open Firestore listeners"
+        }
+      ],
+      "tests": [
+        "test/regression/report_branding_footer_test.dart"
       ]
     },
     {
@@ -3774,6 +3857,7 @@
         "lib/features/billing/domain/utils/bill_report_table_columns.dart",
         "lib/features/billing/domain/utils/bill_report_column_catalog.dart",
         "lib/core/printing/bill_print_custom_columns.dart",
+        "lib/core/printing/bill_print_column_widths.dart",
         "lib/core/printing/services/print_bill_custom_fields_enricher.dart",
         "lib/core/printing/services/pdf_bill_service.dart",
         "lib/core/printing/formatters/esc_pos_bill_formatter.dart",
@@ -3785,6 +3869,8 @@
         "BillReportPdfGenerator resolves custom_* cells from the product's customFieldsJson via ProductOfflineController (read-only). Report generation never writes the customer ledger or pending amounts.",
         "Bill Print Settings seeds a minimal built-in catalog (sr_no, product_name, hsn_code, quantity, unit, rate, discount, tax, amount) via BillReportColumnCatalog — no company/Brand/Color/Serial hardcoded seeds; pharmacy Batch/Expiry/MRP are injected only when Shop.isPharmacy (or already saved). product_name and quantity stay locked always-on. Filters, PDF totals and SaleReturnMath stay intact; custom_* remain additive.",
         "Column list order is user-reorderable (drag-and-drop on Bill Print Settings) and persisted; ReportColumnSettingsSync.applySavedColumnOrder restores that sequence on reload so Normal A4 visibleInvoiceTableColumns and BillReportTableColumns follow settings order. Reordering never bypasses the 6-cap.",
+        "Bill Print Settings list UI shows selected/visible columns first (then hidden) via BillReportColumnCatalog.selectedFirstDisplayOrder; drag onReorderItem indices are display indices mapped through persistAfterDisplayReorder / replaceColumnsOrder so print visible order is not scrambled. Cross-boundary drops do not toggle visibility.",
+        "Normal A4 invoice + bill report item columns use proportional FlexColumnWidth from BillPrintColumnWidths (product_name largest, numeric compact, custom_* medium) — not FixedColumnWidth — so 1–6 visible columns (incl. custom_*) scale without crushing or empty gaps.",
         "Every column with isVisible=true in BillReportSettingsService (built-in and custom_*) appears on the bill report PDF via BillReportTableColumns + prepareForReportGeneration (local prefs preferred over stale cloud).",
         "Normal A4 invoice table includes every enabled settings column (built-in + custom_*) as real table columns via BillPrintCustomColumns.visibleInvoiceTableColumns + PrintBillCustomFieldsEnricher (product customFieldsJson, read-only). POS PDF / ESC/POS keep custom_* as compact sub-lines. Disabled columns must not appear. Built-in Rate/Discount/Tax/Amount toggles stay unchanged and are never removed or renamed by enabling custom columns.",
         "Bill Print Settings allows at most 6 visible columns total (built-in + custom_* share one cap via BillPrintCustomColumns.maxVisibleColumns / canEnable). Enabling a 7th shows a localized popup and does not turn the toggle on; turning OFF always works. Existing over-cap configs are not auto-shrunk.",
@@ -3844,6 +3930,14 @@
           "contains": "billPrintDragHint"
         },
         {
+          "file": "lib/features/billing/presentation/pages/bill_report_settings_page.dart",
+          "contains": "_displayColumns"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/bill_report_settings_page.dart",
+          "contains": "persistAfterDisplayReorder"
+        },
+        {
           "file": "lib/features/billing/domain/utils/bill_report_column_catalog.dart",
           "contains": "coreDefaults"
         },
@@ -3852,12 +3946,40 @@
           "contains": "lockedAlwaysOnIds"
         },
         {
+          "file": "lib/features/billing/domain/utils/bill_report_column_catalog.dart",
+          "contains": "selectedFirstDisplayOrder"
+        },
+        {
+          "file": "lib/features/billing/domain/utils/bill_report_column_catalog.dart",
+          "contains": "persistAfterDisplayReorder"
+        },
+        {
           "file": "lib/core/services/bill_report_settings_service.dart",
           "contains": "reorderColumns"
         },
         {
           "file": "lib/core/services/bill_report_settings_service.dart",
+          "contains": "replaceColumnsOrder"
+        },
+        {
+          "file": "lib/core/services/bill_report_settings_service.dart",
           "contains": "syncPharmacyColumns"
+        },
+        {
+          "file": "lib/core/printing/bill_print_column_widths.dart",
+          "contains": "class BillPrintColumnWidths"
+        },
+        {
+          "file": "lib/core/printing/bill_print_column_widths.dart",
+          "contains": "normalizedFlexWeights"
+        },
+        {
+          "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "contains": "BillPrintColumnWidths.flexByIndex"
+        },
+        {
+          "file": "lib/features/billing/data/services/bill_report_pdf_generator.dart",
+          "contains": "BillPrintColumnWidths.flexWeight"
         },
         {
           "file": "lib/core/services/report_column_settings_sync.dart",
@@ -3949,13 +4071,24 @@
           "file": "lib/features/billing/domain/utils/bill_report_column_catalog.dart",
           "contains": "'id': 'brand'",
           "why": "Brand/Color/Serial must come from ProductSettingsService custom_* only"
+        },
+        {
+          "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "contains": "FixedColumnWidth",
+          "why": "Normal A4 dynamic invoice columns must use proportional flex via BillPrintColumnWidths, not fixed px that crush when column count changes"
+        },
+        {
+          "file": "lib/core/printing/bill_print_column_widths.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "column width helper must stay pure / no ledger I/O"
         }
       ],
       "tests": [
         "test/regression/bill_report_custom_fields_test.dart",
         "test/regression/bill_report_table_columns_test.dart",
         "test/regression/bill_print_custom_columns_test.dart",
-        "test/regression/bill_report_column_catalog_test.dart"
+        "test/regression/bill_report_column_catalog_test.dart",
+        "test/regression/bill_print_column_widths_test.dart"
       ]
     },
     {

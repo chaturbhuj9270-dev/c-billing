@@ -4,6 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../../../../core/printing/indic_pdf_text.dart';
+import '../../../../core/printing/report_branding_footer.dart';
 import '../../domain/gst_tally_models.dart';
 
 /// "GST Report - Shop Summary" A4 PDF for the shop owner and CA,
@@ -119,6 +120,7 @@ class GstTallyPdfBuilder {
     final rs = rupeeFont != null ? '\u20B9' : 'Rs.';
     String money(int paise) => '$rs ${formatPaise(paise)}';
     final n = formatPaise;
+    await ReportBrandingFooter.ensureLogoLoaded();
 
     final doc = pw.Document(
       title: title,
@@ -403,22 +405,24 @@ class GstTallyPdfBuilder {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.fromLTRB(28, 26, 28, 26),
-        footer: (ctx) => pw.Padding(
-          padding: const pw.EdgeInsets.only(top: 8),
-          child: pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            children: [
-              pw.Expanded(
-                child: pw.Text(
-                  'GST Report - $shop | Period $periodText | A guide, not tax advice',
+        footer: (ctx) => ReportBrandingFooter.below(
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(top: 8),
+            child: pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Expanded(
+                  child: pw.Text(
+                    'GST Report - $shop | Period $periodText | A guide, not tax advice',
+                    style: const pw.TextStyle(fontSize: 7.5, color: _muted),
+                  ),
+                ),
+                pw.Text(
+                  'Page ${ctx.pageNumber} / ${ctx.pagesCount}',
                   style: const pw.TextStyle(fontSize: 7.5, color: _muted),
                 ),
-              ),
-              pw.Text(
-                'Page ${ctx.pageNumber} / ${ctx.pagesCount}',
-                style: const pw.TextStyle(fontSize: 7.5, color: _muted),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         build: (_) => content,

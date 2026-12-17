@@ -12,5 +12,8 @@ export 'formatters/esc_pos_bill_formatter.dart';
 export 'services/pos_printer_service.dart';
 export 'services/pdf_bill_service.dart';
 
+// Shared report / invoice branding footer
+export 'report_branding_footer.dart';
+
 // UPI payment QR helpers (Scan QR + printed bills)
 export 'upi_payment_uri.dart';

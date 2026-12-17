@@ -358,6 +358,7 @@ class BillReportSettingsService {
 
   /// Persist drag-and-drop order. [newIndex] matches
   /// [ReorderableListView.onReorderItem] (already adjusted for removal).
+  /// Prefer [reorderColumnsFromDisplay] when the UI shows selected-first.
   Future<void> reorderColumns(int oldIndex, int newIndex) async {
     if (oldIndex < 0 ||
         oldIndex >= _columns.length ||
@@ -370,6 +371,22 @@ class BillReportSettingsService {
       oldIndex: oldIndex,
       newIndex: newIndex,
     );
+    await _saveColumns();
+  }
+
+  /// Persist a full column order (e.g. after selected-first display drag mapped
+  /// via [BillReportColumnCatalog.persistAfterDisplayReorder]). Print follows
+  /// visible order in this list. Ids must match the current catalog.
+  Future<void> replaceColumnsOrder(List<BillReportColumn> ordered) async {
+    if (ordered.isEmpty) return;
+    final currentIds = {for (final c in _columns) c.id};
+    final nextIds = {for (final c in ordered) c.id};
+    if (currentIds.length != nextIds.length ||
+        !currentIds.containsAll(nextIds)) {
+      return;
+    }
+    _columns = List<BillReportColumn>.from(ordered);
+    _enforceLockedVisibility();
     await _saveColumns();
   }
 

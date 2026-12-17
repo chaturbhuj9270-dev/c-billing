@@ -6,6 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 import 'package:c_billing/core/printing/indic_pdf_table.dart';
+import 'package:c_billing/core/printing/report_branding_footer.dart';
 import '../../domain/models/report_result_model.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 
@@ -21,6 +22,7 @@ class ReportPdfGenerator {
 
   // Generate PDF document from report result.
   static Future<Uint8List> generate(ReportResultModel report) async {
+    await ReportBrandingFooter.ensureLogoLoaded();
     final pdf = pw.Document(
       title: 'Inventory Report',
       author: 'C-Billing',
@@ -79,7 +81,8 @@ class ReportPdfGenerator {
         pageFormat: PdfPageFormat.a4.landscape,
         margin: const pw.EdgeInsets.all(24),
         header: (context) => _buildHeader(report, context),
-        footer: (context) => _buildFooter(context),
+        footer: (context) =>
+            ReportBrandingFooter.below(_buildFooter(context)),
         build: (context) => [
           // ── Filter Summary ──
           pw.Container(

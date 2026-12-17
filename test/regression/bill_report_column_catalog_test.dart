@@ -114,6 +114,64 @@ void main() {
       );
     });
 
+    test('selectedFirstDisplayOrder puts visible before hidden', () {
+      final items = [
+        (id: 'a', vis: true),
+        (id: 'b', vis: false),
+        (id: 'c', vis: true),
+        (id: 'd', vis: false),
+        (id: 'e', vis: true),
+      ];
+      final display = BillReportColumnCatalog.selectedFirstDisplayOrder(
+        items,
+        (c) => c.vis,
+      );
+      expect(display.map((e) => e.id).toList(), ['a', 'c', 'e', 'b', 'd']);
+    });
+
+    test('persistAfterDisplayReorder updates visible print order', () {
+      // Persisted interleaved; display = [a,c,e,b,d]. Move e before c.
+      final items = [
+        (id: 'a', vis: true),
+        (id: 'b', vis: false),
+        (id: 'c', vis: true),
+        (id: 'd', vis: false),
+        (id: 'e', vis: true),
+      ];
+      final next = BillReportColumnCatalog.persistAfterDisplayReorder(
+        items,
+        isVisible: (c) => c.vis,
+        displayOldIndex: 2, // e
+        displayNewIndex: 1, // before c
+      );
+      expect(next.map((e) => e.id).toList(), ['a', 'e', 'c', 'b', 'd']);
+      expect(
+        next.where((c) => c.vis).map((e) => e.id).toList(),
+        ['a', 'e', 'c'],
+        reason: 'print visible order follows remapped relative order',
+      );
+    });
+
+    test('persistAfterDisplayReorder does not toggle visibility on cross-boundary',
+        () {
+      final items = [
+        (id: 'a', vis: true),
+        (id: 'b', vis: true),
+        (id: 'h', vis: false),
+      ];
+      // Display [a,b,h]; drag h to index 1 (between visibles).
+      final next = BillReportColumnCatalog.persistAfterDisplayReorder(
+        items,
+        isVisible: (c) => c.vis,
+        displayOldIndex: 2,
+        displayNewIndex: 1,
+      );
+      expect(next.where((c) => c.vis).map((e) => e.id).toList(), ['a', 'b']);
+      expect(next.where((c) => !c.vis).map((e) => e.id).toList(), ['h']);
+      expect(next.first.vis, isTrue);
+      expect(next.last.vis, isFalse);
+    });
+
     test('applySavedColumnOrder keeps user sequence after merge', () {
       final defaults = BillReportColumnCatalog.coreDefaults;
       final saved = [

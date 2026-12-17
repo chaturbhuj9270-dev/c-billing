@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../../../../core/printing/indic_pdf_table.dart';
+import '../../../../core/printing/report_branding_footer.dart';
 import '../../../../core/services/purchase_report_settings_service.dart';
 import '../../../../core/services/product_settings_service.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
@@ -105,6 +106,8 @@ class PurchaseReportPdfGenerator {
         fontSizes: const [9, 10, 20],
       );
 
+      await ReportBrandingFooter.ensureLogoLoaded();
+
       // Add page with table
       pdf.addPage(
         pw.MultiPage(
@@ -140,37 +143,57 @@ class PurchaseReportPdfGenerator {
               pw.SizedBox(height: 8),
             ],
           ),
-          footer: (context) => pw.Column(
-            children: [
-              pw.Divider(),
-              pw.SizedBox(height: 4),
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  pw.Text('Page ${context.pageNumber} of ${context.pagesCount}',
-                      style: const pw.TextStyle(fontSize: 8)),
-                  pw.Row(
-                    children: [
-                      pw.Text('Total: ${purchases.length} items',
+          footer: (context) => ReportBrandingFooter.below(
+            pw.Column(
+              children: [
+                pw.Divider(),
+                pw.SizedBox(height: 4),
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Text(
+                      'Page ${context.pageNumber} of ${context.pagesCount}',
+                      style: const pw.TextStyle(fontSize: 8),
+                    ),
+                    pw.Row(
+                      children: [
+                        pw.Text(
+                          'Total: ${purchases.length} items',
                           style: pw.TextStyle(
-                              fontSize: 8, fontWeight: pw.FontWeight.bold)),
-                      pw.SizedBox(width: 20),
-                      pw.Text('Qty: $totalQty',
+                            fontSize: 8,
+                            fontWeight: pw.FontWeight.bold,
+                          ),
+                        ),
+                        pw.SizedBox(width: 20),
+                        pw.Text(
+                          'Qty: $totalQty',
                           style: pw.TextStyle(
-                              fontSize: 8, fontWeight: pw.FontWeight.bold)),
-                      pw.SizedBox(width: 20),
-                      pw.Text('Stock: $totalRemaining',
+                            fontSize: 8,
+                            fontWeight: pw.FontWeight.bold,
+                          ),
+                        ),
+                        pw.SizedBox(width: 20),
+                        pw.Text(
+                          'Stock: $totalRemaining',
                           style: pw.TextStyle(
-                              fontSize: 8, fontWeight: pw.FontWeight.bold)),
-                      pw.SizedBox(width: 20),
-                      pw.Text('Amount: Rs ${totalPurchaseAmt.toStringAsFixed(2)}',
+                            fontSize: 8,
+                            fontWeight: pw.FontWeight.bold,
+                          ),
+                        ),
+                        pw.SizedBox(width: 20),
+                        pw.Text(
+                          'Amount: Rs ${totalPurchaseAmt.toStringAsFixed(2)}',
                           style: pw.TextStyle(
-                              fontSize: 8, fontWeight: pw.FontWeight.bold)),
-                    ],
-                  ),
-                ],
-              ),
-            ],
+                            fontSize: 8,
+                            fontWeight: pw.FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
           build: (context) => [
             IndicPdfTable.fromTextArray(

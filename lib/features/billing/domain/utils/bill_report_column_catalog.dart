@@ -148,4 +148,65 @@ class BillReportColumnCatalog {
     copy.insert(insertAt, item);
     return copy;
   }
+
+  /// UI display order: visible (settings/persisted relative order) first, then
+  /// hidden (same). Does not mutate [items] or visibility.
+  ///
+  /// Print still uses persisted order filtered to visible
+  /// (`visibleColumns` / `visibleInvoiceTableColumns`) — this helper is
+  /// display-only unless followed by [persistAfterDisplayReorder].
+  static List<T> selectedFirstDisplayOrder<T>(
+    List<T> items,
+    bool Function(T item) isVisible,
+  ) {
+    final visible = <T>[];
+    final hidden = <T>[];
+    for (final item in items) {
+      if (isVisible(item)) {
+        visible.add(item);
+      } else {
+        hidden.add(item);
+      }
+    }
+    return [...visible, ...hidden];
+  }
+
+  /// Maps a drag on the selected-first **display** list back to a persisted
+  /// order list.
+  ///
+  /// Steps:
+  /// 1. Build display = selected-first([persisted]).
+  /// 2. Apply [moveForReorderItem] on display (onReorderItem indices).
+  /// 3. Split by visibility **without toggling**: new persisted =
+  ///    [...visibleInMovedDisplayOrder, ...hiddenInMovedDisplayOrder].
+  ///
+  /// Cross-boundary drops do not change visibility; the row snaps back into
+  /// its visibility section on the next paint. Within-group relative order
+  /// (what print uses for visible columns) updates correctly.
+  static List<T> persistAfterDisplayReorder<T>(
+    List<T> persisted, {
+    required bool Function(T item) isVisible,
+    required int displayOldIndex,
+    required int displayNewIndex,
+  }) {
+    final display = selectedFirstDisplayOrder(persisted, isVisible);
+    if (display.length != persisted.length) {
+      return List<T>.from(persisted);
+    }
+    final moved = moveForReorderItem(
+      display,
+      oldIndex: displayOldIndex,
+      newIndex: displayNewIndex,
+    );
+    final visible = <T>[];
+    final hidden = <T>[];
+    for (final item in moved) {
+      if (isVisible(item)) {
+        visible.add(item);
+      } else {
+        hidden.add(item);
+      }
+    }
+    return [...visible, ...hidden];
+  }
 }

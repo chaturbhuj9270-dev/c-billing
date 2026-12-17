@@ -15,6 +15,7 @@ import '../../../shop/domain/entities/shop.dart';
 import '../../../../core/printing/indic_pdf_table.dart';
 import '../../../../core/printing/indic_pdf_text.dart';
 import '../../../../core/printing/models/print_bill_data.dart';
+import '../../../../core/printing/report_branding_footer.dart';
 import '../../../../core/printing/services/pdf_bill_service.dart';
 import 'event_order_format_settings.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
@@ -235,6 +236,7 @@ class EventOrderPdfService {
     final dateFormatter = DateFormat('dd MMM yyyy, hh:mm a');
     // Keep cache reachable through Document.save() page build (same as bills).
     final indic = await _warmA4Indic(order, shopDetails);
+    await ReportBrandingFooter.ensureLogoLoaded();
 
     pdf.addPage(
       pw.Page(
@@ -284,13 +286,16 @@ class EventOrderPdfService {
     final grandTotal = allEventsTotal + serviceChargesTotal + productsTotal;
     final balanceDue = grandTotal - order.advanceAmount;
 
-    return pw.Container(
-      decoration: pw.BoxDecoration(
-        border: pw.Border.all(color: primaryColor, width: 1.2),
-      ),
-      child: pw.Column(
-        mainAxisSize: pw.MainAxisSize.min,
-        children: [
+    return pw.Column(
+      mainAxisSize: pw.MainAxisSize.min,
+      children: [
+        pw.Container(
+          decoration: pw.BoxDecoration(
+            border: pw.Border.all(color: primaryColor, width: 1.2),
+          ),
+          child: pw.Column(
+            mainAxisSize: pw.MainAxisSize.min,
+            children: [
           // ═══════════════════════════════════════════════════════════════ ROW 1: COMPACT HEADER (Logo | Shop Info | Invoice Type | GSTIN) ═════════════════════════════════════════════════...
           pw.Container(
             width: double.infinity,
@@ -1113,8 +1118,11 @@ class EventOrderPdfService {
               ],
             ),
           ),
-        ],
-      ),
+            ],
+          ),
+        ),
+        ReportBrandingFooter.build(),
+      ],
     );
   }
 

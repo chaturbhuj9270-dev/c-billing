@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import '../../../../core/printing/bill_print_column_widths.dart';
 import '../../../../core/printing/indic_pdf_table.dart';
 import '../../../../core/printing/pharmacy_print_columns.dart';
+import '../../../../core/printing/report_branding_footer.dart';
 import '../../../../core/services/bill_report_settings_service.dart';
 import '../../../../core/services/product_settings_service.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
@@ -181,6 +183,8 @@ class BillReportPdfGenerator {
         fontSizes: const [9, 10, 20],
       );
 
+      await ReportBrandingFooter.ensureLogoLoaded();
+
       // Add page with table
       pdf.addPage(
         pw.MultiPage(
@@ -218,83 +222,85 @@ class BillReportPdfGenerator {
               pw.SizedBox(height: 8),
             ],
           ),
-          footer: (context) => pw.Column(
-            children: [
-              pw.Divider(),
-              pw.SizedBox(height: 4),
-              pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  pw.Text(
-                    'Page ${context.pageNumber} of ${context.pagesCount}',
-                    style: const pw.TextStyle(fontSize: 8),
-                  ),
-                  pw.Row(
-                    children: [
-                      pw.Text(
-                        'Bills: ${bills.length}',
-                        style: pw.TextStyle(
-                          fontSize: 8,
-                          fontWeight: pw.FontWeight.bold,
+          footer: (context) => ReportBrandingFooter.below(
+            pw.Column(
+              children: [
+                pw.Divider(),
+                pw.SizedBox(height: 4),
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Text(
+                      'Page ${context.pageNumber} of ${context.pagesCount}',
+                      style: const pw.TextStyle(fontSize: 8),
+                    ),
+                    pw.Row(
+                      children: [
+                        pw.Text(
+                          'Bills: ${bills.length}',
+                          style: pw.TextStyle(
+                            fontSize: 8,
+                            fontWeight: pw.FontWeight.bold,
+                          ),
                         ),
-                      ),
-                      pw.SizedBox(width: 12),
-                      pw.Text(
-                        'Items: $totalItems',
-                        style: pw.TextStyle(
-                          fontSize: 8,
-                          fontWeight: pw.FontWeight.bold,
-                        ),
-                      ),
-                      pw.SizedBox(width: 12),
-                      pw.Text(
-                        'Qty: $totalQuantity',
-                        style: pw.TextStyle(
-                          fontSize: 8,
-                          fontWeight: pw.FontWeight.bold,
-                        ),
-                      ),
-                      pw.SizedBox(width: 12),
-                      pw.Text(
-                        'Amount: Rs ${totalAmount.toStringAsFixed(2)}',
-                        style: pw.TextStyle(
-                          fontSize: 8,
-                          fontWeight: pw.FontWeight.bold,
-                        ),
-                      ),
-                      if (totalDiscount > 0) ...[
                         pw.SizedBox(width: 12),
                         pw.Text(
-                          'Disc: -Rs ${totalDiscount.toStringAsFixed(2)}',
+                          'Items: $totalItems',
+                          style: pw.TextStyle(
+                            fontSize: 8,
+                            fontWeight: pw.FontWeight.bold,
+                          ),
+                        ),
+                        pw.SizedBox(width: 12),
+                        pw.Text(
+                          'Qty: $totalQuantity',
+                          style: pw.TextStyle(
+                            fontSize: 8,
+                            fontWeight: pw.FontWeight.bold,
+                          ),
+                        ),
+                        pw.SizedBox(width: 12),
+                        pw.Text(
+                          'Amount: Rs ${totalAmount.toStringAsFixed(2)}',
+                          style: pw.TextStyle(
+                            fontSize: 8,
+                            fontWeight: pw.FontWeight.bold,
+                          ),
+                        ),
+                        if (totalDiscount > 0) ...[
+                          pw.SizedBox(width: 12),
+                          pw.Text(
+                            'Disc: -Rs ${totalDiscount.toStringAsFixed(2)}',
+                            style: pw.TextStyle(
+                              fontSize: 8,
+                              fontWeight: pw.FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                        if (totalTax > 0) ...[
+                          pw.SizedBox(width: 12),
+                          pw.Text(
+                            'Tax: Rs ${totalTax.toStringAsFixed(2)}',
+                            style: pw.TextStyle(
+                              fontSize: 8,
+                              fontWeight: pw.FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                        pw.SizedBox(width: 12),
+                        pw.Text(
+                          'Total: Rs ${totalFinal.toStringAsFixed(2)}',
                           style: pw.TextStyle(
                             fontSize: 8,
                             fontWeight: pw.FontWeight.bold,
                           ),
                         ),
                       ],
-                      if (totalTax > 0) ...[
-                        pw.SizedBox(width: 12),
-                        pw.Text(
-                          'Tax: Rs ${totalTax.toStringAsFixed(2)}',
-                          style: pw.TextStyle(
-                            fontSize: 8,
-                            fontWeight: pw.FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                      pw.SizedBox(width: 12),
-                      pw.Text(
-                        'Total: Rs ${totalFinal.toStringAsFixed(2)}',
-                        style: pw.TextStyle(
-                          fontSize: 8,
-                          fontWeight: pw.FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
           build: (context) => [
             IndicPdfTable.fromTextArray(
@@ -539,36 +545,8 @@ class BillReportPdfGenerator {
     return widths;
   }
 
-  // Get flex value for column width
-  static double _getColumnFlex(String columnId) {
-    switch (columnId) {
-      case 'product_name':
-        return 2.0;
-      case 'hsn_code':
-        return 1.0;
-      case 'company':
-        return 1.3;
-      case 'batch_no':
-        return 1.0;
-      case 'expiry':
-        return 0.7;
-      case 'mrp':
-        return 0.8;
-      case 'quantity':
-        return 0.6;
-      case 'unit':
-        return 0.6;
-      case 'rate':
-        return 1.0;
-      case 'discount':
-        return 0.7;
-      case 'tax':
-        return 0.7;
-      case 'amount':
-        return 1.0;
-      default:
-        return 1.0;
-    }
-  }
+  // Get flex value for column width (shared with Normal A4 invoice).
+  static double _getColumnFlex(String columnId) =>
+      BillPrintColumnWidths.flexWeight(columnId);
 
 }

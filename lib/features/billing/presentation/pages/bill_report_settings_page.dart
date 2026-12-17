@@ -146,18 +146,28 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
     });
   }
 
-  Future<void> _onReorder(int oldIndex, int newIndex) async {
-    setState(() {
-      _columns = BillReportColumnCatalog.moveForReorderItem(
+  bool _isEffectivelyVisible(BillReportColumn c) =>
+      BillReportColumnCatalog.isLockedAlwaysOn(c.id) || c.isVisible;
+
+  /// Selected (visible) columns first for the settings list; drag indices are
+  /// display indices and map back via [persistAfterDisplayReorder].
+  List<BillReportColumn> get _displayColumns =>
+      BillReportColumnCatalog.selectedFirstDisplayOrder(
         _columns,
-        oldIndex: oldIndex,
-        newIndex: newIndex,
+        _isEffectivelyVisible,
       );
-    });
-    await BillReportSettingsService.instance.reorderColumns(
-      oldIndex,
-      newIndex,
+
+  Future<void> _onReorder(int displayOldIndex, int displayNewIndex) async {
+    // Display indices → persisted order (selected-first mapping); print uses
+    // visible order in the resulting list.
+    final next = BillReportColumnCatalog.persistAfterDisplayReorder(
+      _columns,
+      isVisible: _isEffectivelyVisible,
+      displayOldIndex: displayOldIndex,
+      displayNewIndex: displayNewIndex,
     );
+    setState(() => _columns = next);
+    await BillReportSettingsService.instance.replaceColumnsOrder(next);
   }
 
   Future<void> _resetToDefaults() async {
@@ -239,7 +249,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
                     opacity: _fadeAnimation,
                     child: ReorderableListView.builder(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-                      itemCount: _columns.length,
+                      itemCount: _displayColumns.length,
                       onReorderItem: _onReorder,
                       header: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -255,7 +265,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
                         child: _buildInfoCard(),
                       ),
                       itemBuilder: (context, index) {
-                        final column = _columns[index];
+                        final column = _displayColumns[index];
                         return _buildColumnTile(column, index);
                       },
                     ),
