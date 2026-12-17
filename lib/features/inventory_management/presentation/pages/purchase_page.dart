@@ -25,6 +25,7 @@ import '../../../company/offline/entities/company_entity.dart';
 import '../../../company/data/services/company_sync_service.dart';
 import '../../../product/offline/entities/product_entity.dart';
 import '../../../../core/services/inventory_integration_service.dart';
+import '../../../shop/data/repositories/shop_repository.dart';
 import '../../domain/utils/purchase_line_total.dart';
 import '../../domain/utils/pack_purchase_pricing.dart';
 import '../../domain/utils/purchase_tax_calculator.dart';
@@ -171,6 +172,9 @@ class _PurchasePageState extends State<PurchasePage>
   final _productionDateController = TextEditingController();
   final _expiryDateController = TextEditingController();
   final _batchNumberController = TextEditingController();
+  /// Medical shops: compartment / rack where the medicine is stored.
+  final _storageLocationController = TextEditingController();
+  bool _isPharmacy = false;
 
   // For adding new supplier/company
   final _newSupplierFirstNameController = TextEditingController();
@@ -265,6 +269,26 @@ class _PurchasePageState extends State<PurchasePage>
 
     // Setup scroll listener to track when user scrolls to bottom
     _scrollController.addListener(_onScroll);
+
+    _loadPharmacyFlag();
+  }
+
+  Future<void> _loadPharmacyFlag() async {
+    try {
+      final shop = await ShopRepository().getShopDetails();
+      if (!mounted) return;
+      setState(() => _isPharmacy = shop.isPharmacy);
+    } catch (_) {
+      // Non-medical default; purchase still works without shop details.
+    }
+  }
+
+  void _seedStorageLocationFromProduct(Product? product) {
+    if (!_isPharmacy) {
+      _storageLocationController.clear();
+      return;
+    }
+    _storageLocationController.text = product?.storageLocation?.trim() ?? '';
   }
 
   void _onScroll() {
@@ -1372,6 +1396,7 @@ class _PurchasePageState extends State<PurchasePage>
                                   _fillPricesForSelectedProduct(product);
                                   _seedPurchaseGstFromProduct(product);
                                   _seedCustomFieldsFromProduct(product);
+                                  _seedStorageLocationFromProduct(product);
 
                                   // Auto-populate company from product
                                   if (product.companyName.isNotEmpty) {
@@ -2211,6 +2236,7 @@ class _PurchasePageState extends State<PurchasePage>
     _fillPricesForSelectedProduct(product);
     _seedPurchaseGstFromProduct(product);
     _seedCustomFieldsFromProduct(product);
+    _seedStorageLocationFromProduct(product);
 
     // Company: the one chosen while creating, else match by name.
     if (company != null && company.isNotEmpty) {
@@ -2789,7 +2815,7 @@ class _PurchasePageState extends State<PurchasePage>
         '[DEBUG] Purchase fully processed: PurchaseEntity + PurchaseBatch + StockLedger + Product stock updated',
       );
 
-      // Persist pack config + custom fields on product master (not ledger).
+      // Persist pack config + custom fields + medical compartment on product.
       final customColumns =
           ProductSettingsService.instance.activeCustomColumns;
       final customFieldsJson = customColumns.isEmpty
@@ -2804,7 +2830,9 @@ class _PurchasePageState extends State<PurchasePage>
                 fieldValues: _customFieldValues,
               ),
             );
-      if (buyingAsPack || customFieldsJson != null) {
+      final locationTrimmed = _storageLocationController.text.trim();
+      final shouldUpdateLocation = _isPharmacy;
+      if (buyingAsPack || customFieldsJson != null || shouldUpdateLocation) {
         try {
           final localId = int.tryParse(
             product.id.startsWith('local_') ? product.id.substring(6) : '',
@@ -2828,19 +2856,29 @@ class _PurchasePageState extends State<PurchasePage>
                 innerUnit: nested != null ? _innerUnit : null,
                 innerUnitsPerPack: nested?.innerCount,
                 baseQtyPerInner: nested?.basePerInner,
+                storageLocation:
+                    shouldUpdateLocation
+                        ? (locationTrimmed.isEmpty ? null : locationTrimmed)
+                        : null,
                 customFieldsJson: customFieldsJson,
                 updateVariantFields: true,
+                updateStorageLocation: shouldUpdateLocation,
               );
-            } else if (customFieldsJson != null) {
+            } else {
               await ProductOfflineController.instance.updateProduct(
                 id: existing.id,
                 customFieldsJson: customFieldsJson,
+                storageLocation:
+                    shouldUpdateLocation
+                        ? (locationTrimmed.isEmpty ? null : locationTrimmed)
+                        : null,
+                updateStorageLocation: shouldUpdateLocation,
               );
             }
           }
         } catch (e) {
           debugPrint(
-            '[Purchase] Could not save pack/custom fields on product: $e',
+            '[Purchase] Could not save pack/custom/location on product: $e',
           );
         }
       }
@@ -2882,6 +2920,7 @@ class _PurchasePageState extends State<PurchasePage>
           _productionDateController.clear();
           _expiryDateController.clear();
           _batchNumberController.clear();
+          _storageLocationController.clear();
           _buyAsPack = false;
           _purchasePackUnit = null;
           _alternatePurchaseUnit = null;
@@ -2942,6 +2981,7 @@ class _PurchasePageState extends State<PurchasePage>
     _productionDateController.dispose();
     _expiryDateController.dispose();
     _batchNumberController.dispose();
+    _storageLocationController.dispose();
     _unitsPerPackController.dispose();
     _innerUnitsPerPackController.dispose();
     _customBottleSizeController.dispose();
@@ -3945,6 +3985,15 @@ class _PurchasePageState extends State<PurchasePage>
               label: 'Batch / Lot No.',
               hint: 'Manufacturer batch or lot number',
               icon: Icons.barcode_reader,
+            ),
+            const SizedBox(height: 14),
+          ],
+          if (_isPharmacy) ...[
+            _buildTextField(
+              controller: _storageLocationController,
+              label: _localizations.medicineCompartment,
+              hint: _localizations.medicineCompartmentHint,
+              icon: Icons.grid_view_rounded,
             ),
             const SizedBox(height: 14),
           ],

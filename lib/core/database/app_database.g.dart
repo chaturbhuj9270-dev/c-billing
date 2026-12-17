@@ -2694,6 +2694,17 @@ class $ProductRecordsTable extends ProductRecords
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _storageLocationMeta = const VerificationMeta(
+    'storageLocation',
+  );
+  @override
+  late final GeneratedColumn<String> storageLocation = GeneratedColumn<String>(
+    'storage_location',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _packUnitMeta = const VerificationMeta(
     'packUnit',
   );
@@ -2827,6 +2838,7 @@ class $ProductRecordsTable extends ProductRecords
     mrp,
     composition,
     drugSchedule,
+    storageLocation,
     packUnit,
     unitsPerPack,
     packSalesPrice,
@@ -3082,6 +3094,15 @@ class $ProductRecordsTable extends ProductRecords
         ),
       );
     }
+    if (data.containsKey('storage_location')) {
+      context.handle(
+        _storageLocationMeta,
+        storageLocation.isAcceptableOrUnknown(
+          data['storage_location']!,
+          _storageLocationMeta,
+        ),
+      );
+    }
     if (data.containsKey('pack_unit')) {
       context.handle(
         _packUnitMeta,
@@ -3290,6 +3311,10 @@ class $ProductRecordsTable extends ProductRecords
         DriftSqlType.string,
         data['${effectivePrefix}drug_schedule'],
       ),
+      storageLocation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}storage_location'],
+      ),
       packUnit: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}pack_unit'],
@@ -3372,6 +3397,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
   final String? composition;
   final String? drugSchedule;
 
+  /// Medical: compartment / rack / shelf where the product is stored.
+  final String? storageLocation;
+
   /// Pack / strip / bag label when buying bulk and selling loose (e.g. Strip, Bag).
   final String? packUnit;
 
@@ -3431,6 +3459,7 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     this.mrp,
     this.composition,
     this.drugSchedule,
+    this.storageLocation,
     this.packUnit,
     required this.unitsPerPack,
     this.packSalesPrice,
@@ -3508,6 +3537,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     }
     if (!nullToAbsent || drugSchedule != null) {
       map['drug_schedule'] = Variable<String>(drugSchedule);
+    }
+    if (!nullToAbsent || storageLocation != null) {
+      map['storage_location'] = Variable<String>(storageLocation);
     }
     if (!nullToAbsent || packUnit != null) {
       map['pack_unit'] = Variable<String>(packUnit);
@@ -3598,6 +3630,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
       drugSchedule: drugSchedule == null && nullToAbsent
           ? const Value.absent()
           : Value(drugSchedule),
+      storageLocation: storageLocation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(storageLocation),
       packUnit: packUnit == null && nullToAbsent
           ? const Value.absent()
           : Value(packUnit),
@@ -3669,6 +3704,7 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
       mrp: serializer.fromJson<double?>(json['mrp']),
       composition: serializer.fromJson<String?>(json['composition']),
       drugSchedule: serializer.fromJson<String?>(json['drugSchedule']),
+      storageLocation: serializer.fromJson<String?>(json['storageLocation']),
       packUnit: serializer.fromJson<String?>(json['packUnit']),
       unitsPerPack: serializer.fromJson<int>(json['unitsPerPack']),
       packSalesPrice: serializer.fromJson<double?>(json['packSalesPrice']),
@@ -3719,6 +3755,7 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
       'mrp': serializer.toJson<double?>(mrp),
       'composition': serializer.toJson<String?>(composition),
       'drugSchedule': serializer.toJson<String?>(drugSchedule),
+      'storageLocation': serializer.toJson<String?>(storageLocation),
       'packUnit': serializer.toJson<String?>(packUnit),
       'unitsPerPack': serializer.toJson<int>(unitsPerPack),
       'packSalesPrice': serializer.toJson<double?>(packSalesPrice),
@@ -3763,6 +3800,7 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     Value<double?> mrp = const Value.absent(),
     Value<String?> composition = const Value.absent(),
     Value<String?> drugSchedule = const Value.absent(),
+    Value<String?> storageLocation = const Value.absent(),
     Value<String?> packUnit = const Value.absent(),
     int? unitsPerPack,
     Value<double?> packSalesPrice = const Value.absent(),
@@ -3816,6 +3854,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     mrp: mrp.present ? mrp.value : this.mrp,
     composition: composition.present ? composition.value : this.composition,
     drugSchedule: drugSchedule.present ? drugSchedule.value : this.drugSchedule,
+    storageLocation: storageLocation.present
+        ? storageLocation.value
+        : this.storageLocation,
     packUnit: packUnit.present ? packUnit.value : this.packUnit,
     unitsPerPack: unitsPerPack ?? this.unitsPerPack,
     packSalesPrice: packSalesPrice.present
@@ -3903,6 +3944,9 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
       drugSchedule: data.drugSchedule.present
           ? data.drugSchedule.value
           : this.drugSchedule,
+      storageLocation: data.storageLocation.present
+          ? data.storageLocation.value
+          : this.storageLocation,
       packUnit: data.packUnit.present ? data.packUnit.value : this.packUnit,
       unitsPerPack: data.unitsPerPack.present
           ? data.unitsPerPack.value
@@ -3963,6 +4007,7 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
           ..write('mrp: $mrp, ')
           ..write('composition: $composition, ')
           ..write('drugSchedule: $drugSchedule, ')
+          ..write('storageLocation: $storageLocation, ')
           ..write('packUnit: $packUnit, ')
           ..write('unitsPerPack: $unitsPerPack, ')
           ..write('packSalesPrice: $packSalesPrice, ')
@@ -4009,6 +4054,7 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
     mrp,
     composition,
     drugSchedule,
+    storageLocation,
     packUnit,
     unitsPerPack,
     packSalesPrice,
@@ -4054,6 +4100,7 @@ class ProductRecord extends DataClass implements Insertable<ProductRecord> {
           other.mrp == this.mrp &&
           other.composition == this.composition &&
           other.drugSchedule == this.drugSchedule &&
+          other.storageLocation == this.storageLocation &&
           other.packUnit == this.packUnit &&
           other.unitsPerPack == this.unitsPerPack &&
           other.packSalesPrice == this.packSalesPrice &&
@@ -4097,6 +4144,7 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
   final Value<double?> mrp;
   final Value<String?> composition;
   final Value<String?> drugSchedule;
+  final Value<String?> storageLocation;
   final Value<String?> packUnit;
   final Value<int> unitsPerPack;
   final Value<double?> packSalesPrice;
@@ -4138,6 +4186,7 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     this.mrp = const Value.absent(),
     this.composition = const Value.absent(),
     this.drugSchedule = const Value.absent(),
+    this.storageLocation = const Value.absent(),
     this.packUnit = const Value.absent(),
     this.unitsPerPack = const Value.absent(),
     this.packSalesPrice = const Value.absent(),
@@ -4180,6 +4229,7 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     this.mrp = const Value.absent(),
     this.composition = const Value.absent(),
     this.drugSchedule = const Value.absent(),
+    this.storageLocation = const Value.absent(),
     this.packUnit = const Value.absent(),
     this.unitsPerPack = const Value.absent(),
     this.packSalesPrice = const Value.absent(),
@@ -4225,6 +4275,7 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     Expression<double>? mrp,
     Expression<String>? composition,
     Expression<String>? drugSchedule,
+    Expression<String>? storageLocation,
     Expression<String>? packUnit,
     Expression<int>? unitsPerPack,
     Expression<double>? packSalesPrice,
@@ -4269,6 +4320,7 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
       if (mrp != null) 'mrp': mrp,
       if (composition != null) 'composition': composition,
       if (drugSchedule != null) 'drug_schedule': drugSchedule,
+      if (storageLocation != null) 'storage_location': storageLocation,
       if (packUnit != null) 'pack_unit': packUnit,
       if (unitsPerPack != null) 'units_per_pack': unitsPerPack,
       if (packSalesPrice != null) 'pack_sales_price': packSalesPrice,
@@ -4315,6 +4367,7 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     Value<double?>? mrp,
     Value<String?>? composition,
     Value<String?>? drugSchedule,
+    Value<String?>? storageLocation,
     Value<String?>? packUnit,
     Value<int>? unitsPerPack,
     Value<double?>? packSalesPrice,
@@ -4357,6 +4410,7 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
       mrp: mrp ?? this.mrp,
       composition: composition ?? this.composition,
       drugSchedule: drugSchedule ?? this.drugSchedule,
+      storageLocation: storageLocation ?? this.storageLocation,
       packUnit: packUnit ?? this.packUnit,
       unitsPerPack: unitsPerPack ?? this.unitsPerPack,
       packSalesPrice: packSalesPrice ?? this.packSalesPrice,
@@ -4469,6 +4523,9 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
     if (drugSchedule.present) {
       map['drug_schedule'] = Variable<String>(drugSchedule.value);
     }
+    if (storageLocation.present) {
+      map['storage_location'] = Variable<String>(storageLocation.value);
+    }
     if (packUnit.present) {
       map['pack_unit'] = Variable<String>(packUnit.value);
     }
@@ -4535,6 +4592,7 @@ class ProductRecordsCompanion extends UpdateCompanion<ProductRecord> {
           ..write('mrp: $mrp, ')
           ..write('composition: $composition, ')
           ..write('drugSchedule: $drugSchedule, ')
+          ..write('storageLocation: $storageLocation, ')
           ..write('packUnit: $packUnit, ')
           ..write('unitsPerPack: $unitsPerPack, ')
           ..write('packSalesPrice: $packSalesPrice, ')
@@ -20598,6 +20656,7 @@ typedef $$ProductRecordsTableCreateCompanionBuilder =
       Value<double?> mrp,
       Value<String?> composition,
       Value<String?> drugSchedule,
+      Value<String?> storageLocation,
       Value<String?> packUnit,
       Value<int> unitsPerPack,
       Value<double?> packSalesPrice,
@@ -20641,6 +20700,7 @@ typedef $$ProductRecordsTableUpdateCompanionBuilder =
       Value<double?> mrp,
       Value<String?> composition,
       Value<String?> drugSchedule,
+      Value<String?> storageLocation,
       Value<String?> packUnit,
       Value<int> unitsPerPack,
       Value<double?> packSalesPrice,
@@ -20813,6 +20873,11 @@ class $$ProductRecordsTableFilterComposer
 
   ColumnFilters<String> get drugSchedule => $composableBuilder(
     column: $table.drugSchedule,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get storageLocation => $composableBuilder(
+    column: $table.storageLocation,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -21026,6 +21091,11 @@ class $$ProductRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get storageLocation => $composableBuilder(
+    column: $table.storageLocation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get packUnit => $composableBuilder(
     column: $table.packUnit,
     builder: (column) => ColumnOrderings(column),
@@ -21206,6 +21276,11 @@ class $$ProductRecordsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get storageLocation => $composableBuilder(
+    column: $table.storageLocation,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get packUnit =>
       $composableBuilder(column: $table.packUnit, builder: (column) => column);
 
@@ -21312,6 +21387,7 @@ class $$ProductRecordsTableTableManager
                 Value<double?> mrp = const Value.absent(),
                 Value<String?> composition = const Value.absent(),
                 Value<String?> drugSchedule = const Value.absent(),
+                Value<String?> storageLocation = const Value.absent(),
                 Value<String?> packUnit = const Value.absent(),
                 Value<int> unitsPerPack = const Value.absent(),
                 Value<double?> packSalesPrice = const Value.absent(),
@@ -21353,6 +21429,7 @@ class $$ProductRecordsTableTableManager
                 mrp: mrp,
                 composition: composition,
                 drugSchedule: drugSchedule,
+                storageLocation: storageLocation,
                 packUnit: packUnit,
                 unitsPerPack: unitsPerPack,
                 packSalesPrice: packSalesPrice,
@@ -21396,6 +21473,7 @@ class $$ProductRecordsTableTableManager
                 Value<double?> mrp = const Value.absent(),
                 Value<String?> composition = const Value.absent(),
                 Value<String?> drugSchedule = const Value.absent(),
+                Value<String?> storageLocation = const Value.absent(),
                 Value<String?> packUnit = const Value.absent(),
                 Value<int> unitsPerPack = const Value.absent(),
                 Value<double?> packSalesPrice = const Value.absent(),
@@ -21437,6 +21515,7 @@ class $$ProductRecordsTableTableManager
                 mrp: mrp,
                 composition: composition,
                 drugSchedule: drugSchedule,
+                storageLocation: storageLocation,
                 packUnit: packUnit,
                 unitsPerPack: unitsPerPack,
                 packSalesPrice: packSalesPrice,

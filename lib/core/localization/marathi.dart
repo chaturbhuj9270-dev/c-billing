@@ -1895,6 +1895,17 @@ class MarathiLocalization {
   static const String pharmacyShop = 'मेडिकल / फार्मसी दुकान';
   static const String pharmacyShopHint = 'कालबाह्य स्टॉक रोखते, किंमत MRP पर्यंत मर्यादित ठेवते, शेड्यूल H/H1/X साठी Rx विचारते आणि बॅच, एक्सपायरी व MRP छापते';
   static const String drugLicenceNo = 'ड्रग लायसन्स क्र. (DL)';
+  static const String shopTypeLabel = 'दुकानाचा प्रकार';
+  static const String shopTypeHint =
+      'तुमची दुकान श्रेणी निवडा. मेडिकल निवडल्यास फार्मसी सुविधा (लोकेशन, FEFO, Rx) सुरू होतात.';
+  static const String shopTypeMedical = 'मेडिकल';
+  static const String shopTypeHardware = 'हार्डवेअर आणि इलेक्ट्रॉनिक्स';
+  static const String shopTypeSupermart = 'सुपरमार्ट';
+  static const String shopTypeOther = 'इतर';
+  static const String medicineCompartment = 'कंपार्टमेंट / सेक्शन';
+  static const String medicineCompartmentHint =
+      'औषध कुठे ठेवले आहे (उदा. रॅक A-2, शेल्फ 3)';
+  static const String medicineLocationLabel = 'लोकेशन';
   static const String prescriptionDetails = 'प्रिस्क्रिप्शन तपशील';
   static const String patientName = 'रुग्णाचे नाव';
   static const String doctorName = 'डॉक्टरांचे नाव';

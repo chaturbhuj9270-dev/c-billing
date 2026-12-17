@@ -106,6 +106,8 @@ class ProductRecords extends Table {
   RealColumn get mrp => real().nullable()();
   TextColumn get composition => text().nullable()();
   TextColumn get drugSchedule => text().nullable()();
+  /// Medical: compartment / rack / shelf where the product is stored.
+  TextColumn get storageLocation => text().nullable()();
   /// Pack / strip / bag label when buying bulk and selling loose (e.g. Strip, Bag).
   TextColumn get packUnit => text().nullable()();
   /// How many base [unit] items are in one pack (e.g. 10 tablets per strip).
@@ -535,8 +537,9 @@ class AppDatabase extends _$AppDatabase {
   // guarded ADD COLUMN via _addMissingColumns).
   // v25: products.inner_unit, inner_units_per_pack, base_qty_per_inner
   // (nested pack Box→Bottle→base; guarded ADD COLUMN via _addMissingColumns).
+  // v26: products.storage_location (medical compartment / rack / shelf).
   @override
-  int get schemaVersion => 25;
+  int get schemaVersion => 26;
 
   /// Adds [column] to [table] only when it is missing (idempotent, keeps data).
   Future<void> _addColumnIfMissing(
@@ -665,6 +668,7 @@ class AppDatabase extends _$AppDatabase {
         // v24: bills pharmacy Rx columns.
         // v25: products nested pack (inner_unit / inner_units_per_pack /
         // base_qty_per_inner).
+        // v26: products.storage_location (medical compartment).
         if (from < 18 ||
             from < 19 ||
             from < 20 ||
@@ -672,7 +676,8 @@ class AppDatabase extends _$AppDatabase {
             from < 22 ||
             from < 23 ||
             from < 24 ||
-            from < 25) {
+            from < 25 ||
+            from < 26) {
           await _addMissingColumns(m);
         }
         if (from < 12) {

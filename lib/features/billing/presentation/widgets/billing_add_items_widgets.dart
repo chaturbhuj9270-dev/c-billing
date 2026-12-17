@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/services/inventory_batch_sort.dart';
 import '../../../../core/services/pack_unit_conversion.dart';
 import '../../../../core/services/purchase_settings_service.dart';
 import '../../../../core/ui/glassy_toast.dart';
@@ -106,6 +107,8 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
           indexNo: product?.indexNo ?? 0,
           category: product?.category ?? batch.category,
           batches: [batch],
+          preferFefo: widget.isPharmacy,
+          storageLocation: product?.storageLocation,
           cgstPercent: product?.cgstPercent ?? 0.0,
           sgstPercent: product?.sgstPercent ?? 0.0,
           hsnCode: product?.hsnCode,
@@ -134,6 +137,8 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
             indexNo: product.indexNo,
             category: product.category,
             batches: [],
+            preferFefo: widget.isPharmacy,
+            storageLocation: product.storageLocation,
             fallbackProduct: product,
             cgstPercent: product.cgstPercent,
             sgstPercent: product.sgstPercent,
@@ -183,6 +188,10 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                     (c) => c.toLowerCase().contains(lowerQuery),
                   ) ||
                   (indexNo != null && item.indexNo == indexNo) ||
+                  (item.storageLocation
+                          ?.toLowerCase()
+                          .contains(lowerQuery) ??
+                      false) ||
                   PharmacyStockPolicy.compositionMatches(
                     item.fallbackProduct?.composition,
                     query,
@@ -1215,6 +1224,42 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                           ),
+                                          if (widget.isPharmacy &&
+                                              group.storageLocation != null &&
+                                              group.storageLocation!
+                                                  .trim()
+                                                  .isNotEmpty) ...[
+                                            const SizedBox(height: 3),
+                                            Row(
+                                              children: [
+                                                Icon(
+                                                  Icons.place_outlined,
+                                                  size: 13,
+                                                  color: AppColors.accent(
+                                                    context,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Expanded(
+                                                  child: Text(
+                                                    '${widget.localizations.medicineLocationLabel}: ${group.storageLocation!.trim()}',
+                                                    style: TextStyle(
+                                                      fontFamily: 'Literata',
+                                                      fontSize: 12,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                      color: AppColors.accent(
+                                                        context,
+                                                      ),
+                                                    ),
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
                                           const SizedBox(height: 3),
                                           // Company names (show unique companies)
                                           if (group
@@ -1432,8 +1477,12 @@ class GroupedBillingProduct {
   final int indexNo;
   final String category;
   final List<PurchaseBatchEntity>
-  batches; // All batches for this product name (FIFO sorted)
+  batches; // All batches for this product name (FIFO / FEFO sorted)
   final Product? fallbackProduct; // For products without batch data
+  /// Medical: product-level rack / compartment for quick find on billing.
+  final String? storageLocation;
+  /// When true, force earliest-expiry-first ordering (Medical shops).
+  final bool preferFefo;
   final double cgstPercent;
   final double sgstPercent;
   final String? hsnCode;
@@ -1451,6 +1500,8 @@ class GroupedBillingProduct {
     required this.indexNo,
     required this.category,
     required this.batches,
+    this.preferFefo = false,
+    this.storageLocation,
     this.fallbackProduct,
     this.cgstPercent = 0.0,
     this.sgstPercent = 0.0,
@@ -1464,8 +1515,14 @@ class GroupedBillingProduct {
     this.innerUnitsPerPack,
     this.baseQtyPerInner,
   }) {
-    // Sort batches FIFO (oldest first)
-    batches.sort((a, b) => a.purchaseDate.compareTo(b.purchaseDate));
+    // Medical shops: FEFO; otherwise purchase-settings FIFO/FEFO.
+    batches.sort(
+      (a, b) => InventoryBatchSort.compareEntities(
+        a,
+        b,
+        useFefo: preferFefo ? true : null,
+      ),
+    );
   }
 
   // Check if this product supports sub-unit selling (kg -> gm, ltr -> ml)

@@ -1894,6 +1894,17 @@ class HindiLocalization {
   static const String pharmacyShop = 'मेडिकल / फार्मेसी दुकान';
   static const String pharmacyShopHint = 'एक्सपायर्ड स्टॉक रोकता है, कीमत MRP तक सीमित करता है, शेड्यूल H/H1/X के लिए Rx मांगता है और बैच, एक्सपायरी व MRP प्रिंट करता है';
   static const String drugLicenceNo = 'ड्रग लाइसेंस नं. (DL)';
+  static const String shopTypeLabel = 'दुकान का प्रकार';
+  static const String shopTypeHint =
+      'अपनी दुकान श्रेणी चुनें। मेडिकल से फार्मेसी सुविधाएँ (लोकेशन, FEFO, Rx) चालू होती हैं।';
+  static const String shopTypeMedical = 'मेडिकल';
+  static const String shopTypeHardware = 'हार्डवेयर और इलेक्ट्रॉनिक्स';
+  static const String shopTypeSupermart = 'सुपरमार्ट';
+  static const String shopTypeOther = 'अन्य';
+  static const String medicineCompartment = 'कंपार्टमेंट / सेक्शन';
+  static const String medicineCompartmentHint =
+      'दवा कहाँ रखी है (जैसे रैक A-2, शेल्फ 3)';
+  static const String medicineLocationLabel = 'लोकेशन';
   static const String prescriptionDetails = 'प्रिस्क्रिप्शन विवरण';
   static const String patientName = 'मरीज़ का नाम';
   static const String doctorName = 'डॉक्टर का नाम';

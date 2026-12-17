@@ -15715,6 +15715,105 @@ class AppLocalizations {
     }
   }
 
+  String get shopTypeLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.shopTypeLabel;
+      case 'Marathi':
+        return MarathiLocalization.shopTypeLabel;
+      default:
+        return EnglishLocalization.shopTypeLabel;
+    }
+  }
+
+  String get shopTypeHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.shopTypeHint;
+      case 'Marathi':
+        return MarathiLocalization.shopTypeHint;
+      default:
+        return EnglishLocalization.shopTypeHint;
+    }
+  }
+
+  String get shopTypeMedical {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.shopTypeMedical;
+      case 'Marathi':
+        return MarathiLocalization.shopTypeMedical;
+      default:
+        return EnglishLocalization.shopTypeMedical;
+    }
+  }
+
+  String get shopTypeHardware {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.shopTypeHardware;
+      case 'Marathi':
+        return MarathiLocalization.shopTypeHardware;
+      default:
+        return EnglishLocalization.shopTypeHardware;
+    }
+  }
+
+  String get shopTypeSupermart {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.shopTypeSupermart;
+      case 'Marathi':
+        return MarathiLocalization.shopTypeSupermart;
+      default:
+        return EnglishLocalization.shopTypeSupermart;
+    }
+  }
+
+  String get shopTypeOther {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.shopTypeOther;
+      case 'Marathi':
+        return MarathiLocalization.shopTypeOther;
+      default:
+        return EnglishLocalization.shopTypeOther;
+    }
+  }
+
+  String get medicineCompartment {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.medicineCompartment;
+      case 'Marathi':
+        return MarathiLocalization.medicineCompartment;
+      default:
+        return EnglishLocalization.medicineCompartment;
+    }
+  }
+
+  String get medicineCompartmentHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.medicineCompartmentHint;
+      case 'Marathi':
+        return MarathiLocalization.medicineCompartmentHint;
+      default:
+        return EnglishLocalization.medicineCompartmentHint;
+    }
+  }
+
+  String get medicineLocationLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.medicineLocationLabel;
+      case 'Marathi':
+        return MarathiLocalization.medicineLocationLabel;
+      default:
+        return EnglishLocalization.medicineLocationLabel;
+    }
+  }
+
   String get prescriptionDetails {
     switch (languageCode) {
       case 'Hindi':

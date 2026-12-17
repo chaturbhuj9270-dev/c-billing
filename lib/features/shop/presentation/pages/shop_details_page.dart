@@ -18,7 +18,9 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/language_service.dart';
 import '../../data/repositories/shop_repository.dart';
 import '../../data/shop_image_codec.dart';
+import '../../domain/entities/shop_type.dart';
 import '../../offline/controllers/shop_image_cache_controller.dart';
+import 'package:c_billing/core/services/bill_report_settings_service.dart';
 
 class ShopDetailsPage extends StatefulWidget {
   final bool isEmbedded;
@@ -52,7 +54,8 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
   bool _isLoading = false;
   bool _isLoadingDetails = true;
   bool _isCompositionDealer = false;
-  bool _isPharmacy = false;
+  String _shopType = ShopType.other;
+  bool get _isPharmacy => ShopType.isPharmacyType(_shopType);
   final _drugLicenceController = TextEditingController();
   // QR Code state - now stores base64 image data
   String? _qrCodeBase64;
@@ -119,7 +122,10 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
           _emailController.text = _stringField(data, 'email');
           _gstController.text = _stringField(data, 'gst');
           _isCompositionDealer = data['isCompositionDealer'] == true;
-          _isPharmacy = data['isPharmacy'] == true;
+          _shopType = ShopType.resolve(
+            shopType: data['shopType'] as String?,
+            isPharmacy: data['isPharmacy'] == true,
+          );
           _drugLicenceController.text = _stringField(data, 'drugLicenceNo');
           _bankNameController.text = _stringField(data, 'bankName');
           _accountNumberController.text = _stringField(data, 'accountNumber');
@@ -264,6 +270,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
             'email': _emailController.text.trim(),
             'gst': _gstController.text.trim(),
             'isCompositionDealer': _isCompositionDealer,
+            'shopType': _shopType,
             'isPharmacy': _isPharmacy,
             'drugLicenceNo': _drugLicenceController.text.trim(),
             'bankName': _bankNameController.text.trim(),
@@ -288,6 +295,11 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
       ShopRepository.clearSharedCache();
 
       ShopRepository().clearCache();
+
+      // Seed pharmacy Batch/Expiry/MRP print columns when Medical is selected.
+      await BillReportSettingsService.instance.syncPharmacyColumns(
+        isPharmacy: _isPharmacy,
+      );
 
       if (mounted) {
         GlassyToast.show(context, _localizations.shopDetailsSaved);
@@ -1467,33 +1479,112 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                       () => _isCompositionDealer = v,
                                     ),
                                   ),
-                                  SwitchListTile.adaptive(
-                                    contentPadding: EdgeInsets.zero,
-                                    title: Text(
-                                      _localizations.pharmacyShop,
-                                      style: const TextStyle(
-                                        fontFamily: 'Literata',
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 14,
+                                  Text(
+                                    _localizations.shopTypeLabel,
+                                    style: TextStyle(
+                                      fontFamily: 'Literata',
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 14,
+                                      color: AppColors.primaryText(context),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _localizations.shopTypeHint,
+                                    style: TextStyle(
+                                      fontFamily: 'Literata',
+                                      fontSize: 12,
+                                      color: AppColors.mutedText(context),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  DropdownButtonFormField<String>(
+                                    initialValue: _shopType,
+                                    decoration: InputDecoration(
+                                      prefixIcon: Icon(
+                                        Icons.storefront_outlined,
+                                        color: AppColors.mutedText(context),
+                                      ),
+                                      filled: true,
+                                      fillColor: AppColors.inputFill(context),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: BorderSide(
+                                          color: AppColors.border(context),
+                                        ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: BorderSide(
+                                          color: AppColors.border(context),
+                                        ),
+                                      ),
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 12,
                                       ),
                                     ),
-                                    subtitle: Text(
+                                    items: [
+                                      DropdownMenuItem(
+                                        value: ShopType.medical,
+                                        child: Text(
+                                          _localizations.shopTypeMedical,
+                                          style: const TextStyle(
+                                            fontFamily: 'Literata',
+                                          ),
+                                        ),
+                                      ),
+                                      DropdownMenuItem(
+                                        value: ShopType.hardware,
+                                        child: Text(
+                                          _localizations.shopTypeHardware,
+                                          style: const TextStyle(
+                                            fontFamily: 'Literata',
+                                          ),
+                                        ),
+                                      ),
+                                      DropdownMenuItem(
+                                        value: ShopType.supermart,
+                                        child: Text(
+                                          _localizations.shopTypeSupermart,
+                                          style: const TextStyle(
+                                            fontFamily: 'Literata',
+                                          ),
+                                        ),
+                                      ),
+                                      DropdownMenuItem(
+                                        value: ShopType.other,
+                                        child: Text(
+                                          _localizations.shopTypeOther,
+                                          style: const TextStyle(
+                                            fontFamily: 'Literata',
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                    onChanged: (v) {
+                                      if (v == null) return;
+                                      setState(() => _shopType = v);
+                                    },
+                                  ),
+                                  if (_isPharmacy) ...[
+                                    const SizedBox(height: 8),
+                                    Text(
                                       _localizations.pharmacyShopHint,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontFamily: 'Literata',
                                         fontSize: 12,
+                                        color: AppColors.mutedText(context),
                                       ),
                                     ),
-                                    value: _isPharmacy,
-                                    onChanged: (v) =>
-                                        setState(() => _isPharmacy = v),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  _buildInputField(
-                                    label: _localizations.drugLicenceNo,
-                                    controller: _drugLicenceController,
-                                    icon: Icons.local_pharmacy_outlined,
-                                  ),
+                                    const SizedBox(height: 12),
+                                    _buildInputField(
+                                      label: _localizations.drugLicenceNo,
+                                      controller: _drugLicenceController,
+                                      icon: Icons.local_pharmacy_outlined,
+                                    ),
+                                  ],
                                 ],
                               ),
                               const SizedBox(height: 18),

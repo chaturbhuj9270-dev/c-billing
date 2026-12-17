@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../../../core/services/inventory_batch_sort.dart';
 import '../../../../core/utils/qty.dart';
 import '../../../billing/domain/utils/pharmacy_stock_policy.dart';
 import '../../domain/utils/fifo_batch_order.dart';
@@ -260,13 +261,19 @@ class FifoInventoryService {
         return FifoSaleResult.failure('Quantity must be greater than 0');
       }
 
-      // Get available batches sorted by purchase date (oldest first = FIFO)
+      // Get available batches sorted FIFO/FEFO (purchase settings).
       var availableBatches = await _batchController.getAvailableBatchesForProduct(productId);
       if (skipExpired) {
+        // Medical / pharmacy: never sell expired lots, and deduct FEFO
+        // (earliest expiry first) regardless of the shop-wide FEFO toggle.
         availableBatches = PharmacyStockPolicy.filterSellableBatches(
           availableBatches,
           expiryOf: (b) => b.expiryDate,
         );
+        availableBatches = List<PurchaseBatchEntity>.from(availableBatches)
+          ..sort(
+            (a, b) => InventoryBatchSort.compareEntities(a, b, useFefo: true),
+          );
       }
       availableBatches = FifoBatchOrder.orderForSale(
         availableBatches,

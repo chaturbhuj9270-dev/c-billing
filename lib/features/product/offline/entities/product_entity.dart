@@ -118,6 +118,9 @@ class ProductEntity {
   /// Schedule H / H1 / X etc. (medical)
   String? drugSchedule;
 
+  /// Medical: compartment / rack / shelf where the product is stored.
+  String? storageLocation;
+
   /// Pack label (Strip, Bag, Box) when buying bulk / selling pack.
   String? packUnit;
 
@@ -176,6 +179,7 @@ class ProductEntity {
     this.mrp,
     this.composition,
     this.drugSchedule,
+    this.storageLocation,
     this.packUnit,
     this.unitsPerPack = 1,
     this.packSalesPrice,
@@ -233,6 +237,7 @@ class ProductEntity {
     double? mrp,
     String? composition,
     String? drugSchedule,
+    String? storageLocation,
     String? packUnit,
     int unitsPerPack = 1,
     double? packSalesPrice,
@@ -275,6 +280,7 @@ class ProductEntity {
       mrp: mrp,
       composition: composition,
       drugSchedule: drugSchedule,
+      storageLocation: storageLocation,
       packUnit: packUnit,
       unitsPerPack: unitsPerPack < 1 ? 1 : unitsPerPack,
       packSalesPrice: packSalesPrice,
@@ -325,6 +331,7 @@ class ProductEntity {
       mrp: (data['mrp'] as num?)?.toDouble(),
       composition: data['composition'] as String?,
       drugSchedule: data['drugSchedule'] as String?,
+      storageLocation: data['storageLocation'] as String?,
       packUnit: data['packUnit'] as String?,
       unitsPerPack: (data['unitsPerPack'] as num?)?.toInt() ?? 1,
       packSalesPrice: (data['packSalesPrice'] as num?)?.toDouble(),
@@ -368,6 +375,7 @@ class ProductEntity {
         'mrp': mrp,
         'composition': composition,
         'drugSchedule': drugSchedule,
+        'storageLocation': storageLocation,
         'packUnit': packUnit,
         'unitsPerPack': unitsPerPack,
         'packSalesPrice': packSalesPrice,
@@ -431,6 +439,7 @@ class ProductEntity {
       'mrp': mrp,
       'composition': composition,
       'drugSchedule': drugSchedule,
+      'storageLocation': storageLocation,
       'packUnit': packUnit,
       'unitsPerPack': unitsPerPack,
       'packSalesPrice': packSalesPrice,
@@ -478,6 +487,7 @@ class ProductEntity {
     double? mrp,
     String? composition,
     String? drugSchedule,
+    String? storageLocation,
     String? packUnit,
     int? unitsPerPack,
     double? packSalesPrice,
@@ -528,6 +538,7 @@ class ProductEntity {
       mrp: mrp ?? this.mrp,
       composition: composition ?? this.composition,
       drugSchedule: drugSchedule ?? this.drugSchedule,
+      storageLocation: storageLocation ?? this.storageLocation,
       packUnit: packUnit ?? this.packUnit,
       unitsPerPack: unitsPerPack ?? this.unitsPerPack,
       packSalesPrice: packSalesPrice ?? this.packSalesPrice,

@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 
+import 'shop_type.dart';
+
 // Helper to parse DateTime from Firestore Timestamp or ISO8601 string
 DateTime? _parseDateTime(dynamic value) {
   if (value == null) return null;
@@ -21,8 +23,12 @@ class Shop {
   final String? gstNumber;
   /// Composition dealer shops file CMP-08; tally GSTR-3B style report is N/A.
   final bool isCompositionDealer;
+  /// Shop vertical: medical | hardware | supermart | other.
+  /// Old docs omit → derived from [isPharmacy] via [ShopType.resolve].
+  final String shopType;
   /// Medical / pharmacy shop: turns on expiry block, MRP ceiling, Rx rules and
-  /// batch/expiry/MRP printing. Old docs omit → false (general shop).
+  /// batch/expiry/MRP printing. Kept in sync with [shopType] == medical.
+  /// Old docs omit → false (general shop).
   final bool isPharmacy;
   /// Drug licence number printed next to GSTIN when present.
   final String? drugLicenceNo;
@@ -49,6 +55,7 @@ class Shop {
     this.email,
     this.gstNumber,
     this.isCompositionDealer = false,
+    this.shopType = ShopType.other,
     this.isPharmacy = false,
     this.drugLicenceNo,
     this.logoUrl,
@@ -66,6 +73,11 @@ class Shop {
 
   // Factory constructor to create from JSON (for Firebase)
   factory Shop.fromJson(Map<String, dynamic> json) {
+    final legacyPharmacy = json['isPharmacy'] == true;
+    final resolvedType = ShopType.resolve(
+      shopType: json['shopType'] as String?,
+      isPharmacy: legacyPharmacy,
+    );
     return Shop(
       id: (json['id'] ?? 'main') as String,
       shopName: (json['shopName'] ?? 'My Shop') as String,
@@ -76,7 +88,8 @@ class Shop {
       email: json['email'] as String?,
       gstNumber: json['gst'] as String?,
       isCompositionDealer: json['isCompositionDealer'] == true,
-      isPharmacy: json['isPharmacy'] == true,
+      shopType: resolvedType,
+      isPharmacy: ShopType.isPharmacyType(resolvedType),
       drugLicenceNo: json['drugLicenceNo'] as String?,
       logoUrl: json['logoUrl'] as String?,
       shopLogoBase64: json['shopLogoBase64'] as String?,
@@ -105,6 +118,7 @@ class Shop {
       'email': email,
       'gst': gstNumber,
       'isCompositionDealer': isCompositionDealer,
+      'shopType': shopType,
       'isPharmacy': isPharmacy,
       'drugLicenceNo': drugLicenceNo,
       'logoUrl': logoUrl,
@@ -136,6 +150,7 @@ class Shop {
     String? email,
     String? gstNumber,
     bool? isCompositionDealer,
+    String? shopType,
     bool? isPharmacy,
     String? drugLicenceNo,
     String? logoUrl,
@@ -164,6 +179,7 @@ class Shop {
       gstNumber: gstNumber ?? this.gstNumber,
       isCompositionDealer:
           isCompositionDealer ?? this.isCompositionDealer,
+      shopType: shopType ?? this.shopType,
       isPharmacy: isPharmacy ?? this.isPharmacy,
       drugLicenceNo: drugLicenceNo ?? this.drugLicenceNo,
       logoUrl: logoUrl ?? this.logoUrl,

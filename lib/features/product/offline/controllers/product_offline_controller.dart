@@ -123,6 +123,7 @@ class ProductOfflineController extends ChangeNotifier {
     double? mrp,
     String? composition,
     String? drugSchedule,
+    String? storageLocation,
     String? packUnit,
     int unitsPerPack = 1,
     double? packSalesPrice,
@@ -183,6 +184,7 @@ class ProductOfflineController extends ChangeNotifier {
       mrp: mrp,
       composition: composition,
       drugSchedule: drugSchedule,
+      storageLocation: storageLocation,
       packUnit: packUnit,
       unitsPerPack: unitsPerPack < 1 ? 1 : unitsPerPack,
       packSalesPrice: packSalesPrice,
@@ -342,6 +344,7 @@ class ProductOfflineController extends ChangeNotifier {
     double? mrp,
     String? composition,
     String? drugSchedule,
+    String? storageLocation,
     String? packUnit,
     int? unitsPerPack,
     double? packSalesPrice,
@@ -352,6 +355,8 @@ class ProductOfflineController extends ChangeNotifier {
     String? defaultSalesUnit,
     String? uomConversionsJson,
     bool updateVariantFields = false,
+    /// When true, assign [storageLocation] even if null (clears compartment).
+    bool updateStorageLocation = false,
     bool clearUnit = false,
     bool clearDescription = false,
     bool clearMinStockLevel = false,
@@ -412,6 +417,7 @@ class ProductOfflineController extends ChangeNotifier {
       updated.mrp = mrp;
       updated.composition = composition;
       updated.drugSchedule = drugSchedule;
+      updated.storageLocation = storageLocation;
       updated.unit = unit;
       updated.packUnit = packUnit;
       updated.unitsPerPack =
@@ -423,6 +429,9 @@ class ProductOfflineController extends ChangeNotifier {
       updated.defaultPurchaseUnit = defaultPurchaseUnit;
       updated.defaultSalesUnit = defaultSalesUnit;
       updated.uomConversionsJson = uomConversionsJson;
+    }
+    if (updateStorageLocation && !updateVariantFields) {
+      updated.storageLocation = storageLocation;
     }
 
     await _db.saveProduct(updated);

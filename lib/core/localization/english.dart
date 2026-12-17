@@ -1887,6 +1887,17 @@ class EnglishLocalization {
   static const String pharmacyShop = 'Medical / pharmacy shop';
   static const String pharmacyShopHint = 'Blocks expired stock, caps price at MRP, asks for Rx on Schedule H/H1/X and prints batch, expiry and MRP';
   static const String drugLicenceNo = 'Drug licence no. (DL)';
+  static const String shopTypeLabel = 'Shop type';
+  static const String shopTypeHint =
+      'Choose your shop category. Medical unlocks pharmacy features (location, FEFO, Rx).';
+  static const String shopTypeMedical = 'Medical';
+  static const String shopTypeHardware = 'Hardware & electronics';
+  static const String shopTypeSupermart = 'Supermart';
+  static const String shopTypeOther = 'Other';
+  static const String medicineCompartment = 'Compartment / section';
+  static const String medicineCompartmentHint =
+      'Where this medicine is stored (e.g. Rack A-2, Shelf 3)';
+  static const String medicineLocationLabel = 'Location';
   static const String prescriptionDetails = 'Prescription details';
   static const String patientName = 'Patient name';
   static const String doctorName = 'Doctor name';
