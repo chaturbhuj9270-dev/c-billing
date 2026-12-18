@@ -1004,6 +1004,27 @@ class EnglishLocalization {
   static const String enterTenDigitNumber = 'Enter 10-digit number';
   static const String createNewCompanyRecord = 'Create a new company record';
   static const String addPurchase = 'Add Purchase';
+  static const String purchaseCartTitle = 'Purchase cart';
+  static const String addProductToCart = 'Add product';
+  static const String addToCart = 'Add to cart';
+  static const String payAndSave = 'Pay & save';
+  static const String saveOnCredit = 'Save on credit';
+  static const String amountDue = 'Amount due';
+  static const String previousPendingPayable = 'Previous pending';
+  static const String cartGrandTotal = 'Cart total';
+  static const String cartEmptyHint = 'Add products for this supplier';
+  static const String yourCartIsEmpty = 'Your cart is empty';
+  static const String amountDueBreakdown = 'Cart total + previous pending';
+  static String cartEmptyForSupplier(String supplierName) =>
+      'Add the products you bought from $supplierName to record this purchase.';
+  static String cartItemsBadge(int count) =>
+      count == 1 ? '1 item' : '$count items';
+  static const String discardCartConfirm =
+      'Discard cart and go back? Unsaved products will be lost.';
+  static const String purchasePaymentCheck = 'Check';
+  static const String selectSupplierToPurchase = 'Select supplier';
+  static const String purchaseCartSaved = 'Purchase saved';
+  static const String purchaseCartPaidSaved = 'Purchase saved and payment recorded';
   static const String recordNewInventoryPurchase =
       'Record new inventory purchase';
   static const String selectionDetails = 'Selection Details';

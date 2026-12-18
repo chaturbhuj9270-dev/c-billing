@@ -65,8 +65,8 @@ class AppPillButton extends StatelessWidget {
                   ),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 22,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: expanded ? 14 : 22,
                     vertical: 14,
                   ),
                   child: Row(
@@ -86,28 +86,15 @@ class AppPillButton extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 10),
-                            Text(
+                            _pillLabel(
                               'Please wait…',
-                              style: const TextStyle(
-                                fontFamily: 'Literata',
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.white,
-                              ),
+                              expanded: expanded,
                             ),
                           ]
                         : [
                             Icon(icon, size: 18, color: AppTheme.white),
                             const SizedBox(width: 8),
-                            Text(
-                              label,
-                              style: const TextStyle(
-                                fontFamily: 'Literata',
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.white,
-                              ),
-                            ),
+                            _pillLabel(label, expanded: expanded),
                           ],
                   ),
                 ),
@@ -119,6 +106,26 @@ class AppPillButton extends StatelessWidget {
     );
     if (!expanded) return pill;
     return SizedBox(width: double.infinity, child: pill);
+  }
+
+  /// Expanded pills sit in tight [Expanded] rows — shrink label instead of
+  /// overflowing. Intrinsic (non-expanded) pills keep full-width text.
+  static Widget _pillLabel(String text, {required bool expanded}) {
+    final style = const TextStyle(
+      fontFamily: 'Literata',
+      fontSize: 15,
+      fontWeight: FontWeight.w800,
+      color: AppTheme.white,
+    );
+    final label = Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
+      style: style,
+    );
+    if (!expanded) return label;
+    return Flexible(child: label);
   }
 }
 

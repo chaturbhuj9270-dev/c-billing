@@ -2675,14 +2675,17 @@
       "name": "Add product: quick add company and supplier",
       "files": [
         "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_page.dart",
         "lib/features/inventory_management/presentation/widgets/quick_add_party_sheet.dart",
         "lib/features/inventory_management/domain/utils/quick_add_party_logic.dart"
       ],
       "invariants": [
         "The add product sheet lets the user pick OR quickly add a company and a supplier (+ button beside each selector and an 'Add new' row in each picker); the new record is auto-selected.",
+        "Purchase Add New Product / supplier field + uses QuickAddPartySheet.supplier and auto-selects (sheetSelectedSupplier / _selectedSupplier) via addPickerItemIfAbsent — same picker map shape as product quick-add.",
         "Quick add creates records only through CompanyOfflineController.addCompany / SupplierOfflineController.addSupplier followed by the existing sync service syncNow() and DashboardRefreshService notify - no new collection, no direct Firestore writes.",
         "An existing company / supplier with the same name (case/space-insensitive) is reused, never duplicated.",
         "The selected company / supplier maps keep the shape saved by _saveNewProduct: companyName, and id + fullName for defaultSupplierId / defaultSupplierName. Product save rules are unchanged.",
+        "Supplier picker id uses purchaseSupplierPickerId (serverId ?? localId.toString) — aligned with PurchasePage stream and PurchaseSupplierPickSheet.",
         "The full supplier / company forms keep their own required fields; quick add only requires company name, or supplier first + last name (mobile optional, 10 digits when given).",
         "Quick-add supplier may collect optional GSTIN (ITC); quick-add company does not show a GST field."
       ],
@@ -6295,6 +6298,136 @@
       ]
     },
     {
+      "id": "purchase-cart-intake",
+      "name": "Purchase FAB: supplier pick then multi-product cart + pay",
+      "files": [
+        "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+        "lib/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart",
+        "lib/features/inventory_management/presentation/widgets/purchase_company_pick_sheet.dart",
+        "lib/features/inventory_management/domain/utils/purchase_cart_line.dart",
+        "lib/features/inventory_management/domain/utils/purchase_cart_totals.dart",
+        "lib/features/inventory_management/domain/utils/purchase_cart_checkout.dart",
+        "lib/features/supplier/domain/utils/supplier_ledger_math.dart",
+        "lib/common_widgets/app_pill_button.dart"
+      ],
+      "invariants": [
+        "Purchase FAB opens PurchaseSupplierPickSheet (pick or QuickAddPartySheet.supplier) then PurchaseCartSessionPage — not a lone immediate PurchasePage.",
+        "Cart lines are PurchaseCartLine DTOs; Add product uses PurchasePage(cartLineMode: true, lockedSupplier) and does not call processPurchase until checkout.",
+        "When supplier is locked (cartLineMode / lockedSupplier), Add Purchase form and quick-add product sheet hide the supplier picker and never overwrite the locked supplier from product.defaultSupplierId; new products save defaultSupplier from the locked _selectedSupplier.",
+        "Cart-locked Add product header hides settings and invoice scanner actions (if (!cartMode) gates).",
+        "Purchase company pick (form field + Add New Product quick-add) uses PurchaseCompanyPickSheet via showAppFormSheet + AppFormSheetScaffold — not AlertDialog / purple popup.",
+        "Purchase supplier add (form + Add New Product sheet + FAB pick sheet) uses QuickAddPartySheet.supplier and auto-selects the created/reused picker map into _selectedSupplier / sheetSelectedSupplier / PurchaseSupplierPick — never toast-only without selection.",
+        "Supplier picker ids use purchaseSupplierPickerId (serverId ?? localId.toString, no local_ prefix) consistently across PurchasePage._suppliers, QuickAddPartySheet, and PurchaseSupplierPickSheet._fromEntity.",
+        "PurchaseSupplierPickSheet empty list shows noSuppliersAvailable/noSuppliersFound plus primary Add supplier CTA (not cartEmptyHint); footer Add supplier remains.",
+        "Purchase cart UI (mockup): green header with back circle + title + cartItemsBadge; floating supplier card (initials, name, Supplier label, copper pending); empty state yourCartIsEmpty + cartEmptyForSupplier + solid Add product; when non-empty denser line cards + glassy BackdropFilter floating Add product FAB; footer shows totals always (CTAs disabled when empty) with copper previous pending, dotted divider, amountDueBreakdown helper, outlined Save on credit + solid Pay & save (equal flex / stack under 340px). Checkout math and processPurchase → addPaymentTransaction order unchanged.",
+        "Checkout order is processPurchase per line (each posts supplier payable via PurchaseOfflineController) then optional addPaymentTransaction — never CustomerTransactionOfflineController. Save on credit skips payment.",
+        "Amount due = previous pendingPayable + cart grand total (PurchaseCartTotals). Check payment UI maps to Bank via normalizePaymentMethod.",
+        "FIFO / GST / pack pricing helpers unchanged; no Timer.periodic and no collection .snapshots() for the cart flow."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "PurchaseSupplierPickSheet.show"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "PurchaseCartSessionPage"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "cartLineMode"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_supplierLocked"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "if (!_supplierLocked)"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "PurchaseCompanyPickSheet.show"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "if (!cartMode)"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_quickAddAndSelectSupplier"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/purchase_company_pick_sheet.dart",
+          "contains": "showAppFormSheet<Map<String, dynamic>>"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart",
+          "contains": "purchaseSupplierPickerId"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart",
+          "contains": "noSuppliersAvailable"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart",
+          "contains": "addPaymentTransaction"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart",
+          "contains": "_buildSupplierCard"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart",
+          "contains": "_buildGlassyAddFab"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart",
+          "contains": "cartItemsBadge"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart",
+          "contains": "amountDueBreakdown"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/purchase_cart_totals.dart",
+          "contains": "amountDue"
+        },
+        {
+          "file": "lib/features/supplier/domain/utils/supplier_ledger_math.dart",
+          "contains": "v == 'CHECK'"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "supplier payable must stay on SupplierTransactionOfflineController"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart",
+          "contains": "Timer.periodic",
+          "why": "cart session must not poll"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/purchase_company_pick_sheet.dart",
+          "contains": "AlertDialog",
+          "why": "purchase company pick must stay AppFormSheet drawer, not popup dialog"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart",
+          "contains": "local_${",
+          "why": "supplier pick ids must match purchase_page (no local_ prefix)"
+        }
+      ],
+      "tests": [
+        "test/regression/purchase_cart_intake_test.dart",
+        "test/regression/supplier_ledger_test.dart"
+      ]
+    },
+    {
       "id": "purchase-totals-alignment",
       "name": "Purchase TOTAL VALUE / Dashboard purchase totals alignment",
       "files": [
@@ -6572,7 +6705,7 @@
       "invariants": [
         "Supplier ledger rows and SupplierEntity.pendingPayable are written ONLY through SupplierTransactionOfflineController (addPurchaseTransaction / addPaymentTransaction). Never use CustomerTransactionOfflineController for suppliers.",
         "One purchase/invoice document posts one payable increase for the invoice total (invoiceReferenceId). Duplicate posts for the same reference are skipped. Future bulk purchase must post once with the batch/invoice id and bill total \u2014 never per line item.",
-        "Supplier Ledger always shows Add payable and Record payment (empty-state CTAs and/or sticky footer). Record payment posting is blocked when pendingPayable <= 0 (toast addPayableFirst); amount cannot exceed pending. Payment method is Cash, UPI or Bank.",
+        "Supplier Ledger always shows Add payable and Record payment (empty-state CTAs and/or sticky footer). Record payment posting is blocked when pendingPayable <= 0 (toast addPayableFirst); amount cannot exceed pending. Payment method is Cash, UPI or Bank (Check/Cheque/CHQ normalize to Bank).",
         "Add payable posts one purchase-type debit via addPurchaseTransaction with a unique manual_<uuid> reference (referenceType manual) — one row per amount, never per line. Raises pendingPayable.",
         "PurchaseOfflineController.addPurchase posts payable via SupplierTransactionOfflineController when supplierId is set; it never dual-writes customer ledger.",
         "supplier_transactions syncs offline-first Drift + Firestore (rules match, SupplierTransactionSyncService, LiveSyncService entry). No Timer.periodic and no collection .snapshots().",

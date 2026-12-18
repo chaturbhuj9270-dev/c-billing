@@ -168,9 +168,13 @@ class _QuickAddPartyBodyState extends State<_QuickAddPartyBody> {
     if (existing != null) {
       return QuickAddPartyResult(
         supplierPickerMap(
-          id: existing.serverId ?? existing.id.toString(),
+          id: purchaseSupplierPickerId(
+            serverId: existing.serverId,
+            localId: existing.id,
+          ),
           firstName: existing.firstName,
           lastName: existing.lastName,
+          gstNumber: existing.gstNumber,
         ),
         alreadyExisted: true,
       );
@@ -186,9 +190,13 @@ class _QuickAddPartyBodyState extends State<_QuickAddPartyBody> {
     DashboardRefreshService.instance.notifyDataChanged(DataChangeType.supplier);
     return QuickAddPartyResult(
       supplierPickerMap(
-        id: created.serverId ?? created.id.toString(),
+        id: purchaseSupplierPickerId(
+          serverId: created.serverId,
+          localId: created.id,
+        ),
         firstName: created.firstName,
         lastName: created.lastName,
+        gstNumber: created.gstNumber,
       ),
     );
   }

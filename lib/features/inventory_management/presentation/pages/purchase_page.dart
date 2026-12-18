@@ -20,10 +20,8 @@ import '../../../product/offline/controllers/product_offline_controller.dart';
 import '../../../product/data/services/product_sync_service.dart';
 import '../../../supplier/offline/controllers/supplier_offline_controller.dart';
 import '../../../supplier/offline/entities/supplier_entity.dart';
-import '../../../supplier/data/services/supplier_sync_service.dart';
 import '../../../company/offline/controllers/company_offline_controller.dart';
 import '../../../company/offline/entities/company_entity.dart';
-import '../../../company/data/services/company_sync_service.dart';
 import '../../../product/offline/entities/product_entity.dart';
 import '../../../../core/services/inventory_integration_service.dart';
 import '../../../shop/data/repositories/shop_repository.dart';
@@ -34,10 +32,14 @@ import '../../domain/utils/purchase_tax_calculator.dart';
 import '../../domain/utils/gst_rate_parse.dart';
 import '../../domain/utils/purchase_unit_chip_order.dart';
 import '../../domain/utils/purchase_product_custom_fields.dart';
+import '../../domain/utils/purchase_cart_line.dart';
 import '../../../billing/domain/entities/bill_tax_settings.dart';
 import '../../../billing/domain/utils/medical_storage_location.dart';
 import 'purchase_settings_page.dart';
 import 'invoice_scanner_page.dart';
+import '../widgets/purchase_company_pick_sheet.dart';
+import '../widgets/quick_add_party_sheet.dart';
+import '../../domain/utils/quick_add_party_logic.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/app_pill_button.dart';
@@ -45,11 +47,24 @@ import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
+import 'package:uuid/uuid.dart';
 
 class PurchasePage extends StatefulWidget {
   final bool isEmbedded;
 
-  const PurchasePage({super.key, this.isEmbedded = false});
+  /// When true, primary action builds a [PurchaseCartLine] and pops it —
+  /// does not call [InventoryIntegrationService.processPurchase].
+  final bool cartLineMode;
+
+  /// Locked supplier for cart sessions (id / fullName / optional gstin).
+  final Map<String, dynamic>? lockedSupplier;
+
+  const PurchasePage({
+    super.key,
+    this.isEmbedded = false,
+    this.cartLineMode = false,
+    this.lockedSupplier,
+  });
 
   @override
   State<PurchasePage> createState() => _PurchasePageState();
@@ -171,22 +186,11 @@ class _PurchasePageState extends State<PurchasePage>
   final _notesController = TextEditingController();
   final _productSearchController = TextEditingController();
   final _supplierSearchController = TextEditingController();
-  final _companySearchController = TextEditingController();
   final _productionDateController = TextEditingController();
   final _expiryDateController = TextEditingController();
   final _batchNumberController = TextEditingController();
   /// Medical shops: compartment / rack where the medicine is stored.
   final _storageLocationController = TextEditingController();
-
-  // For adding new supplier/company
-  final _newSupplierFirstNameController = TextEditingController();
-  final _newSupplierLastNameController = TextEditingController();
-  final _newSupplierContactController = TextEditingController();
-  final _newSupplierAddressController = TextEditingController();
-
-  final _newCompanyNameController = TextEditingController();
-  final _newCompanyContactController = TextEditingController();
-  final _newCompanyAddressController = TextEditingController();
 
   bool _isLoading = false;
   List<Product> _products = [];
@@ -194,7 +198,6 @@ class _PurchasePageState extends State<PurchasePage>
   List<Map<String, dynamic>> _suppliers = [];
   List<Map<String, dynamic>> _filteredSuppliers = [];
   List<Map<String, dynamic>> _companies = [];
-  List<Map<String, dynamic>> _filteredCompanies = [];
 
   // Scroll tracking for bottom button
   final ScrollController _scrollController = ScrollController();
@@ -220,6 +223,12 @@ class _PurchasePageState extends State<PurchasePage>
 
     // Listen for purchase settings changes
     PurchaseSettingsService.instance.addListener(_onPurchaseSettingsChanged);
+
+    final locked = widget.lockedSupplier;
+    if (locked != null &&
+        (locked['id']?.toString().trim().isNotEmpty ?? false)) {
+      _selectedSupplier = Map<String, dynamic>.from(locked);
+    }
 
     // Initialize selected unit with default
     _selectedUnit = PurchaseSettingsService.instance.defaultUnit;
@@ -362,12 +371,15 @@ class _PurchasePageState extends State<PurchasePage>
           if (!mounted) return;
           final suppliers = entities
               .map(
-                (entity) => <String, dynamic>{
-                  'id': entity.serverId ?? entity.id.toString(),
-                  'firstName': entity.firstName,
-                  'lastName': entity.lastName,
-                  'fullName': '${entity.firstName} ${entity.lastName}'.trim(),
-                },
+                (entity) => supplierPickerMap(
+                  id: purchaseSupplierPickerId(
+                    serverId: entity.serverId,
+                    localId: entity.id,
+                  ),
+                  firstName: entity.firstName,
+                  lastName: entity.lastName,
+                  gstNumber: entity.gstNumber,
+                ),
               )
               .toList();
           setState(() {
@@ -397,7 +409,6 @@ class _PurchasePageState extends State<PurchasePage>
               .toList();
           setState(() {
             _companies = companies;
-            _filteredCompanies = companies;
           });
           _cacheDataSource.saveCompanies(companies);
           debugPrint(
@@ -467,7 +478,9 @@ class _PurchasePageState extends State<PurchasePage>
                       sheetContext,
                       nameController,
                       sheetSelectedCompany,
-                      sheetSelectedSupplier,
+                      _supplierLocked
+                          ? _selectedSupplier
+                          : sheetSelectedSupplier,
                       customColumns,
                       customTextControllers,
                       customFieldValues,
@@ -512,32 +525,46 @@ class _PurchasePageState extends State<PurchasePage>
                           );
                         }
                       },
-                      onAdd: () {
-                        _showAddCompanyDialog();
-                        setSheetState(() {});
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    _buildAddProductPickerRow(
-                      label: _localizations.supplier,
-                      value: sheetSelectedSupplier?['fullName']?.toString(),
-                      placeholder: _localizations.selectSupplier,
-                      icon: Icons.person_outline_rounded,
-                      onSelect: () async {
-                        final supplier = await _showInlineSupplierPicker(
-                          sheetContext,
-                        );
-                        if (supplier != null) {
+                      onAdd: () async {
+                        final added =
+                            await QuickAddPartySheet.company(sheetContext);
+                        if (added != null) {
                           setSheetState(
-                            () => sheetSelectedSupplier = supplier,
+                            () => sheetSelectedCompany = added.pickerItem,
                           );
                         }
                       },
-                      onAdd: () {
-                        _showAddSupplierDialog();
-                        setSheetState(() {});
-                      },
                     ),
+                    // Cart session already locked a supplier — do not show picker.
+                    if (!_supplierLocked) ...[
+                      const SizedBox(height: 14),
+                      _buildAddProductPickerRow(
+                        label: _localizations.supplier,
+                        value: sheetSelectedSupplier?['fullName']?.toString(),
+                        placeholder: _localizations.selectSupplier,
+                        icon: Icons.person_outline_rounded,
+                        onSelect: () async {
+                          final supplier = await _showInlineSupplierPicker(
+                            sheetContext,
+                          );
+                          if (supplier != null) {
+                            setSheetState(
+                              () => sheetSelectedSupplier = supplier,
+                            );
+                          }
+                        },
+                        onAdd: () async {
+                          final added = await _quickAddAndSelectSupplier(
+                            sheetContext,
+                          );
+                          if (added != null) {
+                            setSheetState(
+                              () => sheetSelectedSupplier = added,
+                            );
+                          }
+                        },
+                      ),
+                    ],
                     // Custom fields sit as normal inputs — no "CUSTOM FIELDS" label.
                     for (final column in customColumns) ...[
                       const SizedBox(height: 14),
@@ -1037,100 +1064,14 @@ class _PurchasePageState extends State<PurchasePage>
     }
   }
 
-  // Inline company picker for use inside dialogs
+  // Company picker drawer (AppFormSheet) — used from quick-add + form field.
   Future<Map<String, dynamic>?> _showInlineCompanyPicker(
     BuildContext parentContext,
-  ) async {
-    return await showDialog<Map<String, dynamic>>(
-      context: parentContext,
-      builder: (context) {
-        var filtered = _companies.toList();
-        return StatefulBuilder(
-          builder: (context, setPickerState) => AlertDialog(
-            backgroundColor: AppColors.card(context),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            title: Text(
-              _localizations.selectCompany,
-              style: TextStyle(
-                fontFamily: 'Literata',
-                fontWeight: FontWeight.w700,
-                color: AppColors.accent(context),
-                fontSize: 16,
-              ),
-            ),
-            content: SizedBox(
-              width: double.maxFinite,
-              height: 300,
-              child: Column(
-                children: [
-                  TextField(
-                    decoration: InputDecoration(
-                      hintText: _localizations.searchByCompany,
-                      prefixIcon: const Icon(Icons.search, size: 20),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      isDense: true,
-                    ),
-                    onChanged: (q) {
-                      setPickerState(() {
-                        filtered = _companies
-                            .where(
-                              (c) => (c['companyName'] as String? ?? '')
-                                  .toLowerCase()
-                                  .contains(q.toLowerCase()),
-                            )
-                            .toList();
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: filtered.isEmpty
-                        ? Center(
-                            child: Text(
-                              _localizations.noCompaniesFound,
-                              style: TextStyle(
-                                color: AppTheme.grey,
-                                fontFamily: 'Literata',
-                              ),
-                            ),
-                          )
-                        : ListView.builder(
-                            itemCount: filtered.length,
-                            itemBuilder: (context, index) {
-                              final company = filtered[index];
-                              return ListTile(
-                                dense: true,
-                                leading: Icon(
-                                  Icons.business,
-                                  color: AppColors.accent(context),
-                                  size: 20,
-                                ),
-                                title: Text(
-                                  company['companyName'] ?? '',
-                                  style: const TextStyle(
-                                    fontFamily: 'Literata',
-                                    fontSize: 14,
-                                  ),
-                                ),
-                                onTap: () => Navigator.pop(context, company),
-                              );
-                            },
-                          ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
+  ) {
+    return PurchaseCompanyPickSheet.show(
+      parentContext,
+      companies: _companies,
+      selectedId: _selectedCompany?['id']?.toString(),
     );
   }
 
@@ -1273,22 +1214,6 @@ class _PurchasePageState extends State<PurchasePage>
     });
   }
 
-  void _filterCompanies(String query) {
-    setState(() {
-      if (query.isEmpty) {
-        _filteredCompanies = _companies;
-      } else {
-        _filteredCompanies = _companies
-            .where(
-              (company) => company['companyName'].toLowerCase().contains(
-                query.toLowerCase(),
-              ),
-            )
-            .toList();
-      }
-    });
-  }
-
   void _showProductSelectionBottomSheet() {
     _productSearchController.clear();
     _filteredProducts = _products;
@@ -1417,8 +1342,10 @@ class _PurchasePageState extends State<PurchasePage>
                                     }
                                   }
 
-                                  // Auto-populate supplier from product's default supplier
-                                  if (product.defaultSupplierId != null &&
+                                  // Auto-populate supplier from product's default
+                                  // supplier — never override a locked cart supplier.
+                                  if (!_supplierLocked &&
+                                      product.defaultSupplierId != null &&
                                       product.defaultSupplierId!.isNotEmpty) {
                                     final matchingSupplier = _suppliers
                                         .firstWhere(
@@ -1839,252 +1766,15 @@ class _PurchasePageState extends State<PurchasePage>
     );
   }
 
-  void _showCompanySelectionBottomSheet() {
-    _companySearchController.clear();
-    _filteredCompanies = _companies;
-
-    showAppBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.transparent,
-      builder: (context) => GlassDraggableSheet(
-        initialChildSize: 0.6,
-        minChildSize: 0.4,
-        maxChildSize: 0.9,
-        builder: (_, controller) => StatefulBuilder(
-          builder: (context, setModalState) => Column(
-            children: [
-              const GlassSheetHandle(),
-              // Header
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            AppTheme.paletteFF7B68EE,
-                            AppTheme.paletteFF7B68EE.withValues(alpha: 0.8),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        Icons.business_rounded,
-                        color: AppTheme.white,
-                        size: 22,
-                      ),
-                    ),
-                    SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _localizations.selectCompany,
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              fontFamily: 'Literata',
-                              color: AppColors.accent(context),
-                            ),
-                          ),
-                          Text(
-                            '${_companies.length} companies available',
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: AppTheme.grey,
-                              fontFamily: 'Literata',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: Container(
-                        padding: EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: AppColors.chipFill(context),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.close,
-                          size: 20,
-                          color: AppTheme.grey600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              // Search bar
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: AppColors.chipFill(context),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: TextField(
-                    controller: _companySearchController,
-                    decoration: InputDecoration(
-                      hintText: _localizations.searchByCompany,
-                      hintStyle: TextStyle(
-                        color: AppTheme.grey400,
-                        fontFamily: 'Literata',
-                      ),
-                      prefixIcon: Icon(
-                        Icons.search_rounded,
-                        color: AppTheme.grey400,
-                      ),
-                      border: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
-                    ),
-                    onChanged: (query) {
-                      _filterCompanies(query);
-                      setModalState(() {});
-                    },
-                  ),
-                ),
-              ),
-              SizedBox(height: 16),
-              // Divider
-              Container(height: 1, color: AppColors.border(context)),
-              // Company list
-              Expanded(
-                child: _filteredCompanies.isEmpty
-                    ? ListView(
-                        controller: controller,
-                        children: [
-                          const SizedBox(height: 64),
-                          Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.business_outlined,
-                                  size: 64,
-                                  color: AppTheme.grey300,
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  _companySearchController.text.isEmpty
-                                      ? _localizations.noCompaniesAvailable
-                                      : _localizations.noCompaniesFound,
-                                  style: TextStyle(
-                                    color: AppTheme.grey,
-                                    fontSize: 15,
-                                    fontFamily: 'Literata',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      )
-                    : ListView.separated(
-                        controller: controller,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                        itemCount: _filteredCompanies.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 8),
-                        itemBuilder: (context, index) {
-                          final company = _filteredCompanies[index];
-                          final isSelected =
-                              _selectedCompany?['id'] == company['id'];
-                          return Material(
-                            color: AppTheme.transparent,
-                            child: InkWell(
-                              onTap: () {
-                                setState(() {
-                                  _selectedCompany = company;
-                                });
-                                Navigator.pop(context);
-                              },
-                              borderRadius: BorderRadius.circular(14),
-                              child: Container(
-                                padding: EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? AppTheme.paletteFF7B68EE.withValues(
-                                          alpha: 0.08,
-                                        )
-                                      : AppColors.scaffold(context),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: isSelected
-                                        ? AppTheme.paletteFF7B68EE
-                                        : AppColors.border(context),
-                                    width: isSelected ? 1.5 : 1,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 48,
-                                      height: 48,
-                                      decoration: BoxDecoration(
-                                        color: AppTheme.paletteFF7B68EE
-                                            .withValues(alpha: 0.1),
-                                        borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: Center(
-                                        child: Text(
-                                          (company['companyName'] as String)
-                                                  .isNotEmpty
-                                              ? (company['companyName']
-                                                        as String)
-                                                    .substring(0, 1)
-                                                    .toUpperCase()
-                                              : 'C',
-                                          style: const TextStyle(
-                                            color: AppTheme.paletteFF7B68EE,
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 20,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 14),
-                                    Expanded(
-                                      child: Text(
-                                        company['companyName'],
-                                        style: const TextStyle(
-                                          fontFamily: 'Literata',
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 15,
-                                        ),
-                                      ),
-                                    ),
-                                    if (isSelected)
-                                      const Icon(
-                                        Icons.check_circle,
-                                        color: AppTheme.paletteFF7B68EE,
-                                        size: 22,
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-              ),
-            ],
-          ),
-        ),
-      ),
+  Future<void> _showCompanySelectionBottomSheet() async {
+    final company = await PurchaseCompanyPickSheet.show(
+      context,
+      companies: _companies,
+      selectedId: _selectedCompany?['id']?.toString(),
     );
+    if (company != null && mounted) {
+      setState(() => _selectedCompany = company);
+    }
   }
 
   void _calculateTotal() {
@@ -2255,8 +1945,14 @@ class _PurchasePageState extends State<PurchasePage>
       if (match.isNotEmpty) _selectedCompany = match;
     }
 
-    // Supplier: the one chosen while creating, else the product's default.
-    if (supplier != null && supplier.isNotEmpty) {
+    // Supplier: locked cart supplier wins; else chosen-on-create; else default.
+    if (_supplierLocked) {
+      if (_selectedSupplier == null && widget.lockedSupplier != null) {
+        _selectedSupplier = Map<String, dynamic>.from(widget.lockedSupplier!);
+      } else if (supplier != null && supplier.isNotEmpty) {
+        _selectedSupplier = supplier;
+      }
+    } else if (supplier != null && supplier.isNotEmpty) {
       _selectedSupplier = supplier;
     } else if (product.defaultSupplierId != null &&
         product.defaultSupplierId!.isNotEmpty) {
@@ -2610,6 +2306,13 @@ class _PurchasePageState extends State<PurchasePage>
       return;
     }
 
+    if (_selectedSupplier == null && widget.lockedSupplier == null) {
+      GlassyToast.show(context, _localizations.pleaseSelectSupplier, kind: GlassyToastKind.warning);
+      return;
+    }
+    if (_selectedSupplier == null && widget.lockedSupplier != null) {
+      _selectedSupplier = Map<String, dynamic>.from(widget.lockedSupplier!);
+    }
     if (_selectedSupplier == null) {
       GlassyToast.show(context, _localizations.pleaseSelectSupplier, kind: GlassyToastKind.warning);
       return;
@@ -2805,6 +2508,83 @@ class _PurchasePageState extends State<PurchasePage>
               ' @ ${MoneyFormat.rupee(price)}/$stockUnit'
         : null;
 
+    final notes = () {
+      final userNotes = _notesController.text.trim();
+      if (packNote != null && userNotes.isNotEmpty) {
+        return '$packNote; $userNotes';
+      }
+      if (packNote != null) return packNote;
+      return userNotes.isNotEmpty ? userNotes : null;
+    }();
+    final batchNumber =
+        PurchaseSettingsService.instance.showBatchNumber &&
+                _batchNumberController.text.trim().isNotEmpty
+            ? _batchNumberController.text.trim()
+            : null;
+
+    final customColumns = ProductSettingsService.instance.activeCustomColumns;
+    final customFieldsJson = customColumns.isEmpty
+        ? null
+        : PurchaseProductCustomFields.encodeJsonForUpdate(
+            PurchaseProductCustomFields.collect(
+              columns: customColumns,
+              textValues: {
+                for (final e in _customTextControllers.entries)
+                  e.key: e.value.text,
+              },
+              fieldValues: _customFieldValues,
+            ),
+          );
+    final locationTrimmed = _storageLocationController.text.trim();
+    final locationValue = locationTrimmed.isEmpty ? null : locationTrimmed;
+    final nested = buyingAsPack ? _nestedPackFactors() : null;
+    final lineTotal = taxSnapshot.totalAmount;
+
+    // Cart session: return a line DTO — do not write stock / ledger yet.
+    if (widget.cartLineMode) {
+      final line = PurchaseCartLine(
+        id: const Uuid().v4(),
+        productId: product.id,
+        productName: product.name,
+        companyId: _selectedCompany?['id']?.toString(),
+        companyName: _selectedCompany?['companyName']?.toString(),
+        modelName: '',
+        category: product.category,
+        quantity: quantity,
+        unit: stockUnit,
+        displayQty: enteredQty,
+        displayUnit: buyingAsPack
+            ? purchasePackUnit
+            : (buyingAsAlternate ? _alternatePurchaseUnit! : stockUnit),
+        purchasePrice: price,
+        salesPrice: salesPrice,
+        packSalesPrice: packSalesPrice,
+        batchNumber: batchNumber,
+        productionDate: _productionDate,
+        expiryDate: _expiryDate,
+        warrantyMonths: _selectedWarranty ?? 0,
+        notes: notes,
+        isGstApplied: taxSnapshot.isGstApplied,
+        isInterstate: taxSnapshot.isInterstate,
+        cgstPercent: _purchaseCgstPercent,
+        sgstPercent: _purchaseSgstPercent,
+        gstMode: _purchaseGstMode,
+        hsnCode: _purchaseHsnCode,
+        claimItc: _claimItc,
+        taxSnapshot: taxSnapshot,
+        lineTotal: lineTotal,
+        unitsPerPack: buyingAsPack ? unitsPerPack : null,
+        packUnit: buyingAsPack ? purchasePackUnit : null,
+        storageLocation: locationValue,
+        customFieldsJson: customFieldsJson,
+        innerUnit: nested != null ? _innerUnit : null,
+        innerUnitsPerPack: nested?.innerCount,
+        baseQtyPerInner: nested?.basePerInner,
+      );
+      if (mounted) Navigator.of(context).pop(line);
+      return;
+    }
+
     setState(() => _isLoading = true);
 
     try {
@@ -2821,22 +2601,11 @@ class _PurchasePageState extends State<PurchasePage>
             unit: stockUnit,
             purchasePrice: price,
             salesPrice: salesPrice,
-            batchNumber:
-                PurchaseSettingsService.instance.showBatchNumber &&
-                    _batchNumberController.text.trim().isNotEmpty
-                ? _batchNumberController.text.trim()
-                : null,
+            batchNumber: batchNumber,
             productionDate: _productionDate,
             expiryDate: _expiryDate,
             warrantyMonths: _selectedWarranty ?? 0,
-            notes: () {
-              final userNotes = _notesController.text.trim();
-              if (packNote != null && userNotes.isNotEmpty) {
-                return '$packNote; $userNotes';
-              }
-              if (packNote != null) return packNote;
-              return userNotes.isNotEmpty ? userNotes : null;
-            }(),
+            notes: notes,
             isGstApplied: taxSnapshot.isGstApplied,
             isInterstate: taxSnapshot.isInterstate,
             cgstPercent: _purchaseCgstPercent,
@@ -3005,14 +2774,6 @@ class _PurchasePageState extends State<PurchasePage>
     _notesController.dispose();
     _productSearchController.dispose();
     _supplierSearchController.dispose();
-    _companySearchController.dispose();
-    _newSupplierFirstNameController.dispose();
-    _newSupplierLastNameController.dispose();
-    _newSupplierContactController.dispose();
-    _newSupplierAddressController.dispose();
-    _newCompanyNameController.dispose();
-    _newCompanyContactController.dispose();
-    _newCompanyAddressController.dispose();
     _productionDateController.dispose();
     _expiryDateController.dispose();
     _batchNumberController.dispose();
@@ -3030,552 +2791,19 @@ class _PurchasePageState extends State<PurchasePage>
     super.dispose();
   }
 
-  void _showAddSupplierDialog() {
-    _newSupplierFirstNameController.clear();
-    _newSupplierLastNameController.clear();
-    _newSupplierContactController.clear();
-    _newSupplierAddressController.clear();
-
-    showAppBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.transparent,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setSheetState) => SingleChildScrollView(
-          child: Padding(
-            padding: EdgeInsets.only(
-              left: 20,
-              right: 20,
-              top: 8,
-              bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const GlassSheetHandle(),
-                const SizedBox(height: 8),
-                // Header
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppTheme.headerDarkStart,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        Icons.person_add_rounded,
-                        color: AppTheme.white,
-                        size: 22,
-                      ),
-                    ),
-                    SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _localizations.addNewSupplier,
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              fontFamily: 'Literata',
-                              color: AppColors.accent(context),
-                            ),
-                          ),
-                          Text(
-                            _localizations.createNewSupplierRecord,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: AppTheme.grey,
-                              fontFamily: 'Literata',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: Container(
-                        padding: EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: AppColors.chipFill(context),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.close,
-                          size: 20,
-                          color: AppTheme.grey600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                // Form fields
-                _buildBottomSheetTextField(
-                  controller: _newSupplierFirstNameController,
-                  label: _localizations.firstName,
-                  hint: _localizations.enterFirstName,
-                  icon: Icons.person_outline,
-                  isRequired: true,
-                  onChanged: (_) => setSheetState(() {}),
-                ),
-                const SizedBox(height: 16),
-                _buildBottomSheetTextField(
-                  controller: _newSupplierLastNameController,
-                  label: _localizations.lastName,
-                  hint: _localizations.enterLastName,
-                  icon: Icons.person_outline,
-                  isRequired: true,
-                  onChanged: (_) => setSheetState(() {}),
-                ),
-                const SizedBox(height: 16),
-                _buildBottomSheetTextField(
-                  controller: _newSupplierContactController,
-                  label: _localizations.contactNumber,
-                  hint: _localizations.enterTenDigitNumber,
-                  icon: Icons.phone_outlined,
-                  keyboardType: TextInputType.phone,
-                  maxLength: 10,
-                  onChanged: (_) => setSheetState(() {}),
-                ),
-                const SizedBox(height: 16),
-                _buildBottomSheetTextField(
-                  controller: _newSupplierAddressController,
-                  label: _localizations.address,
-                  hint: _localizations.enterAddress,
-                  icon: Icons.location_on_outlined,
-                  maxLines: 3,
-                  onChanged: (_) => setSheetState(() {}),
-                ),
-                const SizedBox(height: 24),
-                // Action buttons
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.pop(context),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppTheme.grey700,
-                          side: BorderSide(color: AppTheme.grey300),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Text(
-                          _localizations.cancel,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontFamily: 'Literata',
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 2,
-                      child: ElevatedButton(
-                        onPressed:
-                            (_newSupplierFirstNameController.text
-                                    .trim()
-                                    .isEmpty ||
-                                _newSupplierLastNameController.text
-                                    .trim()
-                                    .isEmpty)
-                            ? null
-                            : () => _saveNewSupplier(context),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.action(context),
-                          foregroundColor: AppTheme.white,
-                          disabledBackgroundColor: AppTheme.grey300,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.add_rounded, size: 20),
-                            const SizedBox(width: 8),
-                            Text(
-                              _localizations.addSupplier,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontFamily: 'Literata',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // Reusable text field widget for bottom sheets
-  Widget _buildBottomSheetTextField({
-    required TextEditingController controller,
-    required String label,
-    required String hint,
-    required IconData icon,
-    bool isRequired = false,
-    TextInputType keyboardType = TextInputType.text,
-    int maxLines = 1,
-    int? maxLength,
-    Function(String)? onChanged,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppColors.accent(context),
-                fontFamily: 'Literata',
-              ),
-            ),
-            if (isRequired)
-              const Text(' *', style: TextStyle(color: AppTheme.red)),
-          ],
-        ),
-        const SizedBox(height: 8),
-        TextFormField(
-          controller: controller,
-          keyboardType: keyboardType,
-          maxLines: maxLines,
-          maxLength: maxLength,
-          onChanged: onChanged,
-          style: TextStyle(fontFamily: 'Literata'),
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: TextStyle(
-              color: AppTheme.grey400,
-              fontFamily: 'Literata',
-            ),
-            prefixIcon: Icon(icon, color: AppTheme.grey600),
-            counterText: '',
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppTheme.grey300),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppTheme.grey300),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(
-                color: AppColors.accent(context),
-                width: 2,
-              ),
-            ),
-            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            filled: true,
-            fillColor: AppColors.scaffold(context),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _saveNewSupplier(BuildContext dialogContext) async {
-    final firstName = _newSupplierFirstNameController.text.trim();
-    final lastName = _newSupplierLastNameController.text.trim();
-    final contact = _newSupplierContactController.text.trim();
-
-    if (firstName.isEmpty || lastName.isEmpty) {
-      if (dialogContext.mounted) {
-        GlassyToast.show(
-          dialogContext,
-          _localizations.firstLastNameRequired,
-          kind: GlassyToastKind.warning,
-        );
-      }
-      return;
-    }
-
-    // Capture values before closing sheet
-    final address = _newSupplierAddressController.text.trim();
-
-    // Close bottom sheet first before any async work
-    Navigator.of(dialogContext).pop();
-
-    try {
-      await SupplierOfflineController.instance.addSupplier(
-        firstName: firstName,
-        lastName: lastName,
-        supplierCode: '', // Optional - leave empty
-        contact: contact,
-        address: address,
-      );
-
-      // Show success toast
-      if (mounted) {
-        GlassyToast.show(context, _localizations.supplierAddedSuccessfully);
-      }
-
-      // Sync to server in background (don't block UI)
-      SupplierSyncService.instance.syncNow();
-
-      // Notify dashboard to refresh
-      DashboardRefreshService.instance.notifyDataChanged(
-        DataChangeType.supplier,
-      );
-    } catch (e) {
-      if (mounted) {
-        GlassyToast.show(
-          context,
-          '${_localizations.errorAddingSupplier}: $e',
-          isError: true,
-        );
-      }
-    }
-  }
-
-  void _showAddCompanyDialog() {
-    _newCompanyNameController.clear();
-    _newCompanyContactController.clear();
-    _newCompanyAddressController.clear();
-
-    showAppBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.transparent,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setSheetState) => SingleChildScrollView(
-          child: Padding(
-            padding: EdgeInsets.only(
-              left: 20,
-              right: 20,
-              top: 8,
-              bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const GlassSheetHandle(),
-                const SizedBox(height: 8),
-                // Header
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            AppTheme.paletteFF7B68EE,
-                            AppTheme.paletteFF7B68EE.withValues(alpha: 0.8),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        Icons.business_rounded,
-                        color: AppTheme.white,
-                        size: 22,
-                      ),
-                    ),
-                    SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _localizations.addNewCompany,
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                              fontFamily: 'Literata',
-                              color: AppColors.accent(context),
-                            ),
-                          ),
-                          Text(
-                            _localizations.createNewCompanyRecord,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: AppTheme.grey,
-                              fontFamily: 'Literata',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: Container(
-                        padding: EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: AppColors.chipFill(context),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.close,
-                          size: 20,
-                          color: AppTheme.grey600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                // Form fields
-                _buildBottomSheetTextField(
-                  controller: _newCompanyNameController,
-                  label: _localizations.companyName,
-                  hint: _localizations.enterCompanyName,
-                  icon: Icons.business_outlined,
-                  isRequired: true,
-                  onChanged: (_) => setSheetState(() {}),
-                ),
-                const SizedBox(height: 16),
-                _buildBottomSheetTextField(
-                  controller: _newCompanyContactController,
-                  label: _localizations.contactNumber,
-                  hint: _localizations.enterTenDigitNumber,
-                  icon: Icons.phone_outlined,
-                  keyboardType: TextInputType.phone,
-                  maxLength: 10,
-                  onChanged: (_) => setSheetState(() {}),
-                ),
-                const SizedBox(height: 16),
-                _buildBottomSheetTextField(
-                  controller: _newCompanyAddressController,
-                  label: _localizations.address,
-                  hint: _localizations.enterAddress,
-                  icon: Icons.location_on_outlined,
-                  maxLines: 3,
-                  onChanged: (_) => setSheetState(() {}),
-                ),
-                const SizedBox(height: 24),
-                // Action buttons
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.pop(context),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppTheme.grey700,
-                          side: BorderSide(color: AppTheme.grey300),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Text(
-                          _localizations.cancel,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontFamily: 'Literata',
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 2,
-                      child: ElevatedButton(
-                        onPressed: _newCompanyNameController.text.trim().isEmpty
-                            ? null
-                            : () => _saveNewCompany(context),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.action(context),
-                          foregroundColor: AppTheme.white,
-                          disabledBackgroundColor: AppTheme.grey300,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.add_rounded, size: 20),
-                            const SizedBox(width: 8),
-                            Text(
-                              _localizations.addCompany,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontFamily: 'Literata',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _saveNewCompany(BuildContext dialogContext) async {
-    final companyName = _newCompanyNameController.text.trim();
-
-    if (companyName.isEmpty) {
-      if (dialogContext.mounted) {
-        GlassyToast.show(
-          dialogContext,
-          _localizations.companyNameIsRequired,
-          kind: GlassyToastKind.warning,
-        );
-      }
-      return;
-    }
-
-    // Capture values before async gap
-    final contact = _newCompanyContactController.text.trim();
-    final address = _newCompanyAddressController.text.trim();
-
-    // Close bottom sheet first before any async work
-    Navigator.of(dialogContext).pop();
-
-    try {
-      await CompanyOfflineController.instance.addCompany(
-        companyName: companyName,
-        contact: contact,
-        address: address,
-      );
-
-      // Show success toast
-      if (mounted) {
-        GlassyToast.show(context, _localizations.companyAddedSuccessfully);
-      }
-
-      // Sync to server in background (don't block UI)
-      CompanySyncService.instance.syncNow();
-
-      // Notify dashboard to refresh
-      DashboardRefreshService.instance.notifyDataChanged(
-        DataChangeType.company,
-      );
-    } catch (e) {
-      if (mounted) {
-        GlassyToast.show(context, GlassyToastStyle.userFacingMessage(e, fallback: 'Error adding company'), isError: true);
-      }
-    }
+  /// Quick-add supplier via AppFormSheet; auto-selects on the purchase form.
+  Future<Map<String, dynamic>?> _quickAddAndSelectSupplier([
+    BuildContext? hostContext,
+  ]) async {
+    final result = await QuickAddPartySheet.supplier(hostContext ?? context);
+    if (result == null || !mounted) return null;
+    final item = Map<String, dynamic>.from(result.pickerItem);
+    setState(() {
+      addPickerItemIfAbsent(_suppliers, item);
+      _filteredSuppliers = List<Map<String, dynamic>>.from(_suppliers);
+      _selectedSupplier = item;
+    });
+    return item;
   }
 
   /// Same basis as the pricing "Invoice total" card: pack qty → stock qty,
@@ -3668,6 +2896,9 @@ class _PurchasePageState extends State<PurchasePage>
     );
   }
 
+  bool get _supplierLocked =>
+      widget.cartLineMode || widget.lockedSupplier != null;
+
   Widget _buildMobilePurchaseForm() {
     return Column(
       children: [
@@ -3676,8 +2907,10 @@ class _PurchasePageState extends State<PurchasePage>
         _buildStockEntryCard(),
         const SizedBox(height: 14),
         _buildPricingSection(),
-        const SizedBox(height: 14),
-        _buildSupplierCard(),
+        if (!_supplierLocked) ...[
+          const SizedBox(height: 14),
+          _buildSupplierCard(),
+        ],
         const SizedBox(height: 14),
         _buildMoreDetailsSection(),
         const SizedBox(height: 8),
@@ -3706,8 +2939,10 @@ class _PurchasePageState extends State<PurchasePage>
           flex: 9,
           child: Column(
             children: [
-              _buildSupplierCard(),
-              const SizedBox(height: 14),
+              if (!_supplierLocked) ...[
+                _buildSupplierCard(),
+                const SizedBox(height: 14),
+              ],
               _buildMoreDetailsSection(),
             ],
           ),
@@ -3806,8 +3041,12 @@ class _PurchasePageState extends State<PurchasePage>
             Expanded(
               flex: 3,
               child: AppPillButton(
-                label: _localizations.recordPurchase,
-                icon: Icons.check_circle_rounded,
+                label: widget.cartLineMode
+                    ? _localizations.addToCart
+                    : _localizations.recordPurchase,
+                icon: widget.cartLineMode
+                    ? Icons.add_shopping_cart_rounded
+                    : Icons.check_circle_rounded,
                 expanded: true,
                 loading: _isLoading,
                 onPressed: _isLoading ? null : _processPurchase,
@@ -3820,11 +3059,17 @@ class _PurchasePageState extends State<PurchasePage>
   }
 
   Widget _buildHeader() {
+    final cartMode = widget.cartLineMode;
+    final lockedName = _selectedSupplier?['fullName']?.toString();
     return AppTopBar(
-      title: _localizations.addPurchase,
-      subtitle: _localizations.recordNewInventoryPurchase,
+      title: cartMode
+          ? _localizations.addProductToCart
+          : _localizations.addPurchase,
+      subtitle: cartMode && lockedName != null && lockedName.isNotEmpty
+          ? lockedName
+          : _localizations.recordNewInventoryPurchase,
       actions: [
-        if (InvoiceScannerPage.entryVisible)
+        if (!cartMode && InvoiceScannerPage.entryVisible)
           AppTopBar.action(
             icon: Icons.barcode_reader,
             onTap: () async {
@@ -3837,10 +3082,11 @@ class _PurchasePageState extends State<PurchasePage>
               }
             },
           ),
-        AppTopBar.action(
-          icon: Icons.settings_rounded,
-          onTap: () => showAppPage(context, const PurchaseSettingsPage()),
-        ),
+        if (!cartMode)
+          AppTopBar.action(
+            icon: Icons.settings_rounded,
+            onTap: () => showAppPage(context, const PurchaseSettingsPage()),
+          ),
       ],
     );
   }
@@ -4135,7 +3381,9 @@ class _PurchasePageState extends State<PurchasePage>
             value: _selectedSupplier?['fullName']?.toString(),
             icon: Icons.person_outline_rounded,
             onSelect: _showSupplierSelectionBottomSheet,
-            onAdd: _showAddSupplierDialog,
+            onAdd: () {
+              _quickAddAndSelectSupplier();
+            },
           ),
         ],
       ),
@@ -4194,7 +3442,12 @@ class _PurchasePageState extends State<PurchasePage>
                     value: _selectedCompany?['companyName']?.toString(),
                     icon: Icons.badge_outlined,
                     onSelect: _showCompanySelectionBottomSheet,
-                    onAdd: _showAddCompanyDialog,
+                    onAdd: () async {
+                      final added = await QuickAddPartySheet.company(context);
+                      if (added != null && mounted) {
+                        setState(() => _selectedCompany = added.pickerItem);
+                      }
+                    },
                   ),
                   if (showDates) ...[
                     const SizedBox(height: 14),

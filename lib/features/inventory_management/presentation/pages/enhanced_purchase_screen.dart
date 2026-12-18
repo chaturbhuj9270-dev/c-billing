@@ -35,10 +35,11 @@ import '../../../product/offline/entities/product_entity.dart';
 import '../../../product/data/services/product_sync_service.dart';
 import '../widgets/purchase_filter_widget.dart';
 import '../widgets/purchase_list_widget.dart';
-import 'purchase_page.dart';
+import 'purchase_cart_session_page.dart';
 import 'purchase_settings_page.dart';
 import 'purchase_report_settings_page.dart';
 import 'invoice_scanner_page.dart';
+import '../widgets/purchase_supplier_pick_sheet.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
@@ -300,10 +301,14 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
         .listen(reloadIfMounted);
   }
 
-  // Navigate to add purchase page
+  // Supplier pick → multi-product cart session → back here
   void _navigateToAddPurchase() async {
-    await showAppPage(context, const PurchasePage(isEmbedded: false));
-    // Reload purchases after returning from add page
+    final supplier = await PurchaseSupplierPickSheet.show(context);
+    if (supplier == null || !mounted) return;
+    await showAppPage(
+      context,
+      PurchaseCartSessionPage(supplier: supplier),
+    );
     _loadPurchasesFromLocal();
   }
 

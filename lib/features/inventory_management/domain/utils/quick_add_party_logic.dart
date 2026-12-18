@@ -33,17 +33,31 @@ Map<String, dynamic> companyPickerMap({
   required String companyName,
 }) => {'id': id, 'companyName': companyName};
 
+/// Purchase / product picker id for a supplier entity.
+/// Matches [PurchasePage] stream mapping: `serverId ?? localId.toString()`
+/// (no `local_` prefix) so cart lock and form selection stay consistent.
+String purchaseSupplierPickerId({String? serverId, required int localId}) {
+  if (serverId != null && serverId.isNotEmpty) return serverId;
+  return localId.toString();
+}
+
 /// Picker map for a supplier, same shape the add-product sheet already uses.
 Map<String, dynamic> supplierPickerMap({
   required String id,
   required String firstName,
   required String lastName,
-}) => {
-  'id': id,
-  'firstName': firstName,
-  'lastName': lastName,
-  'fullName': '$firstName $lastName'.trim(),
-};
+  String? gstNumber,
+}) {
+  final map = <String, dynamic>{
+    'id': id,
+    'firstName': firstName,
+    'lastName': lastName,
+    'fullName': '$firstName $lastName'.trim(),
+  };
+  final gst = gstNumber?.trim();
+  if (gst != null && gst.isNotEmpty) map['gstNumber'] = gst;
+  return map;
+}
 
 /// Adds [item] to [list] unless one with the same `id` is already present.
 void addPickerItemIfAbsent(

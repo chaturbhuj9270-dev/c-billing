@@ -9646,6 +9646,204 @@ class AppLocalizations {
     }
   }
 
+  String get purchaseCartTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.purchaseCartTitle;
+      case 'Marathi':
+        return MarathiLocalization.purchaseCartTitle;
+      default:
+        return EnglishLocalization.purchaseCartTitle;
+    }
+  }
+
+  String get addProductToCart {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.addProductToCart;
+      case 'Marathi':
+        return MarathiLocalization.addProductToCart;
+      default:
+        return EnglishLocalization.addProductToCart;
+    }
+  }
+
+  String get addToCart {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.addToCart;
+      case 'Marathi':
+        return MarathiLocalization.addToCart;
+      default:
+        return EnglishLocalization.addToCart;
+    }
+  }
+
+  String get payAndSave {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.payAndSave;
+      case 'Marathi':
+        return MarathiLocalization.payAndSave;
+      default:
+        return EnglishLocalization.payAndSave;
+    }
+  }
+
+  String get saveOnCredit {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.saveOnCredit;
+      case 'Marathi':
+        return MarathiLocalization.saveOnCredit;
+      default:
+        return EnglishLocalization.saveOnCredit;
+    }
+  }
+
+  String get amountDue {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.amountDue;
+      case 'Marathi':
+        return MarathiLocalization.amountDue;
+      default:
+        return EnglishLocalization.amountDue;
+    }
+  }
+
+  String get previousPendingPayable {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.previousPendingPayable;
+      case 'Marathi':
+        return MarathiLocalization.previousPendingPayable;
+      default:
+        return EnglishLocalization.previousPendingPayable;
+    }
+  }
+
+  String get cartGrandTotal {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.cartGrandTotal;
+      case 'Marathi':
+        return MarathiLocalization.cartGrandTotal;
+      default:
+        return EnglishLocalization.cartGrandTotal;
+    }
+  }
+
+  String get cartEmptyHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.cartEmptyHint;
+      case 'Marathi':
+        return MarathiLocalization.cartEmptyHint;
+      default:
+        return EnglishLocalization.cartEmptyHint;
+    }
+  }
+
+  String get yourCartIsEmpty {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.yourCartIsEmpty;
+      case 'Marathi':
+        return MarathiLocalization.yourCartIsEmpty;
+      default:
+        return EnglishLocalization.yourCartIsEmpty;
+    }
+  }
+
+  String get amountDueBreakdown {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.amountDueBreakdown;
+      case 'Marathi':
+        return MarathiLocalization.amountDueBreakdown;
+      default:
+        return EnglishLocalization.amountDueBreakdown;
+    }
+  }
+
+  String cartEmptyForSupplier(String supplierName) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.cartEmptyForSupplier(supplierName);
+      case 'Marathi':
+        return MarathiLocalization.cartEmptyForSupplier(supplierName);
+      default:
+        return EnglishLocalization.cartEmptyForSupplier(supplierName);
+    }
+  }
+
+  String cartItemsBadge(int count) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.cartItemsBadge(count);
+      case 'Marathi':
+        return MarathiLocalization.cartItemsBadge(count);
+      default:
+        return EnglishLocalization.cartItemsBadge(count);
+    }
+  }
+
+  String get discardCartConfirm {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.discardCartConfirm;
+      case 'Marathi':
+        return MarathiLocalization.discardCartConfirm;
+      default:
+        return EnglishLocalization.discardCartConfirm;
+    }
+  }
+
+  String get purchasePaymentCheck {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.purchasePaymentCheck;
+      case 'Marathi':
+        return MarathiLocalization.purchasePaymentCheck;
+      default:
+        return EnglishLocalization.purchasePaymentCheck;
+    }
+  }
+
+  String get selectSupplierToPurchase {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.selectSupplierToPurchase;
+      case 'Marathi':
+        return MarathiLocalization.selectSupplierToPurchase;
+      default:
+        return EnglishLocalization.selectSupplierToPurchase;
+    }
+  }
+
+  String get purchaseCartSaved {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.purchaseCartSaved;
+      case 'Marathi':
+        return MarathiLocalization.purchaseCartSaved;
+      default:
+        return EnglishLocalization.purchaseCartSaved;
+    }
+  }
+
+  String get purchaseCartPaidSaved {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.purchaseCartPaidSaved;
+      case 'Marathi':
+        return MarathiLocalization.purchaseCartPaidSaved;
+      default:
+        return EnglishLocalization.purchaseCartPaidSaved;
+    }
+  }
+
   String get recordNewInventoryPurchase {
     switch (languageCode) {
       case 'Hindi':

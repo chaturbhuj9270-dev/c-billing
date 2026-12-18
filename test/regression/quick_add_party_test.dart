@@ -46,6 +46,42 @@ void main() {
       expect(supplierPickerMap(id: '1', firstName: 'Ravi', lastName: '')['fullName'], 'Ravi');
     });
 
+    test('supplier map optionally includes gstNumber', () {
+      final withGst = supplierPickerMap(
+        id: '7',
+        firstName: 'Ravi',
+        lastName: 'Kumar',
+        gstNumber: ' 27AAAAA0000A1Z5 ',
+      );
+      expect(withGst['gstNumber'], '27AAAAA0000A1Z5');
+      final without = supplierPickerMap(
+        id: '7',
+        firstName: 'Ravi',
+        lastName: 'Kumar',
+        gstNumber: '  ',
+      );
+      expect(without.containsKey('gstNumber'), isFalse);
+    });
+
+    test('purchaseSupplierPickerId matches PurchasePage stream (no local_ prefix)', () {
+      expect(
+        purchaseSupplierPickerId(serverId: 'srv_1', localId: 9),
+        'srv_1',
+      );
+      expect(
+        purchaseSupplierPickerId(serverId: '', localId: 9),
+        '9',
+      );
+      expect(
+        purchaseSupplierPickerId(serverId: null, localId: 42),
+        '42',
+      );
+      expect(
+        purchaseSupplierPickerId(serverId: null, localId: 42).startsWith('local_'),
+        isFalse,
+      );
+    });
+
     test('addPickerItemIfAbsent does not duplicate', () {
       final list = <Map<String, dynamic>>[
         companyPickerMap(id: 'a', companyName: 'A'),

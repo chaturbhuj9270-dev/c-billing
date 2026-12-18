@@ -1009,6 +1009,28 @@ class HindiLocalization {
   static const String enterTenDigitNumber = '10 अंकों का नंबर दर्ज करें';
   static const String createNewCompanyRecord = 'एक नया कंपनी रिकॉर्ड बनाएं';
   static const String addPurchase = 'खरीदारी जोड़ें';
+  static const String purchaseCartTitle = 'खरीद कार्ट';
+  static const String addProductToCart = 'उत्पाद जोड़ें';
+  static const String addToCart = 'कार्ट में डालें';
+  static const String payAndSave = 'भुगतान करके सहेजें';
+  static const String saveOnCredit = 'उधार पर सहेजें';
+  static const String amountDue = 'देय राशि';
+  static const String previousPendingPayable = 'पिछला बकाया';
+  static const String cartGrandTotal = 'कार्ट कुल';
+  static const String cartEmptyHint = 'इस सप्लायर के लिए उत्पाद जोड़ें';
+  static const String yourCartIsEmpty = 'आपका कार्ट खाली है';
+  static const String amountDueBreakdown = 'कार्ट कुल + पिछला बकाया';
+  static String cartEmptyForSupplier(String supplierName) =>
+      '$supplierName से खरीदे गए उत्पाद जोड़ें ताकि यह खरीद दर्ज हो सके।';
+  static String cartItemsBadge(int count) =>
+      count == 1 ? '1 आइटम' : '$count आइटम';
+  static const String discardCartConfirm =
+      'कार्ट छोड़कर वापस जाएँ? बिना सहेजे उत्पाद खो जाएँगे।';
+  static const String purchasePaymentCheck = 'चेक';
+  static const String selectSupplierToPurchase = 'सप्लायर चुनें';
+  static const String purchaseCartSaved = 'खरीद सहेजी गई';
+  static const String purchaseCartPaidSaved =
+      'खरीद सहेजी गई और भुगतान दर्ज हुआ';
   static const String recordNewInventoryPurchase =
       'नई इन्वेंटरी खरीदारी दर्ज करें';
   static const String selectionDetails = 'चयन विवरण';

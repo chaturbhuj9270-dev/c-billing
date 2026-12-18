@@ -1013,6 +1013,28 @@ class MarathiLocalization {
   static const String enterTenDigitNumber = '10 अंकी क्रमांक प्रविष्ट करा';
   static const String createNewCompanyRecord = 'नवीन कंपनी रेकॉर्ड तयार करा';
   static const String addPurchase = 'खरेदी जोडा';
+  static const String purchaseCartTitle = 'खरेदी कार्ट';
+  static const String addProductToCart = 'उत्पाद जोडा';
+  static const String addToCart = 'कार्टमध्ये टाका';
+  static const String payAndSave = 'पेमेंट करून जतन करा';
+  static const String saveOnCredit = 'उधारीवर जतन करा';
+  static const String amountDue = 'देय रक्कम';
+  static const String previousPendingPayable = 'मागील बाकी';
+  static const String cartGrandTotal = 'कार्ट एकूण';
+  static const String cartEmptyHint = 'या पुरवठादारासाठी उत्पाद जोडा';
+  static const String yourCartIsEmpty = 'तुमची कार्ट रिकामी आहे';
+  static const String amountDueBreakdown = 'कार्ट एकूण + मागील बाकी';
+  static String cartEmptyForSupplier(String supplierName) =>
+      '$supplierName कडून खरेदी केलेली उत्पादे जोडा जेणेकरून ही खरेदी नोंदवता येईल.';
+  static String cartItemsBadge(int count) =>
+      count == 1 ? '1 आयटम' : '$count आयटम';
+  static const String discardCartConfirm =
+      'कार्ट रद्द करून मागे जायचे? न जतन केलेली उत्पादे गमावाल.';
+  static const String purchasePaymentCheck = 'चेक';
+  static const String selectSupplierToPurchase = 'पुरवठादार निवडा';
+  static const String purchaseCartSaved = 'खरेदी जतन झाली';
+  static const String purchaseCartPaidSaved =
+      'खरेदी जतन झाली आणि पेमेंट नोंदले';
   static const String recordNewInventoryPurchase =
       'नवीन इन्व्हेंटरी खरेदी नोंदवा';
   static const String selectionDetails = 'निवड तपशील';

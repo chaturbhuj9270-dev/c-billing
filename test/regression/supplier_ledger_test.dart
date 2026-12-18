@@ -168,6 +168,8 @@ void main() {
       expect(SupplierLedgerMath.normalizePaymentMethod('cash'), 'Cash');
       expect(SupplierLedgerMath.normalizePaymentMethod('UPI'), 'UPI');
       expect(SupplierLedgerMath.normalizePaymentMethod('bank transfer'), 'Bank');
+      expect(SupplierLedgerMath.normalizePaymentMethod('Check'), 'Bank');
+      expect(SupplierLedgerMath.normalizePaymentMethod('Cheque'), 'Bank');
       expect(SupplierLedgerMath.normalizePaymentMethod(null), 'Cash');
     });
   });

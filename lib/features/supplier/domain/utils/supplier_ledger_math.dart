@@ -67,6 +67,7 @@ class SupplierLedgerMath {
   }
 
   /// Normalize UI payment method to Cash / UPI / Bank.
+  /// Check / Cheque / CHQ map to Bank (cheque settlement).
   static String normalizePaymentMethod(String? raw) {
     final v = (raw ?? '').trim().toUpperCase();
     if (v == 'CASH') return 'Cash';
@@ -74,7 +75,10 @@ class SupplierLedgerMath {
     if (v == 'BANK' ||
         v == 'BANK TRANSFER' ||
         v == 'ONLINE' ||
-        v == 'ONLINE TRANSFER') {
+        v == 'ONLINE TRANSFER' ||
+        v == 'CHECK' ||
+        v == 'CHEQUE' ||
+        v == 'CHQ') {
       return 'Bank';
     }
     if (raw == null || raw.trim().isEmpty) return 'Cash';
