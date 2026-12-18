@@ -5273,9 +5273,19 @@
         "Edit Purchase for pack products shows the same master/subunit pricing fields as Add (units-per-master, Purchase ₹/master, auto ₹/subunit, Sale ₹/master, Sale ₹/subunit) via PackPurchasePricing.seedEditPackForm / resolveEditPackSave; FIFO batch still stores base qty and base unit cost. Non-pack edits keep the flat purchase+sale row.",
         "Billing _findProductById uses billLineProductId (strip `_batch_`) + productIdsMatch so cart lines keyed as productId_batch_N still load packSalesPrice when switching Strip↔Tablet; never treat pack list price as per-base without ÷ unitsPerPack.",
         "Cart sell-unit chips call BillCartSaleUnit.apply via _applyCartSaleUnit with catalogUnitsPerPack + pack/effectivePackSalesPrice so Tablet↔Strip recalculates sellingPrice, base qty (min one pack), and line/bill subtotal — never label-only when the line's unitsPerPack was stuck at 1.",
-        "Add/Edit Purchase and Billing sell-price edit require sale strictly above cost via SalePricePolicy (same unit / pack-aware base terms); soft GlassyToast.warning blocks save/apply. Does not change PackPurchasePricing, FIFO, GST or ledger writers."
+        "Add/Edit Purchase and Billing sell-price edit require sale strictly above cost via SalePricePolicy (same unit / pack-aware base terms); soft GlassyToast.warning blocks save/apply. Does not change PackPurchasePricing, FIFO, GST or ledger writers.",
+        "BatchSelectionSheet supportsPackSell uses PackUnitConversion.hasPack (not Purchase Settings isUnitAvailable) so master/subunit chips show for configured pack products. Billing batch cards do not show Cost Price (purchasePrice stays on BillItem for COGS only).",
+        "Inline cart qty TextFields refresh on sellUnit change via billItemQtyDisplayBasisChanged / billItemDisplayQtyText so Box→Item with unchanged base qty shows N (not stale 1) while lineTotal stays sellingPrice×baseQty."
       ],
       "anchors": [
+        {
+          "file": "lib/features/billing/presentation/widgets/billing_line_item_widgets.dart",
+          "contains": "bool billItemQtyDisplayBasisChanged"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+          "contains": "bool get supportsPackSell => PackUnitConversion.hasPack("
+        },
         {
           "file": "lib/core/services/pack_unit_conversion.dart",
           "contains": "sellPricePerBaseUnit"
@@ -5476,6 +5486,16 @@
           "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
           "contains": "CustomerTransactionOfflineController",
           "why": "edit purchase pack pricing must never write the customer ledger"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+          "contains": "localizations.costPrice",
+          "why": "billing BatchSelectionSheet must not show Cost Price to cashiers"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+          "contains": "isUnitAvailable(packUnit",
+          "why": "pack sale chips gate on hasPack for configured products, not Purchase Settings availableUnits"
         }
       ],
       "tests": [
@@ -5488,7 +5508,9 @@
         "test/regression/strip_tablet_pack_flow_test.dart",
         "test/regression/product_id_local_parse_test.dart",
         "test/regression/bill_cart_sale_unit_test.dart",
-        "test/regression/sale_price_policy_test.dart"
+        "test/regression/sale_price_policy_test.dart",
+        "test/regression/bill_line_qty_display_sync_test.dart",
+        "test/regression/billing_pack_sale_unit_test.dart"
       ]
     },
     {

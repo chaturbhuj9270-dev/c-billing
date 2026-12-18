@@ -5652,9 +5652,11 @@ class _BillingPageState extends State<BillingPage> {
     final base = item.unit?.toLowerCase() ?? '';
     if (base == 'kg' || base == 'ltr') return true;
     final product = _findProductById(item.productId);
-    final packUnit = product?.packUnit ?? item.sellUnit;
-    final units = product?.unitsPerPack ?? item.unitsPerPack;
-    return PackUnitConversion.hasPack(packUnit: packUnit, unitsPerPack: units);
+    if (product == null) return false;
+    return PackUnitConversion.hasPack(
+      packUnit: product.packUnit,
+      unitsPerPack: product.unitsPerPack,
+    );
   }
 
   BillItem _copyBillItemWithSaleUnit({
@@ -9214,8 +9216,9 @@ class _InlineQuantityFieldState extends State<_InlineQuantityField> {
   @override
   void didUpdateWidget(_InlineQuantityField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Update controller text if quantity changed externally (e.g., via +/- buttons)
-    if (!_isEditing && oldWidget.item.quantity != widget.item.quantity) {
+    // Refresh when qty or sell-unit basis changes (Box→Item often keeps base qty).
+    if (!_isEditing &&
+        billItemQtyDisplayBasisChanged(oldWidget.item, widget.item)) {
       _controller.text = _getDisplayValue();
     }
   }
@@ -9249,18 +9252,7 @@ class _InlineQuantityFieldState extends State<_InlineQuantityField> {
   }
 
   // Get the display value based on unit conversion
-  String _getDisplayValue() {
-    final item = widget.item;
-    final packUnit = billItemSellingAsPack(item) ? item.sellUnit : null;
-    final displayQty = PackUnitConversion.baseToDisplayQty(
-      baseQty: item.quantity,
-      sellUnit: item.sellUnit,
-      baseUnit: item.unit,
-      packUnit: packUnit,
-      unitsPerPack: item.unitsPerPack,
-    );
-    return Qty.formatDisplay(displayQty);
-  }
+  String _getDisplayValue() => billItemDisplayQtyText(widget.item);
 
   // Get the unit suffix for display
   String _getUnitSuffix() {

@@ -109,6 +109,34 @@ double displayUnitSellPrice(BillItem item) {
   return item.sellingPrice;
 }
 
+/// True when the inline qty TextField's displayed value may change.
+///
+/// Pack↔base sell-unit switches often keep the same base [BillItem.quantity]
+/// while display qty changes (1 Box → 10 Item).
+bool billItemQtyDisplayBasisChanged(BillItem previous, BillItem next) {
+  return previous.quantity != next.quantity ||
+      previous.sellUnit != next.sellUnit ||
+      previous.unit != next.unit ||
+      previous.unitsPerPack != next.unitsPerPack ||
+      previous.innerUnit != next.innerUnit ||
+      previous.baseQtyPerInner != next.baseQtyPerInner;
+}
+
+/// Qty string shown in the cart line TextField for [item]'s current sell unit.
+String billItemDisplayQtyText(BillItem item) {
+  final packUnit = billItemSellingAsPack(item) ? item.sellUnit : null;
+  final displayQty = PackUnitConversion.baseToDisplayQty(
+    baseQty: item.quantity,
+    sellUnit: item.sellUnit,
+    baseUnit: item.unit,
+    packUnit: packUnit,
+    unitsPerPack: item.unitsPerPack,
+    innerUnit: item.innerUnit,
+    baseQtyPerInner: item.baseQtyPerInner,
+  );
+  return Qty.formatDisplay(displayQty);
+}
+
 // Compact bill line list with +/- qty, inline qty edit, and tappable price - same as billing.
 class BillItemsLineList extends StatelessWidget {
   final List<BillItem> items;
@@ -891,7 +919,8 @@ class _InlineBillQuantityFieldState extends State<InlineBillQuantityField> {
   @override
   void didUpdateWidget(InlineBillQuantityField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_isEditing && oldWidget.item.quantity != widget.item.quantity) {
+    if (!_isEditing &&
+        billItemQtyDisplayBasisChanged(oldWidget.item, widget.item)) {
       _controller.text = _getDisplayValue();
     }
   }
@@ -922,19 +951,7 @@ class _InlineBillQuantityFieldState extends State<InlineBillQuantityField> {
     }
   }
 
-  String _getDisplayValue() {
-    final item = widget.item;
-    final packUnit =
-        billItemSellingAsPack(item) ? item.sellUnit : null;
-    final displayQty = PackUnitConversion.baseToDisplayQty(
-      baseQty: item.quantity,
-      sellUnit: item.sellUnit,
-      baseUnit: item.unit,
-      packUnit: packUnit,
-      unitsPerPack: item.unitsPerPack,
-    );
-    return Qty.formatDisplay(displayQty);
-  }
+  String _getDisplayValue() => billItemDisplayQtyText(widget.item);
 
   String _getUnitSuffix() {
     final item = widget.item;

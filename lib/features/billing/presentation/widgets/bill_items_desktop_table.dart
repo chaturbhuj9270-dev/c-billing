@@ -470,7 +470,8 @@ class _QtyEditorState extends State<_QtyEditor> {
   @override
   void didUpdateWidget(_QtyEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_editing && oldWidget.item.quantity != widget.item.quantity) {
+    if (!_editing &&
+        billItemQtyDisplayBasisChanged(oldWidget.item, widget.item)) {
       _controller.text = _display();
     }
   }
@@ -483,18 +484,7 @@ class _QtyEditorState extends State<_QtyEditor> {
     super.dispose();
   }
 
-  String _display() {
-    final item = widget.item;
-    final packUnit = billItemSellingAsPack(item) ? item.sellUnit : null;
-    final q = PackUnitConversion.baseToDisplayQty(
-      baseQty: item.quantity,
-      sellUnit: item.sellUnit,
-      baseUnit: item.unit,
-      packUnit: packUnit,
-      unitsPerPack: item.unitsPerPack,
-    );
-    return Qty.formatDisplay(q);
-  }
+  String _display() => billItemDisplayQtyText(widget.item);
 
   double _toBase(double display) {
     final item = widget.item;

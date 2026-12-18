@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/inventory_batch_sort.dart';
 import '../../../../core/services/pack_unit_conversion.dart';
-import '../../../../core/services/purchase_settings_service.dart';
 import '../../../../core/ui/glassy_toast.dart';
 import '../../../../core/utils/product_id_matching.dart';
 import '../../../../core/utils/money_format.dart';
@@ -1540,11 +1539,10 @@ class GroupedBillingProduct {
     return null;
   }
 
-  bool get supportsPackSell =>
-      unitsPerPack > 1 &&
-      packUnit != null &&
-      packUnit!.trim().isNotEmpty &&
-      PurchaseSettingsService.instance.isUnitAvailable(packUnit!);
+  bool get supportsPackSell => PackUnitConversion.hasPack(
+        packUnit: packUnit,
+        unitsPerPack: unitsPerPack,
+      );
 
   // Total stock across all batches
   double get totalStock {
@@ -1644,11 +1642,10 @@ class BatchSelectionSheet extends StatefulWidget {
     return null;
   }
 
-  bool get supportsPackSell =>
-      unitsPerPack > 1 &&
-      packUnit != null &&
-      packUnit!.trim().isNotEmpty &&
-      PurchaseSettingsService.instance.isUnitAvailable(packUnit!);
+  bool get supportsPackSell => PackUnitConversion.hasPack(
+        packUnit: packUnit,
+        unitsPerPack: unitsPerPack,
+      );
 
   @override
   State<BatchSelectionSheet> createState() => BatchSelectionSheetState();
@@ -2500,12 +2497,6 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                       value:
                           '₹${_money(_displaySellPrice(batch))}/$_selectedSellUnit',
                       valueColor: AppColors.action(context),
-                    ),
-                    const SizedBox(width: 8),
-                    _buildBatchInfoChip(
-                      label: widget.localizations.costPrice,
-                      value: '₹${_money(batch.purchasePrice)}',
-                      valueColor: AppColors.primaryText(context),
                     ),
                     const SizedBox(width: 8),
                     _buildBatchInfoChip(

@@ -108,5 +108,85 @@ void main() {
       expect(r.lineTotal, 100);
       expect(r.quantity, 10);
     });
+
+    test('repeated Item↔Box↔Item keeps correct per-base and line totals', () {
+      const itemSale = 250.0;
+      const boxSale = 2000.0;
+      const packN = 10;
+      var line = BillCartSaleUnit.apply(
+        currentBaseQty: 1,
+        newSellUnit: 'Item',
+        baseUnit: 'Item',
+        packUnit: 'Box',
+        itemUnitsPerPack: packN,
+        catalogUnitsPerPack: packN,
+        baseSalesPrice: itemSale,
+        packSalesPrice: boxSale,
+        maxStock: maxStock,
+      );
+      expect(line.sellingPricePerBase, itemSale);
+      expect(line.quantity, 1);
+      expect(line.lineTotal, itemSale);
+
+      line = BillCartSaleUnit.apply(
+        currentBaseQty: line.quantity,
+        newSellUnit: 'Box',
+        baseUnit: 'Item',
+        packUnit: 'Box',
+        itemUnitsPerPack: line.unitsPerPack,
+        catalogUnitsPerPack: packN,
+        baseSalesPrice: itemSale,
+        packSalesPrice: boxSale,
+        maxStock: maxStock,
+      );
+      expect(line.sellingPricePerBase, boxSale / packN);
+      expect(line.quantity, packN);
+      expect(line.lineTotal, boxSale);
+
+      line = BillCartSaleUnit.apply(
+        currentBaseQty: line.quantity,
+        newSellUnit: 'Item',
+        baseUnit: 'Item',
+        packUnit: 'Box',
+        itemUnitsPerPack: line.unitsPerPack,
+        catalogUnitsPerPack: packN,
+        baseSalesPrice: itemSale,
+        packSalesPrice: boxSale,
+        maxStock: maxStock,
+      );
+      expect(line.sellingPricePerBase, itemSale);
+      expect(line.quantity, packN);
+      expect(line.lineTotal, itemSale * packN);
+
+      line = BillCartSaleUnit.apply(
+        currentBaseQty: line.quantity,
+        newSellUnit: 'Box',
+        baseUnit: 'Item',
+        packUnit: 'Box',
+        itemUnitsPerPack: line.unitsPerPack,
+        catalogUnitsPerPack: packN,
+        baseSalesPrice: itemSale,
+        packSalesPrice: boxSale,
+        maxStock: maxStock,
+      );
+      expect(line.sellingPricePerBase, boxSale / packN);
+      expect(line.quantity, packN);
+      expect(line.lineTotal, boxSale);
+
+      line = BillCartSaleUnit.apply(
+        currentBaseQty: line.quantity,
+        newSellUnit: 'Item',
+        baseUnit: 'Item',
+        packUnit: 'Box',
+        itemUnitsPerPack: line.unitsPerPack,
+        catalogUnitsPerPack: packN,
+        baseSalesPrice: itemSale,
+        packSalesPrice: boxSale,
+        maxStock: maxStock,
+      );
+      expect(line.sellingPricePerBase, itemSale);
+      expect(line.quantity, packN);
+      expect(line.lineTotal, itemSale * packN);
+    });
   });
 }
