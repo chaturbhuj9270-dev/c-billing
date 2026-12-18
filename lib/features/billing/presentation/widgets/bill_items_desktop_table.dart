@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -20,7 +21,7 @@ class BillItemsDesktopTable extends StatelessWidget {
   final bool showEmployeeToken;
   final ValueChanged<List<BillItem>> onItemsChanged;
   final void Function(String productId)? onItemRemoved;
-  final void Function(String message, {bool isError}) showSnackbar;
+  final void Function(String message, {bool isError, GlassyToastKind? kind}) showSnackbar;
 
   const BillItemsDesktopTable({
     super.key,
@@ -227,7 +228,7 @@ class BillItemsDesktopTable extends StatelessWidget {
             return;
           }
           if (qty > maxStock) {
-            showSnackbar('${localizations.maxStock}: $maxStock', isError: true);
+            showSnackbar('${localizations.maxStock}: $maxStock', kind: GlassyToastKind.warning);
             return;
           }
           _updateAt(index, _rebuild(item, quantity: qty));
@@ -240,7 +241,7 @@ class BillItemsDesktopTable extends StatelessWidget {
             return;
           }
           if (next > maxStock) {
-            showSnackbar('${localizations.maxStock}: $maxStock', isError: true);
+            showSnackbar('${localizations.maxStock}: $maxStock', kind: GlassyToastKind.warning);
             return;
           }
           _updateAt(index, _rebuild(item, quantity: next));
@@ -250,7 +251,7 @@ class BillItemsDesktopTable extends StatelessWidget {
         item: item,
         onChanged: (displayPrice) {
           if (displayPrice <= 0) {
-            showSnackbar(localizations.pleaseEnterValidPrice, isError: true);
+            showSnackbar(localizations.pleaseEnterValidPrice, kind: GlassyToastKind.warning);
             return;
           }
           _updateAt(
@@ -469,7 +470,8 @@ class _QtyEditorState extends State<_QtyEditor> {
   @override
   void didUpdateWidget(_QtyEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!_editing && oldWidget.item.quantity != widget.item.quantity) {
+    if (!_editing &&
+        billItemQtyDisplayBasisChanged(oldWidget.item, widget.item)) {
       _controller.text = _display();
     }
   }
@@ -482,18 +484,7 @@ class _QtyEditorState extends State<_QtyEditor> {
     super.dispose();
   }
 
-  String _display() {
-    final item = widget.item;
-    final packUnit = billItemSellingAsPack(item) ? item.sellUnit : null;
-    final q = PackUnitConversion.baseToDisplayQty(
-      baseQty: item.quantity,
-      sellUnit: item.sellUnit,
-      baseUnit: item.unit,
-      packUnit: packUnit,
-      unitsPerPack: item.unitsPerPack,
-    );
-    return Qty.formatDisplay(q);
-  }
+  String _display() => billItemDisplayQtyText(widget.item);
 
   double _toBase(double display) {
     final item = widget.item;

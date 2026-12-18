@@ -42,8 +42,14 @@ class NetworkStatusService extends ChangeNotifier {
   bool _started = false;
   bool _probing = false;
 
+  /// Set when LiveSync / Firestore successfully receives data — overrides a
+  /// flaky dns.google probe so the yellow dot does not stay on while sync works.
+  bool _syncProvenReachable = false;
+  int _probeFailStreak = 0;
+
   List<ConnectivityResult> _results = const [ConnectivityResult.none];
   bool? _reachable;
+  NetworkIndicatorLevel? _lastNotifiedLevel;
 
   NetworkIndicatorLevel get level =>
       NetworkStatusPolicy.level(results: _results, reachable: _reachable);
@@ -58,6 +64,19 @@ class NetworkStatusService extends ChangeNotifier {
     unawaited(_bootstrap());
   }
 
+  /// Call when Firestore/LiveSync proves the shop can reach the cloud.
+  /// Clears a false "poor network" yellow when dns.google fails but sync works.
+  void markReachableFromSync() {
+    if (!NetworkStatusPolicy.hasLink(_results)) return;
+    _syncProvenReachable = true;
+    _probeFailStreak = 0;
+    if (_reachable != true) {
+      _reachable = true;
+      _notifyIfLevelChanged();
+    }
+    _scheduleRecovery();
+  }
+
   Future<void> _bootstrap() async {
     try {
       _results = await _connectivity.checkConnectivity();
@@ -65,7 +84,12 @@ class NetworkStatusService extends ChangeNotifier {
       debugPrint('[NetworkStatus] checkConnectivity failed: $e');
       _results = const [ConnectivityResult.none];
     }
-    notifyListeners();
+    if (!NetworkStatusPolicy.hasLink(_results)) {
+      _syncProvenReachable = false;
+      _probeFailStreak = 0;
+      _reachable = null;
+    }
+    _notifyIfLevelChanged();
     await _probeIfNeeded();
     _scheduleRecovery();
   }
@@ -73,12 +97,14 @@ class NetworkStatusService extends ChangeNotifier {
   void _onConnectivity(List<ConnectivityResult> results) {
     _results = results;
     if (!NetworkStatusPolicy.hasLink(results)) {
+      _syncProvenReachable = false;
+      _probeFailStreak = 0;
       _reachable = null;
-      notifyListeners();
+      _notifyIfLevelChanged();
       _scheduleRecovery();
       return;
     }
-    notifyListeners();
+    _notifyIfLevelChanged();
     unawaited(_probeIfNeeded());
     _scheduleRecovery();
   }
@@ -92,22 +118,58 @@ class NetworkStatusService extends ChangeNotifier {
         NetworkStatusPolicy.probeTimeout,
         onTimeout: () => false,
       );
-      if (_reachable != ok) {
-        _reachable = ok;
-        notifyListeners();
+      if (ok) {
+        _probeFailStreak = 0;
+        _syncProvenReachable = true;
+        if (_reachable != true) {
+          _reachable = true;
+          _notifyIfLevelChanged();
+        } else {
+          _reachable = true;
+        }
+      } else if (_syncProvenReachable) {
+        // Sync already proved cloud reachability — ignore a single DNS miss
+        // so the yellow "cloud" warning does not flap while LiveSync works.
+        _probeFailStreak = 0;
+        if (_reachable != true) {
+          _reachable = true;
+          _notifyIfLevelChanged();
+        }
       } else {
-        _reachable = ok;
+        _probeFailStreak++;
+        // Require two consecutive probe failures before showing poor, so a
+        // single timeout does not flash the yellow indicator.
+        if (_probeFailStreak >= 2 && _reachable != false) {
+          _reachable = false;
+          _notifyIfLevelChanged();
+        }
       }
     } catch (e) {
       debugPrint('[NetworkStatus] probe failed: $e');
-      if (_reachable != false) {
-        _reachable = false;
-        notifyListeners();
+      if (_syncProvenReachable) {
+        _probeFailStreak = 0;
+        if (_reachable != true) {
+          _reachable = true;
+          _notifyIfLevelChanged();
+        }
+      } else {
+        _probeFailStreak++;
+        if (_probeFailStreak >= 2 && _reachable != false) {
+          _reachable = false;
+          _notifyIfLevelChanged();
+        }
       }
     } finally {
       _probing = false;
       _scheduleRecovery();
     }
+  }
+
+  void _notifyIfLevelChanged() {
+    final next = level;
+    if (_lastNotifiedLevel == next) return;
+    _lastNotifiedLevel = next;
+    notifyListeners();
   }
 
   void _scheduleRecovery() {
@@ -131,9 +193,13 @@ class NetworkStatusService extends ChangeNotifier {
   void debugSetForTest({
     required List<ConnectivityResult> results,
     bool? reachable,
+    bool syncProvenReachable = false,
   }) {
     _results = results;
     _reachable = reachable;
+    _syncProvenReachable = syncProvenReachable;
+    _probeFailStreak = 0;
+    _lastNotifiedLevel = null;
     notifyListeners();
   }
 

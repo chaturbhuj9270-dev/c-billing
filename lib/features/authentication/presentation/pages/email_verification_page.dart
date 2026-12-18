@@ -127,7 +127,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
           GlassyToast.show(
             context,
             _localizations.emailNotVerifiedYet,
-            isError: true,
+            kind: GlassyToastKind.warning,
           );
         }
         return;
@@ -138,7 +138,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
       await _continueAfterVerified(refreshed);
     } catch (e) {
       if (!silent && mounted) {
-        GlassyToast.show(context, e.toString(), isError: true);
+        GlassyToast.show(context, GlassyToastStyle.userFacingMessage(e), isError: true);
       }
     } finally {
       if (mounted && !silent) setState(() => _checking = false);
@@ -169,7 +169,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
     final sessionManager = SessionManager();
     sessionManager.initializeSession(user, () {
       if (mounted) {
-        GlassyToast.show(context, _localizations.sessionExpired);
+        GlassyToast.show(context, _localizations.sessionExpired, kind: GlassyToastKind.warning);
         LogoutService.instance.onSessionExpired(context);
       }
     });

@@ -29,6 +29,7 @@ import '../../../../core/services/inventory_integration_service.dart';
 import '../../../shop/data/repositories/shop_repository.dart';
 import '../../domain/utils/purchase_line_total.dart';
 import '../../domain/utils/pack_purchase_pricing.dart';
+import '../../domain/utils/sale_price_policy.dart';
 import '../../domain/utils/purchase_tax_calculator.dart';
 import '../../domain/utils/gst_rate_parse.dart';
 import '../../domain/utils/purchase_unit_chip_order.dart';
@@ -2392,30 +2393,55 @@ class _PurchasePageState extends State<PurchasePage>
       unitsPerPack: product.unitsPerPack,
     );
     final packUnit = product.packUnit?.trim();
-    final packEnabled =
-        product.hasPackSell &&
+    final packAvailable = packUnit != null &&
+        packUnit.isNotEmpty &&
+        PurchaseSettingsService.instance.isUnitAvailable(packUnit);
+    final fallbackStock = PurchaseSettingsService.instance.defaultUnit;
+
+    // Nested pack (Box→Bottle→base) when product already has inner factors.
+    final nestedConfigured = PackUnitConversion.hasNestedPack(
+      innerUnit: product.innerUnit,
+      innerUnitsPerPack: product.innerUnitsPerPack,
+      baseQtyPerInner: product.baseQtyPerInner,
+    );
+    if (product.hasPackSell &&
         packUnit != null &&
         packUnit.isNotEmpty &&
-        PurchaseSettingsService.instance.isUnitAvailable(packUnit) &&
-        preferred.toLowerCase() == packUnit.toLowerCase();
-    if (packEnabled) {
+        preferred.toLowerCase() == packUnit.toLowerCase() &&
+        nestedConfigured) {
       _buyAsPack = true;
       _purchasePackUnit = packUnit;
       _applyNestedFromProduct(product);
-      if (_useNestedPack) {
-        // Nested: effective base is derived; keep single-level field empty.
-        _unitsPerPackController.clear();
-      } else {
-        _unitsPerPackController.text = product.unitsPerPack > 1
-            ? '${product.unitsPerPack}'
-            : '';
-      }
+      _unitsPerPackController.clear();
       if (product.unit != null && product.unit!.trim().isNotEmpty) {
         _selectedUnit = product.unit!.trim();
       } else {
         _selectedUnit =
             PackUnitConversion.suggestedBaseUnitForPack(_purchasePackUnit) ??
-            PurchaseSettingsService.instance.defaultUnit;
+            fallbackStock;
+      }
+      return;
+    }
+
+    final packSel = PackPurchasePricing.resolvePackBuySelection(
+      stockUnit: product.unit,
+      packUnit: product.packUnit,
+      unitsPerPack: product.unitsPerPack,
+      preferredPurchaseUnit: preferred,
+      packUnitAvailable: packAvailable,
+      isPackContainer: PackUnitConversion.isKnownPackUnit,
+      suggestedBaseUnit: PackUnitConversion.suggestedBaseUnitForPack,
+      fallbackStockUnit: fallbackStock,
+    );
+    if (packSel != null) {
+      _buyAsPack = true;
+      _purchasePackUnit = packSel.purchasePackUnit;
+      _selectedUnit = packSel.stockUnit;
+      _applyNestedFromProduct(product);
+      if (_useNestedPack) {
+        _unitsPerPackController.clear();
+      } else {
+        _unitsPerPackController.text = packSel.unitsPerPackText;
       }
       return;
     }
@@ -2441,19 +2467,6 @@ class _PurchasePageState extends State<PurchasePage>
       if (alt.purchasePrice != null && alt.purchasePrice! > 0) {
         _priceController.text = MoneyFormat.amount(alt.purchasePrice!);
       }
-      return;
-    }
-
-    // Preferred may still be pack even if packEnabled failed availability —
-    // fall back to pack when product has pack and preferred matches.
-    if (product.hasPackSell &&
-        packUnit != null &&
-        preferred.toLowerCase() == packUnit.toLowerCase()) {
-      _buyAsPack = true;
-      _purchasePackUnit = packUnit;
-      _unitsPerPackController.text = product.unitsPerPack > 1
-          ? '${product.unitsPerPack}'
-          : '';
     }
   }
 
@@ -2593,12 +2606,12 @@ class _PurchasePageState extends State<PurchasePage>
 
   Future<void> _processPurchase() async {
     if (_selectedProduct == null) {
-      GlassyToast.show(context, _localizations.pleaseSelectProduct);
+      GlassyToast.show(context, _localizations.pleaseSelectProduct, kind: GlassyToastKind.warning);
       return;
     }
 
     if (_selectedSupplier == null) {
-      GlassyToast.show(context, _localizations.pleaseSelectSupplier);
+      GlassyToast.show(context, _localizations.pleaseSelectSupplier, kind: GlassyToastKind.warning);
       return;
     }
 
@@ -2608,7 +2621,7 @@ class _PurchasePageState extends State<PurchasePage>
     if (_productionDate != null &&
         _expiryDate != null &&
         _expiryDate!.isBefore(_productionDate!)) {
-      GlassyToast.show(context, _localizations.expiryDateAfterProduction);
+      GlassyToast.show(context, _localizations.expiryDateAfterProduction, kind: GlassyToastKind.warning);
       return;
     }
 
@@ -2616,7 +2629,7 @@ class _PurchasePageState extends State<PurchasePage>
     final enteredPackOrUnitSales = double.tryParse(_salesPriceController.text);
 
     if (enteredQty == null || enteredQty <= 0) {
-      GlassyToast.show(context, _localizations.pleaseEnterValidQuantity);
+      GlassyToast.show(context, _localizations.pleaseEnterValidQuantity, kind: GlassyToastKind.warning);
       return;
     }
 
@@ -2647,6 +2660,7 @@ class _PurchasePageState extends State<PurchasePage>
                 unitLabel: _selectedUnit ?? 'unit',
                 packLabel: purchasePackUnit,
               ),
+        kind: GlassyToastKind.warning,
       );
       return;
     }
@@ -2660,7 +2674,7 @@ class _PurchasePageState extends State<PurchasePage>
         : null;
     if (buyingAsPack &&
         (packPurchasePrice == null || packPurchasePrice < 0)) {
-      GlassyToast.show(context, _localizations.pleaseEnterValidPurchasePrice);
+      GlassyToast.show(context, _localizations.pleaseEnterValidPurchasePrice, kind: GlassyToastKind.warning);
       return;
     }
     // Sync base from pack with full precision before reading ₹/unit.
@@ -2671,20 +2685,34 @@ class _PurchasePageState extends State<PurchasePage>
         ? PackUnitConversion.toBaseUnitPrice(packPurchasePrice, unitsPerPack)
         : double.tryParse(_priceController.text);
     if (enteredPrice == null || enteredPrice < 0) {
-      GlassyToast.show(context, _localizations.pleaseEnterValidPurchasePrice);
+      GlassyToast.show(context, _localizations.pleaseEnterValidPurchasePrice, kind: GlassyToastKind.warning);
       return;
     }
 
     if (enteredPackOrUnitSales == null || enteredPackOrUnitSales < 0) {
-      GlassyToast.show(context, _localizations.pleaseEnterValidSalesPrice);
+      GlassyToast.show(context, _localizations.pleaseEnterValidSalesPrice, kind: GlassyToastKind.warning);
       return;
     }
 
+    double? enteredUnitSales;
     if (buyingAsPack) {
-      final enteredUnitSales =
+      enteredUnitSales =
           double.tryParse(_unitSalesPriceController.text.trim());
       if (enteredUnitSales == null || enteredUnitSales < 0) {
-        GlassyToast.show(context, _localizations.pleaseEnterValidSalesPrice);
+        GlassyToast.show(context, _localizations.pleaseEnterValidSalesPrice, kind: GlassyToastKind.warning);
+        return;
+      }
+      // Same-unit gate: Sale/master > Purchase/master; Sale/subunit > auto base.
+      if (!SalePricePolicy.isPackBuySalesAboveCost(
+            packSale: enteredPackOrUnitSales,
+            packPurchase: packPurchasePrice!,
+            unitSale: enteredUnitSales,
+            unitPurchase: enteredPrice,
+          )) {
+        GlassyToast.warning(
+          context,
+          _localizations.salePriceMustExceedPurchasePrice,
+        );
         return;
       }
     }
@@ -2715,6 +2743,18 @@ class _PurchasePageState extends State<PurchasePage>
             ],
           )
         : enteredPrice;
+    // Flat / alternate: sale and purchase in stock-unit terms after conversion.
+    if (!buyingAsPack &&
+        !SalePricePolicy.isFlatSaleAboveCost(
+          sale: enteredPackOrUnitSales,
+          purchase: price,
+        )) {
+      GlassyToast.warning(
+        context,
+        _localizations.salePriceMustExceedPurchasePrice,
+      );
+      return;
+    }
     // Tax on packs × ₹/pack when pack buy so invoice matches what was typed.
     final taxSnapshot = buyingAsPack && packPurchasePrice != null
         ? PurchaseLineTotal.invoiceTotal(
@@ -2943,7 +2983,7 @@ class _PurchasePageState extends State<PurchasePage>
     } catch (e) {
       debugPrint('[ERROR] Failed to process purchase: $e');
       if (mounted) {
-        GlassyToast.show(context, '${_localizations.error}: $e');
+        GlassyToast.show(context, '${_localizations.error}: ${GlassyToastStyle.userFacingMessage(e)}', isError: true);
       }
     } finally {
       setState(() => _isLoading = false);
@@ -3264,7 +3304,7 @@ class _PurchasePageState extends State<PurchasePage>
         GlassyToast.show(
           dialogContext,
           _localizations.firstLastNameRequired,
-          isError: true,
+          kind: GlassyToastKind.warning,
         );
       }
       return;
@@ -3499,7 +3539,7 @@ class _PurchasePageState extends State<PurchasePage>
         GlassyToast.show(
           dialogContext,
           _localizations.companyNameIsRequired,
-          isError: true,
+          kind: GlassyToastKind.warning,
         );
       }
       return;
@@ -3533,7 +3573,7 @@ class _PurchasePageState extends State<PurchasePage>
       );
     } catch (e) {
       if (mounted) {
-        GlassyToast.show(context, 'Error adding company: $e', isError: true);
+        GlassyToast.show(context, GlassyToastStyle.userFacingMessage(e, fallback: 'Error adding company'), isError: true);
       }
     }
   }
@@ -4035,9 +4075,11 @@ class _PurchasePageState extends State<PurchasePage>
             ),
           ),
           const SizedBox(height: 14),
-          // Measurement units from Settings → Available Units (incl. packs).
+          // Master unit (pack) or flat subunit from Settings → available units.
           _buildChipSelector(
-            label: _localizations.measurementUnit,
+            label: _buyAsPack
+                ? _localizations.masterUnitPurchaseLabel
+                : _localizations.measurementUnit,
             options: _purchaseUnitChipOptions,
             selectedValue: _buyAsPack ? _purchasePackUnit : _selectedUnit,
             onSelected: _onPurchaseUnitSelected,
@@ -4047,7 +4089,7 @@ class _PurchasePageState extends State<PurchasePage>
           if (_buyAsPack) ...[
             const SizedBox(height: 12),
             _buildChipSelector(
-              label: _localizations.stockUnitInsidePack(
+              label: _localizations.subunitPurchaseLabel(
                 _purchasePackUnit ?? 'pack',
               ),
               options: _baseStockUnitOptions,
@@ -4699,17 +4741,20 @@ class _PurchasePageState extends State<PurchasePage>
           _sectionHeading(Icons.currency_rupee_rounded, _localizations.pricing),
           const SizedBox(height: 16),
           if (showPackPricing) ...[
-            // Pack flow: pack price → items in pack → auto base → sale prices.
-            _buildPriceField(
-              controller: _packPurchasePriceController,
-              label: _localizations.purchasePricePerPack(packLabel),
-              hint: '0.00',
-              onChanged: (_) {
-                _syncBasePurchaseFromPack();
-                _calculateTotal();
-              },
+            // Master/subunit flow: units-per-master → ₹/master → auto ₹/subunit
+            // → sale master + sale subunit. Nested pack toggle stays optional.
+            Text(
+              _localizations.packPricingStepsHint(
+                packLabel: packLabel,
+                unitLabel: unitLabel,
+              ),
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontSize: 12,
+                color: AppTheme.grey600,
+              ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
               title: Text(
@@ -4871,7 +4916,6 @@ class _PurchasePageState extends State<PurchasePage>
                 ),
               ),
             ] else ...[
-              const SizedBox(height: 12),
               _buildTextField(
                 controller: _unitsPerPackController,
                 label: _localizations.unitsPerPackLabel(
@@ -4898,8 +4942,18 @@ class _PurchasePageState extends State<PurchasePage>
             ],
             const SizedBox(height: 12),
             _buildPriceField(
+              controller: _packPurchasePriceController,
+              label: _localizations.purchasePricePerPack(packLabel),
+              hint: '0.00',
+              onChanged: (_) {
+                _syncBasePurchaseFromPack();
+                _calculateTotal();
+              },
+            ),
+            const SizedBox(height: 12),
+            _buildPriceField(
               controller: _priceController,
-              label: _localizations.purchasePricePerUnit(unitLabel),
+              label: _localizations.purchasePricePerUnitAuto(unitLabel),
               hint: '0.00',
               readOnly: true,
             ),

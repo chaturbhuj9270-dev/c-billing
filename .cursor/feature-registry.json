@@ -19,9 +19,9 @@
         "Every 'Bill Created' ledger row shows Bill Total / Received / Pending taken from the bill itself.",
         "The duplicate-entry repair only matches rows with the legacy wording AND a same-amount original within 3 minutes.",
         "A Bill Return ledger row reduces pending only by the part of the refund that was still owed on the bill (ReturnSettlement.clearedPending); it can be 0 for a fully paid bill. reconcileBillBalancesFromLedger takes the returned value from the bill lines (_returnedValueOf), not only from return row amounts.",
-        "Customers page overview Pending Amount (GlassSummaryCard collapsed and expanded, and desktop stat bar) is sumCustomerOverviewPending: sum of per-customer currentPendingAmount (ledger + open event dues already on the list map) that are > 0 only. Credits/advances (negative) are never netted into the overview total — that produced misleading negative totals. Display-only; ledger writes stay in CustomerTransactionOfflineController. Matches dashboard _getTotalPendingAmount positive-only rule.",
+        "Customers page overview Pending Amount (GlassSummaryCard collapsed and expanded, and desktop stat bar) is sumCustomerOverviewPending: sum of per-customer currentPendingAmount (ledger + open event dues already on the list map) that are > 0 only. Credits/advances (negative) are never netted into the overview total \u2014 that produced misleading negative totals. Display-only; ledger writes stay in CustomerTransactionOfflineController. Matches dashboard _getTotalPendingAmount positive-only rule.",
         "ADJUSTED sync preserves signed amounts via AdjustedAmountSync + amountIsSigned on push: positive orphanPaid reverse stays positive on import; negative credits/refunds stay negative. Legacy cloud ADJUSTED without amountIsSigned still treats positive magnitude as credit (negated on import). Twin matching uses the same mapping so unsynced local rows link correctly.",
-        "reverseTransactionsForBill matches ledger rows by referenceId keys and BillLedgerReference.descriptionMentionsBill (word-boundary). Never String.contains('Bill #local_1') — that also matched local_10 / local_100 and reversed other customers' rows.",
+        "reverseTransactionsForBill matches ledger rows by referenceId keys and BillLedgerReference.descriptionMentionsBill (word-boundary). Never String.contains('Bill #local_1') \u2014 that also matched local_10 / local_100 and reversed other customers' rows.",
         "deleteTransaction for a payment calls reconcileBillBalancesFromLedger so bill paid/pending are rebuilt from remaining ledger rows (payment delete must not leave stale bill paid amounts).",
         "CustomerTransactionService.recordBillGenerated is deprecated and must not write Firestore; BillingService must not call it. Ledger bill rows go only through CustomerTransactionOfflineController.addBillTransaction.",
         "_purgeDualWriteGhostPayments only deletes rows matching looksLikeDualWriteGhostPayment (description markers); never amount+time alone."
@@ -166,11 +166,11 @@
         "A return copies each bill line with BillItemEmbedded.copyWith(returnedQuantity:), keeping GST %, HSN, units, unitsPerPack and employeeToken.",
         "A return is settled by ReturnSettlement: the bill's pending is cleared first and only paid money is handed back. Example: customer pending 1000, bill 1200, paid 1000 (bill pending 200) -> return clears 200 from the ledger (balance 1000) and refunds 1000 in cash. The return ledger row amount is the CLEARED part only; paid money handed back never reduces an older pending balance. The Return page, confirmation dialog, success message and printed slip show the cash refund (paid amount) plus 'Cleared from pending'.",
         "The invoice details dialog shows Paid (stored paid + cash refunded), 'Refunded to customer' and Pending for returned bills; cash refunded = returned value minus the cleared amount in the bill's return ledger rows (CustomerTransactionOfflineController.cashRefundForBill).",
-        "Add-to-bill stock uses resolveEffectiveSaleStock / filterBatchesForProduct (id aliases local_<id>↔id and name(+company) fallback) so Availability-visible batch stock is saleable; effective qty 0 still blocks with out-of-stock. FIFO deduction still goes through InventoryIntegrationService.processBill only.",
+        "Add-to-bill stock uses resolveEffectiveSaleStock / filterBatchesForProduct (id aliases local_<id>\u2194id and name(+company) fallback) so Availability-visible batch stock is saleable; effective qty 0 still blocks with out-of-stock. FIFO deduction still goes through InventoryIntegrationService.processBill only.",
         "Bill flow: Add Items first; items + Full/Partial strip + Adjustments on mobile (_billExtras); collapsible customer (_buildCollapsibleCustomerSection) is last in _billExtras. Desktop left column also places _buildCustomerSection after add-items/items/charges. Empty cart uses _buildMobileBillBody so the empty hint is vertically centered under Add Items. Full/Partial + Paid via stay reachable via strip and bottom-bar chips (_setFullPayment / _setPartialPayment).",
         "Payment type changes go only through _setFullPayment / _setPartialPayment so received amount, customer expand, and picker prompts stay consistent across strip, options panel, desktop rail, and bottom bar.",
-        "Pre-print payment QR sits beside Print on the mobile bottom bar and desktop summary rail (_showPrePrintPaymentQr → buildDraftBillForPaymentQr → showBillPaymentQrSheet). Draft bills use id draft (isDraftBillForPaymentQr); the sheet shows Done (not Payment Received) so no ledger write and no receipt preview before Print/save. Post-save PDF preview still uses Payment Received + showBillPaymentQrSheet on the saved bill.",
-        "Product stock helpers (_decrementProductStock / _incrementProductStock / purchase local-id path / validateStockForBill) resolve local_<id> via parseLocalProductId (strip local_ then int.parse) — never int.tryParse('local_N') alone, which is always null.",
+        "Pre-print payment QR sits beside Print on the mobile bottom bar and desktop summary rail (_showPrePrintPaymentQr \u2192 buildDraftBillForPaymentQr \u2192 showBillPaymentQrSheet). Draft bills use id draft (isDraftBillForPaymentQr); the sheet shows Done (not Payment Received) so no ledger write and no receipt preview before Print/save. Post-save PDF preview still uses Payment Received + showBillPaymentQrSheet on the saved bill.",
+        "Product stock helpers (_decrementProductStock / _incrementProductStock / purchase local-id path / validateStockForBill) resolve local_<id> via parseLocalProductId (strip local_ then int.parse) \u2014 never int.tryParse('local_N') alone, which is always null.",
         "HeldBillDraft persists serviceCharges; hold saves _serviceCharges, resume clears then loads them, and _clearBill clears _serviceCharges so replace-cart cannot leak prior charges.",
         "addProduct with currentStock > 0 calls PurchaseBatchOfflineController.ensureOpeningStockBatchForProduct so opening stock gets an [opening-stock] FIFO batch without a new Firestore collection.",
         "processReturn rejects via ReturnQtyGuard when requested qty exceeds remaining (returnedQuantity already applied) before any stock/ledger mutation; return_bill_page reloads the bill after a failed return so the UI remaining qty is fresh.",
@@ -179,11 +179,10 @@
         "BillTaxSettings SharedPreferences keys are owner-scoped via TenantContext.dataOwnerIdOrNull (scopedPrefsKey) with legacy unscoped fallback on load; LocalUserDataGuard.clearAllUserData also calls BillTaxSettings.clearAllPrefs so logout cannot leak tax toggles across accounts.",
         "Composition dealer shops (shop.isCompositionDealer): billing _taxBreakdown returns null and GST mode stays noGst (banner compositionBillingNoGst). No full CMP-08/GSTR engine is invented on the billing screen.",
         "Billing customer maps from _publishBillingCustomers include legacy 'gstin' from CustomerEntity when present so interstate / place-of-supply works for old data; customer add/edit UI still does not collect GSTIN.",
-        "Add Items (billing_add_items_widgets) resolves product GST/HSN/pack via productIdsMatch(local_<id>↔id), not exact string equality alone.",
+        "Add Items (billing_add_items_widgets) resolves product GST/HSN/pack via productIdsMatch(local_<id>\u2194id), not exact string equality alone.",
         "BillOfflineController.deleteBill aborts (returns false, does not soft/hard delete) when ledger reverse / orphan payment adjustment fails, so bills are never voided while leaving orphan ledger rows.",
         "Bill.billNumber is stable across sync: formatBillDisplayNumber uses Drift localId (BILL-{date}-{localId}), never the first 6 chars of a Firestore serverId.",
-        "BatchSelectionSheet quantity bar (_buildQuantityBar / batch_sheet_qty_stepper) is chrome-only: polished capsule stepper with ≥44px −/+ taps and sell-unit label outside the editable number; min/max clamp, +/−, manual edit, and Add to Bill = qty × sell price stay unchanged. Quotation reuses the same sheet.",
-        "Post-print payment: Print/save creates the bill unpaid (paidAmount 0, pending finalAmount) and writes only addBillTransaction for a customer. After PDF/receipt, showBillPostPrintPaymentSheet (non-dismissible) records Full/Partial + Cash/UPI via updatePayment + addPaymentTransaction with ledger-fail revert; _clearBill runs only after that sheet completes so a new bill starts after payment status is set. Walk-in cannot leave pending; Pay later requires a customer. Pre-print Full/Partial strip remains intent only (seeds the sheet)."
+        "BatchSelectionSheet quantity bar (_buildQuantityBar / batch_sheet_qty_stepper) is chrome-only: polished capsule stepper with \u226544px \u2212/+ taps and sell-unit label outside the editable number; min/max clamp, +/\u2212, manual edit, and Add to Bill = qty \u00d7 sell price stay unchanged. Quotation reuses the same sheet."
       ],
       "anchors": [
         {
@@ -459,7 +458,8 @@
         "lib/features/supplier/data/services/supplier_sync_service.dart",
         "lib/main.dart",
         "firestore.rules",
-        "lib/core/services/sync_bootstrap.dart"
+        "lib/core/services/sync_bootstrap.dart",
+        "lib/features/supplier/data/services/supplier_transaction_sync_service.dart"
       ],
       "invariants": [
         "Sync start order is: SyncQueryHelper.beginSession first, all sync services initialize, LiveSyncService.start last. main.dart initializeSyncServices() does this, and SyncBootstrap.startAfterLogin() (used by splash, login, OTP and email verification) does it too, after LocalUserDataGuard wipes a previous account's data. Without LiveSyncService.start local edits are never pushed until the next full sync.",
@@ -469,11 +469,11 @@
         "A newly synced collection needs ALL of: a firestore.rules match block, a sync service, an entry in LiveSyncService, and a registry entry here.",
         "importFromServer must never overwrite rows that have unsynced local changes.",
         "Sync services' initialize() cancels its previous timer/connectivity subscription before creating new ones and runs one initial sync.",
-        "NO Timer.periodic inside *SyncService classes. NO Firestore .snapshots() on data collections (bills/customers/products/…). The only allowed listener is the single syncMeta/clock doc (or a 1-doc cheap poll of that clock). Blind multi-collection pulls on a timer are forbidden.",
-        "After a successful create/update/delete push, SyncSignalService.bump debounces (~400ms) and writes users/{ownerId}/syncMeta/clock (revision increment + dirtyEntities list + dirty map + writerToken). The dirty field is replaced via update() (not nested-merge accumulation). Other devices pull watched∩dirty collections only when that revision advances from another writer.",
+        "NO Timer.periodic inside *SyncService classes. NO Firestore .snapshots() on data collections (bills/customers/products/\u2026). The only allowed listener is the single syncMeta/clock doc (or a 1-doc cheap poll of that clock). Blind multi-collection pulls on a timer are forbidden.",
+        "After a successful create/update/delete push, SyncSignalService.bump debounces (~400ms) and writes users/{ownerId}/syncMeta/clock (revision increment + dirtyEntities list + dirty map + writerToken). The dirty field is replaced via update() (not nested-merge accumulation). Other devices pull watched\u2229dirty collections only when that revision advances from another writer.",
         "Push is immediate: a local Drift write triggers that entity's syncNow() after ~0.5s; failures retry after 2s, 5s, 15s and then every 30 seconds while anything is still pending. A write that lands while that entity is already syncing sets rerun so it is pushed again right after.",
         "Pull while a screen is open: screens that show synced data use LiveRefreshMixin (liveRefreshEntities) so LiveSyncService.watchScreen registers those entities for signal-driven refresh and does one light pull when the screen opens. A new synced screen must add the mixin.",
-        "The main dashboard shell (_OptimizedDashboardViewState) keeps LiveRefreshMixin but registers an empty liveRefreshEntities set — it does NOT continuously watch LiveSyncPolicy.shellWatchEntities for clock-driven pulls (that caused visible multi-second home UI refresh churn). Home pulls happen on tab enter (_refreshTabData / _tabEntities) and pull-to-refresh (refreshNow(LiveSyncPolicy.shellWatchEntities) + cubit refresh force:true). Masters still pull on their tab enter. Other module screens keep their own LiveRefreshMixin watches.",
+        "The main dashboard shell (_OptimizedDashboardViewState) keeps LiveRefreshMixin but registers an empty liveRefreshEntities set \u2014 it does NOT continuously watch LiveSyncPolicy.shellWatchEntities for clock-driven pulls (that caused visible multi-second home UI refresh churn). Home pulls happen on tab enter (_refreshTabData / _tabEntities) and pull-to-refresh (refreshNow(LiveSyncPolicy.shellWatchEntities) + cubit refresh force:true). Masters still pull on their tab enter. Other module screens keep their own LiveRefreshMixin watches.",
         "Switching a dashboard / web-shell tab pulls the latest data for that tab's collections (OptimizedDashboard _refreshTabData -> LiveSyncService.refreshNow, rate limited per collection). A new tab must be added to _tabEntities.",
         "On resume / network reconnect LiveSyncService soft-refreshes watched entities only (shared _lastSoftWave gate: resumeDebounce / resumePullMinGap) and does NOT run count() reconcile on that wave. Session start schedules a watched-only reconcile after sessionReconcileDelay; remote clock dirty targets may still schedule reconcile. LiveSync listens to connectivity itself; SyncCostGate.liveSyncOwnsReconnect suppresses duplicate per-*SyncService connectivity syncNow waves. Pulls are NOT paused for AppLifecycleState.inactive (unfocused but visible desktop windows).",
         "LiveSyncService reconcile counts and lists users/{TenantContext.dataOwnerIdOrNull}/..., the same owner path the sync API services write. Using the employee's own auth uid counted an empty folder and could delete the employee's local rows.",
@@ -748,6 +748,14 @@
         {
           "file": "lib/core/services/sync_bootstrap.dart",
           "contains": "flushPendingBeforeLogout"
+        },
+        {
+          "file": "lib/core/services/live_sync_service.dart",
+          "contains": "name: 'supplier_transactions'"
+        },
+        {
+          "file": "lib/core/services/sync_bootstrap.dart",
+          "contains": "SupplierTransactionSyncService.instance.initialize("
         }
       ],
       "forbidden": [
@@ -779,7 +787,7 @@
         {
           "file": "lib/core/services/live_sync_policy.dart",
           "contains": "'suppliers',\n    'companies',\n    'products',\n    'purchases',\n    'purchaseBatches',\n    'bills',\n    'eventOrders',\n    'expenses',",
-          "why": "shell must not watch all 10 collections; masters pull on tab enter for ₹50-100/month budget"
+          "why": "shell must not watch all 10 collections; masters pull on tab enter for \u20b950-100/month budget"
         },
         {
           "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
@@ -885,6 +893,11 @@
           "file": "lib/features/billing/presentation/pages/bills_list_page.dart",
           "contains": ".snapshots()",
           "why": "full-collection listener re-reads every document"
+        },
+        {
+          "file": "lib/features/supplier/data/services/supplier_transaction_sync_service.dart",
+          "contains": "Timer.periodic(",
+          "why": "supplier ledger sync must not poll Firestore"
         }
       ],
       "tests": [
@@ -928,6 +941,10 @@
         {
           "file": "firestore.rules",
           "contains": "match /customer_transactions/"
+        },
+        {
+          "file": "firestore.rules",
+          "contains": "match /supplier_transactions/"
         },
         {
           "file": "firestore.rules",
@@ -1092,7 +1109,7 @@
         "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart"
       ],
       "invariants": [
-        "Availability/Stock product cards must not put a multi-line Column/Wrap in ExpansionTile.subtitle — ExpansionTile builds a ListTile that forbids wrapping subtitles and throws FlutterError, which pauses the debug isolate when filter chips or shell tabs rebuild the list.",
+        "Availability/Stock product cards must not put a multi-line Column/Wrap in ExpansionTile.subtitle \u2014 ExpansionTile builds a ListTile that forbids wrapping subtitles and throws FlutterError, which pauses the debug isolate when filter chips or shell tabs rebuild the list.",
         "Mobile/tablet bottom-nav uses lazy Offstage panes (_mobilePanes) like web (_webPanes), not IndexedStack of all five tabs, so a Stock layout error cannot freeze every other tab on its last frame.",
         "Tab-enter LiveSyncService.refreshNow / _tabEntities / FIFO / CustomerTransactionOfflineController ledger paths are unchanged. No Timer.periodic and no collection .snapshots()."
       ],
@@ -1130,9 +1147,9 @@
         "lib/features/billing/domain/utils/medical_storage_location.dart"
       ],
       "invariants": [
-        "Stock product cards show storageLocation as a place badge when non-empty (show-when-present; not pharmacy-gated) and product code as #indexNo (else barcode) when present — both in ExpansionTile title Wrap only, never subtitle.",
+        "Stock product cards show storageLocation as a place badge when non-empty (show-when-present; not pharmacy-gated) and product code as #indexNo (else barcode) when present \u2014 both in ExpansionTile title Wrap only, never subtitle.",
         "GroupedProduct/ProductSubEntry carry optional indexNo, barcode, storageLocation from Product during buildFromBatches; stock math, FIFO, filters, expand/collapse, STOCK VALUE and search behaviour stay unchanged.",
-        "Stock grouping resolves Product for batch enrichment via productLookupKeys (id + local_<driftId> + serverId aliases) and resolveProductForBatchLookup name fallback — so badges still populate when Product.id is a Firestore serverId but batch.productId remains local_<driftId>. Product.localId is retained from ProductEntity.id for that indexing. Never invent a product code when indexNo is 0 and barcode is empty.",
+        "Stock grouping resolves Product for batch enrichment via productLookupKeys (id + local_<driftId> + serverId aliases) and resolveProductForBatchLookup name fallback \u2014 so badges still populate when Product.id is a Firestore serverId but batch.productId remains local_<driftId>. Product.localId is retained from ProductEntity.id for that indexing. Never invent a product code when indexNo is 0 and barcode is empty.",
         "Customer ledger writes stay only in CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots().",
         "New UI labels reuse medicineLocationLabel / productCode (en/hi/mr already present); no ledger or purchase math changes."
       ],
@@ -1185,7 +1202,7 @@
         {
           "file": "lib/features/inventory_management/domain/entities/grouped_product.dart",
           "contains": "final product = productById?[productId];",
-          "why": "Must use resolveProductForBatchLookup (aliases + name) — exact id miss drops location/code badges after sync"
+          "why": "Must use resolveProductForBatchLookup (aliases + name) \u2014 exact id miss drops location/code badges after sync"
         }
       ],
       "tests": [
@@ -1216,11 +1233,11 @@
         "Printed Subtotal = products + service-charge lines + extra-charge lines (computeBillPrintTotals), so Subtotal - Discount + exclusive tax + Round off == Grand Total. Never print bill.totalAmount alone as Subtotal.",
         "Customer 'TOTAL DUE (till date)' comes from CustomerDueResolver (local customer.currentPendingAmount, read-only, no Firestore reads, no ledger writes). Walk-ins / lookup failures fall back to the bill's own pending.",
         "A long shop name must always print in full: POS PDF shrinks the font (posShopNameFontSize) with no maxLines cap; thermal falls back from double-size to full-width normal text (layoutThermalShopName).",
-        "Marathi/Hindi (Devanagari) names typed via Gboard must not print as □□□: PdfBillService warms IndicPdfTextCache and uses _t() for shop/customer/product free text so Flutter shapes the script into a PNG. English bills stay pw.Text. No Timer.periodic.",
-        "IndicPdfTextCache must stay reachable when package:pdf runs the page build at Document.save(): generateBillPdf / generateNormalBillPdf capture the cache in a local and assign _indic = indic inside the page build closure. Never clear _indic in a finally that runs before save() — that regresses to Helvetica □□□ on Customer and other free text.",
-        "Indic PNG glyphs must match surrounding pw.Text size: warm/render honor fontSize (+ weight) in the cache key; IndicPdfTextCache.text caps image height to style.fontSize * lineHeight and width to min(aspect*height, layout maxWidth) with BoxFit.contain. Never use uncapped BoxFit.fitHeight alone in a Row/Expanded — that overflows pdf Flex (childSize <= maxChildExtent) and breaks Normal A4 / Marathi bill+report save.",
-        "Report/PDF generators (bill/purchase/stock/event/customer-pending/GST compliance/unified export) must use IndicPdfTable (warm + fromTextArray) or IndicPdfTextCache — never Helvetica-only pw.TableHelper.fromTextArray for cells that may contain Gboard Marathi/Hindi names (□□□).",
-        "POS/Normal bill PDF chrome labels (Customer, Mobile, Date, ITEM/QTY/RATE/AMT, Subtotal, GRAND TOTAL, PAID, Bank Details, Terms, Thank you, Scan to Pay, etc.) come from PrintBillLabels ← AppLocalizations(LanguageService.currentLanguage). English string values stay identical to the prior hard-coded copy. Thermal ESC/POS stays Latin-1 English.",
+        "Marathi/Hindi (Devanagari) names typed via Gboard must not print as \u25a1\u25a1\u25a1: PdfBillService warms IndicPdfTextCache and uses _t() for shop/customer/product free text so Flutter shapes the script into a PNG. English bills stay pw.Text. No Timer.periodic.",
+        "IndicPdfTextCache must stay reachable when package:pdf runs the page build at Document.save(): generateBillPdf / generateNormalBillPdf capture the cache in a local and assign _indic = indic inside the page build closure. Never clear _indic in a finally that runs before save() \u2014 that regresses to Helvetica \u25a1\u25a1\u25a1 on Customer and other free text.",
+        "Indic PNG glyphs must match surrounding pw.Text size: warm/render honor fontSize (+ weight) in the cache key; IndicPdfTextCache.text caps image height to style.fontSize * lineHeight and width to min(aspect*height, layout maxWidth) with BoxFit.contain. Never use uncapped BoxFit.fitHeight alone in a Row/Expanded \u2014 that overflows pdf Flex (childSize <= maxChildExtent) and breaks Normal A4 / Marathi bill+report save.",
+        "Report/PDF generators (bill/purchase/stock/event/customer-pending/GST compliance/unified export) must use IndicPdfTable (warm + fromTextArray) or IndicPdfTextCache \u2014 never Helvetica-only pw.TableHelper.fromTextArray for cells that may contain Gboard Marathi/Hindi names (\u25a1\u25a1\u25a1).",
+        "POS/Normal bill PDF chrome labels (Customer, Mobile, Date, ITEM/QTY/RATE/AMT, Subtotal, GRAND TOTAL, PAID, Bank Details, Terms, Thank you, Scan to Pay, etc.) come from PrintBillLabels \u2190 AppLocalizations(LanguageService.currentLanguage). English string values stay identical to the prior hard-coded copy. Thermal ESC/POS stays Latin-1 English.",
         "Enabled Bill Print Settings columns (built-in + custom_*) appear as real table columns on Normal A4 via BillPrintCustomColumns.visibleInvoiceTableColumns; POS PDF / ESC/POS keep custom_* as compact sub-lines under the item name. BillPrintTotals math stays unchanged.",
         "Normal A4 dynamic invoice table column widths use BillPrintColumnWidths flex (not FixedColumnWidth) so visible column count changes scale proportionally."
       ],
@@ -1335,12 +1352,12 @@
         {
           "file": "lib/core/printing/services/pdf_bill_service.dart",
           "contains": "} finally {\n      _indic = null;",
-          "why": "clearing Indic cache before Document.save() makes Marathi print as Helvetica □□□"
+          "why": "clearing Indic cache before Document.save() makes Marathi print as Helvetica \u25a1\u25a1\u25a1"
         },
         {
           "file": "lib/core/printing/indic_pdf_text.dart",
           "contains": "fit: pw.BoxFit.fitHeight",
-          "why": "fitHeight sets width=height*aspect and overflows pw.Row/Expanded (pdf Flex childSize assert) — breaks Marathi Normal bill/report save"
+          "why": "fitHeight sets width=height*aspect and overflows pw.Row/Expanded (pdf Flex childSize assert) \u2014 breaks Marathi Normal bill/report save"
         }
       ],
       "tests": [
@@ -1371,7 +1388,7 @@
       ],
       "invariants": [
         "All user-facing report/invoice PDFs share ReportBrandingFooter (ensureLogoLoaded + build/below): bill report, purchase report, stock/inventory, expense (via unified export), customer pending, event/order report + A4 invoice, GST tally/compliance PDFs, ReportPdfGenerator, unified export, and bill print Normal A4 / POS PDF.",
-        "Footer copy is exactly 'Visit www.cbillings.com' with assets/images/app_logo.png at defaultLogoHeight in the 16–24pt band; logo bytes load once. Thermal ESC/POS adds text-only thermalVisitLine after thank-you (logo optional/skipped).",
+        "Footer copy is exactly 'Visit www.cbillings.com' with assets/images/app_logo.png at defaultLogoHeight in the 16\u201324pt band; logo bytes load once. Thermal ESC/POS adds text-only thermalVisitLine after thank-you (logo optional/skipped).",
         "Branding is presentation-only: no BillPrintTotals, SaleReturnMath, FIFO, GST math, or CustomerTransactionOfflineController changes. IndicPdfText / IndicPdfTable paths for shop/customer/product names stay intact.",
         "No Timer.periodic and no Firestore collection .snapshots() for branding."
       ],
@@ -1494,11 +1511,11 @@
         "FilePreviewPage's existing WhatsApp/Share behaviour is unchanged unless whatsAppMessage is passed. WhatsApp (2.26) ignores the caption of a PDF shared from another app, so the reminder message is PRINTED INSIDE the PDF (buildPdf(message:)) and the single PDF attachment carries both. On Android: (1) tapping WhatsApp opens the customer's chat with the PDF attached (native share intent, jid + shortcut id, c_billing/whatsapp channel); (2) when the user returns to the preview within 15 minutes (or taps WhatsApp again) the chat opens via wa.me with the message typed in. Step 2 is optional because the PDF already contains the message. Do NOT launch the PDF share and the wa.me link together (startActivities): WhatsApp reorders them and shows its contact picker. Never block the user with a dialog on return. If WhatsApp cannot be opened the share sheet gets the PDF + message; web/desktop save the PDF and open wa.me with the message.",
         "The Android FileProvider (billing_fileprovider) and the WhatsApp <queries> entries must stay, otherwise the direct chat silently falls back to the share sheet.",
         "The report preview renders PDF pages at a low fixed dpi (renderDpi: 130). A 300 dpi A4 bitmap is ~35 MB and gets the app killed (black screen / restart) while the user is in WhatsApp. Other previews keep the adaptive default.",
-        "FilePreviewPage PDF preview supports pinch-to-zoom via InteractiveViewer (min 0.5, max 3, constrained:false Column of pages so ListView cannot steal the scale gesture; +/- toolbar still works). Mobile/desktop zoom bar: page chip + unified − % + pill + reset (restart_alt); WhatsApp/Share/print/renderDpi behaviour is unchanged; CSV still zooms via cell scaling.",
+        "FilePreviewPage PDF preview supports pinch-to-zoom via InteractiveViewer (min 0.5, max 3, constrained:false Column of pages so ListView cannot steal the scale gesture; +/- toolbar still works). Mobile/desktop zoom bar: page chip + unified \u2212 % + pill + reset (restart_alt); WhatsApp/Share/print/renderDpi behaviour is unchanged; CSV still zooms via cell scaling.",
         "User text lives in all three localization files (customerPendingReport, customerReportFailed, customerPendingWhatsAppMessage, ...).",
         "The report reads only this customer's open bills / events with one SQL query each (loadOpenBillsForCustomers / loadOpenEventOrdersForCustomers). The local database runs on the UI isolate, so loading every bill with its items per customer id made generation slow and time out.",
         "MainActivity.shareableUri copies files outside the FileProvider folders into cache first. Dart's temp folder is the app's code_cache, which the provider cannot share; without the copy the direct chat share silently failed and the generic share sheet (Gmail/WhatsApp/...) appeared.",
-        "Hindi/Marathi free text in the pending PDF (shop/customer/event names and the WhatsApp reminder message) uses IndicPdfTable / IndicPdfTextCache PNGs — never Helvetica-only pw.TableHelper.fromTextArray or raw pw.Text for Devanagari. English uses 'Rs.' (no rupee glyph in Helvetica)."
+        "Hindi/Marathi free text in the pending PDF (shop/customer/event names and the WhatsApp reminder message) uses IndicPdfTable / IndicPdfTextCache PNGs \u2014 never Helvetica-only pw.TableHelper.fromTextArray or raw pw.Text for Devanagari. English uses 'Rs.' (no rupee glyph in Helvetica)."
       ],
       "anchors": [
         {
@@ -2002,10 +2019,10 @@
         "lib/core/config/app_store_config.dart"
       ],
       "invariants": [
-        "Subscription and payment screen colors come from SubscriptionUiColors (Brightness / Theme.of) — never hardcode a light-sage page (e.g. paletteFFE8E8E4 / #E8E8E4) as the only background while using dark-theme light text tokens.",
+        "Subscription and payment screen colors come from SubscriptionUiColors (Brightness / Theme.of) \u2014 never hardcode a light-sage page (e.g. paletteFFE8E8E4 / #E8E8E4) as the only background while using dark-theme light text tokens.",
         "The pricing / amount panel uses a solid deep-green gradient with light on-panel text in BOTH themes so white/light copy is never drawn on a translucent sage wash.",
         "Feature checkmarks, language chip, expiry badge and offer chips remain contrast-safe in dark and light; purchase flows (Play Billing on Android / support-assisted elsewhere), pricing amounts, entitlement gates and localization keys are unchanged by theme work.",
-        "Payment secondary buttons (Restore / Call / Email) use SubscriptionUiColors.secondaryButtonFill/Border/Foreground with opaque fill and ≥4.5:1 label contrast in both themes — never translucent white + accentSoft green wash.",
+        "Payment secondary buttons (Restore / Call / Email) use SubscriptionUiColors.secondaryButtonFill/Border/Foreground with opaque fill and \u22654.5:1 label contrast in both themes \u2014 never translucent white + accentSoft green wash.",
         "Support phone and email come from AppStoreConfig (9096105796 / supports.cbilling@gmail.com); payment screen exposes Call and Email actions.",
         "No Timer.periodic and no collection .snapshots() are added for subscription UI theme."
       ],
@@ -2142,7 +2159,7 @@
       ],
       "invariants": [
         "Android payment uses Play Billing product cbilling_yearly (package com.cbilling.app); purchase tokens are verified only via Cloud Function verifyPlayPurchase in asia-south1.",
-        "verifyPlayPurchase activates users/{uid} through activateSubscription (google_play provider) and returns expiresAt; the client caches that expiry — it must not invent a paid year locally without server confirmation.",
+        "verifyPlayPurchase activates users/{uid} through activateSubscription (google_play provider) and returns expiresAt; the client caches that expiry \u2014 it must not invent a paid year locally without server confirmation.",
         "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON must be a real service_account JSON with private_key and client_email (placeholder project_id is rejected).",
         "Cashfree checkout must not return for Android subscription payment."
       ],
@@ -2407,7 +2424,7 @@
         "Navigation is gated by AccessControlService.canAccessShellIndex; a blocked module shows a toast instead of opening.",
         "Employee management talks to Firestore directly (owner only): no snapshots listeners or polling.",
         "Subscription access for an employee follows the owner (getSubscriptionAccess uses the tenantOwnerId claim).",
-        "Purchase return suppliers load offline-first (SupplierOfflineController) with Firestore fallback under TenantContext.dataOwnerId — never auth.uid alone.",
+        "Purchase return suppliers load offline-first (SupplierOfflineController) with Firestore fallback under TenantContext.dataOwnerId \u2014 never auth.uid alone.",
         "Purchase page does not dual-write product stock/prices to Firestore with auth.uid; Drift + ProductSyncService/PurchaseSyncService under the owner is the path.",
         "Customer page rare Firestore fallbacks (edit/delete when no local row) use TenantContext.dataOwnerIdOrNull, not FirebaseAuth.currentUser.uid.",
         "Firestore employees read: owner or self (doc id == auth.uid); salary/PII not readable by other members."
@@ -2480,13 +2497,13 @@
     },
     {
       "id": "local-db-schema",
-      "name": "Local database schema v26 (storage location + prior merges)",
+      "name": "Local database schema v27 (supplier ledger + prior merges)",
       "files": [
         "lib/core/database/app_database.dart",
         "lib/core/database/entity_mappers.dart"
       ],
       "invariants": [
-        "schemaVersion is 26. Upgrades only ADD missing tables/columns (_ensureTables, _addColumnIfMissing, _addMissingColumns); customers, suppliers and companies are never recreated with alterTable.",
+        "schemaVersion is 27. Upgrades only ADD missing tables/columns (_ensureTables, _addColumnIfMissing, _addMissingColumns); customers, suppliers and companies are never recreated with alterTable.",
         "Stock quantities are REAL and map to double entities (fractional stock); mappers must not round them.",
         "v19 adds event_orders.cancellation_reason (nullable TEXT) and refunded_advance_amount (REAL default 0) via the guarded _addMissingColumns sweep.",
         "v20 adds event_orders.service_charges_json (TEXT default '[]') via the guarded _addMissingColumns sweep.",
@@ -2494,12 +2511,13 @@
         "v22 adds purchases.claim_itc, expense GST/ITC columns, and salary_slips table via guarded _ensureTables + _addMissingColumns.",
         "v23 adds products.default_purchase_unit, default_sales_unit, uom_conversions_json via guarded _addMissingColumns.",
         "v25 adds products.inner_unit, inner_units_per_pack, base_qty_per_inner (nullable nested pack) via guarded _addMissingColumns.",
-        "v26 adds products.storage_location (nullable TEXT medical compartment) via guarded _addMissingColumns."
+        "v26 adds products.storage_location (nullable TEXT medical compartment) via guarded _addMissingColumns.",
+        "v27 adds supplier_transactions table and suppliers.pending_payable (REAL default 0) via guarded _ensureTables + _addMissingColumns."
       ],
       "anchors": [
         {
           "file": "lib/core/database/app_database.dart",
-          "contains": "int get schemaVersion => 26;"
+          "contains": "int get schemaVersion => 27;"
         },
         {
           "file": "lib/core/database/app_database.dart",
@@ -2540,6 +2558,18 @@
         {
           "file": "lib/core/database/app_database.dart",
           "contains": "from < 25"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "class SupplierTransactionRecords"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "pendingPayable"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "from < 27"
         }
       ],
       "forbidden": [
@@ -2676,7 +2706,7 @@
         "The barcode generator page keeps its three print actions (share PDF, normal printer, POS) plus the barcode printer action; the generated barcode value / format / batch selection logic is unchanged.",
         "Printing never writes the ledger, stock or any Firestore document.",
         "Barcode label text for each language lives in english.dart, hindi.dart and marathi.dart.",
-        "Barcode label PDF warms IndicPdfTextCache (BarcodeLabelPdf.warmIndic) and builds line text via IndicPdfTextCache.text so Gboard Marathi/Hindi product/company names do not print as □□□ on Normal/label PDFs."
+        "Barcode label PDF warms IndicPdfTextCache (BarcodeLabelPdf.warmIndic) and builds line text via IndicPdfTextCache.text so Gboard Marathi/Hindi product/company names do not print as \u25a1\u25a1\u25a1 on Normal/label PDFs."
       ],
       "anchors": [
         {
@@ -2841,17 +2871,20 @@
         "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
         "lib/features/dashboard/data/repositories/dashboard_offline_repository.dart",
         "lib/features/dashboard/domain/entities/dashboard_summary.dart",
-        "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart"
+        "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+        "lib/features/event_order/presentation/pages/event_order_screen.dart",
+        "lib/features/event_order/domain/entities/order_item.dart"
       ],
       "invariants": [
         "A customer's pending = ledger pending + remaining amount of open events/orders (not cancelled, not converted to a bill). The event total, advance and due live on the order; they are NOT written as customer ledger rows, because the same money would then be counted twice (and an event's local id differs per device until it syncs). Money a customer pays later is a normal ledger payment.",
         "Products sold on an event/order are part of the order total, so they raise the customer's due and the event figures; stock is only deducted when an order becomes a bill.",
         "Event figures use EventOrderMath: orders BOOKED (createdAt) inside the dashboard filter period, cancelled and converted orders skipped, due = booked - advance, profit = service charges (event charges + sub events + named other serviceCharges) + product margin (selling value after discount, before tax, minus purchase cost). The datasource and DashboardOfflineRepository both use it so they cannot drift. Named other service charges are part of order.totalAmount / remainingAmount (and thus customer pending); booking still never writes the ledger.",
-        "Dashboard: Collected = ledger payments in the period + advances on orders booked in the period; Pending (period) = bill pending + event due booked in the period; Profit includes event profit; Sales / Net Sales stay invoices only (sales-after-returns rules unchanged). An Events & Orders card (booked, bookings count, advance, due) sits under the sales cards on mobile, desktop and web.",
+        "Dashboard: Collected = ledger payments in the period + advances on orders booked in the period; Pending (period) = bill pending + event due booked in the period; Profit includes event profit; Sales / Net Sales stay invoices only (sales-after-returns rules unchanged). An Orders card (booked, bookings count, advance, due) sits under the sales cards on mobile, desktop and web.",
         "The dashboard refreshes on saving an event: EventOrderCubit notifies DataChangeType.eventOrder and the datasource watches eventOrderRecords (no polling).",
         "DashboardSummary.eventOrdersProfit is optional (default 0) and part of props / copyWith / toJson / fromJson so old caches still load.",
         "An event due can be collected from the customer's Receive Payment sheet: after the invoice balance, the payment raises the advance of open events (oldest first) and notes the receipt on the order; the order syncs through EventOrderSyncService. The ledger is not written for that part (the due is already inside pending).",
-        "Cancelling an order (status cancelled + required cancellationReason) drops its remaining from display pending via EventOrderMath.countsInBooks. Returning prepaid advance credits the customer ledger only through CustomerTransactionOfflineController.addEventAdvanceRefundTransaction (negative adjustment, referenceType event_order); the order stores refundedAdvanceAmount for audit. That credit does not double-count with EventOrderMath because cancelled orders are skipped. Booking / receive-payment-on-event paths still never write the ledger."
+        "Cancelling an order (status cancelled + required cancellationReason) drops its remaining from display pending via EventOrderMath.countsInBooks. Returning prepaid advance credits the customer ledger only through CustomerTransactionOfflineController.addEventAdvanceRefundTransaction (negative adjustment, referenceType event_order); the order stores refundedAdvanceAmount for audit. That credit does not double-count with EventOrderMath because cancelled orders are skipped. Booking / receive-payment-on-event paths still never write the ledger.",
+        "Model B: event_order_screen save/update never calls CustomerTransactionOfflineController / addBillTransaction; display pending uses EventOrderMath.countsInBooks on remainingAmount. Inclusive GST must not inflate item.total (and thus remainingAmount / customer pending) beyond the entered rate."
       ],
       "anchors": [
         {
@@ -2889,6 +2922,10 @@
         {
           "file": "lib/features/event_order/presentation/cubit/event_order_cubit.dart",
           "contains": "DataChangeType.eventOrder"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "_remainingAmount"
         }
       ],
       "forbidden": [
@@ -2908,6 +2945,11 @@
           "why": "an event advance must not write a ledger payment; the advance is already netted inside the event due"
         },
         {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "addBillTransaction",
+          "why": "order create/edit UI must never post a bill ledger row (model B display-pending)"
+        },
+        {
           "file": "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
           "contains": "Timer.periodic",
           "why": "no polling"
@@ -2921,7 +2963,8 @@
       "tests": [
         "test/regression/event_order_math_test.dart",
         "test/regression/receive_payment_split_test.dart",
-        "test/regression/event_order_cancel_math_test.dart"
+        "test/regression/event_order_cancel_math_test.dart",
+        "test/regression/gst_inclusive_exclusive_test.dart"
       ]
     },
     {
@@ -3034,7 +3077,7 @@
       ],
       "invariants": [
         "An expense is the shop's own spending, not a customer's: it is NEVER written to a customer ledger (CustomerTransactionOfflineController). It reaches the books through the dashboard and the expenses report.",
-        "Dashboard: DashboardSummary.totalExpenses / expenseCount cover active (not deleted) expenses dated inside the selected period, computed by ExpenseMath.summarize in DashboardLocalDataSource and refreshed by watching expenseRecords (no polling). An Expenses card and a Profit after expenses card sit under the Events & Orders card on mobile, desktop and web.",
+        "Dashboard: DashboardSummary.totalExpenses / expenseCount cover active (not deleted) expenses dated inside the selected period, computed by ExpenseMath.summarize in DashboardLocalDataSource and refreshed by watching expenseRecords (no polling). An Expenses card and a Profit after expenses card sit under the Orders card on mobile, desktop and web.",
         "Profit keeps its meaning (gross margin incl. events). Expenses are subtracted only in Profit after expenses = ExpenseMath.profitAfterExpenses(profit, totalExpenses), which can be negative.",
         "The expenses screen uses the same ExpenseMath for the total, category cards and the Paid via (payment method) breakdown; old rows without a payment method group as 'Other'.",
         "Add/Edit expense sheet: amount-first card with Today / Yesterday / date chips, category tiles, title + 'Paid to' with quick-pick chips from earlier expenses, payment chips, collapsible more details (receipt, description, notes, recurring). Amount must be greater than 0; title is required; clearing an optional field really clears it (controller treats '' as clear).",
@@ -3248,12 +3291,12 @@
         "BillItem / BillItemEmbedded optionally store batchLocalId, batchNumber, expiryDate, mrp, drugSchedule; returns copyWith keeps them.",
         "Pharmacy mode: blocks expired lots at add/save, skipExpiredBatches in processBill, MRP ceiling, Rx required for H1/X (patient+rx), soft warn for H; composition matches billing search for everyone.",
         "Optional Shop.drugLicenceNo prints on invoice when present; batch/expiry/MRP print via PharmacyPrintColumns when pharmacy or column settings on.",
-        "Schedule H1 register is derived from bills (ScheduleH1Register.fromBills) — no new Firestore collection.",
+        "Schedule H1 register is derived from bills (ScheduleH1Register.fromBills) \u2014 no new Firestore collection.",
         "Purchase returns optionally preferExpiryFirst (pharmacy/FEFO) and stamp debitNoteNumber; newest-first remains default.",
         "Customer ledger writes stay only in CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots().",
         "Medical (skipExpiredBatches): processFifoSale re-sorts remaining lots FEFO (earliest expiry, null expiry last) before deduction; non-medical keep purchase-date FIFO unless PurchaseSettings useFefo is on.",
         "Product.storageLocation (compartment/section) is product-level, optional, synced for ALL shop types (Medical, Hardware, Supermart, Other). Add Purchase always shows the field and saves via ProductOfflineController.updateProduct(updateStorageLocation: true). Billing search and BatchSelectionSheet show it whenever non-empty (MedicalStorageLocation.showInBilling / forBatchSheet are not pharmacy-gated). Stock/Track stock cards show it whenever non-empty via showOnStockCard.",
-        "updateProduct writes storageLocation only when updateStorageLocation is true — pack/variant edits must not wipe an existing compartment.",
+        "updateProduct writes storageLocation only when updateStorageLocation is true \u2014 pack/variant edits must not wipe an existing compartment.",
         "Add Purchase auto-fills the compartment field from product.storageLocation when selecting an existing product (any shop type; user can still edit)."
       ],
       "anchors": [
@@ -3350,7 +3393,8 @@
       ],
       "invariants": [
         "A yellow NetworkStatusDot appears on the floating bottom nav (and the common header for wide/desktop) when NetworkStatusPolicy says offline (no link) or poor (link but reachability failed/timeout). It is hidden when the network is ok.",
-        "NetworkStatusService listens to connectivity_plus and runs a short dns.google probe (2s timeout) only when a link exists; recovery re-probes about every 45s while the yellow dot is showing. It does not write the ledger, open collection snapshots, or change sync cadence.",
+        "NetworkStatusDot is steady (no AnimationController / ..repeat pulse) so a long-lived offline/poor state does not look like endless cloud-sync blinking.",
+        "NetworkStatusService listens to connectivity_plus and runs a short dns.google probe (2s timeout) only when a link exists; recovery re-probes about every 45s while the yellow dot is showing. LiveSync clock snapshots call markReachableFromSync so a flaky dns.google miss does not keep yellow on while Firestore works. It does not write the ledger, open collection snapshots, or change sync cadence.",
         "GlassyBottomNavBar and tab navigation (onTap / AccessControl / _refreshTabData) are unchanged aside from the overlay indicator."
       ],
       "anchors": [
@@ -3365,6 +3409,14 @@
         {
           "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
           "contains": "_buildNetworkStatusAction"
+        },
+        {
+          "file": "lib/core/services/network_status_service.dart",
+          "contains": "markReachableFromSync"
+        },
+        {
+          "file": "lib/core/services/live_sync_service.dart",
+          "contains": "markReachableFromSync"
         }
       ],
       "forbidden": [
@@ -3377,10 +3429,91 @@
           "file": "lib/common_widgets/glassy_bottom_nav_bar.dart",
           "contains": ".snapshots()",
           "why": "navbar must not open Firestore listeners"
+        },
+        {
+          "file": "lib/common_widgets/network_status_dot.dart",
+          "contains": "..repeat(",
+          "why": "yellow network dot must not pulse forever (looks like stuck cloud sync)"
+        },
+        {
+          "file": "lib/common_widgets/network_status_dot.dart",
+          "contains": "AnimationController",
+          "why": "yellow network dot stays steady StatelessWidget"
         }
       ],
       "tests": [
         "test/regression/network_status_policy_test.dart"
+      ]
+    },
+    {
+      "id": "glassy-toast",
+      "name": "Glass 3D toasts tinted by severity (success/error/warning/primary)",
+      "files": [
+        "lib/core/ui/glassy_toast.dart",
+        "lib/core/ui/glassy_toast_style.dart",
+        "lib/common_widgets/glass_bevel_frame.dart"
+      ],
+      "invariants": [
+        "App feedback uses GlassyToast.show (Overlay top pill). isError:true still maps to error; omitting kind with isError:false maps to success. Explicit kind wins over isError.",
+        "Toast chrome matches bottom-nav glass: BackdropFilter blur, kind-tinted gradient fill, upper gloss sheen, GlassBevelBorderPainter rim, accent-tinted soft shadow. Not an opaque solid white/card-only pill.",
+        "Severity accents: success=greenPrimary, error=toneRose, warning=toneAmber, primary=AppColors.action at paint time. Progress bar and icon use the same accent. Optional GlassyToast.success/error/warning/primary wrappers call show with kind.",
+        "High-traffic call sites use correct severity: validation/blocked module/empty selection/addPayableFirst → warning; failures → error (isError or kind); tips/preparing → primary; saved/paid/synced → success. Wrappers that accept isError must pass it through (never drop severity).",
+        "GlassyToastStyle.userFacingMessage keeps short first-line user text (no stack traces) for exception toasts.",
+        "Does not write customer or supplier ledgers, open collection .snapshots(), or use Timer.periodic. GlassyBottomNavBar behaviour is unchanged."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/ui/glassy_toast_style.dart",
+          "contains": "enum GlassyToastKind"
+        },
+        {
+          "file": "lib/core/ui/glassy_toast_style.dart",
+          "contains": "resolveKind"
+        },
+        {
+          "file": "lib/core/ui/glassy_toast_style.dart",
+          "contains": "userFacingMessage"
+        },
+        {
+          "file": "lib/core/ui/glassy_toast.dart",
+          "contains": "BackdropFilter"
+        },
+        {
+          "file": "lib/core/ui/glassy_toast.dart",
+          "contains": "GlassBevelBorderPainter"
+        },
+        {
+          "file": "lib/core/ui/glassy_toast.dart",
+          "contains": "bool isError = false"
+        },
+        {
+          "file": "lib/features/customer/presentation/pages/enhanced_customer_page.dart",
+          "contains": "GlassyToast.show(context, message, isError: isError)"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "kind: GlassyToastKind.warning"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/core/ui/glassy_toast.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "toast UI must not touch the ledger"
+        },
+        {
+          "file": "lib/core/ui/glassy_toast.dart",
+          "contains": "Timer.periodic",
+          "why": "toast must not poll"
+        },
+        {
+          "file": "lib/core/ui/glassy_toast.dart",
+          "contains": ".snapshots()",
+          "why": "toast must not open Firestore listeners"
+        }
+      ],
+      "tests": [
+        "test/regression/glassy_toast_style_test.dart"
       ]
     },
     {
@@ -3402,9 +3535,10 @@
       ],
       "invariants": [
         "Named other service charges (description + amount) can be added on both event and sales-order create/edit; they are optional and default to an empty list so existing orders are unchanged.",
+        "UI placement matches billing: Other Service Charges sits after products (zone 2) and before advance/payment (zone 3) for both OrderType.event and OrderType.salesOrder; always visible (not Bill Settings enableExtraCharges–gated). Sticky summary breakdown includes Charges when _serviceChargesTotal > 0 and Total uses computeTotalAmount.",
         "Totals use EventOrderMath.computeTotalAmount: events = eventCharges + subEvents + items + serviceCharges; sales orders = items + serviceCharges. due = total - advance. Profit includes valid serviceCharges as full margin.",
         "Charges persist in Drift service_charges_json and sync as Firestore serviceCharges on the same eventOrders document (no new collection). Old rows without the field decode to [].",
-        "Booking / receive-payment-on-event / cancel paths still never write the customer ledger for these charges; remaining lives on the order. Converted orders drop out of EventOrderMath so charges are not double-counted with a later bill.",
+        "Booking / receive-payment-on-event / cancel paths still never write the customer ledger for these charges; remaining lives on the order. Converted orders drop out of EventOrderMath so charges are not double-counted with a later bill. event_order_screen never imports CustomerTransactionOfflineController for book/save.",
         "Invoice (POS createPrintData + A4) lists each valid charge and includes them in grand total; EventOrderReportPdfGenerator uses order.totalAmount so reports pick them up automatically.",
         "Add-charge UI uses a full screen that owns and disposes its own TextEditingControllers (_AddEventServiceChargePage), matching billing's crash-safe pattern."
       ],
@@ -3427,7 +3561,19 @@
         },
         {
           "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "2. Products & charges"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "_buildServiceChargesSection(),"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
           "contains": "_AddEventServiceChargePage"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "Charges ${MoneyFormat.rupee(_serviceChargesTotal)}"
         },
         {
           "file": "lib/features/event_order/data/services/event_order_sync_service.dart",
@@ -3454,6 +3600,16 @@
           "why": "service charges must not write a payment ledger row on booking"
         },
         {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "booking must not write the customer ledger for service charges (model B)"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "enableExtraCharges",
+          "why": "other service charges on orders must not be gated by Bill Settings extra-charges toggle"
+        },
+        {
           "file": "lib/features/event_order/data/services/event_order_sync_service.dart",
           "contains": "Timer.periodic",
           "why": "no polling in sync services"
@@ -3467,7 +3623,7 @@
     },
     {
       "id": "event-order-qr-print",
-      "name": "Event / sales order View QR (advance/pending/total) + advance ≤ total + print",
+      "name": "Event / sales order View QR (advance/pending/total) + advance \u2264 total + print",
       "files": [
         "lib/features/event_order/domain/utils/event_order_math.dart",
         "lib/features/event_order/presentation/widgets/event_order_payment_qr_sheet.dart",
@@ -3481,7 +3637,7 @@
       ],
       "invariants": [
         "Advance must never exceed total (EventOrderMath.isAdvanceWithinTotal). Save is blocked with advanceCannotExceedTotal toast; typing over total caps the field like billing received amount. Total includes named service charges via computeTotalAmount.",
-        "View QR on list card, edit header and invoice FilePreviewPage opens showEventOrderPaymentQrSheet with Advance / Pending / Total chips (only positive amounts). QR encodes UPI am= for the selected amount via buildUpiPaymentUri — same helpers as billing.",
+        "View QR on list card, edit header and invoice FilePreviewPage opens showEventOrderPaymentQrSheet with Advance / Pending / Total chips (only positive amounts). QR encodes UPI am= for the selected amount via buildUpiPaymentUri \u2014 same helpers as billing.",
         "Event QR is view-only: it does not call CustomerTransactionOfflineController, does not change advance/remaining, and has no Payment Received ledger write (unlike bill QR).",
         "Print stays on list + edit + preview via EventOrderPdfService.printOrder / generateEventOrderPdf (POS or Normal from settings). Default format and POS totals rules of event-order-invoice are unchanged.",
         "Cancel / advance refund / receive-payment settle paths and event-order-ledger money model are unchanged."
@@ -3555,7 +3711,7 @@
       "invariants": [
         "ShopImageCacheEntity.copyWith can clear image fields via clearShopLogoBase64 / clearSignatureBase64 / clearQrCodeBase64; null alone must not wipe (keeps prefer-local hydrate for large images omitted from Firestore).",
         "removeLogo / removeSignature / removeQrCode and applyUiImages must actually clear null/empty image fields in the local Drift cache.",
-        "Save Shop Details must call applyUiImages (exact UI state), never syncFromFirebase — syncFromFirebase prefers keeping local blobs when UI/remote is null and would resurrect a removed logo.",
+        "Save Shop Details must call applyUiImages (exact UI state), never syncFromFirebase \u2014 syncFromFirebase prefers keeping local blobs when UI/remote is null and would resurrect a removed logo.",
         "syncFromFirebase still prefers non-empty local when remote is empty so bill print keeps working when Firestore omitted oversized image fields.",
         "Shop Details reads/writes users/{TenantContext.dataOwnerId}/shop_details/main (same owner path as ShopRepository / bills), and Save calls ensureOwnerProfileForWrites before the first cloud write."
       ],
@@ -3627,7 +3783,7 @@
       "invariants": [
         "After Firebase Auth succeeds (login, splash restore/auto-login, OTP continue, email verified continue), ActiveSessionService.gateLogin runs BEFORE SyncBootstrap.startAfterLogin / dashboard navigation. A different deviceId with an active session blocks login and shows a localized prompt naming the other device. Same deviceId is allowed and refreshes the session.",
         "There is no automatic remote kick and no session .snapshots() listener. Default is still logout-on-other-device-first. The blocked dialog also offers an explicit Sign out other device & continue action that calls claimReplacingOtherDevice (needed after uninstall/lost phone when the other device cannot logout).",
-        "Active session is stored at users/{uid}/session/active (per authenticated Firebase uid — owner or employee). LogoutService clears it only when ActiveSessionPolicy.shouldClearOnLogout says the local device owns it.",
+        "Active session is stored at users/{uid}/session/active (per authenticated Firebase uid \u2014 owner or employee). LogoutService clears it only when ActiveSessionPolicy.shouldClearOnLogout says the local device owns it.",
         "Multi-device data sync (LiveSyncService / SyncBootstrap) is unchanged: after a proper logout on device A, device B may log in, claim the session, and sync normally. No Timer.periodic and no collection .snapshots() were added for this feature.",
         "Subscription gate, LocalUserDataGuard, employee logins, OTP/email verification paths, and splash auto-login still run; the session gate is additive only.",
         "Device names shown in the blocked prompt come from DeviceIdentityService / DeviceDisplayName (brand+model / phone name / computer name), not a vague 'device' only.",
@@ -3748,7 +3904,7 @@
         {
           "file": "lib/core/services/active_session_service.dart",
           "contains": "Timer.periodic",
-          "why": "single-device login is check-at-login only — no polling"
+          "why": "single-device login is check-at-login only \u2014 no polling"
         },
         {
           "file": "lib/core/services/active_session_service.dart",
@@ -3774,8 +3930,8 @@
       ],
       "invariants": [
         "Dashboard home does not continuously register LiveSyncPolicy.shellWatchEntities via LiveRefreshMixin (liveRefreshEntities is empty). Clock-driven multi-collection pulls while idling on home are not used for the shell.",
-        "Primary UX refresh triggers are pull-to-refresh (RefreshIndicator → LiveSyncService.refreshNow(shellWatchEntities) + OptimizedDashboardCubit.refresh(force: true) + expandable reload force) and tab enter (_refreshTabData → refreshNow + cubit/expandable force:true).",
-        "Automatic UI updates from Drift watches and DashboardRefreshService are rate-limited by DashboardUiRefreshPolicy.autoUiMinGap (≥30s). Forced refreshes (pull, tab, Retry, filter) bypass the gap. Forced refreshes may show isRefreshing dimming; auto ones must not flicker every few seconds.",
+        "Primary UX refresh triggers are pull-to-refresh (RefreshIndicator \u2192 LiveSyncService.refreshNow(shellWatchEntities) + OptimizedDashboardCubit.refresh(force: true) + expandable reload force) and tab enter (_refreshTabData \u2192 refreshNow + cubit/expandable force:true).",
+        "Automatic UI updates from Drift watches and DashboardRefreshService are rate-limited by DashboardUiRefreshPolicy.autoUiMinGap (\u226530s). Forced refreshes (pull, tab, Retry, filter) bypass the gap. Forced refreshes may show isRefreshing dimming; auto ones must not flicker every few seconds.",
         "LiveSync cross-device syncMeta/clock, per-module LiveRefreshMixin screens, soft resume, SyncCostGate, glassy bottom nav, network yellow dot, Net Sales after returns (tab-enter force refresh), and ledger single-writer rules remain unchanged."
       ],
       "anchors": [
@@ -3843,7 +3999,7 @@
         "lib/features/purchase_return/presentation/pages/purchase_return_screen.dart"
       ],
       "invariants": [
-        "No blind ~30s Timer.periodic or Future.delayed loop refreshes synced list UIs. LiveSyncPolicy.screenRefreshEvery is a budget constant only — never used as Timer.periodic.",
+        "No blind ~30s Timer.periodic or Future.delayed loop refreshes synced list UIs. LiveSyncPolicy.screenRefreshEvery is a budget constant only \u2014 never used as Timer.periodic.",
         "Primary list/content pages use PullToRefresh/RefreshIndicator; onRefresh lightly pulls via LiveSyncService.refreshNow(..., minGap: Duration.zero) (PullToRefresh.syncAndReload or equivalent) then reloads local UI.",
         "Customers / suppliers / companies do not full-collection Firestore .get() on every open or pull; screen-open uses LiveRefreshMixin and pull uses LiveSync + local reload.",
         "LiveRefreshMixin syncMeta/clock watches, dashboard empty shellWatchEntities, tab-switch refreshNow, offline-first, ledger single-writer (CustomerTransactionOfflineController), and SyncCostGate remain unchanged."
@@ -3948,6 +4104,10 @@
           "contains": "OverviewCollapsePrefs.pageCustomers"
         },
         {
+          "file": "lib/features/supplier/presentation/widgets/supplier_summary_widget.dart",
+          "contains": "OverviewCollapsePrefs.pageSuppliers"
+        },
+        {
           "file": "lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart",
           "contains": "OverviewCollapsePrefs.pagePurchase"
         },
@@ -4018,12 +4178,12 @@
         "lib/core/services/report_column_settings_sync.dart"
       ],
       "invariants": [
-        "Bill report column settings expose active product custom columns from ProductSettingsService with ids custom_<id>, defaulting to hidden — same scheme as purchase/stock report settings.",
+        "Bill report column settings expose active product custom columns from ProductSettingsService with ids custom_<id>, defaulting to hidden \u2014 same scheme as purchase/stock report settings.",
         "BillReportPdfGenerator resolves custom_* cells from the product's customFieldsJson via ProductOfflineController (read-only). Report generation never writes the customer ledger or pending amounts.",
-        "Bill Print Settings seeds a minimal built-in catalog (sr_no, product_name, hsn_code, quantity, unit, rate, discount, tax, amount) via BillReportColumnCatalog — no company/Brand/Color/Serial hardcoded seeds; pharmacy Batch/Expiry/MRP are injected only when Shop.isPharmacy (or already saved). product_name and quantity stay locked always-on. Filters, PDF totals and SaleReturnMath stay intact; custom_* remain additive.",
+        "Bill Print Settings seeds a minimal built-in catalog (sr_no, product_name, hsn_code, quantity, unit, rate, discount, tax, amount) via BillReportColumnCatalog \u2014 no company/Brand/Color/Serial hardcoded seeds; pharmacy Batch/Expiry/MRP are injected only when Shop.isPharmacy (or already saved). product_name and quantity stay locked always-on. Filters, PDF totals and SaleReturnMath stay intact; custom_* remain additive.",
         "Column list order is user-reorderable (drag-and-drop on Bill Print Settings) and persisted; ReportColumnSettingsSync.applySavedColumnOrder restores that sequence on reload so Normal A4 visibleInvoiceTableColumns and BillReportTableColumns follow settings order. Reordering never bypasses the 6-cap.",
         "Bill Print Settings list UI shows selected/visible columns first (then hidden) via BillReportColumnCatalog.selectedFirstDisplayOrder; drag onReorderItem indices are display indices mapped through persistAfterDisplayReorder / replaceColumnsOrder so print visible order is not scrambled. Cross-boundary drops do not toggle visibility.",
-        "Normal A4 invoice + bill report item columns use proportional FlexColumnWidth from BillPrintColumnWidths (product_name largest, numeric compact, custom_* medium) — not FixedColumnWidth — so 1–6 visible columns (incl. custom_*) scale without crushing or empty gaps.",
+        "Normal A4 invoice + bill report item columns use proportional FlexColumnWidth from BillPrintColumnWidths (product_name largest, numeric compact, custom_* medium) \u2014 not FixedColumnWidth \u2014 so 1\u20136 visible columns (incl. custom_*) scale without crushing or empty gaps.",
         "Every column with isVisible=true in BillReportSettingsService (built-in and custom_*) appears on the bill report PDF via BillReportTableColumns + prepareForReportGeneration (local prefs preferred over stale cloud).",
         "Normal A4 invoice table includes every enabled settings column (built-in + custom_*) as real table columns via BillPrintCustomColumns.visibleInvoiceTableColumns + PrintBillCustomFieldsEnricher (product customFieldsJson, read-only). POS PDF / ESC/POS keep custom_* as compact sub-lines. Disabled columns must not appear. Built-in Rate/Discount/Tax/Amount toggles stay unchanged and are never removed or renamed by enabling custom columns.",
         "Bill Print Settings allows at most 6 visible columns total (built-in + custom_* share one cap via BillPrintCustomColumns.maxVisibleColumns / canEnable). Enabling a 7th shows a localized popup and does not turn the toggle on; turning OFF always works. Existing over-cap configs are not auto-shrunk.",
@@ -4260,13 +4420,13 @@
         "firestore.rules"
       ],
       "invariants": [
-        "Bill, purchase and stock report column toggles (including custom_* columns) persist under users/{TenantContext.dataOwnerId}/settings/{bill|purchase|stock}_report_columns with SharedPreferences as a local cache — same spirit as product_settings / event_order_settings.",
+        "Bill, purchase and stock report column toggles (including custom_* columns) persist under users/{TenantContext.dataOwnerId}/settings/{bill|purchase|stock}_report_columns with SharedPreferences as a local cache \u2014 same spirit as product_settings / event_order_settings.",
         "After login or splash restore, ProductSettingsService reloads first, then the three report settings services reload from Firestore so a reinstall + same credentials restores columns without asking the user to configure again.",
         "Report settings pages call reload() before showing toggles so cloud state hydrates even if cold-start init ran before auth.",
-        "refreshCustomColumns only writes when new custom columns were appended — opening settings must not overwrite cloud with defaults.",
+        "refreshCustomColumns only writes when new custom columns were appended \u2014 opening settings must not overwrite cloud with defaults.",
         "Local prefs are saved even when Firestore write fails; no Timer.periodic and no collection .snapshots() for report column settings. This path never writes the customer ledger.",
         "Bill report settings keep clientUpdatedAtMs on prefs/Firestore; a newer local cache wins over a stale cloud get so splash/background reload cannot clobber enabled columns. Bool visibility is coerced (bool/0/1/string) so merge never throws away a payload.",
-        "Firestore rules already allow users/{userId}/settings/** for owner/member read and owner write under active subscription — no parallel store.",
+        "Firestore rules already allow users/{userId}/settings/** for owner/member read and owner write under active subscription \u2014 no parallel store.",
         "No LiveSyncService / Drift sync service is required: one-shot get/set like ProductSettingsService is enough."
       ],
       "anchors": [
@@ -4370,14 +4530,17 @@
         "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
         "lib/features/billing/presentation/pages/billing_page.dart",
         "lib/features/billing/presentation/pages/bill_settings_page.dart",
-        "lib/core/services/inventory_integration_service.dart"
+        "lib/core/services/inventory_integration_service.dart",
+        "lib/features/event_order/domain/entities/order_item.dart",
+        "lib/features/event_order/presentation/pages/event_order_screen.dart"
       ],
       "invariants": [
         "Purchase and Sale both support Including GST (total == price * qty, GST extracted into taxableValue + tax amounts) and Excluding GST (total == price * qty + GST).",
         "3-tier precedence via GstModeResolver: per-transaction toggle > per-product nullable override (purchaseTaxInclusive / saleTaxInclusive) > shop-level default synced at users/{ownerId}/settings/gst_settings.",
         "PurchaseEntity always stores the full GST/ITC snapshot (isGstApplied, isTaxInclusive, isInterstate, taxableValue, cgst/sgst/igst amounts, totalTaxAmount, totalAmount, hsnCode, supplierGstin) for the upcoming GST module.",
         "FIFO batch unit cost for inclusive purchases resolves via GstModeResolver.resolvePurchaseBatchUnitCost (exclusive base for ITC shops when purchaseInclusiveCogsExclusive is true; gross price when disabled).",
-        "Add Purchase and Edit Purchase let the user edit CGST/SGST (or IGST when interstate); totals recompute via PurchaseTaxCalculator / PurchaseLineTotal without changing pack exact-line math or FIFO base qty. Edit updates linked PurchaseEntity rates/amounts via PurchaseOfflineController.updatePurchase only — never invents CustomerTransactionOfflineController writes.",
+        "Add Purchase and Edit Purchase let the user edit CGST/SGST (or IGST when interstate); totals recompute via PurchaseTaxCalculator / PurchaseLineTotal without changing pack exact-line math or FIFO base qty. Edit updates linked PurchaseEntity rates/amounts via PurchaseOfflineController.updatePurchase only \u2014 never invents CustomerTransactionOfflineController writes.",
+        "Event/sales-order products use the same sale modes via OrderItem.fromProductData(gstMode:) and BillTaxSettings + GstModeResolver.resolveSaleMode on event_order_screen: includeGst line total \u2248 afterDiscount (tax extracted into cgst/sgst amounts for PDF); excludeGst adds tax; noGst zeroes tax. Order-level Including/Excluding/Without chips appear when Bill Settings GST is enabled. Old OrderItem JSON without isTaxInclusive defaults to exclude (legacy).",
         "Customer ledger write paths (CustomerTransactionOfflineController), SaleReturnMath, ReturnSettlement and BillPrintTotals are unchanged. No Timer.periodic and no collection .snapshots()."
       ],
       "anchors": [
@@ -4412,6 +4575,22 @@
         {
           "file": "lib/features/billing/presentation/pages/billing_page.dart",
           "contains": "GstModeResolver.resolveSaleMode"
+        },
+        {
+          "file": "lib/features/event_order/domain/entities/order_item.dart",
+          "contains": "isTaxInclusive"
+        },
+        {
+          "file": "lib/features/event_order/domain/entities/order_item.dart",
+          "contains": "GstMode gstMode = GstMode.excludeGst"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "GstModeResolver.resolveSaleMode"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "_buildOrderGstModeChips"
         }
       ],
       "forbidden": [
@@ -4465,8 +4644,8 @@
       ],
       "invariants": [
         "GstSettingsService.autoApplyGst defaults to true; when on, purchase seed and quick-add use defaultCgstPercent/defaultSgstPercent only for products with zero rates. Shops can turn it off in Purchase Settings.",
-        "processPurchase stamps product cgst/sgst/hsn only when the product currently has both rates at 0 and the purchase applied GST with rates > 0 — never overwrites manual product GST.",
-        "BillItem.gstApplied and OrderItem.gstApplied default true (old JSON omit → true); effective rates are zero when false so a sale/order line can disable GST without changing the product master.",
+        "processPurchase stamps product cgst/sgst/hsn only when the product currently has both rates at 0 and the purchase applied GST with rates > 0 \u2014 never overwrites manual product GST.",
+        "BillItem.gstApplied and OrderItem.gstApplied default true (old JSON omit \u2192 true); effective rates are zero when false so a sale/order line can disable GST without changing the product master.",
         "Bill Settings gstFeatureEnabled remains the sale master switch; inclusive/exclusive 3-tier GstModeResolver and PurchaseEntity GST snapshot are unchanged. No Timer.periodic, no collection .snapshots(), no CustomerTransactionOfflineController writes.",
         "Event/sales-order barcode/quick-add must pass product CGST/SGST/HSN (fromProductEntity or fromProductData with rates), not zero-rate fromProductData-only.",
         "When billing_page rebuilds BillItem via BillItem.create from an existing cart line (qty/price edits, _saveBill processableItems), gstApplied: item.gstApplied (or prev/existing) must be passed so a disabled-GST line is not reset to true on save.",
@@ -4560,12 +4739,12 @@
       "invariants": [
         "GSTR-3B is monthly: for a period spanning more than one calendar month (Quarter / FY / multi-month Custom), GstSummaryEngine.build uses computeMonthlyNetPayable (per-month set-off, ITC carry-forward chained month to month). Cash payable = sum of monthly cash; carry-forward = credit left after the last month; output / ITC totals stay period sums. A single-month period still uses one computeNetPayable call, identical to before.",
         "GstPurchaseInput.claimItc defaults to true; GstSummaryEngine ITC totals (itcTotals, set-off) include only claimItc purchases, while every GST purchase is still listed in purchaseRows (GSTR-2 register), gstPurchaseEntries and the supplier-GSTIN audit. GstDataLoader passes PurchaseEntity.claimItc. Gstr2PurchaseRow.claimItc is stamped; Eligible ITC export aggregates (verified/unverified) skip claimItc=false.",
-        "HSN line tax uses per-line CGST/SGST only — never bill-level rate fallback. A 0% (exempt) line on a mixed-rate invoice stays untaxed in HSN.",
+        "HSN line tax uses per-line CGST/SGST only \u2014 never bill-level rate fallback. A 0% (exempt) line on a mixed-rate invoice stays untaxed in HSN.",
         "My GST home hero (GST TO PAY IN CASH, carry-forward box), 'How we got this' bars and Sales / Purchases cards come from GstHomeFigures.resolve: the GstTallyReport when loaded and not composition (same numbers as the shop-summary PDF), else the GstSummaryReport. Purchases card = all GST purchase invoice totals (including Claim ITC = No). Fix-issues, deadline, tax details and exports keep their existing sources.",
         "GstModulePage._selectPreset updates _period with setState before loading so the pill and subtitle change immediately; a load sequence guard (_loadSeq) drops results from superseded period taps.",
-        "Top period pills (Month / 3 months / Full year / Custom) always stay visible while data reloads. On preset change, _report and _tallyReport are cleared immediately and _canExport is true only when the loaded GstSummaryReport.period (and tally from/to) sameCalendarRange-match the selected _period — so share/export never ships a stale current-month report after the user taps a wider filter. Export file names use GstPeriod.exportFileTag (MMYYYY for one month, YYYYMMDD_YYYYMMDD for multi-month).",
-        "GstExportActions.export shows ReportGenerationProgress (determinate LinearProgressIndicator with stage labels Preparing / Building / Saving / Opening). Progress advances only at real pipeline steps — no Timer.periodic fake animation. Export formats, tally vs summary PDF/CSV choice, FilePreviewPage open, and Share/download behaviour are unchanged.",
-        "Period bar includes Month, Last month, 3 months, Full year and Custom. An empty period (no GST sales/purchases/expenses/salary) shows gstNoRecordsInPeriod + gstEmptyPeriodHint instead of ₹0 hero cards; exporting a NIL report asks gstExportNilTitle first. BillEntity.fromMap falls back billDate → createdAt → now so a missing billDate cannot re-date past invoices into today.",
+        "Top period pills (Month / 3 months / Full year / Custom) always stay visible while data reloads. On preset change, _report and _tallyReport are cleared immediately and _canExport is true only when the loaded GstSummaryReport.period (and tally from/to) sameCalendarRange-match the selected _period \u2014 so share/export never ships a stale current-month report after the user taps a wider filter. Export file names use GstPeriod.exportFileTag (MMYYYY for one month, YYYYMMDD_YYYYMMDD for multi-month).",
+        "GstExportActions.export shows ReportGenerationProgress (determinate LinearProgressIndicator with stage labels Preparing / Building / Saving / Opening). Progress advances only at real pipeline steps \u2014 no Timer.periodic fake animation. Export formats, tally vs summary PDF/CSV choice, FilePreviewPage open, and Share/download behaviour are unchanged.",
+        "Period bar includes Month, Last month, 3 months, Full year and Custom. An empty period (no GST sales/purchases/expenses/salary) shows gstNoRecordsInPeriod + gstEmptyPeriodHint instead of \u20b90 hero cards; exporting a NIL report asks gstExportNilTitle first. BillEntity.fromMap falls back billDate \u2192 createdAt \u2192 now so a missing billDate cannot re-date past invoices into today.",
         "100% read-only and offline-first: aggregates local Drift bills, purchases, expenses, salary slips, and shop details without writing to the customer ledger. Payroll/expense GST fields are owned by their modules; GST screens never mutate them.",
         "PDF and CA Excel CSV exports from GstModulePage render the 'GST Report - Shop Summary' (cash payable box, sections 1-6, sales/purchase/expense/salary registers, notes) via GstExportService.buildTallyShopSummaryPdf / buildTallyShopSummaryCsv when a tally report is loaded; screens with only a GstSummaryReport fall back to buildPdf / buildCaSummaryCsv. Section 3 'Less: ITC used' is output minus cash payable per head.",
         "Net GST payable follows Indian Section 49 IGST-first set-off order (IGST credit offsets IGST -> CGST -> SGST; CGST offsets CGST -> IGST; SGST offsets SGST -> IGST) and reports carry-forward credit when ITC exceeds output tax.",
@@ -4574,7 +4753,7 @@
         "GstModulePage uses LiveRefreshMixin watching {'bills', 'purchases', 'expenses', 'salary_slips'} and PullToRefresh (no Timer.periodic, no Firestore .snapshots()).",
         "Fix-issues flow only navigates to existing Shop/Products/Suppliers screens; it does not write GST data from the GST module itself.",
         "AppModule.gst is ownerOnly; employees never receive GST module access.",
-        "Interstate B2CL threshold is ₹1,00,000 (GstSummaryEngine.b2clThreshold); Notification 12/2024 (was ₹2.5L).",
+        "Interstate B2CL threshold is \u20b91,00,000 (GstSummaryEngine.b2clThreshold); Notification 12/2024 (was \u20b92.5L).",
         "CDNR/CDNUR noteDate uses sale returnDate; CDN rows appear when returnDate is in the selected period. Output-tax netting of returns still applies in the original bill month.",
         "Purchase returns reverse claimable ITC in GstSummaryEngine when productId/name matches a claimItc purchase (debit-note style netting)."
       ],
@@ -4585,7 +4764,7 @@
         },
         {
           "file": "lib/features/gst/domain/gst_summary_engine.dart",
-          "contains": "// Line rates only — never fall back to bill-level rate."
+          "contains": "// Line rates only \u2014 never fall back to bill-level rate."
         },
         {
           "file": "lib/features/gst/data/services/gst_export_service.dart",
@@ -4796,12 +4975,12 @@
         {
           "file": "lib/common_widgets/report_generation_progress.dart",
           "contains": "Timer.periodic",
-          "why": "progress bar advances only at real export steps — no fake polling"
+          "why": "progress bar advances only at real export steps \u2014 no fake polling"
         },
         {
           "file": "lib/features/gst/domain/gst_summary_engine.dart",
           "contains": "250000.0",
-          "why": "B2CL threshold must stay ₹1L per Notification 12/2024"
+          "why": "B2CL threshold must stay \u20b91L per Notification 12/2024"
         }
       ],
       "tests": [
@@ -4974,7 +5153,7 @@
     },
     {
       "id": "purchase-invoice-scan",
-      "name": "Free on-device purchase invoice scan (OCR → review → processPurchase)",
+      "name": "Free on-device purchase invoice scan (OCR \u2192 review \u2192 processPurchase)",
       "files": [
         "lib/core/services/invoice_scanner_service.dart",
         "lib/core/services/invoice_ocr/",
@@ -4984,7 +5163,7 @@
         "Invoice scanning uses free on-device OCR only (google_mlkit_text_recognition + local heuristic parser). No Gemini / google_generative_ai / paid cloud AI in this path.",
         "Confirm saves each selected line via InventoryIntegrationService.processPurchase only (purchase row + FIFO batch + stock ledger). It never calls CustomerTransactionOfflineController.",
         "Unknown bill labels become ProductSettingsService custom columns (text) and are stored on new products as customFieldsJson using the same field-id scheme as BillReportCustomFields (report column id = custom_<id>).",
-        "PDF is an optional input: pick → Printing.raster pages → OCR → merge into one ScannedInvoiceData. Camera and gallery image scan remain available.",
+        "PDF is an optional input: pick \u2192 Printing.raster pages \u2192 OCR \u2192 merge into one ScannedInvoiceData. Camera and gallery image scan remain available.",
         "Manual PurchasePage save semantics are unchanged; user must review/edit scanned lines before stock is touched.",
         "Line items are read from a product table only (Item Description/Particulars + Qty + Rate/List Price). If no table is detected, scanning shows a clear no-table message instead of inventing free-form items. Tax Summary rows are never imported as products.",
         "Purchase / Enhanced Purchase top-bar scan icons are gated by InvoiceScannerPage.entryVisible (currently false) so the unfinished OCR path is hidden without deleting the feature code."
@@ -5079,9 +5258,12 @@
         "lib/features/inventory_management/domain/utils/purchase_line_total.dart",
         "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
         "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
         "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
         "lib/features/billing/presentation/pages/billing_page.dart",
         "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+        "lib/features/billing/domain/utils/bill_cart_sale_unit.dart",
+        "lib/core/utils/product_id_matching.dart",
         "lib/core/printing/models/print_bill_data.dart",
         "lib/core/printing/services/pdf_bill_service.dart",
         "lib/features/billing/data/services/bill_report_pdf_generator.dart",
@@ -5092,20 +5274,26 @@
       ],
       "invariants": [
         "Inventory, FIFO batches and stock ledgers always store base units (tablets/kg/pcs); pack qty is UI/purchase convenience only via PackUnitConversion.toBaseQuantity.",
-        "Purchase pack mode: pack purchase price is primary; base purchase is auto-derived via PackPurchasePricing.basePurchaseFromPack / PackUnitConversion.toBaseUnitPrice when pack price or items-in-pack change. Only base purchasePrice is persisted into processPurchase — no packPurchasePrice Drift/Firestore column. Base-unit-only shops keep the single purchase+sale price row unchanged.",
-        "Purchase sticky footer Total Amount / Invoice total uses PurchaseLineTotal — for pack buys with typed ₹/pack, line = packs × pack price (exact) so 10×₹70 = ₹700; never reconstruct from 2-decimal base (that showed ₹699.60). Non-pack still uses base qty × base unit price + GST. Never pack-qty × per-item price (that showed ₹27.80 for 10 packs × ₹2.78).",
+        "Purchase pack mode: pack purchase price is primary; base purchase is auto-derived via PackPurchasePricing.basePurchaseFromPack / PackUnitConversion.toBaseUnitPrice when pack price or items-in-pack change. Only base purchasePrice is persisted into processPurchase \u2014 no packPurchasePrice Drift/Firestore column. Base-unit-only shops keep the single purchase+sale price row unchanged.",
+        "Purchase sticky footer Total Amount / Invoice total uses PurchaseLineTotal \u2014 for pack buys with typed \u20b9/pack, line = packs \u00d7 pack price (exact) so 10\u00d7\u20b970 = \u20b9700; never reconstruct from 2-decimal base (that showed \u20b9699.60). Non-pack still uses base qty \u00d7 base unit price + GST. Never pack-qty \u00d7 per-item price (that showed \u20b927.80 for 10 packs \u00d7 \u20b92.78).",
         "Sale pack uses packSalesPrice (independent of loose salesPrice); BillItem.sellingPrice is per-base via sellPricePerBaseUnit when selling as pack. Barcode and index quick-add default to pack sell unit when hasPack.",
         "Pack buy defaults GST to includeGst (Exclude GST toggle OFF); toggle ON uses excludeGst. Both paths reuse PurchaseTaxCalculator / PurchaseLineTotal. Non-pack buys keep Excluding/Including chips + shop/product GstModeResolver. No separate pack GST rate. Customer ledger still written only via CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots().",
         "Pack buy leaves pack sale and item sale empty on product/unit select (user must enter both); never auto-fill sale from purchase cost.",
         "Items-in-pack (e.g. Ltr per Box) starts empty for new pack selection; the pack pricing UI stays visible while the field is empty or being edited (gated on pack unit selected, not unitsPerPack > 1). Save requires unitsPerPack > 1 when pack is selected.",
+        "Strip>>Tablet: selecting Strip (chip or product.unit=Strip) shows unitsPerPack + Purchase/Strip + auto ₹/Tablet + Sale/Strip and Sale/Tablet (loose); totals use PackPurchasePricing / PurchaseLineTotal pack path.",
         "Billing cart shows sale unit chips for pack vs base (same idea as purchase/add-items dialog); chosen sellUnit is what Bill Report Settings Unit column and invoice PDF print via displayUnit / PrintBillItem.displayUnitLabel.",
-        "Optional nested pack (Box→Bottle→base): innerUnit/innerUnitsPerPack/baseQtyPerInner nullable; when unset, single-level pack behaviour unchanged. Effective unitsPerPack = innerUnitsPerPack × baseQtyPerInner is persisted so PackUnitConversion.toBaseQuantity / hasPack keep working. FIFO/stock stay base-only. Billing may sell Box/Bottle/base when nested configured.",
-        "BatchSelectionSheet supportsPackSell uses PackUnitConversion.hasPack (not PurchaseSettings isUnitAvailable) so master/subunit chips show for configured pack products. Cart _findProductById strips _batch_ via BillLineBatchKey.productIdOf so inline unit chips resolve packUnit. Billing batch cards do not show Cost Price (purchasePrice stays on BillItem for COGS only)."
+        "Optional nested pack (Box\u2192Bottle\u2192base): innerUnit/innerUnitsPerPack/baseQtyPerInner nullable; when unset, single-level pack behaviour unchanged. Effective unitsPerPack = innerUnitsPerPack \u00d7 baseQtyPerInner is persisted so PackUnitConversion.toBaseQuantity / hasPack keep working. FIFO/stock stay base-only. Billing may sell Box/Bottle/base when nested configured.",
+        "Edit Purchase for pack products shows the same master/subunit pricing fields as Add (units-per-master, Purchase ₹/master, auto ₹/subunit, Sale ₹/master, Sale ₹/subunit) via PackPurchasePricing.seedEditPackForm / resolveEditPackSave; FIFO batch still stores base qty and base unit cost. Non-pack edits keep the flat purchase+sale row.",
+        "Billing _findProductById uses billLineProductId (strip `_batch_`) + productIdsMatch so cart lines keyed as productId_batch_N still load packSalesPrice when switching Strip↔Tablet; never treat pack list price as per-base without ÷ unitsPerPack.",
+        "Cart sell-unit chips call BillCartSaleUnit.apply via _applyCartSaleUnit with catalogUnitsPerPack + pack/effectivePackSalesPrice so Tablet↔Strip recalculates sellingPrice, base qty (min one pack), and line/bill subtotal — never label-only when the line's unitsPerPack was stuck at 1.",
+        "Add/Edit Purchase and Billing sell-price edit require sale strictly above cost via SalePricePolicy (same unit / pack-aware base terms); soft GlassyToast.warning blocks save/apply. Does not change PackPurchasePricing, FIFO, GST or ledger writers.",
+        "BatchSelectionSheet supportsPackSell uses PackUnitConversion.hasPack (not Purchase Settings isUnitAvailable) so master/subunit chips show for configured pack products. Billing batch cards do not show Cost Price (purchasePrice stays on BillItem for COGS only).",
+        "Inline cart qty TextFields refresh on sellUnit change via billItemQtyDisplayBasisChanged / billItemDisplayQtyText so Box→Item with unchanged base qty shows N (not stale 1) while lineTotal stays sellingPrice×baseQty."
       ],
       "anchors": [
         {
-          "file": "lib/features/billing/presentation/pages/billing_page.dart",
-          "contains": "BillLineBatchKey.productIdOf(productId)"
+          "file": "lib/features/billing/presentation/widgets/billing_line_item_widgets.dart",
+          "contains": "bool billItemQtyDisplayBasisChanged"
         },
         {
           "file": "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
@@ -5180,6 +5368,14 @@
           "contains": "_applyCartSaleUnit"
         },
         {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "BillCartSaleUnit.apply"
+        },
+        {
+          "file": "lib/features/billing/domain/utils/bill_cart_sale_unit.dart",
+          "contains": "catalogUnitsPerPack"
+        },
+        {
           "file": "lib/core/printing/models/print_bill_data.dart",
           "contains": "displayUnitLabel"
         },
@@ -5214,6 +5410,38 @@
         {
           "file": "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
           "contains": "MoneyFormat.amount"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
+          "contains": "resolvePackBuySelection"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "PackPurchasePricing.resolvePackBuySelection"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
+          "contains": "seedEditPackForm"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
+          "contains": "resolveEditPackSave"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "PackPurchasePricing.seedEditPackForm"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "salePricePerPack"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "billLineProductId"
+        },
+        {
+          "file": "lib/core/utils/product_id_matching.dart",
+          "contains": "String billLineProductId"
         }
       ],
       "forbidden": [
@@ -5250,12 +5478,27 @@
         {
           "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
           "contains": "basePurchaseFromPack(\n      packPurchasePrice: pack,\n      unitsPerPack: n,\n    ).toStringAsFixed(2)",
-          "why": "do not chain basePurchaseFromPack(...).toStringAsFixed(2) for FIFO/invoice math (caused 10×₹70 Box = ₹699.60). Display via PackPurchasePricing.formatBasePurchasePrice / MoneyFormat is OK because invoice uses packPurchasePrice path."
+          "why": "do not chain basePurchaseFromPack(...).toStringAsFixed(2) for FIFO/invoice math (caused 10\u00d7\u20b970 Box = \u20b9699.60). Display via PackPurchasePricing.formatBasePurchasePrice / MoneyFormat is OK because invoice uses packPurchasePrice path."
         },
         {
           "file": "lib/core/printing/services/pdf_bill_service.dart",
           "contains": "Unit not available in PrintBillItem",
           "why": "invoice Unit column must print sellUnit via displayUnitLabel"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "if (p.id == productId) return p;",
+          "why": "cart keys include _batch_; exact id match drops packSalesPrice when switching Strip/Tablet"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "final unitsPerPack = item.unitsPerPack;\n    final sellingAsPack = PackUnitConversion.isSellingAsPack(",
+          "why": "cart sell-unit apply must prefer catalogUnitsPerPack via BillCartSaleUnit; item-only unitsPerPack=1 left totals stuck on subunit"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "edit purchase pack pricing must never write the customer ledger"
         },
         {
           "file": "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
@@ -5275,12 +5518,92 @@
         "test/regression/pack_units_per_pack_edit_test.dart",
         "test/regression/nested_pack_conversion_test.dart",
         "test/regression/money_format_test.dart",
+        "test/regression/strip_tablet_pack_flow_test.dart",
+        "test/regression/product_id_local_parse_test.dart",
+        "test/regression/bill_cart_sale_unit_test.dart",
+        "test/regression/sale_price_policy_test.dart",
+        "test/regression/bill_line_qty_display_sync_test.dart",
         "test/regression/billing_pack_sale_unit_test.dart"
       ]
     },
     {
+      "id": "sale-above-cost",
+      "name": "Sale price must be strictly greater than purchase/cost",
+      "files": [
+        "lib/features/inventory_management/domain/utils/sale_price_policy.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+        "lib/features/billing/presentation/pages/billing_page.dart",
+        "lib/features/billing/presentation/widgets/billing_line_item_widgets.dart",
+        "lib/core/localization/english.dart",
+        "lib/core/localization/hindi.dart",
+        "lib/core/localization/marathi.dart",
+        "lib/core/localization/app_localizations.dart"
+      ],
+      "invariants": [
+        "SalePricePolicy.isAboveCost uses epsilon 0.009; sale must be strictly greater than cost (sale <= purchase is invalid).",
+        "Add Purchase pack buy validates Sale/master > Purchase/master and Sale/subunit > auto base purchase; flat/alternate validates after stock-unit conversion. Both pack sale fields remain required (pack-unit-pricing).",
+        "Edit Purchase (enhanced_purchase_screen pack and flat paths) applies the same SalePricePolicy gates before updateBatch.",
+        "Billing sell-price edit (billing_page and billing_line_item_widgets) compares per-sell-unit entry to product purchasePrice in base terms via isBillingSaleAboveCost / PackUnitConversion.toBaseUnitPrice; blocks apply with GlassyToast.warning + field error.",
+        "Does not write CustomerTransactionOfflineController, supplier ledger, or change PackPurchasePricing / FIFO / GST formulas — validation gate only. No Timer.periodic and no collection .snapshots()."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/inventory_management/domain/utils/sale_price_policy.dart",
+          "contains": "static bool isAboveCost"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/sale_price_policy.dart",
+          "contains": "isPackBuySalesAboveCost"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/sale_price_policy.dart",
+          "contains": "isBillingSaleAboveCost"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "SalePricePolicy.isPackBuySalesAboveCost"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "salePriceMustExceedPurchasePrice"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "SalePricePolicy.isPackBuySalesAboveCost"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/billing_line_item_widgets.dart",
+          "contains": "SalePricePolicy.isBillingSaleAboveCost"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "SalePricePolicy.isBillingSaleAboveCost"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "salePriceMustExceedPurchasePrice"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/inventory_management/domain/utils/sale_price_policy.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "sale>cost is a UI validation gate only; never touch ledger writers"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/sale_price_policy.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling"
+        }
+      ],
+      "tests": [
+        "test/regression/sale_price_policy_test.dart"
+      ]
+    },
+    {
       "id": "multi-uom-settings",
-      "name": "Multi-UOM settings + purchase ≠ sales unit (synced catalog + product conversions)",
+      "name": "Multi-UOM settings + purchase \u2260 sales unit (synced catalog + product conversions)",
       "files": [
         "lib/core/services/unit_catalog_service.dart",
         "lib/core/services/unit_family.dart",
@@ -5297,15 +5620,16 @@
       ],
       "invariants": [
         "Shop unit catalog syncs to users/{ownerId}/product_settings/units (custom-fields pattern) with local cache; no Timer.periodic and no collection .snapshots().",
-        "Pack UI uses UnitCatalogService.isPackContainer (isPackContainer flag), not only hardcoded Strip/Bag/Box; packUnit/unitsPerPack/packSalesPrice remain on the product.",
+        "Pack UI uses UnitCatalogService.isPackContainer: catalog isPackContainer flag, with built-in Strip/Bag/Box/Dozen always treated as packs even when a stale Firestore row omitted the flag (repairBuiltInPackDefinitions heals persistence). Custom pack names still require the flag + defaultSubUnit. packUnit/unitsPerPack/packSalesPrice remain on the product.",
         "Adding a custom master/pack unit requires a subunit (defaultSubUnit); the subunit is auto-added to the catalog if missing. Old catalog docs without defaultSubUnit still load. suggestedBaseUnitForPack prefers catalog defaultSubUnit then built-in map.",
         "Product may store defaultPurchaseUnit, defaultSalesUnit and uomConversionsJson (decimal factorToStock). Inventory/FIFO always use stock unit (unit); purchase and sale convert via PackUnitConversion.factorToStock / toStockQuantity.",
         "Customer ledger writes stay only in CustomerTransactionOfflineController. Event/sales orders stay stock-unit in this story.",
         "Purchase Settings available/default unit membership is case-insensitive (PurchaseSettingsService.listHasUnit / setDefaultUnit / setAvailableUnits). After toggling Available Units the page refreshes _defaultUnit from the service so Default Unit chips stay selectable and purchase screen chips follow availableUnits.",
-        "UnitCatalogService.isPackContainer uses the pack flag only (not isActive). setPackContainer ensures the catalog row exists, re-activates when marking pack, and adds the unit to purchase availableUnits. Available Units toggles also call setUnitActive so Pack/container chips are not stuck grey after unselect.",
+        "UnitCatalogService.isPackContainer does not require isActive. setPackContainer ensures the catalog row exists, re-activates when marking pack, and adds the unit to purchase availableUnits. Available Units toggles also call setUnitActive; enabling a pack-family / built-in pack name persists isPackContainer + defaultSubUnit so Add Purchase never shows flat ₹/Strip without tablets-per-strip.",
         "Purchase Settings unit chips come from UnitCatalogService catalog (catalogUnitNames / packContainerDefinitions), not PurchaseSettingsService.builtInUnits as the sole UI source. builtInUnits only seed an empty catalog via _buildDefaultCatalog / ensureCatalogSeeded when empty; non-empty catalogs are not force-filled with every built-in.",
-        "Settings UI groups enable/disable chips by UnitFamily (mass/volume/length/count/pack/other) with educational hierarchy hints; pack section shows only marked pack containers plus Add pack flow with required subunit picker from enabled base units; default unit chips are enabled units only.",
-        "Add Purchase measurement-unit chip row (_purchaseUnitChipOptions) and pack stock-unit chips (_baseStockUnitOptions) order the currently selected unit first via orderUnitsWithSelectedFirst (case-insensitive) so the selection is visible without scrolling; membership still comes from availableUnits."
+        "Settings UI groups enable/disable chips as Master units vs Subunits via UnitFamily.splitMasterAndSubunits (isPackContainer / pack-family aliases) — not Weight/Volume/Length/Count/Other as the primary UX. Add Custom asks Master vs Subunit; Master requires defaultSubUnit from enabled base units. Default unit chips are enabled units only. UnitFamily.groupNames remains for catalog education/tests.",
+        "Add Purchase measurement-unit chip row (_purchaseUnitChipOptions) and pack stock-unit chips (_baseStockUnitOptions) order the currently selected unit first via orderUnitsWithSelectedFirst (case-insensitive) so the selection is visible without scrolling; membership still comes from availableUnits.",
+        "Add Purchase uses PackPurchasePricing.resolvePackBuySelection so product.unit=Strip (or other pack container) without packUnit still opens pack UI (units-per-pack + ₹/Strip + ₹/Tablet sale). Correct Strip→Tablet masters keep stock as Tablet."
       ],
       "anchors": [
         {
@@ -5338,11 +5662,31 @@
         },
         {
           "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
-          "contains": "UnitFamily.groupNames"
+          "contains": "UnitFamily.splitMasterAndSubunits"
         },
         {
           "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
-          "contains": "forcePack: true"
+          "contains": "_buildMasterUnitsChipSelector"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+          "contains": "_buildSubunitChipsSelector"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+          "contains": "unitKindPickerLabel"
+        },
+        {
+          "file": "lib/core/services/unit_family.dart",
+          "contains": "splitMasterAndSubunits"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "masterUnitPurchaseLabel"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "purchasePricePerUnitAuto"
         },
         {
           "file": "lib/core/services/unit_catalog_service.dart",
@@ -5367,6 +5711,26 @@
         {
           "file": "lib/core/services/unit_catalog_service.dart",
           "contains": "Seeds built-ins (+ legacy customs) only when the catalog is empty"
+        },
+        {
+          "file": "lib/core/services/unit_catalog_service.dart",
+          "contains": "repairBuiltInPackDefinitions"
+        },
+        {
+          "file": "lib/core/services/unit_catalog_service.dart",
+          "contains": "isBuiltInPackName"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+          "contains": "looksLikePack"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/pack_purchase_pricing.dart",
+          "contains": "resolvePackBuySelection"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "PackPurchasePricing.resolvePackBuySelection"
         },
         {
           "file": "lib/core/services/unit_catalog_service.dart",
@@ -5422,6 +5786,16 @@
           "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
           "contains": "PurchaseSettingsService.instance.allUnits",
           "why": "settings chips must not force the hardcoded builtInUnits grid as the sole source of truth"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+          "contains": "UnitFamily.groupNames",
+          "why": "Purchase Settings primary UX is Master vs Subunit (splitMasterAndSubunits), not six Weight/Volume/Length family groups"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+          "contains": "unitFamilyMass",
+          "why": "do not resurrect Weight/Volume/Length section titles as the settings chip grouping"
         }
       ],
       "tests": [
@@ -5429,7 +5803,9 @@
         "test/regression/purchase_default_unit_test.dart",
         "test/regression/pack_container_chip_test.dart",
         "test/regression/unit_family_settings_test.dart",
-        "test/regression/purchase_gst_edit_and_unit_order_test.dart"
+        "test/regression/master_subunit_settings_test.dart",
+        "test/regression/purchase_gst_edit_and_unit_order_test.dart",
+        "test/regression/strip_tablet_pack_flow_test.dart"
       ]
     },
     {
@@ -5443,6 +5819,7 @@
         "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
         "lib/features/inventory_management/presentation/widgets/quick_add_party_sheet.dart",
         "lib/features/event_order/presentation/widgets/quick_add_order_sheets.dart",
+        "lib/features/event_order/presentation/pages/event_order_screen.dart",
         "lib/features/company/presentation/pages/enhanced_company_page.dart",
         "lib/features/supplier/presentation/pages/enhanced_supplier_page.dart",
         "lib/features/customer/presentation/pages/enhanced_customer_page.dart",
@@ -5453,15 +5830,17 @@
         "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart"
       ],
       "invariants": [
-        "Form drawers share chrome via AppFormSheetHeader / AppFormSheetFooter / AppFormSectionCard / AppFormSheetScaffold / showAppFormSheet — do not restyle each sheet with a one-off green header.",
+        "Form drawers share chrome via AppFormSheetHeader / AppFormSheetFooter / AppFormSectionCard / AppFormSheetScaffold / showAppFormSheet \u2014 do not restyle each sheet with a one-off green header.",
         "Purchase Add New Product uses showAppFormSheet + AppFormSheetScaffold (canonical reference look).",
         "Purchase details drawer and Edit Purchase use showAppFormSheet + AppFormSheetScaffold / AppFormSectionCard (same chrome as Add Product), not AlertDialog for edit.",
-        "AppFormSectionCard.title is optional — omit it when fields should sit as normal form inputs without a green ALL-CAPS section label (e.g. product custom fields on purchase).",
+        "AppFormSectionCard.title is optional \u2014 omit it when fields should sit as normal form inputs without a green ALL-CAPS section label (e.g. product custom fields on purchase).",
         "Chrome-only: sheet chrome itself does not invent ledger writes; CustomerTransactionOfflineController remains the only customer-ledger writer. Product custom-field saves on purchase use ProductOfflineController (see purchase-product-custom-fields).",
         "No Timer.periodic and no collection .snapshots() introduced for sheet chrome.",
         "showAppBottomSheet / GlassDraggableSheet / GlassFixedSheet remain available for pickers and non-form sheets.",
         "Payment QR sheets keep GlassDraggableSheet body but use AppFormSheetHeader for title + close.",
-        "Billing drawers (Add Items, batch select, customer picker, held bills) use AppFormSheetHeader / AppFormSheetFooter chrome like Add Product — not the old light header + GlassSheetHandle title row."
+        "Billing drawers (Add Items, batch select, customer picker, held bills) use AppFormSheetHeader / AppFormSheetFooter chrome like Add Product \u2014 not the old light header + GlassSheetHandle title row.",
+        "Event/sales-order customer and product picker sheets use AppFormSheetHeader (green chrome) like billing Add Items \u2014 not GlassSheetHandle + light title row.",
+        "Quick Actions sheet uses AppFormSheetHeader (green chrome) without AppFormSheetFooter \u2014 navigation-only; see quick-actions-sheet."
       ],
       "anchors": [
         {
@@ -5469,7 +5848,15 @@
           "contains": "class AppFormSheetHeader"
         },
         {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "AppFormSheetHeader("
+        },
+        {
           "file": "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+          "contains": "AppFormSheetHeader("
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
           "contains": "AppFormSheetHeader("
         },
         {
@@ -5661,7 +6048,7 @@
     },
     {
       "id": "nested-pack-hierarchy",
-      "name": "Nested pack hierarchy (Box → Bottle → Ltr/ml)",
+      "name": "Nested pack hierarchy (Box \u2192 Bottle \u2192 Ltr/ml)",
       "files": [
         "lib/core/services/pack_unit_conversion.dart",
         "lib/features/product/offline/entities/product_entity.dart",
@@ -5676,9 +6063,9 @@
       ],
       "invariants": [
         "Inventory/FIFO always store base units; nested UI converts to effective unitsPerPack before processPurchase.",
-        "When innerUnit/innerUnitsPerPack/baseQtyPerInner unset, single-level pack (Strip→Tablet, Bag→Kg) behaviour is identical to prior pack-unit-pricing.",
-        "unitsPerPack persisted as effective base per outer pack (= innerUnitsPerPack × baseQtyPerInner) so existing hasPack/toBaseQuantity keep working.",
-        "Purchase/product nested section optional: bottles per box + bottle size chips + live hint; pack price still ₹/Box via PackPurchasePricing.packInvoiceLineTotal.",
+        "When innerUnit/innerUnitsPerPack/baseQtyPerInner unset, single-level pack (Strip\u2192Tablet, Bag\u2192Kg) behaviour is identical to prior pack-unit-pricing.",
+        "unitsPerPack persisted as effective base per outer pack (= innerUnitsPerPack \u00d7 baseQtyPerInner) so existing hasPack/toBaseQuantity keep working.",
+        "Purchase/product nested section optional: bottles per box + bottle size chips + live hint; pack price still \u20b9/Box via PackPurchasePricing.packInvoiceLineTotal.",
         "Billing sell chips: Box / Bottle / base when nested configured; Bottle uses baseQtyPerInner mid factor. No CustomerTransactionOfflineController writes; no Timer.periodic / .snapshots().",
         "Firestore compact payloads omit null nested fields."
       ],
@@ -5701,7 +6088,7 @@
         },
         {
           "file": "lib/core/database/app_database.dart",
-          "contains": "int get schemaVersion => 26;"
+          "contains": "int get schemaVersion => 27;"
         },
         {
           "file": "lib/features/product/offline/entities/product_entity.dart",
@@ -5764,9 +6151,9 @@
         "lib/features/reports/domain/models/report_filter_model.dart"
       ],
       "invariants": [
-        "Price / rate / amount UI (and price TextField seeds) use MoneyFormat.amount or MoneyFormat.rupee — always exactly 2 decimal places (₹70.00, never ₹70 or ₹5.833333).",
+        "Price / rate / amount UI (and price TextField seeds) use MoneyFormat.amount or MoneyFormat.rupee \u2014 always exactly 2 decimal places (\u20b970.00, never \u20b970 or \u20b95.833333).",
         "Qty / stock displays keep Qty.formatDisplay (fractional kg allowed); GST/discount percents stay as percent formatting.",
-        "FIFO, tax, and pack invoice math keep full double precision. Pack sticky/invoice totals use PurchaseLineTotal packPurchasePrice path so 10×₹70 = ₹700 even when formatBasePurchasePrice shows 5.83.",
+        "FIFO, tax, and pack invoice math keep full double precision. Pack sticky/invoice totals use PurchaseLineTotal packPurchasePrice path so 10\u00d7\u20b970 = \u20b9700 even when formatBasePurchasePrice shows 5.83.",
         "Customer ledger still only via CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots()."
       ],
       "anchors": [
@@ -5853,10 +6240,10 @@
         "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart"
       ],
       "invariants": [
-        "Purchase TOTAL VALUE, day group headers, purchase cards, purchase report line totals, and Dashboard period purchase amount all use PurchaseTotalsMath: sum of quantityPurchased × purchasePrice on PurchaseBatchEntity rows filtered by purchaseDate (not PurchaseEntity.totalAmount / createdAt).",
+        "Purchase TOTAL VALUE, day group headers, purchase cards, purchase report line totals, and Dashboard period purchase amount all use PurchaseTotalsMath: sum of quantityPurchased \u00d7 purchasePrice on PurchaseBatchEntity rows filtered by purchaseDate (not PurchaseEntity.totalAmount / createdAt).",
         "All / Today / Month / Year / Custom tabs: TOTAL VALUE equals the sum of visible filtered list line totals for that filter (and supplier filter when set), via PurchaseTotalsMath.filterByPeriod + sumBatchLineTotals.",
         "PurchaseEntity GST snapshot (totalAmount inclusive of tax when applied) is unchanged for the GST module; list/dashboard aggregates intentionally stay on batch stock-cost lines so they match cards.",
-        "Dashboard may still subtract purchase returns on the displayed Total Purchase card (net); stockValue remains remaining × purchasePrice. Supplier/customer ledgers and FIFO write paths are untouched (CustomerTransactionOfflineController only for customer ledger).",
+        "Dashboard may still subtract purchase returns on the displayed Total Purchase card (net); stockValue remains remaining \u00d7 purchasePrice. Supplier/customer ledgers and FIFO write paths are untouched (CustomerTransactionOfflineController only for customer ledger).",
         "No Timer.periodic and no Firestore collection .snapshots() for purchase totals."
       ],
       "anchors": [
@@ -5893,7 +6280,7 @@
         {
           "file": "lib/features/dashboard/data/repositories/dashboard_offline_repository.dart",
           "contains": "totalAmount += purchase.totalAmount",
-          "why": "Dashboard must not sum GST PurchaseEntity.totalAmount; use batch qty×price via PurchaseTotalsMath"
+          "why": "Dashboard must not sum GST PurchaseEntity.totalAmount; use batch qty\u00d7price via PurchaseTotalsMath"
         },
         {
           "file": "lib/features/dashboard/data/repositories/dashboard_offline_repository.dart",
@@ -5922,6 +6309,7 @@
         "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
         "lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart",
         "lib/features/event_order/presentation/pages/event_order_list_page.dart",
+        "lib/features/event_order/domain/utils/order_list_date_default.dart",
         "lib/features/billing/presentation/pages/bills_list_page.dart",
         "lib/features/dashboard/domain/repositories/dashboard_repository_interface.dart",
         "lib/features/dashboard/presentation/cubit/dashboard_state.dart",
@@ -5930,8 +6318,8 @@
         "lib/features/reports/presentation/pages/unified_reports_page.dart"
       ],
       "invariants": [
-        "Purchase tab opens with All selected (_dateFilter / PurchaseListWidget / PurchaseSummaryWidget = PurchaseDateFilter.all). Other screens that expose a Today chip open on Today: Bills (_BillDateFilter.today), Event/Orders (DateFilter.today), Dashboard (DashboardParams / DashboardState / cache default), Report page and Unified Reports (preset index 0 / ReportFilterModel.today / _today range).",
-        "User can still tap All / Today / Month / Year / Custom (and clear) using each screen's existing clear behaviour — do not invent new chips or rewrite filter logic.",
+        "Purchase tab opens with All selected (_dateFilter / PurchaseListWidget / PurchaseSummaryWidget = PurchaseDateFilter.all). Other screens that expose a Today chip open on Today: Bills (_BillDateFilter.today), Dashboard (DashboardParams / DashboardState / cache default), Report page and Unified Reports (preset index 0 / ReportFilterModel.today / _today range). Orders list date default is type-aware via OrderListDateDefault: Event bookings → Today; All + Sales orders → All dates (see orders-module-branding).",
+        "User can still tap All / Today / Month / Year / Custom (and clear) using each screen's existing clear behaviour \u2014 do not invent new chips or rewrite filter logic.",
         "TOTAL VALUE / summary cards / reports still respect the active filter (PurchaseTotalsMath.filterByPeriod + sumBatchLineTotals for purchase; dashboard/report period math unchanged aside from the default preset).",
         "Do not invent a Today chip where the enum has none: Expenses, Customer transactions, Customer list (CustomerDateFilter), GST filing presets, and Sales chart Week/Month/Year stay as-is.",
         "Customer ledger writes stay only in CustomerTransactionOfflineController. No Timer.periodic and no Firestore collection .snapshots() for date-filter defaults. FIFO, GST, pack pricing, list ordering, pull-to-refresh, and sales-after-returns are untouched."
@@ -5950,8 +6338,8 @@
           "contains": "_BillDateFilter _dateFilter = _BillDateFilter.today;"
         },
         {
-          "file": "lib/features/event_order/presentation/pages/event_order_list_page.dart",
-          "contains": "DateFilter _selectedDateFilter = DateFilter.today;"
+          "file": "lib/features/event_order/domain/utils/order_list_date_default.dart",
+          "contains": "static OrderListDatePreset forFilter(OrderType? filter)"
         },
         {
           "file": "lib/features/dashboard/domain/repositories/dashboard_repository_interface.dart",
@@ -5988,7 +6376,7 @@
         {
           "file": "lib/features/event_order/presentation/pages/event_order_list_page.dart",
           "contains": "DateFilter _selectedDateFilter = DateFilter.thisWeek;",
-          "why": "Event/Orders list must open on Today, not This Week"
+          "why": "Orders list must not default to This Week; use OrderListDateDefault (Today for event bookings, All otherwise)"
         },
         {
           "file": "lib/features/dashboard/domain/repositories/dashboard_repository_interface.dart",
@@ -6026,10 +6414,10 @@
       ],
       "invariants": [
         "Add Purchase and Edit Purchase show active product custom columns as editable form fields (same white OutlineInputBorder chrome as Notes/date), not a gray read-only block.",
-        "No green ALL-CAPS 'CUSTOM FIELDS' / customFields section label on Add Purchase (quick-add product + more details) or Edit Purchase — AppFormSectionCard title is omitted for those fields.",
+        "No green ALL-CAPS 'CUSTOM FIELDS' / customFields section label on Add Purchase (quick-add product + more details) or Edit Purchase \u2014 AppFormSectionCard title is omitted for those fields.",
         "Values persist on the product via ProductOfflineController.updateProduct / addProduct customFieldsJson (PurchaseProductCustomFields.collect + encode). Batch/FIFO/GST/pack totals and PurchaseBatchOfflineController paths are unchanged.",
         "Customer ledger writes stay only in CustomerTransactionOfflineController. No Timer.periodic and no Firestore collection .snapshots() for custom fields.",
-        "Empty text values use empty/placeholder inputs — Edit Purchase must not render forced '-' read-only gray containers (_buildCustomFieldDisplay removed)."
+        "Empty text values use empty/placeholder inputs \u2014 Edit Purchase must not render forced '-' read-only gray containers (_buildCustomFieldDisplay removed)."
       ],
       "anchors": [
         {
@@ -6095,6 +6483,425 @@
       ],
       "tests": [
         "test/regression/purchase_product_custom_fields_test.dart"
+      ]
+    },
+    {
+      "id": "supplier-ledger",
+      "name": "Supplier ledger, pending payable and record payment",
+      "files": [
+        "lib/features/supplier/",
+        "lib/features/inventory_management/offline/controllers/purchase_offline_controller.dart",
+        "lib/core/database/app_database.dart",
+        "lib/core/database/entity_mappers.dart",
+        "lib/core/database/local_store.dart",
+        "lib/core/services/live_sync_service.dart",
+        "lib/core/services/sync_bootstrap.dart",
+        "firestore.rules",
+        "lib/core/localization/english.dart",
+        "lib/core/localization/hindi.dart",
+        "lib/core/localization/marathi.dart"
+      ],
+      "invariants": [
+        "Supplier ledger rows and SupplierEntity.pendingPayable are written ONLY through SupplierTransactionOfflineController (addPurchaseTransaction / addPaymentTransaction). Never use CustomerTransactionOfflineController for suppliers.",
+        "One purchase/invoice document posts one payable increase for the invoice total (invoiceReferenceId). Duplicate posts for the same reference are skipped. Future bulk purchase must post once with the batch/invoice id and bill total \u2014 never per line item.",
+        "Supplier Ledger always shows Add payable and Record payment (empty-state CTAs and/or sticky footer). Record payment posting is blocked when pendingPayable <= 0 (toast addPayableFirst); amount cannot exceed pending. Payment method is Cash, UPI or Bank.",
+        "Add payable posts one purchase-type debit via addPurchaseTransaction with a unique manual_<uuid> reference (referenceType manual) — one row per amount, never per line. Raises pendingPayable.",
+        "PurchaseOfflineController.addPurchase posts payable via SupplierTransactionOfflineController when supplierId is set; it never dual-writes customer ledger.",
+        "supplier_transactions syncs offline-first Drift + Firestore (rules match, SupplierTransactionSyncService, LiveSyncService entry). No Timer.periodic and no collection .snapshots().",
+        "UI terminology uses Payable / Pending payable / Paid \u2014 not customer Collect words. Strings exist in english, hindi and marathi.",
+        "Supplier profile form never writes pendingPayable; supplier sync preserves local pendingPayable on profile import until ledger recompute.",
+        "Ledger recompute skips rewriting SupplierEntity.pendingPayable (and does not flip syncStatus to updated) when the value is unchanged within epsilon — pendingPayableNeedsWrite — so LiveSync does not thrash supplier pushes / cloud icons.",
+        "Supplier list / ledger chrome mirrors customer visual language (GlassIconFab, GlassSummaryCard, SyncStatusIcon + Synced text, pending-payable panel, ledger header card, summary icon cards, Add payable / Record payment CTAs) without changing ledger math or writers.",
+        "Supplier list maps include pendingPayable from SupplierEntity for display only; writes still only via SupplierTransactionOfflineController."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/supplier/offline/controllers/supplier_transaction_offline_controller.dart",
+          "contains": "addPurchaseTransaction"
+        },
+        {
+          "file": "lib/features/supplier/offline/controllers/supplier_transaction_offline_controller.dart",
+          "contains": "addPaymentTransaction"
+        },
+        {
+          "file": "lib/features/supplier/domain/utils/supplier_ledger_math.dart",
+          "contains": "shouldPostPurchase"
+        },
+        {
+          "file": "lib/features/supplier/domain/utils/supplier_ledger_math.dart",
+          "contains": "bulkInvoiceReference"
+        },
+        {
+          "file": "lib/features/supplier/domain/utils/supplier_ledger_math.dart",
+          "contains": "manualPayableReference"
+        },
+        {
+          "file": "lib/features/supplier/domain/utils/supplier_ledger_math.dart",
+          "contains": "pendingPayableNeedsWrite"
+        },
+        {
+          "file": "lib/features/inventory_management/offline/controllers/purchase_offline_controller.dart",
+          "contains": "_postSupplierPayableForPurchase"
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/supplier_transactions_page.dart",
+          "contains": "recordSupplierPayment"
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/supplier_transactions_page.dart",
+          "contains": "addSupplierPayable"
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/supplier_transactions_page.dart",
+          "contains": "manualPayableReference"
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/supplier_transactions_page.dart",
+          "contains": "addPayableFirst"
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/enhanced_supplier_page.dart",
+          "contains": "openSupplierTransactionsPage"
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/enhanced_supplier_page.dart",
+          "contains": "GlassIconFab("
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/enhanced_supplier_page.dart",
+          "contains": "'pendingPayable': e.pendingPayable"
+        },
+        {
+          "file": "lib/features/supplier/presentation/widgets/supplier_list_widget.dart",
+          "contains": "SyncStatusIcon("
+        },
+        {
+          "file": "lib/features/supplier/presentation/widgets/supplier_list_widget.dart",
+          "contains": "onPayTap"
+        },
+        {
+          "file": "lib/features/supplier/presentation/widgets/supplier_summary_widget.dart",
+          "contains": "GlassSummaryCard("
+        },
+        {
+          "file": "lib/features/supplier/presentation/widgets/supplier_summary_widget.dart",
+          "contains": "OverviewCollapsePrefs.pageSuppliers"
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/supplier_transactions_page.dart",
+          "contains": "_buildHeader()"
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/supplier_transactions_page.dart",
+          "contains": "_PaymentMethodChip"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "class SupplierTransactionRecords"
+        },
+        {
+          "file": "firestore.rules",
+          "contains": "match /supplier_transactions/"
+        },
+        {
+          "file": "lib/core/services/live_sync_service.dart",
+          "contains": "name: 'supplier_transactions'"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "pendingPayable = 'Pending payable'"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "addSupplierPayable = 'Add payable'"
+        },
+        {
+          "file": "lib/core/localization/hindi.dart",
+          "contains": "pendingPayable ="
+        },
+        {
+          "file": "lib/core/localization/hindi.dart",
+          "contains": "addSupplierPayable ="
+        },
+        {
+          "file": "lib/core/localization/marathi.dart",
+          "contains": "pendingPayable ="
+        },
+        {
+          "file": "lib/core/localization/marathi.dart",
+          "contains": "addSupplierPayable ="
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/supplier/data/services/supplier_transaction_sync_service.dart",
+          "contains": "Timer.periodic(",
+          "why": "no polling"
+        },
+        {
+          "file": "lib/features/supplier/data/services/supplier_transaction_sync_service.dart",
+          "contains": ".snapshots()",
+          "why": "no collection listeners"
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/supplier_transactions_page.dart",
+          "contains": "Collect",
+          "why": "supplier UI must not use customer Collect wording"
+        },
+        {
+          "file": "lib/features/supplier/presentation/widgets/supplier_list_widget.dart",
+          "contains": "Collect",
+          "why": "supplier list must not use customer Collect wording"
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/enhanced_supplier_page.dart",
+          "contains": "Collect",
+          "why": "supplier page must not use customer Collect wording"
+        },
+        {
+          "file": "lib/features/supplier/offline/controllers/supplier_transaction_offline_controller.dart",
+          "contains": "addBillTransaction",
+          "why": "supplier ledger must not call customer bill APIs"
+        }
+      ],
+      "tests": [
+        "test/regression/supplier_ledger_test.dart"
+      ]
+    },
+    {
+      "id": "quick-actions-sheet",
+      "name": "Quick Actions drawer (usage order + form-sheet chrome)",
+      "description": "Bottom Quick Actions sheet opens from dashboard/billing, lists every existing shell destination the user can access, ordered most-used-first for retail billing, and uses the shared Add Customer / AppFormSheetHeader green chrome without Cancel/Add footer buttons.",
+      "files": [
+        "lib/common_widgets/quick_actions_overlay.dart",
+        "lib/common_widgets/quick_actions_order.dart",
+        "lib/common_widgets/app_form_sheet.dart",
+        "lib/core/localization/english.dart",
+        "lib/core/localization/hindi.dart",
+        "lib/core/localization/marathi.dart",
+        "lib/core/localization/app_localizations.dart"
+      ],
+      "invariants": [
+        "showQuickActionsSheet and QuickActionsPanel remain the public entry points; GlobalQuickActionsFAB still opens the same panel.",
+        "Action display order is locked by kQuickActionsDisplayOrder / orderQuickActionIds (billing, invoices, products, customers, availability, purchase, suppliers, companies, purchaseReturn, events, quotations, barcode, gst). Every existing Quick Action is preserved; AccessControlService.canAccessShellIndex still gates each tile.",
+        "Quick Actions uses AppFormSheetHeader (green icon tile + title + circular close) and light scaffold body with white bordered tiles — not the old GlassSheetHandle + plain serif title row. No AppFormSheetFooter Cancel/Add buttons (navigation-only).",
+        "WebShell.gst remains reachable from Quick Actions for owners; employee permission filtering via canAccessShellIndex is unchanged.",
+        "No Timer.periodic, no Firestore collection .snapshots(), and no customer ledger writes from Quick Actions.",
+        "jumpToAnySection subtitle exists in english, hindi and marathi localization files."
+      ],
+      "anchors": [
+        {
+          "file": "lib/common_widgets/quick_actions_order.dart",
+          "contains": "const List<String> kQuickActionsDisplayOrder = ["
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_order.dart",
+          "contains": "QuickActionIds.billing,"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_order.dart",
+          "contains": "QuickActionIds.gst,"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "Future<void> showQuickActionsSheet"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "class QuickActionsPanel"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "AppFormSheetHeader("
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "WebShell.gst"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "canAccessShellIndex"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "orderQuickActionIds"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "jumpToAnySection = 'Jump to any section'"
+        },
+        {
+          "file": "lib/core/localization/hindi.dart",
+          "contains": "jumpToAnySection ="
+        },
+        {
+          "file": "lib/core/localization/marathi.dart",
+          "contains": "jumpToAnySection ="
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "GlassSheetHandle()",
+          "why": "Quick Actions must use AppFormSheetHeader chrome, not the old grabber+serif title"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "AppFormSheetFooter(",
+          "why": "Quick Actions is navigation-only — no Cancel/Add footer"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "Timer.periodic(",
+          "why": "no polling"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": ".snapshots()",
+          "why": "no collection listeners"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "Quick Actions must not write the customer ledger"
+        }
+      ],
+      "tests": [
+        "test/regression/quick_actions_order_test.dart"
+      ]
+    },
+    {
+      "id": "orders-module-branding",
+      "name": "Orders module chrome rebrand (keep Event + Sales Order types)",
+      "description": "Shell / Quick Actions / list / dashboard / settings labels say Orders while OrderType.event and OrderType.salesOrder remain. Date default is type-aware. Ledger paths unchanged.",
+      "files": [
+        "lib/features/event_order/domain/utils/order_list_date_default.dart",
+        "lib/features/event_order/presentation/pages/event_order_list_page.dart",
+        "lib/features/event_order/presentation/pages/event_order_screen.dart",
+        "lib/features/event_order/presentation/pages/event_order_settings_page.dart",
+        "lib/common_widgets/quick_actions_overlay.dart",
+        "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+        "lib/core/access/app_module.dart",
+        "lib/core/localization/english.dart",
+        "lib/core/localization/hindi.dart",
+        "lib/core/localization/marathi.dart",
+        "lib/core/localization/app_localizations.dart"
+      ],
+      "invariants": [
+        "OrderType.event and OrderType.salesOrder both remain; create toggle and list type chips stay dual-mode (Event booking / Sales order labels via l10n).",
+        "Module chrome (WebShell title, sidebar, Quick Actions tile, list default title) uses l10n.orders = Orders. WebShell.events index and QuickActionIds.events id stay unchanged (label-only rebrand).",
+        "Prefs key event_order_show_event_mode is unchanged; settings display-mode copy is Orders-centric via existing showEvents / eventMode* / settingsDescription strings.",
+        "Orders list date default uses OrderListDateDefault.forFilter: Event bookings → Today; All + Sales orders → All dates. User can still pick any DateFilter chip.",
+        "Ledger verify-only: no changes to EventOrderMath, cancel-refund ledger writes, or booking save ledger posts. CustomerTransactionOfflineController remains the only customer-ledger writer for event advance refunds.",
+        "eventBookings / eventBooking / orders / eventsAndOrders / searchEventsOrOrders / upcomingEvents / manageYourEventsAndOrders exist in english, hindi and marathi.",
+        "Create/edit titles use l10n.newEvent/editEvent (Event booking wording) for event mode and l10n.newOrder/editOrder for sales \u2014 not plain 'New Event'."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/event_order/domain/utils/order_list_date_default.dart",
+          "contains": "static OrderListDatePreset forFilter(OrderType? filter)"
+        },
+        {
+          "file": "lib/features/event_order/domain/utils/order_list_date_default.dart",
+          "contains": "if (filter == OrderType.event) return OrderListDatePreset.today;"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_list_page.dart",
+          "contains": "_selectedDateFilter = _dateFilterForType(_selectedType);"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_list_page.dart",
+          "contains": "? l10n.eventBookings"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": ").eventBooking,"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "static const String newEvent = 'Event booking';"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "l10n.newEvent"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "label: l10n.orders,"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "id: QuickActionIds.events,"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_order.dart",
+          "contains": "static const events = 'events';"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "add(WebShell.events, Icons.auto_awesome_rounded, _localizations.orders);"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_settings_page.dart",
+          "contains": "static const _prefsKey = 'event_order_show_event_mode';"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "static const String orders = 'Orders';"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "static const String eventBookings = 'Event bookings';"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "static const String eventBooking = 'Event booking';"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "static const String searchEventsOrOrders = 'Search orders...';"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "static const String upcomingEvents = 'Upcoming orders';"
+        },
+        {
+          "file": "lib/core/localization/hindi.dart",
+          "contains": "static const String eventBookings ="
+        },
+        {
+          "file": "lib/core/localization/marathi.dart",
+          "contains": "static const String eventBookings ="
+        },
+        {
+          "file": "lib/core/access/app_module.dart",
+          "contains": "events('events', WebShell.events, 'Orders'),"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/event_order/domain/utils/event_order_math.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "branding must not pull ledger writes into EventOrderMath"
+        },
+        {
+          "file": "lib/features/event_order/offline/controllers/event_order_offline_controller.dart",
+          "contains": "addEventAdvanceRefundTransaction",
+          "why": "cancel refund ledger credit must stay in CustomerTransactionOfflineController / EventOrderCubit, not branding or offline controller"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_order.dart",
+          "contains": "static const events = 'orders';",
+          "why": "QuickActionIds.events id must stay 'events' (label-only rebrand)"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_settings_page.dart",
+          "contains": "static const _prefsKey = 'order_show_event_mode';",
+          "why": "prefs key event_order_show_event_mode must not be renamed"
+        }
+      ],
+      "tests": [
+        "test/regression/orders_module_branding_test.dart"
       ]
     }
   ]

@@ -45,7 +45,7 @@ class AddItemsBottomSheet extends StatefulWidget {
   )
   onBatchItemAdded;
   final Function(String uniqueKey) onItemRemoved;
-  final Function(String message, {bool isError}) showSnackbar;
+  final void Function(String message, {bool isError, GlassyToastKind? kind}) showSnackbar;
   final AppLocalizations localizations;
   /// When true, expired batches are hidden from sale and composition matches search.
   final bool isPharmacy;
@@ -950,7 +950,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
       } else {
         widget.showSnackbar(
           '${widget.localizations.maxStock}: ${product.currentStock}',
-          isError: true,
+          kind: GlassyToastKind.warning,
         );
       }
       return;
@@ -959,7 +959,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
     if (group.batches.isEmpty) {
       widget.showSnackbar(
         widget.localizations.noProductsFound,
-        isError: true,
+        kind: GlassyToastKind.warning,
       );
       return;
     }
@@ -1663,7 +1663,15 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
   void initState() {
     super.initState();
     _filteredBatches = widget.batches;
-    _selectedSellUnit = widget.unit ?? 'pcs';
+    // Prefer pack sell unit when configured (matches barcode/index quick-add).
+    final preferred = PackUnitConversion.resolveDefaultSalesUnit(
+      stockUnit: widget.unit,
+      packUnit: widget.packUnit,
+      unitsPerPack: widget.unitsPerPack,
+    );
+    _selectedSellUnit = widget.supportsPackSell
+        ? preferred
+        : (widget.unit ?? 'pcs');
     if (widget.batches.isNotEmpty) {
       _selectedBatchIndex = 0;
     }

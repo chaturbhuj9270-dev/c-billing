@@ -11,8 +11,9 @@ import 'live_sync_service.dart';
 /// database, so it updates through its existing streams. Nothing runs when
 /// the screen is closed. There is no blind multi-collection timer.
 ///
-/// Entity names: customers, customer_transactions, suppliers, companies,
-/// products, purchases, purchaseBatches, bills, eventOrders, expenses.
+/// Entity names: customers, customer_transactions, suppliers,
+/// supplier_transactions, companies, products, purchases, purchaseBatches,
+/// bills, eventOrders, expenses.
 ///
 /// Usage:
 /// ```dart

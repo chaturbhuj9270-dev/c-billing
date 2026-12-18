@@ -14,6 +14,7 @@ import '../../features/inventory_management/data/services/purchase_batch_sync_se
 import '../../features/inventory_management/data/services/purchase_sync_service.dart';
 import '../../features/product/data/services/product_sync_service.dart';
 import '../../features/supplier/data/services/supplier_sync_service.dart';
+import '../../features/supplier/data/services/supplier_transaction_sync_service.dart';
 import '../access/tenant_context.dart';
 import 'dashboard_refresh_service.dart';
 import 'live_sync_service.dart';
@@ -48,6 +49,9 @@ class SyncBootstrap {
     );
     ProductSyncService.instance.initialize(runInitialSync: runInitialSync);
     SupplierSyncService.instance.initialize(runInitialSync: runInitialSync);
+    SupplierTransactionSyncService.instance.initialize(
+      runInitialSync: runInitialSync,
+    );
     CompanySyncService.instance.initialize(runInitialSync: runInitialSync);
     PurchaseSyncService.instance.initialize(runInitialSync: runInitialSync);
     PurchaseBatchSyncService.instance.initialize(
@@ -119,6 +123,8 @@ class SyncBootstrap {
           CustomerTransactionSyncService.instance.lastSyncTime,
       'products': ProductSyncService.instance.lastSyncTime,
       'suppliers': SupplierSyncService.instance.lastSyncTime,
+      'supplier_transactions':
+          SupplierTransactionSyncService.instance.lastSyncTime,
       'companies': CompanySyncService.instance.lastSyncTime,
       'purchases': PurchaseSyncService.instance.lastSyncTime,
       'purchase_batches': PurchaseBatchSyncService.instance.lastSyncTime,
@@ -148,6 +154,9 @@ class SyncBootstrap {
     );
     SupplierSyncService.instance.adoptPullCursor(
       await SyncCursorStore.read(ownerId, 'suppliers'),
+    );
+    SupplierTransactionSyncService.instance.adoptPullCursor(
+      await SyncCursorStore.read(ownerId, 'supplier_transactions'),
     );
     CompanySyncService.instance.adoptPullCursor(
       await SyncCursorStore.read(ownerId, 'companies'),
@@ -179,6 +188,8 @@ class SyncBootstrap {
           CustomerTransactionSyncService.instance.forceFullRefresh(),
       'products': () => ProductSyncService.instance.forceFullRefresh(),
       'suppliers': () => SupplierSyncService.instance.forceFullSync(),
+      'supplier_transactions': () =>
+          SupplierTransactionSyncService.instance.forceFullRefresh(),
       'companies': () => CompanySyncService.instance.forceFullSync(),
       'purchases': () => PurchaseSyncService.instance.forceFullSync(),
       'purchase_batches': () =>
@@ -198,6 +209,8 @@ class SyncBootstrap {
           CustomerTransactionSyncService.instance.syncNow(),
       'products': () => ProductSyncService.instance.syncNow(),
       'suppliers': () => SupplierSyncService.instance.syncNow(),
+      'supplier_transactions': () =>
+          SupplierTransactionSyncService.instance.syncNow(),
       'companies': () => CompanySyncService.instance.syncNow(),
       'purchases': () => PurchaseSyncService.instance.syncNow(),
       'purchase_batches': () => PurchaseBatchSyncService.instance.syncNow(),
@@ -288,6 +301,7 @@ class SyncBootstrap {
     CustomerTransactionSyncService.instance.resetSyncState();
     ProductSyncService.instance.resetSyncState();
     SupplierSyncService.instance.resetSyncState();
+    SupplierTransactionSyncService.instance.resetSyncState();
     CompanySyncService.instance.resetSyncState();
     PurchaseSyncService.instance.resetSyncState();
     PurchaseBatchSyncService.instance.resetSyncState();
@@ -302,6 +316,7 @@ class SyncBootstrap {
         CustomerTransactionSyncService.instance.isSyncing ||
         ProductSyncService.instance.isSyncing ||
         SupplierSyncService.instance.isSyncing ||
+        SupplierTransactionSyncService.instance.isSyncing ||
         CompanySyncService.instance.isSyncing ||
         PurchaseSyncService.instance.isSyncing ||
         PurchaseBatchSyncService.instance.isSyncing ||

@@ -12,7 +12,7 @@ enum AppModule {
   suppliers('suppliers', WebShell.suppliers, 'Suppliers'),
   companies('companies', WebShell.companies, 'Companies'),
   purchaseReturn('purchase_return', WebShell.purchaseReturn, 'Purchase return'),
-  events('events', WebShell.events, 'Events'),
+  events('events', WebShell.events, 'Orders'),
   quotations('quotations', WebShell.quotations, 'Quotations'),
   barcode('barcode', WebShell.barcode, 'Barcode'),
   expenses('expenses', WebShell.expenses, 'Expenses'),

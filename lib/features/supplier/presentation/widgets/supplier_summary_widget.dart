@@ -1,24 +1,34 @@
 import 'package:flutter/material.dart';
-import 'package:c_billing/common_widgets/collapsible_overview_card.dart';
 import 'package:c_billing/common_widgets/desktop_stat_bar.dart';
+import 'package:c_billing/common_widgets/glass_summary_card.dart';
 import 'package:c_billing/core/services/overview_collapse_prefs.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
+import 'package:c_billing/core/utils/money_format.dart';
 
-// Summary widget for supplier statistics Displays: Total suppliers, Active suppliers, Synced status
+/// Summary for supplier list: count, total pending payable, sync status.
+/// Display-only — never writes ledger / pendingPayable.
 class SupplierSummaryWidget extends StatelessWidget {
   final List<Map<String, dynamic>> suppliers;
   final String searchQuery;
+  final String suppliersLabel;
+  final String pendingLabel;
+  final String syncedLabel;
+  final String unsyncedLabel;
 
   const SupplierSummaryWidget({
     super.key,
     required this.suppliers,
     this.searchQuery = '',
+    this.suppliersLabel = 'Suppliers',
+    this.pendingLabel = 'Pending payable',
+    this.syncedLabel = 'Synced',
+    this.unsyncedLabel = 'Unsynced',
   });
 
   List<Map<String, dynamic>> get _filteredSuppliers {
     if (searchQuery.isEmpty) return suppliers;
-    
+
     final query = searchQuery.toLowerCase();
     return suppliers.where((s) {
       final firstName = (s['firstName'] ?? '').toString().toLowerCase();
@@ -34,128 +44,82 @@ class SupplierSummaryWidget extends StatelessWidget {
     }).toList();
   }
 
+  /// Positive-only sum of pending payable (same display rule as customer overview).
+  double _totalPendingPayable(List<Map<String, dynamic>> list) {
+    var total = 0.0;
+    for (final s in list) {
+      final pending = (s['pendingPayable'] as num?)?.toDouble() ?? 0.0;
+      if (pending > 0) total += pending;
+    }
+    return total;
+  }
+
   @override
   Widget build(BuildContext context) {
     final filtered = _filteredSuppliers;
-    final activeCount = filtered.where((s) => s['isActive'] != false).length;
+    final totalPending = _totalPendingPayable(filtered);
     final unsyncedCount = filtered.where((s) => s['isSynced'] != true).length;
+    final synced = unsyncedCount == 0;
 
-    if (DesktopCanvas.isDesktopPlatform) {
+    if (DesktopCanvas.wide(context)) {
       return DesktopStatBar(
         stats: [
-          DesktopStat(value: '${filtered.length}', label: 'Suppliers'),
-          DesktopStat(value: '$activeCount', label: 'Active'),
+          DesktopStat(value: '${filtered.length}', label: suppliersLabel),
           DesktopStat(
-            value: unsyncedCount > 0 ? '$unsyncedCount' : '✓',
-            label: 'Cloud',
+            value: totalPending.round() == 0
+                ? '₹0'
+                : MoneyFormat.rupee(totalPending),
+            label: pendingLabel,
+          ),
+          DesktopStat(
+            value: synced ? syncedLabel : '$unsyncedCount',
+            label: synced ? syncedLabel : unsyncedLabel,
           ),
         ],
       );
     }
 
-    final header = AppColors.headerGradient(context);
-    return CollapsibleOverviewCard(
+    final isDark = AppColors.isDark(context);
+
+    return GlassSummaryCard(
       preferenceKey: OverviewCollapsePrefs.pageSuppliers,
-      collapsedTitle: 'Suppliers',
-      collapsedValue: '${filtered.length}',
-      child: Container(
-        padding: const EdgeInsets.all(16),
+      title: pendingLabel,
+      amount: totalPending.round() == 0
+          ? '₹0'
+          : MoneyFormat.rupee(totalPending),
+      trailing: Container(
+        width: 34,
+        height: 34,
+        alignment: Alignment.center,
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [header.first, header.last],
+          shape: BoxShape.circle,
+          color: AppTheme.white.withValues(alpha: isDark ? 0.16 : 0.28),
+          border: Border.all(
+            color: AppTheme.white.withValues(alpha: 0.45),
           ),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: AppTheme.black.withValues(
-                alpha: AppColors.isDark(context) ? 0.45 : 0.3,
-              ),
-              blurRadius: 12,
-              offset: const Offset(0, 6),
-            ),
-          ],
         ),
-        child: Row(
-          children: [
-            _buildStatItem(
-              icon: Icons.local_shipping_rounded,
-              label: 'Suppliers',
-              value: '${filtered.length}',
-            ),
-            _buildDivider(),
-            _buildStatItem(
-              icon: Icons.check_circle_rounded,
-              label: 'Active',
-              value: '$activeCount',
-              valueColor: activeCount > 0 ? AppTheme.green300 : null,
-            ),
-            _buildDivider(),
-            Expanded(
-              child: _buildStatItem(
-                icon: unsyncedCount > 0
-                    ? Icons.cloud_upload_rounded
-                    : Icons.cloud_done_rounded,
-                label: 'Cloud',
-                value: unsyncedCount > 0 ? '$unsyncedCount' : '✓',
-                valueColor: unsyncedCount > 0 ? AppTheme.toneAmber : null,
-                isExpanded: true,
-              ),
-            ),
-          ],
+        child: Icon(
+          Icons.local_shipping_rounded,
+          size: 18,
+          color: AppTheme.white.withValues(alpha: 0.95),
         ),
       ),
-    );
-  }
-
-  Widget _buildStatItem({
-    required IconData icon,
-    required String label,
-    required String value,
-    Color? valueColor,
-    bool isExpanded = false,
-  }) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            color: AppTheme.white,
-            size: 20,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: TextStyle(
-              fontFamily: 'Literata',
-              fontWeight: FontWeight.w800,
-              fontSize: 16,
-              color: valueColor ?? AppTheme.white,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'Literata',
-              fontWeight: FontWeight.w400,
-              fontSize: 11,
-              color: AppTheme.white.withValues(alpha: 0.7),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDivider() {
-    return Container(
-      width: 1,
-      height: 40,
-      color: AppTheme.white.withValues(alpha: 0.2),
+      stats: [
+        GlassSummaryStat(
+          value: '${filtered.length}',
+          label: suppliersLabel,
+        ),
+        GlassSummaryStat(
+          value: totalPending.round() == 0
+              ? '₹0'
+              : MoneyFormat.rupee(totalPending),
+          label: pendingLabel,
+        ),
+        GlassSummaryStat(
+          value: synced ? syncedLabel : '$unsyncedCount',
+          label: 'Cloud',
+        ),
+      ],
     );
   }
 }

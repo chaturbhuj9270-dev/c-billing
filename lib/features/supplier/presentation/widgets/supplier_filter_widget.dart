@@ -17,6 +17,7 @@ class SupplierFilterWidget extends StatelessWidget {
   final ValueChanged<SupplierSortField> onSortFieldChanged;
   final bool sortAscending;
   final VoidCallback onSortDirectionToggle;
+  final String searchHint;
 
   const SupplierFilterWidget({
     super.key,
@@ -26,6 +27,7 @@ class SupplierFilterWidget extends StatelessWidget {
     required this.onSortFieldChanged,
     required this.sortAscending,
     required this.onSortDirectionToggle,
+    this.searchHint = 'Search suppliers...',
   });
 
   @override
@@ -48,7 +50,7 @@ class SupplierFilterWidget extends StatelessWidget {
           child: TextField(
             onChanged: onSearchChanged,
             decoration: InputDecoration(
-              hintText: 'Search suppliers...',
+              hintText: searchHint,
               hintStyle: TextStyle(
                 color: AppTheme.grey400,
                 fontFamily: 'Literata',

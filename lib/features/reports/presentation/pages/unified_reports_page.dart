@@ -182,7 +182,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
   Future<void> _generate() async {
     final kind = _selected;
     if (kind == null) {
-      GlassyToast.show(context, 'Select a report type first', isError: true);
+      GlassyToast.show(context, 'Select a report type first', kind: GlassyToastKind.warning);
       return;
     }
     if (_generating) return;

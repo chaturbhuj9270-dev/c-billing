@@ -63,6 +63,8 @@ class SupplierRecords extends Table {
   TextColumn get email => text().withDefault(const Constant(''))();
   TextColumn get gstNumber => text().withDefault(const Constant(''))();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  /// Pending amount owed to supplier (payable). Ledger-owned; default 0.
+  RealColumn get pendingPayable => real().withDefault(const Constant(0))();
   IntColumn get syncStatus => integer()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get createdAt => dateTime()();
@@ -466,6 +468,28 @@ class CustomerTransactionRecords extends Table {
   DateTimeColumn get updatedAt => dateTime()();
 }
 
+@DataClassName('SupplierTransactionRecord')
+class SupplierTransactionRecords extends Table {
+  @override
+  String get tableName => 'supplier_transactions';
+
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get serverId => text().nullable()();
+  TextColumn get supplierId => text()();
+  TextColumn get supplierName => text().withDefault(const Constant(''))();
+  IntColumn get transactionType => integer()();
+  RealColumn get amount => real().withDefault(const Constant(0))();
+  RealColumn get balanceAfter => real().withDefault(const Constant(0))();
+  TextColumn get referenceId => text().nullable()();
+  TextColumn get referenceType => text().nullable()();
+  TextColumn get description => text().nullable()();
+  TextColumn get paymentMethod => text().nullable()();
+  DateTimeColumn get transactionDate => dateTime()();
+  IntColumn get syncStatus => integer()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+}
+
 @DataClassName('EmployeeRecord')
 class EmployeeRecords extends Table {
   @override
@@ -510,6 +534,7 @@ class EmployeeRecords extends Table {
     SalarySlipRecords,
     ShopImageRecords,
     CustomerTransactionRecords,
+    SupplierTransactionRecords,
     EmployeeRecords,
   ],
 )
@@ -538,8 +563,9 @@ class AppDatabase extends _$AppDatabase {
   // v25: products.inner_unit, inner_units_per_pack, base_qty_per_inner
   // (nested pack Box→Bottle→base; guarded ADD COLUMN via _addMissingColumns).
   // v26: products.storage_location (medical compartment / rack / shelf).
+  // v27: supplier_transactions table + suppliers.pending_payable (supplier ledger).
   @override
-  int get schemaVersion => 26;
+  int get schemaVersion => 27;
 
   /// Adds [column] to [table] only when it is missing (idempotent, keeps data).
   Future<void> _addColumnIfMissing(
@@ -669,6 +695,7 @@ class AppDatabase extends _$AppDatabase {
         // v25: products nested pack (inner_unit / inner_units_per_pack /
         // base_qty_per_inner).
         // v26: products.storage_location (medical compartment).
+        // v27: supplier_transactions + suppliers.pending_payable.
         if (from < 18 ||
             from < 19 ||
             from < 20 ||
@@ -677,7 +704,8 @@ class AppDatabase extends _$AppDatabase {
             from < 23 ||
             from < 24 ||
             from < 25 ||
-            from < 26) {
+            from < 26 ||
+            from < 27) {
           await _addMissingColumns(m);
         }
         if (from < 12) {

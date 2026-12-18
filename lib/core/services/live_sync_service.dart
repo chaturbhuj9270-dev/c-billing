@@ -19,11 +19,13 @@ import '../../features/inventory_management/data/services/purchase_batch_sync_se
 import '../../features/inventory_management/data/services/purchase_sync_service.dart';
 import '../../features/product/data/services/product_sync_service.dart';
 import '../../features/supplier/data/services/supplier_sync_service.dart';
+import '../../features/supplier/data/services/supplier_transaction_sync_service.dart';
 import '../access/tenant_context.dart';
 import '../database/app_database.dart';
 import 'dashboard_refresh_service.dart';
 import 'live_sync_policy.dart';
 import 'local_database.dart';
+import 'network_status_service.dart';
 import 'sync_bootstrap.dart';
 import 'sync_cost_gate.dart';
 import 'sync_cost_policy.dart';
@@ -304,6 +306,9 @@ class LiveSyncService with WidgetsBindingObserver {
 
   void _onClockSnapshot(DocumentSnapshot<Map<String, dynamic>> snap) {
     if (_uid == null || !_interactive) return;
+    // Firestore delivered a clock snapshot → cloud is reachable. Clear a
+    // false "poor network" yellow when dns.google fails but sync works.
+    NetworkStatusService.instance.markReachableFromSync();
     final data = snap.data();
     final rev = SyncSignalPolicy.parseRevision(data?['revision']);
     if (!_clockSeeded) {
@@ -709,6 +714,23 @@ class LiveSyncService with WidgetsBindingObserver {
         sync: () => SupplierSyncService.instance.syncNow(),
         pending: () => SupplierSyncService.instance.getPendingSyncCount(),
         invalidateCursor: SupplierSyncService.instance.invalidatePullCursor,
+        changeType: DataChangeType.supplier,
+      ),
+      _LiveEntity(
+        name: 'supplier_transactions',
+        collection: 'supplier_transactions',
+        table: 'supplier_transactions',
+        cursorField: 'createdAt',
+        liveWhere: _liveByStatus,
+        syncedWhere: _syncedByStatus,
+        tableOf: (db) => db.supplierTransactionRecords,
+        serviceListenable: SupplierTransactionSyncService.instance,
+        isSyncing: () => SupplierTransactionSyncService.instance.isSyncing,
+        sync: () => SupplierTransactionSyncService.instance.syncNow(),
+        pending: () =>
+            SupplierTransactionSyncService.instance.getPendingSyncCount(),
+        invalidateCursor:
+            SupplierTransactionSyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.supplier,
       ),
       _LiveEntity(

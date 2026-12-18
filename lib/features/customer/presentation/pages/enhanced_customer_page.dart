@@ -654,7 +654,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
   // ━━━ SNACKBAR ━━━
 
   void _showSnackbar(String message, bool isError) {
-    GlassyToast.show(context, message);
+    GlassyToast.show(context, message, isError: isError);
   }
 
   // ━━━ BUILD ━━━
@@ -891,7 +891,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
     final pending = (customer['currentPendingAmount'] as num?)?.toDouble() ?? 0;
     if (pending <= 0) {
       if (mounted) {
-        GlassyToast.show(context, 'No pending amount to collect');
+        GlassyToast.show(context, 'No pending amount to collect', kind: GlassyToastKind.warning);
       }
       return;
     }

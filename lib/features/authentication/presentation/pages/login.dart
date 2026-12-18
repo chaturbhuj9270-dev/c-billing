@@ -176,7 +176,7 @@ class _LoginPageV2State extends State<LoginPageV2>
     final emailOrPhone = _emailOrPhoneController.text.trim();
     final password = _passwordController.text;
     if (emailOrPhone.isEmpty || password.isEmpty) {
-      GlassyToast.show(context, _localizations.enterEmailPhone);
+      GlassyToast.show(context, _localizations.enterEmailPhone, kind: GlassyToastKind.warning);
       return;
     }
 
@@ -305,7 +305,7 @@ class _LoginPageV2State extends State<LoginPageV2>
             debugPrint('[CRITICAL] Session expired - clearing data and logging out');
             // Use LogoutService to ensure all local data is cleared on session expiry
             if (mounted) {
-              GlassyToast.show(context, _localizations.sessionExpired);
+              GlassyToast.show(context, _localizations.sessionExpired, kind: GlassyToastKind.warning);
               LogoutService.instance.onSessionExpired(context);
             }
           });
@@ -348,7 +348,7 @@ class _LoginPageV2State extends State<LoginPageV2>
           final msg = e is FirebaseAuthException
               ? e.message ?? 'Auth error'
               : e.toString();
-          GlassyToast.show(context, msg);
+          GlassyToast.show(context, GlassyToastStyle.userFacingMessage(msg), isError: true);
         });
   }
 

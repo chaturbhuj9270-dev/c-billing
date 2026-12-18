@@ -245,6 +245,9 @@ service cloud.firestore {
       match /suppliers/{document=**} {
         allow read, write: if isOwnerOrMember(userId) && hasActiveSubscription(userId);
       }
+      match /supplier_transactions/{document=**} {
+        allow read, write: if isOwnerOrMember(userId) && hasActiveSubscription(userId);
+      }
       match /companies/{document=**} {
         allow read, write: if isOwnerOrMember(userId) && hasActiveSubscription(userId);
       }

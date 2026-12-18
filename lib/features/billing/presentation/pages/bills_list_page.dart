@@ -332,7 +332,7 @@ class _BillsListPageState extends State<BillsListPage>
       debugPrint('[BillsListPage] ERROR generating PDF preview: $e');
       debugPrint('[BillsListPage] Stack trace: $stack');
       if (mounted) {
-        GlassyToast.show(context, '${_localizations.errorGeneratingPdf}: $e', isError: true);
+        GlassyToast.show(context, '${_localizations.errorGeneratingPdf}: ${GlassyToastStyle.userFacingMessage(e)}', isError: true);
       }
     } finally {
       debugPrint('[BillsListPage] Finally block - resetting state');
@@ -362,7 +362,7 @@ class _BillsListPageState extends State<BillsListPage>
     if (filtered.isEmpty) {
       debugPrint('[BillReport] No data - showing snackbar');
       if (mounted) {
-        GlassyToast.show(context, _localizations.noBillDataForReport);
+        GlassyToast.show(context, _localizations.noBillDataForReport, kind: GlassyToastKind.warning);
       }
       return;
     }
@@ -371,7 +371,7 @@ class _BillsListPageState extends State<BillsListPage>
 
     // Show loading indicator
     if (mounted) {
-      GlassyToast.show(context, _localizations.generatingBillReport);
+      GlassyToast.show(context, _localizations.generatingBillReport, kind: GlassyToastKind.primary);
     }
 
     try {
@@ -450,7 +450,7 @@ class _BillsListPageState extends State<BillsListPage>
       debugPrint('[BillReport] Stack: $stack');
       if (mounted) {
         GlassyToast.dismiss();
-        GlassyToast.show(context, '${_localizations.failedToGenerateReport}: $e');
+        GlassyToast.show(context, '${_localizations.failedToGenerateReport}: ${GlassyToastStyle.userFacingMessage(e)}', isError: true);
       }
     } finally {
       _isGeneratingReport = false;
@@ -529,7 +529,7 @@ class _BillsListPageState extends State<BillsListPage>
     } catch (e) {
       setState(() => _isLoading = false);
       if (mounted) {
-        GlassyToast.show(context, '${_localizations.errorLoadingBills}: $e');
+        GlassyToast.show(context, '${_localizations.errorLoadingBills}: ${GlassyToastStyle.userFacingMessage(e)}', isError: true);
       }
     }
   }
@@ -2959,7 +2959,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
       debugPrint('[BillDetailsDialog] Stack trace: $stack');
 
       if (mounted) {
-        GlassyToast.show(context, '${_localizations.failedToGeneratePdf}: ${e.toString()}');
+        GlassyToast.show(context, '${_localizations.failedToGeneratePdf}: ${GlassyToastStyle.userFacingMessage(e)}', isError: true);
       }
     } finally {
       debugPrint('[BillDetailsDialog] Finally block - resetting state');

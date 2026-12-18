@@ -378,8 +378,11 @@ class SupplierOfflineController extends ChangeNotifier {
                 : DateTime.tryParse(rawUpdatedAt?.toString() ?? '');
             if (serverUpdatedAt != null &&
                 serverUpdatedAt.isAfter(existing.updatedAt)) {
+              final preservedPending = existing.pendingPayable;
               final updated = SupplierEntity.fromServer(supplierData);
               updated.id = existing.id; // Keep local ID
+              // Ledger owns pendingPayable locally until txn sync recomputes.
+              updated.pendingPayable = preservedPending;
               await _db.saveSupplier(updated);
               imported++;
             }

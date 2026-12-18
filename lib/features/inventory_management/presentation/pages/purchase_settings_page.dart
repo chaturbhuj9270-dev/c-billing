@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:c_billing/core/services/purchase_settings_service.dart';
+import 'package:c_billing/core/services/pack_unit_conversion.dart';
 import 'package:c_billing/core/services/unit_catalog_service.dart';
 import 'package:c_billing/core/services/unit_family.dart';
 import 'package:c_billing/core/services/gst_settings_service.dart';
@@ -378,20 +379,13 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
 
                           const SizedBox(height: 20),
 
-                          // Measurement Units Section
+                          // Measurement Units — Master vs Subunit only
                           _buildSectionCard(
                             icon: Icons.straighten_rounded,
                             iconColor: AppTheme.paletteFF7B68EE,
                             title: _localizations.unitsForThisShopTitle,
                             subtitle: _localizations.unitsForThisShopSubtitle,
                             children: [
-                              // (A) Units for this shop — catalog + family groups
-                              _buildSubSectionHeader(
-                                icon: Icons.check_circle_outline,
-                                title: _localizations.unitsOnForPurchaseTitle,
-                                color: AppColors.accent(context),
-                              ),
-                              const SizedBox(height: 8),
                               Text(
                                 _localizations.unitsOnForPurchaseHint,
                                 style: TextStyle(
@@ -400,29 +394,16 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                   fontFamily: 'Literata',
                                 ),
                               ),
-                              const SizedBox(height: 12),
-                              _buildUnitsChipSelector(),
                               const SizedBox(height: 16),
-                              _buildAddCustomButton(
-                                label: _localizations.addCustomUnitTitle,
-                                color: AppColors.accent(context),
-                                onPressed: () => _showAddCustomUnitDialog(),
-                              ),
-                              const SizedBox(height: 20),
-                              Container(
-                                height: 1,
-                                color: AppTheme.grey.withValues(alpha: 0.1),
-                              ),
-                              const SizedBox(height: 20),
-                              // (B) Pack / containers — only marked packs + add flow
+                              // (A) Master units (pack / containers)
                               _buildSubSectionHeader(
                                 icon: Icons.inventory_2_outlined,
-                                title: _localizations.packContainersTitle,
+                                title: _localizations.masterUnitsTitle,
                                 color: AppTheme.toneCyan,
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                _localizations.packContainersHint,
+                                _localizations.masterUnitsHint,
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: AppTheme.grey,
@@ -430,13 +411,35 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              _buildPackContainerChipSelector(),
+                              _buildMasterUnitsChipSelector(),
+                              const SizedBox(height: 20),
+                              Container(
+                                height: 1,
+                                color: AppTheme.grey.withValues(alpha: 0.1),
+                              ),
+                              const SizedBox(height: 20),
+                              // (B) Subunits (stock / base)
+                              _buildSubSectionHeader(
+                                icon: Icons.check_circle_outline,
+                                title: _localizations.subunitsTitle,
+                                color: AppColors.accent(context),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                _localizations.subunitsHint,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppTheme.grey,
+                                  fontFamily: 'Literata',
+                                ),
+                              ),
                               const SizedBox(height: 12),
+                              _buildSubunitChipsSelector(),
+                              const SizedBox(height: 16),
                               _buildAddCustomButton(
-                                label: _localizations.addPackContainerLabel,
-                                color: AppTheme.toneCyan,
-                                onPressed: () =>
-                                    _showAddCustomUnitDialog(forcePack: true),
+                                label: _localizations.addCustomUnitTitle,
+                                color: AppColors.accent(context),
+                                onPressed: () => _showAddCustomUnitDialog(),
                               ),
                               const SizedBox(height: 20),
                               Container(
@@ -823,43 +826,29 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
     return names;
   }
 
-  String _familyTitle(UnitFamilyKind kind) {
-    switch (kind) {
-      case UnitFamilyKind.mass:
-        return _localizations.unitFamilyMass;
-      case UnitFamilyKind.volume:
-        return _localizations.unitFamilyVolume;
-      case UnitFamilyKind.length:
-        return _localizations.unitFamilyLength;
-      case UnitFamilyKind.count:
-        return _localizations.unitFamilyCount;
-      case UnitFamilyKind.pack:
-        return _localizations.unitFamilyPack;
-      case UnitFamilyKind.other:
-        return _localizations.unitFamilyOther;
-    }
+  ({List<String> masters, List<String> subunits}) _splitCatalogRoles() {
+    final catalog = UnitCatalogService.instance;
+    return UnitFamily.splitMasterAndSubunits(
+      _catalogUnitNamesForSettings(),
+      isPackContainer: catalog.isPackContainer,
+    );
   }
 
-  String? _familyHint(UnitFamilyKind kind) {
-    switch (kind) {
-      case UnitFamilyKind.mass:
-        return _localizations.unitFamilyMassHint;
-      case UnitFamilyKind.volume:
-        return _localizations.unitFamilyVolumeHint;
-      case UnitFamilyKind.length:
-        return _localizations.unitFamilyLengthHint;
-      case UnitFamilyKind.count:
-        return _localizations.unitFamilyCountHint;
-      case UnitFamilyKind.pack:
-        return _localizations.unitFamilyPackHint;
-      case UnitFamilyKind.other:
-        return null;
+  String _masterChipLabel(String unit) {
+    final catalog = UnitCatalogService.instance;
+    final sub = catalog.defaultSubUnitFor(unit)?.trim() ??
+        PackUnitConversion.suggestedBaseUnitForPack(unit)?.trim();
+    if (sub != null &&
+        sub.isNotEmpty &&
+        !PurchaseSettingsService.unitNamesMatch(sub, unit)) {
+      return '$unit → $sub';
     }
+    return unit;
   }
 
-  Widget _buildPackContainerChipSelector() {
-    final packs = UnitCatalogService.instance.packContainerDefinitions;
-    if (packs.isEmpty) {
+  Widget _buildMasterUnitsChipSelector() {
+    final masters = _splitCatalogRoles().masters;
+    if (masters.isEmpty) {
       return Text(
         _localizations.noPackContainersYet,
         style: TextStyle(
@@ -872,101 +861,42 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
     return Wrap(
       spacing: 8,
       runSpacing: 10,
-      children: packs.map((def) {
-        final unit = def.name;
-        final sub = def.defaultSubUnit?.trim();
-        final label = (sub != null && sub.isNotEmpty) ? '$unit → $sub' : unit;
-        return FilterChip(
-          label: Text(
-            label,
-            style: const TextStyle(
-              color: AppTheme.white,
-              fontFamily: 'Literata',
-              fontWeight: FontWeight.w500,
-              fontSize: 13,
+      children: masters
+          .map(
+            (unit) => _buildAvailableUnitChip(
+              unit,
+              displayLabel: _masterChipLabel(unit),
+              accentAsMaster: true,
             ),
-          ),
-          selected: true,
-          onSelected: (selected) async {
-            if (selected) return;
-            final ok =
-                await UnitCatalogService.instance.setPackContainer(unit, false);
-            if (!mounted) return;
-            setState(() {
-              _availableUnits = List.from(
-                PurchaseSettingsService.instance.availableUnits,
-              );
-              _defaultUnit = PurchaseSettingsService.instance.defaultUnit;
-            });
-            if (!ok) {
-              GlassyToast.show(
-                context,
-                _localizations.couldNotUpdatePackUnit,
-                isError: true,
-              );
-            }
-          },
-          selectedColor: AppTheme.toneCyan,
-          checkmarkColor: AppTheme.white,
-          backgroundColor: AppColors.chipFill(context),
-          side: const BorderSide(color: AppTheme.toneCyan, width: 0),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-        );
-      }).toList(),
+          )
+          .toList(),
     );
   }
 
-  // Units chip selector — catalog units grouped by educational families
-  Widget _buildUnitsChipSelector() {
-    final catalog = UnitCatalogService.instance;
-    final allUnits = _catalogUnitNamesForSettings();
-    final grouped = UnitFamily.groupNames(
-      allUnits,
-      isPackContainer: catalog.isPackContainer,
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final kind in UnitFamily.orderedKinds)
-          if ((grouped[kind] ?? const []).isNotEmpty) ...[
-            Text(
-              _familyTitle(kind),
-              style: TextStyle(
-                fontFamily: 'Literata',
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-                color: AppColors.primaryText(context),
-              ),
-            ),
-            if (_familyHint(kind) != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                _familyHint(kind)!,
-                style: TextStyle(
-                  fontFamily: 'Literata',
-                  fontSize: 11,
-                  color: AppTheme.grey600,
-                ),
-              ),
-            ],
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 10,
-              children: grouped[kind]!.map((unit) {
-                return _buildAvailableUnitChip(unit);
-              }).toList(),
-            ),
-            const SizedBox(height: 14),
-          ],
-      ],
+  Widget _buildSubunitChipsSelector() {
+    final subunits = _splitCatalogRoles().subunits;
+    if (subunits.isEmpty) {
+      return Text(
+        _localizations.noSubunitsYet,
+        style: TextStyle(
+          fontSize: 13,
+          color: AppTheme.grey600,
+          fontFamily: 'Literata',
+        ),
+      );
+    }
+    return Wrap(
+      spacing: 8,
+      runSpacing: 10,
+      children: subunits.map((unit) => _buildAvailableUnitChip(unit)).toList(),
     );
   }
 
-  Widget _buildAvailableUnitChip(String unit) {
+  Widget _buildAvailableUnitChip(
+    String unit, {
+    String? displayLabel,
+    bool accentAsMaster = false,
+  }) {
     final isSelected = PurchaseSettingsService.listHasUnit(
       _availableUnits,
       unit,
@@ -977,7 +907,10 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
     );
     final isCustom = PurchaseSettingsService.instance.isCustomUnit(unit) ||
         (UnitCatalogService.instance.findByName(unit)?.isBuiltIn == false);
-    final isPack = UnitCatalogService.instance.isPackContainer(unit);
+    final isPack = UnitCatalogService.instance.isPackContainer(unit) ||
+        accentAsMaster;
+    final selectedColor =
+        accentAsMaster ? AppTheme.toneCyan : AppColors.action(context);
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
@@ -986,7 +919,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              unit,
+              displayLabel ?? unit,
               style: TextStyle(
                 color: isSelected ? AppTheme.white : AppTheme.grey700,
                 fontFamily: 'Literata',
@@ -1026,11 +959,11 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
         selected: isSelected,
         onSelected: (selected) =>
             _handleUnitSelection(unit, selected, isDefault),
-        selectedColor: AppColors.action(context),
+        selectedColor: selectedColor,
         checkmarkColor: AppTheme.white,
         backgroundColor: AppColors.chipFill(context),
         side: BorderSide(
-          color: isSelected ? AppColors.action(context) : AppTheme.grey300,
+          color: isSelected ? selectedColor : AppTheme.grey300,
           width: isSelected ? 0 : 1,
         ),
         shape: RoundedRectangleBorder(
@@ -1068,6 +1001,26 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
     // Keep catalog isActive aligned so Pack/container chips are not stuck
     // unselected (isPackContainer used to require isActive).
     await UnitCatalogService.instance.setUnitActive(unit, selected);
+    // Enabling Strip/Bag/Box (or any pack-family name) must persist
+    // isPackContainer + subunit. Check the catalog row flag (not
+    // isPackContainer()) because built-in names already resolve true via
+    // fallback even when the stored flag is stale/false.
+    if (selected) {
+      final catalog = UnitCatalogService.instance;
+      final looksLikePack = UnitCatalogService.isBuiltInPackName(unit) ||
+          UnitFamily.classify(unit) == UnitFamilyKind.pack;
+      if (looksLikePack) {
+        final def = catalog.findByName(unit);
+        final flagOff = def == null || !def.isPackContainer;
+        final subMissing = (def?.defaultSubUnit?.trim().isEmpty ?? true);
+        if (flagOff || subMissing) {
+          final bases = _enabledBaseUnitOptions(exclude: unit);
+          final sub = PackUnitConversion.suggestedBaseUnitForPack(unit) ??
+              (bases.isNotEmpty ? bases.first : 'Pcs');
+          await catalog.setPackContainer(unit, true, defaultSubUnit: sub);
+        }
+      }
+    }
     if (!mounted) return;
     // Service may re-canonicalize or fall back the default when availability
     // changes — keep the page chip state in sync so Default Unit stays tappable.
@@ -1354,7 +1307,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
     }).toList();
   }
 
-  // Show add custom unit dialog (optional pack/container + subunit picker)
+  // Show add custom unit dialog — asks Master (pack) vs Subunit (stock).
   void _showAddCustomUnitDialog({bool forcePack = false}) {
     final controller = TextEditingController();
     final subUnitController = TextEditingController();
@@ -1370,7 +1323,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) {
-          final accent = forcePack || asPackContainer
+          final accent = asPackContainer
               ? AppTheme.toneCyan
               : AppColors.action(context);
           return AlertDialog(
@@ -1391,7 +1344,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
-                    forcePack
+                    asPackContainer
                         ? Icons.inventory_2_outlined
                         : Icons.add_rounded,
                     color: AppTheme.white,
@@ -1401,9 +1354,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    forcePack
-                        ? _localizations.addPackContainerLabel
-                        : _localizations.addCustomUnitTitle,
+                    _localizations.addCustomUnitTitle,
                     style: const TextStyle(
                       fontFamily: 'Literata',
                       fontSize: 18,
@@ -1419,14 +1370,62 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    forcePack
-                        ? _localizations.addPackContainerExamples
-                        : _localizations.unitFamilyExamplesHint,
+                    _localizations.addCustomUnitTypeHint,
                     style: TextStyle(
                       fontFamily: 'Literata',
                       fontSize: 12,
                       color: AppTheme.grey600,
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    _localizations.unitKindPickerLabel,
+                    style: const TextStyle(
+                      fontFamily: 'Literata',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: Text(
+                          _localizations.masterUnitsTitle,
+                          style: TextStyle(
+                            fontFamily: 'Literata',
+                            fontSize: 13,
+                            color: asPackContainer
+                                ? AppTheme.white
+                                : AppTheme.grey700,
+                          ),
+                        ),
+                        selected: asPackContainer,
+                        onSelected: (_) =>
+                            setDialogState(() => asPackContainer = true),
+                        selectedColor: AppTheme.toneCyan,
+                        backgroundColor: AppColors.chipFill(context),
+                      ),
+                      ChoiceChip(
+                        label: Text(
+                          _localizations.subunitsTitle,
+                          style: TextStyle(
+                            fontFamily: 'Literata',
+                            fontSize: 13,
+                            color: !asPackContainer
+                                ? AppTheme.white
+                                : AppTheme.grey700,
+                          ),
+                        ),
+                        selected: !asPackContainer,
+                        onSelected: (_) =>
+                            setDialogState(() => asPackContainer = false),
+                        selectedColor: AppColors.action(context),
+                        backgroundColor: AppColors.chipFill(context),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -1436,7 +1435,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                     style: const TextStyle(fontFamily: 'Literata'),
                     onChanged: (_) => setDialogState(() {}),
                     decoration: InputDecoration(
-                      hintText: forcePack
+                      hintText: asPackContainer
                           ? _localizations.addPackContainerHint
                           : _localizations.addCustomUnitHint,
                       hintStyle: TextStyle(
@@ -1459,31 +1458,6 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                       ),
                     ),
                   ),
-                  if (!forcePack) ...[
-                    const SizedBox(height: 12),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: asPackContainer,
-                      onChanged: (v) =>
-                          setDialogState(() => asPackContainer = v ?? false),
-                      title: Text(
-                        _localizations.masterPackUnitLabel,
-                        style: const TextStyle(
-                          fontFamily: 'Literata',
-                          fontSize: 14,
-                        ),
-                      ),
-                      subtitle: Text(
-                        _localizations.masterPackUnitHint,
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontSize: 12,
-                          color: AppTheme.grey600,
-                        ),
-                      ),
-                      controlAffinity: ListTileControlAffinity.leading,
-                    ),
-                  ],
                   if (asPackContainer) ...[
                     const SizedBox(height: 8),
                     Text(

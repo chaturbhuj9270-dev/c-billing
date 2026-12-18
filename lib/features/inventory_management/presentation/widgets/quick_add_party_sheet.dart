@@ -105,7 +105,7 @@ class _QuickAddPartyBodyState extends State<_QuickAddPartyBody> {
     if (!_canSave) return;
     final contact = _contactCtrl.text.trim();
     if (!isValidOptionalMobile(contact)) {
-      GlassyToast.show(context, _l.enterValid10DigitPhone, isError: true);
+      GlassyToast.show(context, _l.enterValid10DigitPhone, kind: GlassyToastKind.warning);
       return;
     }
     setState(() => _saving = true);

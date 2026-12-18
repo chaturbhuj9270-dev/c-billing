@@ -228,6 +228,8 @@ class EnglishLocalization {
       'Please enter a valid purchase price';
   static const String pleaseEnterValidSalesPrice =
       'Please enter a valid sales price';
+  static const String salePriceMustExceedPurchasePrice =
+      'Sale price must be greater than purchase price';
   static const String error = 'Error';
 
   // Billing Page
@@ -912,6 +914,7 @@ class EnglishLocalization {
   static const String excl = 'Excl.';
   static const String selectPaymentMethod = 'Select payment method';
   static const String quickActions = 'Quick Actions';
+  static const String jumpToAnySection = 'Jump to any section';
   static const String events = 'Events';
   static const String quotations = 'Quotations';
   static const String quotation = 'Quotation';
@@ -1069,7 +1072,7 @@ class EnglishLocalization {
       'Purchase return processed successfully!';
 
   // Dashboard Extended
-  static const String upcomingEvents = 'Upcoming Events';
+  static const String upcomingEvents = 'Upcoming orders';
   static const String upcoming = 'Upcoming';
   static const String margin = 'Margin';
   static const String itemsReturned = 'items returned';
@@ -1107,12 +1110,14 @@ class EnglishLocalization {
   static const String orderUpdated = 'Order updated';
   static const String orderSaved = 'Order saved';
   static const String errorSavingOrder = 'Error saving order';
-  static const String editEvent = 'Edit Event';
+  static const String editEvent = 'Edit Event booking';
   static const String editOrder = 'Edit Order';
-  static const String newEvent = 'New Event';
+  static const String newEvent = 'Event booking';
   static const String newOrder = 'New Order';
   static const String event = 'Event';
-  static const String salesOrder = 'Sales Order';
+  static const String eventBooking = 'Event booking';
+  static const String eventBookings = 'Event bookings';
+  static const String salesOrder = 'Sales order';
   static const String customerDetails = 'Customer Details';
   static const String customerNameRequired = 'Customer name is required';
   static const String eventDetails = 'Event Details';
@@ -1128,16 +1133,15 @@ class EnglishLocalization {
   static const String noSubEventsAdded = 'No sub-events added';
   static const String tapToAddSubEvents =
       'Tap + to add events like Haldi, Sangeet, etc.';
-  static const String eventsAndOrders = 'Events & Orders';
-  static const String salesOrders = 'Sales Orders';
-  static const String manageYourEvents = 'Manage your events';
+  static const String eventsAndOrders = 'Orders';
+  static const String salesOrders = 'Sales orders';
+  static const String manageYourEvents = 'Manage your event bookings';
   static const String manageYourOrders = 'Manage your sales orders';
-  static const String manageYourEventsAndOrders =
-      'Manage your events and sales orders';
-  static const String searchEventsOrOrders = 'Search events or orders...';
+  static const String manageYourEventsAndOrders = 'Manage your orders';
+  static const String searchEventsOrOrders = 'Search orders...';
   static const String ordersCount = 'orders';
   static const String clearStatus = 'Clear status';
-  static const String noEventsFound = 'No events found';
+  static const String noEventsFound = 'No event bookings found';
   static const String noSalesOrdersFound = 'No sales orders found';
   static const String noOrdersFound = 'No orders found';
   static const String tapToCreateFirstOrder =
@@ -1153,20 +1157,20 @@ class EnglishLocalization {
   static const String subEventsCount = 'sub-events';
   static const String productsCount = 'products';
   static const String displayMode = 'Display Mode';
-  static const String showEvents = 'Show Events';
-  static const String eventModeActive = 'Event mode is active';
-  static const String orderModeActive = 'Order mode is active';
-  static const String eventModeTitle = 'Event Mode';
-  static const String orderModeTitle = 'Order Mode';
+  static const String showEvents = 'Show event bookings';
+  static const String eventModeActive = 'Event booking mode is active';
+  static const String orderModeActive = 'Sales order mode is active';
+  static const String eventModeTitle = 'Event booking';
+  static const String orderModeTitle = 'Sales order';
   static const String eventModeDescription =
-      'For managing events with sub-events, venues, and schedules';
+      'For managing event bookings with sub-events, venues, and schedules';
   static const String orderModeDescription =
       'For managing sales orders with products and deliveries';
   static const String howItWorks = 'How it works';
   static const String settingsDescription =
-      'When enabled, the list will focus on Events with event-specific features. '
-      'When disabled, it will focus on Sales Orders with order-specific features. '
-      'Reports and invoices will be generated accordingly.';
+      'When enabled, the list focuses on event bookings with event-specific features. '
+      'When disabled, it focuses on sales orders with order-specific features. '
+      'Reports and invoices are generated accordingly.';
   static const String addColumn = 'Add Column';
   static const String addCustomFieldsDesc =
       'Add custom fields for events & sub-events';
@@ -1720,13 +1724,27 @@ class EnglishLocalization {
 
   // Pack / subunit pricing
   static String purchasePricePerPack(String packLabel) =>
-      'Purchase / $packLabel';
+      'Purchase price / $packLabel';
   static String purchasePricePerUnit(String unitLabel) =>
-      'Purchase / $unitLabel';
-  static String salePricePerPack(String packLabel) => 'Sale / $packLabel';
-  static String salePricePerUnit(String unitLabel) => 'Sale / $unitLabel';
+      'Purchase price / $unitLabel';
+  static String purchasePricePerUnitAuto(String unitLabel) =>
+      'Purchase price / $unitLabel (auto)';
+  static String salePricePerPack(String packLabel) =>
+      'Sale price / $packLabel';
+  static String salePricePerUnit(String unitLabel) =>
+      'Sale price / $unitLabel';
   static String salePricePerUnitLoose(String unitLabel) =>
-      'Sale / $unitLabel (loose)';
+      'Sale price / $unitLabel';
+  static String packPricingStepsHint({
+    required String packLabel,
+    required String unitLabel,
+  }) =>
+      'Enter units per $packLabel, then purchase price per $packLabel. '
+      'Price per $unitLabel is calculated. Set both sale prices to sell as '
+      '$packLabel or $unitLabel at billing.';
+  static const String masterUnitPurchaseLabel = 'Master unit';
+  static String subunitPurchaseLabel(String packLabel) =>
+      'Subunit (inside $packLabel)';
   static String packPurchasePriceHint({
     required String packLabel,
     required String unitLabel,
@@ -1842,10 +1860,21 @@ class EnglishLocalization {
   // Purchase Settings unit-system restructure
   static const String unitsForThisShopTitle = 'Units for this shop';
   static const String unitsForThisShopSubtitle =
-      'Turn units ON for purchase. Packs buy as box/bag and price per item auto.';
+      'Master units (Strip/Box) hold subunits (Tablet/Item). Turn ON what you buy with.';
   static const String unitsOnForPurchaseTitle = 'Units ON for purchase';
   static const String unitsOnForPurchaseHint =
-      'Selected units appear as chips on the Purchase screen. Grouped by type for easy picking.';
+      'Selected units appear as chips on Add Purchase. Master = pack you buy; Subunit = stock inside.';
+  static const String masterUnitsTitle = 'Master units';
+  static const String masterUnitsHint =
+      'Pack / containers you buy as (Strip, Box, Jar…). Pair each with a subunit.';
+  static const String subunitsTitle = 'Subunits';
+  static const String subunitsHint =
+      'Stock / base units (Tablet, Item, Liter, Kg…). Inventory and FIFO use these.';
+  static const String noSubunitsYet =
+      'No subunits yet. Turn ON Item/Tablet/Kg… or add a custom subunit.';
+  static const String unitKindPickerLabel = 'Is this a Master or Subunit?';
+  static const String addCustomUnitTypeHint =
+      'Master = pack (needs a subunit). Subunit = stock unit used for FIFO.';
   static const String packContainersTitle = 'Pack / container units';
   static const String packContainersHint =
       'Buy as Box, Bag, Strip, Carton… Price per item/kg is calculated automatically.';
@@ -1926,4 +1955,26 @@ class EnglishLocalization {
       'Schedule H drug without Rx number: $names. Continue?';
   static String debitNoteIssued(String number) =>
       'Return saved. Debit note $number';
+
+  // Supplier ledger
+  static const String supplierLedger = 'Supplier Ledger';
+  static const String pendingPayable = 'Pending payable';
+  static const String payable = 'Payable';
+  static const String paidToSupplier = 'Paid';
+  static const String recordSupplierPayment = 'Record payment';
+  static const String addSupplierPayable = 'Add payable';
+  static const String supplierPaymentMethod = 'Payment method';
+  static const String supplierPaymentRecorded = 'Payment recorded';
+  static const String supplierPayableRecorded = 'Payable added';
+  static const String addPayableFirst = 'Add payable first';
+  static const String noSupplierTransactionsYet = 'No purchases or payments yet';
+  static const String supplierLedgerEmptyHint =
+      'New Purchases add payable automatically. Use Add payable for opening balance or past dues.';
+  static const String manualPayableEntry = 'Opening / past dues';
+  static const String purchaseEntry = 'Purchase';
+  static const String paymentToSupplier = 'Payment';
+  static const String adjustment = 'Adjustment';
+  static const String viewSupplierLedger = 'Supplier ledger';
+  static String cannotExceedPendingPayable(String amount) =>
+      'Cannot exceed pending payable ₹$amount';
 }

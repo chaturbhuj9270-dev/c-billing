@@ -80,6 +80,19 @@ int? parseLocalProductId(String productId) {
   return int.tryParse(digits);
 }
 
+/// Catalog product id from a bill-line / cart key.
+///
+/// Cart lines often use `{productId}_batch_{batchId}`; pack sale prices and
+/// unit chips must resolve the product via the prefix only.
+String billLineProductId(String productIdOrComposite) {
+  final id = productIdOrComposite.trim();
+  if (id.isEmpty) return id;
+  const marker = '_batch_';
+  final idx = id.indexOf(marker);
+  if (idx <= 0) return id;
+  return id.substring(0, idx);
+}
+
 /// Whether a purchase batch row belongs to [productId].
 ///
 /// Prefer id aliases; when ids diverged after sync/backfill, fall back to a

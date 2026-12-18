@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import '../features/dashboard/presentation/pages/web_shell.dart';
+import 'app_form_sheet.dart';
 import 'glass_bottom_sheet.dart';
+import 'quick_actions_order.dart';
 import '../core/localization/app_localizations.dart';
 import '../core/services/language_service.dart';
 import '../core/access/access_control_service.dart';
@@ -23,6 +25,7 @@ import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 
 // Data class for a quick-action item
 class QuickActionItem {
+  final String id;
   final IconData icon;
   final String label;
   final Color color;
@@ -30,6 +33,7 @@ class QuickActionItem {
   final VoidCallback? onTap;
 
   const QuickActionItem({
+    required this.id,
     required this.icon,
     required this.label,
     required this.color,
@@ -43,17 +47,17 @@ Future<void> showQuickActionsSheet(BuildContext context) {
   return showAppBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    showClose: true,
+    backgroundColor: AppTheme.transparent,
     builder: (sheetContext) {
       return GlassDraggableSheet(
         initialChildSize: 0.62,
         minChildSize: 0.42,
         maxChildSize: 0.92,
-        showClose: true,
-        onClose: () => Navigator.pop(sheetContext),
+        showClose: false,
         builder: (_, scrollController) {
           return QuickActionsPanel(
             scrollController: scrollController,
+            onClose: () => Navigator.pop(sheetContext),
             actions: buildQuickActionItems(
               context,
               beforeNavigate: () => Navigator.pop(sheetContext),
@@ -78,18 +82,21 @@ List<QuickActionItem> buildQuickActionItems(
   }
 
   final access = AccessControlService.instance;
-  final items = <QuickActionItem>[];
+  final byId = <String, QuickActionItem>{};
 
-  void add(
+  void put(
+    String id,
     int shellIndex,
     QuickActionItem item,
   ) {
-    if (access.canAccessShellIndex(shellIndex)) items.add(item);
+    if (access.canAccessShellIndex(shellIndex)) byId[id] = item;
   }
 
-  add(
+  put(
+    QuickActionIds.customers,
     WebShell.customers,
     QuickActionItem(
+      id: QuickActionIds.customers,
       icon: Icons.people_rounded,
       label: l10n.customers,
       color: AppTheme.toneCyan,
@@ -97,9 +104,11 @@ List<QuickActionItem> buildQuickActionItems(
       onTap: () => open(const EnhancedCustomerPage(), WebShell.customers),
     ),
   );
-  add(
+  put(
+    QuickActionIds.billing,
     WebShell.billing,
     QuickActionItem(
+      id: QuickActionIds.billing,
       icon: Icons.receipt_long_rounded,
       label: l10n.billing,
       color: AppTheme.toneBlue,
@@ -107,9 +116,11 @@ List<QuickActionItem> buildQuickActionItems(
       onTap: () => open(const BillingPage(), WebShell.billing),
     ),
   );
-  add(
+  put(
+    QuickActionIds.availability,
     WebShell.availability,
     QuickActionItem(
+      id: QuickActionIds.availability,
       icon: Icons.event_available_rounded,
       label: l10n.availability,
       color: AppColors.action(context),
@@ -120,9 +131,11 @@ List<QuickActionItem> buildQuickActionItems(
       onTap: () => open(const AvailabilityPage(), WebShell.availability),
     ),
   );
-  add(
+  put(
+    QuickActionIds.purchase,
     WebShell.purchase,
     QuickActionItem(
+      id: QuickActionIds.purchase,
       icon: Icons.shopping_cart_rounded,
       label: l10n.purchase,
       color: AppTheme.toneAmber,
@@ -130,9 +143,11 @@ List<QuickActionItem> buildQuickActionItems(
       onTap: () => open(const EnhancedPurchaseScreen(), WebShell.purchase),
     ),
   );
-  add(
+  put(
+    QuickActionIds.invoices,
     WebShell.invoices,
     QuickActionItem(
+      id: QuickActionIds.invoices,
       icon: Icons.receipt_long_rounded,
       label: l10n.invoices,
       color: AppTheme.toneBlue,
@@ -140,9 +155,11 @@ List<QuickActionItem> buildQuickActionItems(
       onTap: () => open(const BillsListPage(), WebShell.invoices),
     ),
   );
-  add(
+  put(
+    QuickActionIds.products,
     WebShell.products,
     QuickActionItem(
+      id: QuickActionIds.products,
       icon: Icons.inventory_2_rounded,
       label: l10n.products,
       color: AppTheme.paletteFFC084FC,
@@ -150,9 +167,11 @@ List<QuickActionItem> buildQuickActionItems(
       onTap: () => open(const EnhancedProductPage(), WebShell.products),
     ),
   );
-  add(
+  put(
+    QuickActionIds.suppliers,
     WebShell.suppliers,
     QuickActionItem(
+      id: QuickActionIds.suppliers,
       icon: Icons.local_shipping_rounded,
       label: l10n.suppliers,
       color: AppTheme.deepOrange300,
@@ -160,9 +179,11 @@ List<QuickActionItem> buildQuickActionItems(
       onTap: () => open(const EnhancedSupplierPage(), WebShell.suppliers),
     ),
   );
-  add(
+  put(
+    QuickActionIds.companies,
     WebShell.companies,
     QuickActionItem(
+      id: QuickActionIds.companies,
       icon: Icons.business_rounded,
       label: l10n.companies,
       color: AppTheme.toneViolet,
@@ -170,9 +191,11 @@ List<QuickActionItem> buildQuickActionItems(
       onTap: () => open(const EnhancedCompanyPage(), WebShell.companies),
     ),
   );
-  add(
+  put(
+    QuickActionIds.purchaseReturn,
     WebShell.purchaseReturn,
     QuickActionItem(
+      id: QuickActionIds.purchaseReturn,
       icon: Icons.keyboard_return_rounded,
       label: l10n.purchaseReturnShort,
       color: AppTheme.orange300,
@@ -180,19 +203,23 @@ List<QuickActionItem> buildQuickActionItems(
       onTap: () => open(const PurchaseReturnScreen(), WebShell.purchaseReturn),
     ),
   );
-  add(
+  put(
+    QuickActionIds.events,
     WebShell.events,
     QuickActionItem(
+      id: QuickActionIds.events,
       icon: Icons.auto_awesome_rounded,
-      label: l10n.events,
+      label: l10n.orders,
       color: AppTheme.deepPurple200,
       gradient: const [AppTheme.paletteFF6C63FF, AppTheme.paletteFF8B5CF6],
       onTap: () => open(const EventOrderListPage(), WebShell.events),
     ),
   );
-  add(
+  put(
+    QuickActionIds.quotations,
     WebShell.quotations,
     QuickActionItem(
+      id: QuickActionIds.quotations,
       icon: Icons.description_outlined,
       label: l10n.quotations,
       color: AppTheme.blue300,
@@ -200,9 +227,11 @@ List<QuickActionItem> buildQuickActionItems(
       onTap: () => open(const QuotationListPage(), WebShell.quotations),
     ),
   );
-  add(
+  put(
+    QuickActionIds.barcode,
     WebShell.barcode,
     QuickActionItem(
+      id: QuickActionIds.barcode,
       icon: Icons.barcode_reader,
       label: l10n.barcode,
       color: AppTheme.greenAccent,
@@ -210,9 +239,11 @@ List<QuickActionItem> buildQuickActionItems(
       onTap: () => open(const BarcodeGeneratorPage(), WebShell.barcode),
     ),
   );
-  add(
+  put(
+    QuickActionIds.gst,
     WebShell.gst,
     QuickActionItem(
+      id: QuickActionIds.gst,
       icon: Icons.account_balance_rounded,
       label: l10n.gstModuleTitle,
       color: AppTheme.greenPrimary,
@@ -220,63 +251,58 @@ List<QuickActionItem> buildQuickActionItems(
       onTap: () => open(const GstModulePage(), WebShell.gst),
     ),
   );
-  return items;
+
+  return [
+    for (final id in orderQuickActionIds(byId.keys)) byId[id]!,
+  ];
 }
 
-// Bottom sheet grid: "Quick actions" / "Jump to any section".
+// Bottom sheet grid: green form-sheet chrome + usage-ordered action tiles.
 class QuickActionsPanel extends StatelessWidget {
   final List<QuickActionItem> actions;
   final ScrollController? scrollController;
+  final VoidCallback? onClose;
 
   const QuickActionsPanel({
     super.key,
     required this.actions,
     this.scrollController,
+    this.onClose,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
     final bottom = MediaQuery.paddingOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(16, 4, 16, bottom + 12),
+    final bodyBg = AppColors.scaffold(context);
+
+    return ColoredBox(
+      color: bodyBg,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const GlassSheetHandle(),
-          const SizedBox(height: 12),
-          Text(
-            l10n.quickActions,
-            style: TextStyle(
-              fontFamily: 'Literata',
-              fontWeight: FontWeight.w800,
-              fontSize: 20,
-              color: AppColors.primaryText(context),
-            ),
+          AppFormSheetHeader(
+            icon: Icons.apps_rounded,
+            title: l10n.quickActions,
+            subtitle: l10n.jumpToAnySection,
+            onClose: onClose,
           ),
-          const SizedBox(height: 2),
-          Text(
-            'Jump to any section',
-            style: TextStyle(
-              fontFamily: 'Literata',
-              fontSize: 13,
-              color: AppColors.mutedText(context),
-            ),
-          ),
-          const SizedBox(height: 14),
           Expanded(
-            child: GridView.builder(
-              controller: scrollController,
-              physics: AppScrollPhysics.platform(),
-              itemCount: actions.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                childAspectRatio: 1.05,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 14, 16, bottom + 12),
+              child: GridView.builder(
+                controller: scrollController,
+                physics: AppScrollPhysics.platform(),
+                itemCount: actions.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  childAspectRatio: 1.05,
+                ),
+                itemBuilder: (context, index) =>
+                    _ActionTile(item: actions[index]),
               ),
-              itemBuilder: (context, index) =>
-                  _ActionTile(item: actions[index]),
             ),
           ),
         ],
@@ -292,43 +318,61 @@ class _ActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+    final cardBg = isDark ? AppColors.card(context) : AppTheme.white;
+
     return Material(
-      color: AppColors.isDark(context)
-          ? AppTheme.paletteFF1E2422
-          : AppColors.chipFill(context),
+      color: cardBg,
+      elevation: 0,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: item.onTap,
         borderRadius: BorderRadius.circular(18),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: item.color.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(14),
+        child: Ink(
+          decoration: BoxDecoration(
+            color: cardBg,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.border(context)),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.black.withValues(
+                  alpha: isDark ? 0.25 : 0.04,
+                ),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
-              child: Icon(item.icon, color: item.color, size: 22),
-            ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: Text(
-                item.label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'Literata',
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primaryText(context),
+            ],
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: item.color.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(item.icon, color: item.color, size: 22),
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Text(
+                  item.label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primaryText(context),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -402,9 +446,9 @@ class _GlobalQuickActionsFABState extends State<GlobalQuickActionsFAB>
                     height: MediaQuery.sizeOf(context).height * 0.62,
                     width: double.infinity,
                     child: GlassSheetCard(
-                      showClose: true,
-                      onClose: _close,
+                      showClose: false,
                       child: QuickActionsPanel(
+                        onClose: _close,
                         actions: buildQuickActionItems(
                           context,
                           beforeNavigate: _close,

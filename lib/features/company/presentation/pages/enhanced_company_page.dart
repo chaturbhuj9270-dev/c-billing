@@ -530,7 +530,7 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
       _clearForm();
     } catch (e) {
       if (mounted && ctx.mounted) {
-        GlassyToast.show(context, 'Error: $e', isError: true);
+        GlassyToast.show(context, GlassyToastStyle.userFacingMessage(e), isError: true);
       }
     } finally {
       if (mounted) {
@@ -597,7 +597,7 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
       _clearForm();
     } catch (e) {
       if (mounted && ctx.mounted) {
-        GlassyToast.show(context, 'Error: $e', isError: true);
+        GlassyToast.show(context, GlassyToastStyle.userFacingMessage(e), isError: true);
       }
     } finally {
       if (mounted) {

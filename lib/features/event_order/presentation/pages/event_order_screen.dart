@@ -508,7 +508,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     // the validation message is visible.
     if (_customerNameController.text.trim().isEmpty) {
       setState(() => _customerFieldsOpen = true);
-      _showErrorSnackBar(l10n.customerNameRequired);
+      _showWarningSnackBar(l10n.customerNameRequired);
       return;
     }
     if (!_formKey.currentState!.validate()) return;
@@ -519,7 +519,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       GlassyToast.show(
         context,
         l10n.advanceCannotExceedTotal,
-        isError: true,
+        kind: GlassyToastKind.warning,
       );
       return;
     }
@@ -631,6 +631,10 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     GlassyToast.show(context, message, isError: true);
   }
 
+  void _showWarningSnackBar(String message) {
+    GlassyToast.show(context, message, kind: GlassyToastKind.warning);
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
@@ -676,36 +680,39 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       ],
     ];
 
+    // Other service charges sit after products (billing parity), before advance.
+    // Always shown for both event and salesOrder — optional empty list, not settings-gated.
     final composition = <Widget>[
       _buildZoneLabel(
         _orderType == OrderType.event
-            ? '2. Sub-events & products'
-            : '2. Products',
+            ? '2. Sub-events, products & charges'
+            : '2. Products & charges',
       ),
       const SizedBox(height: 8),
       if (_orderType == OrderType.event) ...[
         _buildSubEventsSection(),
         const SizedBox(height: 16),
         _buildEventProductsSection(),
-        if (_subEvents.isNotEmpty ||
-            _orderItems.isNotEmpty ||
-            _serviceCharges.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          _buildGrandTotalSection(),
-        ],
       ] else
         _buildSalesOrderSection(),
+      const SizedBox(height: 16),
+      _buildServiceChargesSection(),
+      if (_orderType == OrderType.event) ...[
+        const SizedBox(height: 16),
+        _buildEventChargesSection(),
+      ],
+      if (_subEvents.isNotEmpty ||
+          _orderItems.isNotEmpty ||
+          _serviceCharges.isNotEmpty ||
+          (_orderType == OrderType.event && _eventCharges > 0)) ...[
+        const SizedBox(height: 16),
+        _buildGrandTotalSection(),
+      ],
     ];
 
     final money = <Widget>[
       _buildZoneLabel('3. Payment & notes'),
       const SizedBox(height: 8),
-      if (_orderType == OrderType.event) ...[
-        _buildEventChargesSection(),
-        const SizedBox(height: 16),
-      ],
-      _buildServiceChargesSection(),
-      const SizedBox(height: 16),
       _buildAdvanceSection(),
       const SizedBox(height: 16),
       _buildNotesSection(),
@@ -873,7 +880,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               Text(
                 AppLocalizations.of(
                   LanguageService.instance.currentLanguage,
-                ).event,
+                ).eventBooking,
               ),
             ],
           ),
@@ -1834,9 +1841,21 @@ class _EventOrderScreenState extends State<EventOrderScreen>
   Widget _buildGrandTotalSection() {
     final hasSubEvents = _subEvents.isNotEmpty;
     final hasProducts = _orderItems.isNotEmpty;
+    final hasServices = _serviceCharges.isNotEmpty;
+    final hasEventCharges =
+        _orderType == OrderType.event && _eventCharges > 0;
 
-    // Only show breakdown if there are items to display
-    if (!hasSubEvents && !hasProducts) return SizedBox.shrink();
+    // Show when any line that feeds computeTotalAmount is present (incl. charges-only).
+    if (!hasSubEvents && !hasProducts && !hasServices && !hasEventCharges) {
+      return const SizedBox.shrink();
+    }
+
+    final rowCount = [
+      if (hasSubEvents) 1,
+      if (hasProducts) 1,
+      if (hasEventCharges) 1,
+      if (hasServices) 1,
+    ].length;
 
     return Container(
       width: double.infinity,
@@ -1865,7 +1884,16 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             ),
             const SizedBox(height: 10),
           ],
-          if (_serviceCharges.isNotEmpty) ...[
+          if (hasEventCharges) ...[
+            _buildTotalRow(
+              'Event Charges',
+              _eventCharges,
+              Icons.event_note,
+              AppColors.secondaryText(context),
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (hasServices) ...[
             _buildTotalRow(
               'Services (${_serviceCharges.length})',
               _serviceChargesTotal,
@@ -1874,7 +1902,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             ),
             const SizedBox(height: 10),
           ],
-          if (hasSubEvents && hasProducts)
+          if (rowCount > 1)
             Divider(height: 20, color: AppColors.border(context)),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -3623,7 +3651,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                       double.tryParse(chargesController.text) ?? 0.0;
 
                   if (name.isEmpty) {
-                    GlassyToast.show(context, 'Please enter event name');
+                    GlassyToast.show(context, 'Please enter event name', kind: GlassyToastKind.warning);
                     return;
                   }
 
@@ -4042,14 +4070,14 @@ class _EventOrderScreenState extends State<EventOrderScreen>
 
     final code = int.tryParse(codeText);
     if (code == null) {
-      GlassyToast.show(context, 'Invalid product code', isError: true);
+      GlassyToast.show(context, 'Invalid product code', kind: GlassyToastKind.warning);
       _productCodeController.clear();
       return;
     }
 
     final product = _productByIndexNo[code];
     if (product == null) {
-      GlassyToast.show(context, 'Product #$code not found', isError: true);
+      GlassyToast.show(context, 'Product #$code not found', kind: GlassyToastKind.warning);
       _productCodeController.clear();
       return;
     }
@@ -4355,7 +4383,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               ElevatedButton(
                 onPressed: () {
                   if (editIndex == null && selectedProduct == null) {
-                    GlassyToast.show(context, 'Please select a product');
+                    GlassyToast.show(context, 'Please select a product', kind: GlassyToastKind.warning);
                     return;
                   }
 
@@ -4365,7 +4393,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                       double.tryParse(discountController.text) ?? 0.0;
 
                   if (rate <= 0) {
-                    GlassyToast.show(context, 'Please enter valid rate');
+                    GlassyToast.show(context, 'Please enter valid rate', kind: GlassyToastKind.warning);
                     return;
                   }
 
@@ -4489,7 +4517,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       );
     } catch (e) {
       if (mounted) {
-        GlassyToast.show(context, 'Failed to share: $e', isError: true);
+        GlassyToast.show(context, GlassyToastStyle.userFacingMessage(e, fallback: 'Failed to share'), isError: true);
       }
     } finally {
       if (mounted) {
@@ -4510,7 +4538,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       );
     } catch (e) {
       if (mounted) {
-        GlassyToast.show(context, 'Failed to print: $e', isError: true);
+        GlassyToast.show(context, GlassyToastStyle.userFacingMessage(e, fallback: 'Failed to print'), isError: true);
       }
     } finally {
       if (mounted) {
@@ -4870,14 +4898,14 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
 
     final code = int.tryParse(codeText);
     if (code == null) {
-      GlassyToast.show(context, 'Invalid code', isError: true);
+      GlassyToast.show(context, 'Invalid code', kind: GlassyToastKind.warning);
       _codeController.clear();
       return;
     }
 
     final product = widget.productByIndexNo[code];
     if (product == null) {
-      GlassyToast.show(context, 'Product not found #$code', isError: true);
+      GlassyToast.show(context, 'Product not found #$code', kind: GlassyToastKind.warning);
       _codeController.clear();
       return;
     }
@@ -4897,7 +4925,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
 
   void _addProduct() {
     if (_selectedProduct == null) {
-      GlassyToast.show(context, 'Please select a product');
+      GlassyToast.show(context, 'Please select a product', kind: GlassyToastKind.warning);
       return;
     }
 
@@ -4906,7 +4934,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
     final discount = double.tryParse(_discountController.text) ?? 0.0;
 
     if (rate <= 0) {
-      GlassyToast.show(context, 'Please enter valid rate');
+      GlassyToast.show(context, 'Please enter valid rate', kind: GlassyToastKind.warning);
       return;
     }
 

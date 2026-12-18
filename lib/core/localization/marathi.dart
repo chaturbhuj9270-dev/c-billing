@@ -230,6 +230,8 @@ class MarathiLocalization {
       'कृपया वैध खरेदी किंमत प्रविष्ट करा';
   static const String pleaseEnterValidSalesPrice =
       'कृपया वैध विक्री किंमत प्रविष्ट करा';
+  static const String salePriceMustExceedPurchasePrice =
+      'विक्री किंमत खरेदी किंमतीपेक्षा जास्त असावी';
   static const String error = 'त्रुटी';
 
   // Billing Page
@@ -920,6 +922,7 @@ class MarathiLocalization {
   static const String excl = 'वेगळा';
   static const String selectPaymentMethod = 'पेमेंट पद्धत निवडा';
   static const String quickActions = 'जलद क्रिया';
+  static const String jumpToAnySection = 'कोणत्याही विभागावर जा';
   static const String events = 'कार्यक्रम';
   static const String quotations = 'कोटेशन';
   static const String quotation = 'कोटेशन';
@@ -1077,7 +1080,7 @@ class MarathiLocalization {
       'खरेदी परतावा यशस्वीरित्या प्रक्रिया झाला!';
 
   // Dashboard Extended
-  static const String upcomingEvents = 'आगामी कार्यक्रम';
+  static const String upcomingEvents = 'आगामी ऑर्डर';
   static const String upcoming = 'आगामी';
   static const String margin = 'मार्जिन';
   static const String itemsReturned = 'आयटम परत केले';
@@ -1115,11 +1118,13 @@ class MarathiLocalization {
   static const String orderUpdated = 'ऑर्डर अपडेट झाला';
   static const String orderSaved = 'ऑर्डर सेव्ह झाला';
   static const String errorSavingOrder = 'ऑर्डर सेव्ह करताना त्रुटी';
-  static const String editEvent = 'कार्यक्रम संपादित करा';
+  static const String editEvent = 'इव्हेंट बुकिंग संपादित करा';
   static const String editOrder = 'ऑर्डर संपादित करा';
-  static const String newEvent = 'नवीन कार्यक्रम';
+  static const String newEvent = 'इव्हेंट बुकिंग';
   static const String newOrder = 'नवीन ऑर्डर';
   static const String event = 'कार्यक्रम';
+  static const String eventBooking = 'इव्हेंट बुकिंग';
+  static const String eventBookings = 'इव्हेंट बुकिंग';
   static const String salesOrder = 'सेल्स ऑर्डर';
   static const String customerDetails = 'ग्राहक तपशील';
   static const String customerNameRequired = 'ग्राहकाचे नाव आवश्यक आहे';
@@ -1136,16 +1141,15 @@ class MarathiLocalization {
   static const String noSubEventsAdded = 'कोणताही उप-कार्यक्रम जोडला नाही';
   static const String tapToAddSubEvents =
       'हळद, संगीत इ. सारखे कार्यक्रम जोडण्यासाठी + टॅप करा';
-  static const String eventsAndOrders = 'कार्यक्रम आणि ऑर्डर';
+  static const String eventsAndOrders = 'ऑर्डर';
   static const String salesOrders = 'सेल्स ऑर्डर';
-  static const String manageYourEvents = 'तुमचे कार्यक्रम व्यवस्थापित करा';
+  static const String manageYourEvents = 'तुमची इव्हेंट बुकिंग व्यवस्थापित करा';
   static const String manageYourOrders = 'तुमचे सेल्स ऑर्डर व्यवस्थापित करा';
-  static const String manageYourEventsAndOrders =
-      'तुमचे कार्यक्रम आणि सेल्स ऑर्डर व्यवस्थापित करा';
-  static const String searchEventsOrOrders = 'कार्यक्रम किंवा ऑर्डर शोधा...';
+  static const String manageYourEventsAndOrders = 'तुमचे ऑर्डर व्यवस्थापित करा';
+  static const String searchEventsOrOrders = 'ऑर्डर शोधा...';
   static const String ordersCount = 'ऑर्डर';
   static const String clearStatus = 'स्थिती साफ करा';
-  static const String noEventsFound = 'कोणताही कार्यक्रम सापडला नाही';
+  static const String noEventsFound = 'कोणतीही इव्हेंट बुकिंग सापडली नाही';
   static const String noSalesOrdersFound = 'कोणताही सेल्स ऑर्डर सापडला नाही';
   static const String noOrdersFound = 'कोणताही ऑर्डर सापडला नाही';
   static const String tapToCreateFirstOrder =
@@ -1161,18 +1165,18 @@ class MarathiLocalization {
   static const String subEventsCount = 'उप-कार्यक्रम';
   static const String productsCount = 'उत्पादने';
   static const String displayMode = 'प्रदर्शन मोड';
-  static const String showEvents = 'कार्यक्रम दाखवा';
-  static const String eventModeActive = 'कार्यक्रम मोड सक्रिय आहे';
-  static const String orderModeActive = 'ऑर्डर मोड सक्रिय आहे';
-  static const String eventModeTitle = 'कार्यक्रम मोड';
-  static const String orderModeTitle = 'ऑर्डर मोड';
+  static const String showEvents = 'इव्हेंट बुकिंग दाखवा';
+  static const String eventModeActive = 'इव्हेंट बुकिंग मोड सक्रिय आहे';
+  static const String orderModeActive = 'सेल्स ऑर्डर मोड सक्रिय आहे';
+  static const String eventModeTitle = 'इव्हेंट बुकिंग';
+  static const String orderModeTitle = 'सेल्स ऑर्डर';
   static const String eventModeDescription =
-      'उप-कार्यक्रम, वेन्यू आणि शेड्यूलसह कार्यक्रम व्यवस्थापनासाठी';
+      'उप-कार्यक्रम, वेन्यू आणि शेड्यूलसह इव्हेंट बुकिंग व्यवस्थापनासाठी';
   static const String orderModeDescription =
       'उत्पादने आणि डिलिव्हरीसह सेल्स ऑर्डर व्यवस्थापनासाठी';
   static const String howItWorks = 'हे कसे काम करते';
   static const String settingsDescription =
-      'सक्षम असताना, सूची कार्यक्रम-विशिष्ट वैशिष्ट्यांसह कार्यक्रमांवर केंद्रित असेल. '
+      'सक्षम असताना, सूची इव्हेंट-विशिष्ट वैशिष्ट्यांसह इव्हेंट बुकिंगवर केंद्रित असेल. '
       'अक्षम असताना, ते ऑर्डर-विशिष्ट वैशिष्ट्यांसह सेल्स ऑर्डरवर केंद्रित असेल. '
       'अहवाल आणि इनव्हॉइस त्यानुसार तयार होतील.';
   static const String addColumn = 'कॉलम जोडा';
@@ -1726,13 +1730,27 @@ class MarathiLocalization {
 
   // Pack / subunit pricing
   static String purchasePricePerPack(String packLabel) =>
-      'खरेदी / $packLabel';
+      'खरेदी किंमत / $packLabel';
   static String purchasePricePerUnit(String unitLabel) =>
-      'खरेदी / $unitLabel';
-  static String salePricePerPack(String packLabel) => 'विक्री / $packLabel';
-  static String salePricePerUnit(String unitLabel) => 'विक्री / $unitLabel';
+      'खरेदी किंमत / $unitLabel';
+  static String purchasePricePerUnitAuto(String unitLabel) =>
+      'खरेदी किंमत / $unitLabel (आपोआप)';
+  static String salePricePerPack(String packLabel) =>
+      'विक्री किंमत / $packLabel';
+  static String salePricePerUnit(String unitLabel) =>
+      'विक्री किंमत / $unitLabel';
   static String salePricePerUnitLoose(String unitLabel) =>
-      'विक्री / $unitLabel (सैल)';
+      'विक्री किंमत / $unitLabel';
+  static String packPricingStepsHint({
+    required String packLabel,
+    required String unitLabel,
+  }) =>
+      'प्रति $packLabel युनिट्स भरा, नंतर खरेदी किंमत /$packLabel. '
+      'प्रति $unitLabel किंमत आपोआप येईल. बिलिंगवर $packLabel किंवा $unitLabel '
+      'मध्ये विकण्यासाठी दोन्ही विक्री किंमती भरा.';
+  static const String masterUnitPurchaseLabel = 'मास्टर युनिट';
+  static String subunitPurchaseLabel(String packLabel) =>
+      'सबयुनिट ($packLabel आत)';
   static String packPurchasePriceHint({
     required String packLabel,
     required String unitLabel,
@@ -1850,10 +1868,21 @@ class MarathiLocalization {
   // Purchase Settings unit-system restructure
   static const String unitsForThisShopTitle = 'या दुकानाची युनिट्स';
   static const String unitsForThisShopSubtitle =
-      'खरेदीसाठी युनिट्स चालू करा. पॅक बॉक्स/बॅगमध्ये खरेदी, प्रति आयटम किंमत आपोआप.';
+      'मास्टर युनिट्स (स्ट्रिप/बॉक्स) मध्ये सबयुनिट्स (टॅब्लेट/आयटम) असतात. खरेदीसाठी चालू करा.';
   static const String unitsOnForPurchaseTitle = 'खरेदीसाठी चालू युनिट्स';
   static const String unitsOnForPurchaseHint =
-      'निवडलेली युनिट्स खरेदी स्क्रीनवर चिप्स म्हणून दिसतात. सोप्या निवडीसाठी प्रकारानुसार गट.';
+      'निवडलेली युनिट्स खरेदी स्क्रीनवर चिप्स आहेत. मास्टर = पॅक; सबयुनिट = आतील स्टॉक.';
+  static const String masterUnitsTitle = 'मास्टर युनिट्स';
+  static const String masterUnitsHint =
+      'पॅक / कंटेनर ज्यातून खरेदी (स्ट्रिप, बॉक्स, जार…). प्रत्येकासोबत सबयुनिट जोडा.';
+  static const String subunitsTitle = 'सबयुनिट्स';
+  static const String subunitsHint =
+      'स्टॉक / बेस युनिट्स (टॅब्लेट, आयटम, लिटर, किलो…). इन्व्हेंटरी आणि FIFO यांचा वापर करतात.';
+  static const String noSubunitsYet =
+      'अजून सबयुनिट नाहीत. आयटम/टॅब्लेट/किलो चालू करा किंवा कस्टम जोडा.';
+  static const String unitKindPickerLabel = 'हे मास्टर आहे की सबयुनिट?';
+  static const String addCustomUnitTypeHint =
+      'मास्टर = पॅक (सबयुनिट आवश्यक). सबयुनिट = FIFO साठी स्टॉक युनिट.';
   static const String packContainersTitle = 'पॅक / कंटेनर युनिट्स';
   static const String packContainersHint =
       'बॉक्स, बॅग, स्ट्रिप, कार्टन… मध्ये खरेदी. प्रति आयटम/किलो किंमत आपोआप.';
@@ -1934,4 +1963,27 @@ class MarathiLocalization {
       'Rx क्रमांकाशिवाय शेड्यूल H औषध: $names. पुढे जायचे?';
   static String debitNoteIssued(String number) =>
       'परतावा जतन झाला. डेबिट नोट $number';
+
+  // Supplier ledger
+  static const String supplierLedger = 'पुरवठादार लेजर';
+  static const String pendingPayable = 'थकबाकी देय';
+  static const String payable = 'देय';
+  static const String paidToSupplier = 'दिलेले';
+  static const String recordSupplierPayment = 'पेमेंट नोंदवा';
+  static const String addSupplierPayable = 'देय जोडा';
+  static const String supplierPaymentMethod = 'पेमेंट पद्धत';
+  static const String supplierPaymentRecorded = 'पेमेंट नोंदवले';
+  static const String supplierPayableRecorded = 'देय जोडले';
+  static const String addPayableFirst = 'आधी देय जोडा';
+  static const String noSupplierTransactionsYet =
+      'अद्याप खरेदी किंवा पेमेंट नाही';
+  static const String supplierLedgerEmptyHint =
+      'नवीन खरेदी आपोआप देय जोडते. सुरुवातीची थकबाकी किंवा जुनी थकबाकीसाठी देय जोडा वापरा.';
+  static const String manualPayableEntry = 'सुरुवातीची / जुनी थकबाकी';
+  static const String purchaseEntry = 'खरेदी';
+  static const String paymentToSupplier = 'पेमेंट';
+  static const String adjustment = 'समायोजन';
+  static const String viewSupplierLedger = 'पुरवठादार लेजर';
+  static String cannotExceedPendingPayable(String amount) =>
+      'थकबाकी देय ₹$amount पेक्षा जास्त असू शकत नाही';
 }

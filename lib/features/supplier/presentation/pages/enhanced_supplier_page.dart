@@ -14,12 +14,14 @@ import '../../data/services/supplier_sync_service.dart';
 import '../widgets/supplier_summary_widget.dart';
 import '../widgets/supplier_filter_widget.dart';
 import '../widgets/supplier_list_widget.dart';
+import 'supplier_transactions_page.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/master_data_form.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
+import 'package:c_billing/common_widgets/glass_icon_fab.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 
@@ -40,7 +42,8 @@ class EnhancedSupplierPage extends StatefulWidget {
 class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
     with SingleTickerProviderStateMixin, LiveRefreshMixin<EnhancedSupplierPage> {
   @override
-  Set<String> get liveRefreshEntities => const {'suppliers'};
+  Set<String> get liveRefreshEntities =>
+      const {'suppliers', 'supplier_transactions'};
 
   // Animation
   late AnimationController _animController;
@@ -204,6 +207,8 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
       'isActive': e.isActive,
       'isSynced': e.syncStatus == SupplierSyncStatus.synced,
       'syncStatus': e.syncStatus.name,
+      // Display-only; ledger writes stay in SupplierTransactionOfflineController.
+      'pendingPayable': e.pendingPayable,
       'createdAt': e.createdAt,
       'updatedAt': e.updatedAt,
     };
@@ -301,7 +306,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
       builder: (context, setSheetState) {
         return AppFormSheetScaffold(
           scrollController: scrollController,
-          icon: Icons.person_add_rounded,
+          icon: Icons.local_shipping_rounded,
           title: _isEditing
               ? _localizations.editSupplier
               : _localizations.addNewSupplier,
@@ -569,7 +574,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
       _clearForm();
     } catch (e) {
       if (mounted && ctx.mounted) {
-        GlassyToast.show(context, 'Error: $e', isError: true);
+        GlassyToast.show(context, GlassyToastStyle.userFacingMessage(e), isError: true);
       }
     } finally {
       if (mounted) {
@@ -636,7 +641,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
       _clearForm();
     } catch (e) {
       if (mounted && ctx.mounted) {
-        GlassyToast.show(context, 'Error: $e', isError: true);
+        GlassyToast.show(context, GlassyToastStyle.userFacingMessage(e), isError: true);
       }
     } finally {
       if (mounted) {
@@ -647,53 +652,110 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
 
   // ━━━ UI: Context Menu ━━━
 
+  void _openSupplierLedger(
+    Map<String, dynamic> supplier, {
+    bool autoOpenRecordPayment = false,
+  }) {
+    openSupplierTransactionsPage(
+      context,
+      supplier: supplier,
+      autoOpenRecordPayment: autoOpenRecordPayment,
+    );
+  }
+
+  /// Opens ledger and record-payment sheet when there is pending payable.
+  void _openRecordPayment(Map<String, dynamic> supplier) {
+    final pending =
+        (supplier['pendingPayable'] as num?)?.toDouble() ?? 0.0;
+    if (pending <= 0) {
+      if (mounted) {
+        GlassyToast.show(context, _localizations.addPayableFirst, kind: GlassyToastKind.warning);
+      }
+      return;
+    }
+    _openSupplierLedger(supplier, autoOpenRecordPayment: true);
+  }
+
   void _showContextMenu(Map<String, dynamic> supplier) {
+    final fullName =
+        '${supplier['firstName'] ?? ''} ${supplier['lastName'] ?? ''}'.trim();
+    final pending =
+        (supplier['pendingPayable'] as num?)?.toDouble() ?? 0.0;
     showAppBottomSheet(
       context: context,
       backgroundColor: AppTheme.transparent,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const GlassSheetHandle(),
-            const SizedBox(height: 8),
-            _buildContextMenuItem(
-              icon: Icons.edit_rounded,
-              label: 'Edit Supplier',
-              onTap: () {
-                Navigator.pop(ctx);
-                _showEditSupplierSheet(supplier);
-              },
-            ),
-            if ((supplier['contact'] ?? '').toString().isNotEmpty)
-              _buildContextMenuItem(
-                icon: Icons.phone_rounded,
-                label: 'Call ${supplier['contact']}',
-                onTap: () {
-                  final phone = (supplier['contact'] ?? '').toString();
-                  Navigator.pop(ctx);
-                  CommunicationService.instance.makeCall(
-                    phone,
-                    context: context,
-                  );
-                },
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const GlassSheetHandle(),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              fullName.isNotEmpty ? fullName : _localizations.suppliers,
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+                color: AppColors.accent(context),
               ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const Divider(height: 1),
+          _buildContextMenuItem(
+            icon: Icons.swap_horiz_rounded,
+            label: _localizations.viewSupplierLedger,
+            onTap: () {
+              Navigator.pop(ctx);
+              _openSupplierLedger(supplier);
+            },
+          ),
+          if (pending > 0)
             _buildContextMenuItem(
-              icon: Icons.delete_rounded,
-              label: 'Delete',
-              color: AppTheme.red,
+              icon: Icons.payments_rounded,
+              label: _localizations.recordSupplierPayment,
               onTap: () {
                 Navigator.pop(ctx);
-                _firstNameController.text = supplier['firstName'] ?? '';
-                _editingSupplierId = supplier['id'];
-                _editingSupplierLocalId = supplier['localId'] as int?;
-                _isEditing = true;
-                _deleteSupplier(context, setState);
+                _openRecordPayment(supplier);
               },
             ),
-          ],
-        ),
+          _buildContextMenuItem(
+            icon: Icons.edit_rounded,
+            label: _localizations.edit,
+            onTap: () {
+              Navigator.pop(ctx);
+              _showEditSupplierSheet(supplier);
+            },
+          ),
+          if ((supplier['contact'] ?? '').toString().isNotEmpty)
+            _buildContextMenuItem(
+              icon: Icons.phone_rounded,
+              label: 'Call ${supplier['contact']}',
+              onTap: () {
+                final phone = (supplier['contact'] ?? '').toString();
+                Navigator.pop(ctx);
+                CommunicationService.instance.makeCall(
+                  phone,
+                  context: context,
+                );
+              },
+            ),
+          _buildContextMenuItem(
+            icon: Icons.delete_outline_rounded,
+            label: _localizations.delete,
+            isDestructive: true,
+            onTap: () {
+              Navigator.pop(ctx);
+              _firstNameController.text = supplier['firstName'] ?? '';
+              _editingSupplierId = supplier['id'];
+              _editingSupplierLocalId = supplier['localId'] as int?;
+              _isEditing = true;
+              _deleteSupplier(context, setState);
+            },
+          ),
+          const SizedBox(height: 16),
+        ],
       ),
     );
   }
@@ -702,19 +764,32 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
     required IconData icon,
     required String label,
     required VoidCallback onTap,
-    Color? color,
+    bool isDestructive = false,
   }) {
-    return ListTile(
-      leading: Icon(icon, color: color ?? AppColors.action(context)),
-      title: Text(
-        label,
-        style: TextStyle(
-          fontFamily: 'Literata',
-          fontWeight: FontWeight.w600,
-          color: color ?? AppTheme.grey800,
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 22,
+              color: isDestructive ? AppTheme.red : AppTheme.grey700,
+            ),
+            const SizedBox(width: 16),
+            Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontWeight: FontWeight.w500,
+                fontSize: 15,
+                color: isDestructive ? AppTheme.red : AppTheme.grey800,
+              ),
+            ),
+          ],
         ),
       ),
-      onTap: onTap,
     );
   }
 
@@ -726,104 +801,96 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
 
     return Scaffold(
       backgroundColor: AppColors.scaffold(context),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton:
           widget.isEmbedded && DesktopCanvas.isDesktopPlatform
           ? null
-          : _buildFAB(),
-      body: Column(
-        children: [
-          if (!widget.isEmbedded)
-            AppTopBar(
-              title: _localizations.mySuppliers,
-              subtitle: _localizations.manageYourVendors,
-              onBack: () {
-                _isNavigatingAway = true;
-                Navigator.of(context).pop();
-              },
+          : GlassIconFab(
+              tooltip: _localizations.addSupplier,
+              onPressed: _showAddSupplierSheet,
             ),
-          Expanded(
-            child: SlideTransition(
-        position: _offsetAnimation,
-        child: FadeTransition(
-          opacity: _opacityAnimation,
-          child: Column(
-            children: [
-              // Summary widget
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: SupplierSummaryWidget(
-                  suppliers: _suppliers,
-                  searchQuery: _searchQuery,
-                ),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            if (!widget.isEmbedded)
+              AppTopBar(
+                title: _localizations.mySuppliers,
+                subtitle:
+                    '${_suppliers.length} ${_localizations.suppliers.toLowerCase()}',
+                onBack: () {
+                  _isNavigatingAway = true;
+                  Navigator.of(context).pop();
+                },
               ),
-              // Filter widget
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: SupplierFilterWidget(
-                  searchQuery: _searchQuery,
-                  onSearchChanged: (q) => setState(() => _searchQuery = q),
-                  sortField: _sortField,
-                  onSortFieldChanged: (f) => setState(() {
-                    _sortField = f;
-                    _sortAscending = f != SupplierSortField.createdDate;
-                  }),
-                  sortAscending: _sortAscending,
-                  onSortDirectionToggle: () =>
-                      setState(() => _sortAscending = !_sortAscending),
-                ),
-              ),
-              // Supplier list
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: SupplierListWidget(
-                    suppliers: _suppliers,
-                    isLoading: _isLoading,
-                    searchQuery: _searchQuery,
-                    sortField: _sortField,
-                    sortAscending: _sortAscending,
-                    onRefresh: _onPullRefresh,
-                    onSupplierTap: _showEditSupplierSheet,
-                    onSupplierLongPress: _showContextMenu,
-                    emptyTitle: _localizations.noSuppliersYetPage,
-                    emptySubtitle: _localizations.createFirstSupplier,
-                    noResultsTitle: _localizations.noResultsFound,
-                    noResultsSubtitle: _localizations.tryDifferentSearch,
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: SlideTransition(
+                  position: _offsetAnimation,
+                  child: FadeTransition(
+                    opacity: _opacityAnimation,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 16),
+                        SupplierSummaryWidget(
+                          suppliers: _suppliers,
+                          searchQuery: _searchQuery,
+                          suppliersLabel: _localizations.suppliers,
+                          pendingLabel: _localizations.pendingPayable,
+                          syncedLabel: _localizations.synced,
+                          unsyncedLabel: _localizations.unsynced,
+                        ),
+                        const SizedBox(height: 16),
+                        SupplierFilterWidget(
+                          searchQuery: _searchQuery,
+                          onSearchChanged: (q) =>
+                              setState(() => _searchQuery = q),
+                          sortField: _sortField,
+                          onSortFieldChanged: (f) => setState(() {
+                            _sortField = f;
+                            _sortAscending =
+                                f != SupplierSortField.createdDate;
+                          }),
+                          sortAscending: _sortAscending,
+                          onSortDirectionToggle: () => setState(
+                            () => _sortAscending = !_sortAscending,
+                          ),
+                          searchHint: _localizations.searchSuppliers,
+                        ),
+                        const SizedBox(height: 16),
+                        Expanded(
+                          child: SupplierListWidget(
+                            suppliers: _suppliers,
+                            isLoading: _isLoading,
+                            searchQuery: _searchQuery,
+                            sortField: _sortField,
+                            sortAscending: _sortAscending,
+                            onRefresh: _onPullRefresh,
+                            onSupplierTap: _showEditSupplierSheet,
+                            onSupplierLongPress: _showContextMenu,
+                            onLedgerTap: _openSupplierLedger,
+                            onPayTap: _openRecordPayment,
+                            pendingPayableLabel: _localizations.pendingPayable,
+                            viewLedgerLabel: _localizations.viewSupplierLedger,
+                            pendingLabel:
+                                _localizations.syncPending.toLowerCase(),
+                            emptyTitle: _localizations.noSuppliersYetPage,
+                            emptySubtitle: _localizations.createFirstSupplier,
+                            noResultsTitle: _localizations.noResultsFound,
+                            noResultsSubtitle:
+                                _localizations.tryDifferentSearch,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ],
-          ),
-        ),
-      ),
             ),
           ],
         ),
-    );
-  }
-
-  Widget _buildFAB() {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: AppColors.headerGradient(context),
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.accentSoft(context, 0.4),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: FloatingActionButton(
-        onPressed: _showAddSupplierSheet,
-        backgroundColor: AppTheme.transparent,
-        elevation: 0,
-        child: const Icon(Icons.add, color: AppTheme.white),
       ),
     );
   }

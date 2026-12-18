@@ -61,13 +61,13 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
     // Validate passwords match
     if (newPassword != confirmPassword) {
-      GlassyToast.show(context, _localizations.newPasswordDoNotMatch, isError: true);
+      GlassyToast.show(context, _localizations.newPasswordDoNotMatch, kind: GlassyToastKind.warning);
       return;
     }
 
     // Validate new password is different from old
     if (oldPassword == newPassword) {
-      GlassyToast.show(context, _localizations.newPasswordMustDiffer);
+      GlassyToast.show(context, _localizations.newPasswordMustDiffer, kind: GlassyToastKind.warning);
       return;
     }
 
@@ -128,7 +128,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
       setState(() => _loading = false);
       debugPrint('[ERROR] Password update failed: $e');
       if (mounted) {
-        GlassyToast.show(context, 'Error: ${e.toString()}', isError: true);
+        GlassyToast.show(context, GlassyToastStyle.userFacingMessage(e), isError: true);
       }
     }
   }

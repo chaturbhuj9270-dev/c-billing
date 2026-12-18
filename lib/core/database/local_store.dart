@@ -14,6 +14,7 @@ import '../../features/product/offline/entities/product_entity.dart';
 import '../../features/quotation/offline/entities/quotation_entity.dart';
 import '../../features/shop/offline/entities/shop_image_cache_entity.dart';
 import '../../features/supplier/offline/entities/supplier_entity.dart';
+import '../../features/supplier/offline/entities/supplier_transaction_entity.dart';
 import 'app_database.dart';
 import 'entity_mappers.dart';
 
@@ -473,6 +474,33 @@ extension LocalStore on AppDatabase {
     final query = selectOnly(customerTransactionRecords)..addColumns([count]);
     return (await query.getSingle()).read(count) ?? 0;
   }
+
+  Future<int> saveSupplierTransaction(SupplierTransactionEntity entity) =>
+      _save(
+        supplierTransactionRecords,
+        supplierTransactionCompanion(entity),
+        (id) => entity.id = id,
+      );
+
+  Future<List<SupplierTransactionEntity>> loadSupplierTransactions() async {
+    final rows = await select(supplierTransactionRecords).get();
+    return rows.map(supplierTransactionFromRecord).toList();
+  }
+
+  Stream<List<SupplierTransactionEntity>> watchSupplierTransactions() {
+    return select(supplierTransactionRecords).watch().map(
+      (rows) => rows.map(supplierTransactionFromRecord).toList(),
+    );
+  }
+
+  Future<bool> deleteSupplierTransactionById(int id) {
+    return (delete(supplierTransactionRecords)..where((t) => t.id.equals(id)))
+        .go()
+        .then((count) => count > 0);
+  }
+
+  Future<void> clearSupplierTransactions() =>
+      delete(supplierTransactionRecords).go();
 
   Future<int> _save<T extends Table, D>(
     TableInfo<T, D> table,

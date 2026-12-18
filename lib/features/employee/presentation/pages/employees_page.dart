@@ -112,7 +112,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
       await _load();
     } catch (err) {
       if (!mounted) return;
-      GlassyToast.show(context, 'Update failed: $err');
+      GlassyToast.show(context, GlassyToastStyle.userFacingMessage(err, fallback: 'Update failed'), isError: true);
     }
   }
 
@@ -1166,7 +1166,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet> {
         ? (e.salary ?? 0)
         : (double.tryParse(salaryRaw) ?? e.salary ?? 0);
     if (gross <= 0) {
-      GlassyToast.show(context, _loc.salaryGrossRequired, isError: true);
+      GlassyToast.show(context, _loc.salaryGrossRequired, kind: GlassyToastKind.warning);
       return;
     }
 
@@ -1455,7 +1455,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     if (_modules.isEmpty) {
-      GlassyToast.show(context, 'Select at least one module');
+      GlassyToast.show(context, 'Select at least one module', kind: GlassyToastKind.warning);
       return;
     }
     setState(() => _saving = true);

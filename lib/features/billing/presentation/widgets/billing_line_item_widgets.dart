@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -7,6 +8,7 @@ import '../../../../core/utils/product_id_matching.dart';
 import '../../../../core/utils/money_format.dart';
 import '../../../../core/utils/qty.dart';
 import '../../../inventory_management/domain/entities/product.dart';
+import '../../../inventory_management/domain/utils/sale_price_policy.dart';
 import '../../../inventory_management/offline/entities/purchase_batch_entity.dart';
 import '../../domain/entities/bill_item.dart';
 import '../../domain/utils/billing_stock_availability.dart';
@@ -20,7 +22,7 @@ double resolveBillItemMaxStock({
   required List<PurchaseBatchEntity> availableBatches,
   List<Product> allProducts = const [],
 }) {
-  final realProductId = item.productId.split('_batch_').first;
+  final realProductId = billLineProductId(item.productId);
   Product? product;
   for (final p in products) {
     if (productIdsMatch(p.id, realProductId)) {
@@ -142,7 +144,8 @@ class BillItemsLineList extends StatelessWidget {
   final List<PurchaseBatchEntity> availableBatches;
   final AppLocalizations localizations;
   final ValueChanged<List<BillItem>> onItemsChanged;
-  final void Function(String message, {bool isError}) showSnackbar;
+  final void Function(String message, {bool isError, GlassyToastKind? kind})
+  showSnackbar;
 
   const BillItemsLineList({
     super.key,
@@ -299,7 +302,9 @@ class BillItemsLineList extends StatelessWidget {
                                   fontFamily: 'Literata',
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.action(context).withValues(alpha: 0.8),
+                                  color: AppColors.action(
+                                    context,
+                                  ).withValues(alpha: 0.8),
                                 ),
                               ),
                               const SizedBox(width: 3),
@@ -308,7 +313,8 @@ class BillItemsLineList extends StatelessWidget {
                                 size: 10,
                                 color: AppTheme.grey400,
                               ),
-                              if (item.cgstPercent > 0 || item.sgstPercent > 0) ...[
+                              if (item.cgstPercent > 0 ||
+                                  item.sgstPercent > 0) ...[
                                 const SizedBox(width: 6),
                                 Container(
                                   padding: const EdgeInsets.symmetric(
@@ -379,12 +385,12 @@ class BillItemsLineList extends StatelessWidget {
                       children: [
                         GestureDetector(
                           onTap: () {
-                            final step = (item.sellUnit == 'gm' ||
-                                    item.sellUnit == 'ml')
+                            final step =
+                                (item.sellUnit == 'gm' || item.sellUnit == 'ml')
                                 ? 0.001
                                 : (billItemSellingAsPack(item)
-                                    ? item.unitsPerPack.toDouble()
-                                    : 1.0);
+                                      ? item.unitsPerPack.toDouble()
+                                      : 1.0);
                             if (item.quantity > step) {
                               _updateItem(
                                 index,
@@ -413,7 +419,9 @@ class BillItemsLineList extends StatelessWidget {
                             width: 28,
                             height: 30,
                             decoration: BoxDecoration(
-                              color: AppColors.action(context).withValues(alpha: 0.08),
+                              color: AppColors.action(
+                                context,
+                              ).withValues(alpha: 0.08),
                               borderRadius: BorderRadius.only(
                                 topLeft: Radius.circular(7),
                                 bottomLeft: Radius.circular(7),
@@ -454,12 +462,12 @@ class BillItemsLineList extends StatelessWidget {
                         ),
                         GestureDetector(
                           onTap: () {
-                            final step = (item.sellUnit == 'gm' ||
-                                    item.sellUnit == 'ml')
+                            final step =
+                                (item.sellUnit == 'gm' || item.sellUnit == 'ml')
                                 ? 0.001
                                 : (billItemSellingAsPack(item)
-                                    ? item.unitsPerPack.toDouble()
-                                    : 1.0);
+                                      ? item.unitsPerPack.toDouble()
+                                      : 1.0);
                             if (item.quantity + step <= maxStock) {
                               _updateItem(
                                 index,
@@ -483,7 +491,7 @@ class BillItemsLineList extends StatelessWidget {
                             } else {
                               showSnackbar(
                                 '${localizations.maxStock}: $maxStock',
-                                isError: true,
+                                kind: GlassyToastKind.warning,
                               );
                             }
                           },
@@ -492,7 +500,9 @@ class BillItemsLineList extends StatelessWidget {
                             height: 30,
                             decoration: BoxDecoration(
                               color: item.quantity < maxStock
-                                  ? AppColors.action(context).withValues(alpha: 0.08)
+                                  ? AppColors.action(
+                                      context,
+                                    ).withValues(alpha: 0.08)
                                   : AppColors.chipFill(context),
                               borderRadius: const BorderRadius.only(
                                 topRight: Radius.circular(7),
@@ -556,6 +566,42 @@ void showEditBillItemSellPriceDialog({
     return entered;
   }
 
+  Product _resolveProduct() {
+    final realProductId = item.productId.split('_batch_').first;
+    return products.firstWhere(
+      (p) => p.id == realProductId,
+      orElse: () => Product(
+        id: realProductId,
+        indexNo: 0,
+        name: item.productName,
+        companyName: '',
+        category: '',
+        purchasePrice: item.purchasePrice,
+        salesPrice: item.sellingPrice,
+        currentStock: 0,
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ),
+    );
+  }
+
+  double _costPerBase() {
+    final product = _resolveProduct();
+    return SalePricePolicy.resolveBillingCostPerBase(
+      productPurchasePrice: product.purchasePrice,
+      linePurchasePrice: item.purchasePrice,
+    );
+  }
+
+  bool _saleAboveCost(double enteredPerSellUnit) {
+    return SalePricePolicy.isBillingSaleAboveCost(
+      salePerSellUnit: enteredPerSellUnit,
+      purchasePricePerBase: _costPerBase(),
+      sellingAsPack: asPack,
+      unitsPerPack: item.unitsPerPack,
+    );
+  }
+
   showDialog(
     context: context,
     builder: (ctx) => StatefulBuilder(
@@ -565,6 +611,8 @@ void showEditBillItemSellPriceDialog({
           setDialogState(() {
             if (price <= 0) {
               errorText = localizations.pleaseEnterValidPrice;
+            } else if (!_saleAboveCost(price)) {
+              errorText = localizations.salePriceMustExceedPurchasePrice;
             } else {
               errorText = null;
             }
@@ -665,7 +713,11 @@ void showEditBillItemSellPriceDialog({
                         ),
                       ],
                     ),
-                    Container(width: 1, height: 36, color: AppColors.border(context)),
+                    Container(
+                      width: 1,
+                      height: 36,
+                      color: AppColors.border(context),
+                    ),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -681,9 +733,9 @@ void showEditBillItemSellPriceDialog({
                           () {
                             final entered =
                                 double.tryParse(priceController.text) ??
-                                    displayUnitSellPrice(item);
-                            final line = toBaseSellPrice(entered) *
-                                item.quantity;
+                                displayUnitSellPrice(item);
+                            final line =
+                                toBaseSellPrice(entered) * item.quantity;
                             return MoneyFormat.rupee(line);
                           }(),
                           style: TextStyle(
@@ -701,9 +753,7 @@ void showEditBillItemSellPriceDialog({
               const SizedBox(height: 20),
               TextField(
                 controller: priceController,
-                keyboardType: TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
                 textAlign: TextAlign.center,
                 autofocus: true,
                 onChanged: (_) => validatePrice(),
@@ -804,10 +854,16 @@ void showEditBillItemSellPriceDialog({
               onPressed: errorText == null
                   ? () {
                       final price = double.tryParse(priceController.text) ?? 0;
-                      if (price > 0) {
-                        onPriceUpdated(toBaseSellPrice(price));
-                        Navigator.pop(ctx);
+                      if (price <= 0 || !_saleAboveCost(price)) {
+                        GlassyToast.warning(
+                          context,
+                          localizations.salePriceMustExceedPurchasePrice,
+                        );
+                        validatePrice();
+                        return;
                       }
+                      onPriceUpdated(toBaseSellPrice(price));
+                      Navigator.pop(ctx);
                     }
                   : null,
               style: ElevatedButton.styleFrom(
@@ -853,7 +909,8 @@ class InlineBillQuantityField extends StatefulWidget {
   });
 
   @override
-  State<InlineBillQuantityField> createState() => _InlineBillQuantityFieldState();
+  State<InlineBillQuantityField> createState() =>
+      _InlineBillQuantityFieldState();
 }
 
 class _InlineBillQuantityFieldState extends State<InlineBillQuantityField> {
@@ -873,8 +930,6 @@ class _InlineBillQuantityFieldState extends State<InlineBillQuantityField> {
   @override
   void didUpdateWidget(InlineBillQuantityField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Sell-unit chips can change label/conversion without changing base qty
-    // (e.g. 1 Box → 10 Item). Refresh display when unit metadata changes too.
     if (!_isEditing &&
         billItemQtyDisplayBasisChanged(oldWidget.item, widget.item)) {
       _controller.text = _getDisplayValue();
@@ -916,8 +971,7 @@ class _InlineBillQuantityFieldState extends State<InlineBillQuantityField> {
 
   double _convertToBaseUnit(double displayQty) {
     final item = widget.item;
-    final packUnit =
-        billItemSellingAsPack(item) ? item.sellUnit : null;
+    final packUnit = billItemSellingAsPack(item) ? item.sellUnit : null;
     return PackUnitConversion.displayToBaseQty(
       displayQty: displayQty,
       sellUnit: item.sellUnit,
@@ -929,8 +983,7 @@ class _InlineBillQuantityFieldState extends State<InlineBillQuantityField> {
 
   double _getMaxStockInDisplayUnit() {
     final item = widget.item;
-    final packUnit =
-        billItemSellingAsPack(item) ? item.sellUnit : null;
+    final packUnit = billItemSellingAsPack(item) ? item.sellUnit : null;
     return PackUnitConversion.maxStockInDisplayUnit(
       baseStock: widget.maxStock,
       sellUnit: item.sellUnit,

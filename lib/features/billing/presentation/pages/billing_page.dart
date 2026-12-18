@@ -13,6 +13,7 @@ import 'package:c_billing/features/billing/domain/entities/bill_item.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_extra_charge.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_service_charge.dart';
 import 'package:c_billing/features/inventory_management/domain/entities/product.dart';
+import 'package:c_billing/features/inventory_management/domain/utils/sale_price_policy.dart';
 import 'package:c_billing/features/billing/data/datasources/bill_cache_datasource.dart';
 import 'package:c_billing/core/printing/printing.dart';
 import 'package:c_billing/core/gst/gst_utils.dart';
@@ -38,6 +39,7 @@ import 'package:c_billing/core/services/pack_unit_conversion.dart';
 import 'package:c_billing/core/services/unit_catalog_service.dart';
 import 'package:c_billing/core/utils/qty.dart';
 import 'package:c_billing/core/utils/money_format.dart';
+import 'package:c_billing/core/utils/product_id_matching.dart';
 import 'package:c_billing/core/services/barcode_service.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/features/employee/data/repositories/employee_repository.dart';
@@ -67,7 +69,7 @@ import 'package:c_billing/features/dashboard/presentation/pages/web_shell.dart';
 import 'package:c_billing/features/billing/presentation/widgets/barcode_scanner_sheet.dart';
 import 'package:c_billing/features/billing/presentation/widgets/billing_add_items_widgets.dart';
 import 'package:c_billing/features/billing/domain/utils/billing_stock_availability.dart';
-import 'package:c_billing/features/billing/domain/utils/bill_line_batch_key.dart';
+import 'package:c_billing/features/billing/domain/utils/bill_cart_sale_unit.dart';
 import 'package:c_billing/features/billing/domain/utils/bill_processable_item.dart';
 import 'package:c_billing/features/billing/domain/utils/pharmacy_stock_policy.dart';
 import 'package:c_billing/features/billing/domain/utils/medical_storage_location.dart';
@@ -119,6 +121,7 @@ class _BillingPageState extends State<BillingPage> {
   final _receivedAmountController = TextEditingController();
 
   final List<BillItem> _billItems = [];
+
   /// Other service charges (description + amount) — not inventory items.
   final List<BillServiceCharge> _serviceCharges = [];
   List<Product> _products = [];
@@ -146,6 +149,7 @@ class _BillingPageState extends State<BillingPage> {
 
   /// Mobile layout: customer starts expanded; collapses once items are on the bill.
   bool _customerSectionExpanded = true;
+
   /// Mobile layout: charges / discount / GST / payment details stay collapsed by default.
   bool _billOptionsExpanded = false;
 
@@ -200,8 +204,8 @@ class _BillingPageState extends State<BillingPage> {
 
   // Product master tax present on any line that still has GST applied
   bool get _hasItemLevelTax => _billItems.any(
-        (i) => i.effectiveCgstPercent > 0 || i.effectiveSgstPercent > 0,
-      );
+    (i) => i.effectiveCgstPercent > 0 || i.effectiveSgstPercent > 0,
+  );
 
   // GST / Other charges only when turned on in Bill Settings.
   bool get _showGstOnBill => _taxSettings.gstFeatureEnabled;
@@ -262,8 +266,10 @@ class _BillingPageState extends State<BillingPage> {
     }
 
     // Tax on post-discount taxable value (matches item-level + final amount).
-    final taxableBase =
-        (_totalAmount - _discountAmount).clamp(0.0, double.infinity);
+    final taxableBase = (_totalAmount - _discountAmount).clamp(
+      0.0,
+      double.infinity,
+    );
 
     // Flat rates: for interstate, treat settings as IGST (cgst+sgst or igst %)
     if (interstate) {
@@ -287,10 +293,7 @@ class _BillingPageState extends State<BillingPage> {
     }
 
     if (!_taxSettings.hasAnyTaxEnabled) return null;
-    return _taxSettings.calculateTax(
-      subtotal: taxableBase,
-      gstMode: _gstMode,
-    );
+    return _taxSettings.calculateTax(subtotal: taxableBase, gstMode: _gstMode);
   }
 
   // When a purchased product carries CGST/SGST, auto-enable sale tax only if GST is on in Bill Settings.
@@ -363,8 +366,7 @@ class _BillingPageState extends State<BillingPage> {
     final clearExtra = !taxSettings.enableExtraCharges;
     final tokenOn = prefs.getBool('bill_enable_employee_token') ?? false;
     setState(() {
-      _showCustomerOnBill =
-          prefs.getBool('bill_show_customer_details') ?? true;
+      _showCustomerOnBill = prefs.getBool('bill_show_customer_details') ?? true;
       _generateBillViaContact =
           prefs.getBool('bill_generate_via_contact') ?? false;
       _enableEmployeeToken = tokenOn;
@@ -373,8 +375,8 @@ class _BillingPageState extends State<BillingPage> {
       _gstMode = _isCompositionDealer
           ? GstMode.noGst
           : (taxSettings.gstFeatureEnabled
-              ? taxSettings.defaultGstMode
-              : GstMode.noGst);
+                ? taxSettings.defaultGstMode
+                : GstMode.noGst);
       if (clearExtra) {
         _extraChargesEnabled = false;
       }
@@ -462,8 +464,7 @@ class _BillingPageState extends State<BillingPage> {
   // After adding a product: focus that line's token if empty (only when enabled in Bill Settings).
   void _focusAfterProductAdded([String? productId]) {
     final id =
-        productId ??
-        (_billItems.isNotEmpty ? _billItems.last.productId : null);
+        productId ?? (_billItems.isNotEmpty ? _billItems.last.productId : null);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || id == null) return;
       if (!_enableEmployeeToken) {
@@ -584,21 +585,25 @@ class _BillingPageState extends State<BillingPage> {
         }, onError: (e) => debugPrint('[Billing] Customer stream error: $e'));
     _eventPendingSubscription = EventOrderOfflineController.instance
         .watchAllEventOrders()
-        .listen((orders) {
-          final pending = <String, double>{};
-          for (final order in orders) {
-            if (order.status == OrderStatus.cancelled.index ||
-                order.status == OrderStatus.convertedToBill.index) {
-              continue;
+        .listen(
+          (orders) {
+            final pending = <String, double>{};
+            for (final order in orders) {
+              if (order.status == OrderStatus.cancelled.index ||
+                  order.status == OrderStatus.convertedToBill.index) {
+                continue;
+              }
+              final customerId = order.customerId;
+              if (customerId == null || customerId.isEmpty) continue;
+              pending[customerId] =
+                  (pending[customerId] ?? 0) + order.remainingAmount;
             }
-            final customerId = order.customerId;
-            if (customerId == null || customerId.isEmpty) continue;
-            pending[customerId] =
-                (pending[customerId] ?? 0) + order.remainingAmount;
-          }
-          _eventPendingByCustomer = pending;
-          _publishBillingCustomers();
-        }, onError: (e) => debugPrint('[Billing] Event pending stream error: $e'));
+            _eventPendingByCustomer = pending;
+            _publishBillingCustomers();
+          },
+          onError: (e) =>
+              debugPrint('[Billing] Event pending stream error: $e'),
+        );
   }
 
   void _publishBillingCustomers() {
@@ -669,24 +674,27 @@ class _BillingPageState extends State<BillingPage> {
           '[BillingPage] No local products — background sync, UI continues',
         );
         unawaited(
-          ProductSyncService.instance.forceFullRefresh().timeout(
-            const Duration(seconds: 25),
-            onTimeout: () {
-              debugPrint('[BillingPage] Background product sync timed out');
-              return ProductSyncResult(
-                success: false,
-                errorMessage: 'timeout',
-                duration: const Duration(seconds: 25),
-              );
-            },
-          ).catchError((e) {
-            debugPrint('[BillingPage] Background product sync failed: $e');
-            return ProductSyncResult(
-              success: false,
-              errorMessage: e.toString(),
-              duration: Duration.zero,
-            );
-          }),
+          ProductSyncService.instance
+              .forceFullRefresh()
+              .timeout(
+                const Duration(seconds: 25),
+                onTimeout: () {
+                  debugPrint('[BillingPage] Background product sync timed out');
+                  return ProductSyncResult(
+                    success: false,
+                    errorMessage: 'timeout',
+                    duration: const Duration(seconds: 25),
+                  );
+                },
+              )
+              .catchError((e) {
+                debugPrint('[BillingPage] Background product sync failed: $e');
+                return ProductSyncResult(
+                  success: false,
+                  errorMessage: e.toString(),
+                  duration: Duration.zero,
+                );
+              }),
         );
       }
 
@@ -828,9 +836,7 @@ class _BillingPageState extends State<BillingPage> {
             })
             .toList();
 
-        if (localCustomers.isEmpty &&
-            firebaseCustomers.isNotEmpty &&
-            mounted) {
+        if (localCustomers.isEmpty && firebaseCustomers.isNotEmpty && mounted) {
           setState(() {
             _customers = firebaseCustomers;
           });
@@ -1209,7 +1215,8 @@ class _BillingPageState extends State<BillingPage> {
 
     try {
       final ctrl = CustomerOfflineController.instance;
-      final entity = await ctrl.getCustomerByMobile(phone) ??
+      final entity =
+          await ctrl.getCustomerByMobile(phone) ??
           await ctrl.addCustomer(name: name, mobile: phone);
 
       final parts = entity.name.trim().split(RegExp(r'\s+'));
@@ -1338,9 +1345,8 @@ class _BillingPageState extends State<BillingPage> {
                 }
               }
               Product? product;
-              for (final p in (_allProducts.isNotEmpty
-                  ? _allProducts
-                  : _products)) {
+              for (final p
+                  in (_allProducts.isNotEmpty ? _allProducts : _products)) {
                 if (p.id == productId) {
                   product = p;
                   break;
@@ -1350,7 +1356,7 @@ class _BillingPageState extends State<BillingPage> {
                   PharmacyStockPolicy.isExpired(batch?.expiryDate)) {
                 _showSnackbar(
                   _localizations.expiredStockCannotSell(productName),
-                  isError: true,
+                  kind: GlassyToastKind.warning,
                 );
                 return;
               }
@@ -1364,7 +1370,7 @@ class _BillingPageState extends State<BillingPage> {
                 final mrpTxt = PharmacyPrintColumns.formatMrp(product?.mrp);
                 _showSnackbar(
                   _localizations.priceAboveMrp(productName, mrpTxt),
-                  isError: true,
+                  kind: GlassyToastKind.warning,
                 );
                 price = PharmacyStockPolicy.clampToMrp(
                   sellingPricePerBase: price,
@@ -1472,7 +1478,8 @@ class _BillingPageState extends State<BillingPage> {
     double initialBaseQty,
     double qtyStep,
     int unitsPerPack,
-  }) _quickAddSellDefaults({
+  })
+  _quickAddSellDefaults({
     required String? baseUnit,
     required String? packUnit,
     required int unitsPerPack,
@@ -1490,10 +1497,8 @@ class _BillingPageState extends State<BillingPage> {
       packUnit: packUnit,
       unitsPerPack: unitsPerPack,
     );
-    final usePack = PackUnitConversion.hasPack(
-          packUnit: packUnit,
-          unitsPerPack: n,
-        ) &&
+    final usePack =
+        PackUnitConversion.hasPack(packUnit: packUnit, unitsPerPack: n) &&
         packUnit != null &&
         packUnit.trim().isNotEmpty &&
         preferred.toLowerCase() == packUnit.trim().toLowerCase();
@@ -1558,12 +1563,14 @@ class _BillingPageState extends State<BillingPage> {
   }
 
   Product? _findProductById(String productId) {
-    final realId = BillLineBatchKey.productIdOf(productId);
+    // Cart keys are often `{id}_batch_{batchId}` — strip before lookup so pack
+    // sale prices (packSalesPrice vs salesPrice) resolve when switching Strip/Tablet.
+    final catalogId = billLineProductId(productId);
     for (final p in _products) {
-      if (p.id == productId || p.id == realId) return p;
+      if (productIdsMatch(p.id, catalogId)) return p;
     }
     for (final p in _allProducts) {
-      if (p.id == productId || p.id == realId) return p;
+      if (productIdsMatch(p.id, catalogId)) return p;
     }
     return null;
   }
@@ -1585,13 +1592,16 @@ class _BillingPageState extends State<BillingPage> {
     final unit = productData['unit'] as String? ?? 'pcs';
     final matched = _findProductById(productId);
     final packUnit = matched?.packUnit ?? productData['packUnit'] as String?;
-    final unitsPerPack = matched?.unitsPerPack ??
+    final unitsPerPack =
+        matched?.unitsPerPack ??
         (productData['unitsPerPack'] as num?)?.toInt() ??
         1;
-    final packSalesPrice = matched?.packSalesPrice ??
+    final packSalesPrice =
+        matched?.packSalesPrice ??
         (productData['packSalesPrice'] as num?)?.toDouble();
-    final baseSalesPrice =
-        matched != null && matched.salesPrice > 0 ? matched.salesPrice : unitPrice;
+    final baseSalesPrice = matched != null && matched.salesPrice > 0
+        ? matched.salesPrice
+        : unitPrice;
 
     // Create unique key with batch
     final uniqueKey = batchId != null
@@ -1605,7 +1615,7 @@ class _BillingPageState extends State<BillingPage> {
           productName: productName,
           available: 0,
         ),
-        isError: true,
+        kind: GlassyToastKind.warning,
       );
       return;
     }
@@ -1625,7 +1635,8 @@ class _BillingPageState extends State<BillingPage> {
       _ensureGstModeForProductTax(
         cgstPercent: cgst,
         sgstPercent: sgst,
-        saleTaxInclusive: productData['saleTaxInclusive'] as bool? ??
+        saleTaxInclusive:
+            productData['saleTaxInclusive'] as bool? ??
             matched?.saleTaxInclusive,
       );
       final existingIndex = _billItems.indexWhere(
@@ -1638,8 +1649,8 @@ class _BillingPageState extends State<BillingPage> {
         final step = (existing.sellUnit == 'gm' || existing.sellUnit == 'ml')
             ? 0.1
             : (billItemSellingAsPack(existing)
-                ? existing.unitsPerPack.toDouble()
-                : 1.0);
+                  ? existing.unitsPerPack.toDouble()
+                  : 1.0);
         if (existing.quantity + step <= availableStock + Qty.epsilon) {
           _billItems[existingIndex] = BillItem.create(
             productId: uniqueKey,
@@ -1666,7 +1677,7 @@ class _BillingPageState extends State<BillingPage> {
               productName: productName,
               available: availableStock,
             ),
-            isError: true,
+            kind: GlassyToastKind.warning,
           );
           return;
         }
@@ -1678,7 +1689,7 @@ class _BillingPageState extends State<BillingPage> {
               productName: productName,
               available: 0,
             ),
-            isError: true,
+            kind: GlassyToastKind.warning,
           );
           return;
         }
@@ -1775,14 +1786,17 @@ class _BillingPageState extends State<BillingPage> {
 
   Future<void> _saveBill() async {
     if (_billItems.isEmpty) {
-      _showSnackbar(_localizations.pleaseAddAtLeastOneItem, isError: true);
+      _showSnackbar(
+        _localizations.pleaseAddAtLeastOneItem,
+        kind: GlassyToastKind.warning,
+      );
       return;
     }
 
     // Hard stop: never print/save a bill that would drive stock negative.
     final stockBlock = _validateCartStockLocally();
     if (stockBlock != null) {
-      _showSnackbar(stockBlock, isError: true);
+      _showSnackbar(stockBlock, kind: GlassyToastKind.warning);
       return;
     }
     final processablePreview = _billItems
@@ -1796,11 +1810,14 @@ class _BillingPageState extends State<BillingPage> {
         .toList();
     final remoteStockErrors = await InventoryIntegrationService.instance
         .validateStockForBill(
-      processablePreview,
-      skipExpiredBatches: _isPharmacy,
-    );
+          processablePreview,
+          skipExpiredBatches: _isPharmacy,
+        );
     if (remoteStockErrors.isNotEmpty) {
-      _showSnackbar(remoteStockErrors.values.first, isError: true);
+      _showSnackbar(
+        remoteStockErrors.values.first,
+        kind: GlassyToastKind.warning,
+      );
       return;
     }
 
@@ -1810,7 +1827,7 @@ class _BillingPageState extends State<BillingPage> {
         if (PharmacyStockPolicy.isExpired(item.expiryDateTime)) {
           _showSnackbar(
             _localizations.expiredStockCannotSell(item.productName),
-            isError: true,
+            kind: GlassyToastKind.warning,
           );
           return;
         }
@@ -1824,7 +1841,7 @@ class _BillingPageState extends State<BillingPage> {
               item.productName,
               PharmacyPrintColumns.formatMrp(item.mrp),
             ),
-            isError: true,
+            kind: GlassyToastKind.warning,
           );
           return;
         }
@@ -1840,7 +1857,8 @@ class _BillingPageState extends State<BillingPage> {
         patientName: _patientNameController.text,
       );
       if (rxCheck.isBlocked) {
-        final sched = PharmacyStockPolicy.normalizeSchedule(
+        final sched =
+            PharmacyStockPolicy.normalizeSchedule(
               rxCheck.blockingLine!.drugSchedule,
             ) ??
             'H1';
@@ -1849,7 +1867,7 @@ class _BillingPageState extends State<BillingPage> {
             rxCheck.blockingLine!.productName,
             sched,
           ),
-          isError: true,
+          kind: GlassyToastKind.warning,
         );
         return;
       }
@@ -1859,7 +1877,10 @@ class _BillingPageState extends State<BillingPage> {
     if (_generateBillViaContact) {
       final contact = _customerContactController.text.trim();
       if (contact.isEmpty || contact.length < 10) {
-        _showSnackbar(_localizations.pleaseEnterValidContact, isError: true);
+        _showSnackbar(
+          _localizations.pleaseEnterValidContact,
+          kind: GlassyToastKind.warning,
+        );
         return;
       }
     }
@@ -1871,7 +1892,7 @@ class _BillingPageState extends State<BillingPage> {
         if (token == null || token <= 0) {
           _showSnackbar(
             'Enter employee token for "${item.productName}"',
-            isError: true,
+            kind: GlassyToastKind.warning,
           );
           _focusAfterProductAdded(item.productId);
           return;
@@ -1880,7 +1901,7 @@ class _BillingPageState extends State<BillingPage> {
         if (tokenEmp == null) {
           _showSnackbar(
             'No active employee for token $token (${item.productName})',
-            isError: true,
+            kind: GlassyToastKind.warning,
           );
           _focusAfterProductAdded(item.productId);
           return;
@@ -1897,7 +1918,7 @@ class _BillingPageState extends State<BillingPage> {
           customerContact.length < 10) {
         _showSnackbar(
           'Customer details (name & phone) are required for partial payment',
-          isError: true,
+          kind: GlassyToastKind.warning,
         );
         return;
       }
@@ -1919,7 +1940,7 @@ class _BillingPageState extends State<BillingPage> {
           if (mounted) setState(() => _isSavingBill = false);
           _showSnackbar(
             'Select or create a customer for unpaid bills so the ledger updates',
-            isError: true,
+            kind: GlassyToastKind.warning,
           );
           return;
         }
@@ -1951,9 +1972,7 @@ class _BillingPageState extends State<BillingPage> {
             patientName: _isPharmacy
                 ? _patientNameController.text.trim()
                 : null,
-            doctorName: _isPharmacy
-                ? _doctorNameController.text.trim()
-                : null,
+            doctorName: _isPharmacy ? _doctorNameController.text.trim() : null,
             rxNumber: _isPharmacy ? _rxNumberController.text.trim() : null,
             skipExpiredBatches: _isPharmacy,
             totalQuantity: _totalQuantity,
@@ -1987,7 +2006,8 @@ class _BillingPageState extends State<BillingPage> {
                   (_selectedCustomer?['gstin'] as String?) ??
                   (_selectedCustomer?['gst'] as String?),
             ),
-            isInterstate: _isInterstateSupply &&
+            isInterstate:
+                _isInterstateSupply &&
                 (_taxBreakdown != null && _gstMode != GstMode.noGst),
             extraCharges: _validExtraCharges,
             paymentMode: _billPaymentMode.value,
@@ -2058,8 +2078,7 @@ class _BillingPageState extends State<BillingPage> {
           final token = item.employeeToken;
           if (token == null || token <= 0) continue;
           pointsByToken[token] =
-              (pointsByToken[token] ?? 0) +
-              (item.sellingPrice * item.quantity);
+              (pointsByToken[token] ?? 0) + (item.sellingPrice * item.quantity);
         }
         for (final entry in pointsByToken.entries) {
           try {
@@ -2104,8 +2123,7 @@ class _BillingPageState extends State<BillingPage> {
           context: context,
           bill: createdBill,
           billLocalId: billEntity.id,
-          hasCustomer:
-              customerId != null && customerId.trim().isNotEmpty,
+          hasCustomer: customerId != null && customerId.trim().isNotEmpty,
           customerId: customerId,
           customerName: customerName.isEmpty ? null : customerName,
           initialFullPayment: paymentIntentFull,
@@ -2198,8 +2216,7 @@ class _BillingPageState extends State<BillingPage> {
           .map(
             (d) => {
               'label': d.labelController.text.trim(),
-              'amount':
-                  double.tryParse(d.amountController.text.trim()) ?? 0.0,
+              'amount': double.tryParse(d.amountController.text.trim()) ?? 0.0,
             },
           )
           .where(
@@ -2219,10 +2236,7 @@ class _BillingPageState extends State<BillingPage> {
       if (!mounted) return;
       _clearBill();
       await _refreshHeldBillCount();
-      _showSnackbar(
-        'Bill held · $_heldBillCount parked',
-        isError: false,
-      );
+      _showSnackbar('Bill held · $_heldBillCount parked', isError: false);
     } catch (e) {
       if (!mounted) return;
       _showSnackbar('Could not hold bill: $e', isError: true);
@@ -2234,7 +2248,7 @@ class _BillingPageState extends State<BillingPage> {
     final drafts = await HeldBillStore.loadAll();
     if (!mounted) return;
     if (drafts.isEmpty) {
-      _showSnackbar('No held bills', isError: false);
+      _showSnackbar('No held bills', kind: GlassyToastKind.warning);
       await _refreshHeldBillCount();
       return;
     }
@@ -2370,7 +2384,7 @@ class _BillingPageState extends State<BillingPage> {
     await HeldBillStore.remove(id);
     await _refreshHeldBillCount();
     if (mounted) {
-      _showSnackbar('Held bill discarded', isError: false);
+      _showSnackbar('Held bill discarded', kind: GlassyToastKind.primary);
     }
   }
 
@@ -2460,9 +2474,7 @@ class _BillingPageState extends State<BillingPage> {
           c.dispose();
         }
       }
-      _gstMode = _taxSettings.gstFeatureEnabled
-          ? draft.gstMode
-          : GstMode.noGst;
+      _gstMode = _taxSettings.gstFeatureEnabled ? draft.gstMode : GstMode.noGst;
       _isFullPayment = draft.isFullPayment;
       _receivedAmount = draft.receivedAmount;
       _receivedAmountController.text = draft.receivedAmount > 0
@@ -2483,7 +2495,10 @@ class _BillingPageState extends State<BillingPage> {
     await HeldBillStore.remove(draft.id);
     await _refreshHeldBillCount();
     if (mounted) {
-      _showSnackbar('Held bill restored — continue & Print when ready');
+      _showSnackbar(
+        'Held bill restored — continue & Print when ready',
+        kind: GlassyToastKind.primary,
+      );
     }
   }
 
@@ -2602,12 +2617,14 @@ class _BillingPageState extends State<BillingPage> {
       final shop = await _shopRepository
           .getShopDetails(forceRefresh: true)
           .timeout(
-        const Duration(seconds: 10),
-        onTimeout: () {
-          debugPrint('[BillingPage] Shop details timeout, using empty shop');
-          return Shop.empty;
-        },
-      );
+            const Duration(seconds: 10),
+            onTimeout: () {
+              debugPrint(
+                '[BillingPage] Shop details timeout, using empty shop',
+              );
+              return Shop.empty;
+            },
+          );
       debugPrint(
         '[BillingPage] Shop: ${shop.shopName}, '
         'qr=${shop.qrCodeBase64?.isNotEmpty == true}, '
@@ -2615,8 +2632,9 @@ class _BillingPageState extends State<BillingPage> {
       );
 
       debugPrint('[BillingPage] Generating PDF file...');
-      final printPageFormat =
-          await _pdfService.resolvePrintPageFormat(printData);
+      final printPageFormat = await _pdfService.resolvePrintPageFormat(
+        printData,
+      );
       if (kIsWeb) {
         final bytes = await _pdfService
             .buildPdfBytes(billData: printData, shopDetails: shop)
@@ -2640,16 +2658,16 @@ class _BillingPageState extends State<BillingPage> {
             shopRepository: _shopRepository,
           ),
           printPageFormat: printPageFormat,
-          rebuildPdfForPrint: (format) => _pdfService.buildPdfBytesForPageFormat(
-            billData: printData,
-            shopDetails: shop,
-            pageFormat: format,
-          ),
+          rebuildPdfForPrint: (format) =>
+              _pdfService.buildPdfBytesForPageFormat(
+                billData: printData,
+                shopDetails: shop,
+                pageFormat: format,
+              ),
           details: FilePreviewDetails(
             title: 'Bill preview',
             documentNo: bill.billNumber,
-            dateLabel:
-                DateFormat('dd MMM yyyy, hh:mm a').format(bill.billDate),
+            dateLabel: DateFormat('dd MMM yyyy, hh:mm a').format(bill.billDate),
             customer: (bill.customerName?.trim().isNotEmpty ?? false)
                 ? bill.customerName!.trim()
                 : 'Walk-in customer',
@@ -2736,7 +2754,7 @@ class _BillingPageState extends State<BillingPage> {
 
       if (mounted) {
         _showSnackbar(
-          '${_localizations.failedToGeneratePdf}: ${e.toString()}',
+          '${_localizations.failedToGeneratePdf}: ${GlassyToastStyle.userFacingMessage(e)}',
           isError: true,
           action: SnackBarAction(
             label: _localizations.retry,
@@ -2754,14 +2772,14 @@ class _BillingPageState extends State<BillingPage> {
   void _showSnackbar(
     String message, {
     bool isError = false,
+    GlassyToastKind? kind,
     SnackBarAction? action,
   }) {
     if (!mounted) return;
-    GlassyToast.show(context, message, isError: isError);
+    GlassyToast.show(context, message, isError: isError, kind: kind);
   }
 
-  bool get _desktopBill =>
-      widget.isEmbedded && DesktopCanvas.wide(context);
+  bool get _desktopBill => widget.isEmbedded && DesktopCanvas.wide(context);
 
   @override
   Widget build(BuildContext context) {
@@ -2857,10 +2875,7 @@ class _BillingPageState extends State<BillingPage> {
                     AppTopBar.action(
                       icon: Icons.tune_rounded,
                       onTap: () {
-                        showAppPage(
-                          context,
-                          const BillReportSettingsPage(),
-                        );
+                        showAppPage(context, const BillReportSettingsPage());
                       },
                     ),
                   ],
@@ -2939,10 +2954,7 @@ class _BillingPageState extends State<BillingPage> {
             ),
           ),
           const SizedBox(width: 16),
-          SizedBox(
-            width: 320,
-            child: _buildDesktopRightRail(),
-          ),
+          SizedBox(width: 320, child: _buildDesktopRightRail()),
         ],
       ),
     );
@@ -2957,10 +2969,7 @@ class _BillingPageState extends State<BillingPage> {
     if (!hasScrollableTop) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          summary,
-          const Spacer(),
-        ],
+        children: [summary, const Spacer()],
       );
     }
 
@@ -3078,20 +3087,14 @@ class _BillingPageState extends State<BillingPage> {
                 tax.otherTaxName.isNotEmpty ? tax.otherTaxName : 'Tax',
                 '₹${tax.otherTaxAmount.toStringAsFixed(2)}',
               ),
-            line(
-              'Total tax',
-              '₹${tax.totalTaxAmount.toStringAsFixed(2)}',
-            ),
+            line('Total tax', '₹${tax.totalTaxAmount.toStringAsFixed(2)}'),
           ],
           if (_extraChargesTotal > 0) ...[
             for (final charge in _validExtraCharges)
               line(charge.label, '₹${charge.amount.toStringAsFixed(2)}'),
           ],
           for (final charge in _serviceCharges)
-            line(
-              charge.description,
-              '₹${charge.amount.toStringAsFixed(2)}',
-            ),
+            line(charge.description, '₹${charge.amount.toStringAsFixed(2)}'),
           if (roundOff.abs() >= 0.01)
             line('Round off', '₹${roundOff.toStringAsFixed(2)}'),
           Divider(height: 20, color: AppColors.border(context)),
@@ -3213,8 +3216,9 @@ class _BillingPageState extends State<BillingPage> {
               Expanded(
                 flex: 2,
                 child: FilledButton.icon(
-                  onPressed:
-                      _isSavingBill || _billItems.isEmpty ? null : _saveBill,
+                  onPressed: _isSavingBill || _billItems.isEmpty
+                      ? null
+                      : _saveBill,
                   style: FilledButton.styleFrom(
                     backgroundColor: action,
                     foregroundColor: AppTheme.white,
@@ -3258,9 +3262,7 @@ class _BillingPageState extends State<BillingPage> {
               : AppColors.chipFill(context),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: selected
-                ? AppTheme.transparent
-                : AppColors.border(context),
+            color: selected ? AppTheme.transparent : AppColors.border(context),
           ),
         ),
         child: Text(
@@ -3295,27 +3297,24 @@ class _BillingPageState extends State<BillingPage> {
   /// Patient / doctor / Rx — only when Shop.isPharmacy (medical shops).
   Widget _buildPharmacyRxSection() {
     InputDecoration deco(String label) => InputDecoration(
-          labelText: label,
-          labelStyle: TextStyle(
-            fontFamily: 'Literata',
-            fontSize: 13,
-            color: AppColors.secondaryText(context),
-          ),
-          filled: true,
-          fillColor: AppColors.inputFill(context),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: AppColors.border(context)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: BorderSide(color: AppColors.border(context)),
-          ),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 12,
-          ),
-        );
+      labelText: label,
+      labelStyle: TextStyle(
+        fontFamily: 'Literata',
+        fontSize: 13,
+        color: AppColors.secondaryText(context),
+      ),
+      filled: true,
+      fillColor: AppColors.inputFill(context),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: AppColors.border(context)),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: AppColors.border(context)),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
       child: Container(
@@ -3506,7 +3505,10 @@ class _BillingPageState extends State<BillingPage> {
             initiallyExpanded: _billOptionsExpanded,
             onExpansionChanged: (open) =>
                 setState(() => _billOptionsExpanded = open),
-            tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            tilePadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 2,
+            ),
             childrenPadding: const EdgeInsets.fromLTRB(0, 0, 0, 8),
             leading: Icon(
               Icons.tune_rounded,
@@ -3660,8 +3662,8 @@ class _BillingPageState extends State<BillingPage> {
                             _serviceCharges.removeAt(i);
                             if (_isFullPayment) {
                               _receivedAmount = _finalAmount;
-                              _receivedAmountController.text =
-                                  _finalAmount.toStringAsFixed(2);
+                              _receivedAmountController.text = _finalAmount
+                                  .toStringAsFixed(2);
                             }
                           });
                         },
@@ -3693,15 +3695,12 @@ class _BillingPageState extends State<BillingPage> {
   Widget _buildBillComposer() {
     // Product entry first — customer lives at the end of _billExtras.
     // Empty-state centering is handled by _buildMobileBillBody.
-    return Column(
-      children: [
-        _buildAddItemsSection(),
-      ],
-    );
+    return Column(children: [_buildAddItemsSection()]);
   }
 
   Widget _buildCollapsibleCustomerSection() {
-    final hasCustomer = _selectedCustomer != null ||
+    final hasCustomer =
+        _selectedCustomer != null ||
         _customerNameController.text.trim().isNotEmpty ||
         (_generateBillViaContact &&
             _customerContactController.text.trim().isNotEmpty);
@@ -3711,11 +3710,12 @@ class _BillingPageState extends State<BillingPage> {
     final subtitle = !hasCustomer
         ? _localizations.customerOptionalHint
         : (nameOrPhone != null && nameOrPhone.isNotEmpty
-            ? nameOrPhone
-            : (typedName.isNotEmpty ? typedName : typedPhone));
+              ? nameOrPhone
+              : (typedName.isNotEmpty ? typedName : typedPhone));
 
     // Keep open when empty cart, partial credit, or no customer yet.
-    final preferOpen = _billItems.isEmpty ||
+    final preferOpen =
+        _billItems.isEmpty ||
         !_isFullPayment ||
         !hasCustomer ||
         _customerSectionExpanded;
@@ -3732,8 +3732,10 @@ class _BillingPageState extends State<BillingPage> {
             initiallyExpanded: preferOpen,
             onExpansionChanged: (open) =>
                 setState(() => _customerSectionExpanded = open),
-            tilePadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            tilePadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 2,
+            ),
             childrenPadding: EdgeInsets.zero,
             leading: Icon(
               Icons.person_outline_rounded,
@@ -3789,7 +3791,9 @@ class _BillingPageState extends State<BillingPage> {
                   border: Border.all(color: AppColors.border(context)),
                   boxShadow: [
                     BoxShadow(
-                      color: AppTheme.black.withValues(alpha: dark ? 0.28 : 0.06),
+                      color: AppTheme.black.withValues(
+                        alpha: dark ? 0.28 : 0.06,
+                      ),
                       blurRadius: 12,
                       offset: const Offset(0, 4),
                     ),
@@ -3983,7 +3987,11 @@ class _BillingPageState extends State<BillingPage> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.add, color: AppColors.action(context), size: 18),
+                        Icon(
+                          Icons.add,
+                          color: AppColors.action(context),
+                          size: 18,
+                        ),
                         SizedBox(width: 2),
                         Text(
                           'Add',
@@ -4102,7 +4110,9 @@ class _BillingPageState extends State<BillingPage> {
                                     vertical: 3,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.orange.withValues(alpha: 0.1),
+                                    color: AppTheme.orange.withValues(
+                                      alpha: 0.1,
+                                    ),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Row(
@@ -4562,7 +4572,8 @@ class _BillingPageState extends State<BillingPage> {
     if (indexText.isEmpty || _isResolvingScan) return;
     _debounceTimer?.cancel();
 
-    Product? product = _productByBarcode[indexText] ??
+    Product? product =
+        _productByBarcode[indexText] ??
         _productByBarcode[indexText.toLowerCase()];
 
     final indexNo = int.tryParse(indexText);
@@ -4590,7 +4601,7 @@ class _BillingPageState extends State<BillingPage> {
         indexNo != null
             ? '${_localizations.productNotFound} #$indexNo'
             : '${_localizations.productNotFound}: $indexText',
-        isError: true,
+        kind: GlassyToastKind.warning,
       );
       _indexNoController.clear();
       _indexNoFocusNode.requestFocus();
@@ -4598,16 +4609,15 @@ class _BillingPageState extends State<BillingPage> {
     }
 
     // Check FIFO batch stock first (id aliases + name fallback; matches Availability)
-    final productBatches =
-        filterBatchesForProduct<PurchaseBatchEntity>(
-          batches: _availableBatches.where((b) => b.quantityRemaining > 0),
-          productId: resolved.id,
-          productName: resolved.name,
-          productCompanyName: resolved.companyName,
-          batchProductId: (b) => b.productId,
-          batchProductName: (b) => b.productName,
-          batchCompanyName: (b) => b.companyName,
-        )..sort((a, b) => a.purchaseDate.compareTo(b.purchaseDate));
+    final productBatches = filterBatchesForProduct<PurchaseBatchEntity>(
+      batches: _availableBatches.where((b) => b.quantityRemaining > 0),
+      productId: resolved.id,
+      productName: resolved.name,
+      productCompanyName: resolved.companyName,
+      batchProductId: (b) => b.productId,
+      batchProductName: (b) => b.productName,
+      batchCompanyName: (b) => b.companyName,
+    )..sort((a, b) => a.purchaseDate.compareTo(b.purchaseDate));
     final effectiveStock = resolveEffectiveSaleStock(
       productId: resolved.id,
       productCurrentStock: resolved.currentStock,
@@ -4626,7 +4636,7 @@ class _BillingPageState extends State<BillingPage> {
     if (effectiveStock <= 0) {
       _showSnackbar(
         '${resolved.name} ${_localizations.outOfStock}',
-        isError: true,
+        kind: GlassyToastKind.warning,
       );
       _indexNoController.clear();
       return;
@@ -4775,8 +4785,8 @@ class _BillingPageState extends State<BillingPage> {
         final step = (existing.sellUnit == 'gm' || existing.sellUnit == 'ml')
             ? 0.1
             : (billItemSellingAsPack(existing)
-                ? existing.unitsPerPack.toDouble()
-                : defaults.qtyStep);
+                  ? existing.unitsPerPack.toDouble()
+                  : defaults.qtyStep);
         if (existing.quantity + step <= effectiveStock + Qty.epsilon) {
           _billItems[existingIndex] = BillItem.create(
             productId: uniqueKey,
@@ -4805,7 +4815,7 @@ class _BillingPageState extends State<BillingPage> {
               productName: resolved.name,
               available: effectiveStock,
             ),
-            isError: true,
+            kind: GlassyToastKind.warning,
           );
           _indexNoController.clear();
           return;
@@ -4818,7 +4828,7 @@ class _BillingPageState extends State<BillingPage> {
               productName: resolved.name,
               available: 0,
             ),
-            isError: true,
+            kind: GlassyToastKind.warning,
           );
           _indexNoController.clear();
           return;
@@ -4864,8 +4874,7 @@ class _BillingPageState extends State<BillingPage> {
 
   Widget _buildAddItemsSection({bool nested = false}) {
     // Hover and focus share the same highlight so the field never “flashes” a different color.
-    final highlighted =
-        _indexNoFocusNode.hasFocus || _addItemsSearchHovered;
+    final highlighted = _indexNoFocusNode.hasFocus || _addItemsSearchHovered;
     final accent = AppColors.actionBright(context);
     return Container(
       margin: nested
@@ -4999,8 +5008,7 @@ class _BillingPageState extends State<BillingPage> {
                                 contentPadding: EdgeInsets.zero,
                               ),
                               onChanged: (_) => _onPageIndexNoChanged(),
-                              onSubmitted: (_) =>
-                                  _addProductByIndexNoOnPage(),
+                              onSubmitted: (_) => _addProductByIndexNoOnPage(),
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -5289,8 +5297,8 @@ class _BillingPageState extends State<BillingPage> {
                                       Text(
                                         () {
                                           final p = displayUnitSellPrice(item);
-                                          final unitLabel = item.displayUnit
-                                                  .isEmpty
+                                          final unitLabel =
+                                              item.displayUnit.isEmpty
                                               ? 'unit'
                                               : item.displayUnit;
                                           return '${MoneyFormat.rupee(p)} / $unitLabel';
@@ -5349,8 +5357,8 @@ class _BillingPageState extends State<BillingPage> {
                                       item.sellUnit == 'ml')
                                   ? 0.001
                                   : (billItemSellingAsPack(item)
-                                      ? item.unitsPerPack.toDouble()
-                                      : 1.0);
+                                        ? item.unitsPerPack.toDouble()
+                                        : 1.0);
                               if (item.quantity > step) {
                                 setState(() {
                                   _billItems[index] = BillItem.create(
@@ -5425,7 +5433,7 @@ class _BillingPageState extends State<BillingPage> {
                                   productName: item.productName,
                                   available: maxStock,
                                 ),
-                                isError: true,
+                                kind: GlassyToastKind.warning,
                               );
                             },
                           ),
@@ -5436,8 +5444,8 @@ class _BillingPageState extends State<BillingPage> {
                                       item.sellUnit == 'ml')
                                   ? 0.001
                                   : (billItemSellingAsPack(item)
-                                      ? item.unitsPerPack.toDouble()
-                                      : 1.0);
+                                        ? item.unitsPerPack.toDouble()
+                                        : 1.0);
                               if (item.quantity + step <=
                                   maxStock + Qty.epsilon) {
                                 setState(() {
@@ -5465,7 +5473,7 @@ class _BillingPageState extends State<BillingPage> {
                                     productName: item.productName,
                                     available: maxStock,
                                   ),
-                                  isError: true,
+                                  kind: GlassyToastKind.warning,
                                 );
                               }
                             },
@@ -5510,9 +5518,7 @@ class _BillingPageState extends State<BillingPage> {
           Container(
             padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
             decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(color: AppColors.border(context)),
-              ),
+              border: Border(top: BorderSide(color: AppColors.border(context))),
             ),
             child: Row(
               children: [
@@ -5548,8 +5554,8 @@ class _BillingPageState extends State<BillingPage> {
     final focus = _tokenFocusFor(item.productId);
     final name = _itemTokenNames[item.productId];
     // ₹1000 sales = 1 point
-    final linePts =
-        ((item.sellingPrice * item.quantity) / 1000).toStringAsFixed(2);
+    final linePts = ((item.sellingPrice * item.quantity) / 1000)
+        .toStringAsFixed(2);
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
@@ -5689,64 +5695,34 @@ class _BillingPageState extends State<BillingPage> {
     String? packUnit,
     double? packSalesPrice,
     double? baseSalesPrice,
+    int? catalogUnitsPerPack,
     String? innerUnit,
     double? baseQtyPerInner,
   }) {
-    final baseUnit = item.unit;
-    final unitsPerPack = item.unitsPerPack;
-    final resolvedInner = innerUnit ?? item.innerUnit;
-    final resolvedBasePerInner = baseQtyPerInner ?? item.baseQtyPerInner;
-    final sellingAsPack = PackUnitConversion.isSellingAsPack(
-      sellUnit: newSellUnit,
-      baseUnit: baseUnit,
+    // Prefer catalog pack size / prices over a line stuck at unitsPerPack=1 so
+    // Strip↔Tablet chips recalculate sellingPrice + subtotal (not label-only).
+    final resolved = BillCartSaleUnit.apply(
+      currentBaseQty: item.quantity,
+      newSellUnit: newSellUnit,
+      baseUnit: item.unit,
       packUnit: packUnit,
-      unitsPerPack: unitsPerPack,
-      innerUnit: resolvedInner,
-    );
-    final sellingAsInner = PackUnitConversion.isSellingAsInner(
-      sellUnit: newSellUnit,
-      baseUnit: baseUnit,
-      innerUnit: resolvedInner,
-      baseQtyPerInner: resolvedBasePerInner,
-    );
-    final perBase = PackUnitConversion.sellPricePerBaseUnit(
+      itemUnitsPerPack: item.unitsPerPack,
+      catalogUnitsPerPack: catalogUnitsPerPack,
       baseSalesPrice: baseSalesPrice ?? item.sellingPrice,
       packSalesPrice: packSalesPrice,
-      sellingAsPack: sellingAsPack,
-      unitsPerPack: unitsPerPack,
+      innerUnit: innerUnit ?? item.innerUnit,
+      baseQtyPerInner: baseQtyPerInner ?? item.baseQtyPerInner,
+      maxStock: maxStock,
     );
-    // Keep stock amount; only change how qty is labeled/priced for the line.
-    var qty = item.quantity;
-    if (sellingAsPack) {
-      final onePack = unitsPerPack.toDouble();
-      if (qty < onePack - Qty.epsilon && maxStock >= onePack - Qty.epsilon) {
-        qty = onePack;
-      } else if (qty > maxStock) {
-        qty = maxStock;
-      }
-    } else if (sellingAsInner) {
-      final oneInner = resolvedBasePerInner ?? 1;
-      if (qty < oneInner - Qty.epsilon && maxStock >= oneInner - Qty.epsilon) {
-        qty = oneInner;
-      } else if (qty > maxStock) {
-        qty = maxStock;
-      }
-    } else if (newSellUnit.toLowerCase() == 'gm' ||
-        newSellUnit.toLowerCase() == 'ml') {
-      // leave fractional qty as-is
-    } else {
-      if (qty > maxStock) qty = maxStock;
-      if (qty <= 0 && maxStock > 0) qty = maxStock < 1 ? maxStock : 1.0;
-    }
     setState(() {
       _billItems[index] = _copyBillItemWithSaleUnit(
         item: item,
-        sellUnit: newSellUnit,
-        quantity: qty,
-        sellingPricePerBase: perBase,
-        unitsPerPack: unitsPerPack,
-        innerUnit: resolvedInner,
-        baseQtyPerInner: resolvedBasePerInner,
+        sellUnit: resolved.sellUnit,
+        quantity: resolved.quantity,
+        sellingPricePerBase: resolved.sellingPricePerBase,
+        unitsPerPack: resolved.unitsPerPack,
+        innerUnit: resolved.innerUnit,
+        baseQtyPerInner: resolved.baseQtyPerInner,
       );
     });
   }
@@ -5807,10 +5783,8 @@ class _BillingPageState extends State<BillingPage> {
     final baseLower = baseUnit.toLowerCase();
     final packUnit = (product?.packUnit ?? '').trim();
     final unitsPerPack = product?.unitsPerPack ?? item.unitsPerPack;
-    final innerUnit =
-        (product?.innerUnit ?? item.innerUnit ?? '').trim();
-    final baseQtyPerInner =
-        product?.baseQtyPerInner ?? item.baseQtyPerInner;
+    final innerUnit = (product?.innerUnit ?? item.innerUnit ?? '').trim();
+    final baseQtyPerInner = product?.baseQtyPerInner ?? item.baseQtyPerInner;
     final supportsPack = PackUnitConversion.hasPack(
       packUnit: packUnit.isEmpty ? null : packUnit,
       unitsPerPack: unitsPerPack,
@@ -5829,7 +5803,8 @@ class _BillingPageState extends State<BillingPage> {
 
     final quickOptions = [250, 500, 750];
     final currentInSubUnit = (item.quantity * 1000).round();
-    final isCustomValue = supportsSubUnit &&
+    final isCustomValue =
+        supportsSubUnit &&
         !quickOptions.contains(currentInSubUnit) &&
         currentInSubUnit % 1000 != 0 &&
         (currentLower == 'gm' || currentLower == 'ml');
@@ -5843,13 +5818,12 @@ class _BillingPageState extends State<BillingPage> {
             // Base stock unit (Ltr / Kg / Tablet / …)
             _saleUnitChip(
               label: baseUnit,
-              selected: currentLower == baseLower &&
+              selected:
+                  currentLower == baseLower &&
                   currentLower != 'gm' &&
                   currentLower != 'ml' &&
-                  !(supportsPack &&
-                      currentLower == packUnit.toLowerCase()) &&
-                  !(supportsInner &&
-                      currentLower == innerUnit.toLowerCase()),
+                  !(supportsPack && currentLower == packUnit.toLowerCase()) &&
+                  !(supportsInner && currentLower == innerUnit.toLowerCase()),
               enabled: maxStock > Qty.epsilon,
               onTap: () => _applyCartSaleUnit(
                 index: index,
@@ -5858,7 +5832,10 @@ class _BillingPageState extends State<BillingPage> {
                 maxStock: maxStock,
                 packUnit: packUnit.isEmpty ? null : packUnit,
                 packSalesPrice: product?.packSalesPrice,
-                baseSalesPrice: product?.salesPrice ?? item.sellingPrice,
+                baseSalesPrice: (product != null && product.salesPrice > 0)
+                    ? product.salesPrice
+                    : item.sellingPrice,
+                catalogUnitsPerPack: unitsPerPack,
                 innerUnit: supportsInner ? innerUnit : null,
                 baseQtyPerInner: supportsInner ? baseQtyPerInner : null,
               ),
@@ -5868,8 +5845,7 @@ class _BillingPageState extends State<BillingPage> {
               _saleUnitChip(
                 label: innerUnit,
                 selected: currentLower == innerUnit.toLowerCase(),
-                enabled: maxStock >=
-                    (baseQtyPerInner ?? 1) - Qty.epsilon,
+                enabled: maxStock >= (baseQtyPerInner ?? 1) - Qty.epsilon,
                 onTap: () => _applyCartSaleUnit(
                   index: index,
                   item: item,
@@ -5877,7 +5853,10 @@ class _BillingPageState extends State<BillingPage> {
                   maxStock: maxStock,
                   packUnit: packUnit.isEmpty ? null : packUnit,
                   packSalesPrice: product?.packSalesPrice,
-                  baseSalesPrice: product?.salesPrice ?? item.sellingPrice,
+                  baseSalesPrice: (product != null && product.salesPrice > 0)
+                      ? product.salesPrice
+                      : item.sellingPrice,
+                  catalogUnitsPerPack: unitsPerPack,
                   innerUnit: innerUnit,
                   baseQtyPerInner: baseQtyPerInner,
                 ),
@@ -5894,8 +5873,11 @@ class _BillingPageState extends State<BillingPage> {
                   newSellUnit: packUnit,
                   maxStock: maxStock,
                   packUnit: packUnit,
-                  packSalesPrice: product?.packSalesPrice,
-                  baseSalesPrice: product?.salesPrice ?? item.sellingPrice,
+                  packSalesPrice: product?.effectivePackSalesPrice,
+                  baseSalesPrice: (product != null && product.salesPrice > 0)
+                      ? product.salesPrice
+                      : item.sellingPrice,
+                  catalogUnitsPerPack: unitsPerPack,
                   innerUnit: supportsInner ? innerUnit : null,
                   baseQtyPerInner: supportsInner ? baseQtyPerInner : null,
                 ),
@@ -5926,7 +5908,8 @@ class _BillingPageState extends State<BillingPage> {
               }),
               _saleUnitChip(
                 label: '1$baseLower',
-                selected: item.quantity == 1.0 &&
+                selected:
+                    item.quantity == 1.0 &&
                     (currentLower == 'kg' || currentLower == 'ltr'),
                 enabled: maxStock >= 1,
                 onTap: () {
@@ -5948,7 +5931,10 @@ class _BillingPageState extends State<BillingPage> {
                   maxStock: maxStock,
                 ),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: isCustomValue
                         ? AppTheme.paletteFF7B68EE
@@ -5966,8 +5952,9 @@ class _BillingPageState extends State<BillingPage> {
                       Icon(
                         Icons.edit_rounded,
                         size: 10,
-                        color:
-                            isCustomValue ? AppTheme.white : AppTheme.grey600,
+                        color: isCustomValue
+                            ? AppTheme.white
+                            : AppTheme.grey600,
                       ),
                       const SizedBox(width: 3),
                       Text(
@@ -6195,6 +6182,42 @@ class _BillingPageState extends State<BillingPage> {
       return entered;
     }
 
+    Product resolveProduct() {
+      final realProductId = item.productId.split('_batch_').first;
+      return _products.firstWhere(
+        (p) => p.id == realProductId,
+        orElse: () => Product(
+          id: realProductId,
+          indexNo: 0,
+          name: item.productName,
+          companyName: '',
+          category: '',
+          purchasePrice: item.purchasePrice,
+          salesPrice: item.sellingPrice,
+          currentStock: 0,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        ),
+      );
+    }
+
+    double costPerBase() {
+      final product = resolveProduct();
+      return SalePricePolicy.resolveBillingCostPerBase(
+        productPurchasePrice: product.purchasePrice,
+        linePurchasePrice: item.purchasePrice,
+      );
+    }
+
+    bool saleAboveCost(double enteredPerSellUnit) {
+      return SalePricePolicy.isBillingSaleAboveCost(
+        salePerSellUnit: enteredPerSellUnit,
+        purchasePricePerBase: costPerBase(),
+        sellingAsPack: asPack,
+        unitsPerPack: item.unitsPerPack,
+      );
+    }
+
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -6204,6 +6227,8 @@ class _BillingPageState extends State<BillingPage> {
             setDialogState(() {
               if (price <= 0) {
                 errorText = _localizations.pleaseEnterValidPrice;
+              } else if (!saleAboveCost(price)) {
+                errorText = _localizations.salePriceMustExceedPurchasePrice;
               } else {
                 errorText = null;
               }
@@ -6325,7 +6350,7 @@ class _BillingPageState extends State<BillingPage> {
                             () {
                               final entered =
                                   double.tryParse(priceController.text) ??
-                                      displayUnitSellPrice(item);
+                                  displayUnitSellPrice(item);
                               final line =
                                   toBaseSellPrice(entered) * item.quantity;
                               return MoneyFormat.rupee(line);
@@ -6452,32 +6477,38 @@ class _BillingPageState extends State<BillingPage> {
                     ? () {
                         final entered =
                             double.tryParse(priceController.text) ?? 0;
-                        if (entered > 0) {
-                          final price = toBaseSellPrice(entered);
-                          setState(() {
-                            _billItems[index] = BillItem.create(
-                              productId: item.productId,
-                              productName: item.productName,
-                              companyName: item.companyName,
-                              sellingPrice: price,
-                              purchasePrice: item.purchasePrice,
-                              quantity: item.quantity,
-                              cgstPercent: item.cgstPercent,
-                              sgstPercent: item.sgstPercent,
-                              gstApplied: item.gstApplied,
-                              hsnCode: item.hsnCode,
-                              unit: item.unit,
-                              sellUnit: item.sellUnit,
-                              unitsPerPack: item.unitsPerPack,
-                              employeeToken: item.employeeToken,
-                            );
-                          });
-                          Navigator.pop(ctx);
-                          _showSnackbar(
-                            'Price updated to ${MoneyFormat.rupee(entered)}',
-                            isError: false,
+                        if (entered <= 0 || !saleAboveCost(entered)) {
+                          GlassyToast.warning(
+                            context,
+                            _localizations.salePriceMustExceedPurchasePrice,
                           );
+                          validatePrice();
+                          return;
                         }
+                        final price = toBaseSellPrice(entered);
+                        setState(() {
+                          _billItems[index] = BillItem.create(
+                            productId: item.productId,
+                            productName: item.productName,
+                            companyName: item.companyName,
+                            sellingPrice: price,
+                            purchasePrice: item.purchasePrice,
+                            quantity: item.quantity,
+                            cgstPercent: item.cgstPercent,
+                            sgstPercent: item.sgstPercent,
+                            gstApplied: item.gstApplied,
+                            hsnCode: item.hsnCode,
+                            unit: item.unit,
+                            sellUnit: item.sellUnit,
+                            unitsPerPack: item.unitsPerPack,
+                            employeeToken: item.employeeToken,
+                          );
+                        });
+                        Navigator.pop(ctx);
+                        _showSnackbar(
+                          'Price updated to ${MoneyFormat.rupee(entered)}',
+                          isError: false,
+                        );
                       }
                     : null,
                 style: ElevatedButton.styleFrom(
@@ -7176,142 +7207,142 @@ class _BillingPageState extends State<BillingPage> {
             ),
           ),
         Container(
-      margin: EdgeInsets.fromLTRB(16, 8, 16, 8),
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppTheme.grey.withValues(alpha: 0.1)),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.04),
-            blurRadius: 15,
-            offset: const Offset(0, 4),
+          margin: EdgeInsets.fromLTRB(16, 8, 16, 8),
+          decoration: BoxDecoration(
+            color: AppColors.card(context),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppTheme.grey.withValues(alpha: 0.1)),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.black.withValues(alpha: 0.04),
+                blurRadius: 15,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Section Header
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppTheme.orange.withValues(alpha: 0.1),
-                  AppTheme.orange.withValues(alpha: 0.05),
-                ],
-              ),
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(20),
-                topRight: Radius.circular(20),
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [AppTheme.orange700, AppTheme.orange],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppTheme.orange.withValues(alpha: 0.3),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Section Header
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      AppTheme.orange.withValues(alpha: 0.1),
+                      AppTheme.orange.withValues(alpha: 0.05),
                     ],
                   ),
-                  child: Icon(
-                    Icons.receipt_long_rounded,
-                    color: AppTheme.white,
-                    size: 22,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(20),
+                    topRight: Radius.circular(20),
                   ),
                 ),
-                SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _localizations.gstCalculationMode,
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                          color: AppColors.accent(context),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [AppTheme.orange700, AppTheme.orange],
                         ),
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.orange.withValues(alpha: 0.3),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _localizations.selectTaxMethod,
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontSize: 12,
-                          color: AppTheme.grey600,
-                        ),
+                      child: Icon(
+                        Icons.receipt_long_rounded,
+                        color: AppTheme.white,
+                        size: 22,
                       ),
-                    ],
-                  ),
-                ),
-                // Current mode indicator
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.orange50,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppTheme.orange200),
-                  ),
-                  child: Text(
-                    _gstMode == GstMode.noGst
-                        ? _localizations.noGst
-                        : _gstMode == GstMode.includeGst
-                        ? _localizations.incl
-                        : _localizations.excl,
-                    style: TextStyle(
-                      fontFamily: 'Literata',
-                      fontSize: 11,
-                      color: AppTheme.orange800,
-                      fontWeight: FontWeight.w600,
                     ),
-                  ),
+                    SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _localizations.gstCalculationMode,
+                            style: TextStyle(
+                              fontFamily: 'Literata',
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                              color: AppColors.accent(context),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            _localizations.selectTaxMethod,
+                            style: TextStyle(
+                              fontFamily: 'Literata',
+                              fontSize: 12,
+                              color: AppTheme.grey600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Current mode indicator
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.orange50,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppTheme.orange200),
+                      ),
+                      child: Text(
+                        _gstMode == GstMode.noGst
+                            ? _localizations.noGst
+                            : _gstMode == GstMode.includeGst
+                            ? _localizations.incl
+                            : _localizations.excl,
+                        style: TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 11,
+                          color: AppTheme.orange800,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              // Content
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    _buildGstModeChip(
+                      label: _localizations.billWithoutGst,
+                      mode: GstMode.noGst,
+                      icon: Icons.money_off_rounded,
+                    ),
+                    _buildGstModeChip(
+                      label: _localizations.includeGstInTotal,
+                      mode: GstMode.includeGst,
+                      icon: Icons.arrow_downward_rounded,
+                    ),
+                    _buildGstModeChip(
+                      label: _localizations.excludeGstFromTotal,
+                      mode: GstMode.excludeGst,
+                      icon: Icons.arrow_upward_rounded,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          // Content
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                _buildGstModeChip(
-                  label: _localizations.billWithoutGst,
-                  mode: GstMode.noGst,
-                  icon: Icons.money_off_rounded,
-                ),
-                _buildGstModeChip(
-                  label: _localizations.includeGstInTotal,
-                  mode: GstMode.includeGst,
-                  icon: Icons.arrow_downward_rounded,
-                ),
-                _buildGstModeChip(
-                  label: _localizations.excludeGstFromTotal,
-                  mode: GstMode.excludeGst,
-                  icon: Icons.arrow_upward_rounded,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
         ),
       ],
     );
@@ -7336,9 +7367,7 @@ class _BillingPageState extends State<BillingPage> {
         padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           gradient: isSelected
-              ? LinearGradient(
-                  colors: [AppTheme.orange600, AppTheme.orange],
-                )
+              ? LinearGradient(colors: [AppTheme.orange600, AppTheme.orange])
               : null,
           color: isSelected ? null : AppColors.scaffold(context),
           borderRadius: BorderRadius.circular(25),
@@ -7938,7 +7967,9 @@ class _BillingPageState extends State<BillingPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.action(context) : AppColors.chipFill(context),
+          color: isSelected
+              ? AppColors.action(context)
+              : AppColors.chipFill(context),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: isSelected ? AppColors.action(context) : AppTheme.grey300,
@@ -8009,7 +8040,9 @@ class _BillingPageState extends State<BillingPage> {
             fontFamily: 'Literata',
             fontSize: 14,
             fontWeight: FontWeight.w800,
-            color: isSelected ? AppTheme.white : AppColors.secondaryText(context),
+            color: isSelected
+                ? AppTheme.white
+                : AppColors.secondaryText(context),
           ),
         ),
       ),
@@ -8033,7 +8066,9 @@ class _BillingPageState extends State<BillingPage> {
           color: isSelected ? AppColors.action(context) : AppTheme.transparent,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? AppColors.action(context) : AppColors.border(context),
+            color: isSelected
+                ? AppColors.action(context)
+                : AppColors.border(context),
           ),
         ),
         child: Text(
@@ -8340,16 +8375,13 @@ class _BillingPageState extends State<BillingPage> {
         gradient: [AppTheme.orange900, AppTheme.amber800],
         onTap: () {
           _toggleQuickStats();
-          _openSection(
-            const PurchaseReturnScreen(),
-            WebShell.purchaseReturn,
-          );
+          _openSection(const PurchaseReturnScreen(), WebShell.purchaseReturn);
         },
       ),
       _QuickStatItem(
         icon: Icons.celebration_rounded,
         value: '',
-        label: _localizations.events,
+        label: _localizations.orders,
         color: AppTheme.paletteFF6C63FF,
         gradient: [AppTheme.paletteFF6C63FF, AppTheme.paletteFF8B5CF6],
         onTap: () {
@@ -8384,10 +8416,7 @@ class _BillingPageState extends State<BillingPage> {
         value: '',
         label: _localizations.customers,
         color: AppColors.action(context),
-        gradient: [
-          AppColors.action(context),
-          AppColors.primaryDark(context),
-        ],
+        gradient: [AppColors.action(context), AppColors.primaryDark(context)],
         onTap: () {
           _toggleQuickStats();
           _openSection(const EnhancedCustomerPage(), WebShell.customers);
@@ -8710,7 +8739,10 @@ class _BillingPageState extends State<BillingPage> {
   /// Pre-print UPI QR for the current cart total (does not save or touch ledger).
   void _showPrePrintPaymentQr() {
     if (_billItems.isEmpty) {
-      _showSnackbar(_localizations.pleaseAddAtLeastOneItem, isError: true);
+      _showSnackbar(
+        _localizations.pleaseAddAtLeastOneItem,
+        kind: GlassyToastKind.warning,
+      );
       return;
     }
     final actualPaid = _isFullPayment
@@ -9032,7 +9064,9 @@ class _CustomerPickerBottomSheetState
                                 child: Row(
                                   children: [
                                     CircleAvatar(
-                                      backgroundColor: AppColors.action(context),
+                                      backgroundColor: AppColors.action(
+                                        context,
+                                      ),
                                       child: Text(
                                         (customer['fullName'] as String)
                                                 .isNotEmpty
@@ -9095,7 +9129,10 @@ class _CustomerPickerBottomSheetState
                                           ),
                                         ),
                                         child: Text(
-                                          MoneyFormat.rupee((customer['pendingBalance'] as num).toDouble()),
+                                          MoneyFormat.rupee(
+                                            (customer['pendingBalance'] as num)
+                                                .toDouble(),
+                                          ),
                                           style: TextStyle(
                                             fontFamily: 'Literata',
                                             color: AppTheme.red700,
@@ -9181,8 +9218,9 @@ class _InlineQuantityFieldState extends State<_InlineQuantityField> {
   @override
   void didUpdateWidget(_InlineQuantityField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Update controller text if quantity changed externally (e.g., via +/- buttons)
-    if (!_isEditing && oldWidget.item.quantity != widget.item.quantity) {
+    // Refresh when qty or sell-unit basis changes (Box→Item often keeps base qty).
+    if (!_isEditing &&
+        billItemQtyDisplayBasisChanged(oldWidget.item, widget.item)) {
       _controller.text = _getDisplayValue();
     }
   }
@@ -9216,18 +9254,7 @@ class _InlineQuantityFieldState extends State<_InlineQuantityField> {
   }
 
   // Get the display value based on unit conversion
-  String _getDisplayValue() {
-    final item = widget.item;
-    final packUnit = billItemSellingAsPack(item) ? item.sellUnit : null;
-    final displayQty = PackUnitConversion.baseToDisplayQty(
-      baseQty: item.quantity,
-      sellUnit: item.sellUnit,
-      baseUnit: item.unit,
-      packUnit: packUnit,
-      unitsPerPack: item.unitsPerPack,
-    );
-    return Qty.formatDisplay(displayQty);
-  }
+  String _getDisplayValue() => billItemDisplayQtyText(widget.item);
 
   // Get the unit suffix for display
   String _getUnitSuffix() {
@@ -9340,7 +9367,9 @@ class _InlineQuantityFieldState extends State<_InlineQuantityField> {
             child: TextField(
               controller: _controller,
               focusNode: _focusNode,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,3}')),
               ],
@@ -9416,10 +9445,7 @@ class _ServiceChargeDraft {
   final String description;
   final double amount;
 
-  const _ServiceChargeDraft({
-    required this.description,
-    required this.amount,
-  });
+  const _ServiceChargeDraft({required this.description, required this.amount});
 }
 
 class _AddServiceChargePage extends StatefulWidget {
@@ -9452,9 +9478,9 @@ class _AddServiceChargePageState extends State<_AddServiceChargePage> {
     if (_formKey.currentState?.validate() != true) return;
     final description = _descController.text.trim();
     final amount = double.tryParse(_amountController.text.trim()) ?? 0;
-    Navigator.of(context).pop(
-      _ServiceChargeDraft(description: description, amount: amount),
-    );
+    Navigator.of(
+      context,
+    ).pop(_ServiceChargeDraft(description: description, amount: amount));
   }
 
   @override
