@@ -922,10 +922,19 @@
         "hasActiveSubscription requires exists(users/{uid}) and uses hasActiveSubscriptionData: status inactive (Inactive/INACTIVE) hard-denies even with leftover subscriptionExpiresAt; else paid via status active / subscriptionExpiresAt; trial via trialExpiresAt / trialStartedAt / createdAt / legacy non-active subscriptionDate (30d). A bare subscriptionDate is never a paid year unless status is active. Status trial with NO timestamps does NOT grant access (blocks delete+recreate bypass).",
         "creatingInactiveSubscription rejects client-written paid subscriptionDate and server expiry fields so signup/setInitialSubscription can create trial profiles.",
         "Owner users/{uid} docs cannot be client-deleted (trial bypass). Employee docs are deleted only by the shop owner. Employee self-updates lock role/tenantOwnerId/active/allowedModules. Clients cannot write twoStepVerificationEnabled (Cloud Function only).",
-        "users/{uid}/security/{docId} is client-read for loginVerified/loginOtp only; clients cannot write (Admin SDK / Cloud Functions).",
+        "users/{uid}/security/loginVerified is client-readable for the session MFA gate; loginOtp is never client-readable (Admin SDK / Cloud Functions only). Clients cannot write security docs.",
+        "Employee expenses and eventOrders require canAccessShopModule (owner always; employee when token.modules lists the module, or when modules claim is absent for legacy tokens).",
         "employees/{employeeId} read is owner OR self (employeeId == auth.uid); members cannot list colleagues salary/PII."
       ],
       "anchors": [
+        {
+          "file": "firestore.rules",
+          "contains": "docId == 'loginVerified'"
+        },
+        {
+          "file": "firestore.rules",
+          "contains": "canAccessShopModule"
+        },
         {
           "file": "firestore.rules",
           "contains": "employeeIdentityUnchanged"
@@ -1015,7 +1024,90 @@
         }
       ],
       "tests": [
-        "test/regression/firestore_subscription_access_policy_test.dart"
+        "test/regression/firestore_subscription_access_policy_test.dart",
+        "test/regression/security_hardening_test.dart"
+      ]
+    },
+    {
+      "id": "security-hardening",
+      "name": "Client + server security hardening (OTP, App Check, obfuscation, no password store)",
+      "files": [
+        "firestore.rules",
+        "functions/index.js",
+        "lib/core/services/credentials_manager.dart",
+        "lib/core/services/app_check_service.dart",
+        "lib/core/database/encrypted_database_plan.dart",
+        "lib/core/database/database_executor_native.dart",
+        "lib/main.dart",
+        "docs/SECURITY_HARDENING.md",
+        "scripts/build_release_aab.sh",
+        "PLAY_STORE_RELEASE.md"
+      ],
+      "invariants": [
+        "Login OTP hashes are never client-readable; Functions use crypto.randomInt + HMAC (OTP_HMAC_SECRET) for login and account-deletion OTPs.",
+        "Remember-me never persists a password; CredentialsManager stores email/uid only and purges legacy password keys. Splash restores via Firebase Auth persistence (or login with email prefill).",
+        "Release AABs are built with --obfuscate and --split-debug-info (scripts/build_release_aab.sh / PLAY_STORE_RELEASE.md); symbol folders stay private/gitignored.",
+        "AppCheckService.activate runs after Firebase.initializeApp on Android/iOS (debug vs Play Integrity / App Attest); desktop/web skip. Console App Check + API key restrictions are documented in docs/SECURITY_HARDENING.md.",
+        "Encrypted Drift/SQLCipher migration is planned in docs/SECURITY_HARDENING.md + EncryptedDatabasePlan markers; live DB remains plaintext SQLite with chmod 600 until that migration ships. No CustomerTransactionOfflineController / ledger math changes.",
+        "No Timer.periodic and no Firestore collection .snapshots() added for security hardening."
+      ],
+      "anchors": [
+        {
+          "file": "firestore.rules",
+          "contains": "never client-readable"
+        },
+        {
+          "file": "functions/index.js",
+          "contains": "createHmac"
+        },
+        {
+          "file": "functions/index.js",
+          "contains": "crypto.randomInt"
+        },
+        {
+          "file": "lib/core/services/credentials_manager.dart",
+          "contains": "_purgeStoredPassword"
+        },
+        {
+          "file": "lib/core/services/app_check_service.dart",
+          "contains": "FirebaseAppCheck.instance.activate"
+        },
+        {
+          "file": "lib/main.dart",
+          "contains": "AppCheckService.activate"
+        },
+        {
+          "file": "scripts/build_release_aab.sh",
+          "contains": "--obfuscate"
+        },
+        {
+          "file": "lib/core/database/encrypted_database_plan.dart",
+          "contains": "encryptedFileName"
+        },
+        {
+          "file": "docs/SECURITY_HARDENING.md",
+          "contains": "Encrypted local database migration plan"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/core/services/credentials_manager.dart",
+          "contains": "write(key: _passwordKey, value: password)",
+          "why": "must never store plaintext password again"
+        },
+        {
+          "file": "functions/index.js",
+          "contains": "Math.random()",
+          "why": "OTP must use crypto.randomInt"
+        },
+        {
+          "file": "lib/core/services/app_check_service.dart",
+          "contains": "Timer.periodic",
+          "why": "App Check must not poll"
+        }
+      ],
+      "tests": [
+        "test/regression/security_hardening_test.dart"
       ]
     },
     {

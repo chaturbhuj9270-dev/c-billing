@@ -99,16 +99,29 @@ Firebase Console → Authentication → Settings → Authorized domains should i
 - Store listing: title **C-Billing**, screenshots, feature graphic, short/full description
 - Target audience / financial features declarations as prompted
 
-## 5) Build AAB
+## 5) Build AAB (obfuscated)
+
+Dart symbols must be stripped for Play releases. Keep the split-debug-info
+folder **private** (Crashlytics / local symbolication only — never ship it).
 
 ```bash
 flutter pub get
-flutter build appbundle --release
+# Preferred (same flags as scripts/build_release_aab.sh):
+./scripts/build_release_aab.sh
+
+# Or manually:
+flutter build appbundle --release \
+  --obfuscate \
+  --split-debug-info=build/symbols
 ```
 
-Output: `build/app/outputs/bundle/release/app-release.aab`
+Output: `build/app/outputs/bundle/release/app-release.aab`  
+Symbols (do not commit): `build/symbols/`
 
 Upload to **Internal testing** first, then Closed testing, then staged Production (10% → 100%).
+
+Also see [docs/SECURITY_HARDENING.md](docs/SECURITY_HARDENING.md) for App Check,
+API key restrictions, and `OTP_HMAC_SECRET`.
 
 ## 6) Smoke test before production
 

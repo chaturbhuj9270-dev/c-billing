@@ -27,6 +27,18 @@ service cloud.firestore {
       return isOwner(userId) || isEmployeeOf(userId);
     }
 
+    // Custom claim `modules` (set by createEmployee/updateEmployee). Missing
+    // claim = legacy token → allow (UI still gates). Present list = enforce.
+    function employeeModulesClaimOk(moduleKey) {
+      return !(request.auth.token.modules is list)
+        || moduleKey in request.auth.token.modules;
+    }
+
+    function canAccessShopModule(userId, moduleKey) {
+      return isOwner(userId)
+        || (isEmployeeOf(userId) && employeeModulesClaimOk(moduleKey));
+    }
+
     // Clients must not self-activate / extend paid subscription fields.
     // One-time free-trial start is allowed separately via startingFreeTrialOnly().
     // createdAt is also locked — rewriting it would push the 30-day trial window.
@@ -212,10 +224,11 @@ service cloud.firestore {
           && docId == 'active';
       }
 
-      // Login OTP + verified stamp (Admin SDK / Cloud Functions only).
+      // loginVerified: client may read (session gate). loginOtp: Admin SDK only
+      // — never client-readable (hash would be offline-bruteforceable).
       match /security/{docId} {
         allow read: if isSignedIn() && request.auth.uid == userId
-          && (docId == 'loginVerified' || docId == 'loginOtp');
+          && docId == 'loginVerified';
         allow write: if false;
       }
 
@@ -276,12 +289,16 @@ service cloud.firestore {
         allow read, write: if isOwnerOrMember(userId) && hasActiveSubscription(userId);
       }
       match /eventOrders/{document=**} {
-        allow read, write: if isOwnerOrMember(userId) && hasActiveSubscription(userId);
+        allow read, write: if canAccessShopModule(userId, 'events')
+          && hasActiveSubscription(userId);
       }
+      // Expenses: owner always; employee only when `expenses` is in token.modules.
       match /expenses/{document=**} {
-        allow read, write: if isOwnerOrMember(userId) && hasActiveSubscription(userId);
+        allow read, write: if canAccessShopModule(userId, 'expenses')
+          && hasActiveSubscription(userId);
       }
       // Salary slips — owner-managed payroll snapshots for GST tally reports.
+      // Never grantable to employees (AppModule.ownerOnly / no salary module).
       match /salary_slips/{document=**} {
         allow read, write: if isOwner(userId) && hasActiveSubscription(userId);
       }

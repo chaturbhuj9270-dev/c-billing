@@ -297,14 +297,13 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
           return;
         }
 
-        if (kIsWeb) {
-          debugPrint('[DEBUG] No web session to restore, going to login');
-          unawaited(_setLoadState(step: 3, progress: 1));
-          _goToLogin();
-          return;
-        }
-
-        await _attemptAutoLogin();
+        // No Firebase Auth session: do not re-auth with a stored password
+        // (passwords are never persisted). Send user to login with email hint.
+        debugPrint(
+          '[DEBUG] Remembered identity but no Auth session — login required',
+        );
+        unawaited(_setLoadState(step: 3, progress: 1));
+        _goToLogin();
       } else {
         debugPrint('[DEBUG] Remember me is off, going to login');
         try {
@@ -334,79 +333,6 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
           .timeout(const Duration(seconds: 2));
     } on TimeoutException {
       return FirebaseAuth.instance.currentUser;
-    }
-  }
-
-  Future<void> _attemptAutoLogin() async {
-    try {
-      final credentials = await _credentialsManager.getStoredCredentials();
-
-      if (credentials == null) {
-        debugPrint('[DEBUG] Stored credentials are invalid');
-        unawaited(_setLoadState(step: 3, progress: 1));
-        _timer = Timer(const Duration(milliseconds: 400), _goToLogin);
-        return;
-      }
-
-      final email = credentials['email'] as String;
-      final password = credentials['password'] as String;
-
-      debugPrint('[DEBUG] Attempting auto-login with email: ***');
-      unawaited(_setLoadState(step: 2, progress: 0.7));
-
-      final userCredential = await FirebaseAuth.instance
-          .signInWithEmailAndPassword(email: email, password: password)
-          .timeout(const Duration(seconds: 6));
-
-      if (userCredential.user != null) {
-        debugPrint(
-          '[DEBUG] Auto-login successful for: ${userCredential.user!.uid}',
-        );
-        try {
-          await userCredential.user!
-              .reload()
-              .timeout(const Duration(seconds: 3));
-        } catch (e) {
-          debugPrint('[ERROR] Auto-login user reload failed: $e');
-        }
-        final refreshed =
-            FirebaseAuth.instance.currentUser ?? userCredential.user!;
-        if (!refreshed.emailVerified) {
-          unawaited(_setLoadState(step: 3, progress: 1));
-          _goToEmailVerification(refreshed.email ?? email);
-          return;
-        }
-        final twoStepOn = await TwoStepVerificationService.instance
-            .isEnabledForUid(refreshed.uid);
-        if (!await _passActiveSessionGate(
-          user: refreshed,
-          claimIfAllowed: !twoStepOn,
-        )) {
-          return;
-        }
-        if (await _requireLoginOtpIfEnabled(refreshed, emailHint: email)) {
-          return;
-        }
-        unawaited(_setLoadState(step: 3, progress: 0.95));
-        _reloadSettingsInBackground();
-        _goToDashboard();
-      } else {
-        debugPrint('[ERROR] Auto-login failed: user is null');
-        _goToLogin();
-      }
-    } on FirebaseAuthException catch (e) {
-      debugPrint('[ERROR] Auto-login failed: ${e.code} - ${e.message}');
-      await _credentialsManager.clearCredentials();
-      unawaited(_setLoadState(step: 3, progress: 1));
-      _timer = Timer(const Duration(milliseconds: 400), _goToLogin);
-    } on TimeoutException catch (_) {
-      debugPrint('[ERROR] Auto-login timed out - going to login');
-      unawaited(_setLoadState(step: 3, progress: 1));
-      _timer = Timer(const Duration(milliseconds: 300), _goToLogin);
-    } catch (e) {
-      debugPrint('[ERROR] Unexpected error during auto-login: $e');
-      unawaited(_setLoadState(step: 3, progress: 1));
-      _timer = Timer(const Duration(milliseconds: 400), _goToLogin);
     }
   }
 

@@ -23,6 +23,7 @@ import 'core/services/stock_report_settings_service.dart';
 import 'core/services/local_database.dart';
 import 'core/services/error_logging_service.dart';
 import 'core/services/crashlytics_service.dart';
+import 'core/services/app_check_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/ui/app_scroll_behavior.dart';
 import 'core/services/sync_bootstrap.dart';
@@ -59,6 +60,8 @@ Future<void> _initFirebase() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     ).timeout(const Duration(seconds: 15));
+    // App Check before other Firebase product use (Android/iOS).
+    await AppCheckService.activate();
     // Crashlytics after Firebase core — no-ops on web/desktop unsupported targets.
     await CrashlyticsService.instance.initialize();
   } catch (e) {

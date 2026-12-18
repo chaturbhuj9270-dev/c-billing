@@ -2,7 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// Stores remembered login credentials in platform secure storage. Android uses encrypted storage, Apple platforms use the Keychain, desktop uses the OS secret store, and web uses...
+/// Remembers the signed-in **identity** (email / uid) for UX — never the password.
+///
+/// Session restore uses Firebase Auth persistence + biometric unlock. Storing a
+/// plaintext password (even in Keystore) is recoverable on rooted devices.
 class CredentialsManager {
   static final CredentialsManager _instance = CredentialsManager._internal();
 
@@ -41,48 +44,35 @@ class CredentialsManager {
 
   bool _initialized = false;
 
-  // Prepare storage and move any legacy plain-text credentials across.
+  /// Prepare storage, migrate legacy prefs, and wipe any stored password.
   Future<void> init() async {
     if (_initialized) return;
     await _migrateLegacyPreferences();
+    await _purgeStoredPassword();
     _initialized = true;
-    debugPrint('[DEBUG] CredentialsManager initialized');
+    debugPrint('[DEBUG] CredentialsManager initialized (password never stored)');
   }
 
-  // Save credentials after the user signs in with Remember me checked. Web keeps the email and the remember flag only. The password is not stored there because the web encryption ke...
+  /// Remember-me: persist email + uid only. [password] is ignored (API kept
+  /// for call-site compatibility) and any prior password blob is deleted.
   Future<void> saveCredentials({
     required String email,
     required String password,
     required String userId,
   }) async {
-    if (kIsWeb) {
-      await _writeRememberedSession(email: email, userId: userId);
-      await _storage.delete(key: _passwordKey);
-      debugPrint('[DEBUG] Remembered web session saved without a password');
-      return;
-    }
-    await _writeCredentials(email: email, password: password, userId: userId);
-    debugPrint('[DEBUG] Remembered login saved in secure storage');
+    await _writeRememberedSession(email: email, userId: userId);
+    await _purgeStoredPassword();
+    debugPrint('[DEBUG] Remembered identity saved (no password)');
   }
 
-  // Replace the stored password after a successful password change.
+  /// No-op for password persistence — Auth session is the source of truth.
   Future<void> updateStoredPassword(String password) async {
-    if (!await isRemembered()) return;
-    if (kIsWeb) {
-      await _storage.delete(key: _passwordKey);
-      return;
-    }
-    await _storage.write(key: _passwordKey, value: password);
-    await _storage.write(
-      key: _timestampKey,
-      value: DateTime.now().millisecondsSinceEpoch.toString(),
-    );
-    debugPrint('[DEBUG] Remembered password updated in secure storage');
+    await _purgeStoredPassword();
   }
 
   Future<String?> getEmail() => _storage.read(key: _emailKey);
 
-  // True when the user chose Remember me and credentials are still stored.
+  /// True when the user chose Remember me and identity is still stored.
   Future<bool> isRemembered() async {
     try {
       return await _storage.read(key: _rememberKey) == 'true';
@@ -92,28 +82,28 @@ class CredentialsManager {
     }
   }
 
-  // Credentials for automatic sign-in. Null when Remember me is off. Web never returns a password. The splash screen uses the Firebase session that Remember me already persisted.
+  /// Formerly returned email+password for silent re-auth. Passwords are no
+  /// longer stored — always returns null so splash uses Firebase persistence.
   Future<Map<String, String>?> getStoredCredentials() async {
+    await _purgeStoredPassword();
+    return null;
+  }
+
+  /// Email (+ uid) for pre-filling the login form when Auth session is gone.
+  Future<Map<String, String>?> getRememberedIdentity() async {
     try {
-      if (kIsWeb) return null;
       if (!await isRemembered()) return null;
       final email = await _storage.read(key: _emailKey);
-      final password = await _storage.read(key: _passwordKey);
-      if (email == null ||
-          password == null ||
-          email.isEmpty ||
-          password.isEmpty) {
-        return null;
-      }
+      if (email == null || email.isEmpty) return null;
       final userId = await _storage.read(key: _userIdKey) ?? '';
-      return {'email': email, 'password': password, 'userId': userId};
+      return {'email': email, 'userId': userId};
     } catch (e) {
-      debugPrint('[ERROR] Could not read stored credentials: $e');
+      debugPrint('[ERROR] Could not read remembered identity: $e');
       return null;
     }
   }
 
-  // Remove remembered credentials. Used on logout and when Remember me is off.
+  /// Remove remembered identity. Used on logout and when Remember me is off.
   Future<void> clearCredentials() async {
     try {
       await _storage.delete(key: _emailKey);
@@ -141,22 +131,14 @@ class CredentialsManager {
     );
   }
 
-  Future<void> _writeCredentials({
-    required String email,
-    required String password,
-    required String userId,
-  }) async {
-    await _storage.write(key: _emailKey, value: email);
-    await _storage.write(key: _passwordKey, value: password);
-    await _storage.write(key: _userIdKey, value: userId);
-    await _storage.write(key: _rememberKey, value: 'true');
-    await _storage.write(
-      key: _timestampKey,
-      value: DateTime.now().millisecondsSinceEpoch.toString(),
-    );
+  Future<void> _purgeStoredPassword() async {
+    try {
+      await _storage.delete(key: _passwordKey);
+    } catch (_) {}
   }
 
-  // One-time move from SharedPreferences, then delete the plain-text copies.
+  /// One-time move from SharedPreferences, then delete the plain-text copies.
+  /// Never re-stores a legacy password into secure storage.
   Future<void> _migrateLegacyPreferences() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -166,17 +148,12 @@ class CredentialsManager {
       final alreadyRemembered = await _storage.read(key: _rememberKey) == 'true';
       if (!alreadyRemembered && (prefs.getBool('is_logged_in') ?? false)) {
         final email = prefs.getString('user_email');
-        final password = prefs.getString('user_password');
-        if (email != null &&
-            password != null &&
-            email.isNotEmpty &&
-            password.isNotEmpty) {
-          await _writeCredentials(
+        if (email != null && email.isNotEmpty) {
+          await _writeRememberedSession(
             email: email,
-            password: password,
             userId: prefs.getString('user_id') ?? '',
           );
-          debugPrint('[DEBUG] Moved legacy login into secure storage');
+          debugPrint('[DEBUG] Moved legacy identity into secure storage (no password)');
         }
       }
 
@@ -184,10 +161,7 @@ class CredentialsManager {
         await prefs.remove(key);
       }
 
-      // Drop any password previously saved in web storage.
-      if (kIsWeb) {
-        await _storage.delete(key: _passwordKey);
-      }
+      await _purgeStoredPassword();
     } catch (e) {
       debugPrint('[ERROR] Legacy credential migration failed: $e');
     }

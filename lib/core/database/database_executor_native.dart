@@ -24,7 +24,8 @@ QueryExecutor openAppDatabase() {
   });
 }
 
-// Other accounts on this computer cannot read the shop file. The signed-in user still can. Replacing SQLite with an encrypted engine would require migrating the live shop file, so...
+/// Restricts POSIX file mode. Not encryption — see
+/// `docs/SECURITY_HARDENING.md` → "Encrypted local database migration plan".
 void _lockDatabaseFile(File file) {
   if (Platform.isWindows) return;
   try {

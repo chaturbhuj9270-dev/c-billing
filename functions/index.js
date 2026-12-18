@@ -5,6 +5,10 @@
  *   firebase functions:secrets:set GOOGLE_PLAY_SERVICE_ACCOUNT_JSON
  *   (Paste the full Play Console linked service-account JSON)
  *
+ * OTP HMAC (login + account-deletion codes):
+ *   firebase functions:secrets:set OTP_HMAC_SECRET
+ *   (Long random string, e.g. openssl rand -hex 32)
+ *
  * Deploy:
  *   firebase deploy --only functions,firestore:rules
  */
@@ -925,12 +929,28 @@ const SMTP_PORT = defineString("SMTP_PORT", { default: "465" });
 const OTP_TTL_MS = 10 * 60 * 1000;
 const OTP_MAX_ATTEMPTS = 5;
 
+/** Secret Manager name for login/deletion OTP HMAC pepper. */
+const OTP_HMAC_SECRET_NAME = "OTP_HMAC_SECRET";
+
+function otpPepper() {
+  const fromSecret = process.env[OTP_HMAC_SECRET_NAME];
+  if (fromSecret && String(fromSecret).length >= 16) {
+    return String(fromSecret);
+  }
+  // Dev / undeployed-secret fallback — still HMAC (not unsalted SHA-256).
+  // Production must set OTP_HMAC_SECRET; client never sees this value.
+  return "c-billing-otp-dev-pepper-change-me";
+}
+
 function hashOtp(otp) {
-  return crypto.createHash("sha256").update(String(otp)).digest("hex");
+  return crypto
+    .createHmac("sha256", otpPepper())
+    .update(String(otp))
+    .digest("hex");
 }
 
 function generateOtp() {
-  return String(Math.floor(100000 + Math.random() * 900000));
+  return String(crypto.randomInt(100000, 1000000));
 }
 
 async function sendOtpEmail({ to, otp }) {
@@ -977,7 +997,9 @@ async function sendOtpEmail({ to, otp }) {
   return { queued: true, smtp: true };
 }
 
-exports.sendLoginOtp = onCall({ region: "asia-south1" }, async (request) => {
+exports.sendLoginOtp = onCall(
+  { region: "asia-south1", secrets: [OTP_HMAC_SECRET_NAME] },
+  async (request) => {
   if (!request.auth?.uid) {
     throw new HttpsError("unauthenticated", "Sign in required");
   }
@@ -1028,7 +1050,9 @@ exports.sendLoginOtp = onCall({ region: "asia-south1" }, async (request) => {
   }
 });
 
-exports.verifyLoginOtp = onCall({ region: "asia-south1" }, async (request) => {
+exports.verifyLoginOtp = onCall(
+  { region: "asia-south1", secrets: [OTP_HMAC_SECRET_NAME] },
+  async (request) => {
   if (!request.auth?.uid) {
     throw new HttpsError("unauthenticated", "Sign in required");
   }
@@ -1095,7 +1119,7 @@ exports.verifyLoginOtp = onCall({ region: "asia-south1" }, async (request) => {
 });
 
 exports.setTwoStepVerification = onCall(
-  { region: "asia-south1" },
+  { region: "asia-south1", secrets: [OTP_HMAC_SECRET_NAME] },
   async (request) => {
     if (!request.auth?.uid) {
       throw new HttpsError("unauthenticated", "Sign in required");
@@ -1377,7 +1401,7 @@ exports.deleteMyAccount = onCall({ region: "asia-south1" }, async (request) => {
  * Always returns ok to avoid email enumeration.
  */
 exports.requestAccountDeletionOtp = onCall(
-  { region: "asia-south1" },
+  { region: "asia-south1", secrets: [OTP_HMAC_SECRET_NAME] },
   async (request) => {
     const email = normalizeEmail(request.data?.email);
     if (!email || !email.includes("@")) {
@@ -1432,7 +1456,7 @@ exports.requestAccountDeletionOtp = onCall(
  * Body: { email, otp }
  */
 exports.confirmAccountDeletionWithOtp = onCall(
-  { region: "asia-south1" },
+  { region: "asia-south1", secrets: [OTP_HMAC_SECRET_NAME] },
   async (request) => {
     const email = normalizeEmail(request.data?.email);
     const otp = String(request.data?.otp || "").trim();
