@@ -7,6 +7,8 @@ import 'package:uuid/uuid.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/language_service.dart';
 import '../../../../core/services/event_order_settings_service.dart';
+import '../../../../core/services/gst_mode_resolver.dart';
+import '../../../../core/services/gst_settings_service.dart';
 import '../../domain/entities/event_order.dart';
 import '../../domain/entities/event_service_charge.dart';
 import '../../domain/entities/sub_event.dart';
@@ -22,9 +24,11 @@ import '../../../customer/offline/controllers/customer_offline_controller.dart';
 import '../../../customer/offline/entities/customer_entity.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
 import '../../../product/offline/entities/product_entity.dart';
+import '../../../billing/domain/entities/bill_tax_settings.dart';
 import '../../../billing/presentation/widgets/barcode_scanner_sheet.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/utils/money_format.dart';
+import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/common_widgets/app_tab_bar.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
@@ -99,7 +103,14 @@ class _EventOrderScreenState extends State<EventOrderScreen>
   final Map<String, TextEditingController> _customTextControllers = {};
   final Map<String, dynamic> _customFieldValues = {};
 
+  // Sale GST parity with billing (BillTaxSettings + GstModeResolver).
+  BillTaxSettings _taxSettings = BillTaxSettings.defaultSettings;
+  GstMode _gstMode = GstMode.noGst;
+  bool _userOverrodeGstMode = false;
+
   bool get _isEditing => widget.existingOrder != null;
+
+  bool get _showOrderGstControls => _taxSettings.gstFeatureEnabled;
 
   @override
   void initState() {
@@ -126,6 +137,117 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     }
 
     _loadProducts();
+    _loadTaxSettings();
+  }
+
+  Future<void> _loadTaxSettings() async {
+    await GstSettingsService.instance.init();
+    final taxSettings = (await BillTaxSettings.load()).copyWith(
+      defaultIncludeTax: GstSettingsService.instance.defaultSaleTaxInclusive,
+    );
+    if (!mounted) return;
+    setState(() {
+      _taxSettings = taxSettings;
+      if (_isEditing) {
+        _gstMode = _inferGstModeFromItems(
+          _orderItems,
+          fallback: taxSettings.gstFeatureEnabled
+              ? taxSettings.defaultGstMode
+              : GstMode.noGst,
+        );
+      } else {
+        _gstMode = taxSettings.gstFeatureEnabled
+            ? taxSettings.defaultGstMode
+            : GstMode.noGst;
+      }
+    });
+  }
+
+  GstMode _inferGstModeFromItems(
+    List<OrderItem> items, {
+    required GstMode fallback,
+  }) {
+    if (!_taxSettings.gstFeatureEnabled) return GstMode.noGst;
+    final taxed = items.where(
+      (i) => i.gstApplied && (i.cgstPercent > 0 || i.sgstPercent > 0),
+    );
+    if (taxed.isEmpty) return fallback;
+    if (taxed.any((i) => i.isTaxInclusive)) return GstMode.includeGst;
+    return GstMode.excludeGst;
+  }
+
+  /// Same precedence as billing_page: manual toggle > product > shop default.
+  void _ensureGstModeForProductTax({
+    required double cgstPercent,
+    required double sgstPercent,
+    bool? saleTaxInclusive,
+  }) {
+    if (!_showOrderGstControls) return;
+    if (_userOverrodeGstMode) return;
+    if (cgstPercent <= 0 && sgstPercent <= 0) return;
+    if (_gstMode != GstMode.noGst && saleTaxInclusive == null) return;
+    _gstMode = GstModeResolver.resolveSaleMode(
+      productInclusive: saleTaxInclusive,
+      shopDefaultInclusive: _taxSettings.defaultIncludeTax,
+    );
+  }
+
+  void _setOrderGstMode(GstMode mode) {
+    setState(() {
+      _gstMode = mode;
+      _userOverrodeGstMode = true;
+      _orderItems = _orderItems
+          .map((item) => item.copyWith(gstMode: mode))
+          .toList();
+    });
+  }
+
+  OrderItem _orderItemFromEntity({
+    required ProductEntity entity,
+    required int quantity,
+    double? rate,
+    double discountPercent = 0.0,
+  }) {
+    _ensureGstModeForProductTax(
+      cgstPercent: entity.cgstPercent,
+      sgstPercent: entity.sgstPercent,
+      saleTaxInclusive: entity.saleTaxInclusive,
+    );
+    return OrderItem.fromProductEntity(
+      entity: entity,
+      quantity: quantity,
+      rate: rate,
+      discountPercent: discountPercent,
+      gstMode: _gstMode,
+    );
+  }
+
+  OrderItem _orderItemFromProductData({
+    required String productId,
+    required String productName,
+    required double rate,
+    double cgstPercent = 0,
+    double sgstPercent = 0,
+    String? hsnCode,
+    bool? saleTaxInclusive,
+  }) {
+    _ensureGstModeForProductTax(
+      cgstPercent: cgstPercent,
+      sgstPercent: sgstPercent,
+      saleTaxInclusive: saleTaxInclusive,
+    );
+    return OrderItem.fromProductData(
+      id: _uuid.v4(),
+      productId: productId,
+      productName: productName,
+      quantity: 1,
+      rate: rate,
+      discountPercent: 0,
+      cgstPercent: cgstPercent,
+      sgstPercent: sgstPercent,
+      hsnCode: hsnCode,
+      gstMode: _gstMode,
+    );
   }
 
   void _initializeCustomFieldControllers() {
@@ -1515,14 +1637,18 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                   color: AppTheme.grey,
                                 ),
                                 const SizedBox(width: 4),
-                                Text(
-                                  DateFormat(
-                                    'dd MMM yyyy',
-                                  ).format(subEvent.date),
-                                  style: TextStyle(
-                                    fontFamily: 'Literata',
-                                    color: AppTheme.grey600,
-                                    fontSize: 11,
+                                Flexible(
+                                  child: Text(
+                                    DateFormat(
+                                      'dd MMM yyyy',
+                                    ).format(subEvent.date),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: 'Literata',
+                                      color: AppTheme.grey600,
+                                      fontSize: 11,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -1532,14 +1658,18 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                   color: AppTheme.grey,
                                 ),
                                 const SizedBox(width: 4),
-                                Text(
-                                  TimeOfDay.fromDateTime(
-                                    subEvent.date,
-                                  ).format(context),
-                                  style: TextStyle(
-                                    fontFamily: 'Literata',
-                                    color: AppTheme.grey600,
-                                    fontSize: 11,
+                                Flexible(
+                                  child: Text(
+                                    TimeOfDay.fromDateTime(
+                                      subEvent.date,
+                                    ).format(context),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontFamily: 'Literata',
+                                      color: AppTheme.grey600,
+                                      fontSize: 11,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -1547,31 +1677,40 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                           ],
                         ),
                       ),
-                      // Price badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              AppTheme.green.withValues(alpha: 0.15),
-                              AppTheme.green.withValues(alpha: 0.05),
-                            ],
-                          ),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: AppTheme.green.withValues(alpha: 0.2),
-                          ),
-                        ),
-                        child: Text(
-                          MoneyFormat.rupee(subEvent.charges),
-                          style: TextStyle(
-                            fontFamily: 'Literata',
-                            color: AppTheme.green800,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14,
+                      // Price badge — FittedBox avoids RIGHT OVERFLOW on narrow cards
+                      Flexible(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  AppTheme.green.withValues(alpha: 0.15),
+                                  AppTheme.green.withValues(alpha: 0.05),
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: AppTheme.green.withValues(alpha: 0.2),
+                              ),
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                MoneyFormat.rupee(subEvent.charges),
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontFamily: 'Literata',
+                                  color: AppTheme.green800,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -1838,6 +1977,10 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               ),
             ),
           ),
+          if (_showOrderGstControls) ...[
+            const SizedBox(height: 10),
+            _buildOrderGstModeChips(),
+          ],
           const SizedBox(height: 14),
           _buildAddProductHero(),
           const SizedBox(height: 12),
@@ -2144,7 +2287,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         );
       } else {
         _orderItems.add(
-          OrderItem.fromProductEntity(
+          _orderItemFromEntity(
             entity: product,
             quantity: 1,
             rate: product.salesPrice,
@@ -2226,7 +2369,10 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                   const SizedBox(height: 2),
                   GestureDetector(
                     onTap: () => _showEditProductDialog(item, index),
-                    child: Row(
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 6,
+                      runSpacing: 2,
                       children: [
                         Text(
                           MoneyFormat.rupee(item.rate),
@@ -2239,14 +2385,12 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                             ).withValues(alpha: 0.8),
                           ),
                         ),
-                        const SizedBox(width: 3),
                         Icon(
                           Icons.edit_rounded,
                           size: 10,
                           color: AppTheme.grey400,
                         ),
-                        if (item.discountPercent > 0) ...[
-                          const SizedBox(width: 6),
+                        if (item.discountPercent > 0)
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 4,
@@ -2266,9 +2410,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                               ),
                             ),
                           ),
-                        ],
                         if (item.cgstPercent > 0 || item.sgstPercent > 0) ...[
-                          const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 4,
@@ -2305,8 +2447,14 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                     MaterialTapTargetSize.shrinkWrap,
                                 onChanged: (v) {
                                   setState(() {
-                                    _orderItems[index] =
-                                        item.copyWith(gstApplied: v);
+                                    _orderItems[index] = item.copyWith(
+                                      gstApplied: v,
+                                      gstMode: _gstMode == GstMode.noGst
+                                          ? (item.isTaxInclusive
+                                              ? GstMode.includeGst
+                                              : GstMode.excludeGst)
+                                          : _gstMode,
+                                    );
                                   });
                                 },
                               ),
@@ -2406,18 +2554,26 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                 ],
               ),
             ),
-            SizedBox(width: 10),
-            // Subtotal
-            SizedBox(
-              width: 55,
-              child: Text(
-                MoneyFormat.rupee(item.total),
-                textAlign: TextAlign.right,
-                style: TextStyle(
-                  fontFamily: 'Literata',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 13,
-                  color: AppColors.accent(context),
+            SizedBox(width: 8),
+            // Line total — no fixed 55px (overflowed on GST rows)
+            Flexible(
+              flex: 0,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 48, maxWidth: 88),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    MoneyFormat.rupee(item.total),
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontFamily: 'Literata',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: AppColors.accent(context),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -2760,6 +2916,109 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     );
   }
 
+  Widget _buildOrderGstModeChips() {
+    final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        _buildOrderGstModeChip(
+          label: l10n.billWithoutGst,
+          mode: GstMode.noGst,
+          icon: Icons.money_off_rounded,
+        ),
+        _buildOrderGstModeChip(
+          label: l10n.includeGstInTotal,
+          mode: GstMode.includeGst,
+          icon: Icons.arrow_downward_rounded,
+        ),
+        _buildOrderGstModeChip(
+          label: l10n.excludeGstFromTotal,
+          mode: GstMode.excludeGst,
+          icon: Icons.arrow_upward_rounded,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildOrderGstModeChip({
+    required String label,
+    required GstMode mode,
+    required IconData icon,
+  }) {
+    final isSelected = _gstMode == mode;
+    return GestureDetector(
+      onTap: () => _setOrderGstMode(mode),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          gradient: isSelected
+              ? LinearGradient(
+                  colors: [AppTheme.orange600, AppTheme.orange],
+                )
+              : null,
+          color: isSelected ? null : AppColors.scaffold(context),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? AppTheme.transparent : AppTheme.grey300,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 14,
+              color: isSelected ? AppTheme.white : AppTheme.grey700,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: isSelected ? AppTheme.white : AppTheme.grey800,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompactBreakdownRow() {
+    final parts = <String>[];
+    if (_productsTotal > 0) {
+      parts.add('Products ${MoneyFormat.rupee(_productsTotal)}');
+    }
+    if (_orderType == OrderType.event && _subEventsTotal > 0) {
+      parts.add('Sub-events ${MoneyFormat.rupee(_subEventsTotal)}');
+    }
+    if (_orderType == OrderType.event && _eventCharges > 0) {
+      parts.add('Event ${MoneyFormat.rupee(_eventCharges)}');
+    }
+    if (_serviceChargesTotal > 0) {
+      parts.add('Charges ${MoneyFormat.rupee(_serviceChargesTotal)}');
+    }
+    if (parts.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        parts.join('  ·  '),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontFamily: 'Literata',
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
+          color: AppColors.mutedText(context),
+        ),
+      ),
+    );
+  }
+
   Widget _buildSummaryBar() {
     final isDark = AppColors.isDark(context);
     final dueColor = _remainingAmount > 0
@@ -2784,6 +3043,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              _buildCompactBreakdownRow(),
               Row(
                 children: [
                   _buildSummaryChip(
@@ -3676,13 +3936,16 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         products: _products,
         productByIndexNo: _productByIndexNo,
         onProductSelected: (product, quantity, rate, discount) {
-          final newItem = OrderItem.fromProductEntity(
-            entity: product,
-            quantity: quantity,
-            rate: rate,
-            discountPercent: discount,
-          );
-          setState(() => _orderItems.add(newItem));
+          setState(() {
+            _orderItems.add(
+              _orderItemFromEntity(
+                entity: product,
+                quantity: quantity,
+                rate: rate,
+                discountPercent: discount,
+              ),
+            );
+          });
         },
         onBarcodeScanned: (productData) {
           _addScannedProductToOrder(productData);
@@ -3726,7 +3989,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       } else if (matched != null) {
         final product = matched;
         _orderItems.add(
-          OrderItem.fromProductEntity(
+          _orderItemFromEntity(
             entity: product,
             quantity: 1,
             rate: unitPrice > 0 ? unitPrice : product.salesPrice,
@@ -3735,16 +3998,16 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       } else {
         // Fallback when product list does not yet contain the scanned item.
         _orderItems.add(
-          OrderItem.fromProductData(
-            id: const Uuid().v4(),
+          _orderItemFromProductData(
             productId: productId,
             productName: productName,
-            quantity: 1,
             rate: unitPrice,
-            discountPercent: 0,
-            cgstPercent: (productData['cgstPercent'] as num?)?.toDouble() ?? 0,
-            sgstPercent: (productData['sgstPercent'] as num?)?.toDouble() ?? 0,
+            cgstPercent:
+                (productData['cgstPercent'] as num?)?.toDouble() ?? 0,
+            sgstPercent:
+                (productData['sgstPercent'] as num?)?.toDouble() ?? 0,
             hsnCode: productData['hsnCode'] as String?,
+            saleTaxInclusive: productData['saleTaxInclusive'] as bool?,
           ),
         );
       }
@@ -3806,7 +4069,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       } else {
         // Add new item
         _orderItems.add(
-          OrderItem.fromProductEntity(
+          _orderItemFromEntity(
             entity: product,
             quantity: 1,
             rate: product.salesPrice,
@@ -4116,7 +4379,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                     );
                   } else {
                     // Create new item from product
-                    newItem = OrderItem.fromProductEntity(
+                    newItem = _orderItemFromEntity(
                       entity: selectedProduct!,
                       quantity: quantity,
                       rate: rate,
@@ -4324,91 +4587,30 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
       initialChildSize: 0.68,
       minChildSize: 0.4,
       maxChildSize: 0.9,
-      builder: (_, controller) => Column(
-        children: [
-          const GlassSheetHandle(),
-          // Header
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 12, 0),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [accent, accent.withValues(alpha: 0.8)],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.person_rounded,
-                    color: AppTheme.white,
-                    size: 22,
-                  ),
+      builder: (_, controller) => ColoredBox(
+        color: AppColors.scaffold(context),
+        child: Column(
+          children: [
+          AppFormSheetHeader(
+            icon: Icons.person_rounded,
+            title: _l.selectCustomer,
+            subtitle:
+                '${widget.customers.length} ${_l.customersAvailableSuffix}',
+            trailing: Material(
+              color: AppTheme.white.withValues(alpha: 0.16),
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: widget.onAddNew,
+                child: const SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Icon(Icons.add, color: AppTheme.white, size: 20),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _l.selectCustomer,
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.accent(context),
-                        ),
-                      ),
-                      Text(
-                        '${widget.customers.length} ${_l.customersAvailableSuffix}',
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontSize: 13,
-                          color: AppColors.mutedText(context),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Material(
-                  color: AppColors.card(context),
-                  shape: CircleBorder(
-                    side: BorderSide(
-                      color: accent.withValues(alpha: 0.85),
-                      width: 1.4,
-                    ),
-                  ),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: widget.onAddNew,
-                    child: SizedBox(
-                      width: 40,
-                      height: 40,
-                      child: Icon(Icons.add, color: accent, size: 20),
-                    ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: AppColors.chipFill(context),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.close,
-                      size: 20,
-                      color: AppColors.secondaryText(context),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           // Search bar
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -4594,6 +4796,7 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
                   ),
           ),
         ],
+        ),
       ),
     );
   }
@@ -4727,85 +4930,27 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
       initialChildSize: 0.85,
       minChildSize: 0.5,
       maxChildSize: 0.95,
-      builder: (_, controller) => Column(
+      builder: (_, controller) => ColoredBox(
+        color: AppColors.scaffold(context),
+        child: Column(
         children: [
-          const GlassSheetHandle(),
-          // Header
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: Row(
-              children: [
-                Container(
+          AppFormSheetHeader(
+            icon: Icons.add_shopping_cart_rounded,
+            title: _l.selectProduct,
+            subtitle:
+                '${widget.products.length} ${_l.productsAvailableSuffix}',
+            trailing: Material(
+              color: AppTheme.white.withValues(alpha: 0.16),
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: widget.onAddNew,
+                child: const SizedBox(
                   width: 40,
                   height: 40,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        AppColors.action(context),
-                        AppColors.action(context).withValues(alpha: 0.8),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.add_shopping_cart_rounded,
-                    color: AppTheme.white,
-                    size: 20,
-                  ),
+                  child: Icon(Icons.add, color: AppTheme.white, size: 20),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _l.selectProduct,
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.accent(context),
-                        ),
-                      ),
-                      Text(
-                        '${widget.products.length} ${_l.productsAvailableSuffix}',
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontSize: 12,
-                          color: AppColors.mutedText(context),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Material(
-                  color: AppColors.card(context),
-                  shape: CircleBorder(
-                    side: BorderSide(
-                      color: AppColors.action(context).withValues(alpha: 0.85),
-                      width: 1.4,
-                    ),
-                  ),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: widget.onAddNew,
-                    child: SizedBox(
-                      width: 40,
-                      height: 40,
-                      child: Icon(
-                        Icons.add,
-                        color: AppColors.action(context),
-                        size: 20,
-                      ),
-                    ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close),
-                  color: AppTheme.grey600,
-                ),
-              ],
+              ),
             ),
           ),
           // Combined search bar (like billing page)
@@ -5105,6 +5250,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
           // Selected product and add button
           if (_selectedProduct != null) _buildSelectedProductSection(),
         ],
+        ),
       ),
     );
   }

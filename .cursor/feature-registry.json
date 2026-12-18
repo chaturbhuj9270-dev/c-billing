@@ -182,9 +182,22 @@
         "Add Items (billing_add_items_widgets) resolves product GST/HSN/pack via productIdsMatch(local_<id>↔id), not exact string equality alone.",
         "BillOfflineController.deleteBill aborts (returns false, does not soft/hard delete) when ledger reverse / orphan payment adjustment fails, so bills are never voided while leaving orphan ledger rows.",
         "Bill.billNumber is stable across sync: formatBillDisplayNumber uses Drift localId (BILL-{date}-{localId}), never the first 6 chars of a Firestore serverId.",
-        "BatchSelectionSheet quantity bar (_buildQuantityBar / batch_sheet_qty_stepper) is chrome-only: polished capsule stepper with ≥44px −/+ taps and sell-unit label outside the editable number; min/max clamp, +/−, manual edit, and Add to Bill = qty × sell price stay unchanged. Quotation reuses the same sheet."
+        "BatchSelectionSheet quantity bar (_buildQuantityBar / batch_sheet_qty_stepper) is chrome-only: polished capsule stepper with ≥44px −/+ taps and sell-unit label outside the editable number; min/max clamp, +/−, manual edit, and Add to Bill = qty × sell price stay unchanged. Quotation reuses the same sheet.",
+        "Post-print payment: Print/save creates the bill unpaid (paidAmount 0, pending finalAmount) and writes only addBillTransaction for a customer. After PDF/receipt, showBillPostPrintPaymentSheet (non-dismissible) records Full/Partial + Cash/UPI via updatePayment + addPaymentTransaction with ledger-fail revert; _clearBill runs only after that sheet completes so a new bill starts after payment status is set. Walk-in cannot leave pending; Pay later requires a customer. Pre-print Full/Partial strip remains intent only (seeds the sheet)."
       ],
       "anchors": [
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "showBillPostPrintPaymentSheet"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart",
+          "contains": "Ledger failed after updatePayment — reverting"
+        },
+        {
+          "file": "lib/features/billing/domain/utils/bill_post_print_payment.dart",
+          "contains": "class BillPostPrintPayment"
+        },
         {
           "file": "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
           "contains": "batch_sheet_qty_stepper"
@@ -418,6 +431,7 @@
         "test/regression/billing_stock_availability_test.dart",
         "test/regression/bill_payment_qr_draft_test.dart",
         "test/regression/bill_payment_qr_ledger_guard_test.dart",
+        "test/regression/bill_post_print_payment_test.dart",
         "test/regression/return_qty_guard_test.dart",
         "test/regression/product_id_local_parse_test.dart",
         "test/regression/held_bill_service_charges_test.dart",
@@ -5085,9 +5099,18 @@
         "Pack buy leaves pack sale and item sale empty on product/unit select (user must enter both); never auto-fill sale from purchase cost.",
         "Items-in-pack (e.g. Ltr per Box) starts empty for new pack selection; the pack pricing UI stays visible while the field is empty or being edited (gated on pack unit selected, not unitsPerPack > 1). Save requires unitsPerPack > 1 when pack is selected.",
         "Billing cart shows sale unit chips for pack vs base (same idea as purchase/add-items dialog); chosen sellUnit is what Bill Report Settings Unit column and invoice PDF print via displayUnit / PrintBillItem.displayUnitLabel.",
-        "Optional nested pack (Box→Bottle→base): innerUnit/innerUnitsPerPack/baseQtyPerInner nullable; when unset, single-level pack behaviour unchanged. Effective unitsPerPack = innerUnitsPerPack × baseQtyPerInner is persisted so PackUnitConversion.toBaseQuantity / hasPack keep working. FIFO/stock stay base-only. Billing may sell Box/Bottle/base when nested configured."
+        "Optional nested pack (Box→Bottle→base): innerUnit/innerUnitsPerPack/baseQtyPerInner nullable; when unset, single-level pack behaviour unchanged. Effective unitsPerPack = innerUnitsPerPack × baseQtyPerInner is persisted so PackUnitConversion.toBaseQuantity / hasPack keep working. FIFO/stock stay base-only. Billing may sell Box/Bottle/base when nested configured.",
+        "BatchSelectionSheet supportsPackSell uses PackUnitConversion.hasPack (not PurchaseSettings isUnitAvailable) so master/subunit chips show for configured pack products. Cart _findProductById strips _batch_ via BillLineBatchKey.productIdOf so inline unit chips resolve packUnit. Billing batch cards do not show Cost Price (purchasePrice stays on BillItem for COGS only)."
       ],
       "anchors": [
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "BillLineBatchKey.productIdOf(productId)"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+          "contains": "bool get supportsPackSell => PackUnitConversion.hasPack("
+        },
         {
           "file": "lib/core/services/pack_unit_conversion.dart",
           "contains": "sellPricePerBaseUnit"
@@ -5233,6 +5256,16 @@
           "file": "lib/core/printing/services/pdf_bill_service.dart",
           "contains": "Unit not available in PrintBillItem",
           "why": "invoice Unit column must print sellUnit via displayUnitLabel"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+          "contains": "localizations.costPrice",
+          "why": "billing BatchSelectionSheet must not show Cost Price to cashiers"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+          "contains": "isUnitAvailable(packUnit",
+          "why": "pack sale chips gate on hasPack for configured products, not Purchase Settings availableUnits"
         }
       ],
       "tests": [
@@ -5241,7 +5274,8 @@
         "test/regression/pack_purchase_pricing_test.dart",
         "test/regression/pack_units_per_pack_edit_test.dart",
         "test/regression/nested_pack_conversion_test.dart",
-        "test/regression/money_format_test.dart"
+        "test/regression/money_format_test.dart",
+        "test/regression/billing_pack_sale_unit_test.dart"
       ]
     },
     {

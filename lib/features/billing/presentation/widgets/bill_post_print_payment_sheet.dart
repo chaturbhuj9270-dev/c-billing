@@ -1,0 +1,548 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'package:c_billing/common_widgets/app_form_sheet.dart';
+import 'package:c_billing/core/services/dashboard_refresh_service.dart';
+import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/core/ui/glassy_toast.dart';
+import 'package:c_billing/core/utils/money_format.dart';
+import 'package:c_billing/features/billing/data/services/bill_sync_service.dart';
+import 'package:c_billing/features/billing/domain/entities/bill.dart';
+import 'package:c_billing/features/billing/domain/utils/bill_post_print_payment.dart';
+import 'package:c_billing/features/billing/offline/controllers/bill_offline_controller.dart';
+import 'package:c_billing/features/billing/offline/entities/bill_entity.dart';
+import 'package:c_billing/features/customer/data/services/customer_transaction_sync_service.dart';
+import 'package:c_billing/features/customer/domain/entities/customer_transaction.dart';
+import 'package:c_billing/features/customer/offline/controllers/customer_transaction_offline_controller.dart';
+
+/// Result of the post-print payment sheet (always recorded before new bill).
+class BillPostPrintPaymentSheetResult {
+  final BillPaymentStatus paymentStatus;
+  final double paidAmount;
+  final double pendingAmount;
+  final PaymentMode mode;
+
+  const BillPostPrintPaymentSheetResult({
+    required this.paymentStatus,
+    required this.paidAmount,
+    required this.pendingAmount,
+    required this.mode,
+  });
+}
+
+/// After receipt/PDF: record Cash/UPI Full/Partial (or pay later with customer).
+///
+/// Bill stays open until this sheet completes. Applies payment with the same
+/// updatePayment → addPaymentTransaction → revert-on-ledger-fail pattern as
+/// the UPI QR sheet.
+Future<BillPostPrintPaymentSheetResult?> showBillPostPrintPaymentSheet({
+  required BuildContext context,
+  required Bill bill,
+  required int billLocalId,
+  required bool hasCustomer,
+  String? customerId,
+  String? customerName,
+  bool initialFullPayment = true,
+  PaymentMode initialMode = PaymentMode.cash,
+  double initialReceivedAmount = 0,
+}) {
+  return showAppFormSheet<BillPostPrintPaymentSheetResult>(
+    context: context,
+    isDismissible: false,
+    initialChildSize: 0.72,
+    minChildSize: 0.55,
+    maxChildSize: 0.95,
+    builder: (context, scrollController) {
+      return _BillPostPrintPaymentSheet(
+        bill: bill,
+        billLocalId: billLocalId,
+        hasCustomer: hasCustomer,
+        customerId: customerId,
+        customerName: customerName,
+        initialFullPayment: initialFullPayment,
+        initialMode: initialMode,
+        initialReceivedAmount: initialReceivedAmount,
+        scrollController: scrollController,
+      );
+    },
+  );
+}
+
+class _BillPostPrintPaymentSheet extends StatefulWidget {
+  final Bill bill;
+  final int billLocalId;
+  final bool hasCustomer;
+  final String? customerId;
+  final String? customerName;
+  final bool initialFullPayment;
+  final PaymentMode initialMode;
+  final double initialReceivedAmount;
+  final ScrollController scrollController;
+
+  const _BillPostPrintPaymentSheet({
+    required this.bill,
+    required this.billLocalId,
+    required this.hasCustomer,
+    required this.customerId,
+    required this.customerName,
+    required this.initialFullPayment,
+    required this.initialMode,
+    required this.initialReceivedAmount,
+    required this.scrollController,
+  });
+
+  @override
+  State<_BillPostPrintPaymentSheet> createState() =>
+      _BillPostPrintPaymentSheetState();
+}
+
+class _BillPostPrintPaymentSheetState extends State<_BillPostPrintPaymentSheet> {
+  late bool _isFullPayment;
+  late PaymentMode _mode;
+  late final TextEditingController _receivedController;
+  bool _isSaving = false;
+  String? _error;
+
+  double get _chargeable {
+    final pending = widget.bill.pendingAmount;
+    if (pending > 0.009) return pending;
+    final paid = widget.bill.paidAmount;
+    final total = widget.bill.finalAmount;
+    final remaining = total - paid;
+    return remaining > 0 ? remaining : total;
+  }
+
+  double get _receivedTyped {
+    final raw = _receivedController.text.trim();
+    if (raw.isEmpty) return 0;
+    return double.tryParse(raw) ?? 0;
+  }
+
+  double get _paidPreview => BillPostPrintPayment.clampPaid(
+        isFullPayment: _isFullPayment,
+        receivedAmount: _receivedTyped,
+        chargeable: _chargeable,
+      );
+
+  double get _pendingPreview => BillPostPrintPayment.pendingFor(
+        paidAmount: _paidPreview,
+        chargeable: _chargeable,
+      );
+
+  @override
+  void initState() {
+    super.initState();
+    // Walk-in must settle fully — no credit without a customer ledger.
+    _isFullPayment = widget.hasCustomer ? widget.initialFullPayment : true;
+    _mode = widget.initialMode;
+    final seed = _isFullPayment
+        ? _chargeable
+        : widget.initialReceivedAmount.clamp(0.0, _chargeable);
+    _receivedController = TextEditingController(
+      text: seed > 0 ? seed.toStringAsFixed(2) : '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _receivedController.dispose();
+    super.dispose();
+  }
+
+  void _setFull() {
+    setState(() {
+      _isFullPayment = true;
+      _error = null;
+      _receivedController.text = _chargeable.toStringAsFixed(2);
+    });
+  }
+
+  void _setPartial() {
+    if (!widget.hasCustomer) {
+      setState(() {
+        _error =
+            'Select a customer for partial payment so the ledger updates';
+      });
+      return;
+    }
+    setState(() {
+      _isFullPayment = false;
+      _error = null;
+      _receivedController.clear();
+    });
+  }
+
+  Future<void> _confirm({required bool payLater}) async {
+    if (_isSaving) return;
+
+    final paid = payLater
+        ? 0.0
+        : BillPostPrintPayment.clampPaid(
+            isFullPayment: _isFullPayment,
+            receivedAmount: _receivedTyped,
+            chargeable: _chargeable,
+          );
+    final validation = BillPostPrintPayment.validate(
+      hasCustomer: widget.hasCustomer,
+      paidAmount: paid,
+      chargeable: _chargeable,
+    );
+    if (validation != null) {
+      setState(() => _error = validation);
+      return;
+    }
+
+    setState(() {
+      _isSaving = true;
+      _error = null;
+    });
+
+    try {
+      final result = await applyBillPostPrintPayment(
+        billLocalId: widget.billLocalId,
+        paidAmount: paid,
+        paymentMode: _mode,
+        customerId: widget.customerId,
+        customerName: widget.customerName,
+        billNumber: widget.bill.billNumber,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop(result);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _error = e.toString();
+      });
+      GlassyToast.show(
+        context,
+        'Payment failed — bill not marked paid. Try again.',
+        isError: true,
+        icon: Icons.error_outline_rounded,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final totalLabel = MoneyFormat.rupee(_chargeable);
+    final pendingLabel = MoneyFormat.rupee(_pendingPreview);
+
+    return AppFormSheetScaffold(
+      icon: Icons.payments_rounded,
+      title: 'Record payment',
+      subtitle: '${widget.bill.billNumber} · Due $totalLabel',
+      showClose: false,
+      scrollController: widget.scrollController,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Customer pays after receiving the receipt. Record Full/Partial and Cash/UPI here — this bill stays open until you confirm.',
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.35,
+              color: AppColors.secondaryText(context),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Payment type',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.secondaryText(context),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _ChoiceChip(
+                  label: 'Full payment',
+                  selected: _isFullPayment,
+                  onTap: _setFull,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _ChoiceChip(
+                  label: 'Partial payment',
+                  selected: !_isFullPayment,
+                  onTap: _setPartial,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Paid via',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.secondaryText(context),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final mode in const [
+                PaymentMode.cash,
+                PaymentMode.upi,
+                PaymentMode.card,
+                PaymentMode.online,
+                PaymentMode.cheque,
+              ])
+                _ChoiceChip(
+                  label: mode.displayName,
+                  selected: _mode == mode,
+                  onTap: () => setState(() => _mode = mode),
+                ),
+            ],
+          ),
+          if (!_isFullPayment) ...[
+            const SizedBox(height: 16),
+            Text(
+              'Amount received',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.secondaryText(context),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _receivedController,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
+              ],
+              decoration: InputDecoration(
+                prefixText: '₹ ',
+                hintText: '0.00',
+                filled: true,
+                fillColor: AppColors.inputFill(context),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              onChanged: (_) => setState(() => _error = null),
+            ),
+          ],
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: AppColors.card(context),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.border(context)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Receiving now',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.secondaryText(context),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        MoneyFormat.rupee(_paidPreview),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primaryText(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        'Pending after',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.secondaryText(context),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        pendingLabel,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: _pendingPreview > 0.009
+                              ? AppTheme.orange
+                              : AppColors.primaryText(context),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              _error!,
+              style: const TextStyle(
+                color: AppTheme.red,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ],
+      ),
+      footer: AppFormSheetFooter(
+        cancelLabel: widget.hasCustomer ? 'Pay later' : 'Full cash',
+        // Never maybePop — sheet is non-dismissible until payment status is set.
+        onCancel: () {
+          if (_isSaving) return;
+          if (widget.hasCustomer) {
+            _confirm(payLater: true);
+          } else {
+            _setFull();
+            _confirm(payLater: false);
+          }
+        },
+        primaryLabel: 'Confirm payment',
+        primaryIcon: Icons.check_rounded,
+        primaryLoading: _isSaving,
+        onPrimary: _isSaving ? null : () => _confirm(payLater: false),
+      ),
+    );
+  }
+}
+
+class _ChoiceChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ChoiceChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected
+          ? AppColors.action(context)
+          : AppColors.action(context).withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: selected ? AppTheme.white : AppColors.primaryText(context),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Applies post-print payment to Drift + customer ledger (single local write).
+///
+/// On ledger failure after [BillOfflineController.updatePayment], reverts the
+/// bill payment fields so paid status never drifts from the ledger.
+Future<BillPostPrintPaymentSheetResult> applyBillPostPrintPayment({
+  required int billLocalId,
+  required double paidAmount,
+  required PaymentMode paymentMode,
+  String? customerId,
+  String? customerName,
+  String? billNumber,
+}) async {
+  final ctrl = BillOfflineController.instance;
+  final entity = await ctrl.getBillById(billLocalId);
+  if (entity == null) {
+    throw StateError('Bill not found for payment');
+  }
+
+  final chargeable = entity.paidAmount + entity.pendingAmount;
+  final paid = paidAmount.clamp(0.0, chargeable).toDouble();
+  final status = BillPostPrintPayment.statusFor(
+    paidAmount: paid,
+    chargeable: chargeable,
+  );
+  final pending = BillPostPrintPayment.pendingFor(
+    paidAmount: paid,
+    chargeable: chargeable,
+  );
+
+  final previousPaid = entity.paidAmount;
+  final previousStatus = entity.paymentStatus;
+  final previousMode = entity.paymentMode;
+
+  await ctrl.updatePayment(
+    id: billLocalId,
+    paidAmount: paid,
+    paymentStatus: status,
+    paymentMode: paymentMode.value,
+  );
+
+  final cid = customerId?.trim();
+  try {
+    if (cid != null && cid.isNotEmpty && paid > 0.009) {
+      final billKey = entity.serverId ?? 'local_${entity.id}';
+      await CustomerTransactionOfflineController.instance.addPaymentTransaction(
+        customerId: cid,
+        customerName: customerName ?? entity.customerName ?? '',
+        amount: paid,
+        paymentMethod: paymentMode.displayName,
+        billId: billKey,
+        description:
+            'Payment for ${billNumber ?? billKey} (${status == BillPaymentStatus.paid ? 'Full' : 'Partial'})',
+      );
+    }
+  } catch (ledgerError) {
+    debugPrint(
+      '[BillPostPrintPayment] Ledger failed after updatePayment — reverting: '
+      '$ledgerError',
+    );
+    await ctrl.updatePayment(
+      id: billLocalId,
+      paidAmount: previousPaid,
+      paymentStatus: previousStatus,
+      paymentMode: previousMode,
+    );
+    rethrow;
+  }
+
+  unawaited(CustomerTransactionSyncService.instance.syncNow());
+  unawaited(BillSyncService.instance.syncNow());
+  DashboardRefreshService.instance.notifyDataChanged(DataChangeType.bill);
+
+  return BillPostPrintPaymentSheetResult(
+    paymentStatus: status,
+    paidAmount: paid,
+    pendingAmount: pending,
+    mode: paymentMode,
+  );
+}

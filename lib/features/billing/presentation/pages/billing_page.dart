@@ -59,6 +59,7 @@ import 'package:c_billing/features/event_order/presentation/pages/event_order_li
 import 'package:c_billing/features/dashboard/data/models/dashboard_data.dart';
 import 'package:c_billing/common_widgets/file_preview_page.dart';
 import 'package:c_billing/features/billing/presentation/widgets/bill_payment_qr_sheet.dart';
+import 'package:c_billing/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart';
 import 'package:c_billing/features/inventory_management/presentation/pages/barcode_generator_page.dart';
 import 'package:c_billing/features/customer/presentation/pages/enhanced_customer_page.dart';
 import 'package:c_billing/features/quotation/presentation/pages/quotation_list_page.dart';
@@ -66,6 +67,7 @@ import 'package:c_billing/features/dashboard/presentation/pages/web_shell.dart';
 import 'package:c_billing/features/billing/presentation/widgets/barcode_scanner_sheet.dart';
 import 'package:c_billing/features/billing/presentation/widgets/billing_add_items_widgets.dart';
 import 'package:c_billing/features/billing/domain/utils/billing_stock_availability.dart';
+import 'package:c_billing/features/billing/domain/utils/bill_line_batch_key.dart';
 import 'package:c_billing/features/billing/domain/utils/bill_processable_item.dart';
 import 'package:c_billing/features/billing/domain/utils/pharmacy_stock_policy.dart';
 import 'package:c_billing/features/billing/domain/utils/medical_storage_location.dart';
@@ -1556,11 +1558,12 @@ class _BillingPageState extends State<BillingPage> {
   }
 
   Product? _findProductById(String productId) {
+    final realId = BillLineBatchKey.productIdOf(productId);
     for (final p in _products) {
-      if (p.id == productId) return p;
+      if (p.id == productId || p.id == realId) return p;
     }
     for (final p in _allProducts) {
-      if (p.id == productId) return p;
+      if (p.id == productId || p.id == realId) return p;
     }
     return null;
   }
@@ -1903,14 +1906,14 @@ class _BillingPageState extends State<BillingPage> {
     setState(() => _isSavingBill = true);
 
     try {
-      // Credit / partial bills must hit a real customer ledger row.
-      // Never record more received than the bill total (the total can change
-      // after the amount was typed, e.g. items removed or discount added).
-      final actualPaidAmount = _isFullPayment
+      // Pre-print Full/Partial is only an *intent* for the post-print sheet.
+      // Credit / unpaid settlement still needs a customer before save when the
+      // cashier already chose Partial (or will leave pending after print).
+      final intentPaid = _isFullPayment
           ? _finalAmount
           : _receivedAmount.clamp(0.0, _finalAmount).toDouble();
-      final calculatedPendingAmount = _finalAmount - actualPaidAmount;
-      if (calculatedPendingAmount > 0.009 && _selectedCustomer == null) {
+      final intentPending = _finalAmount - intentPaid;
+      if (intentPending > 0.009 && _selectedCustomer == null) {
         final linked = await _ensureCustomerForCreditBill();
         if (!linked) {
           if (mounted) setState(() => _isSavingBill = false);
@@ -1922,17 +1925,9 @@ class _BillingPageState extends State<BillingPage> {
         }
       }
 
-      // === INTEGRATED OFFLINE-FIRST APPROACH (FIFO) === 1. Calculate payment status
-      BillPaymentStatus paymentStatus;
-      if (calculatedPendingAmount <= 0) {
-        paymentStatus = BillPaymentStatus.paid;
-      } else if (actualPaidAmount > 0) {
-        paymentStatus = BillPaymentStatus.partiallyPaid;
-      } else {
-        paymentStatus = BillPaymentStatus.pending;
-      }
-
-      // 2. Use InventoryIntegrationService for unified processing: Creates BillEntity + FIFO batch deductions + StockLedger entries + updates Product stock. Keep selected batch on each line.
+      // === INTEGRATED OFFLINE-FIRST APPROACH (FIFO) ===
+      // Save bill as unpaid first. Customer pays after receiving the receipt;
+      // payment status is recorded in the post-print sheet, then cart clears.
       final processableItems = _billItems
           .map(
             (item) => BillProcessableItem.fromCartLine(
@@ -1967,11 +1962,9 @@ class _BillingPageState extends State<BillingPage> {
             discountPercent: _discountPercent,
             finalAmount: _finalAmount,
             notes: _billNotesText(),
-            paymentStatus: paymentStatus,
-            paidAmount: actualPaidAmount > 0 ? actualPaidAmount : 0,
-            pendingAmount: calculatedPendingAmount > 0
-                ? calculatedPendingAmount
-                : 0,
+            paymentStatus: BillPaymentStatus.pending,
+            paidAmount: 0,
+            pendingAmount: _finalAmount,
             isGstApplied: _taxBreakdown != null && _gstMode != GstMode.noGst,
             isTaxInclusive: _gstMode == GstMode.includeGst,
             cgstPercent: _taxBreakdown?.cgstPercent ?? 0.0,
@@ -2011,20 +2004,25 @@ class _BillingPageState extends State<BillingPage> {
         '[Billing] Bill processed with FIFO: COGS=${integrationResult.totalCOGS}, Profit=${integrationResult.totalProfit}',
       );
 
-      // 3. Create ledger/transaction entries for customer transactions
-      if (_selectedCustomer != null) {
+      final billEntity = integrationResult.billEntity!;
+      final paymentIntentFull = _isFullPayment;
+      final paymentIntentMode = _billPaymentMode;
+      final paymentIntentReceived = _receivedAmount;
+      final selectedCustomerSnapshot = _selectedCustomer == null
+          ? null
+          : Map<String, dynamic>.from(_selectedCustomer!);
+
+      // 3. Ledger: bill debit only at save. Payment credit is post-print.
+      if (selectedCustomerSnapshot != null) {
         try {
-          final customerId = _selectedCustomer!['id'] as String;
+          final customerId = selectedCustomerSnapshot['id'] as String;
           final customerName =
-              _selectedCustomer!['fullName'] as String? ??
-              '${_selectedCustomer!['firstName'] ?? ''} ${_selectedCustomer!['lastName'] ?? ''}'
+              selectedCustomerSnapshot['fullName'] as String? ??
+              '${selectedCustomerSnapshot['firstName'] ?? ''} ${selectedCustomerSnapshot['lastName'] ?? ''}'
                   .trim();
-          final billId =
-              integrationResult.billEntity?.serverId ??
-              'local_${integrationResult.billEntity?.id}';
+          final billId = billEntity.serverId ?? 'local_${billEntity.id}';
           final txCtrl = CustomerTransactionOfflineController.instance;
 
-          // 3a. Record bill creation transaction (adds to pending amount) - Offline
           final chargeSummary = _validExtraCharges.isEmpty
               ? ''
               : '; Extra: ${_validExtraCharges.map((c) => '${c.label} ${MoneyFormat.rupee(c.amount)}').join(', ')}';
@@ -2041,22 +2039,6 @@ class _BillingPageState extends State<BillingPage> {
           debugPrint(
             '[Billing] Bill transaction recorded offline: $_finalAmount',
           );
-
-          // 3b. Record payment received during billing (if any) - Offline
-          if (actualPaidAmount > 0) {
-            await txCtrl.addPaymentTransaction(
-              customerId: customerId,
-              customerName: customerName,
-              amount: actualPaidAmount,
-              paymentMethod: _billPaymentMode.displayName,
-              billId: billId,
-              description:
-                  'Payment for Bill #$billId (${_isFullPayment ? 'Full' : 'Partial'})',
-            );
-            debugPrint(
-              '[Billing] Payment transaction recorded offline: $actualPaidAmount',
-            );
-          }
 
           // The ledger entries above are the single source of truth. They (and
           // the customer's updated balance) are pushed to Firestore by the sync
@@ -2095,36 +2077,49 @@ class _BillingPageState extends State<BillingPage> {
 
       // 5. Trigger background sync
       unawaited(BillSyncService.instance.syncNow());
-
-      setState(() => _isSavingBill = false);
-
-      // Clear bills list cache so it reloads fresh data next time
       unawaited(BillCacheDataSource().clearCache());
 
-      // Keep a copy of items to update local stock display
       final savedItems = List<BillItem>.from(_billItems);
+      final createdBill = Bill.fromBillEntity(billEntity);
 
-      // Convert to domain Bill for print/share dialog
-      final createdBill = Bill.fromBillEntity(integrationResult.billEntity!);
-
-      _clearBill();
-
-      // Update local stock display
+      // Stock UI updates now; cart stays until payment status is recorded.
       _updateLocalStock(savedItems);
-
-      // Background reload to ensure sync without blocking UI
       _loadProducts(showLoader: false);
-
-      // Notify dashboard to refresh (bill count and products count may change)
       DashboardRefreshService.instance.notifyDataChanged(DataChangeType.bill);
 
-      // Show bill PDF preview with print/share options (token is never printed)
+      // Show receipt/PDF first — customer pays after receiving it.
       if (mounted) {
         await _showBillPdfPreview(createdBill);
       }
+
+      // Record Cash/UPI Full/Partial (or Pay later). Do not start a new bill
+      // until this returns.
+      if (mounted) {
+        final customerId = selectedCustomerSnapshot?['id'] as String?;
+        final customerName =
+            selectedCustomerSnapshot?['fullName'] as String? ??
+            '${selectedCustomerSnapshot?['firstName'] ?? ''} ${selectedCustomerSnapshot?['lastName'] ?? ''}'
+                .trim();
+        await showBillPostPrintPaymentSheet(
+          context: context,
+          bill: createdBill,
+          billLocalId: billEntity.id,
+          hasCustomer:
+              customerId != null && customerId.trim().isNotEmpty,
+          customerId: customerId,
+          customerName: customerName.isEmpty ? null : customerName,
+          initialFullPayment: paymentIntentFull,
+          initialMode: paymentIntentMode,
+          initialReceivedAmount: paymentIntentReceived,
+        );
+      }
+
+      // Payment status recorded (or pay-later) → start new bill.
+      _clearBill();
     } catch (e) {
-      setState(() => _isSavingBill = false);
       _showSnackbar('${_localizations.error}: $e', isError: true);
+    } finally {
+      if (mounted) setState(() => _isSavingBill = false);
     }
   }
 
@@ -5645,9 +5640,11 @@ class _BillingPageState extends State<BillingPage> {
     final base = item.unit?.toLowerCase() ?? '';
     if (base == 'kg' || base == 'ltr') return true;
     final product = _findProductById(item.productId);
-    final packUnit = product?.packUnit ?? item.sellUnit;
-    final units = product?.unitsPerPack ?? item.unitsPerPack;
-    return PackUnitConversion.hasPack(packUnit: packUnit, unitsPerPack: units);
+    if (product == null) return false;
+    return PackUnitConversion.hasPack(
+      packUnit: product.packUnit,
+      unitsPerPack: product.unitsPerPack,
+    );
   }
 
   BillItem _copyBillItemWithSaleUnit({

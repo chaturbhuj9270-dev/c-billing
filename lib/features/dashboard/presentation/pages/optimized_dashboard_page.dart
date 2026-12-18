@@ -860,14 +860,13 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
           child: RefreshIndicator(
             onRefresh: () async {
               // Light one-shot sync for home entities, then re-read local cards.
+              final cubit = context.read<OptimizedDashboardCubit>();
               await LiveSyncService.instance.refreshNow(
                 LiveSyncPolicy.shellWatchEntities,
                 minGap: Duration.zero,
               );
               if (!mounted) return;
-              await context
-                  .read<OptimizedDashboardCubit>()
-                  .refresh(force: true);
+              await cubit.refresh(force: true);
               await _loadExpandableSectionData(force: true);
             },
             color: AppColors.accent(context),

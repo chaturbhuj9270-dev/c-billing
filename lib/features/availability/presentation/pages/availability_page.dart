@@ -970,8 +970,8 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                             const SizedBox(height: 2),
                             Text(
                               [
-                                if (batchLocation != null) batchLocation,
-                                if (batchCode != null) batchCode,
+                                ?batchLocation,
+                                ?batchCode,
                               ].join(' · '),
                               style: TextStyle(
                                 fontSize: 11,

@@ -1,4 +1,5 @@
 import 'package:uuid/uuid.dart';
+import '../../../billing/domain/entities/bill_tax_settings.dart';
 import '../../../inventory_management/domain/entities/product.dart';
 import '../../../product/offline/entities/product_entity.dart';
 
@@ -38,6 +39,10 @@ class OrderItem {
   /// Omitted / null in old JSON → true.
   final bool gstApplied;
 
+  /// When true, [rate] is tax-inclusive (line total ≈ afterDiscount; tax extracted).
+  /// Omitted / null in old JSON → false (exclude GST — legacy add-on tax).
+  final bool isTaxInclusive;
+
   // CGST amount
   final double cgstAmount;
 
@@ -65,6 +70,7 @@ class OrderItem {
     this.cgstPercent = 0.0,
     this.sgstPercent = 0.0,
     this.gstApplied = true,
+    this.isTaxInclusive = false,
     this.cgstAmount = 0.0,
     this.sgstAmount = 0.0,
     this.taxAmount = 0.0,
@@ -83,6 +89,26 @@ class OrderItem {
     return true;
   }
 
+  static bool _parseIsTaxInclusive(dynamic raw) {
+    if (raw == null) return false;
+    if (raw is bool) return raw;
+    if (raw is num) return raw != 0;
+    if (raw is String) {
+      final n = raw.trim().toLowerCase();
+      if (const ['true', '1', 'yes', 'y'].contains(n)) return true;
+    }
+    return false;
+  }
+
+  /// Maps order GST mode for factories. [gstApplied] false still zeros tax.
+  static GstMode resolveLineGstMode({
+    required GstMode gstMode,
+    required bool gstApplied,
+  }) {
+    if (!gstApplied || gstMode == GstMode.noGst) return GstMode.noGst;
+    return gstMode;
+  }
+
   // Create from product with calculated values
   factory OrderItem.fromProductData({
     required String id,
@@ -95,16 +121,53 @@ class OrderItem {
     double cgstPercent = 0.0,
     double sgstPercent = 0.0,
     bool gstApplied = true,
+    GstMode gstMode = GstMode.excludeGst,
   }) {
     final subtotal = quantity * rate;
     final discountAmount = subtotal * (discountPercent / 100);
     final afterDiscount = subtotal - discountAmount;
     final effectiveCgst = gstApplied ? cgstPercent : 0.0;
     final effectiveSgst = gstApplied ? sgstPercent : 0.0;
-    final cgstAmount = afterDiscount * (effectiveCgst / 100);
-    final sgstAmount = afterDiscount * (effectiveSgst / 100);
-    final taxAmount = cgstAmount + sgstAmount;
-    final total = afterDiscount + taxAmount;
+    final lineMode = resolveLineGstMode(
+      gstMode: gstMode,
+      gstApplied: gstApplied,
+    );
+
+    late final double cgstAmount;
+    late final double sgstAmount;
+    late final double taxAmount;
+    late final double total;
+    late final bool isTaxInclusive;
+
+    // Persist inclusive preference from the requested mode even when tax is
+    // zeroed (gstApplied:false or order noGst) so line toggles can restore it.
+    isTaxInclusive = gstMode == GstMode.includeGst;
+
+    if (lineMode == GstMode.noGst) {
+      cgstAmount = 0.0;
+      sgstAmount = 0.0;
+      taxAmount = 0.0;
+      total = afterDiscount;
+    } else if (lineMode == GstMode.includeGst) {
+      final combined = effectiveCgst + effectiveSgst;
+      if (combined > 0) {
+        final base = afterDiscount / (1 + combined / 100);
+        cgstAmount = base * (effectiveCgst / 100);
+        sgstAmount = base * (effectiveSgst / 100);
+      } else {
+        cgstAmount = 0.0;
+        sgstAmount = 0.0;
+      }
+      taxAmount = cgstAmount + sgstAmount;
+      // Inclusive: customer pays the entered rate; tax is extracted for books/PDF.
+      total = afterDiscount;
+    } else {
+      // excludeGst — add tax on afterDiscount (legacy / default)
+      cgstAmount = afterDiscount * (effectiveCgst / 100);
+      sgstAmount = afterDiscount * (effectiveSgst / 100);
+      taxAmount = cgstAmount + sgstAmount;
+      total = afterDiscount + taxAmount;
+    }
 
     return OrderItem(
       id: id,
@@ -118,6 +181,7 @@ class OrderItem {
       cgstPercent: cgstPercent,
       sgstPercent: sgstPercent,
       gstApplied: gstApplied,
+      isTaxInclusive: isTaxInclusive,
       cgstAmount: cgstAmount,
       sgstAmount: sgstAmount,
       taxAmount: taxAmount,
@@ -132,6 +196,7 @@ class OrderItem {
     required int quantity,
     double? rate,
     double discountPercent = 0.0,
+    GstMode gstMode = GstMode.excludeGst,
   }) {
     final uuid = const Uuid();
     final actualRate = rate ?? product.salesPrice;
@@ -146,6 +211,7 @@ class OrderItem {
       discountPercent: discountPercent,
       cgstPercent: product.cgstPercent,
       sgstPercent: product.sgstPercent,
+      gstMode: gstMode,
     );
   }
 
@@ -155,6 +221,7 @@ class OrderItem {
     required int quantity,
     double? rate,
     double discountPercent = 0.0,
+    GstMode gstMode = GstMode.excludeGst,
   }) {
     final uuid = const Uuid();
     final actualRate = rate ?? entity.salesPrice;
@@ -169,7 +236,14 @@ class OrderItem {
       discountPercent: discountPercent,
       cgstPercent: entity.cgstPercent,
       sgstPercent: entity.sgstPercent,
+      gstMode: gstMode,
     );
+  }
+
+  /// GstMode used when recalculating this line (chips / qty edits).
+  GstMode get lineGstMode {
+    if (!gstApplied) return GstMode.noGst;
+    return isTaxInclusive ? GstMode.includeGst : GstMode.excludeGst;
   }
 
   // Create a copy with updated fields and recalculations
@@ -184,6 +258,7 @@ class OrderItem {
     double? cgstPercent,
     double? sgstPercent,
     bool? gstApplied,
+    GstMode? gstMode,
   }) {
     final newQuantity = quantity ?? this.quantity;
     final newRate = rate ?? this.rate;
@@ -191,6 +266,10 @@ class OrderItem {
     final newCgstPercent = cgstPercent ?? this.cgstPercent;
     final newSgstPercent = sgstPercent ?? this.sgstPercent;
     final newGstApplied = gstApplied ?? this.gstApplied;
+    // Prefer explicit mode; otherwise keep inclusive/exclusive so gstApplied
+    // toggles do not lose the order GST mode.
+    final newGstMode = gstMode ??
+        (isTaxInclusive ? GstMode.includeGst : GstMode.excludeGst);
 
     return OrderItem.fromProductData(
       id: id ?? this.id,
@@ -203,6 +282,7 @@ class OrderItem {
       cgstPercent: newCgstPercent,
       sgstPercent: newSgstPercent,
       gstApplied: newGstApplied,
+      gstMode: newGstMode,
     );
   }
 
@@ -220,6 +300,7 @@ class OrderItem {
       'cgstPercent': cgstPercent,
       'sgstPercent': sgstPercent,
       'gstApplied': gstApplied,
+      'isTaxInclusive': isTaxInclusive,
       'cgstAmount': cgstAmount,
       'sgstAmount': sgstAmount,
       'taxAmount': taxAmount,
@@ -231,6 +312,10 @@ class OrderItem {
   // Create from JSON
   factory OrderItem.fromJson(Map<String, dynamic> json) {
     final gstApplied = _parseGstApplied(json['gstApplied']);
+    final isTaxInclusive = _parseIsTaxInclusive(json['isTaxInclusive']);
+    // Pass include/exclude so isTaxInclusive survives; gstApplied:false zeros tax.
+    final gstMode =
+        isTaxInclusive ? GstMode.includeGst : GstMode.excludeGst;
     // Recompute from rates so gstApplied:false zeros tax even on old rows.
     return OrderItem.fromProductData(
       id: json['id'] as String,
@@ -243,6 +328,7 @@ class OrderItem {
       cgstPercent: (json['cgstPercent'] as num?)?.toDouble() ?? 0.0,
       sgstPercent: (json['sgstPercent'] as num?)?.toDouble() ?? 0.0,
       gstApplied: gstApplied,
+      gstMode: gstMode,
     );
   }
 

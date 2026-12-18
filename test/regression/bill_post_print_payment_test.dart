@@ -1,0 +1,115 @@
+import 'dart:io';
+
+import 'package:c_billing/features/billing/domain/utils/bill_post_print_payment.dart';
+import 'package:c_billing/features/billing/offline/entities/bill_entity.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('BillPostPrintPayment math', () {
+    test('full payment clamps to chargeable', () {
+      expect(
+        BillPostPrintPayment.clampPaid(
+          isFullPayment: true,
+          receivedAmount: 50,
+          chargeable: 250,
+        ),
+        250,
+      );
+    });
+
+    test('partial clamps received to chargeable', () {
+      expect(
+        BillPostPrintPayment.clampPaid(
+          isFullPayment: false,
+          receivedAmount: 999,
+          chargeable: 250,
+        ),
+        250,
+      );
+      expect(
+        BillPostPrintPayment.clampPaid(
+          isFullPayment: false,
+          receivedAmount: 100,
+          chargeable: 250,
+        ),
+        100,
+      );
+    });
+
+    test('status: paid / partiallyPaid / pending', () {
+      expect(
+        BillPostPrintPayment.statusFor(paidAmount: 250, chargeable: 250),
+        BillPaymentStatus.paid,
+      );
+      expect(
+        BillPostPrintPayment.statusFor(paidAmount: 100, chargeable: 250),
+        BillPaymentStatus.partiallyPaid,
+      );
+      expect(
+        BillPostPrintPayment.statusFor(paidAmount: 0, chargeable: 250),
+        BillPaymentStatus.pending,
+      );
+    });
+
+    test('walk-in cannot leave pending', () {
+      expect(
+        BillPostPrintPayment.validate(
+          hasCustomer: false,
+          paidAmount: 0,
+          chargeable: 250,
+        ),
+        isNotNull,
+      );
+      expect(
+        BillPostPrintPayment.validate(
+          hasCustomer: false,
+          paidAmount: 250,
+          chargeable: 250,
+        ),
+        isNull,
+      );
+      expect(
+        BillPostPrintPayment.validate(
+          hasCustomer: true,
+          paidAmount: 0,
+          chargeable: 250,
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('billing_page post-print payment wiring', () {
+    test('save does not write payment ledger; post-print sheet does', () {
+      final page = File(
+        'lib/features/billing/presentation/pages/billing_page.dart',
+      ).readAsStringSync();
+      expect(page.contains('showBillPostPrintPaymentSheet'), isTrue);
+      expect(page.contains('paymentStatus: BillPaymentStatus.pending'), isTrue);
+      expect(page.contains('paidAmount: 0'), isTrue);
+      expect(page.contains('addBillTransaction'), isTrue);
+      // Payment credit must not run at save time anymore.
+      expect(page.contains('addPaymentTransaction'), isFalse);
+
+      final sheet = File(
+        'lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart',
+      ).readAsStringSync();
+      expect(sheet.contains('addPaymentTransaction'), isTrue);
+      expect(sheet.contains('updatePayment'), isTrue);
+    });
+
+    test('post-print apply reverts bill when ledger write fails', () {
+      final src = File(
+        'lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart',
+      ).readAsStringSync();
+      expect(src.contains('previousPaid'), isTrue);
+      expect(src.contains('previousStatus'), isTrue);
+      expect(src.contains('rethrow'), isTrue);
+      expect(
+        src.contains('Ledger failed after updatePayment — reverting'),
+        isTrue,
+      );
+      expect(src.contains('isDismissible: false'), isTrue);
+    });
+  });
+}

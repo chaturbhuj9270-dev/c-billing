@@ -346,7 +346,7 @@ class GroupedProduct {
   // Build grouped products from a flat list of products + batch data. Groups by normalized product name (lowercase, trimmed). Products without batch data appear as single-entry groups.
   /// [productById] enriches batch rows with product unit / pack (Bag→Kg, Strip→Tablet)
   /// and catalog meta (indexNo / barcode / storageLocation). Prefer indexing via
-  /// [productLookupKeys] (id + local_<driftId> + serverId). [productByNormalizedName]
+  /// [productLookupKeys] (`id` + `local_<driftId>` + `serverId`). [productByNormalizedName]
   /// is a name fallback when batch productId diverged after sync.
   static List<GroupedProduct> buildFromBatches(
     List<dynamic> batches, {
