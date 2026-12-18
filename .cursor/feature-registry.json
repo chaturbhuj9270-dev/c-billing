@@ -15,7 +15,7 @@
       ],
       "invariants": [
         "Ledger rows and the customer's pending amount are written ONLY through CustomerTransactionOfflineController (addBillTransaction / addPaymentTransaction / addReturnTransaction / addAdjustmentTransaction / addEventAdvanceRefundTransaction). Never also write the same event straight to Firestore (CustomerTransactionService.receivePayment / recordBillGenerated): that duplicated rows and doubled the balance. Event booking still does not write the ledger; only an event-cancel advance return may credit via addEventAdvanceRefundTransaction.",
-        "Receive Payment is hidden when pending <= 0 and the amount can never exceed pending (button gate, sheet validator, save guard). Pending here = invoice (ledger) balance + open event dues: a payment first settles the invoice balance through addPaymentTransaction (never above the ledger pending, so the ledger is never driven below zero), the rest settles open events oldest first by raising their advance (ReceivePaymentSplit). No ledger row is written for the event part.",
+        "Receive Payment is hidden when pending <= 0 and the amount can never exceed pending (button gate, PaymentAmountInput.liveClamp while typing, sheet validator, save guard). Pending here = invoice (ledger) balance + open event dues: a payment first settles the invoice balance through addPaymentTransaction (never above the ledger pending, so the ledger is never driven below zero), the rest settles open events oldest first by raising their advance (ReceivePaymentSplit). No ledger row is written for the event part.",
         "Every 'Bill Created' ledger row shows Bill Total / Received / Pending taken from the bill itself.",
         "The duplicate-entry repair only matches rows with the legacy wording AND a same-amount original within 3 minutes.",
         "A Bill Return ledger row reduces pending only by the part of the refund that was still owed on the bill (ReturnSettlement.clearedPending); it can be 0 for a fully paid bill. reconcileBillBalancesFromLedger takes the returned value from the bill lines (_returnedValueOf), not only from return row amounts.",
@@ -78,6 +78,14 @@
         {
           "file": "lib/features/customer/presentation/pages/customer_transactions_page.dart",
           "contains": "Cannot exceed pending"
+        },
+        {
+          "file": "lib/features/customer/presentation/pages/customer_transactions_page.dart",
+          "contains": "PaymentAmountInput.liveClamp"
+        },
+        {
+          "file": "lib/features/customer/presentation/pages/customer_details_page.dart",
+          "contains": "PaymentAmountInput.liveClamp"
         },
         {
           "file": "lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart",
@@ -6321,9 +6329,10 @@
         "Purchase supplier add (form + Add New Product sheet + FAB pick sheet) uses QuickAddPartySheet.supplier and auto-selects the created/reused picker map into _selectedSupplier / sheetSelectedSupplier / PurchaseSupplierPick — never toast-only without selection.",
         "Supplier picker ids use purchaseSupplierPickerId (serverId ?? localId.toString, no local_ prefix) consistently across PurchasePage._suppliers, QuickAddPartySheet, and PurchaseSupplierPickSheet._fromEntity.",
         "PurchaseSupplierPickSheet empty list shows noSuppliersAvailable/noSuppliersFound plus primary Add supplier CTA (not cartEmptyHint); footer Add supplier remains.",
-        "Purchase cart UI (mockup): green header with back circle + title + cartItemsBadge; floating supplier card (initials, name, Supplier label, copper pending); empty state yourCartIsEmpty + cartEmptyForSupplier + solid Add product; when non-empty denser line cards + glassy BackdropFilter floating Add product FAB; footer shows totals always (CTAs disabled when empty) with copper previous pending, dotted divider, amountDueBreakdown helper, outlined Save on credit + solid Pay & save (equal flex / stack under 340px). Checkout math and processPurchase → addPaymentTransaction order unchanged.",
+        "Purchase cart UI (mockup): green header with back circle + title + cartItemsBadge fully visible above floating supplier card; supplier card (initials, title-case name, Supplier label, copper pending); empty state vertically centered (yourCartIsEmpty + cartEmptyForSupplier, no in-body Add CTA); always-visible circular glassy BackdropFilter floating + FAB (_buildGlassyAddFab) for add product; when non-empty denser line cards; footer shows totals always (CTAs disabled when empty) with copper previous pending, dotted divider, amountDueBreakdown when cart has lines, outlined Save on credit + solid Pay & save (equal flex / stack under 340px). Checkout math and processPurchase → addPaymentTransaction order unchanged.",
+        "Pay & save sheet live-clamps typed amount to amountDue via PaymentAmountInput.liveClamp; confirm still uses PurchaseCartTotals.clampPaymentAmount (delegates to PaymentAmountInput).",
         "Checkout order is processPurchase per line (each posts supplier payable via PurchaseOfflineController) then optional addPaymentTransaction — never CustomerTransactionOfflineController. Save on credit skips payment.",
-        "Amount due = previous pendingPayable + cart grand total (PurchaseCartTotals). Check payment UI maps to Bank via normalizePaymentMethod.",
+        "Empty cart sessionAmountDue is 0 (previous pending still shown as its own row). With lines, amountDue = previous pendingPayable + cart grand total. Check payment UI maps to Bank via normalizePaymentMethod.",
         "FIFO / GST / pack pricing helpers unchanged; no Timer.periodic and no collection .snapshots() for the cart flow."
       ],
       "anchors": [
@@ -6394,6 +6403,14 @@
         {
           "file": "lib/features/inventory_management/domain/utils/purchase_cart_totals.dart",
           "contains": "amountDue"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/purchase_cart_totals.dart",
+          "contains": "sessionAmountDue"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart",
+          "contains": "sessionAmountDue"
         },
         {
           "file": "lib/features/supplier/domain/utils/supplier_ledger_math.dart",
@@ -6705,7 +6722,7 @@
       "invariants": [
         "Supplier ledger rows and SupplierEntity.pendingPayable are written ONLY through SupplierTransactionOfflineController (addPurchaseTransaction / addPaymentTransaction). Never use CustomerTransactionOfflineController for suppliers.",
         "One purchase/invoice document posts one payable increase for the invoice total (invoiceReferenceId). Duplicate posts for the same reference are skipped. Future bulk purchase must post once with the batch/invoice id and bill total \u2014 never per line item.",
-        "Supplier Ledger always shows Add payable and Record payment (empty-state CTAs and/or sticky footer). Record payment posting is blocked when pendingPayable <= 0 (toast addPayableFirst); amount cannot exceed pending. Payment method is Cash, UPI or Bank (Check/Cheque/CHQ normalize to Bank).",
+        "Supplier Ledger always shows Add payable and Record payment (empty-state CTAs and/or sticky footer). Record payment posting is blocked when pendingPayable <= 0 (toast addPayableFirst); amount cannot exceed pending (PaymentAmountInput.liveClamp + validator + clamp on submit). Payment method is Cash, UPI or Bank (Check/Cheque/CHQ normalize to Bank).",
         "Add payable posts one purchase-type debit via addPurchaseTransaction with a unique manual_<uuid> reference (referenceType manual) — one row per amount, never per line. Raises pendingPayable.",
         "PurchaseOfflineController.addPurchase posts payable via SupplierTransactionOfflineController when supplierId is set; it never dual-writes customer ledger.",
         "supplier_transactions syncs offline-first Drift + Firestore (rules match, SupplierTransactionSyncService, LiveSyncService entry). No Timer.periodic and no collection .snapshots().",
@@ -6747,6 +6764,10 @@
         {
           "file": "lib/features/supplier/presentation/pages/supplier_transactions_page.dart",
           "contains": "recordSupplierPayment"
+        },
+        {
+          "file": "lib/features/supplier/presentation/pages/supplier_transactions_page.dart",
+          "contains": "PaymentAmountInput.liveClamp"
         },
         {
           "file": "lib/features/supplier/presentation/pages/supplier_transactions_page.dart",
@@ -7103,6 +7124,73 @@
       ],
       "tests": [
         "test/regression/orders_module_branding_test.dart"
+      ]
+    },
+    {
+      "id": "payment-amount-cap",
+      "name": "Typed payment amounts capped at pending/due/total",
+      "files": [
+        "lib/core/utils/payment_amount_input.dart",
+        "lib/features/customer/presentation/pages/customer_transactions_page.dart",
+        "lib/features/customer/presentation/pages/customer_details_page.dart",
+        "lib/features/supplier/presentation/pages/supplier_transactions_page.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart",
+        "lib/features/inventory_management/domain/utils/purchase_cart_totals.dart",
+        "lib/features/billing/presentation/pages/billing_page.dart",
+        "lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart",
+        "lib/features/billing/domain/utils/bill_post_print_payment.dart",
+        "lib/features/event_order/presentation/pages/event_order_screen.dart"
+      ],
+      "invariants": [
+        "Typed payment / received / advance amounts use live clamp to max (pending, amount due, bill chargeable, order total) via PaymentAmountInput.liveClamp or an equivalent domain helper (EventOrderMath.clampAdvanceAmount, BillPostPrintPayment.clampPaid). Submit also clamps; empty/0/negative stay invalid where existing validators require it.",
+        "PaymentAmountInput does not compute pending or write ledgers. Customer payments stay on CustomerTransactionOfflineController; supplier payments on SupplierTransactionOfflineController. Purchase cart still uses PurchaseCartTotals.clampPaymentAmount (delegates to PaymentAmountInput) before addPaymentTransaction.",
+        "Billing Adjustments received vs _finalAmount and event-order advance vs total keep live-cap behaviour. QR full-due and subscription payment_screen are out of scope.",
+        "No Timer.periodic and no collection .snapshots() for payment amount UI."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/utils/payment_amount_input.dart",
+          "contains": "static PaymentAmountLiveClampResult liveClamp"
+        },
+        {
+          "file": "lib/core/utils/payment_amount_input.dart",
+          "contains": "static double clampPaymentAmount"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/purchase_cart_totals.dart",
+          "contains": "PaymentAmountInput.clampPaymentAmount"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart",
+          "contains": "PaymentAmountInput.liveClamp"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "PaymentAmountInput.liveClamp"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart",
+          "contains": "PaymentAmountInput.liveClamp"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "EventOrderMath.clampAdvanceAmount"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/core/utils/payment_amount_input.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "shared clamp helper must not write ledgers"
+        },
+        {
+          "file": "lib/core/utils/payment_amount_input.dart",
+          "contains": "SupplierTransactionOfflineController",
+          "why": "shared clamp helper must not write ledgers"
+        }
+      ],
+      "tests": [
+        "test/regression/payment_amount_input_test.dart"
       ]
     }
   ]

@@ -1,5 +1,6 @@
 import 'package:c_billing/core/services/live_refresh_mixin.dart';
 import 'package:c_billing/core/utils/money_format.dart';
+import 'package:c_billing/core/utils/payment_amount_input.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -1813,6 +1814,7 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
   final _amountController = TextEditingController();
   final _descriptionController = TextEditingController();
   String _selectedPaymentMethod = 'Cash';
+  bool _amountExceeded = false;
 
   final _paymentMethods = [
     'Cash',
@@ -1822,6 +1824,22 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
     'Cheque',
     'Other',
   ];
+
+  void _onAmountChanged(String value) {
+    final result = PaymentAmountInput.liveClamp(
+      rawText: value,
+      maxAmount: widget.pendingAmount,
+    );
+    if (result.exceeded && result.cappedDisplayText != null) {
+      _amountController.value = TextEditingValue(
+        text: result.cappedDisplayText!,
+        selection: TextSelection.collapsed(
+          offset: result.cappedDisplayText!.length,
+        ),
+      );
+    }
+    setState(() => _amountExceeded = result.exceeded);
+  }
 
   @override
   void dispose() {
@@ -1898,7 +1916,7 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
               // Amount field
               TextFormField(
                 controller: _amountController,
-                // Show the "cannot exceed pending" error as soon as it's typed
+                // Live-clamp to pending; muted hint when user typed over max.
                 autovalidateMode: AutovalidateMode.onUserInteraction,
                 keyboardType: TextInputType.numberWithOptions(
                   decimal: true,
@@ -1922,6 +1940,14 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
                     color: AppTheme.grey600,
                     fontFamily: 'Literata',
                   ),
+                  helperText: _amountExceeded
+                      ? 'Cannot exceed pending ${MoneyFormat.rupee(widget.pendingAmount)}'
+                      : null,
+                  helperStyle: TextStyle(
+                    color: AppTheme.grey600,
+                    fontFamily: 'Literata',
+                    fontSize: 12,
+                  ),
                   filled: true,
                   fillColor: AppColors.scaffold(context),
                   border: OutlineInputBorder(
@@ -1936,16 +1962,20 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
                     ),
                   ),
                 ),
+                onChanged: _onAmountChanged,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
                     return 'Please enter amount';
                   }
-                  final amount = double.tryParse(value);
+                  final amount = PaymentAmountInput.tryParse(value);
                   if (amount == null || amount <= 0) {
                     return 'Please enter a valid amount';
                   }
-                  if (amount > widget.pendingAmount) {
-                    return 'Cannot exceed pending ₹${widget.pendingAmount.toStringAsFixed(2)}';
+                  if (PaymentAmountInput.exceeds(
+                    requested: amount,
+                    maxAmount: widget.pendingAmount,
+                  )) {
+                    return 'Cannot exceed pending ${MoneyFormat.rupee(widget.pendingAmount)}';
                   }
                   return null;
                 },
@@ -2063,8 +2093,12 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
 
   void _savePayment() {
     if (_formKey.currentState!.validate()) {
-      final amount = double.parse(_amountController.text);
-      if (amount <= 0 || amount > widget.pendingAmount) return;
+      final raw = PaymentAmountInput.tryParse(_amountController.text) ?? 0;
+      final amount = PaymentAmountInput.clampPaymentAmount(
+        requested: raw,
+        maxAmount: widget.pendingAmount,
+      );
+      if (amount <= 0) return;
       Navigator.pop(context, {
         'amount': amount,
         'description': _descriptionController.text.isEmpty

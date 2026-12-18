@@ -11,6 +11,7 @@ import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/utils/money_format.dart';
+import 'package:c_billing/core/utils/payment_amount_input.dart';
 import 'package:c_billing/core/utils/product_id_matching.dart';
 import 'package:c_billing/core/utils/qty.dart';
 import 'package:c_billing/features/inventory_management/domain/utils/purchase_cart_checkout.dart';
@@ -43,9 +44,11 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
   bool _busy = false;
 
   double get _grand => PurchaseCartTotals.grandTotal(_lines);
-  double get _due => PurchaseCartTotals.amountDue(
+  /// Empty cart shows ₹0 amount due; with lines = previous pending + cart total.
+  double get _due => PurchaseCartTotals.sessionAmountDue(
         previousPendingPayable: widget.supplier.pendingPayable,
         cartGrandTotal: _grand,
+        cartHasLines: _lines.isNotEmpty,
       );
 
   @override
@@ -316,6 +319,17 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
     return ('${parts.first[0]}${parts.last[0]}').toUpperCase();
   }
 
+  /// Display name like the mockup (Mahesh Mane), not forced ALL CAPS.
+  String _supplierDisplayName() {
+    final raw = widget.supplier.fullName.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (raw.isEmpty) return raw;
+    return raw.split(' ').map((w) {
+      if (w.isEmpty) return w;
+      final lower = w.toLowerCase();
+      return '${lower[0].toUpperCase()}${lower.substring(1)}';
+    }).join(' ');
+  }
+
   Future<void> _onBack() async {
     final nav = Navigator.of(context);
     if (await _confirmDiscard() && mounted) {
@@ -326,9 +340,10 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
   @override
   Widget build(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
-    const supplierCardHeight = 88.0;
+    // Keep title + badge fully visible; supplier card only peeks into green.
     const headerBody = 56.0;
-    final headerTotal = topInset + headerBody + supplierCardHeight / 2;
+    const cardOverlap = 20.0;
+    const supplierCardHeight = 88.0;
 
     return PopScope(
       canPop: _lines.isEmpty,
@@ -340,30 +355,41 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
         backgroundColor: AppColors.scaffold(context),
         body: Column(
           children: [
-            SizedBox(
-              height: headerTotal,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  _buildGreenHeader(context, topInset: topInset),
-                  Positioned(
-                    left: 16,
-                    right: 16,
-                    bottom: 0,
-                    child: _buildSupplierCard(context),
-                  ),
-                ],
-              ),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                _buildGreenHeader(
+                  context,
+                  topInset: topInset,
+                  headerBody: headerBody,
+                  bottomPad: cardOverlap,
+                ),
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  top: topInset + headerBody + cardOverlap - 8,
+                  child: _buildSupplierCard(context),
+                ),
+              ],
             ),
+            // Reserve space for the overhanging supplier card.
+            SizedBox(height: supplierCardHeight - cardOverlap + 8),
             Expanded(
               child: Stack(
                 children: [
-                  ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 88),
-                    children: [
-                      if (_lines.isEmpty)
-                        _buildEmptyState(context)
-                      else
+                  if (_lines.isEmpty)
+                    // Vertically center empty illustration (no in-body CTA —
+                    // glassy floating + FAB is the only add control).
+                    Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+                        child: _buildEmptyState(context),
+                      ),
+                    )
+                  else
+                    ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+                      children: [
                         ...List.generate(_lines.length, (i) {
                           return Padding(
                             padding: EdgeInsets.only(
@@ -372,14 +398,13 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                             child: _buildLineCard(context, i),
                           );
                         }),
-                    ],
-                  ),
-                  if (_lines.isNotEmpty)
-                    Positioned(
-                      right: 16,
-                      bottom: 16,
-                      child: _buildGlassyAddFab(context),
+                      ],
                     ),
+                  Positioned(
+                    right: 16,
+                    bottom: 16,
+                    child: _buildGlassyAddFab(context),
+                  ),
                 ],
               ),
             ),
@@ -390,17 +415,22 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
     );
   }
 
-  Widget _buildGreenHeader(BuildContext context, {required double topInset}) {
+  Widget _buildGreenHeader(
+    BuildContext context, {
+    required double topInset,
+    required double headerBody,
+    required double bottomPad,
+  }) {
     final action = AppColors.action(context);
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.only(top: topInset),
+      padding: EdgeInsets.only(top: topInset, bottom: bottomPad),
       decoration: BoxDecoration(
         color: action,
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       child: SizedBox(
-        height: 56,
+        height: headerBody,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
@@ -508,7 +538,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.supplier.fullName,
+                    _supplierDisplayName(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -568,12 +598,13 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
       ),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(20, 32, 20, 24),
+        padding: const EdgeInsets.fromLTRB(24, 36, 24, 36),
         decoration: BoxDecoration(
-          color: AppColors.card(context),
+          color: AppColors.card(context).withValues(alpha: 0.72),
           borderRadius: BorderRadius.circular(18),
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(
               width: 78,
@@ -631,7 +662,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
             ),
             const SizedBox(height: 8),
             Text(
-              _l.cartEmptyForSupplier(widget.supplier.fullName),
+              _l.cartEmptyForSupplier(_supplierDisplayName()),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Literata',
@@ -639,13 +670,6 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                 height: 1.35,
                 color: AppColors.mutedText(context),
               ),
-            ),
-            const SizedBox(height: 22),
-            AppPillButton(
-              label: _l.addProductToCart,
-              icon: Icons.add_rounded,
-              expanded: true,
-              onPressed: _busy ? null : _addProduct,
             ),
           ],
         ),
@@ -743,50 +767,56 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
     );
   }
 
+  /// Circular glassy + FAB — translucent so footer / lines show underneath.
   Widget _buildGlassyAddFab(BuildContext context) {
     final action = AppColors.action(context);
     final isDark = AppColors.isDark(context);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(28),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: Material(
-          color: AppTheme.transparent,
-          child: InkWell(
-            onTap: _busy ? null : _addProduct,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: (isDark ? AppTheme.white : AppColors.card(context))
-                    .withValues(alpha: isDark ? 0.14 : 0.62),
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(
-                  color: action.withValues(alpha: 0.35),
-                  width: 1.2,
+    const size = 58.0;
+    return Tooltip(
+      message: _l.addProductToCart,
+      child: Material(
+        color: AppTheme.transparent,
+        child: InkWell(
+          onTap: _busy ? null : _addProduct,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.black.withValues(alpha: isDark ? 0.35 : 0.12),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.black.withValues(alpha: isDark ? 0.3 : 0.08),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.add_rounded, color: action, size: 20),
-                  const SizedBox(width: 6),
-                  Text(
-                    _l.addProductToCart,
-                    style: TextStyle(
-                      fontFamily: 'Literata',
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
-                      color: action,
+              ],
+            ),
+            child: ClipOval(
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: action.withValues(alpha: 0.45),
+                      width: 1.4,
+                    ),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        AppTheme.white.withValues(alpha: isDark ? 0.22 : 0.48),
+                        action.withValues(alpha: isDark ? 0.16 : 0.18),
+                      ],
                     ),
                   ),
-                ],
+                  child: Icon(
+                    Icons.add_rounded,
+                    size: 30,
+                    color: isDark ? AppTheme.white : action,
+                  ),
+                ),
               ),
             ),
           ),
@@ -850,15 +880,17 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                           color: AppColors.primaryText(context),
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _l.amountDueBreakdown,
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontSize: 11,
-                          color: AppColors.mutedText(context),
+                      if (!empty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          _l.amountDueBreakdown,
+                          style: TextStyle(
+                            fontFamily: 'Literata',
+                            fontSize: 11,
+                            color: AppColors.mutedText(context),
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),
@@ -868,7 +900,9 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                     fontFamily: 'Literata',
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.primaryText(context),
+                    color: empty
+                        ? AppColors.mutedText(context)
+                        : AppColors.primaryText(context),
                   ),
                 ),
               ],
@@ -1089,6 +1123,7 @@ class _PurchaseCartPaymentBody extends StatefulWidget {
 class _PurchaseCartPaymentBodyState extends State<_PurchaseCartPaymentBody> {
   late final TextEditingController _amountCtrl;
   String _method = 'Cash';
+  bool _amountExceeded = false;
 
   @override
   void initState() {
@@ -1102,6 +1137,22 @@ class _PurchaseCartPaymentBodyState extends State<_PurchaseCartPaymentBody> {
   void dispose() {
     _amountCtrl.dispose();
     super.dispose();
+  }
+
+  void _onAmountChanged(String value) {
+    final result = PaymentAmountInput.liveClamp(
+      rawText: value,
+      maxAmount: widget.amountDue,
+    );
+    if (result.exceeded && result.cappedDisplayText != null) {
+      _amountCtrl.value = TextEditingValue(
+        text: result.cappedDisplayText!,
+        selection: TextSelection.collapsed(
+          offset: result.cappedDisplayText!.length,
+        ),
+      );
+    }
+    setState(() => _amountExceeded = result.exceeded);
   }
 
   @override
@@ -1125,10 +1176,7 @@ class _PurchaseCartPaymentBodyState extends State<_PurchaseCartPaymentBody> {
           icon: Icons.check_circle_rounded,
           expanded: true,
           onPressed: () {
-            final raw = double.tryParse(
-                  _amountCtrl.text.replaceAll(',', '').trim(),
-                ) ??
-                0;
+            final raw = PaymentAmountInput.tryParse(_amountCtrl.text) ?? 0;
             final amount = PurchaseCartTotals.clampPaymentAmount(
               requested: raw,
               amountDue: widget.amountDue,
@@ -1157,10 +1205,16 @@ class _PurchaseCartPaymentBodyState extends State<_PurchaseCartPaymentBody> {
                 decoration: InputDecoration(
                   labelText: l.amountDue,
                   prefixText: '₹ ',
+                  helperText: _amountExceeded
+                      ? l.cannotExceedMax(
+                          MoneyFormat.amount(widget.amountDue),
+                        )
+                      : null,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
+                onChanged: _onAmountChanged,
               ),
             ],
           ),

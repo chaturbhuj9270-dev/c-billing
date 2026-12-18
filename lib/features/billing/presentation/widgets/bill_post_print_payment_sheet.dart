@@ -8,6 +8,7 @@ import 'package:c_billing/core/services/dashboard_refresh_service.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/utils/money_format.dart';
+import 'package:c_billing/core/utils/payment_amount_input.dart';
 import 'package:c_billing/features/billing/data/services/bill_sync_service.dart';
 import 'package:c_billing/features/billing/domain/entities/bill.dart';
 import 'package:c_billing/features/billing/domain/utils/bill_post_print_payment.dart';
@@ -330,8 +331,27 @@ class _BillPostPrintPaymentSheetState extends State<_BillPostPrintPaymentSheet> 
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
+                errorText: _error,
               ),
-              onChanged: (_) => setState(() => _error = null),
+              onChanged: (value) {
+                final result = PaymentAmountInput.liveClamp(
+                  rawText: value,
+                  maxAmount: _chargeable,
+                );
+                if (result.exceeded && result.cappedDisplayText != null) {
+                  _receivedController.value = TextEditingValue(
+                    text: result.cappedDisplayText!,
+                    selection: TextSelection.collapsed(
+                      offset: result.cappedDisplayText!.length,
+                    ),
+                  );
+                }
+                setState(() {
+                  _error = result.exceeded
+                      ? 'Cannot exceed ${MoneyFormat.rupee(_chargeable)}'
+                      : null;
+                });
+              },
             ),
           ],
           const SizedBox(height: 16),

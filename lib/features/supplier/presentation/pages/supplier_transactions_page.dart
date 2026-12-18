@@ -12,6 +12,7 @@ import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/utils/money_format.dart';
+import 'package:c_billing/core/utils/payment_amount_input.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -376,12 +377,31 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
+                          onChanged: (value) {
+                            final result = PaymentAmountInput.liveClamp(
+                              rawText: value,
+                              maxAmount: _pendingPayable,
+                            );
+                            if (result.exceeded &&
+                                result.cappedDisplayText != null) {
+                              amountCtrl.value = TextEditingValue(
+                                text: result.cappedDisplayText!,
+                                selection: TextSelection.collapsed(
+                                  offset: result.cappedDisplayText!.length,
+                                ),
+                              );
+                            }
+                            setSheetState(() {});
+                          },
                           validator: (v) {
-                            final n = double.tryParse((v ?? '').trim());
+                            final n = PaymentAmountInput.tryParse(v ?? '');
                             if (n == null || n <= 0) {
                               return _localizations.enterValidAmount;
                             }
-                            if (n > _pendingPayable + 0.009) {
+                            if (PaymentAmountInput.exceeds(
+                              requested: n,
+                              maxAmount: _pendingPayable,
+                            )) {
                               return _localizations
                                   .cannotExceedPendingPayable(
                                 _pendingPayable.toStringAsFixed(2),
@@ -456,7 +476,15 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                                 return;
                               }
                               final amount =
-                                  double.parse(amountCtrl.text.trim());
+                                  PaymentAmountInput.clampPaymentAmount(
+                                requested:
+                                    PaymentAmountInput.tryParse(
+                                          amountCtrl.text,
+                                        ) ??
+                                        0,
+                                maxAmount: _pendingPayable,
+                              );
+                              if (amount <= 0) return;
                               try {
                                 await SupplierTransactionOfflineController
                                     .instance

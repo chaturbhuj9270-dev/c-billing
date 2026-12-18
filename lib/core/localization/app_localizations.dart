@@ -16629,4 +16629,26 @@ class AppLocalizations {
     }
   }
 
+  String cannotExceedPending(String amount) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.cannotExceedPending(amount);
+      case 'Marathi':
+        return MarathiLocalization.cannotExceedPending(amount);
+      default:
+        return EnglishLocalization.cannotExceedPending(amount);
+    }
+  }
+
+  String cannotExceedMax(String amount) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.cannotExceedMax(amount);
+      case 'Marathi':
+        return MarathiLocalization.cannotExceedMax(amount);
+      default:
+        return EnglishLocalization.cannotExceedMax(amount);
+    }
+  }
+
 }

@@ -19,6 +19,8 @@ import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
+import 'package:c_billing/core/utils/money_format.dart';
+import 'package:c_billing/core/utils/payment_amount_input.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 
 // Page to display customer details, pending balance, and transaction history Also provides functionality to receive payments
@@ -1076,6 +1078,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
   final _referenceController = TextEditingController();
   PaymentMode _selectedPaymentMode = PaymentMode.cash;
   bool _isProcessing = false;
+  bool _amountExceeded = false;
 
   @override
   void dispose() {
@@ -1085,20 +1088,41 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
     super.dispose();
   }
 
+  double get _maxPending => widget.customer.currentPendingAmount;
+
   double get _enteredAmount {
-    return double.tryParse(_amountController.text) ?? 0.0;
+    return PaymentAmountInput.clampToMax(
+      requested: PaymentAmountInput.tryParse(_amountController.text) ?? 0.0,
+      maxAmount: _maxPending,
+    );
   }
 
   double get _newBalance {
-    return (widget.customer.currentPendingAmount - _enteredAmount).clamp(
-      0.0,
-      double.infinity,
-    );
+    return (_maxPending - _enteredAmount).clamp(0.0, double.infinity);
   }
 
   bool get _isValidAmount {
     return _enteredAmount > 0 &&
-        _enteredAmount <= widget.customer.currentPendingAmount;
+        !PaymentAmountInput.exceeds(
+          requested: _enteredAmount,
+          maxAmount: _maxPending,
+        );
+  }
+
+  void _onAmountChanged(String value) {
+    final result = PaymentAmountInput.liveClamp(
+      rawText: value,
+      maxAmount: _maxPending,
+    );
+    if (result.exceeded && result.cappedDisplayText != null) {
+      _amountController.value = TextEditingValue(
+        text: result.cappedDisplayText!,
+        selection: TextSelection.collapsed(
+          offset: result.cappedDisplayText!.length,
+        ),
+      );
+    }
+    setState(() => _amountExceeded = result.exceeded);
   }
 
   Future<void> _processPayment() async {
@@ -1106,7 +1130,10 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
 
     setState(() => _isProcessing = true);
 
-    final paidAmount = _enteredAmount;
+    final paidAmount = PaymentAmountInput.clampPaymentAmount(
+      requested: _enteredAmount,
+      maxAmount: _maxPending,
+    );
     final notes = _notesController.text.trim().isNotEmpty
         ? _notesController.text.trim()
         : 'Payment received';
@@ -1253,6 +1280,14 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
                   fontWeight: FontWeight.w600,
                 ),
                 hintText: '0.00',
+                helperText: _amountExceeded
+                    ? 'Cannot exceed pending ${MoneyFormat.rupee(_maxPending)}'
+                    : null,
+                helperStyle: TextStyle(
+                  color: AppTheme.grey600,
+                  fontFamily: 'Literata',
+                  fontSize: 12,
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -1264,7 +1299,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
                   ),
                 ),
               ),
-              onChanged: (_) => setState(() {}),
+              onChanged: _onAmountChanged,
             ),
             // Quick amount buttons
             const SizedBox(height: 12),
@@ -1275,7 +1310,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
                 _buildQuickAmountButton(1000),
                 _buildQuickAmountButton(2000),
                 _buildQuickAmountButton(
-                  widget.customer.currentPendingAmount,
+                  _maxPending,
                   label: 'Full',
                 ),
               ],
@@ -1422,10 +1457,12 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
   Widget _buildQuickAmountButton(double amount, {String? label}) {
     return OutlinedButton(
       onPressed: () {
-        _amountController.text = amount.toStringAsFixed(
-          amount == amount.roundToDouble() ? 0 : 2,
+        final capped = PaymentAmountInput.clampToMax(
+          requested: amount,
+          maxAmount: _maxPending,
         );
-        setState(() {});
+        _amountController.text = MoneyFormat.amount(capped);
+        setState(() => _amountExceeded = false);
       },
       style: OutlinedButton.styleFrom(
         side: BorderSide(color: AppColors.accent(context)),

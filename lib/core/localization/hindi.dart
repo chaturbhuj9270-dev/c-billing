@@ -2007,4 +2007,8 @@ class HindiLocalization {
   static const String viewSupplierLedger = 'सप्लायर लेजर';
   static String cannotExceedPendingPayable(String amount) =>
       'बकाया देय ₹$amount से अधिक नहीं हो सकता';
+  static String cannotExceedPending(String amount) =>
+      'बकाया ₹$amount से अधिक नहीं हो सकता';
+  static String cannotExceedMax(String amount) =>
+      '₹$amount से अधिक नहीं हो सकता';
 }

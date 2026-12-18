@@ -2008,4 +2008,8 @@ class MarathiLocalization {
   static const String viewSupplierLedger = 'पुरवठादार लेजर';
   static String cannotExceedPendingPayable(String amount) =>
       'थकबाकी देय ₹$amount पेक्षा जास्त असू शकत नाही';
+  static String cannotExceedPending(String amount) =>
+      'थकबाकी ₹$amount पेक्षा जास्त असू शकत नाही';
+  static String cannotExceedMax(String amount) =>
+      '₹$amount पेक्षा जास्त असू शकत नाही';
 }

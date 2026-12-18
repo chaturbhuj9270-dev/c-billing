@@ -56,6 +56,25 @@ void main() {
       );
     });
 
+    test('session amount due is 0 when cart has no lines', () {
+      expect(
+        PurchaseCartTotals.sessionAmountDue(
+          previousPendingPayable: 4000,
+          cartGrandTotal: 0,
+          cartHasLines: false,
+        ),
+        0,
+      );
+      expect(
+        PurchaseCartTotals.sessionAmountDue(
+          previousPendingPayable: 4000,
+          cartGrandTotal: 500,
+          cartHasLines: true,
+        ),
+        4500,
+      );
+    });
+
     test('clamp payment never exceeds due', () {
       expect(
         PurchaseCartTotals.clampPaymentAmount(
@@ -158,7 +177,15 @@ void main() {
       expect(src.contains('_buildGlassyAddFab'), isTrue);
       expect(src.contains('cartItemsBadge'), isTrue);
       expect(src.contains('amountDueBreakdown'), isTrue);
+      expect(src.contains('sessionAmountDue'), isTrue);
       expect(src.contains('BackdropFilter'), isTrue);
+      // Empty state has no solid in-body Add pill — glassy circular FAB only.
+      final emptyStart = src.indexOf('Widget _buildEmptyState');
+      final emptyEnd = src.indexOf('Widget _buildLineCard');
+      expect(emptyStart, greaterThanOrEqualTo(0));
+      expect(emptyEnd, greaterThan(emptyStart));
+      final emptySrc = src.substring(emptyStart, emptyEnd);
+      expect(emptySrc.contains('AppPillButton'), isFalse);
       expect(src.contains('_buildPendingChip'), isFalse);
       expect(
         src.contains('CustomerTransactionOfflineController'),

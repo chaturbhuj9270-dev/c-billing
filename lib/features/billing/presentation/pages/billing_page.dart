@@ -39,6 +39,7 @@ import 'package:c_billing/core/services/pack_unit_conversion.dart';
 import 'package:c_billing/core/services/unit_catalog_service.dart';
 import 'package:c_billing/core/utils/qty.dart';
 import 'package:c_billing/core/utils/money_format.dart';
+import 'package:c_billing/core/utils/payment_amount_input.dart';
 import 'package:c_billing/core/utils/product_id_matching.dart';
 import 'package:c_billing/core/services/barcode_service.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
@@ -7680,29 +7681,26 @@ class _BillingPageState extends State<BillingPage> {
                                   ),
                                 ),
                                 onChanged: (value) {
-                                  final parsed = double.tryParse(value) ?? 0.0;
-                                  final exceeds = parsed > _finalAmount;
-                                  if (exceeds) {
-                                    // Received can never be more than the bill
-                                    // total: reset the field to the total.
-                                    final capped = _finalAmount.toStringAsFixed(
-                                      2,
-                                    );
+                                  // Live-clamp via shared PaymentAmountInput
+                                  // (same policy as receive-payment / cart).
+                                  final result = PaymentAmountInput.liveClamp(
+                                    rawText: value,
+                                    maxAmount: _finalAmount,
+                                  );
+                                  if (result.exceeded &&
+                                      result.cappedDisplayText != null) {
                                     _receivedAmountController.value =
                                         TextEditingValue(
-                                          text: capped,
-                                          selection: TextSelection.collapsed(
-                                            offset: capped.length,
-                                          ),
-                                        );
+                                      text: result.cappedDisplayText!,
+                                      selection: TextSelection.collapsed(
+                                        offset:
+                                            result.cappedDisplayText!.length,
+                                      ),
+                                    );
                                   }
                                   setState(() {
-                                    _receivedExceedsTotal = exceeds;
-                                    // Cap received amount at final amount
-                                    _receivedAmount = parsed.clamp(
-                                      0.0,
-                                      _finalAmount,
-                                    );
+                                    _receivedExceedsTotal = result.exceeded;
+                                    _receivedAmount = result.clamped;
                                   });
                                 },
                               ),

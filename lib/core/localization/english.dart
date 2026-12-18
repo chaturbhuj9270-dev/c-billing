@@ -1998,4 +1998,8 @@ class EnglishLocalization {
   static const String viewSupplierLedger = 'Supplier ledger';
   static String cannotExceedPendingPayable(String amount) =>
       'Cannot exceed pending payable ₹$amount';
+  static String cannotExceedPending(String amount) =>
+      'Cannot exceed pending ₹$amount';
+  static String cannotExceedMax(String amount) =>
+      'Cannot exceed ₹$amount';
 }
