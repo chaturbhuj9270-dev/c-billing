@@ -1388,6 +1388,7 @@
       ],
       "invariants": [
         "All user-facing report/invoice PDFs share ReportBrandingFooter (ensureLogoLoaded + build/below): bill report, purchase report, stock/inventory, expense (via unified export), customer pending, event/order report + A4 invoice, GST tally/compliance PDFs, ReportPdfGenerator, unified export, and bill print Normal A4 / POS PDF.",
+        "Every MultiPage report PDF places a small top-right mark via ReportBrandingFooter.withTopRightMark / topRightMark (headerLogoHeight ~14pt): logo + 'Visit www.cbillings.com' — bill, purchase, stock/inventory, unified export, ReportPdfGenerator, event/order report, customer pending, GST compliance and GST tally.",
         "Footer copy is exactly 'Visit www.cbillings.com' with assets/images/app_logo.png at defaultLogoHeight in the 16\u201324pt band; logo bytes load once. Thermal ESC/POS adds text-only thermalVisitLine after thank-you (logo optional/skipped).",
         "Branding is presentation-only: no BillPrintTotals, SaleReturnMath, FIFO, GST math, or CustomerTransactionOfflineController changes. IndicPdfText / IndicPdfTable paths for shop/customer/product names stay intact.",
         "No Timer.periodic and no Firestore collection .snapshots() for branding."
@@ -1410,6 +1411,14 @@
           "contains": "static pw.Widget below"
         },
         {
+          "file": "lib/core/printing/report_branding_footer.dart",
+          "contains": "static pw.Widget withTopRightMark"
+        },
+        {
+          "file": "lib/core/printing/report_branding_footer.dart",
+          "contains": "headerLogoHeight"
+        },
+        {
           "file": "lib/core/printing/services/pdf_bill_service.dart",
           "contains": "ReportBrandingFooter.build"
         },
@@ -1419,7 +1428,15 @@
         },
         {
           "file": "lib/features/billing/data/services/bill_report_pdf_generator.dart",
+          "contains": "ReportBrandingFooter.withTopRightMark"
+        },
+        {
+          "file": "lib/features/billing/data/services/bill_report_pdf_generator.dart",
           "contains": "ReportBrandingFooter.below"
+        },
+        {
+          "file": "lib/features/reports/data/services/unified_report_export_service.dart",
+          "contains": "ReportBrandingFooter.withTopRightMark"
         },
         {
           "file": "lib/features/reports/data/services/unified_report_export_service.dart",
@@ -1427,7 +1444,35 @@
         },
         {
           "file": "lib/features/customer/data/services/customer_pending_report_service.dart",
+          "contains": "ReportBrandingFooter.withTopRightMark"
+        },
+        {
+          "file": "lib/features/customer/data/services/customer_pending_report_service.dart",
           "contains": "ReportBrandingFooter.build"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_export_service.dart",
+          "contains": "ReportBrandingFooter.withTopRightMark"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_tally_pdf_builder.dart",
+          "contains": "ReportBrandingFooter.withTopRightMark"
+        },
+        {
+          "file": "lib/features/event_order/data/services/event_order_report_pdf_generator.dart",
+          "contains": "ReportBrandingFooter.withTopRightMark"
+        },
+        {
+          "file": "lib/core/services/inventory_report_service.dart",
+          "contains": "ReportBrandingFooter.withTopRightMark"
+        },
+        {
+          "file": "lib/features/inventory_management/data/services/purchase_report_pdf_generator.dart",
+          "contains": "ReportBrandingFooter.withTopRightMark"
+        },
+        {
+          "file": "lib/features/reports/data/services/report_pdf_generator.dart",
+          "contains": "ReportBrandingFooter.withTopRightMark"
         }
       ],
       "forbidden": [
@@ -3792,9 +3837,26 @@
         "LocalUserDataGuard.clearAllUserData calls ShopRepository.clearSharedCache() so the process-wide shop (UPI/logo) cache cannot leak to the next account after logout.",
         "LocalUserDataGuard.clearAllUserData also calls BillTaxSettings.clearAllPrefs so bill tax toggles (legacy + owner-scoped) do not leak across accounts on logout.",
         "gateLogin and claimReplacingOtherDevice write session/active inside a Firestore transaction (atomic read-modify-write).",
-        "When twoStepVerificationEnabled, gateLogin(claimIfAllowed: true) requires recent users/{uid}/security/loginVerified (15 min) or in-session OTP success; verifyLoginOtp Cloud Function writes that stamp via Admin SDK."
+        "When twoStepVerificationEnabled, gateLogin(claimIfAllowed: true) requires recent users/{uid}/security/loginVerified (15 min) or in-session OTP success; verifyLoginOtp Cloud Function writes that stamp via Admin SDK.",
+        "Blocked-other-device dialog (ActiveSessionPrompts.showBlockedDialog) uses frosted glass chrome like GlassyToast / bottom tabs: BackdropFilter blur, warning-tinted fill, gloss sheen, GlassBevelBorderPainter rim — not a plain opaque AlertDialog. The dialog shows assets/images/app_logo.png (not a Material devices icon) in the header circle. Actions and claimReplacingOtherDevice behaviour are unchanged."
       ],
       "anchors": [
+        {
+          "file": "lib/core/ui/active_session_prompts.dart",
+          "contains": "assets/images/app_logo.png"
+        },
+        {
+          "file": "lib/core/ui/active_session_prompts.dart",
+          "contains": "GlassBevelBorderPainter"
+        },
+        {
+          "file": "lib/core/ui/active_session_prompts.dart",
+          "contains": "BackdropFilter"
+        },
+        {
+          "file": "lib/core/ui/active_session_prompts.dart",
+          "contains": "_GlassySessionBlockedDialog"
+        },
         {
           "file": "lib/core/services/local_user_data_guard.dart",
           "contains": "ShopRepository.clearSharedCache()"
@@ -3910,6 +3972,11 @@
           "file": "lib/core/services/active_session_service.dart",
           "contains": ".snapshots()",
           "why": "no remote force-signout listener; check-at-login + explicit dialog action is enough"
+        },
+        {
+          "file": "lib/core/ui/active_session_prompts.dart",
+          "contains": "AlertDialog(",
+          "why": "blocked session prompt must stay frosted glass, not plain Material AlertDialog"
         }
       ],
       "tests": [
@@ -5285,10 +5352,11 @@
         "Optional nested pack (Box\u2192Bottle\u2192base): innerUnit/innerUnitsPerPack/baseQtyPerInner nullable; when unset, single-level pack behaviour unchanged. Effective unitsPerPack = innerUnitsPerPack \u00d7 baseQtyPerInner is persisted so PackUnitConversion.toBaseQuantity / hasPack keep working. FIFO/stock stay base-only. Billing may sell Box/Bottle/base when nested configured.",
         "Edit Purchase for pack products shows the same master/subunit pricing fields as Add (units-per-master, Purchase ₹/master, auto ₹/subunit, Sale ₹/master, Sale ₹/subunit) via PackPurchasePricing.seedEditPackForm / resolveEditPackSave; FIFO batch still stores base qty and base unit cost. Non-pack edits keep the flat purchase+sale row.",
         "Billing _findProductById uses billLineProductId (strip `_batch_`) + productIdsMatch so cart lines keyed as productId_batch_N still load packSalesPrice when switching Strip↔Tablet; never treat pack list price as per-base without ÷ unitsPerPack.",
-        "Cart sell-unit chips call BillCartSaleUnit.apply via _applyCartSaleUnit with catalogUnitsPerPack + pack/effectivePackSalesPrice so Tablet↔Strip recalculates sellingPrice, base qty (min one pack), and line/bill subtotal — never label-only when the line's unitsPerPack was stuck at 1.",
+        "Cart sell-unit chips call BillCartSaleUnit.apply via _applyCartSaleUnit with catalogUnitsPerPack + pack/effectivePackSalesPrice so Tablet↔Strip recalculates sellingPrice and line/bill subtotal — never label-only when the line's unitsPerPack was stuck at 1.",
+        "BillCartSaleUnit resets qty to 1 of the newly selected unit (1 pack / 1 inner / 1 base), matching BatchSelectionSheet unit chips — Box→Item must be 1×item price (e.g. ₹250), not leftover pack base qty × item price (₹2500).",
         "Add/Edit Purchase and Billing sell-price edit require sale strictly above cost via SalePricePolicy (same unit / pack-aware base terms); soft GlassyToast.warning blocks save/apply. Does not change PackPurchasePricing, FIFO, GST or ledger writers.",
         "BatchSelectionSheet supportsPackSell uses PackUnitConversion.hasPack (not Purchase Settings isUnitAvailable) so master/subunit chips show for configured pack products. Billing batch cards do not show Cost Price (purchasePrice stays on BillItem for COGS only).",
-        "Inline cart qty TextFields refresh on sellUnit change via billItemQtyDisplayBasisChanged / billItemDisplayQtyText so Box→Item with unchanged base qty shows N (not stale 1) while lineTotal stays sellingPrice×baseQty."
+        "Inline cart qty TextFields refresh on sellUnit/qty basis change via billItemQtyDisplayBasisChanged / billItemDisplayQtyText so chip switches update the displayed qty with the new unit."
       ],
       "anchors": [
         {

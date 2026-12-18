@@ -115,12 +115,14 @@ class InventoryReportService {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(32),
-        header: (context) => _buildPdfHeader(
-          reportTitle,
-          dateStr,
-          finalShopName,
-          reportSubtitle,
-          indic: indic,
+        header: (context) => ReportBrandingFooter.withTopRightMark(
+          _buildPdfHeader(
+            reportTitle,
+            dateStr,
+            finalShopName,
+            reportSubtitle,
+            indic: indic,
+          ),
         ),
         footer: (context) => _buildPdfFooter(context),
         build: (context) => [
@@ -575,12 +577,14 @@ class InventoryReportService {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(32),
-        header: (context) => _buildPdfHeader(
-          reportTitle,
-          dateStr,
-          finalShopName,
-          reportSubtitle,
-          indic: indic,
+        header: (context) => ReportBrandingFooter.withTopRightMark(
+          _buildPdfHeader(
+            reportTitle,
+            dateStr,
+            finalShopName,
+            reportSubtitle,
+            indic: indic,
+          ),
         ),
         footer: (context) => _buildPdfFooter(context),
         build: (context) => [
@@ -627,12 +631,14 @@ class InventoryReportService {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(32),
-        header: (context) => _buildPdfHeader(
-          reportTitle,
-          dateStr,
-          finalShopName,
-          reportSubtitle,
-          indic: indic,
+        header: (context) => ReportBrandingFooter.withTopRightMark(
+          _buildPdfHeader(
+            reportTitle,
+            dateStr,
+            finalShopName,
+            reportSubtitle,
+            indic: indic,
+          ),
         ),
         footer: (context) => _buildPdfFooter(context),
         build: (context) => [

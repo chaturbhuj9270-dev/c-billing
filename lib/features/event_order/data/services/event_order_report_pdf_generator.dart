@@ -144,20 +144,22 @@ class EventOrderReportPdfGenerator {
         pw.MultiPage(
           pageFormat: PdfPageFormat.a4.landscape,
           margin: const pw.EdgeInsets.all(12),
-          header: (context) => _buildCompactHeader(
-            shopDetails: shopDetails,
-            reportTitle: reportTitle,
-            filterDescription: filterDescription,
-            generatedAt: now,
-            totalOrders: orders.length,
-            confirmedCount: confirmedCount,
-            pendingCount: pendingCount,
-            deliveredCount: deliveredCount,
-            cancelledCount: cancelledCount,
-            totalAmount: totalAmount,
-            totalAdvance: totalAdvance,
-            totalDue: totalDue,
-            indic: indic,
+          header: (context) => ReportBrandingFooter.withTopRightMark(
+            _buildCompactHeader(
+              shopDetails: shopDetails,
+              reportTitle: reportTitle,
+              filterDescription: filterDescription,
+              generatedAt: now,
+              totalOrders: orders.length,
+              confirmedCount: confirmedCount,
+              pendingCount: pendingCount,
+              deliveredCount: deliveredCount,
+              cancelledCount: cancelledCount,
+              totalAmount: totalAmount,
+              totalAdvance: totalAdvance,
+              totalDue: totalDue,
+              indic: indic,
+            ),
           ),
           footer: (context) => ReportBrandingFooter.below(
             _buildCompactFooter(

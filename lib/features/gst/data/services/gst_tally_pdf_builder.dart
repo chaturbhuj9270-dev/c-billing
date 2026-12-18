@@ -405,6 +405,9 @@ class GstTallyPdfBuilder {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.fromLTRB(28, 26, 28, 26),
+        header: (ctx) => ReportBrandingFooter.withTopRightMark(
+          pw.SizedBox(height: 0),
+        ),
         footer: (ctx) => ReportBrandingFooter.below(
           pw.Padding(
             padding: const pw.EdgeInsets.only(top: 8),

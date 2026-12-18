@@ -946,43 +946,45 @@ class GstExportService {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.fromLTRB(22, 22, 22, 28),
-        header: (ctx) => pw.Container(
-          padding: const pw.EdgeInsets.only(bottom: 6),
-          margin: const pw.EdgeInsets.only(bottom: 8),
-          decoration: const pw.BoxDecoration(
-            border: pw.Border(
-              bottom: pw.BorderSide(color: PdfColors.teal900, width: 1),
+        header: (ctx) => ReportBrandingFooter.withTopRightMark(
+          pw.Container(
+            padding: const pw.EdgeInsets.only(bottom: 6),
+            margin: const pw.EdgeInsets.only(bottom: 8),
+            decoration: const pw.BoxDecoration(
+              border: pw.Border(
+                bottom: pw.BorderSide(color: PdfColors.teal900, width: 1),
+              ),
             ),
-          ),
-          child: pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: pw.CrossAxisAlignment.end,
-            children: [
-              pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  indic.text(
-                    shopLabel,
-                    style: titleStyle,
-                    asciiSafe: IndicPdfTable.pdfSafe,
-                  ),
-                  pw.Text(
-                    'GSTIN: ${report.shopGstin?.isNotEmpty == true ? report.shopGstin : 'Not Configured'}',
-                    style: smallStyle,
-                  ),
-                ],
-              ),
-              pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.end,
-                children: [
-                  pw.Text('GST COMPLIANCE REPORT (TALLY FORMAT)', style: subSectionStyle),
-                  pw.Text(
-                    'Period: ${report.period.label}  |  FP: ${report.period.fp}',
-                    style: smallStyle,
-                  ),
-                ],
-              ),
-            ],
+            child: pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: pw.CrossAxisAlignment.end,
+              children: [
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    indic.text(
+                      shopLabel,
+                      style: titleStyle,
+                      asciiSafe: IndicPdfTable.pdfSafe,
+                    ),
+                    pw.Text(
+                      'GSTIN: ${report.shopGstin?.isNotEmpty == true ? report.shopGstin : 'Not Configured'}',
+                      style: smallStyle,
+                    ),
+                  ],
+                ),
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.end,
+                  children: [
+                    pw.Text('GST COMPLIANCE REPORT (TALLY FORMAT)', style: subSectionStyle),
+                    pw.Text(
+                      'Period: ${report.period.label}  |  FP: ${report.period.fp}',
+                      style: smallStyle,
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
         footer: (ctx) => ReportBrandingFooter.below(

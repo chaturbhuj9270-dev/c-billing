@@ -22,6 +22,11 @@ void main() {
       expect(ReportBrandingFooter.defaultLogoHeight, inInclusiveRange(16, 24));
     });
 
+    test('header logo height stays small for top-right report mark', () {
+      expect(ReportBrandingFooter.headerLogoHeight, lessThanOrEqualTo(16));
+      expect(ReportBrandingFooter.headerLogoHeight, greaterThanOrEqualTo(10));
+    });
+
     test('build returns a widget with and without logo bytes', () {
       ReportBrandingFooter.debugSetLogoBytes(Uint8List(0));
       expect(ReportBrandingFooter.build(), isA<pw.Widget>());
@@ -35,6 +40,34 @@ void main() {
       expect(ReportBrandingFooter.build(logoHeight: 16), isA<pw.Widget>());
       expect(
         ReportBrandingFooter.below(pw.SizedBox()),
+        isA<pw.Widget>(),
+      );
+    });
+
+    test('topRightMark and withTopRightMark return widgets', () {
+      ReportBrandingFooter.debugSetLogoBytes(Uint8List(0));
+      expect(ReportBrandingFooter.topRightMark(), isA<pw.Widget>());
+      expect(
+        ReportBrandingFooter.withTopRightMark(pw.SizedBox()),
+        isA<pw.Widget>(),
+      );
+
+      ReportBrandingFooter.debugSetLogoBytes(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        ),
+      );
+      expect(
+        ReportBrandingFooter.topRightMark(
+          logoHeight: ReportBrandingFooter.headerLogoHeight,
+        ),
+        isA<pw.Widget>(),
+      );
+      expect(
+        ReportBrandingFooter.withTopRightMark(
+          pw.Text('Report'),
+          logoHeight: ReportBrandingFooter.headerLogoHeight,
+        ),
         isA<pw.Widget>(),
       );
     });

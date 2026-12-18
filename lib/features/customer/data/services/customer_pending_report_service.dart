@@ -348,6 +348,9 @@ class CustomerPendingReportService {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.all(28),
+        header: (context) => ReportBrandingFooter.withTopRightMark(
+          pw.SizedBox(height: 0),
+        ),
         build: (context) => [
           pw.Row(
             crossAxisAlignment: pw.CrossAxisAlignment.start,

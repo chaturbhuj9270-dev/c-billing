@@ -5,15 +5,20 @@ import 'package:pdf/widgets.dart' as pw;
 
 /// Shared c-billings.com branding for user-facing report / invoice PDFs.
 ///
-/// Load once via [ensureLogoLoaded], then place [build] at the end of a page
-/// or under an existing MultiPage footer with [below]. Thermal ESC/POS uses
-/// [thermalVisitLine] (text only).
+/// Load once via [ensureLogoLoaded], then:
+/// - [topRightMark] / [withTopRightMark] for a small logo + visit line at the
+///   top-right of every report page header
+/// - [build] / [below] for the centered page footer
+/// Thermal ESC/POS uses [thermalVisitLine] (text only).
 abstract final class ReportBrandingFooter {
   static const String visitLine = 'Visit www.cbillings.com';
   static const String logoAssetPath = 'assets/images/app_logo.png';
 
   /// Compact logo height (16–24pt range).
   static const double defaultLogoHeight = 18;
+
+  /// Smaller mark for top-right report headers (keeps chrome light).
+  static const double headerLogoHeight = 14;
 
   static Uint8List? _logoBytes;
   static pw.ImageProvider? _logoImage;
@@ -74,6 +79,51 @@ abstract final class ReportBrandingFooter {
           ],
         ),
       ),
+    );
+  }
+
+  /// Small top-right logo + visit line for report page headers.
+  static pw.Widget topRightMark({double logoHeight = headerLogoHeight}) {
+    final image = _logoImage;
+    return pw.Column(
+      mainAxisSize: pw.MainAxisSize.min,
+      crossAxisAlignment: pw.CrossAxisAlignment.end,
+      children: [
+        if (image != null) ...[
+          pw.Image(
+            image,
+            height: logoHeight,
+            fit: pw.BoxFit.contain,
+          ),
+          pw.SizedBox(height: 2),
+        ],
+        pw.Text(
+          visitLine,
+          textAlign: pw.TextAlign.right,
+          style: const pw.TextStyle(
+            fontSize: 7,
+            color: PdfColors.grey600,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Places [topRightMark] above an existing MultiPage header.
+  static pw.Widget withTopRightMark(
+    pw.Widget header, {
+    double logoHeight = headerLogoHeight,
+  }) {
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+      children: [
+        pw.Align(
+          alignment: pw.Alignment.centerRight,
+          child: topRightMark(logoHeight: logoHeight),
+        ),
+        pw.SizedBox(height: 6),
+        header,
+      ],
     );
   }
 

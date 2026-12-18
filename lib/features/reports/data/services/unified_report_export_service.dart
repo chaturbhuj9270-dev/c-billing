@@ -84,35 +84,37 @@ class UnifiedReportExportService {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4.landscape,
         margin: const pw.EdgeInsets.all(18),
-        header: (context) => pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                pw.Expanded(
-                  child: cache.text(
-                    title,
-                    style: pw.TextStyle(
-                      fontSize: 16,
-                      fontWeight: pw.FontWeight.bold,
+        header: (context) => ReportBrandingFooter.withTopRightMark(
+          pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Expanded(
+                    child: cache.text(
+                      title,
+                      style: pw.TextStyle(
+                        fontSize: 16,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                      asciiSafe: IndicPdfTable.pdfSafe,
                     ),
-                    asciiSafe: IndicPdfTable.pdfSafe,
                   ),
-                ),
-                pw.Text(now, style: const pw.TextStyle(fontSize: 10)),
-              ],
-            ),
-            pw.SizedBox(height: 4),
-            cache.text(
-              filter,
-              style: const pw.TextStyle(fontSize: 9),
-              asciiSafe: IndicPdfTable.pdfSafe,
-            ),
-            pw.SizedBox(height: 6),
-            pw.Divider(thickness: 1.2),
-            pw.SizedBox(height: 6),
-          ],
+                  pw.Text(now, style: const pw.TextStyle(fontSize: 10)),
+                ],
+              ),
+              pw.SizedBox(height: 4),
+              cache.text(
+                filter,
+                style: const pw.TextStyle(fontSize: 9),
+                asciiSafe: IndicPdfTable.pdfSafe,
+              ),
+              pw.SizedBox(height: 6),
+              pw.Divider(thickness: 1.2),
+              pw.SizedBox(height: 6),
+            ],
+          ),
         ),
         footer: (context) => ReportBrandingFooter.below(
           pw.Column(

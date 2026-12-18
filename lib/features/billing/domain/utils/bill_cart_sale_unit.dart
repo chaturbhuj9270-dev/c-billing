@@ -27,6 +27,10 @@ class BillCartSaleUnitResult {
 /// Prefer [catalogUnitsPerPack] / [packSalesPrice] from the product catalog over
 /// stale [itemUnitsPerPack] on the line (chips use catalog; a line stuck at
 /// unitsPerPack=1 must not only rename the unit).
+///
+/// Qty always starts at **1 of the new sell unit** (1 Box → N base; Item → 1),
+/// matching [BatchSelectionSheet] unit chips — never leave pack base qty after
+/// switching to subunit (that showed 10×₹250 when Item was selected).
 class BillCartSaleUnit {
   BillCartSaleUnit._();
 
@@ -72,27 +76,29 @@ class BillCartSaleUnit {
       unitsPerPack: unitsPerPack,
     );
 
-    var qty = currentBaseQty;
+    // Match BatchSelectionSheet: every unit chip starts qty at 1 of that unit.
+    // Keeping pack base qty (e.g. 10) after Box→Item made 10×₹250 look like a
+    // "master" total while Item was selected.
+    double qty;
     if (sellingAsPack) {
       final onePack = unitsPerPack.toDouble();
-      if (qty < onePack - Qty.epsilon && maxStock >= onePack - Qty.epsilon) {
-        qty = onePack;
-      } else if (qty > maxStock) {
-        qty = maxStock;
-      }
+      qty = maxStock >= onePack - Qty.epsilon
+          ? onePack
+          : (maxStock > 0 ? maxStock : 0.0);
     } else if (sellingAsInner) {
-      final oneInner = resolvedBasePerInner ?? 1;
-      if (qty < oneInner - Qty.epsilon && maxStock >= oneInner - Qty.epsilon) {
-        qty = oneInner;
-      } else if (qty > maxStock) {
-        qty = maxStock;
-      }
+      final oneInner = (resolvedBasePerInner ?? 1).toDouble();
+      qty = maxStock >= oneInner - Qty.epsilon
+          ? oneInner
+          : (maxStock > 0 ? maxStock : 0.0);
     } else if (newSellUnit.toLowerCase() == 'gm' ||
         newSellUnit.toLowerCase() == 'ml') {
-      // leave fractional qty as-is
-    } else {
+      // gm/ml quick chips set absolute qty themselves; preserve if already set.
+      qty = currentBaseQty;
       if (qty > maxStock) qty = maxStock;
-      if (qty <= 0 && maxStock > 0) qty = maxStock < 1 ? maxStock : 1.0;
+    } else {
+      qty = maxStock <= 0
+          ? 0.0
+          : (maxStock < 1 - Qty.epsilon ? maxStock : 1.0);
     }
 
     return BillCartSaleUnitResult(

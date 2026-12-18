@@ -80,7 +80,9 @@ class ReportPdfGenerator {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4.landscape,
         margin: const pw.EdgeInsets.all(24),
-        header: (context) => _buildHeader(report, context),
+        header: (context) => ReportBrandingFooter.withTopRightMark(
+              _buildHeader(report, context),
+            ),
         footer: (context) =>
             ReportBrandingFooter.below(_buildFooter(context)),
         build: (context) => [
@@ -257,14 +259,6 @@ class ReportPdfGenerator {
           pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.end,
             children: [
-              pw.Text(
-                'C-Billing',
-                style: pw.TextStyle(
-                  fontSize: 14,
-                  fontWeight: pw.FontWeight.bold,
-                  color: _green,
-                ),
-              ),
               pw.Text(
                 'Total Products: ${report.totalProducts}',
                 style: pw.TextStyle(

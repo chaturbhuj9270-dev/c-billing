@@ -5736,7 +5736,8 @@ class _BillingPageState extends State<BillingPage> {
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: GestureDetector(
-        onTap: enabled ? onTap : null,
+        // Skip when already selected so retapping Item does not reset qty to 1.
+        onTap: (enabled && !selected) ? onTap : null,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
