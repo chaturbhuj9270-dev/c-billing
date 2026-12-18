@@ -276,7 +276,8 @@ class _GlassySessionBlockedDialogState
                                       height: 44,
                                       fit: BoxFit.cover,
                                       gaplessPlayback: true,
-                                      errorBuilder: (_, __, ___) => Icon(
+                                      errorBuilder: (context, error, stackTrace) =>
+                                          Icon(
                                         Icons.devices_other_rounded,
                                         color: accent,
                                         size: 24,
