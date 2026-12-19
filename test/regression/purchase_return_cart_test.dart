@@ -132,6 +132,28 @@ void main() {
       ).readAsStringSync();
       expect(src.contains('PurchaseSupplierPickSheet'), isTrue);
       expect(src.contains('ReturnCartSessionPage'), isTrue);
+      expect(src.contains('GlassIconFab'), isTrue);
+      // Start return is FAB-only — not an in-body AppPillButton.
+      final newTabStart = src.indexOf('Widget _buildNewReturnTab');
+      final newTabEnd = src.indexOf('Widget _buildHistoryTab');
+      expect(newTabStart, greaterThanOrEqualTo(0));
+      expect(newTabEnd, greaterThan(newTabStart));
+      expect(
+        src.substring(newTabStart, newTabEnd).contains('AppPillButton'),
+        isFalse,
+      );
+    });
+
+    test('return history does not loop on product/purchase LiveSync', () {
+      final src = File(
+        'lib/features/purchase_return/presentation/pages/'
+        'purchase_return_screen.dart',
+      ).readAsStringSync();
+      expect(src.contains('onPurchaseReturnChanged'), isTrue);
+      expect(src.contains('onProductChanged'), isFalse);
+      expect(src.contains('onPurchaseChanged'), isFalse);
+      expect(src.contains('silent: _historyLoadedOnce'), isTrue);
+      expect(src.contains('_historyLoadInFlight'), isTrue);
     });
 
     test('supplier ledger has purchaseReturnCredit writer', () {

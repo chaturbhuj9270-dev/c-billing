@@ -8,13 +8,14 @@ import '../../../../core/services/session_manager.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../data/services/purchase_return_service.dart';
 import '../../domain/entities/purchase_return.dart';
-import 'package:c_billing/common_widgets/app_pill_button.dart';
 import 'package:c_billing/common_widgets/app_tab_bar.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/common_widgets/glass_icon_fab.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
+import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart';
 import 'package:c_billing/features/purchase_return/presentation/pages/return_cart_session_page.dart';
 
@@ -37,35 +38,31 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
 
   List<PurchaseReturn> _returnHistory = [];
   bool _isLoadingHistory = false;
+  bool _historyLoadInFlight = false;
+  bool _historyLoadedOnce = false;
 
-  final List<StreamSubscription<void>> _refreshSubscriptions = [];
+  StreamSubscription<void>? _purchaseReturnRefreshSub;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(() {
-      if (_tabController.index == 1 && _returnHistory.isEmpty) {
+      // TabController fires twice (indexIsChanging + settled); only load when settled.
+      if (_tabController.indexIsChanging) return;
+      if (mounted) setState(() {}); // refresh FAB visibility per tab
+      if (_tabController.index == 1 && !_historyLoadedOnce) {
         _loadReturnHistory();
       }
     });
-    _listenForInventoryChanges();
-  }
-
-  void _listenForInventoryChanges() {
-    final refresh = DashboardRefreshService.instance;
-    for (final stream in [
-      refresh.onPurchaseReturnChanged,
-      refresh.onPurchaseChanged,
-      refresh.onProductChanged,
-    ]) {
-      _refreshSubscriptions.add(
-        stream.listen((_) {
-          if (!mounted) return;
-          _loadReturnHistory();
-        }),
-      );
-    }
+    // Only purchase-return events — LiveSync product/purchase streams were
+    // re-triggering a full-page loader in a continuous loop.
+    _purchaseReturnRefreshSub = DashboardRefreshService
+        .instance.onPurchaseReturnChanged
+        .listen((_) {
+      if (!mounted) return;
+      _loadReturnHistory(silent: _historyLoadedOnce);
+    });
   }
 
   Future<void> _startReturnCart() async {
@@ -76,32 +73,42 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
       ReturnCartSessionPage(supplier: supplier),
     );
     if (ok == true && mounted) {
-      _loadReturnHistory();
+      _loadReturnHistory(silent: _historyLoadedOnce);
+      if (_tabController.index != 1) {
+        _tabController.animateTo(1);
+      }
     }
   }
 
   @override
   void dispose() {
-    for (final subscription in _refreshSubscriptions) {
-      subscription.cancel();
-    }
+    _purchaseReturnRefreshSub?.cancel();
     _tabController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadReturnHistory() async {
-    setState(() => _isLoadingHistory = true);
+  /// [silent] skips the full-page loader so background refresh does not flash.
+  Future<void> _loadReturnHistory({bool silent = false}) async {
+    if (_historyLoadInFlight) return;
+    _historyLoadInFlight = true;
+    final showLoader = !silent || !_historyLoadedOnce;
+    if (showLoader && mounted) {
+      setState(() => _isLoadingHistory = true);
+    }
     try {
       final history = await _service.getReturnHistory();
       if (mounted) {
         setState(() {
           _returnHistory = history;
           _isLoadingHistory = false;
+          _historyLoadedOnce = true;
         });
       }
     } catch (e) {
       debugPrint('[PurchaseReturn] Load history error: $e');
       if (mounted) setState(() => _isLoadingHistory = false);
+    } finally {
+      _historyLoadInFlight = false;
     }
   }
 
@@ -111,8 +118,17 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
       LanguageService.instance.currentLanguage,
     );
     _sessionManager.resetSession();
+    final showStartFab = _tabController.index == 0 &&
+        !(widget.isEmbedded && DesktopCanvas.isDesktopPlatform);
     return Scaffold(
       backgroundColor: AppColors.scaffold(context),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+      floatingActionButton: showStartFab
+          ? GlassIconFab(
+              tooltip: _localizations.startPurchaseReturn,
+              onPressed: _startReturnCart,
+            )
+          : null,
       body: Column(
         children: [
           if (!widget.isEmbedded)
@@ -142,7 +158,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
     final action = AppColors.action(context);
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 32, 24, 32),
+        padding: const EdgeInsets.fromLTRB(24, 32, 24, 88),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -177,13 +193,6 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                 color: AppColors.mutedText(context),
               ),
             ),
-            const SizedBox(height: 24),
-            AppPillButton(
-              label: _localizations.startPurchaseReturn,
-              icon: Icons.play_arrow_rounded,
-              expanded: true,
-              onPressed: _startReturnCart,
-            ),
           ],
         ),
       ),
@@ -200,7 +209,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
       return PullToRefresh(
         onRefresh: () => PullToRefresh.syncAndReload(
           entities: const {'purchases', 'purchaseBatches', 'products'},
-          reload: _loadReturnHistory,
+          reload: () => _loadReturnHistory(silent: true),
         ),
         child: PullToRefresh.scrollableEmpty(
           child: Center(
@@ -248,7 +257,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
     return PullToRefresh(
       onRefresh: () => PullToRefresh.syncAndReload(
         entities: const {'purchases', 'purchaseBatches', 'products'},
-        reload: _loadReturnHistory,
+        reload: () => _loadReturnHistory(silent: true),
       ),
       child: ListView.builder(
         physics: AppScrollPhysics.alwaysScrollable(),

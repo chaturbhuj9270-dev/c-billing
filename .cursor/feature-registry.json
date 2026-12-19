@@ -6918,16 +6918,29 @@
         "lib/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart"
       ],
       "invariants": [
-        "New Return tab launches PurchaseSupplierPickSheet then ReturnCartSessionPage (cart UX) — not the legacy inline qty form / sticky Process Return.",
+        "New Return tab launches PurchaseSupplierPickSheet then ReturnCartSessionPage via GlassIconFab (same pattern as Add Purchase FAB) — not an in-body Start return pill / legacy inline qty form.",
         "Return cart chrome mirrors purchase cart: green header + cartItemsBadge, floating supplier card, centered empty state (yourReturnCartIsEmpty / returnCartEmptyForSupplier), always-visible glassy circular FAB (_buildGlassyAddFab).",
         "FAB opens ReturnableProductPickSheet (getReturnableProductsForSupplier, search, exclude cart productIds); qty clamped via ReturnCartTotals.clampReturnQty; line amount via PurchaseTaxCalculator (product GST). No stock write until checkout.",
         "Checkout order is processReturn then optional addPurchaseReturnCreditTransaction (ReturnCartCheckout.creditAfterProcessReturn). Credit amount live-clamped with PaymentAmountInput.liveClamp to maxLedgerCredit. preferExpiryFirst from useFefo || shop.isPharmacy.",
-        "Supplier ledger credit uses SupplierTransactionOfflineController.addPurchaseReturnCreditTransaction only — never CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots() on the return cart page."
+        "Supplier ledger credit uses SupplierTransactionOfflineController.addPurchaseReturnCreditTransaction only — never CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots() on the return cart page.",
+        "Return History listens only to onPurchaseReturnChanged (not onProductChanged / onPurchaseChanged) and reloads with silent:true after first load so LiveSync cannot flash loader→list in a loop."
       ],
       "anchors": [
         {
           "file": "lib/features/purchase_return/presentation/pages/purchase_return_screen.dart",
           "contains": "PurchaseSupplierPickSheet"
+        },
+        {
+          "file": "lib/features/purchase_return/presentation/pages/purchase_return_screen.dart",
+          "contains": "GlassIconFab"
+        },
+        {
+          "file": "lib/features/purchase_return/presentation/pages/purchase_return_screen.dart",
+          "contains": "onPurchaseReturnChanged"
+        },
+        {
+          "file": "lib/features/purchase_return/presentation/pages/purchase_return_screen.dart",
+          "contains": "silent: _historyLoadedOnce"
         },
         {
           "file": "lib/features/purchase_return/presentation/pages/purchase_return_screen.dart",
@@ -6959,6 +6972,16 @@
         }
       ],
       "forbidden": [
+        {
+          "file": "lib/features/purchase_return/presentation/pages/purchase_return_screen.dart",
+          "contains": "onProductChanged",
+          "why": "LiveSync product events must not flash Return History loader in a loop"
+        },
+        {
+          "file": "lib/features/purchase_return/presentation/pages/purchase_return_screen.dart",
+          "contains": "onPurchaseChanged",
+          "why": "LiveSync purchase events must not flash Return History loader in a loop"
+        },
         {
           "file": "lib/features/purchase_return/presentation/pages/return_cart_session_page.dart",
           "contains": "CustomerTransactionOfflineController",
