@@ -1,7 +1,7 @@
 class EnglishLocalization {
   // App General
   static const String appName = 'C-BILLING';
-  static const String tagline = 'POWER YOUR BUSINESS';
+  static const String tagline = 'THE PREMIUM BUSINESS SOLUTION';
 
   // Dashboard
   static const String dashboard = 'Dashboard';
@@ -751,7 +751,7 @@ class EnglishLocalization {
   // ═══════════════════════════════════════════════════ Auth Pages (Login/Signup/Change Password) ═══════════════════════════════════════════════════
   static const String welcomeBackLogin = 'Welcome Back';
   static const String signInToAccount = 'Sign in to your account';
-  static const String backboneOfBusiness = 'Power your Business';
+  static const String backboneOfBusiness = 'The Premium Business Solution';
   static const String enterEmailPhone = 'Enter email/phone and password';
   static const String password = 'Password';
   static const String forgotPasswordQuestion = 'Forgot password?';
@@ -1613,6 +1613,85 @@ class EnglishLocalization {
   static const String gstFixIssuesTitle = 'Fix before filing';
   static const String gstDisclaimer =
       'This report is a guide and not tax advice. Please confirm with your CA before filing GSTR-3B.';
+
+
+  // GST UI copy
+  static const String gstCustom = 'Custom';
+  static const String gstSales = 'Sales';
+  static const String gstPurchases = 'Purchases';
+  static const String gstBillsWord = 'bills';
+  static const String gstDueToday = 'Due today';
+  static const String gstOverdueBy = 'Overdue by';
+  static const String gstDaysWord = 'days';
+  static const String gstMoreFormats = 'Excel / Tally / JSON formats';
+  static const String gstProfitTitle = 'Cost and profit';
+  static const String gstPurchaseCost = 'Purchase cost';
+  static const String gstExpenseCost = 'Expense cost';
+  static const String gstSalaryCost = 'Salary';
+  static const String gstNetProfit = 'Net profit';
+  static const String gstNothingToPay = 'Nothing to pay in cash';
+  static const String gstExplainOweNothing =
+      'You already paid {paid} on purchases. You collected only {collected}. So you owe nothing.';
+  static const String gstExplainCovered =
+      'GST collected ({collected}) is covered by ITC ({paid}). Nothing left to pay in cash.';
+  static const String gstExplainPayCash =
+      'You collected {collected} from customers. After using {used} ITC, pay {pay} in cash.';
+  static const String gstChecksReadyHint = 'Shop GSTIN, HSN and supplier GST numbers look ready.';
+  static const String gstItcCarryForwardHint = 'CA term: ITC carry-forward';
+  static const String gstCentralGst = 'Central GST';
+  static const String gstStateGst = 'State GST';
+  static const String gstOtherStateGst = 'Other-state GST';
+  static const String gstYouCollected = 'You collected';
+  static const String gstYouPaid = 'You paid';
+  static const String gstNetPay = 'Net pay';
+  static const String gstByType = 'GST by type';
+  static const String gstByTaxHead = 'GST by tax head';
+  static const String gstColType = 'Type';
+  static const String gstColTotal = 'Total';
+  static const String gstHowWorkedOut = 'How the answer is worked out';
+  static const String gstSetOffWorking = 'Set-off working (Rule 88A)';
+  static const String gstOutputTaxCa = 'Output tax';
+  static const String gstItcUsedCa = 'ITC used';
+  static const String gstCollectedFromCustomers = 'GST collected from customers';
+  static const String gstPaidOnPurchases = 'GST you paid on purchases';
+  static const String gstNetPayableCa = 'Net GST payable';
+  static const String gstCashToPay = 'GST to pay in cash';
+  static const String gstCarryForwardCa = 'ITC carry-forward';
+  static const String gstSavedNextMonth = 'Saved for next month';
+  static const String gstNoB2b = 'No B2B invoices';
+  static const String gstNoB2cs = 'No B2CS invoices';
+  static const String gstNoCreditNotes = 'No credit notes';
+  static const String gstNoPurchaseItc = 'No purchase ITC entries';
+  static const String gstNoHsn = 'No HSN rows';
+  static const String gstMissing = 'Missing';
+  static const String gstTaxWord = 'Tax';
+  static const String gstTaxableWord = 'Taxable';
+  static const String gstItcWord = 'ITC';
+  static const String gstReturns = 'Returns';
+  static const String gstOpenShopDetails = 'Open Shop Details';
+  static const String gstOpenProducts = 'Open Products';
+  static const String gstOpenSuppliers = 'Open Suppliers';
+  static const String gstReviewSales = 'Review Sales bills';
+  static const String gstIssuesToReview = 'issues to review';
+  static const String gstExportPdfTitle = 'CA Report (PDF)';
+  static const String gstExportPdfSubtitle =
+      'Shop summary for {period}: sales, purchases, expenses, salary and set-off';
+  static const String gstExportExcelTitle = 'CA Workbook (Excel CSV)';
+  static const String gstExportExcelSubtitle = 'Same shop summary plus sales, purchase, expense and salary registers';
+  static const String gstExportTallyXmlTitle = 'TallyPrime XML (.xml)';
+  static const String gstExportTallyXmlSubtitle = 'Import vouchers into Tally';
+  static const String gstExportTallyCsvTitle = 'TallyPrime 4.0 Excel (.csv)';
+  static const String gstExportTallyCsvSubtitle = 'Flat voucher sheet for Tally / Suvit';
+  static const String gstExportJsonTitle = 'GSTR-1 Portal JSON (.json)';
+  static const String gstExportJsonSubtitle = 'GST Portal Offline Tool schema';
+  static const String gstInvoicesWord = 'invoices';
+  static const String gstQtyShort = 'Qty';
+  static const String gstPosLabel = 'POS';
+  static const String gstLoadFailed = 'Failed to load GST summary';
+  static const String gstExportFailed = 'Export failed';
+  static const String gstDownloaded = 'Downloaded';
+  static const String gstOutputGstr31 = 'Output (GSTR-3B 3.1)';
+  static const String gstEligibleItc4A = 'Eligible ITC (4A)';
 
   static const String claimItc = 'Claim ITC';
   static const String claimItcHint =

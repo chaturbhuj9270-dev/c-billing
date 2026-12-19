@@ -1220,6 +1220,53 @@
       ]
     },
     {
+      "id": "stock-list-completeness",
+      "name": "Stock tabs list every catalog product",
+      "files": [
+        "lib/features/availability/presentation/pages/availability_page.dart",
+        "lib/features/inventory_management/domain/entities/grouped_product.dart",
+        "lib/core/utils/product_id_matching.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart"
+      ],
+      "invariants": [
+        "Stock All / In stock / Low stock / Out of stock lists include every catalog product. Callers pass the full catalog into GroupedProduct.buildFromBatches; a catalog row is omitted only when a resolved open batch already represents that catalog id. Reused local_<id> values and consumed batches must not hide a product.",
+        "resolveProductForBatchLookup ignores an id hit when catalog and batch names differ, then falls back to normalized name (and company when several rows share a name) so badges and grouping attach to the named product.",
+        "GroupedProduct.buildFromBatches keys groups by resolved catalog id when known so same-name products are not dropped. Unrepresented catalog products still appear using catalog currentStock. FIFO, ledger writes, and stock math stay unchanged."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/availability/presentation/pages/availability_page.dart",
+          "contains": "productsWithoutBatches: _products"
+        },
+        {
+          "file": "lib/core/utils/product_id_matching.dart",
+          "contains": "bool batchBelongsToCatalogProduct"
+        },
+        {
+          "file": "lib/core/utils/product_id_matching.dart",
+          "contains": "catalogNameConflictsWithBatch"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/entities/grouped_product.dart",
+          "contains": "representedProductIds"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
+          "contains": "productsWithoutBatches: catalog"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/availability/presentation/pages/availability_page.dart",
+          "contains": "!keys.any(batchProductIds.contains)",
+          "why": "id-only batch matching hid catalog products after local ids were reused"
+        }
+      ],
+      "tests": [
+        "test/regression/stock_list_completeness_test.dart"
+      ]
+    },
+    {
       "id": "print-formats",
       "name": "Bill / quotation print formats (POS thermal vs Normal A4)",
       "files": [
@@ -1249,7 +1296,8 @@
         "POS/Normal bill PDF chrome labels (Customer, Mobile, Date, ITEM/QTY/RATE/AMT, Subtotal, GRAND TOTAL, PAID, Bank Details, Terms, Thank you, Scan to Pay, etc.) come from PrintBillLabels \u2190 AppLocalizations(LanguageService.currentLanguage). English string values stay identical to the prior hard-coded copy. Thermal ESC/POS stays Latin-1 English.",
         "Enabled Bill Print Settings columns (built-in + custom_*) appear as real table columns on Normal A4 via BillPrintCustomColumns.visibleInvoiceTableColumns; POS PDF / ESC/POS keep custom_* as compact sub-lines under the item name. BillPrintTotals math stays unchanged.",
         "Normal A4 dynamic invoice table column widths use BillPrintColumnWidths flex (not FixedColumnWidth) so visible column count changes scale proportionally.",
-        "POS PDF, Normal A4 and ESC/POS print each line as displayQuantity × displayRate. The qty column includes the selected sell unit (2 item, 1 box, 5 ltr). A pack sale stores base qty and per-base sellingPrice, so the receipt shows pack qty and pack rate (PLIER 1 box × Rs.2000 = Rs.2000) and the footer Qty uses printedTotalQuantity. Stored subtotal, grand total, FIFO, GST and ledger amounts stay unchanged."
+        "POS PDF, Normal A4 and ESC/POS print each line as displayQuantity × displayRate. The qty column includes the selected sell unit (2 item, 1 box, 5 ltr). A pack sale stores base qty and per-base sellingPrice, so the receipt shows pack qty and pack rate (PLIER 1 box × Rs.2000 = Rs.2000) and the footer Qty uses printedTotalQuantity. Stored subtotal, grand total, FIFO, GST and ledger amounts stay unchanged.",
+        "POS discount prints as Rs.100.00 with no trailing minus after the amount. Discount math, grand total, FIFO, GST and ledger stay unchanged."
       ],
       "anchors": [
         {
@@ -1379,6 +1427,11 @@
           "file": "lib/core/printing/services/pdf_bill_service.dart",
           "contains": "item.rate.toStringAsFixed(2)",
           "why": "POS rate column must print displayRate so pack qty × rate equals the line amount"
+        },
+        {
+          "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "contains": "-billData.discountAmount!",
+          "why": "POS discount amount must print without a trailing minus"
         },
         {
           "file": "lib/core/printing/formatters/esc_pos_bill_formatter.dart",
@@ -1938,7 +1991,7 @@
         "lib/common_widgets/twinkling_slogan.dart"
       ],
       "invariants": [
-        "The splash tagline uses the same style as the login screen: TwinklingSlogan (magenta-pink fill, gold outline, twinkle) in Literata italic w400 with the backboneOfBusiness text ('Power your Business' in all three languages), via _buildSplashTagline. It is display-only and must not change layout of the logo, title or footer.",
+        "The splash tagline uses the same style as the login screen: TwinklingSlogan (magenta-pink fill, gold outline, twinkle) in Literata italic w400 with the backboneOfBusiness text ('The Premium Business Solution' in English, with Hindi and Marathi translations), via _buildSplashTagline. It is display-only and must not change layout of the logo, title or footer.",
         "The splash footer shows 'PREMIUM BUSINESS SOLUTIONS' and only the phone number (no location text).",
         "The splash animations (logo, name, tagline fade) and the auto-navigation after startup are unchanged."
       ],
@@ -1949,7 +2002,7 @@
         },
         {
           "file": "lib/core/localization/english.dart",
-          "contains": "POWER YOUR BUSINESS"
+          "contains": "THE PREMIUM BUSINESS SOLUTION"
         },
         {
           "file": "lib/core/ui/splash_page.dart",
@@ -4973,7 +5026,8 @@
         "AppModule.gst is ownerOnly; employees never receive GST module access.",
         "Interstate B2CL threshold is \u20b91,00,000 (GstSummaryEngine.b2clThreshold); Notification 12/2024 (was \u20b92.5L).",
         "CDNR/CDNUR noteDate uses sale returnDate; CDN rows appear when returnDate is in the selected period. Output-tax netting of returns still applies in the original bill month.",
-        "Purchase returns reverse claimable ITC in GstSummaryEngine when productId/name matches a claimItc purchase (debit-note style netting)."
+        "Purchase returns reverse claimable ITC in GstSummaryEngine when productId/name matches a claimItc purchase (debit-note style netting).",
+        "My GST UI is shop-owner readable and localized: home, tax details, fix-issues and export sheet copy come from gst* keys in english, hindi and marathi. Profit tiles still show tally purchase/expense/salary/net-profit paise. Tax-detail section tabs scroll so labels stay readable. Fix-issues subtitle reports remaining issue count, not a fake done count. GST screens stay read-only and do not change GstHomeFigures, set-off, FIFO or ledger writes."
       ],
       "anchors": [
         {
@@ -5163,6 +5217,42 @@
         {
           "file": "lib/features/gst/domain/gst_summary_engine.dart",
           "contains": "GstPurchaseReturnInput"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": "loc.gstCustom"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": "_profitTile("
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": "loc.gstProfitTitle"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_tax_details_page.dart",
+          "contains": "loc.gstNoB2b"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_fix_issues_page.dart",
+          "contains": "loc.gstIssuesToReview"
+        },
+        {
+          "file": "lib/features/gst/presentation/gst_export_actions.dart",
+          "contains": "loc.gstExportPdfTitle"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "gstProfitTitle"
+        },
+        {
+          "file": "lib/core/localization/hindi.dart",
+          "contains": "gstProfitTitle"
+        },
+        {
+          "file": "lib/core/localization/marathi.dart",
+          "contains": "gstProfitTitle"
         }
       ],
       "forbidden": [
@@ -5220,10 +5310,26 @@
           "file": "lib/features/gst/domain/gst_summary_engine.dart",
           "contains": "250000.0",
           "why": "B2CL threshold must stay \u20b91L per Notification 12/2024"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": "Color(0xFF8B5E3C)",
+          "why": "GST fix action uses the app action color, not a one-off brown"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_fix_issues_page.dart",
+          "contains": "0 of $total done",
+          "why": "fix-issues screen never marks issues done without a reload of remaining checks"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "GST home is read-only and must never write the customer ledger"
         }
       ],
       "tests": [
         "test/regression/gst_module_test.dart",
+        "test/regression/gst_ui_copy_test.dart",
         "test/regression/gst_bill_tax_math_test.dart",
         "test/regression/gst_tally_pdf_test.dart",
         "test/regression/gst_monthly_set_off_test.dart",

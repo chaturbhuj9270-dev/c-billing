@@ -102,9 +102,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
         .instance
         .onPurchaseReturnChanged
         .listen(reloadIfMounted);
-    _billRefreshSubscription = DashboardRefreshService
-        .instance
-        .onBillChanged
+    _billRefreshSubscription = DashboardRefreshService.instance.onBillChanged
         .listen(reloadIfMounted);
 
     // Listen for changes from ProductOfflineController
@@ -138,15 +136,10 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
   // Rebuild grouped product list from batches + products.
   // When [notify] is false the caller already wraps updates in setState.
   void _rebuildGroupedProducts({bool notify = true}) {
-    // Products with no batches (match local_<driftId> ↔ serverId aliases).
-    final batchProductIds = _allBatches.map((b) => b.productId).toSet();
-    final productsWithoutBatches = _products.where((p) {
-      final keys = productLookupKeys(id: p.id, localId: p.localId);
-      return !keys.any(batchProductIds.contains);
-    }).toList();
-
-    // Index by id, local_<driftId>, bare drift id, and serverId aliases so
-    // batches that still store local_* after product sync still resolve meta.
+    // Pass the full catalog. GroupedProduct keeps a row unless a resolved open
+    // batch already represents that catalog id. Filtering "has batches" first
+    // hid Wood Cutter when local_1 was reused by an open PLIER batch and Wood
+    // Cutter's own batch was consumed.
     final productById = <String, Product>{};
     final productByNormalizedName = <String, Product>{};
     for (final p in _products) {
@@ -161,7 +154,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
 
     _groupedProducts = GroupedProduct.buildFromBatches(
       _allBatches,
-      productsWithoutBatches: productsWithoutBatches,
+      productsWithoutBatches: _products,
       productById: productById,
       productByNormalizedName: productByNormalizedName,
     );
@@ -269,191 +262,191 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
       backgroundColor: AppTheme.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (context, setSheetState) => Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const GlassSheetHandle(),
-              // Header
-              Padding(
-                padding: EdgeInsets.all(20),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppColors.accentSoft(context, 0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        Icons.description_outlined,
-                        color: AppColors.accent(context),
-                        size: 22,
-                      ),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const GlassSheetHandle(),
+            // Header
+            Padding(
+              padding: EdgeInsets.all(20),
+              child: Row(
+                children: [
+                  Container(
+                    padding: EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.accentSoft(context, 0.1),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _localizations.generateReport,
-                            style: TextStyle(
-                              fontFamily: 'Literata',
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.accent(context),
-                            ),
-                          ),
-                          Text(
-                            _localizations.exportInventory,
-                            style: TextStyle(
-                              fontFamily: 'Literata',
-                              fontSize: 12,
-                              color: AppTheme.grey,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Divider(height: 1),
-              // Filter info banner
-              Container(
-                margin: EdgeInsets.all(16),
-                padding: EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.accentSoft(context, 0.08),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.accentSoft(context, 0.2)),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      _getFilterIcon(),
+                    child: Icon(
+                      Icons.description_outlined,
                       color: AppColors.accent(context),
                       size: 22,
                     ),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${_localizations.exporting} ${_getFilterLabel()}',
-                            style: TextStyle(
-                              fontFamily: 'Literata',
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.accent(context),
-                            ),
-                          ),
-                          Text(
-                            '${_filteredGroupedProducts.length} ${_localizations.productsWillBeIncluded}',
-                            style: TextStyle(
-                              fontFamily: 'Literata',
-                              fontSize: 12,
-                              color: AppTheme.grey600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1),
-              // Format Selection
-              Padding(
-                padding: EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _localizations.exportFormat,
-                      style: TextStyle(
-                        fontFamily: 'Literata',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.accent(context),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
+                  ),
+                  SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: _buildFormatOption(
-                            'PDF',
-                            Icons.picture_as_pdf,
-                            AppTheme.red,
-                            ReportFormat.pdf,
-                            selectedFormat,
-                            (format) =>
-                                setSheetState(() => selectedFormat = format),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _buildFormatOption(
-                            'CSV (Excel)',
-                            Icons.table_chart,
-                            AppTheme.green,
-                            ReportFormat.csv,
-                            selectedFormat,
-                            (format) =>
-                                setSheetState(() => selectedFormat = format),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              // Generate Button
-              Padding(
-                padding: EdgeInsets.only(
-                  left: 16,
-                  right: 16,
-                  bottom: MediaQuery.of(context).padding.bottom + 16,
-                  top: 8,
-                ),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: _filteredGroupedProducts.isEmpty
-                        ? null
-                        : () async {
-                            Navigator.pop(context);
-                            await _openPreviewScreen(selectedFormat);
-                          },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.action(context),
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.preview, size: 20),
-                        const SizedBox(width: 8),
                         Text(
-                          _localizations.previewAndGenerate,
-                          style: const TextStyle(
+                          _localizations.generateReport,
+                          style: TextStyle(
                             fontFamily: 'Literata',
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.accent(context),
+                          ),
+                        ),
+                        Text(
+                          _localizations.exportInventory,
+                          style: TextStyle(
+                            fontFamily: 'Literata',
+                            fontSize: 12,
+                            color: AppTheme.grey,
                           ),
                         ),
                       ],
                     ),
                   ),
+                ],
+              ),
+            ),
+            Divider(height: 1),
+            // Filter info banner
+            Container(
+              margin: EdgeInsets.all(16),
+              padding: EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.accentSoft(context, 0.08),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.accentSoft(context, 0.2)),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    _getFilterIcon(),
+                    color: AppColors.accent(context),
+                    size: 22,
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${_localizations.exporting} ${_getFilterLabel()}',
+                          style: TextStyle(
+                            fontFamily: 'Literata',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.accent(context),
+                          ),
+                        ),
+                        Text(
+                          '${_filteredGroupedProducts.length} ${_localizations.productsWillBeIncluded}',
+                          style: TextStyle(
+                            fontFamily: 'Literata',
+                            fontSize: 12,
+                            color: AppTheme.grey600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            // Format Selection
+            Padding(
+              padding: EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _localizations.exportFormat,
+                    style: TextStyle(
+                      fontFamily: 'Literata',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.accent(context),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildFormatOption(
+                          'PDF',
+                          Icons.picture_as_pdf,
+                          AppTheme.red,
+                          ReportFormat.pdf,
+                          selectedFormat,
+                          (format) =>
+                              setSheetState(() => selectedFormat = format),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _buildFormatOption(
+                          'CSV (Excel)',
+                          Icons.table_chart,
+                          AppTheme.green,
+                          ReportFormat.csv,
+                          selectedFormat,
+                          (format) =>
+                              setSheetState(() => selectedFormat = format),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            // Generate Button
+            Padding(
+              padding: EdgeInsets.only(
+                left: 16,
+                right: 16,
+                bottom: MediaQuery.of(context).padding.bottom + 16,
+                top: 8,
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _filteredGroupedProducts.isEmpty
+                      ? null
+                      : () async {
+                          Navigator.pop(context);
+                          await _openPreviewScreen(selectedFormat);
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.action(context),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.preview, size: 20),
+                      const SizedBox(width: 8),
+                      Text(
+                        _localizations.previewAndGenerate,
+                        style: const TextStyle(
+                          fontFamily: 'Literata',
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.white,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -504,7 +497,11 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
   Future<void> _openPreviewScreen(ReportFormat format) async {
     try {
       if (_filteredGroupedProducts.isEmpty) {
-        GlassyToast.show(context, _localizations.noProductsForFilter, kind: GlassyToastKind.warning);
+        GlassyToast.show(
+          context,
+          _localizations.noProductsForFilter,
+          kind: GlassyToastKind.warning,
+        );
         return;
       }
 
@@ -627,7 +624,11 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
-        GlassyToast.show(context, '${GlassyToastStyle.userFacingMessage(e, fallback: "Error loading products")}', isError: true);
+        GlassyToast.show(
+          context,
+          '${GlassyToastStyle.userFacingMessage(e, fallback: "Error loading products")}',
+          isError: true,
+        );
       }
     }
   }
@@ -922,12 +923,14 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
               final batchCode = entry.indexNo > 0
                   ? '#${entry.indexNo}'
                   : (entry.barcode?.trim().isNotEmpty == true
-                      ? entry.barcode!.trim()
-                      : null);
+                        ? entry.barcode!.trim()
+                        : null);
 
               return Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
                 decoration: BoxDecoration(
                   border: Border(
                     bottom: BorderSide(
@@ -969,10 +972,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                           if (batchLocation != null || batchCode != null) ...[
                             const SizedBox(height: 2),
                             Text(
-                              [
-                                ?batchLocation,
-                                ?batchCode,
-                              ].join(' · '),
+                              [?batchLocation, ?batchCode].join(' · '),
                               style: TextStyle(
                                 fontSize: 11,
                                 fontFamily: 'Literata',
@@ -1197,24 +1197,28 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
             ),
           Expanded(
             child: _isLoading
-          ? Center(child: CircularProgressIndicator(color: AppColors.action(context)))
-          : PullToRefresh(
-              onRefresh: () async {
-                await PullToRefresh.syncAndReload(
-                  entities: const {'products', 'purchaseBatches'},
-                  reload: _loadProducts,
-                );
-              },
-              child: CustomScrollView(
-                physics: AppScrollPhysics.alwaysScrollable(),
-                slivers: [
-                  SliverToBoxAdapter(child: _buildPageHeader()),
-                  SliverToBoxAdapter(child: _buildFilterChips()),
-                  SliverToBoxAdapter(child: _buildSearchField()),
-                  _buildProductsSliver(),
-                ],
-              ),
-            ),
+                ? Center(
+                    child: CircularProgressIndicator(
+                      color: AppColors.action(context),
+                    ),
+                  )
+                : PullToRefresh(
+                    onRefresh: () async {
+                      await PullToRefresh.syncAndReload(
+                        entities: const {'products', 'purchaseBatches'},
+                        reload: _loadProducts,
+                      );
+                    },
+                    child: CustomScrollView(
+                      physics: AppScrollPhysics.alwaysScrollable(),
+                      slivers: [
+                        SliverToBoxAdapter(child: _buildPageHeader()),
+                        SliverToBoxAdapter(child: _buildFilterChips()),
+                        SliverToBoxAdapter(child: _buildSearchField()),
+                        _buildProductsSliver(),
+                      ],
+                    ),
+                  ),
           ),
         ],
       ),
@@ -1265,9 +1269,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: AppTheme.white.withValues(alpha: isDark ? 0.16 : 0.28),
-            border: Border.all(
-              color: AppTheme.white.withValues(alpha: 0.45),
-            ),
+            border: Border.all(color: AppTheme.white.withValues(alpha: 0.45)),
           ),
           child: Icon(
             Icons.inventory_2_outlined,
@@ -1284,10 +1286,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
             value: '${_allBatches.length}',
             label: _localizations.batch,
           ),
-          GlassSummaryStat(
-            value: '$lowStock',
-            label: _localizations.lowStock,
-          ),
+          GlassSummaryStat(value: '$lowStock', label: _localizations.lowStock),
         ],
       ),
     );
@@ -1388,7 +1387,9 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? color.withValues(alpha: 0.12) : AppTheme.transparent,
+          color: selected
+              ? color.withValues(alpha: 0.12)
+              : AppTheme.transparent,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: selected

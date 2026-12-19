@@ -35,6 +35,7 @@ class GstExportActions {
     GstTallyReport? tallyReport,
   }) {
     final isDark = AppColors.isDark(context);
+    final loc = AppLocalizations(LanguageService.instance.currentLanguage);
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -61,7 +62,7 @@ class GstExportActions {
                 ),
               ),
               Text(
-                'Send report to my CA',
+                loc.gstExportReport,
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
@@ -81,9 +82,11 @@ class GstExportActions {
                 ctx,
                 icon: Icons.picture_as_pdf_rounded,
                 color: isDark ? AppTheme.toneRose : Colors.red.shade600,
-                title: 'CA Report (PDF)',
-                subtitle:
-                    'Shop summary for ${report.period.label}: sales, purchases, expenses, salary & set-off',
+                title: loc.gstExportPdfTitle,
+                subtitle: loc.gstExportPdfSubtitle.replaceAll(
+                  '{period}',
+                  report.period.label,
+                ),
                 onTap: () {
                   Navigator.pop(ctx);
                   export(
@@ -98,10 +101,11 @@ class GstExportActions {
               _tile(
                 ctx,
                 icon: Icons.table_chart_rounded,
-                color: isDark ? AppTheme.darkActionBright : AppTheme.greenPrimary,
-                title: 'CA Workbook (Excel CSV)',
-                subtitle:
-                    'Same shop summary + sales/purchase/expense/salary registers',
+                color: isDark
+                    ? AppTheme.darkActionBright
+                    : AppTheme.greenPrimary,
+                title: loc.gstExportExcelTitle,
+                subtitle: loc.gstExportExcelSubtitle,
                 onTap: () {
                   Navigator.pop(ctx);
                   export(
@@ -117,8 +121,8 @@ class GstExportActions {
                 ctx,
                 icon: Icons.code_rounded,
                 color: isDark ? AppTheme.toneBlue : Colors.indigo.shade600,
-                title: 'TallyPrime XML (.xml)',
-                subtitle: 'Import vouchers into Tally',
+                title: loc.gstExportTallyXmlTitle,
+                subtitle: loc.gstExportTallyXmlSubtitle,
                 onTap: () {
                   Navigator.pop(ctx);
                   export(
@@ -133,8 +137,8 @@ class GstExportActions {
                 ctx,
                 icon: Icons.grid_on_rounded,
                 color: isDark ? AppTheme.toneCyan : Colors.teal.shade700,
-                title: 'TallyPrime 4.0 Excel (.csv)',
-                subtitle: 'Flat voucher sheet for Tally / Suvit',
+                title: loc.gstExportTallyCsvTitle,
+                subtitle: loc.gstExportTallyCsvSubtitle,
                 onTap: () {
                   Navigator.pop(ctx);
                   export(
@@ -149,8 +153,8 @@ class GstExportActions {
                 ctx,
                 icon: Icons.data_object_rounded,
                 color: isDark ? AppTheme.toneAmber : Colors.deepOrange.shade600,
-                title: 'GSTR-1 Portal JSON (.json)',
-                subtitle: 'GST Portal Offline Tool schema',
+                title: loc.gstExportJsonTitle,
+                subtitle: loc.gstExportJsonSubtitle,
                 onTap: () {
                   Navigator.pop(ctx);
                   export(
@@ -265,8 +269,7 @@ class GstExportActions {
       if (format == GstExportFormat.pdf) {
         progress.update(0.2, loc.reportGenPreparing);
         await Future<void>.delayed(Duration.zero);
-        final rupeeFont =
-            tallyReport != null ? await _loadRupeeFont() : null;
+        final rupeeFont = tallyReport != null ? await _loadRupeeFont() : null;
         if (!context.mounted) return;
         progress.update(0.45, loc.reportGenBuilding);
         await Future<void>.delayed(Duration.zero);
@@ -305,8 +308,8 @@ class GstExportActions {
         await Future<void>.delayed(Duration.zero);
         final csv = format == GstExportFormat.excelCsv
             ? (tallyReport != null
-                ? GstExportService.buildTallyShopSummaryCsv(tallyReport)
-                : GstExportService.buildCaSummaryCsv(report))
+                  ? GstExportService.buildTallyShopSummaryCsv(tallyReport)
+                  : GstExportService.buildCaSummaryCsv(report))
             : GstExportService.buildTallyCsv(report);
         final bytes = Uint8List.fromList(utf8.encode(csv));
         File? file;
@@ -346,7 +349,7 @@ class GstExportActions {
           downloadWebBytes(bytes, fileName, mime);
           progress.close();
           if (context.mounted) {
-            GlassyToast.show(context, 'Downloaded $fileName');
+            GlassyToast.show(context, '${loc.gstDownloaded} $fileName');
           }
         } else {
           progress.update(0.8, loc.reportGenSaving);
@@ -362,7 +365,7 @@ class GstExportActions {
     } catch (e) {
       progress.close();
       if (context.mounted) {
-        GlassyToast.show(context, 'Export failed: $e', isError: true);
+        GlassyToast.show(context, '${loc.gstExportFailed}: $e', isError: true);
       }
     } finally {
       progress.close();

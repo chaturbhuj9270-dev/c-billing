@@ -2166,7 +2166,7 @@ class PdfBillService {
                 pw.SizedBox(height: 2),
                 _buildPOSTotalRow(
                   '${_billLabels.discount}${billData.discountPercent != null ? ' (${billData.discountPercent!.toStringAsFixed(0)}%)' : ''}',
-                  -billData.discountAmount!,
+                  billData.discountAmount!,
                 ),
               ],
               if (billData.hasGst) ...[

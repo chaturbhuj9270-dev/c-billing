@@ -32,7 +32,6 @@ class GstFixIssuesPage extends StatelessWidget {
         .where((i) => i.severity == GstAuditSeverity.info)
         .toList();
     final total = issues.length;
-    final done = 0; // refreshed when user returns and reloads parent
 
     return Scaffold(
       backgroundColor: AppColors.scaffold(context),
@@ -40,7 +39,9 @@ class GstFixIssuesPage extends StatelessWidget {
         children: [
           AppTopBar(
             title: loc.gstFixIssuesTitle,
-            subtitle: '$done of $total done',
+            subtitle: issues.isEmpty
+                ? loc.gstAllChecksPassed
+                : '$total ${loc.gstIssuesToReview}',
             onBack: () => Navigator.maybePop(context),
           ),
           Expanded(
@@ -160,57 +161,70 @@ class GstFixIssuesPage extends StatelessWidget {
     final accent = issue.severity == GstAuditSeverity.error
         ? AppTheme.error
         : issue.severity == GstAuditSeverity.warning
-            ? AppTheme.amber700
-            : (AppColors.isDark(context) ? AppTheme.blue300 : AppTheme.blue700);
+        ? AppTheme.amber700
+        : (AppColors.isDark(context) ? AppTheme.blue300 : AppTheme.blue700);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.card(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border(context)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            issue.title,
-            style: TextStyle(
-              fontWeight: FontWeight.w700,
-              fontSize: 14,
-              color: AppColors.primaryText(context),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            issue.detail,
-            style: TextStyle(
-              fontSize: 12.5,
-              color: AppColors.secondaryText(context),
-              height: 1.35,
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: accent,
-                foregroundColor: AppTheme.white,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(width: 4, color: accent),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 14, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      issue.title,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        color: AppColors.primaryText(context),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      issue.detail,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.secondaryText(context),
+                        height: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: accent,
+                          foregroundColor: AppTheme.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () => _openFixTarget(context, issue),
+                        child: Text(
+                          _actionLabel(issue, loc),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              onPressed: () => _openFixTarget(context, issue),
-              child: Text(
-                _actionLabel(issue, loc),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -219,13 +233,13 @@ class GstFixIssuesPage extends StatelessWidget {
     switch (issue.code) {
       case 'MISSING_SHOP_GSTIN':
       case 'INVALID_SHOP_GSTIN':
-        return 'Open Shop Details';
+        return loc.gstOpenShopDetails;
       case 'MISSING_HSN':
-        return 'Open Products';
+        return loc.gstOpenProducts;
       case 'MISSING_SUPPLIER_GSTIN':
-        return 'Open Suppliers';
+        return loc.gstOpenSuppliers;
       case 'INVALID_CUSTOMER_GSTIN':
-        return 'Review Sales bills';
+        return loc.gstReviewSales;
       default:
         return loc.gstFixTheseNow;
     }

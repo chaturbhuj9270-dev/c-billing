@@ -17,21 +17,28 @@ class ProductSubEntry {
   final String? modelName;
   final int? batchId;
   final DateTime? expiryDate;
+
   /// Stock / base unit (Kg, Tablet, Pcs…).
   final String? unit;
+
   /// Pack container when bulk buy is configured (Bag, Strip, Box).
   final String? packUnit;
   final int unitsPerPack;
+
   /// Mid unit (Bottle) when nested pack is configured.
   final String? innerUnit;
   final int? innerUnitsPerPack;
   final double? baseQtyPerInner;
+
   /// Product min-stock alert level when set on the catalog row.
   final int? minStockLevel;
+
   /// Catalog product code (index number) when set.
   final int indexNo;
+
   /// Manufacturer / app barcode when set.
   final String? barcode;
+
   /// Medical compartment / section when set (product-level).
   final String? storageLocation;
 
@@ -92,11 +99,11 @@ class ProductSubEntry {
 
   /// e.g. "100 Kg" or "100 Kg (2 Bag)".
   String get stockWithUnit => PackUnitConversion.formatStockLabel(
-        baseStock: stockQuantity,
-        baseUnit: unitLabel,
-        packUnit: packUnit,
-        unitsPerPack: unitsPerPack,
-      );
+    baseStock: stockQuantity,
+    baseUnit: unitLabel,
+    packUnit: packUnit,
+    unitsPerPack: unitsPerPack,
+  );
 
   String get formattedDate => DateFormat('dd MMM yyyy').format(purchaseDate);
 
@@ -123,10 +130,7 @@ class GroupedProduct {
   // All individual sub-entries (batches/variants) for this product name
   final List<ProductSubEntry> subEntries;
 
-  const GroupedProduct({
-    required this.productName,
-    required this.subEntries,
-  });
+  const GroupedProduct({required this.productName, required this.subEntries});
 
   // Grand total stock across all sub-entries
   double get totalStock =>
@@ -223,11 +227,11 @@ class GroupedProduct {
 
   /// e.g. "100 Kg (2 Bag)" for sugar bought in bags.
   String get totalStockWithUnit => PackUnitConversion.formatStockLabel(
-        baseStock: totalStock,
-        baseUnit: unitLabel,
-        packUnit: packUnit,
-        unitsPerPack: unitsPerPack,
-      );
+    baseStock: totalStock,
+    baseUnit: unitLabel,
+    packUnit: packUnit,
+    unitsPerPack: unitsPerPack,
+  );
 
   // Number of distinct variants/batches
   int get variantCount => subEntries.length;
@@ -253,7 +257,9 @@ class GroupedProduct {
 
   // Total stock value across all sub-entries (based on purchase price)
   double get totalStockValue => subEntries.fold<double>(
-      0.0, (total, e) => total + (e.stockQuantity * e.purchasePrice));
+    0.0,
+    (total, e) => total + (e.stockQuantity * e.purchasePrice),
+  );
 
   // Unique company names
   Set<String> get companies =>
@@ -330,11 +336,9 @@ class GroupedProduct {
       subEntries.where((e) => e.isExpired && e.stockQuantity > 0).length;
 
   // Total expired stock quantity
-  double get expiredStockCount =>
-      subEntries.where((e) => e.isExpired).fold<double>(
-            0.0,
-            (total, e) => total + e.stockQuantity,
-          );
+  double get expiredStockCount => subEntries
+      .where((e) => e.isExpired)
+      .fold<double>(0.0, (total, e) => total + e.stockQuantity);
 
   // Count of batches expiring soon (within 30 days)
   int get expiringSoonBatchCount =>
@@ -343,7 +347,10 @@ class GroupedProduct {
   // Check if any batch has expired stock
   bool get hasExpiredStock => expiredBatchCount > 0;
 
-  // Build grouped products from a flat list of products + batch data. Groups by normalized product name (lowercase, trimmed). Products without batch data appear as single-entry groups.
+  // Build grouped products from a flat list of products + batch data.
+  // Groups by resolved catalog product id when the batch can be matched;
+  // otherwise by normalized product name. Products without batch data appear
+  // as their own groups so every catalog row stays visible.
   /// [productById] enriches batch rows with product unit / pack (Bag→Kg, Strip→Tablet)
   /// and catalog meta (indexNo / barcode / storageLocation). Prefer indexing via
   /// [productLookupKeys] (`id` + `local_<driftId>` + `serverId`). [productByNormalizedName]
@@ -355,6 +362,13 @@ class GroupedProduct {
     Map<String, dynamic>? productByNormalizedName,
   }) {
     final Map<String, List<ProductSubEntry>> groups = {};
+    final representedProductIds = <String>{};
+
+    String groupKeyFor({required String normalizedName, dynamic product}) {
+      final resolvedId = (product?.id as String?)?.trim() ?? '';
+      if (resolvedId.isNotEmpty) return 'id:$resolvedId';
+      return 'name:$normalizedName';
+    }
 
     for (final batch in batches) {
       final name = (batch.productName as String).trim();
@@ -363,9 +377,13 @@ class GroupedProduct {
       final product = resolveProductForBatchLookup(
         batchProductId: productId,
         normalizedProductName: normalizedName,
+        batchCompanyName: batch.companyName as String?,
         productById: productById,
         productByNormalizedName: productByNormalizedName,
+        catalogProducts: productsWithoutBatches,
       );
+      final resolvedId = (product?.id as String?)?.trim() ?? '';
+      if (resolvedId.isNotEmpty) representedProductIds.add(resolvedId);
 
       final batchUnit = (batch.unit as String?)?.trim();
       final productUnit = (product?.unit as String?)?.trim();
@@ -373,13 +391,13 @@ class GroupedProduct {
       final productUpp = (product?.unitsPerPack as int?) ?? 1;
       final productInner = (product?.innerUnit as String?)?.trim();
       final productInnerCount = product?.innerUnitsPerPack as int?;
-      final productBasePerInner =
-          (product?.baseQtyPerInner as num?)?.toDouble();
+      final productBasePerInner = (product?.baseQtyPerInner as num?)
+          ?.toDouble();
       final resolvedUnit = (batchUnit != null && batchUnit.isNotEmpty)
           ? batchUnit
           : ((productUnit != null && productUnit.isNotEmpty)
-              ? productUnit
-              : null);
+                ? productUnit
+                : null);
 
       final productIndex = (product?.indexNo as int?) ?? 0;
       final productBarcode = (product?.barcode as String?)?.trim();
@@ -391,8 +409,7 @@ class GroupedProduct {
         companyName: (batch.companyName as String?) ?? '',
         purchasePrice: (batch.purchasePrice as double?) ?? 0.0,
         salesPrice: (batch.sellingPrice as double?) ?? 0.0,
-        stockQuantity:
-            (batch.quantityRemaining as num?)?.toDouble() ?? 0.0,
+        stockQuantity: (batch.quantityRemaining as num?)?.toDouble() ?? 0.0,
         purchaseDate: batch.purchaseDate as DateTime,
         supplierName: batch.supplierName as String?,
         modelName: (batch.modelName as String?)?.isNotEmpty == true
@@ -415,43 +432,57 @@ class GroupedProduct {
         barcode: (productBarcode != null && productBarcode.isNotEmpty)
             ? productBarcode
             : null,
-        storageLocation:
-            (productStorage != null && productStorage.isNotEmpty)
-                ? productStorage
-                : null,
+        storageLocation: (productStorage != null && productStorage.isNotEmpty)
+            ? productStorage
+            : null,
       );
 
-      groups.putIfAbsent(normalizedName, () => []).add(entry);
+      groups
+          .putIfAbsent(
+            groupKeyFor(normalizedName: normalizedName, product: product),
+            () => [],
+          )
+          .add(entry);
     }
 
-    // Add products that have no batch entries (e.g., initial stock only)
+    // Add every catalog product that no resolved open batch already represents.
+    // Callers pass the full catalog here so a reused local id, a consumed
+    // batch, or a same-name neighbour cannot hide the row. Catalog currentStock
+    // is used only for these unmatched rows.
     if (productsWithoutBatches != null) {
       for (final product in productsWithoutBatches) {
         final name = (product.name as String).trim();
         final normalizedName = name.toLowerCase();
+        final catalogId = (product.id as String?)?.trim() ?? '';
+        final key = groupKeyFor(
+          normalizedName: normalizedName,
+          product: product,
+        );
 
-        if (!groups.containsKey(normalizedName)) {
+        final alreadyListed =
+            (catalogId.isNotEmpty &&
+                representedProductIds.contains(catalogId)) ||
+            groups.containsKey(key) ||
+            (catalogId.isEmpty && groups.containsKey('name:$normalizedName'));
+        if (!alreadyListed) {
           final productUnit = (product.unit as String?)?.trim();
           final productPack = (product.packUnit as String?)?.trim();
-          final productUpp =
-              (product.unitsPerPack as int?) ?? 1;
+          final productUpp = (product.unitsPerPack as int?) ?? 1;
           final productInner = (product.innerUnit as String?)?.trim();
           final productInnerCount = product.innerUnitsPerPack as int?;
-          final productBasePerInner =
-              (product.baseQtyPerInner as num?)?.toDouble();
+          final productBasePerInner = (product.baseQtyPerInner as num?)
+              ?.toDouble();
           final productIndex = (product.indexNo as int?) ?? 0;
           final productBarcode = (product.barcode as String?)?.trim();
-          final productStorage =
-              (product.storageLocation as String?)?.trim();
-          groups[normalizedName] = [
+          final productStorage = (product.storageLocation as String?)?.trim();
+          groups[key] = [
             ProductSubEntry(
               productId: product.id as String,
               productName: name,
               companyName: (product.companyName as String?) ?? '',
               purchasePrice: (product.purchasePrice as double?) ?? 0.0,
               salesPrice: (product.salesPrice as double?) ?? 0.0,
-              stockQuantity:
-                  (product.currentStock as num?)?.toDouble() ?? 0.0,
+              stockQuantity: (product.currentStock as num?)?.toDouble() ?? 0.0,
               purchaseDate: (product.createdAt as DateTime?) ?? DateTime.now(),
               unit: (productUnit != null && productUnit.isNotEmpty)
                   ? productUnit
@@ -472,8 +503,8 @@ class GroupedProduct {
                   : null,
               storageLocation:
                   (productStorage != null && productStorage.isNotEmpty)
-                      ? productStorage
-                      : null,
+                  ? productStorage
+                  : null,
             ),
           ];
         }
@@ -481,10 +512,14 @@ class GroupedProduct {
     }
 
     // Sort groups alphabetically by product name
-    final sortedKeys = groups.keys.toList()..sort();
+    final grouped = groups.values.toList()
+      ..sort(
+        (a, b) => a.first.productName.toLowerCase().compareTo(
+          b.first.productName.toLowerCase(),
+        ),
+      );
 
-    return sortedKeys.map((key) {
-      final entries = groups[key]!;
+    return grouped.map((entries) {
       // Sort sub-entries by purchase date (oldest first for FIFO display)
       entries.sort((a, b) => a.purchaseDate.compareTo(b.purchaseDate));
       return GroupedProduct(

@@ -1,5 +1,7 @@
 // Regression guard: printed bill must add up, show the customer's total
 // pending till date, and never lose a long shop name. Feature: print-formats.
+import 'dart:io';
+
 import 'package:c_billing/core/printing/bill_print_math.dart';
 import 'package:c_billing/core/printing/models/print_bill_data.dart';
 import 'package:c_billing/core/printing/receipt_text_layout.dart';
@@ -262,5 +264,16 @@ void main() {
       expect(posShopNameFontSize('A' * 40), lessThan(11));
       expect(posShopNameFontSize('A' * 200), greaterThanOrEqualTo(7));
     });
+  });
+
+  test('POS discount amount prints without a trailing minus', () {
+    final src = File(
+      'lib/core/printing/services/pdf_bill_service.dart',
+    ).readAsStringSync();
+    expect(src.contains('-billData.discountAmount!'), isFalse);
+    expect(
+      src.contains('billData.discountAmount!,'),
+      isTrue,
+    );
   });
 }

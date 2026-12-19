@@ -119,21 +119,24 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: AppColors.border(context)),
               ),
-              child: Row(
-                children: [
-                  _tabPill(0, loc.gstTabSummary, Icons.dashboard_outlined),
-                  _tabPill(
-                    1,
-                    '${loc.gstTabSales} (${report.gstSalesInvoices})',
-                    Icons.trending_up_rounded,
-                  ),
-                  _tabPill(
-                    2,
-                    '${loc.gstTabPurchases} (${report.gstPurchaseEntries})',
-                    Icons.shopping_bag_outlined,
-                  ),
-                  _tabPill(3, loc.gstTabHsn, Icons.category_outlined),
-                ],
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _tabPill(0, loc.gstTabSummary, Icons.dashboard_outlined),
+                    _tabPill(
+                      1,
+                      '${loc.gstTabSales} (${report.gstSalesInvoices})',
+                      Icons.trending_up_rounded,
+                    ),
+                    _tabPill(
+                      2,
+                      '${loc.gstTabPurchases} (${report.gstPurchaseEntries})',
+                      Icons.shopping_bag_outlined,
+                    ),
+                    _tabPill(3, loc.gstTabHsn, Icons.category_outlined),
+                  ],
+                ),
               ),
             ),
           ),
@@ -166,10 +169,10 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
                   onPressed: _exporting
                       ? null
                       : () => GstExportActions.showSheet(
-                            context: context,
-                            report: report,
-                            onExportingChanged: _setExporting,
-                          ),
+                          context: context,
+                          report: report,
+                          onExportingChanged: _setExporting,
+                        ),
                   icon: const Icon(Icons.ios_share_rounded, size: 18),
                   label: Text(
                     loc.gstExportReport,
@@ -201,7 +204,9 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
-              color: selected ? AppTheme.white : AppColors.secondaryText(context),
+              color: selected
+                  ? AppTheme.white
+                  : AppColors.secondaryText(context),
             ),
           ),
         ),
@@ -212,42 +217,41 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
   Widget _tabPill(int index, String label, IconData icon) {
     final selected = _tabs.index == index;
     final accent = AppColors.actionBright(context);
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => _tabs.animateTo(index),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-          decoration: BoxDecoration(
-            color: selected
-                ? AppColors.softFill(
-                    context,
-                    AppColors.isDark(context) ? 0.28 : 0.14,
-                  )
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 15,
-                color: selected ? accent : AppColors.mutedText(context),
+    return GestureDetector(
+      onTap: () => _tabs.animateTo(index),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        constraints: const BoxConstraints(minWidth: 92),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.softFill(
+                  context,
+                  AppColors.isDark(context) ? 0.28 : 0.14,
+                )
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 15,
+              color: selected ? accent : AppColors.mutedText(context),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? accent : AppColors.secondaryText(context),
               ),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? accent : AppColors.secondaryText(context),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -258,13 +262,12 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
     final textSecondary = AppColors.secondaryText(context);
     final border = AppColors.border(context);
 
-    final cgstLabel = _caTerms ? 'CGST' : 'Central GST';
-    final sgstLabel = _caTerms ? 'SGST' : 'State GST';
-    final igstLabel = _caTerms ? 'IGST' : 'Other-state GST';
-    final collectedLabel =
-        _caTerms ? 'Output (GSTR-3B 3.1)' : 'You collected';
-    final paidLabel = _caTerms ? 'Eligible ITC (4A)' : 'You paid';
-    final netLabel = _caTerms ? 'Net payable' : 'Net pay';
+    final cgstLabel = _caTerms ? 'CGST' : loc.gstCentralGst;
+    final sgstLabel = _caTerms ? 'SGST' : loc.gstStateGst;
+    final igstLabel = _caTerms ? 'IGST' : loc.gstOtherStateGst;
+    final collectedLabel = _caTerms ? loc.gstOutputGstr31 : loc.gstYouCollected;
+    final paidLabel = _caTerms ? loc.gstEligibleItc4A : loc.gstYouPaid;
+    final netLabel = _caTerms ? loc.gstNetPayableCa : loc.gstNetPay;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 20),
@@ -280,7 +283,7 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _caTerms ? 'GST by tax head' : 'GST by type',
+                _caTerms ? loc.gstByTaxHead : loc.gstByType,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -289,7 +292,7 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
               ),
               const SizedBox(height: 12),
               _row(
-                head: 'Type',
+                head: loc.gstColType,
                 a: collectedLabel,
                 b: paidLabel,
                 c: netLabel,
@@ -318,13 +321,16 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
               ),
               const SizedBox(height: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 9,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.softFill(context, 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: _row(
-                  head: 'Total',
+                  head: loc.gstColTotal,
                   a: _rs(report.outputTotals.totalTax),
                   b: _rs(report.itcTotals.totalTax),
                   c: _rs(report.netPayable.totalPayable),
@@ -346,9 +352,7 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _caTerms
-                    ? 'Set-off working (Rule 88A)'
-                    : 'How the answer is worked out',
+                _caTerms ? loc.gstSetOffWorking : loc.gstHowWorkedOut,
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
@@ -358,13 +362,13 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
               const SizedBox(height: 12),
               _calcLine(
                 '+',
-                _caTerms ? 'Output tax' : 'GST collected from customers',
+                _caTerms ? loc.gstOutputTaxCa : loc.gstCollectedFromCustomers,
                 _rs(report.outputTotals.totalTax),
                 textPrimary,
               ),
               _calcLine(
                 '−',
-                _caTerms ? 'ITC used' : 'GST you paid on purchases',
+                _caTerms ? loc.gstItcUsedCa : loc.gstPaidOnPurchases,
                 _rs(report.itcTotals.totalTax),
                 textPrimary,
               ),
@@ -372,10 +376,10 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
               _calcLine(
                 '=',
                 report.netPayable.hasNetPayable
-                    ? (_caTerms ? 'Net GST payable' : 'GST to pay in cash')
+                    ? (_caTerms ? loc.gstNetPayableCa : loc.gstCashToPay)
                     : (_caTerms
-                        ? 'ITC carry-forward'
-                        : 'Saved for next month'),
+                          ? loc.gstCarryForwardCa
+                          : loc.gstSavedNextMonth),
                 _rs(
                   report.netPayable.hasNetPayable
                       ? report.netPayable.totalPayable
@@ -413,10 +417,27 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
     );
     return Row(
       children: [
-        Expanded(flex: 3, child: Text(head, style: style)),
-        Expanded(flex: 3, child: Text(a, textAlign: TextAlign.right, style: style)),
-        Expanded(flex: 3, child: Text(b, textAlign: TextAlign.right, style: style)),
-        Expanded(flex: 3, child: Text(c, textAlign: TextAlign.right, style: style)),
+        Expanded(
+          flex: 3,
+          child: Text(
+            head,
+            style: style,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        Expanded(
+          flex: 3,
+          child: Text(a, textAlign: TextAlign.right, style: style, maxLines: 2),
+        ),
+        Expanded(
+          flex: 3,
+          child: Text(b, textAlign: TextAlign.right, style: style, maxLines: 2),
+        ),
+        Expanded(
+          flex: 3,
+          child: Text(c, textAlign: TextAlign.right, style: style, maxLines: 2),
+        ),
       ],
     );
   }
@@ -477,21 +498,24 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
-          child: Row(
-            children: [
-              _filterChip(0, 'B2B (${report.b2bRows.length})'),
-              const SizedBox(width: 8),
-              _filterChip(1, 'B2CS (${report.b2csRows.length})'),
-              const SizedBox(width: 8),
-              _filterChip(2, 'Returns (${report.cdnRows.length})'),
-            ],
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _filterChip(0, 'B2B (${report.b2bRows.length})'),
+                const SizedBox(width: 8),
+                _filterChip(1, 'B2CS (${report.b2csRows.length})'),
+                const SizedBox(width: 8),
+                _filterChip(2, '${loc.gstReturns} (${report.cdnRows.length})'),
+              ],
+            ),
           ),
         ),
         Expanded(
           child: _salesFilter == 0
               ? _listOrEmpty(
                   report.b2bRows.isEmpty,
-                  'No B2B invoices',
+                  loc.gstNoB2b,
                   report.b2bRows.length,
                   (i) {
                     final r = report.b2bRows[i];
@@ -499,7 +523,7 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
                       title: '${r.customerName} • ${r.invoiceNumber}',
                       subtitle:
                           '${_dateFmt.format(r.billDate)} • ${r.customerGstin}\n'
-                          'Taxable ${_rs(r.taxableValue)} • Tax ${_rs(r.totalTax)}'
+                          '${loc.gstTaxableWord} ${_rs(r.taxableValue)} • ${loc.gstTaxWord} ${_rs(r.totalTax)}'
                           ' • ${r.isInterstate ? 'IGST' : 'CGST+SGST'}',
                       trailing: _rs(r.invoiceValue),
                       badge: r.isTaxInclusive ? 'INCL' : 'EXCL',
@@ -507,38 +531,38 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
                   },
                 )
               : _salesFilter == 1
-                  ? _listOrEmpty(
-                      report.b2csRows.isEmpty,
-                      'No B2CS invoices',
-                      report.b2csRows.length,
-                      (i) {
-                        final r = report.b2csRows[i];
-                        return _card(
-                          title:
-                              'POS ${r.placeOfSupply} • ${r.rate.toStringAsFixed(0)}%',
-                          subtitle:
-                              '${r.invoiceCount} invoices • Tax ${_rs(r.totalTax)}',
-                          trailing: _rs(r.invoiceValue),
-                          badge: r.supplyType,
-                        );
-                      },
-                    )
-                  : _listOrEmpty(
-                      report.cdnRows.isEmpty,
-                      'No credit notes',
-                      report.cdnRows.length,
-                      (i) {
-                        final r = report.cdnRows[i];
-                        return _card(
-                          title: 'CN-${r.invoiceNumber} • ${r.customerName}',
-                          subtitle:
-                              '${_dateFmt.format(r.noteDate)} • Tax ${_rs(r.totalTax)}',
-                          trailing: '-${_rs(r.noteValue)}',
-                          badge: r.isRegistered ? 'CDNR' : 'CDNUR',
-                          trailingColor: AppTheme.error,
-                        );
-                      },
-                    ),
+              ? _listOrEmpty(
+                  report.b2csRows.isEmpty,
+                  loc.gstNoB2cs,
+                  report.b2csRows.length,
+                  (i) {
+                    final r = report.b2csRows[i];
+                    return _card(
+                      title:
+                          '${loc.gstPosLabel} ${r.placeOfSupply} • ${r.rate.toStringAsFixed(0)}%',
+                      subtitle:
+                          '${r.invoiceCount} ${loc.gstInvoicesWord} • ${loc.gstTaxWord} ${_rs(r.totalTax)}',
+                      trailing: _rs(r.invoiceValue),
+                      badge: r.supplyType,
+                    );
+                  },
+                )
+              : _listOrEmpty(
+                  report.cdnRows.isEmpty,
+                  loc.gstNoCreditNotes,
+                  report.cdnRows.length,
+                  (i) {
+                    final r = report.cdnRows[i];
+                    return _card(
+                      title: 'CN-${r.invoiceNumber} • ${r.customerName}',
+                      subtitle:
+                          '${_dateFmt.format(r.noteDate)} • ${loc.gstTaxWord} ${_rs(r.totalTax)}',
+                      trailing: '-${_rs(r.noteValue)}',
+                      badge: r.isRegistered ? 'CDNR' : 'CDNUR',
+                      trailingColor: AppTheme.error,
+                    );
+                  },
+                ),
         ),
       ],
     );
@@ -547,15 +571,15 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
   Widget _purchases(AppLocalizations loc) {
     return _listOrEmpty(
       report.purchaseRows.isEmpty,
-      'No purchase ITC entries',
+      loc.gstNoPurchaseItc,
       report.purchaseRows.length,
       (i) {
         final p = report.purchaseRows[i];
         return _card(
           title: '${p.supplierName} • ${p.productName}',
           subtitle:
-              '${_dateFmt.format(p.purchaseDate)} • GSTIN ${p.supplierGstin ?? 'Missing'}\n'
-              'Taxable ${_rs(p.taxableValue)} • ITC ${_rs(p.totalTax)}',
+              '${_dateFmt.format(p.purchaseDate)} • GSTIN ${p.supplierGstin ?? loc.gstMissing}\n'
+              '${loc.gstTaxableWord} ${_rs(p.taxableValue)} • ${loc.gstItcWord} ${_rs(p.totalTax)}',
           trailing: _rs(p.invoiceValue),
           badge: p.isTaxInclusive ? 'INCL' : 'EXCL',
         );
@@ -566,14 +590,14 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
   Widget _hsn(AppLocalizations loc) {
     return _listOrEmpty(
       report.hsnRows.isEmpty,
-      'No HSN rows',
+      loc.gstNoHsn,
       report.hsnRows.length,
       (i) {
         final h = report.hsnRows[i];
         return _card(
           title: 'HSN ${h.hsnCode} • ${h.description}',
           subtitle:
-              'Qty ${h.totalQuantity.toStringAsFixed(2)} ${h.uqc} • Taxable ${_rs(h.taxableValue)}',
+              '${loc.gstQtyShort} ${h.totalQuantity.toStringAsFixed(2)} ${h.uqc} • ${loc.gstTaxableWord} ${_rs(h.taxableValue)}',
           trailing: _rs(h.totalValue),
           badge: h.uqc,
         );
@@ -592,7 +616,9 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
           color: active ? AppColors.action(context) : AppColors.card(context),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: active ? AppColors.action(context) : AppColors.border(context),
+            color: active
+                ? AppColors.action(context)
+                : AppColors.border(context),
           ),
         ),
         child: Text(
@@ -615,9 +641,28 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
   ) {
     if (empty) {
       return Center(
-        child: Text(
-          emptyMsg,
-          style: TextStyle(color: AppColors.secondaryText(context)),
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.inbox_outlined,
+                size: 36,
+                color: AppColors.secondaryText(context),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                emptyMsg,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.secondaryText(context),
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }

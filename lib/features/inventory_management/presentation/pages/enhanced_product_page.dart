@@ -14,6 +14,7 @@ import '../../../../core/services/purchase_settings_service.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/money_format.dart';
 import '../../../../core/utils/qty.dart';
+import '../../../../core/utils/product_id_matching.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
 import '../../../product/offline/entities/product_entity.dart';
 import '../../../product/data/services/product_sync_service.dart';
@@ -272,18 +273,27 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
 
   // Rebuild grouped product list from batches + products
   void _rebuildGroupedProducts() {
-    // Find products that have NO batches (e.g., only initial stock)
-    final productIdsInBatches = _allBatches.map((b) => b.productId).toSet();
-    final productsWithoutBatches = _products
-        .where(
-          (p) => !productIdsInBatches.contains(p.serverId ?? p.id.toString()),
-        )
-        .map((e) => Product.fromProductEntity(e))
-        .toList();
-
+    // Find products that have NO batches (e.g., only initial stock).
+    // Match with catalog aliases + name so reused local ids cannot hide a product.
+    final catalog = _products.map(Product.fromProductEntity).toList();
+    final productById = <String, Product>{};
+    final productByNormalizedName = <String, Product>{};
+    for (final p in catalog) {
+      for (final key in productLookupKeys(id: p.id, localId: p.localId)) {
+        productById[key] = p;
+      }
+      final norm = p.name.trim().toLowerCase();
+      if (norm.isNotEmpty) {
+        productByNormalizedName.putIfAbsent(norm, () => p);
+      }
+    }
+    // Pass the full catalog so a reused local id cannot hide a product whose
+    // own open batches are gone. The builder skips ids already represented.
     final grouped = GroupedProduct.buildFromBatches(
       _allBatches,
-      productsWithoutBatches: productsWithoutBatches,
+      productsWithoutBatches: catalog,
+      productById: productById,
+      productByNormalizedName: productByNormalizedName,
     );
 
     setState(() {
@@ -1100,8 +1110,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           Expanded(
                             child: _buildPriceCard(
                               label: _localizations.purchasePrice,
-                              value:
-                                  MoneyFormat.rupee(product.purchasePrice),
+                              value: MoneyFormat.rupee(product.purchasePrice),
                               color: AppTheme.grey700,
                             ),
                           ),
@@ -1109,8 +1118,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           Expanded(
                             child: _buildPriceCard(
                               label: _localizations.salesPrice,
-                              value:
-                                  MoneyFormat.rupee(product.salesPrice),
+                              value: MoneyFormat.rupee(product.salesPrice),
                               color: AppTheme.green700,
                             ),
                           ),
@@ -1686,250 +1694,231 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                      FormSectionTitle(_localizations.sectionBasicDetails),
-                      _buildTextField(
-                        controller: nameController,
-                        label: _localizations.productName,
-                        icon: Icons.inventory_2_outlined,
+                FormSectionTitle(_localizations.sectionBasicDetails),
+                _buildTextField(
+                  controller: nameController,
+                  label: _localizations.productName,
+                  icon: Icons.inventory_2_outlined,
+                ),
+                const SizedBox(height: 12),
+                // Company selector (+ quick add)
+                _buildSelectorWithAdd(
+                  addTooltip: _localizations.addNewCompany,
+                  onAdd: () async {
+                    final added = await QuickAddPartySheet.company(context);
+                    if (added != null) {
+                      addPickerItemIfAbsent(dialogCompanies, added.pickerItem);
+                      setDialogState(
+                        () => dialogSelectedCompany = added.pickerItem,
+                      );
+                    }
+                  },
+                  selector: _buildSelectorField(
+                    label: _localizations.selectCompany,
+                    value: dialogSelectedCompany?['companyName'],
+                    icon: Icons.business_rounded,
+                    onTap: () async {
+                      final company = await _showCompanyPickerDialog(
+                        context,
+                        dialogCompanies,
+                      );
+                      if (company != null) {
+                        addPickerItemIfAbsent(dialogCompanies, company);
+                        setDialogState(() => dialogSelectedCompany = company);
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                // Supplier selector (+ quick add)
+                _buildSelectorWithAdd(
+                  addTooltip: _localizations.addNewSupplier,
+                  onAdd: () async {
+                    final added = await QuickAddPartySheet.supplier(context);
+                    if (added != null) {
+                      addPickerItemIfAbsent(dialogSuppliers, added.pickerItem);
+                      setDialogState(
+                        () => dialogSelectedSupplier = added.pickerItem,
+                      );
+                    }
+                  },
+                  selector: _buildSelectorField(
+                    label: _localizations.selectSupplier,
+                    value: dialogSelectedSupplier?['fullName'],
+                    icon: Icons.person_rounded,
+                    onTap: () async {
+                      final supplier = await _showSupplierPickerDialog(
+                        context,
+                        dialogSuppliers,
+                      );
+                      if (supplier != null) {
+                        addPickerItemIfAbsent(dialogSuppliers, supplier);
+                        setDialogState(() => dialogSelectedSupplier = supplier);
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _buildTextField(
+                  controller: categoryController,
+                  label: _localizations.category,
+                  icon: Icons.category_outlined,
+                ),
+                const SizedBox(height: 20),
+                const FormSectionTitle('Garment / Medical details'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildTextField(
+                        controller: sizeController,
+                        label: 'Size',
+                        icon: Icons.straighten_rounded,
                       ),
-                      const SizedBox(height: 12),
-                      // Company selector (+ quick add)
-                      _buildSelectorWithAdd(
-                        addTooltip: _localizations.addNewCompany,
-                        onAdd: () async {
-                          final added = await QuickAddPartySheet.company(
-                            context,
-                          );
-                          if (added != null) {
-                            addPickerItemIfAbsent(
-                              dialogCompanies,
-                              added.pickerItem,
-                            );
-                            setDialogState(
-                              () => dialogSelectedCompany = added.pickerItem,
-                            );
-                          }
-                        },
-                        selector: _buildSelectorField(
-                          label: _localizations.selectCompany,
-                          value: dialogSelectedCompany?['companyName'],
-                          icon: Icons.business_rounded,
-                          onTap: () async {
-                            final company = await _showCompanyPickerDialog(
-                              context,
-                              dialogCompanies,
-                            );
-                            if (company != null) {
-                              addPickerItemIfAbsent(dialogCompanies, company);
-                              setDialogState(
-                                () => dialogSelectedCompany = company,
-                              );
-                            }
-                          },
-                        ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildTextField(
+                        controller: colorController,
+                        label: 'Color',
+                        icon: Icons.palette_outlined,
                       ),
-                      const SizedBox(height: 12),
-                      // Supplier selector (+ quick add)
-                      _buildSelectorWithAdd(
-                        addTooltip: _localizations.addNewSupplier,
-                        onAdd: () async {
-                          final added = await QuickAddPartySheet.supplier(
-                            context,
-                          );
-                          if (added != null) {
-                            addPickerItemIfAbsent(
-                              dialogSuppliers,
-                              added.pickerItem,
-                            );
-                            setDialogState(
-                              () => dialogSelectedSupplier = added.pickerItem,
-                            );
-                          }
-                        },
-                        selector: _buildSelectorField(
-                          label: _localizations.selectSupplier,
-                          value: dialogSelectedSupplier?['fullName'],
-                          icon: Icons.person_rounded,
-                          onTap: () async {
-                            final supplier = await _showSupplierPickerDialog(
-                              context,
-                              dialogSuppliers,
-                            );
-                            if (supplier != null) {
-                              addPickerItemIfAbsent(dialogSuppliers, supplier);
-                              setDialogState(
-                                () => dialogSelectedSupplier = supplier,
-                              );
-                            }
-                          },
-                        ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _buildTextField(
+                  controller: mrpController,
+                  label: 'MRP',
+                  icon: Icons.price_change_outlined,
+                  keyboardType: TextInputType.number,
+                  prefix: '₹ ',
+                ),
+                const SizedBox(height: 12),
+                _buildTextField(
+                  controller: compositionController,
+                  label: 'Composition',
+                  icon: Icons.science_outlined,
+                ),
+                const SizedBox(height: 12),
+                _buildTextField(
+                  controller: drugScheduleController,
+                  label: 'Drug schedule (H / H1 / X)',
+                  icon: Icons.medication_outlined,
+                ),
+                const SizedBox(height: 20),
+                FormSectionTitle(_localizations.pricing),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    _localizations.productPricesGstSetOnPurchaseHint,
+                    style: TextStyle(
+                      fontFamily: 'Literata',
+                      fontSize: 13,
+                      color: AppColors.mutedText(context),
+                    ),
+                  ),
+                ),
+                _buildProductPackPricingSection(
+                  setDialogState: setDialogState,
+                  selectedBaseUnit: selectedBaseUnit,
+                  selectedPackUnit: selectedPackUnit,
+                  onBaseUnitChanged: (u) {
+                    selectedBaseUnit = u;
+                    unitController.text = u;
+                  },
+                  onPackUnitChanged: (pack) {
+                    selectedPackUnit = pack;
+                    packUnitController.text = pack ?? '';
+                    if (pack == null) {
+                      unitsPerPackController.clear();
+                      packSalesPriceController.clear();
+                    } else {
+                      final suggested =
+                          PackUnitConversion.suggestedBaseUnitForPack(pack);
+                      if (suggested != null &&
+                          settings.isUnitAvailable(suggested)) {
+                        selectedBaseUnit = suggested;
+                        unitController.text = suggested;
+                      }
+                      final current = int.tryParse(
+                        unitsPerPackController.text.trim(),
+                      );
+                      if (current == null || current <= 1) {
+                        unitsPerPackController.clear();
+                      }
+                    }
+                  },
+                  unitsPerPackController: unitsPerPackController,
+                  purchasePriceController: purchasePriceController,
+                  salesPriceController: salesPriceController,
+                  packSalesPriceController: packSalesPriceController,
+                  useNestedPack: useNestedPack,
+                  onUseNestedPackChanged: (v) => useNestedPack = v,
+                  innerUnitsPerPackController: innerUnitsPerPackController,
+                  bottleSizeChip: bottleSizeChip,
+                  onBottleSizeChipChanged: (v) => bottleSizeChip = v,
+                  customBottleSizeController: customBottleSizeController,
+                  customBottleSizeUnit: customBottleSizeUnit,
+                  onCustomBottleSizeUnitChanged: (v) =>
+                      customBottleSizeUnit = v,
+                  initialStockController: initialStockController,
+                  showInitialStock: true,
+                  showPricingFields: false,
+                  uomConversions: uomConversions,
+                  defaultPurchaseUnit: defaultPurchaseUnit,
+                  defaultSalesUnit: defaultSalesUnit,
+                  onDefaultPurchaseUnitChanged: (u) => defaultPurchaseUnit = u,
+                  onDefaultSalesUnitChanged: (u) => defaultSalesUnit = u,
+                  onUomConversionsChanged: (rows) {
+                    uomConversions
+                      ..clear()
+                      ..addAll(rows);
+                  },
+                ),
+                const SizedBox(height: 12),
+                _buildTextField(
+                  controller: minStockController,
+                  label: _localizations.minStockLevel,
+                  icon: Icons.notifications_active_outlined,
+                  keyboardType: TextInputType.number,
+                  helperText: _localizations.minStockLevelHint,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                ),
+                const SizedBox(height: 20),
+                FormSectionTitle(_localizations.description),
+                _buildTextField(
+                  controller: descriptionController,
+                  label:
+                      '${_localizations.description} (${_localizations.optional})',
+                  icon: Icons.notes_rounded,
+                  maxLines: 3,
+                ),
+                // Custom fields
+                if (customColumns.isNotEmpty) ...[
+                  SizedBox(height: 16),
+                  Text(
+                    'Custom Fields',
+                    style: TextStyle(
+                      fontFamily: 'Literata',
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      color: AppColors.accent(context),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ...customColumns.map(
+                    (column) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _buildCustomFieldWidget(
+                        column,
+                        customTextControllers[column.id],
+                        customFieldValues,
+                        setDialogState,
                       ),
-                      const SizedBox(height: 12),
-                      _buildTextField(
-                        controller: categoryController,
-                        label: _localizations.category,
-                        icon: Icons.category_outlined,
-                      ),
-                      const SizedBox(height: 20),
-                      const FormSectionTitle('Garment / Medical details'),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildTextField(
-                              controller: sizeController,
-                              label: 'Size',
-                              icon: Icons.straighten_rounded,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildTextField(
-                              controller: colorController,
-                              label: 'Color',
-                              icon: Icons.palette_outlined,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      _buildTextField(
-                        controller: mrpController,
-                        label: 'MRP',
-                        icon: Icons.price_change_outlined,
-                        keyboardType: TextInputType.number,
-                        prefix: '₹ ',
-                      ),
-                      const SizedBox(height: 12),
-                      _buildTextField(
-                        controller: compositionController,
-                        label: 'Composition',
-                        icon: Icons.science_outlined,
-                      ),
-                      const SizedBox(height: 12),
-                      _buildTextField(
-                        controller: drugScheduleController,
-                        label: 'Drug schedule (H / H1 / X)',
-                        icon: Icons.medication_outlined,
-                      ),
-                      const SizedBox(height: 20),
-                      FormSectionTitle(_localizations.pricing),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Text(
-                          _localizations.productPricesGstSetOnPurchaseHint,
-                          style: TextStyle(
-                            fontFamily: 'Literata',
-                            fontSize: 13,
-                            color: AppColors.mutedText(context),
-                          ),
-                        ),
-                      ),
-                      _buildProductPackPricingSection(
-                        setDialogState: setDialogState,
-                        selectedBaseUnit: selectedBaseUnit,
-                        selectedPackUnit: selectedPackUnit,
-                        onBaseUnitChanged: (u) {
-                          selectedBaseUnit = u;
-                          unitController.text = u;
-                        },
-                        onPackUnitChanged: (pack) {
-                          selectedPackUnit = pack;
-                          packUnitController.text = pack ?? '';
-                          if (pack == null) {
-                            unitsPerPackController.clear();
-                            packSalesPriceController.clear();
-                          } else {
-                            final suggested =
-                                PackUnitConversion.suggestedBaseUnitForPack(
-                                  pack,
-                                );
-                            if (suggested != null &&
-                                settings.isUnitAvailable(suggested)) {
-                              selectedBaseUnit = suggested;
-                              unitController.text = suggested;
-                            }
-                            final current = int.tryParse(
-                              unitsPerPackController.text.trim(),
-                            );
-                            if (current == null || current <= 1) {
-                              unitsPerPackController.clear();
-                            }
-                          }
-                        },
-                        unitsPerPackController: unitsPerPackController,
-                        purchasePriceController: purchasePriceController,
-                        salesPriceController: salesPriceController,
-                        packSalesPriceController: packSalesPriceController,
-                        useNestedPack: useNestedPack,
-                        onUseNestedPackChanged: (v) => useNestedPack = v,
-                        innerUnitsPerPackController: innerUnitsPerPackController,
-                        bottleSizeChip: bottleSizeChip,
-                        onBottleSizeChipChanged: (v) => bottleSizeChip = v,
-                        customBottleSizeController: customBottleSizeController,
-                        customBottleSizeUnit: customBottleSizeUnit,
-                        onCustomBottleSizeUnitChanged: (v) =>
-                            customBottleSizeUnit = v,
-                        initialStockController: initialStockController,
-                        showInitialStock: true,
-                        showPricingFields: false,
-                        uomConversions: uomConversions,
-                        defaultPurchaseUnit: defaultPurchaseUnit,
-                        defaultSalesUnit: defaultSalesUnit,
-                        onDefaultPurchaseUnitChanged: (u) =>
-                            defaultPurchaseUnit = u,
-                        onDefaultSalesUnitChanged: (u) => defaultSalesUnit = u,
-                        onUomConversionsChanged: (rows) {
-                          uomConversions
-                            ..clear()
-                            ..addAll(rows);
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      _buildTextField(
-                        controller: minStockController,
-                        label: _localizations.minStockLevel,
-                        icon: Icons.notifications_active_outlined,
-                        keyboardType: TextInputType.number,
-                        helperText: _localizations.minStockLevelHint,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-                      FormSectionTitle(_localizations.description),
-                      _buildTextField(
-                        controller: descriptionController,
-                        label:
-                            '${_localizations.description} (${_localizations.optional})',
-                        icon: Icons.notes_rounded,
-                        maxLines: 3,
-                      ),
-                      // Custom fields
-                      if (customColumns.isNotEmpty) ...[
-                        SizedBox(height: 16),
-                        Text(
-                          'Custom Fields',
-                          style: TextStyle(
-                            fontFamily: 'Literata',
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                            color: AppColors.accent(context),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        ...customColumns.map(
-                          (column) => Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: _buildCustomFieldWidget(
-                              column,
-                              customTextControllers[column.id],
-                              customFieldValues,
-                              setDialogState,
-                            ),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 24),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 24),
               ],
             ),
           );
@@ -2081,7 +2070,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     // Validate
     final name = nameController.text.trim();
     if (name.isEmpty) {
-      GlassyToast.show(context, 'Product name is required', kind: GlassyToastKind.warning);
+      GlassyToast.show(
+        context,
+        'Product name is required',
+        kind: GlassyToastKind.warning,
+      );
       return;
     }
 
@@ -2090,8 +2083,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     // Controllers remain in the signature for call-site stability / edit parity.
     final purchasePrice =
         double.tryParse(purchasePriceController.text.trim()) ?? 0.0;
-    final salesPrice =
-        double.tryParse(salesPriceController.text.trim()) ?? 0.0;
+    final salesPrice = double.tryParse(salesPriceController.text.trim()) ?? 0.0;
     final enteredStock = Qty.tryParse(initialStockController.text) ?? 0.0;
     // Add sheet hides price/GST fields; empty controllers → 0 / no HSN.
     final cgstVal = applyGst
@@ -2259,10 +2251,12 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             ? packSalesParsed
             : null,
         innerUnit: sellingAsPack && useNestedPack ? nestedInnerUnit : null,
-        innerUnitsPerPack:
-            sellingAsPack && useNestedPack ? nestedInnerCount : null,
-        baseQtyPerInner:
-            sellingAsPack && useNestedPack ? nestedBasePerInner : null,
+        innerUnitsPerPack: sellingAsPack && useNestedPack
+            ? nestedInnerCount
+            : null,
+        baseQtyPerInner: sellingAsPack && useNestedPack
+            ? nestedBasePerInner
+            : null,
         defaultPurchaseUnit: defaultPurchaseUnit?.trim().isNotEmpty == true
             ? defaultPurchaseUnit!.trim()
             : null,
@@ -2341,9 +2335,8 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       text: hasExistingPack ? (product.packUnit ?? '') : '',
     );
     final unitsPerPackController = TextEditingController(
-      text: hasExistingPack &&
-              product.unitsPerPack > 1 &&
-              !product.hasNestedPack
+      text:
+          hasExistingPack && product.unitsPerPack > 1 && !product.hasNestedPack
           ? '${product.unitsPerPack}'
           : '',
     );
@@ -2372,10 +2365,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
         bottleSizeChip = '1ltr';
       } else {
         bottleSizeChip = 'custom';
-        customBottleSizeController.text =
-            qty == qty.roundToDouble() ? qty.toInt().toString() : '$qty';
-        customBottleSizeUnit =
-            (stock == 'ml') ? 'ml' : 'Ltr';
+        customBottleSizeController.text = qty == qty.roundToDouble()
+            ? qty.toInt().toString()
+            : '$qty';
+        customBottleSizeUnit = (stock == 'ml') ? 'ml' : 'Ltr';
       }
     }
     String selectedBaseUnit = initialBase;
@@ -2604,7 +2597,8 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         packSalesPriceController: packSalesPriceController,
                         useNestedPack: useNestedPack,
                         onUseNestedPackChanged: (v) => useNestedPack = v,
-                        innerUnitsPerPackController: innerUnitsPerPackController,
+                        innerUnitsPerPackController:
+                            innerUnitsPerPackController,
                         bottleSizeChip: bottleSizeChip,
                         onBottleSizeChipChanged: (v) => bottleSizeChip = v,
                         customBottleSizeController: customBottleSizeController,
@@ -2874,7 +2868,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     // Validate
     final name = nameController.text.trim();
     if (name.isEmpty) {
-      GlassyToast.show(context, 'Product name is required', kind: GlassyToastKind.warning);
+      GlassyToast.show(
+        context,
+        'Product name is required',
+        kind: GlassyToastKind.warning,
+      );
       return;
     }
 
@@ -3040,10 +3038,12 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             ? packSalesParsed
             : null,
         innerUnit: sellingAsPack && useNestedPack ? nestedInnerUnit : null,
-        innerUnitsPerPack:
-            sellingAsPack && useNestedPack ? nestedInnerCount : null,
-        baseQtyPerInner:
-            sellingAsPack && useNestedPack ? nestedBasePerInner : null,
+        innerUnitsPerPack: sellingAsPack && useNestedPack
+            ? nestedInnerCount
+            : null,
+        baseQtyPerInner: sellingAsPack && useNestedPack
+            ? nestedBasePerInner
+            : null,
         defaultPurchaseUnit: defaultPurchaseUnit?.trim().isNotEmpty == true
             ? defaultPurchaseUnit!.trim()
             : null,
@@ -3090,6 +3090,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     required TextEditingController packSalesPriceController,
     TextEditingController? initialStockController,
     bool showInitialStock = false,
+
     /// Add-product omits prices; purchase stamps purchase/sales/pack sale.
     bool showPricingFields = true,
     List<ProductUomConversion> uomConversions = const [],
@@ -3155,8 +3156,9 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               sizeUnit = 'Ltr';
               break;
             case 'custom':
-              sizeValue =
-                  double.tryParse(customBottleSizeController?.text.trim() ?? '');
+              sizeValue = double.tryParse(
+                customBottleSizeController?.text.trim() ?? '',
+              );
               sizeUnit = customBottleSizeUnit;
               break;
           }
@@ -3255,7 +3257,9 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               controller: innerUnitsPerPackController,
               label: _localizations.bottlesPerPackLabel(packLabel),
               icon: Icons.grid_view_rounded,
-              keyboardType: const TextInputType.numberWithOptions(decimal: false),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: false,
+              ),
               onChanged: (_) => setDialogState(() {}),
             ),
             const SizedBox(height: 10),
@@ -3278,15 +3282,15 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                       chip == '500ml'
                           ? _localizations.bottleSize500ml
                           : chip == '1ltr'
-                              ? _localizations.bottleSize1Ltr
-                              : _localizations.bottleSizeCustom,
+                          ? _localizations.bottleSize1Ltr
+                          : _localizations.bottleSizeCustom,
                     ),
                     selected: bottleSizeChip == chip,
                     onSelected: onBottleSizeChipChanged == null
                         ? null
                         : (_) => setDialogState(
-                              () => onBottleSizeChipChanged(chip),
-                            ),
+                            () => onBottleSizeChipChanged(chip),
+                          ),
                   ),
               ],
             ),
@@ -3331,27 +3335,30 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   ? PackUnitConversion.nestedPackHint(
                       packUnit: packLabel,
                       innerUnit: _localizations.innerUnitBottle,
-                      innerUnitsPerPack: int.tryParse(
+                      innerUnitsPerPack:
+                          int.tryParse(
                             innerUnitsPerPackController.text.trim(),
                           ) ??
                           0,
-                      baseQtyPerInner: PackUnitConversion.baseQtyPerInnerFromSize(
-                        sizeValue: bottleSizeChip == '500ml'
-                            ? 500
-                            : bottleSizeChip == '1ltr'
+                      baseQtyPerInner:
+                          PackUnitConversion.baseQtyPerInnerFromSize(
+                            sizeValue: bottleSizeChip == '500ml'
+                                ? 500
+                                : bottleSizeChip == '1ltr'
                                 ? 1
                                 : (double.tryParse(
-                                      customBottleSizeController?.text.trim() ??
-                                          '',
-                                    ) ??
-                                    0),
-                        sizeUnit: bottleSizeChip == '500ml'
-                            ? 'ml'
-                            : bottleSizeChip == '1ltr'
+                                        customBottleSizeController?.text
+                                                .trim() ??
+                                            '',
+                                      ) ??
+                                      0),
+                            sizeUnit: bottleSizeChip == '500ml'
+                                ? 'ml'
+                                : bottleSizeChip == '1ltr'
                                 ? 'Ltr'
                                 : customBottleSizeUnit,
-                        stockUnit: selectedBaseUnit,
-                      ),
+                            stockUnit: selectedBaseUnit,
+                          ),
                       baseUnit: unitLabel,
                     )
                   : _localizations.nestedPackEnterHint(
@@ -3377,7 +3384,9 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 ),
               ),
               icon: Icons.grid_view_rounded,
-              keyboardType: const TextInputType.numberWithOptions(decimal: false),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: false,
+              ),
               onChanged: (_) => setDialogState(() {}),
             ),
           ],
@@ -3534,7 +3543,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   Expanded(
                     child: Text(
                       '1 ${row.unit} = ${row.factorToStock} $unitLabel',
-                      style: const TextStyle(fontFamily: 'Literata', fontSize: 13),
+                      style: const TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 13,
+                      ),
                     ),
                   ),
                   IconButton(
@@ -3595,7 +3607,8 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               packUnit: selectedPackUnit,
               conversions: uomConversions,
             ),
-            selectedValue: defaultSalesUnit ??
+            selectedValue:
+                defaultSalesUnit ??
                 (buyAsPack ? selectedPackUnit : selectedBaseUnit),
             icon: Icons.sell_outlined,
             color: AppTheme.toneCyan,
@@ -3635,15 +3648,13 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     required ValueChanged<ProductUomConversion> onAdded,
   }) {
     final settings = PurchaseSettingsService.instance;
-    final options = settings.availableUnits
-        .where((u) {
-          final lower = u.toLowerCase();
-          if (lower == stockUnit.toLowerCase()) return false;
-          if (packUnit != null && lower == packUnit.toLowerCase()) return false;
-          if (existing.any((e) => e.unit.toLowerCase() == lower)) return false;
-          return true;
-        })
-        .toList();
+    final options = settings.availableUnits.where((u) {
+      final lower = u.toLowerCase();
+      if (lower == stockUnit.toLowerCase()) return false;
+      if (packUnit != null && lower == packUnit.toLowerCase()) return false;
+      if (existing.any((e) => e.unit.toLowerCase() == lower)) return false;
+      return true;
+    }).toList();
     if (options.isEmpty) {
       GlassyToast.show(
         context,
@@ -3671,7 +3682,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                     .map(
                       (u) => DropdownMenuItem(
                         value: u,
-                        child: Text(u, style: const TextStyle(fontFamily: 'Literata')),
+                        child: Text(
+                          u,
+                          style: const TextStyle(fontFamily: 'Literata'),
+                        ),
                       ),
                     )
                     .toList(),
@@ -3720,10 +3734,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 Navigator.pop(ctx);
                 setDialogState(
                   () => onAdded(
-                    ProductUomConversion(
-                      unit: selected,
-                      factorToStock: factor,
-                    ),
+                    ProductUomConversion(unit: selected, factorToStock: factor),
                   ),
                 );
               },

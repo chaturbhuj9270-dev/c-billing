@@ -1,7 +1,7 @@
 class MarathiLocalization {
   // App General
   static const String appName = 'सी-बिलिंग';
-  static const String tagline = 'तुमच्या व्यवसायाला बळ द्या 💪';
+  static const String tagline = 'प्रीमियम व्यवसाय उपाय';
 
   // Dashboard
   static const String dashboard = 'डॅशबोर्ड';
@@ -759,7 +759,7 @@ class MarathiLocalization {
   // ═══════════════════════════════════════════════════ Auth Pages (Login/Signup/Change Password) ═══════════════════════════════════════════════════
   static const String welcomeBackLogin = 'परत स्वागत आहे';
   static const String signInToAccount = 'तुमच्या खात्यात साइन इन करा';
-  static const String backboneOfBusiness = 'तुमच्या व्यवसायाला बळ द्या';
+  static const String backboneOfBusiness = 'प्रीमियम व्यवसाय उपाय';
   static const String enterEmailPhone = 'ईमेल/फोन आणि पासवर्ड प्रविष्ट करा';
   static const String password = 'पासवर्ड';
   static const String forgotPasswordQuestion = 'पासवर्ड विसरलात?';
@@ -1622,6 +1622,84 @@ class MarathiLocalization {
   static const String gstFixIssuesTitle = 'फायलिंगपूर्वी दुरुस्त करा';
   static const String gstDisclaimer =
       'हा अहवाल मार्गदर्शन आहे, कर सल्ला नाही. GSTR-3B दाखल करण्यापूर्वी तुमच्या CA शी खात्री करा.';
+
+
+  // GST UI copy
+  static const String gstCustom = 'कस्टम';
+  static const String gstSales = 'विक्री';
+  static const String gstPurchases = 'खरेदी';
+  static const String gstBillsWord = 'बिले';
+  static const String gstDueToday = 'आज देय';
+  static const String gstOverdueBy = 'उशीर';
+  static const String gstDaysWord = 'दिवस';
+  static const String gstMoreFormats = 'Excel / Tally / JSON स्वरूप';
+  static const String gstProfitTitle = 'खर्च आणि नफा';
+  static const String gstPurchaseCost = 'खरेदी खर्च';
+  static const String gstExpenseCost = 'खर्च';
+  static const String gstSalaryCost = 'पगार';
+  static const String gstNetProfit = 'निव्वळ नफा';
+  static const String gstNothingToPay = 'रोखीने काही द्यायचे नाही';
+  static const String gstExplainOweNothing =
+      'तुम्ही खरेदीवर आधीच {paid} भरले आहे. ग्राहकांकडून फक्त {collected} मिळाले. म्हणून काही द्यायचे नाही.';
+  static const String gstExplainCovered =
+      'गोळा केलेला GST ({collected}) ITC ({paid}) ने भरून निघतो. रोखीने काही द्यायचे नाही.';
+  static const String gstExplainPayCash =
+      'ग्राहकांकडून {collected} मिळाले. {used} ITC वापरल्यानंतर रोखीने {pay} द्या.';
+  static const String gstChecksReadyHint = 'दुकान GSTIN, HSN आणि पुरवठादार GST क्रमांक तयार दिसतात.';
+  static const String gstItcCarryForwardHint = 'CA शब्द: ITC पुढे नेणे';
+  static const String gstCentralGst = 'केंद्रीय GST';
+  static const String gstStateGst = 'राज्य GST';
+  static const String gstOtherStateGst = 'इतर राज्य GST';
+  static const String gstYouCollected = 'तुम्ही गोळा केला';
+  static const String gstYouPaid = 'तुम्ही भरला';
+  static const String gstNetPay = 'निव्वळ देय';
+  static const String gstByType = 'प्रकारानुसार GST';
+  static const String gstByTaxHead = 'कर शीर्षकानुसार GST';
+  static const String gstColType = 'प्रकार';
+  static const String gstColTotal = 'एकूण';
+  static const String gstHowWorkedOut = 'उत्तर कसे निघाले';
+  static const String gstSetOffWorking = 'सेट-ऑफ गणना (नियम 88A)';
+  static const String gstOutputTaxCa = 'आउटपुट कर';
+  static const String gstItcUsedCa = 'वापरलेला ITC';
+  static const String gstCollectedFromCustomers = 'ग्राहकांकडून गोळा केलेला GST';
+  static const String gstPaidOnPurchases = 'खरेदीवर भरलेला GST';
+  static const String gstNetPayableCa = 'निव्वळ देय GST';
+  static const String gstCashToPay = 'रोखीने द्यायचा GST';
+  static const String gstCarryForwardCa = 'ITC पुढे नेणे';
+  static const String gstSavedNextMonth = 'पुढच्या महिन्यासाठी जतन';
+  static const String gstNoB2b = 'B2B चलन नाही';
+  static const String gstNoB2cs = 'B2CS चलन नाही';
+  static const String gstNoCreditNotes = 'क्रेडिट नोट नाही';
+  static const String gstNoPurchaseItc = 'खरेदी ITC नोंद नाही';
+  static const String gstNoHsn = 'HSN ओळ नाही';
+  static const String gstMissing = 'सापडले नाही';
+  static const String gstTaxWord = 'कर';
+  static const String gstTaxableWord = 'करपात्र';
+  static const String gstItcWord = 'ITC';
+  static const String gstReturns = 'परतावा';
+  static const String gstOpenShopDetails = 'दुकान तपशील उघडा';
+  static const String gstOpenProducts = 'उत्पादने उघडा';
+  static const String gstOpenSuppliers = 'पुरवठादार उघडा';
+  static const String gstReviewSales = 'विक्री बिले पहा';
+  static const String gstIssuesToReview = 'तपासण्यासाठी मुद्दे';
+  static const String gstExportPdfTitle = 'CA अहवाल (PDF)';
+  static const String gstExportPdfSubtitle = '{period} चा दुकान सारांश: विक्री, खरेदी, खर्च, पगार आणि सेट-ऑफ';
+  static const String gstExportExcelTitle = 'CA वर्कबुक (Excel CSV)';
+  static const String gstExportExcelSubtitle = 'तोच दुकान सारांश आणि विक्री, खरेदी, खर्च, पगार नोंदी';
+  static const String gstExportTallyXmlTitle = 'TallyPrime XML (.xml)';
+  static const String gstExportTallyXmlSubtitle = 'Tally मध्ये व्हाउचर आयात करा';
+  static const String gstExportTallyCsvTitle = 'TallyPrime 4.0 Excel (.csv)';
+  static const String gstExportTallyCsvSubtitle = 'Tally / Suvit साठी व्हाउचर शीट';
+  static const String gstExportJsonTitle = 'GSTR-1 पोर्टल JSON (.json)';
+  static const String gstExportJsonSubtitle = 'GST पोर्टल ऑफलाइन टूल स्कीमा';
+  static const String gstInvoicesWord = 'चलने';
+  static const String gstQtyShort = 'प्रमाण';
+  static const String gstPosLabel = 'POS';
+  static const String gstLoadFailed = 'GST सारांश लोड करता आला नाही';
+  static const String gstExportFailed = 'एक्सपोर्ट अयशस्वी';
+  static const String gstDownloaded = 'डाउनलोड झाले';
+  static const String gstOutputGstr31 = 'Output (GSTR-3B 3.1)';
+  static const String gstEligibleItc4A = 'Eligible ITC (4A)';
 
   static const String claimItc = 'ITC क्लेम करा';
   static const String claimItcHint =

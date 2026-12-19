@@ -7,7 +7,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('the splash/login slogan exists in all three languages', () {
-    expect(EnglishLocalization.backboneOfBusiness, 'Power your Business');
+    expect(
+      EnglishLocalization.backboneOfBusiness,
+      'The Premium Business Solution',
+    );
+    expect(EnglishLocalization.tagline, 'THE PREMIUM BUSINESS SOLUTION');
+    expect(HindiLocalization.tagline, isNotEmpty);
+    expect(MarathiLocalization.tagline, isNotEmpty);
     expect(HindiLocalization.backboneOfBusiness, isNotEmpty);
     expect(MarathiLocalization.backboneOfBusiness, isNotEmpty);
   });
@@ -35,7 +41,7 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 700));
-      expect(find.text('Power your Business'), findsWidgets);
+      expect(find.text('The Premium Business Solution'), findsWidgets);
       expect(tester.takeException(), isNull);
     }
   });
