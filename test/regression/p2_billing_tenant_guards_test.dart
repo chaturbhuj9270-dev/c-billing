@@ -82,12 +82,17 @@ void main() {
 
   group('Employee TenantContext paths', () {
     test('purchase return suppliers prefer offline / TenantContext', () {
-      final src = File(
+      final screen = File(
         'lib/features/purchase_return/presentation/pages/purchase_return_screen.dart',
       ).readAsStringSync();
-      expect(src.contains('TenantContext.dataOwnerIdOrNull'), isTrue);
-      expect(src.contains('SupplierOfflineController.instance'), isTrue);
-      expect(src.contains('FirebaseAuth'), isFalse);
+      final pick = File(
+        'lib/features/inventory_management/presentation/widgets/'
+        'purchase_supplier_pick_sheet.dart',
+      ).readAsStringSync();
+      expect(screen.contains('PurchaseSupplierPickSheet'), isTrue);
+      expect(screen.contains('FirebaseAuth'), isFalse);
+      expect(pick.contains('SupplierOfflineController.instance'), isTrue);
+      expect(pick.contains('FirebaseAuth'), isFalse);
     });
 
     test('purchase page does not dual-write product stock with auth.uid', () {

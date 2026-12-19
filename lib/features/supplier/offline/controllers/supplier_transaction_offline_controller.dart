@@ -140,6 +140,78 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
     return transaction;
   }
 
+  /// Credit pending payable for a purchase return (not a Cash/UPI/Bank payment).
+  ///
+  /// Idempotent on [returnReferenceId] — duplicate posts for the same return
+  /// are skipped. Amount must be > 0 and ≤ current pending payable.
+  Future<SupplierTransactionEntity?> addPurchaseReturnCreditTransaction({
+    required String supplierId,
+    required String supplierName,
+    required double amount,
+    required String returnReferenceId,
+    String? description,
+    DateTime? transactionDate,
+  }) async {
+    if (amount <= SupplierLedgerMath.epsilon) return null;
+    final ref = returnReferenceId.trim();
+    if (ref.isEmpty) return null;
+
+    final aliases = await _aliasesForSupplierKey(supplierId);
+    final existing = (await _db.loadSupplierTransactions()).any((tx) {
+      if (tx.syncStatus == SupplierTransactionSyncStatus.deleted) return false;
+      if (tx.transactionType !=
+          SupplierTransactionType.purchaseReturnCredit) {
+        return false;
+      }
+      if (tx.referenceId != ref) return false;
+      return aliases.contains(tx.supplierId) || tx.supplierId == supplierId;
+    });
+    if (existing) {
+      debugPrint(
+        '[SupplierLedger] Skip duplicate purchase-return credit for $ref',
+      );
+      return null;
+    }
+
+    final supplier = await _getSupplierByIdOrServerId(supplierId);
+    final current = supplier?.pendingPayable ?? 0.0;
+    if (!SupplierLedgerMath.canRecordPayment(
+      pendingPayable: current,
+      paymentAmount: amount,
+    )) {
+      throw StateError(
+        'Return credit must be > 0 and cannot exceed pending payable '
+        '(${current.toStringAsFixed(2)})',
+      );
+    }
+
+    final newPending = SupplierLedgerMath.afterPayment(current, amount);
+    final now = DateTime.now();
+    final transaction = SupplierTransactionEntity.purchaseReturnCredit(
+      supplierId: supplierId,
+      supplierName: supplierName,
+      amount: amount,
+      balanceAfter: newPending,
+      returnReferenceId: ref,
+      description: description ?? 'Purchase return credit',
+      transactionDate: transactionDate ?? now,
+    );
+
+    await _db.transaction(() async {
+      await _db.saveSupplierTransaction(transaction);
+      if (supplier != null) {
+        await _applyPending(supplier, newPending);
+      }
+    });
+
+    debugPrint(
+      '[SupplierLedger] Return credit -$amount → payable $newPending ($ref)',
+    );
+    notifyListeners();
+    DashboardRefreshService.instance.notifyDataChanged(DataChangeType.supplier);
+    return transaction;
+  }
+
   Future<List<SupplierTransactionEntity>> getTransactionsBySupplierId(
     String supplierId,
   ) async {
@@ -188,6 +260,7 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
           pending = SupplierLedgerMath.afterPurchase(pending, tx.amount);
           break;
         case SupplierTransactionType.payment:
+        case SupplierTransactionType.purchaseReturnCredit:
           pending = SupplierLedgerMath.afterPayment(pending, tx.amount);
           break;
         case SupplierTransactionType.adjustment:
@@ -360,6 +433,10 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
       'BILL_GENERATED' =>
         SupplierTransactionType.purchaseCreated,
       'ADJUSTED' || 'ADJUSTMENT' => SupplierTransactionType.adjustment,
+      'PURCHASE_RETURN' ||
+      'PURCHASE_RETURN_CREDIT' ||
+      'RETURN_CREDIT' =>
+        SupplierTransactionType.purchaseReturnCredit,
       _ => null,
     };
     if (expected == null) return null;

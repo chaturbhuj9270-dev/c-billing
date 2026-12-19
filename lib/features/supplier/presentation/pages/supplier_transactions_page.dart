@@ -916,18 +916,23 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
     final isPurchase =
         tx.transactionType == SupplierTransactionType.purchaseCreated;
     final isPayment = tx.transactionType == SupplierTransactionType.payment;
+    final isReturnCredit =
+        tx.transactionType == SupplierTransactionType.purchaseReturnCredit;
     final title = isPurchase
         ? (tx.description ?? _localizations.purchaseEntry)
         : isPayment
             ? _localizations.paymentToSupplier
-            : _localizations.adjustment;
+            : isReturnCredit
+                ? (tx.description ?? _localizations.purchaseReturnCreditEntry)
+                : _localizations.adjustment;
     final subtitleParts = <String>[
       DateFormat('dd MMM yyyy').format(tx.transactionDate),
     ];
-    final amountPrefix = isPurchase ? '+' : isPayment ? '−' : '';
+    final amountPrefix =
+        isPurchase ? '+' : (isPayment || isReturnCredit) ? '−' : '';
     final amountColor = isPurchase
         ? AppTheme.orange
-        : isPayment
+        : (isPayment || isReturnCredit)
             ? AppTheme.green
             : AppColors.secondaryText(context);
     final isDark = AppColors.isDark(context);

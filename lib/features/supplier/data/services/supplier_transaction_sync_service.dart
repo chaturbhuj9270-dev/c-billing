@@ -328,6 +328,9 @@ class SupplierTransactionSyncService extends ChangeNotifier {
       case SupplierTransactionType.adjustment:
         serverType = 'ADJUSTED';
         break;
+      case SupplierTransactionType.purchaseReturnCredit:
+        serverType = 'PURCHASE_RETURN_CREDIT';
+        break;
     }
 
     String? paymentMode;

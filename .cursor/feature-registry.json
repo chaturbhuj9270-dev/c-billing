@@ -2477,15 +2477,19 @@
         "Navigation is gated by AccessControlService.canAccessShellIndex; a blocked module shows a toast instead of opening.",
         "Employee management talks to Firestore directly (owner only): no snapshots listeners or polling.",
         "Subscription access for an employee follows the owner (getSubscriptionAccess uses the tenantOwnerId claim).",
-        "Purchase return suppliers load offline-first (SupplierOfflineController) with Firestore fallback under TenantContext.dataOwnerId \u2014 never auth.uid alone.",
+        "Purchase return suppliers load offline-first via PurchaseSupplierPickSheet (SupplierOfflineController) \u2014 never auth.uid alone.",
         "Purchase page does not dual-write product stock/prices to Firestore with auth.uid; Drift + ProductSyncService/PurchaseSyncService under the owner is the path.",
         "Customer page rare Firestore fallbacks (edit/delete when no local row) use TenantContext.dataOwnerIdOrNull, not FirebaseAuth.currentUser.uid.",
         "Firestore employees read: owner or self (doc id == auth.uid); salary/PII not readable by other members."
       ],
       "anchors": [
         {
+          "file": "lib/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart",
+          "contains": "SupplierOfflineController.instance"
+        },
+        {
           "file": "lib/features/purchase_return/presentation/pages/purchase_return_screen.dart",
-          "contains": "TenantContext.dataOwnerIdOrNull"
+          "contains": "PurchaseSupplierPickSheet"
         },
         {
           "file": "lib/features/customer/presentation/pages/enhanced_customer_page.dart",
@@ -2535,8 +2539,13 @@
       "forbidden": [
         {
           "file": "lib/features/purchase_return/presentation/pages/purchase_return_screen.dart",
-          "contains": "FirebaseAuth.instance.currentUser?.uid",
-          "why": "employees must load owner suppliers via TenantContext / offline, not auth.uid"
+          "contains": "FirebaseAuth",
+          "why": "return screen launches PurchaseSupplierPickSheet (offline), never auth.uid supplier loads"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart",
+          "contains": "FirebaseAuth",
+          "why": "supplier pick for return/purchase must stay offline-first, not auth.uid"
         },
         {
           "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
@@ -6720,7 +6729,7 @@
         "lib/core/localization/marathi.dart"
       ],
       "invariants": [
-        "Supplier ledger rows and SupplierEntity.pendingPayable are written ONLY through SupplierTransactionOfflineController (addPurchaseTransaction / addPaymentTransaction). Never use CustomerTransactionOfflineController for suppliers.",
+        "Supplier ledger rows and SupplierEntity.pendingPayable are written ONLY through SupplierTransactionOfflineController (addPurchaseTransaction / addPaymentTransaction / addPurchaseReturnCreditTransaction). Never use CustomerTransactionOfflineController for suppliers.",
         "One purchase/invoice document posts one payable increase for the invoice total (invoiceReferenceId). Duplicate posts for the same reference are skipped. Future bulk purchase must post once with the batch/invoice id and bill total \u2014 never per line item.",
         "Supplier Ledger always shows Add payable and Record payment (empty-state CTAs and/or sticky footer). Record payment posting is blocked when pendingPayable <= 0 (toast addPayableFirst); amount cannot exceed pending (PaymentAmountInput.liveClamp + validator + clamp on submit). Payment method is Cash, UPI or Bank (Check/Cheque/CHQ normalize to Bank).",
         "Add payable posts one purchase-type debit via addPurchaseTransaction with a unique manual_<uuid> reference (referenceType manual) — one row per amount, never per line. Raises pendingPayable.",
@@ -6740,6 +6749,10 @@
         {
           "file": "lib/features/supplier/offline/controllers/supplier_transaction_offline_controller.dart",
           "contains": "addPaymentTransaction"
+        },
+        {
+          "file": "lib/features/supplier/offline/controllers/supplier_transaction_offline_controller.dart",
+          "contains": "addPurchaseReturnCreditTransaction"
         },
         {
           "file": "lib/features/supplier/domain/utils/supplier_ledger_math.dart",
@@ -6887,6 +6900,88 @@
         }
       ],
       "tests": [
+        "test/regression/supplier_ledger_test.dart"
+      ]
+    },
+    {
+      "id": "purchase-return-cart",
+      "name": "Purchase return: supplier pick then multi-product return cart + optional ledger credit",
+      "files": [
+        "lib/features/purchase_return/presentation/pages/purchase_return_screen.dart",
+        "lib/features/purchase_return/presentation/pages/return_cart_session_page.dart",
+        "lib/features/purchase_return/presentation/widgets/returnable_product_pick_sheet.dart",
+        "lib/features/purchase_return/domain/utils/return_cart_line.dart",
+        "lib/features/purchase_return/domain/utils/return_cart_totals.dart",
+        "lib/features/purchase_return/domain/utils/return_cart_checkout.dart",
+        "lib/features/purchase_return/data/services/purchase_return_service.dart",
+        "lib/features/supplier/offline/controllers/supplier_transaction_offline_controller.dart",
+        "lib/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart"
+      ],
+      "invariants": [
+        "New Return tab launches PurchaseSupplierPickSheet then ReturnCartSessionPage (cart UX) — not the legacy inline qty form / sticky Process Return.",
+        "Return cart chrome mirrors purchase cart: green header + cartItemsBadge, floating supplier card, centered empty state (yourReturnCartIsEmpty / returnCartEmptyForSupplier), always-visible glassy circular FAB (_buildGlassyAddFab).",
+        "FAB opens ReturnableProductPickSheet (getReturnableProductsForSupplier, search, exclude cart productIds); qty clamped via ReturnCartTotals.clampReturnQty; line amount via PurchaseTaxCalculator (product GST). No stock write until checkout.",
+        "Checkout order is processReturn then optional addPurchaseReturnCreditTransaction (ReturnCartCheckout.creditAfterProcessReturn). Credit amount live-clamped with PaymentAmountInput.liveClamp to maxLedgerCredit. preferExpiryFirst from useFefo || shop.isPharmacy.",
+        "Supplier ledger credit uses SupplierTransactionOfflineController.addPurchaseReturnCreditTransaction only — never CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots() on the return cart page."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/purchase_return/presentation/pages/purchase_return_screen.dart",
+          "contains": "PurchaseSupplierPickSheet"
+        },
+        {
+          "file": "lib/features/purchase_return/presentation/pages/purchase_return_screen.dart",
+          "contains": "ReturnCartSessionPage"
+        },
+        {
+          "file": "lib/features/purchase_return/presentation/pages/return_cart_session_page.dart",
+          "contains": "processReturn"
+        },
+        {
+          "file": "lib/features/purchase_return/presentation/pages/return_cart_session_page.dart",
+          "contains": "addPurchaseReturnCreditTransaction"
+        },
+        {
+          "file": "lib/features/purchase_return/presentation/pages/return_cart_session_page.dart",
+          "contains": "_buildGlassyAddFab"
+        },
+        {
+          "file": "lib/features/purchase_return/presentation/widgets/returnable_product_pick_sheet.dart",
+          "contains": "getReturnableProductsForSupplier"
+        },
+        {
+          "file": "lib/features/purchase_return/presentation/widgets/returnable_product_pick_sheet.dart",
+          "contains": "ReturnCartTotals.clampReturnQty"
+        },
+        {
+          "file": "lib/features/purchase_return/domain/utils/return_cart_checkout.dart",
+          "contains": "creditAfterProcessReturn"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/purchase_return/presentation/pages/return_cart_session_page.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "return cart must not write customer ledger"
+        },
+        {
+          "file": "lib/features/purchase_return/presentation/pages/return_cart_session_page.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling on return cart"
+        },
+        {
+          "file": "lib/features/purchase_return/presentation/widgets/returnable_product_pick_sheet.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "pick sheet must not write customer ledger"
+        },
+        {
+          "file": "lib/features/purchase_return/presentation/widgets/returnable_product_pick_sheet.dart",
+          "contains": "Timer.periodic",
+          "why": "no polling on pick sheet"
+        }
+      ],
+      "tests": [
+        "test/regression/purchase_return_cart_test.dart",
         "test/regression/supplier_ledger_test.dart"
       ]
     },

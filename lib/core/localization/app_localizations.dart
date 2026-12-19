@@ -9844,6 +9844,193 @@ class AppLocalizations {
     }
   }
 
+  String get returnCartTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.returnCartTitle;
+      case 'Marathi':
+        return MarathiLocalization.returnCartTitle;
+      default:
+        return EnglishLocalization.returnCartTitle;
+    }
+  }
+
+  String get addProductToReturn {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.addProductToReturn;
+      case 'Marathi':
+        return MarathiLocalization.addProductToReturn;
+      default:
+        return EnglishLocalization.addProductToReturn;
+    }
+  }
+
+  String get yourReturnCartIsEmpty {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.yourReturnCartIsEmpty;
+      case 'Marathi':
+        return MarathiLocalization.yourReturnCartIsEmpty;
+      default:
+        return EnglishLocalization.yourReturnCartIsEmpty;
+    }
+  }
+
+  String returnCartEmptyForSupplier(String supplierName) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.returnCartEmptyForSupplier(supplierName);
+      case 'Marathi':
+        return MarathiLocalization.returnCartEmptyForSupplier(supplierName);
+      default:
+        return EnglishLocalization.returnCartEmptyForSupplier(supplierName);
+    }
+  }
+
+  String get returnCartTotal {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.returnCartTotal;
+      case 'Marathi':
+        return MarathiLocalization.returnCartTotal;
+      default:
+        return EnglishLocalization.returnCartTotal;
+    }
+  }
+
+  String get returnOnly {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.returnOnly;
+      case 'Marathi':
+        return MarathiLocalization.returnOnly;
+      default:
+        return EnglishLocalization.returnOnly;
+    }
+  }
+
+  String get returnAndUpdateLedger {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.returnAndUpdateLedger;
+      case 'Marathi':
+        return MarathiLocalization.returnAndUpdateLedger;
+      default:
+        return EnglishLocalization.returnAndUpdateLedger;
+    }
+  }
+
+  String get updateSupplierLedger {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.updateSupplierLedger;
+      case 'Marathi':
+        return MarathiLocalization.updateSupplierLedger;
+      default:
+        return EnglishLocalization.updateSupplierLedger;
+    }
+  }
+
+  String get ledgerCreditAmount {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.ledgerCreditAmount;
+      case 'Marathi':
+        return MarathiLocalization.ledgerCreditAmount;
+      default:
+        return EnglishLocalization.ledgerCreditAmount;
+    }
+  }
+
+  String get startPurchaseReturn {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.startPurchaseReturn;
+      case 'Marathi':
+        return MarathiLocalization.startPurchaseReturn;
+      default:
+        return EnglishLocalization.startPurchaseReturn;
+    }
+  }
+
+  String get selectSupplierToReturn {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.selectSupplierToReturn;
+      case 'Marathi':
+        return MarathiLocalization.selectSupplierToReturn;
+      default:
+        return EnglishLocalization.selectSupplierToReturn;
+    }
+  }
+
+  String get availableToReturn {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.availableToReturn;
+      case 'Marathi':
+        return MarathiLocalization.availableToReturn;
+      default:
+        return EnglishLocalization.availableToReturn;
+    }
+  }
+
+  String get discardReturnCartConfirm {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.discardReturnCartConfirm;
+      case 'Marathi':
+        return MarathiLocalization.discardReturnCartConfirm;
+      default:
+        return EnglishLocalization.discardReturnCartConfirm;
+    }
+  }
+
+  String get returnCartProcessed {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.returnCartProcessed;
+      case 'Marathi':
+        return MarathiLocalization.returnCartProcessed;
+      default:
+        return EnglishLocalization.returnCartProcessed;
+    }
+  }
+
+  String get returnCartProcessedWithLedger {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.returnCartProcessedWithLedger;
+      case 'Marathi':
+        return MarathiLocalization.returnCartProcessedWithLedger;
+      default:
+        return EnglishLocalization.returnCartProcessedWithLedger;
+    }
+  }
+
+  String get noReturnableProducts {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.noReturnableProducts;
+      case 'Marathi':
+        return MarathiLocalization.noReturnableProducts;
+      default:
+        return EnglishLocalization.noReturnableProducts;
+    }
+  }
+
+  String get purchaseReturnCreditEntry {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.purchaseReturnCreditEntry;
+      case 'Marathi':
+        return MarathiLocalization.purchaseReturnCreditEntry;
+      default:
+        return EnglishLocalization.purchaseReturnCreditEntry;
+    }
+  }
+
   String get recordNewInventoryPurchase {
     switch (languageCode) {
       case 'Hindi':
@@ -10369,17 +10556,6 @@ class AppLocalizations {
         return MarathiLocalization.errorDeletingPurchase;
       default:
         return EnglishLocalization.errorDeletingPurchase;
-    }
-  }
-
-  String get noReturnableProducts {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.noReturnableProducts;
-      case 'Marathi':
-        return MarathiLocalization.noReturnableProducts;
-      default:
-        return EnglishLocalization.noReturnableProducts;
     }
   }
 

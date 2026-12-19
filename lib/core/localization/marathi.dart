@@ -1035,6 +1035,26 @@ class MarathiLocalization {
   static const String purchaseCartSaved = 'खरेदी जतन झाली';
   static const String purchaseCartPaidSaved =
       'खरेदी जतन झाली आणि पेमेंट नोंदले';
+  static const String returnCartTitle = 'रिटर्न कार्ट';
+  static const String addProductToReturn = 'उत्पाद जोडा';
+  static const String yourReturnCartIsEmpty = 'तुमची रिटर्न कार्ट रिकामी आहे';
+  static String returnCartEmptyForSupplier(String supplierName) =>
+      '$supplierName कडून खरेदी केलेली उत्पादे निवडून परत करा.';
+  static const String returnCartTotal = 'रिटर्न एकूण';
+  static const String returnOnly = 'फक्त रिटर्न';
+  static const String returnAndUpdateLedger = 'रिटर्न आणि लेजर अपडेट';
+  static const String updateSupplierLedger = 'पुरवठादार लेजर अपडेट करा';
+  static const String ledgerCreditAmount = 'लेजर क्रेडिट';
+  static const String startPurchaseReturn = 'रिटर्न सुरू करा';
+  static const String selectSupplierToReturn = 'पुरवठादार निवडा';
+  static const String availableToReturn = 'उपलब्ध';
+  static const String discardReturnCartConfirm =
+      'रिटर्न कार्ट रद्द करून मागे जायचे? न जतन केलेल्या ओळी गमावाल.';
+  static const String returnCartProcessed = 'रिटर्न प्रक्रिया झाली';
+  static const String returnCartProcessedWithLedger =
+      'रिटर्न प्रक्रिया झाली आणि पुरवठादार लेजर अपडेट झाले';
+  static const String noReturnableProducts = 'परत करण्यायोग्य उत्पादे नाहीत';
+  static const String purchaseReturnCreditEntry = 'खरेदी रिटर्न क्रेडिट';
   static const String recordNewInventoryPurchase =
       'नवीन इन्व्हेंटरी खरेदी नोंदवा';
   static const String selectionDetails = 'निवड तपशील';
@@ -1089,8 +1109,6 @@ class MarathiLocalization {
       'तुम्हाला खात्री आहे की तुम्ही ही खरेदी हटवू इच्छिता?';
   static const String purchaseDeletedSuccessfully = 'खरेदी यशस्वीरित्या हटवली';
   static const String errorDeletingPurchase = 'खरेदी हटवताना त्रुटी';
-  static const String noReturnableProducts =
-      'या पुरवठादारासाठी कोणतीही परत करण्यायोग्य उत्पादने सापडली नाहीत';
   static const String noProductsMatchSearch =
       'कोणतीही उत्पादने तुमच्या शोधाशी जुळत नाहीत';
   static const String productsLabel = 'उत्पादने';

@@ -1031,6 +1031,26 @@ class HindiLocalization {
   static const String purchaseCartSaved = 'खरीद सहेजी गई';
   static const String purchaseCartPaidSaved =
       'खरीद सहेजी गई और भुगतान दर्ज हुआ';
+  static const String returnCartTitle = 'रिटर्न कार्ट';
+  static const String addProductToReturn = 'उत्पाद जोड़ें';
+  static const String yourReturnCartIsEmpty = 'आपका रिटर्न कार्ट खाली है';
+  static String returnCartEmptyForSupplier(String supplierName) =>
+      '$supplierName से खरीदे उत्पाद चुनकर वापस करें।';
+  static const String returnCartTotal = 'रिटर्न कुल';
+  static const String returnOnly = 'केवल रिटर्न';
+  static const String returnAndUpdateLedger = 'रिटर्न और लेजर अपडेट';
+  static const String updateSupplierLedger = 'सप्लायर लेजर अपडेट करें';
+  static const String ledgerCreditAmount = 'लेजर क्रेडिट';
+  static const String startPurchaseReturn = 'रिटर्न शुरू करें';
+  static const String selectSupplierToReturn = 'सप्लायर चुनें';
+  static const String availableToReturn = 'उपलब्ध';
+  static const String discardReturnCartConfirm =
+      'रिटर्न कार्ट छोड़कर वापस जाएँ? बिना सहेजी पंक्तियाँ खो जाएँगी।';
+  static const String returnCartProcessed = 'रिटर्न प्रोसेस हुआ';
+  static const String returnCartProcessedWithLedger =
+      'रिटर्न प्रोसेस हुआ और सप्लायर लेजर अपडेट हुआ';
+  static const String noReturnableProducts = 'कोई वापसी योग्य उत्पाद नहीं';
+  static const String purchaseReturnCreditEntry = 'खरीद रिटर्न क्रेडिट';
   static const String recordNewInventoryPurchase =
       'नई इन्वेंटरी खरीदारी दर्ज करें';
   static const String selectionDetails = 'चयन विवरण';
@@ -1087,8 +1107,6 @@ class HindiLocalization {
   static const String purchaseDeletedSuccessfully =
       'खरीदारी सफलतापूर्वक हटा दी गई';
   static const String errorDeletingPurchase = 'खरीदारी हटाने में त्रुटि';
-  static const String noReturnableProducts =
-      'इस आपूर्तिकर्ता के लिए कोई वापस करने योग्य उत्पाद नहीं मिला';
   static const String noProductsMatchSearch =
       'कोई उत्पाद आपकी खोज से मेल नहीं खाता';
   static const String productsLabel = 'उत्पाद';

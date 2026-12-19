@@ -1025,6 +1025,26 @@ class EnglishLocalization {
   static const String selectSupplierToPurchase = 'Select supplier';
   static const String purchaseCartSaved = 'Purchase saved';
   static const String purchaseCartPaidSaved = 'Purchase saved and payment recorded';
+  static const String returnCartTitle = 'Return cart';
+  static const String addProductToReturn = 'Add product';
+  static const String yourReturnCartIsEmpty = 'Your return cart is empty';
+  static String returnCartEmptyForSupplier(String supplierName) =>
+      'Select products purchased from $supplierName to return.';
+  static const String returnCartTotal = 'Return total';
+  static const String returnOnly = 'Return only';
+  static const String returnAndUpdateLedger = 'Return & update ledger';
+  static const String updateSupplierLedger = 'Update supplier ledger';
+  static const String ledgerCreditAmount = 'Ledger credit';
+  static const String startPurchaseReturn = 'Start return';
+  static const String selectSupplierToReturn = 'Select supplier';
+  static const String availableToReturn = 'Available';
+  static const String discardReturnCartConfirm =
+      'Discard return cart and go back? Unsaved lines will be lost.';
+  static const String returnCartProcessed = 'Return processed';
+  static const String returnCartProcessedWithLedger =
+      'Return processed and supplier ledger updated';
+  static const String noReturnableProducts = 'No returnable products';
+  static const String purchaseReturnCreditEntry = 'Purchase return credit';
   static const String recordNewInventoryPurchase =
       'Record new inventory purchase';
   static const String selectionDetails = 'Selection Details';
@@ -1081,8 +1101,6 @@ class EnglishLocalization {
   static const String purchaseDeletedSuccessfully =
       'Purchase deleted successfully';
   static const String errorDeletingPurchase = 'Error deleting purchase';
-  static const String noReturnableProducts =
-      'No returnable products found for this supplier';
   static const String noProductsMatchSearch = 'No products match your search';
   static const String productsLabel = 'Products';
   static const String itemsLabel = 'items';

@@ -10,6 +10,9 @@ enum SupplierTransactionType {
 
   /// Manual correction.
   adjustment,
+
+  /// Purchase return credit (reduces pending payable; not a Cash/UPI/Bank payment).
+  purchaseReturnCredit,
 }
 
 enum SupplierTransactionSyncStatus {
@@ -125,6 +128,31 @@ class SupplierTransactionEntity {
     );
   }
 
+  factory SupplierTransactionEntity.purchaseReturnCredit({
+    required String supplierId,
+    required String supplierName,
+    required double amount,
+    required double balanceAfter,
+    required String returnReferenceId,
+    String? description,
+    DateTime? transactionDate,
+  }) {
+    final now = DateTime.now();
+    return SupplierTransactionEntity(
+      supplierId: supplierId,
+      supplierName: supplierName,
+      transactionType: SupplierTransactionType.purchaseReturnCredit,
+      amount: amount,
+      balanceAfter: balanceAfter,
+      referenceId: returnReferenceId,
+      referenceType: 'purchase_return',
+      description: description,
+      transactionDate: transactionDate ?? now,
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'id': serverId,
@@ -189,6 +217,10 @@ class SupplierTransactionEntity {
       case 'ADJUSTED':
       case 'ADJUSTMENT':
         return SupplierTransactionType.adjustment;
+      case 'PURCHASE_RETURN':
+      case 'PURCHASE_RETURN_CREDIT':
+      case 'RETURN_CREDIT':
+        return SupplierTransactionType.purchaseReturnCredit;
       default:
         return SupplierTransactionType.payment;
     }
