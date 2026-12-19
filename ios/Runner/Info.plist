@@ -5,7 +5,7 @@
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
 		<key>CFBundleDisplayName</key>
-		<string>C Billing</string>
+		<string>C-BILLINGS</string>
 		<key>CFBundleExecutable</key>
 		<string>$(EXECUTABLE_NAME)</string>
 		<key>CFBundleIdentifier</key>
@@ -50,7 +50,7 @@
 		<key>NSCameraUsageDescription</key>
 		<string>Camera access is required to scan barcodes for fast billing</string>
 		<key>NSFaceIDUsageDescription</key>
-		<string>Face ID is used to unlock C-Billing when Biometric Lock is enabled</string>
+		<string>Face ID is used to unlock C-BILLINGS when Biometric Lock is enabled</string>
 		<key>LSApplicationQueriesSchemes</key>
 		<array>
 			<string>amazonpay</string>

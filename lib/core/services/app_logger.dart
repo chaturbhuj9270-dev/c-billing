@@ -148,7 +148,7 @@ class AppLogger {
   String exportLogs() {
     final buffer = StringBuffer();
     buffer.writeln('='.padRight(80, '='));
-    buffer.writeln('C-BILLING APP LOGS');
+    buffer.writeln('C-BILLINGS APP LOGS');
     buffer.writeln('Generated: ${DateFormat('yyyy-MM-dd HH:mm:ss').format(DateTime.now())}');
     buffer.writeln('Total Entries: ${_logs.length}');
     buffer.writeln('='.padRight(80, '='));

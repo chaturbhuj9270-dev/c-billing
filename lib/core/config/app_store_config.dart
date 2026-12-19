@@ -8,7 +8,7 @@
 class AppStoreConfig {
   AppStoreConfig._();
 
-  static const String appName = 'C-Billing';
+  static const String appName = 'C-BILLINGS';
   static const String androidApplicationId = 'com.cbilling.app';
   static const String supportEmail = 'supports.cbilling@gmail.com';
   static const String supportPhone = '9096105796';

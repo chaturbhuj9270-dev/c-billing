@@ -34,6 +34,9 @@ class PurchaseListWidget extends StatefulWidget {
   final String emptyTitle;
   final String emptySubtitle;
 
+  /// Invoice grand totals (incl. GST) keyed by batch local id.
+  final Map<int, double> invoiceTotalsByBatchId;
+
   const PurchaseListWidget({
     super.key,
     required this.purchases,
@@ -47,6 +50,7 @@ class PurchaseListWidget extends StatefulWidget {
     this.onPurchaseLongPress,
     this.emptyTitle = 'No Purchases Found',
     this.emptySubtitle = 'Your purchase history will appear here',
+    this.invoiceTotalsByBatchId = const {},
   });
 
   @override
@@ -133,6 +137,8 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
                 (purchase) => PurchaseCardWidget(
                   key: ValueKey(purchase.id),
                   purchase: purchase,
+                  invoiceTotalAmount:
+                      widget.invoiceTotalsByBatchId[purchase.id],
                   onTap: widget.onPurchaseTap != null
                       ? () => widget.onPurchaseTap!(purchase)
                       : null,
@@ -170,14 +176,17 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
     return map.values.toList();
   }
 
+  double _displayTotal(PurchaseBatchEntity purchase) {
+    return PurchaseTotalsMath.displayLineTotal(
+      quantityPurchased: purchase.quantityPurchased,
+      purchasePrice: purchase.purchasePrice,
+      invoiceTotalAmount: widget.invoiceTotalsByBatchId[purchase.id],
+    );
+  }
+
   Widget _dateHeader(BuildContext context, _PurchaseDayGroup group) {
-    final total = PurchaseTotalsMath.sumBatchLineTotals(
-      group.items.map(
-        (p) => (
-          quantityPurchased: p.quantityPurchased,
-          purchasePrice: p.purchasePrice,
-        ),
-      ),
+    final total = PurchaseTotalsMath.sumDisplayLineTotals(
+      group.items.map(_displayTotal),
     );
     final countLabel = group.items.length == 1
         ? '1 purchase'
@@ -387,6 +396,7 @@ class PurchaseSummaryWidget extends StatelessWidget {
   final String? supplierFilter;
   final DateTime? customStartDate;
   final DateTime? customEndDate;
+  final Map<int, double> invoiceTotalsByBatchId;
 
   const PurchaseSummaryWidget({
     super.key,
@@ -395,6 +405,7 @@ class PurchaseSummaryWidget extends StatelessWidget {
     this.supplierFilter,
     this.customStartDate,
     this.customEndDate,
+    this.invoiceTotalsByBatchId = const {},
   });
 
   List<PurchaseBatchEntity> get _filteredPurchases {
@@ -431,11 +442,12 @@ class PurchaseSummaryWidget extends StatelessWidget {
       LanguageService.instance.currentLanguage,
     );
     final filtered = _filteredPurchases;
-    final totalAmount = PurchaseTotalsMath.sumBatchLineTotals(
+    final totalAmount = PurchaseTotalsMath.sumDisplayLineTotals(
       filtered.map(
-        (p) => (
+        (p) => PurchaseTotalsMath.displayLineTotal(
           quantityPurchased: p.quantityPurchased,
           purchasePrice: p.purchasePrice,
+          invoiceTotalAmount: invoiceTotalsByBatchId[p.id],
         ),
       ),
     );

@@ -23,6 +23,7 @@ class PurchaseReportPdfGenerator {
   static Future<Uint8List> generate({
     required List<PurchaseBatchEntity> purchases,
     String? filterDescription,
+    Map<int, double> invoiceTotalsByBatchId = const {},
   }) async {
     debugPrint('[PurchaseReport] START: ${purchases.length} items');
     
@@ -50,11 +51,12 @@ class PurchaseReportPdfGenerator {
         totalQty += p.quantityPurchased;
         totalRemaining += p.quantityRemaining;
       }
-      final totalPurchaseAmt = PurchaseTotalsMath.sumBatchLineTotals(
+      final totalPurchaseAmt = PurchaseTotalsMath.sumDisplayLineTotals(
         purchases.map(
-          (p) => (
+          (p) => PurchaseTotalsMath.displayLineTotal(
             quantityPurchased: p.quantityPurchased,
             purchasePrice: p.purchasePrice,
+            invoiceTotalAmount: invoiceTotalsByBatchId[p.id],
           ),
         ),
       );
@@ -82,6 +84,7 @@ class PurchaseReportPdfGenerator {
             i + 1, 
             productCustomFields, 
             customColumnsDef,
+            invoiceTotalsByBatchId[p.id],
           ));
         }
         
@@ -287,6 +290,7 @@ class PurchaseReportPdfGenerator {
     int index,
     Map<String, dynamic> customFields,
     List<CustomColumn> customColumnsDef,
+    double? invoiceTotalAmount,
   ) {
     switch (columnId) {
       case 'sr_no':
@@ -313,13 +317,18 @@ class PurchaseReportPdfGenerator {
       case 'stock':
         return '${p.quantityRemaining}';
       case 'purchase_price':
-        return p.purchasePrice.toStringAsFixed(2);
+        return PurchaseTotalsMath.displayUnitPrice(
+          quantityPurchased: p.quantityPurchased,
+          purchasePrice: p.purchasePrice,
+          invoiceTotalAmount: invoiceTotalAmount,
+        ).toStringAsFixed(2);
       case 'selling_price':
         return p.sellingPrice.toStringAsFixed(2);
       case 'total':
-        return PurchaseTotalsMath.batchLineTotal(
+        return PurchaseTotalsMath.displayLineTotal(
           quantityPurchased: p.quantityPurchased,
           purchasePrice: p.purchasePrice,
+          invoiceTotalAmount: invoiceTotalAmount,
         ).toStringAsFixed(2);
       case 'unit':
         return p.unit;

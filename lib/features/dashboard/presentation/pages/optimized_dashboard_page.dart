@@ -396,7 +396,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       case 4:
         return _localizations.purchase;
       default:
-        return 'C-Billing';
+        return _localizations.appName;
     }
   }
 
@@ -1308,7 +1308,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'C-Billing',
+                    _localizations.appName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(

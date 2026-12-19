@@ -35,7 +35,7 @@ class ErrorLoggingService {
     }
 
     final buffer = StringBuffer();
-    buffer.writeln('=== C-BILLING ERROR LOG ===');
+    buffer.writeln('=== C-BILLINGS ERROR LOG ===');
     buffer.writeln('Generated: ${DateTime.now().toIso8601String()}');
     buffer.writeln('Total Errors: ${_errorLogs.length}');
     buffer.writeln('');
@@ -157,14 +157,14 @@ class ErrorLoggingService {
 
       await Share.shareXFiles(
         [XFile(file.path)],
-        subject: 'C-Billing Error Logs',
-        text: 'Error logs from C-Billing app',
+        subject: 'C-BILLINGS Error Logs',
+        text: 'Error logs from C-BILLINGS app',
       );
     } catch (e) {
       debugPrint('[ErrorLogging] Error sharing logs: $e');
       // Fallback to sharing text directly
       final logsString = getLogsAsString();
-      await Share.share(logsString, subject: 'C-Billing Error Logs');
+      await Share.share(logsString, subject: 'C-BILLINGS Error Logs');
     }
   }
 

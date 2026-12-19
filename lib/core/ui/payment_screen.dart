@@ -289,7 +289,7 @@ class _PaymentScreenState extends State<PaymentScreen>
 
   Future<void> _emailSupport() async {
     final Uri emailUrl = Uri.parse(
-      'mailto:$supportEmail?subject=${Uri.encodeComponent('C-Billing subscription support')}',
+      'mailto:$supportEmail?subject=${Uri.encodeComponent('C-BILLINGS subscription support')}',
     );
     if (await canLaunchUrl(emailUrl)) {
       await launchUrl(emailUrl);
@@ -302,7 +302,7 @@ class _PaymentScreenState extends State<PaymentScreen>
 
   Future<void> _openWhatsApp() async {
     final uri = Uri.parse(
-      'https://wa.me/91$contactNumber?text=${Uri.encodeComponent('Hi, I want to activate C-Billing yearly subscription (${_pricing.priceLabel}) on desktop.')}',
+      'https://wa.me/91$contactNumber?text=${Uri.encodeComponent('Hi, I want to activate C-BILLINGS yearly subscription (${_pricing.priceLabel}) on desktop.')}',
     );
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);

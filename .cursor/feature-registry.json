@@ -6726,9 +6726,10 @@
         "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart"
       ],
       "invariants": [
-        "Purchase TOTAL VALUE, day group headers, purchase cards, purchase report line totals, and Dashboard period purchase amount all use PurchaseTotalsMath: sum of quantityPurchased \u00d7 purchasePrice on PurchaseBatchEntity rows filtered by purchaseDate (not PurchaseEntity.totalAmount / createdAt).",
-        "All / Today / Month / Year / Custom tabs: TOTAL VALUE equals the sum of visible filtered list line totals for that filter (and supplier filter when set), via PurchaseTotalsMath.filterByPeriod + sumBatchLineTotals.",
-        "PurchaseEntity GST snapshot (totalAmount inclusive of tax when applied) is unchanged for the GST module; list/dashboard aggregates intentionally stay on batch stock-cost lines so they match cards.",
+        "Purchase cards, day group headers, TOTAL VALUE, and purchase report line totals show the linked invoice grand total (PurchaseEntity.displayTotalAmount, GST included when applied) via PurchaseTotalsMath.displayLineTotal, filtered by batch purchaseDate. Legacy batches with no linked invoice fall back to quantityPurchased \u00d7 purchasePrice.",
+        "All / Today / Month / Year / Custom tabs: TOTAL VALUE equals the sum of visible filtered list line totals for that filter (and supplier filter when set), via PurchaseTotalsMath.filterByPeriod + sumDisplayLineTotals.",
+        "Dashboard period purchase amount stays on exclusive batch stock cost (PurchaseTotalsMath.sumBatchLineTotals / quantityPurchased \u00d7 purchasePrice) so it still nets exclusive purchase-return COGS. FIFO batch purchasePrice stays exclusive COGS.",
+        "PurchaseEntity GST snapshot (totalAmount inclusive of tax when applied) is unchanged for the GST module and supplier payable; purchase-page display reads that snapshot and does not rewrite it.",
         "Dashboard may still subtract purchase returns on the displayed Total Purchase card (net); stockValue remains remaining \u00d7 purchasePrice. Supplier/customer ledgers and FIFO write paths are untouched (CustomerTransactionOfflineController only for customer ledger).",
         "No Timer.periodic and no Firestore collection .snapshots() for purchase totals."
       ],
@@ -6747,7 +6748,15 @@
         },
         {
           "file": "lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart",
-          "contains": "PurchaseTotalsMath.sumBatchLineTotals"
+          "contains": "PurchaseTotalsMath.sumDisplayLineTotals"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/purchase_totals_math.dart",
+          "contains": "static double displayLineTotal"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/purchase_card_widget.dart",
+          "contains": "PurchaseTotalsMath.displayLineTotal"
         },
         {
           "file": "lib/features/dashboard/data/repositories/dashboard_offline_repository.dart",
@@ -6806,7 +6815,7 @@
       "invariants": [
         "Purchase tab opens with All selected (_dateFilter / PurchaseListWidget / PurchaseSummaryWidget = PurchaseDateFilter.all). Other screens that expose a Today chip open on Today: Bills (_BillDateFilter.today), Dashboard (DashboardParams / DashboardState / cache default), Report page and Unified Reports (preset index 0 / ReportFilterModel.today / _today range). Orders list date default is type-aware via OrderListDateDefault: Event bookings → Today; All + Sales orders → All dates (see orders-module-branding).",
         "User can still tap All / Today / Month / Year / Custom (and clear) using each screen's existing clear behaviour \u2014 do not invent new chips or rewrite filter logic.",
-        "TOTAL VALUE / summary cards / reports still respect the active filter (PurchaseTotalsMath.filterByPeriod + sumBatchLineTotals for purchase; dashboard/report period math unchanged aside from the default preset).",
+        "TOTAL VALUE / summary cards / reports still respect the active filter (PurchaseTotalsMath.filterByPeriod + sumDisplayLineTotals for purchase; dashboard/report period math unchanged aside from the default preset).",
         "Do not invent a Today chip where the enum has none: Expenses, Customer transactions, Customer list (CustomerDateFilter), GST filing presets, and Sales chart Week/Month/Year stay as-is.",
         "Customer ledger writes stay only in CustomerTransactionOfflineController. No Timer.periodic and no Firestore collection .snapshots() for date-filter defaults. FIFO, GST, pack pricing, list ordering, pull-to-refresh, and sales-after-returns are untouched."
       ],
@@ -7186,7 +7195,7 @@
         "Return cart chrome mirrors purchase cart: green header + cartItemsBadge, floating supplier card, centered empty state (yourReturnCartIsEmpty / returnCartEmptyForSupplier), always-visible glassy circular FAB (_buildGlassyAddFab).",
         "FAB opens ReturnableProductPickSheet (getReturnableProductsForSupplier, search, exclude cart productIds); qty clamped via ReturnCartTotals.clampReturnQty; line amount via ReturnCartTotals.exclusiveLineAmount (qty × exclusive batch purchasePrice — never PurchaseTaxCalculator GST add-on). No stock write until checkout.",
         "Return line / PurchaseReturn.totalAmount and stock-ledger PURCHASE_RETURN.totalCost / dashboard P. Return share exclusive batch COGS; history amount must match dashboard for new returns.",
-        "processReturn deductFromBatch(..., asPurchaseReturn: true) increments PurchaseBatchEntity.quantityReturned (Drift v28 + sync payload); Purchase cards show Fully Returned / Partial Return badges without changing PurchaseTotalsMath TOTAL VALUE (still quantityPurchased × purchasePrice).",
+        "processReturn deductFromBatch(..., asPurchaseReturn: true) increments PurchaseBatchEntity.quantityReturned (Drift v28 + sync payload); Purchase cards show Fully Returned / Partial Return badges without changing PurchaseTotalsMath TOTAL VALUE (invoice display total, falling back to quantityPurchased × purchasePrice).",
         "Checkout order is processReturn then optional addPurchaseReturnCreditTransaction (ReturnCartCheckout.creditAfterProcessReturn). Credit amount live-clamped with PaymentAmountInput.liveClamp to maxLedgerCredit. preferExpiryFirst from useFefo || shop.isPharmacy.",
         "Supplier ledger credit uses SupplierTransactionOfflineController.addPurchaseReturnCreditTransaction only — never CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots() on the return cart page.",
         "Return History listens only to onPurchaseReturnChanged (not onProductChanged / onPurchaseChanged) and reloads with silent:true after first load so LiveSync cannot flash loader→list in a loop."
@@ -7642,6 +7651,73 @@
       ],
       "tests": [
         "test/regression/payment_amount_input_test.dart"
+      ]
+    },
+    {
+      "id": "app-display-name",
+      "name": "User-facing app display name C-BILLINGS",
+      "files": [
+        "android/app/src/main/AndroidManifest.xml",
+        "ios/Runner/Info.plist",
+        "lib/core/config/app_store_config.dart",
+        "lib/core/localization/english.dart",
+        "lib/core/localization/hindi.dart",
+        "lib/core/localization/marathi.dart",
+        "lib/core/ui/splash_page.dart",
+        "lib/main.dart"
+      ],
+      "invariants": [
+        "The user-facing app name is C-BILLINGS on the Android launcher, iOS display name, splash, login, signup, dashboard brand, subscription screens, and AppStoreConfig.appName. English, Hindi and Marathi appName are all C-BILLINGS.",
+        "Package id com.cbilling.app, Firebase project ids, support email/phone, hosting URLs, and report visit line www.cbillings.com stay unchanged. Ledger, GST, FIFO and billing math are untouched by the rename."
+      ],
+      "anchors": [
+        {
+          "file": "android/app/src/main/AndroidManifest.xml",
+          "contains": "android:label=\"C-BILLINGS\""
+        },
+        {
+          "file": "ios/Runner/Info.plist",
+          "contains": "<string>C-BILLINGS</string>"
+        },
+        {
+          "file": "lib/core/config/app_store_config.dart",
+          "contains": "static const String appName = 'C-BILLINGS';"
+        },
+        {
+          "file": "lib/core/config/app_store_config.dart",
+          "contains": "com.cbilling.app"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "static const String appName = 'C-BILLINGS';"
+        },
+        {
+          "file": "lib/core/localization/hindi.dart",
+          "contains": "static const String appName = 'C-BILLINGS';"
+        },
+        {
+          "file": "lib/core/localization/marathi.dart",
+          "contains": "static const String appName = 'C-BILLINGS';"
+        },
+        {
+          "file": "lib/core/ui/splash_page.dart",
+          "contains": "String get _appTitle => _localizations.appName;"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "android/app/src/main/AndroidManifest.xml",
+          "contains": "android:label=\"C-Billing\"",
+          "why": "launcher label must stay C-BILLINGS"
+        },
+        {
+          "file": "lib/core/config/app_store_config.dart",
+          "contains": "static const String appName = 'C-Billing';",
+          "why": "store/display name must stay C-BILLINGS"
+        }
+      ],
+      "tests": [
+        "test/regression/app_display_name_test.dart"
       ]
     }
   ]

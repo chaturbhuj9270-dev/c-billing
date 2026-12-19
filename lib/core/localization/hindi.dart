@@ -1,6 +1,6 @@
 class HindiLocalization {
   // App General
-  static const String appName = 'सी-बिलिंग';
+  static const String appName = 'C-BILLINGS';
   static const String tagline = 'प्रीमियम व्यवसाय समाधान';
 
   // Dashboard
@@ -444,7 +444,7 @@ class HindiLocalization {
       'सुरक्षित भुगतान तैयार हो रहा है...';
   static const String activatingSubscription = 'सदस्यता सक्रिय हो रही है...';
   static const String subscriptionActivatedSuccess =
-      'सदस्यता सक्रिय! C-Billing में आपका स्वागत है।';
+      'सदस्यता सक्रिय! C-BILLINGS में आपका स्वागत है।';
   static const String paymentReceivedActivatingSoon =
       'भुगतान प्राप्त हुआ। सक्रियण में कुछ समय लग सकता है - कृपया जल्द ऐप फिर खोलें।';
   static const String paymentFailedTryAgain =
@@ -767,7 +767,7 @@ class HindiLocalization {
   static const String orDivider = 'या';
   static const String dontHaveAccount = 'खाता नहीं है? ';
   static const String loginSuccessful = 'लॉगिन सफल';
-  static const String cBillingAppLogs = 'C-Billing ऐप लॉग्स';
+  static const String cBillingAppLogs = 'C-BILLINGS ऐप लॉग्स';
   static const String authError = 'प्रमाणीकरण त्रुटि';
   static const String sessionExpired = 'सत्र समाप्त। कृपया फिर से लॉगिन करें।';
   static const String alreadyLoggedInTitle = 'पहले से लॉगिन है';
@@ -869,7 +869,7 @@ class HindiLocalization {
   static const String disableAutoScroll = 'ऑटो-स्क्रॉल अक्षम करें';
   static const String noLogsToDisplay = 'कोई लॉग दिखाने के लिए नहीं';
   static const String errorSharingLogs = 'लॉग साझा करने में त्रुटि';
-  static const String appLogsExported = 'C-Billing से ऐप लॉग निर्यात';
+  static const String appLogsExported = 'C-BILLINGS से ऐप लॉग निर्यात';
   static const String debug = 'डीबग';
   static const String info = 'जानकारी';
   static const String warn = 'चेतावनी';

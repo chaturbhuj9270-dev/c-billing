@@ -102,7 +102,7 @@ class InventoryReportService {
     final reportTitle = customTitle ?? getReportTypeLabel(reportType);
     final reportSubtitle = customSubtitle;
     final dateStr = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
-    final finalShopName = shopName ?? 'C-Billing Network';
+    final finalShopName = shopName ?? 'C-BILLINGS Network';
     final indic = await _warmInventoryIndic(
       products: products,
       reportTitle: reportTitle,
@@ -564,7 +564,7 @@ class InventoryReportService {
     final reportTitle = customTitle ?? getReportTypeLabel(reportType);
     final reportSubtitle = customSubtitle;
     final dateStr = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
-    final finalShopName = shopName ?? 'C-Billing Network';
+    final finalShopName = shopName ?? 'C-BILLINGS Network';
     final indic = await _warmInventoryIndic(
       products: products,
       reportTitle: reportTitle,
@@ -618,7 +618,7 @@ class InventoryReportService {
     final reportTitle = customTitle ?? getReportTypeLabel(reportType);
     final reportSubtitle = customSubtitle;
     final dateStr = DateFormat('dd MMM yyyy, hh:mm a').format(DateTime.now());
-    final finalShopName = shopName ?? 'C-Billing Network';
+    final finalShopName = shopName ?? 'C-BILLINGS Network';
     final indic = await _warmInventoryIndic(
       products: products,
       reportTitle: reportTitle,

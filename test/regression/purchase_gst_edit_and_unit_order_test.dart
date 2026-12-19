@@ -169,6 +169,22 @@ void main() {
       expect(linked?.id, 2);
     });
 
+    test('linkPurchasesToBatches does not reuse one invoice for two batches', () {
+      final t0 = DateTime(2024, 1, 1, 10);
+      final t1 = DateTime(2024, 1, 1, 10, 0, 2);
+      final first = batch(productId: 'p1', quantity: 10, createdAt: t0)..id = 1;
+      final second = batch(productId: 'p1', quantity: 10, createdAt: t1)..id = 2;
+      final linked = linkPurchasesToBatches(
+        batches: [first, second],
+        purchases: [
+          purchase(id: 11, productId: 'p1', quantity: 10, createdAt: t0),
+          purchase(id: 12, productId: 'p1', quantity: 10, createdAt: t1),
+        ],
+      );
+      expect(linked[1]?.id, 11);
+      expect(linked[2]?.id, 12);
+    });
+
     test('returns null when product or qty do not match', () {
       final t = DateTime(2024, 1, 1);
       expect(

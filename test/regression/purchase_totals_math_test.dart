@@ -57,6 +57,65 @@ void main() {
     });
   });
 
+  group('PurchaseTotalsMath.displayLineTotal', () {
+    test('inclusive GST purchase card shows invoice total, not exclusive COGS', () {
+      // 20 × ₹150 incl. 18% GST = ₹3000 invoice; batch stores 3000/1.18.
+      const qty = 20.0;
+      const invoiceTotal = 3000.0;
+      final exclusiveUnit = invoiceTotal / 1.18 / qty;
+      final exclusiveLine = PurchaseTotalsMath.batchLineTotal(
+        quantityPurchased: qty,
+        purchasePrice: exclusiveUnit,
+      );
+      expect(exclusiveLine, closeTo(2542.37, 0.01));
+
+      final display = PurchaseTotalsMath.displayLineTotal(
+        quantityPurchased: qty,
+        purchasePrice: exclusiveUnit,
+        invoiceTotalAmount: invoiceTotal,
+      );
+      expect(display, 3000);
+      expect(
+        PurchaseTotalsMath.displayUnitPrice(
+          quantityPurchased: qty,
+          purchasePrice: exclusiveUnit,
+          invoiceTotalAmount: invoiceTotal,
+        ),
+        closeTo(150, 0.0001),
+      );
+    });
+
+    test('exclusive GST purchase card shows qty × price + GST', () {
+      final invoice = PurchaseLineTotal.invoiceTotal(
+        enteredQty: 10,
+        enteredUnitPrice: 100,
+        buyAsPack: false,
+        cgstPercent: 9,
+        sgstPercent: 9,
+        isGstApplied: true,
+        gstMode: GstMode.excludeGst,
+      );
+      expect(
+        PurchaseTotalsMath.displayLineTotal(
+          quantityPurchased: 10,
+          purchasePrice: 100,
+          invoiceTotalAmount: invoice.totalAmount,
+        ),
+        closeTo(1180, 0.01),
+      );
+    });
+
+    test('missing invoice snapshot falls back to batch stock cost', () {
+      expect(
+        PurchaseTotalsMath.displayLineTotal(
+          quantityPurchased: 5,
+          purchasePrice: 100,
+        ),
+        500,
+      );
+    });
+  });
+
   group('PurchaseTotalsMath.sumBatchLineTotals', () {
     test('empty filter sums to zero', () {
       expect(PurchaseTotalsMath.sumBatchLineTotals(const []), 0);

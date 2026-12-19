@@ -481,14 +481,17 @@ class _LoginPageV2State extends State<LoginPageV2>
                                     logoSize: 120,
                                   ),
                                   const SizedBox(height: 24),
-                                  Text(
-                                    _localizations.appName,
-                                    style: TextStyle(
-                                      fontFamily: 'Literata',
-                                      fontSize: 48,
-                                      fontWeight: FontWeight.w900,
-                                      color: AppTheme.white,
-                                      letterSpacing: 3,
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      _localizations.appName,
+                                      style: TextStyle(
+                                        fontFamily: 'Literata',
+                                        fontSize: 48,
+                                        fontWeight: FontWeight.w900,
+                                        color: AppTheme.white,
+                                        letterSpacing: 3,
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(height: 12),

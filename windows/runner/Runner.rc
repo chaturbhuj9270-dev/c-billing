@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "C-Billing" "\0"
-            VALUE "FileDescription", "C-Billing" "\0"
+            VALUE "CompanyName", "C-BILLINGS" "\0"
+            VALUE "FileDescription", "C-BILLINGS" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "c_billing" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 C-Billing. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 C-BILLINGS. All rights reserved." "\0"
             VALUE "OriginalFilename", "c_billing.exe" "\0"
-            VALUE "ProductName", "C-Billing" "\0"
+            VALUE "ProductName", "C-BILLINGS" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

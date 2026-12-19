@@ -275,7 +275,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'C-Billing',
+                _localizations.appName,
                 style: TextStyle(
                   color: ui.title,
                   fontSize: 22,
@@ -629,7 +629,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'C-Billing',
+                        _localizations.appName,
                         style: TextStyle(
                           color: ui.title,
                           fontSize: 18,

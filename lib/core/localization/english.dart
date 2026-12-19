@@ -1,6 +1,6 @@
 class EnglishLocalization {
   // App General
-  static const String appName = 'C-BILLING';
+  static const String appName = 'C-BILLINGS';
   static const String tagline = 'THE PREMIUM BUSINESS SOLUTION';
 
   // Dashboard
@@ -440,7 +440,7 @@ class EnglishLocalization {
   static const String preparingSecurePayment = 'Preparing secure payment...';
   static const String activatingSubscription = 'Activating subscription...';
   static const String subscriptionActivatedSuccess =
-      'Subscription activated! Welcome to C-Billing.';
+      'Subscription activated! Welcome to C-BILLINGS.';
   static const String paymentReceivedActivatingSoon =
       'Payment received. Activation may take a moment - please reopen the app shortly.';
   static const String paymentFailedTryAgain =
@@ -762,7 +762,7 @@ class EnglishLocalization {
   static const String orDivider = 'OR';
   static const String dontHaveAccount = "Don't have an account? ";
   static const String loginSuccessful = 'Login successful';
-  static const String cBillingAppLogs = 'C-Billing App Logs';
+  static const String cBillingAppLogs = 'C-BILLINGS App Logs';
   static const String authError = 'Auth error';
   static const String sessionExpired = 'Session expired. Please login again.';
   static const String alreadyLoggedInTitle = 'Already logged in';
@@ -864,7 +864,7 @@ class EnglishLocalization {
   static const String disableAutoScroll = 'Disable Auto-scroll';
   static const String noLogsToDisplay = 'No logs to display';
   static const String errorSharingLogs = 'Error sharing logs';
-  static const String appLogsExported = 'App logs exported from C-Billing';
+  static const String appLogsExported = 'App logs exported from C-BILLINGS';
   static const String debug = 'Debug';
   static const String info = 'Info';
   static const String warn = 'Warn';

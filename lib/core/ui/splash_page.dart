@@ -743,10 +743,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  String get _appTitle {
-    final name = _localizations.appName;
-    return name == 'C-BILLING' ? 'C-Billing' : name;
-  }
+  String get _appTitle => _localizations.appName;
 
   @override
   Widget build(BuildContext context) {

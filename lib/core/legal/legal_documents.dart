@@ -8,7 +8,7 @@ class LegalDocuments {
   static const String privacyPolicyBody = '''
 Last updated: 1 November 2026
 
-C-Billing ("we", "our", or "the App") helps businesses create invoices, manage inventory, customers, and related business records.
+C-BILLINGS ("we", "our", or "the App") helps businesses create invoices, manage inventory, customers, and related business records.
 
 1. Information we collect
 • Account data: name, email, phone, and authentication credentials (via Firebase Authentication).
@@ -52,10 +52,10 @@ If you host a public web version of this policy, keep it consistent with this te
   static const String termsBody = '''
 Last updated: 1 November 2026
 
-By using C-Billing you agree to these Terms of Service.
+By using C-BILLINGS you agree to these Terms of Service.
 
 1. The service
-C-Billing provides business billing, inventory, and related tools. Features may change as we improve the product.
+C-BILLINGS provides business billing, inventory, and related tools. Features may change as we improve the product.
 
 2. Accounts
 You are responsible for keeping login credentials secure and for activity under your account. Provide accurate business information for invoices and GST-related fields you choose to use.

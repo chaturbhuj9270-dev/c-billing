@@ -640,7 +640,7 @@ class EventOrderReportPdfGenerator {
                         ),
                       ),
                       pw.Text(
-                        'C-Billing',
+                        'C-BILLINGS',
                         style: pw.TextStyle(
                           fontSize: 6,
                           color: PdfColor.fromInt(AppTheme.grey400.toARGB32()),

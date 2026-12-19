@@ -43,3 +43,45 @@ PurchaseEntity? findLinkedPurchaseForBatch({
   });
   return candidates.first;
 }
+
+/// Links each batch to at most one invoice. Closest createdAt wins, and a
+/// purchase already used by an earlier batch is not reused.
+Map<int, PurchaseEntity> linkPurchasesToBatches({
+  required Iterable<PurchaseBatchEntity> batches,
+  required Iterable<PurchaseEntity> purchases,
+}) {
+  final unused = purchases
+      .where((p) => p.syncStatus != PurchaseSyncStatus.deleted)
+      .toList();
+  final ordered = batches.toList()
+    ..sort((a, b) {
+      final byCreated = a.createdAt.compareTo(b.createdAt);
+      return byCreated != 0 ? byCreated : a.id.compareTo(b.id);
+    });
+  final linked = <int, PurchaseEntity>{};
+  for (final batch in ordered) {
+    final match = findLinkedPurchaseForBatch(
+      purchases: unused,
+      batch: batch,
+    );
+    if (match == null) continue;
+    linked[batch.id] = match;
+    unused.remove(match);
+  }
+  return linked;
+}
+
+/// Invoice grand totals keyed by batch local id, for purchase-page display.
+Map<int, double> invoiceTotalsByBatchId({
+  required Iterable<PurchaseBatchEntity> batches,
+  required Iterable<PurchaseEntity> purchases,
+}) {
+  final linked = linkPurchasesToBatches(
+    batches: batches,
+    purchases: purchases,
+  );
+  return {
+    for (final entry in linked.entries)
+      entry.key: entry.value.displayTotalAmount,
+  };
+}

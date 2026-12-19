@@ -93,6 +93,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
   // Data
   List<PurchaseBatchEntity> _purchases = [];
   List<Map<String, dynamic>> _suppliers = [];
+  Map<int, double> _invoiceTotalsByBatchId = {};
   bool _isLoading = true;
 
   // Filters
@@ -203,6 +204,8 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
         );
       }
 
+      final invoiceTotals = await _invoiceTotalsFor(batches);
+
       if (mounted) {
         setState(() {
           _purchases = batches
@@ -210,6 +213,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
               final c = b.purchaseDate.compareTo(a.purchaseDate);
               return c != 0 ? c : b.createdAt.compareTo(a.createdAt);
             });
+          _invoiceTotalsByBatchId = invoiceTotals;
           _isLoading = false;
         });
       }
@@ -240,13 +244,15 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
             }),
         )
         .listen(
-          (purchases) {
+          (purchases) async {
             debugPrint(
               '[EnhancedPurchase] Stream update: ${purchases.length} purchases',
             );
+            final invoiceTotals = await _invoiceTotalsFor(purchases);
             if (mounted) {
               setState(() {
                 _purchases = purchases;
+                _invoiceTotalsByBatchId = invoiceTotals;
               });
             }
           },
@@ -254,6 +260,22 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
             debugPrint('[EnhancedPurchase] Stream error: $e');
           },
         );
+  }
+
+  Future<Map<int, double>> _invoiceTotalsFor(
+    List<PurchaseBatchEntity> batches,
+  ) async {
+    try {
+      final invoices =
+          await PurchaseOfflineController.instance.getAllPurchases();
+      return invoiceTotalsByBatchId(
+        batches: batches,
+        purchases: invoices,
+      );
+    } catch (e) {
+      debugPrint('[EnhancedPurchase] Invoice link failed: $e');
+      return const {};
+    }
   }
 
   // Setup supplier stream for filter dropdown
@@ -346,7 +368,10 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
               _confirmDeletePurchase(purchase);
             },
           ),
-          body: _PurchaseDetailsBody(purchase: purchase),
+          body: _PurchaseDetailsBody(
+            purchase: purchase,
+            invoiceTotalAmount: _invoiceTotalsByBatchId[purchase.id],
+          ),
         );
       },
     );
@@ -1921,6 +1946,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                           supplierFilter: _supplierFilter,
                           customStartDate: _customStartDate,
                           customEndDate: _customEndDate,
+                          invoiceTotalsByBatchId: _invoiceTotalsByBatchId,
                         ),
                         const SizedBox(height: 12),
                         PurchaseFilterWidget(
@@ -1955,6 +1981,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                             supplierFilter: _supplierFilter,
                             customStartDate: _customStartDate,
                             customEndDate: _customEndDate,
+                            invoiceTotalsByBatchId: _invoiceTotalsByBatchId,
                             onRefresh: () async {
                               await PullToRefresh.syncAndReload(
                                 entities: liveRefreshEntities,
@@ -2068,6 +2095,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
       final pdfBytes = await PurchaseReportPdfGenerator.generate(
         purchases: filtered,
         filterDescription: _buildFilterDescription(),
+        invoiceTotalsByBatchId: _invoiceTotalsByBatchId,
       );
 
       debugPrint('[PurchaseReport] PDF generated: ${pdfBytes.length} bytes');
@@ -2244,8 +2272,12 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
 // Purchase details body (header/footer come from AppFormSheetScaffold)
 class _PurchaseDetailsBody extends StatefulWidget {
   final PurchaseBatchEntity purchase;
+  final double? invoiceTotalAmount;
 
-  const _PurchaseDetailsBody({required this.purchase});
+  const _PurchaseDetailsBody({
+    required this.purchase,
+    this.invoiceTotalAmount,
+  });
 
   @override
   State<_PurchaseDetailsBody> createState() => _PurchaseDetailsBodyState();
@@ -2256,9 +2288,16 @@ class _PurchaseDetailsBodyState extends State<_PurchaseDetailsBody> {
     LanguageService.instance.currentLanguage,
   );
 
-  double get totalAmount => PurchaseTotalsMath.batchLineTotal(
+  double get totalAmount => PurchaseTotalsMath.displayLineTotal(
         quantityPurchased: widget.purchase.quantityPurchased,
         purchasePrice: widget.purchase.purchasePrice,
+        invoiceTotalAmount: widget.invoiceTotalAmount,
+      );
+
+  double get unitPrice => PurchaseTotalsMath.displayUnitPrice(
+        quantityPurchased: widget.purchase.quantityPurchased,
+        purchasePrice: widget.purchase.purchasePrice,
+        invoiceTotalAmount: widget.invoiceTotalAmount,
       );
 
   Future<Map<String, dynamic>> _loadProductCustomFields() async {
@@ -2299,7 +2338,7 @@ class _PurchaseDetailsBodyState extends State<_PurchaseDetailsBody> {
             ),
             _buildDetailRow(
               _localizations.purchasePrice,
-              '${MoneyFormat.rupee(purchase.purchasePrice)}/${_localizations.perUnit}',
+              '${MoneyFormat.rupee(unitPrice)}/${_localizations.perUnit}',
             ),
             _buildDetailRow(
               _localizations.salesPrice,

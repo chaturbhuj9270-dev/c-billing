@@ -1,12 +1,14 @@
 /// Canonical purchase aggregates for Purchase list TOTAL VALUE, day headers,
 /// reports, and Dashboard purchase totals.
 ///
-/// **Definition:** one batch line total is the stock-cost line shown on
-/// Purchase cards: `quantityPurchased × purchasePrice` (base units × base unit
-/// price stored on the batch). This matches invoice pre-tax / exclusive cost
-/// for simple lines and pack buys after base conversion. It intentionally does
-/// **not** use [PurchaseEntity.totalAmount] (which may include GST) so list
-/// card totals, day headers, TOTAL VALUE, and Dashboard purchases stay aligned.
+/// **Stock-cost line:** `quantityPurchased × purchasePrice` on the FIFO batch.
+/// Inclusive GST stores exclusive COGS on the batch, so this is the pre-tax
+/// cost used by Dashboard purchases, stock value, and purchase returns.
+///
+/// **Purchase-page display line:** the linked invoice grand total
+/// ([PurchaseEntity.totalAmount], GST included when applied) so the card
+/// matches the amount shown on the purchase cart tile. Falls back to the
+/// stock-cost line when no invoice snapshot is linked.
 ///
 /// Pack sticky-footer / create-purchase GST invoice math stays in
 /// [PurchaseLineTotal] / [PurchaseTaxCalculator]; this helper is display and
@@ -23,7 +25,7 @@ abstract final class PurchaseTotalsMath {
   }) =>
       quantityPurchased * purchasePrice;
 
-  /// Sum of batch line totals (TOTAL VALUE / day header / dashboard period).
+  /// Sum of batch line totals (dashboard period / exclusive stock cost).
   static double sumBatchLineTotals(
     Iterable<({double quantityPurchased, double purchasePrice})> lines,
   ) {
@@ -33,6 +35,49 @@ abstract final class PurchaseTotalsMath {
         quantityPurchased: line.quantityPurchased,
         purchasePrice: line.purchasePrice,
       );
+    }
+    return total;
+  }
+
+  /// Purchase card / TOTAL VALUE / report line: invoice total incl. GST.
+  ///
+  /// [invoiceTotalAmount] is [PurchaseEntity.displayTotalAmount] when the
+  /// batch is linked to its invoice. Legacy batches with no invoice keep
+  /// `quantityPurchased × purchasePrice`.
+  static double displayLineTotal({
+    required double quantityPurchased,
+    required double purchasePrice,
+    double? invoiceTotalAmount,
+  }) {
+    if (invoiceTotalAmount != null && invoiceTotalAmount > 0) {
+      return invoiceTotalAmount;
+    }
+    return batchLineTotal(
+      quantityPurchased: quantityPurchased,
+      purchasePrice: purchasePrice,
+    );
+  }
+
+  /// Unit rate that multiplies back to [displayLineTotal].
+  static double displayUnitPrice({
+    required double quantityPurchased,
+    required double purchasePrice,
+    double? invoiceTotalAmount,
+  }) {
+    if (quantityPurchased <= 0) return purchasePrice;
+    return displayLineTotal(
+          quantityPurchased: quantityPurchased,
+          purchasePrice: purchasePrice,
+          invoiceTotalAmount: invoiceTotalAmount,
+        ) /
+        quantityPurchased;
+  }
+
+  /// Sum of already-resolved purchase-page display line totals.
+  static double sumDisplayLineTotals(Iterable<double> lineTotals) {
+    var total = 0.0;
+    for (final line in lineTotals) {
+      total += line;
     }
     return total;
   }

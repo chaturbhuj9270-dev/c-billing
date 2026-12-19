@@ -393,7 +393,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                     ),
                     Text(
-                      'Permanently deletes your C-Billing account and clears data on this device. Web deletion is also available for Play Store policy.',
+                      'Permanently deletes your C-BILLINGS account and clears data on this device. Web deletion is also available for Play Store policy.',
                       style: TextStyle(
                         fontFamily: 'Literata',
                         fontSize: 11,

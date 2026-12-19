@@ -16,18 +16,29 @@ class PurchaseCardWidget extends StatelessWidget {
   final VoidCallback? onLongPress;
   final bool showSyncStatus;
 
+  /// Linked invoice grand total (incl. GST). Null falls back to batch cost.
+  final double? invoiceTotalAmount;
+
   const PurchaseCardWidget({
     super.key,
     required this.purchase,
     this.onTap,
     this.onLongPress,
     this.showSyncStatus = false,
+    this.invoiceTotalAmount,
   });
 
   // Same definition as TOTAL VALUE / day headers (PurchaseTotalsMath).
-  double get totalAmount => PurchaseTotalsMath.batchLineTotal(
+  double get totalAmount => PurchaseTotalsMath.displayLineTotal(
         quantityPurchased: purchase.quantityPurchased,
         purchasePrice: purchase.purchasePrice,
+        invoiceTotalAmount: invoiceTotalAmount,
+      );
+
+  double get unitPrice => PurchaseTotalsMath.displayUnitPrice(
+        quantityPurchased: purchase.quantityPurchased,
+        purchasePrice: purchase.purchasePrice,
+        invoiceTotalAmount: invoiceTotalAmount,
       );
 
   String get _qtyText {
@@ -223,7 +234,7 @@ class PurchaseCardWidget extends StatelessWidget {
                           ),
                           const SizedBox(width: 5),
                           Text(
-                            '₹${purchase.purchasePrice.toStringAsFixed(2)} / $rateUnit',
+                            '₹${unitPrice.toStringAsFixed(2)} / $rateUnit',
                             style: const TextStyle(
                               fontFamily: 'Literata',
                               fontWeight: FontWeight.w700,

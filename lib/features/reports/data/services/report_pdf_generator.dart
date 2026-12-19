@@ -25,8 +25,8 @@ class ReportPdfGenerator {
     await ReportBrandingFooter.ensureLogoLoaded();
     final pdf = pw.Document(
       title: 'Inventory Report',
-      author: 'C-Billing',
-      creator: 'C-Billing App',
+      author: 'C-BILLINGS',
+      creator: 'C-BILLINGS App',
     );
 
     final headerStyle = pw.TextStyle(
@@ -218,7 +218,7 @@ class ReportPdfGenerator {
 
       await Share.shareXFiles(
         [XFile(tempFile.path, mimeType: 'application/pdf')],
-        text: 'Inventory Report - C-Billing',
+        text: 'Inventory Report - C-BILLINGS',
         subject: 'Inventory Report',
       );
     } catch (e) {
