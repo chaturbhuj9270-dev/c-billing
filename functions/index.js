@@ -30,12 +30,13 @@ const PLAY_SERVICE_ACCOUNT_SECRET = "GOOGLE_PLAY_SERVICE_ACCOUNT_JSON";
 // Defaults used only until `app_config/subscription` is seeded / updated.
 // amount = original list price; offerAmount charged when offerEnabled is true.
 const DEFAULT_SUBSCRIPTION_PRICING = {
-  amount: 6999,
-  offerAmount: 4999,
+  amount: 9999,
+  offerAmount: 7999,
   offerEnabled: true,
   currency: "INR",
   durationDays: 365,
 };
+const STALE_SUBSCRIPTION_OFFER_AMOUNTS = new Set([3999, 4999]);
 const SUBSCRIPTION_DAYS = DEFAULT_SUBSCRIPTION_PRICING.durationDays;
 const FREE_TRIAL_DAYS = 30;
 const PLAY_YEARLY_PRODUCT_ID = "cbilling_yearly";
@@ -265,16 +266,21 @@ async function loadSubscriptionPricing() {
   }
 
   const data = snap.data() || {};
-  // Price bump Dec 2026: migrate stale 3999 docs to current default (4999).
-  if (Number(data.offerAmount) === 3999) {
+  // Price bump: migrate stale offer docs (3999 / 4999) to current defaults
+  // (offer ₹7999, list ₹9999).
+  if (STALE_SUBSCRIPTION_OFFER_AMOUNTS.has(Number(data.offerAmount))) {
     const migrated = {
       ...data,
+      amount: DEFAULT_SUBSCRIPTION_PRICING.amount,
       offerAmount: DEFAULT_SUBSCRIPTION_PRICING.offerAmount,
+      offerEnabled: DEFAULT_SUBSCRIPTION_PRICING.offerEnabled,
       updatedAt: FieldValue.serverTimestamp(),
     };
     await ref.set(
       {
+        amount: DEFAULT_SUBSCRIPTION_PRICING.amount,
         offerAmount: DEFAULT_SUBSCRIPTION_PRICING.offerAmount,
+        offerEnabled: DEFAULT_SUBSCRIPTION_PRICING.offerEnabled,
         updatedAt: FieldValue.serverTimestamp(),
       },
       { merge: true }

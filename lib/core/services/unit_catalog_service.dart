@@ -177,11 +177,125 @@ class UnitCatalogService extends ChangeNotifier {
     return changed ? out : units;
   }
 
+  static List<String>? stringListFrom(dynamic raw) {
+    if (raw is! List) return null;
+    final out = <String>[];
+    for (final e in raw) {
+      final t = e?.toString().trim() ?? '';
+      if (t.isNotEmpty) out.add(t);
+    }
+    return out;
+  }
+
+  /// Custom (non built-in) names currently stored in [catalog].
+  static List<String> customNamesFromCatalog(List<UnitDefinition> catalog) {
+    final out = <String>[];
+    for (final u in catalog) {
+      final name = u.name.trim();
+      if (name.isEmpty || u.isBuiltIn) continue;
+      if (PurchaseSettingsService.builtInUnits.any(
+        (b) => b.toLowerCase() == name.toLowerCase(),
+      )) {
+        continue;
+      }
+      if (!PurchaseSettingsService.listHasUnit(out, name)) out.add(name);
+    }
+    return out;
+  }
+
+  /// Chip membership for Add Purchase after a catalog hydrate.
+  /// Cloud [availableUnits] wins when present. Legacy docs keep local chips,
+  /// drop catalog-inactive names, and add missing active custom units.
+  static List<String> resolveSyncedAvailableUnits({
+    required List<UnitDefinition> catalog,
+    required List<String> localAvailable,
+    List<String>? cloudAvailable,
+  }) {
+    final catalogNames = catalog
+        .map((u) => u.name.trim())
+        .where((n) => n.isNotEmpty)
+        .toList();
+    final next = <String>[];
+    if (cloudAvailable != null && cloudAvailable.isNotEmpty) {
+      for (final name in cloudAvailable) {
+        final canon =
+            PurchaseSettingsService.canonicalUnitIn(catalogNames, name) ??
+                name.trim();
+        if (canon.isEmpty) continue;
+        if (!PurchaseSettingsService.listHasUnit(next, canon)) next.add(canon);
+      }
+      // Active customs missing from an older selection payload still show.
+      for (final u in catalog) {
+        if (!u.isActive) continue;
+        final name = u.name.trim();
+        if (name.isEmpty) continue;
+        final isBuiltIn = u.isBuiltIn ||
+            PurchaseSettingsService.builtInUnits.any(
+              (b) => b.toLowerCase() == name.toLowerCase(),
+            );
+        if (!isBuiltIn &&
+            !PurchaseSettingsService.listHasUnit(next, name)) {
+          next.add(name);
+        }
+      }
+    } else {
+      next.addAll(localAvailable);
+      final inactive = catalog
+          .where((u) => !u.isActive && u.name.trim().isNotEmpty)
+          .map((u) => u.name)
+          .toList();
+      next.removeWhere(
+        (n) => PurchaseSettingsService.listHasUnit(inactive, n),
+      );
+      for (final u in catalog) {
+        if (!u.isActive) continue;
+        final name = u.name.trim();
+        if (name.isEmpty) continue;
+        final isBuiltIn = u.isBuiltIn ||
+            PurchaseSettingsService.builtInUnits.any(
+              (b) => b.toLowerCase() == name.toLowerCase(),
+            );
+        if (!isBuiltIn &&
+            !PurchaseSettingsService.listHasUnit(next, name)) {
+          next.add(name);
+        }
+      }
+    }
+    final deduped = PurchaseSettingsService.dedupeUnits(next);
+    if (deduped.isNotEmpty) return deduped;
+    if (localAvailable.isNotEmpty) {
+      return PurchaseSettingsService.dedupeUnits(localAvailable);
+    }
+    return List<String>.from(PurchaseSettingsService.defaultAvailableUnits);
+  }
+
+  /// True when local chips are still the install defaults with no customs.
+  /// Used so a second device does not upload those defaults over a shop catalog.
+  static bool looksLikeDefaultUnitSelection({
+    required List<String> available,
+    required List<String> custom,
+  }) {
+    if (custom.isNotEmpty) return false;
+    final defaults = PurchaseSettingsService.defaultAvailableUnits;
+    if (available.length != defaults.length) return false;
+    for (final d in defaults) {
+      if (!PurchaseSettingsService.listHasUnit(available, d)) return false;
+    }
+    return true;
+  }
+
   static UnitCatalogService? _instance;
 
   List<UnitDefinition> _units = [];
   bool _isLoading = false;
   String? _currentUserId;
+  List<String>? _cachedAvailableUnits;
+  String? _cachedDefaultUnit;
+  List<String>? _cachedCustomUnits;
+  bool _hydratingFromCloud = false;
+  List<String>? _hydrateAvailableUnits;
+  String? _hydrateDefaultUnit;
+  List<String>? _hydrateCustomUnits;
 
   UnitCatalogService._();
 
@@ -232,6 +346,11 @@ class UnitCatalogService extends ChangeNotifier {
         } else {
           await _healBuiltInPackDefinitions();
         }
+        await _applyCatalogSelectionToPurchaseSettings(
+          cloudAvailable: _cachedAvailableUnits,
+          cloudDefault: _cachedDefaultUnit,
+          cloudCustom: _cachedCustomUnits,
+        );
         return;
       }
       _currentUserId = uid;
@@ -245,12 +364,43 @@ class UnitCatalogService extends ChangeNotifier {
               .map((e) => UnitDefinition.fromJson(Map<String, dynamic>.from(e)))
               .where((u) => u.name.trim().isNotEmpty)
               .toList();
-          // Repair catalogs that were partially overwritten (e.g. only one
-          // custom unit saved before built-ins were seeded).
-          await ensureCatalogSeeded();
-          await _healBuiltInPackDefinitions();
+          final cloudAvailable = stringListFrom(data['availableUnits']);
+          final cloudDefault = (data['defaultUnit'] as String?)?.trim();
+          final cloudCustom = stringListFrom(data['customUnits']);
+          // Seed/heal may persist the catalog. Keep this device's install
+          // defaults from overwriting shop availableUnits during that write.
+          _hydratingFromCloud = true;
+          _hydrateAvailableUnits = cloudAvailable;
+          _hydrateDefaultUnit = cloudDefault;
+          _hydrateCustomUnits = cloudCustom;
+          try {
+            // Repair catalogs that were partially overwritten (e.g. only one
+            // custom unit saved before built-ins were seeded).
+            await ensureCatalogSeeded();
+            await _healBuiltInPackDefinitions();
+            await _applyCatalogSelectionToPurchaseSettings(
+              cloudAvailable: cloudAvailable,
+              cloudDefault: cloudDefault,
+              cloudCustom: cloudCustom,
+            );
+          } finally {
+            _hydratingFromCloud = false;
+            _hydrateAvailableUnits = null;
+            _hydrateDefaultUnit = null;
+            _hydrateCustomUnits = null;
+          }
           await _saveToLocalCache();
-          await _syncAvailableUnitsFromCatalog();
+          // First device after upgrade: persist chips when this shop already
+          // customized units. A fresh second device must not upload defaults.
+          final missingCloudSelection =
+              cloudAvailable == null || cloudAvailable.isEmpty;
+          if (missingCloudSelection &&
+              !looksLikeDefaultUnitSelection(
+                available: PurchaseSettingsService.instance.availableUnits,
+                custom: PurchaseSettingsService.instance.customUnits,
+              )) {
+            await _saveToFirestore();
+          }
           return;
         }
       }
@@ -264,7 +414,11 @@ class UnitCatalogService extends ChangeNotifier {
         await _saveToFirestore();
         await _saveToLocalCache();
       }
-      await _syncAvailableUnitsFromCatalog();
+      await _applyCatalogSelectionToPurchaseSettings(
+        cloudAvailable: _cachedAvailableUnits,
+        cloudDefault: _cachedDefaultUnit,
+        cloudCustom: _cachedCustomUnits,
+      );
     } catch (e) {
       debugPrint('[UnitCatalog] Error loading: $e');
       await _loadFromLocalCache();
@@ -273,6 +427,11 @@ class UnitCatalogService extends ChangeNotifier {
           customNames: PurchaseSettingsService.instance.customUnits,
         );
       }
+      await _applyCatalogSelectionToPurchaseSettings(
+        cloudAvailable: _cachedAvailableUnits,
+        cloudDefault: _cachedDefaultUnit,
+        cloudCustom: _cachedCustomUnits,
+      );
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -280,12 +439,23 @@ class UnitCatalogService extends ChangeNotifier {
   }
 
   Future<void> reload() async {
+    // Owner-scoped purchase chips first so ensureCatalogSeeded cannot merge
+    // another account's leftover custom names into this shop catalog.
+    await PurchaseSettingsService.instance.reload();
     final newUserId = _userId;
     if (newUserId != _currentUserId) {
       _units = [];
+      _cachedAvailableUnits = null;
+      _cachedDefaultUnit = null;
+      _cachedCustomUnits = null;
       _currentUserId = newUserId;
     }
     await init();
+  }
+
+  /// Persist catalog + current purchase unit selection (default unit, chips).
+  Future<void> persistShopUnits() async {
+    await _persist();
   }
 
   bool isPackContainer(String? unit) {
@@ -619,6 +789,9 @@ class UnitCatalogService extends ChangeNotifier {
   Future<void> clear() async {
     _units = [];
     _currentUserId = null;
+    _cachedAvailableUnits = null;
+    _cachedDefaultUnit = null;
+    _cachedCustomUnits = null;
     notifyListeners();
   }
 
@@ -713,46 +886,37 @@ class UnitCatalogService extends ChangeNotifier {
     }
   }
 
-  Future<void> _syncAvailableUnitsFromCatalog() async {
-    final activeNames = activeUnitNames;
-    if (activeNames.isEmpty) return;
-    final current = PurchaseSettingsService.instance.availableUnits;
-    // Merge: keep user-enabled intersection with catalog actives, plus any
-    // active custom that was never toggled off.
-    final next = <String>[];
-    for (final name in activeNames) {
-      final wasEnabled = current.any(
-        (c) => c.toLowerCase() == name.toLowerCase(),
-      );
-      final isNewCustom = !PurchaseSettingsService.builtInUnits.any(
-        (b) => b.toLowerCase() == name.toLowerCase(),
-      );
-      if (wasEnabled || (isNewCustom && current.isEmpty)) {
-        next.add(name);
-      }
-    }
-    if (next.isEmpty) {
-      next.addAll(
-        activeNames.take(6).isEmpty ? ['Item', 'Pcs'] : activeNames.take(6),
-      );
-    }
-    // Only rewrite when catalog introduced names missing from available.
-    final missingCustom = activeNames.where(
-      (n) =>
-          !PurchaseSettingsService.builtInUnits.any(
-            (b) => b.toLowerCase() == n.toLowerCase(),
-          ) &&
-          !current.any((c) => c.toLowerCase() == n.toLowerCase()),
+  Future<void> _applyCatalogSelectionToPurchaseSettings({
+    List<String>? cloudAvailable,
+    String? cloudDefault,
+    List<String>? cloudCustom,
+  }) async {
+    if (_units.isEmpty) return;
+    final catalogCustoms = customNamesFromCatalog(_units);
+    final custom = PurchaseSettingsService.dedupeUnits([
+      ...catalogCustoms,
+      ...?cloudCustom,
+    ]);
+    final available = resolveSyncedAvailableUnits(
+      catalog: _units,
+      localAvailable: PurchaseSettingsService.instance.availableUnits,
+      cloudAvailable: cloudAvailable,
     );
-    if (missingCustom.isNotEmpty) {
-      final merged = [...current];
-      for (final n in missingCustom) {
-        if (!merged.any((c) => c.toLowerCase() == n.toLowerCase())) {
-          merged.add(n);
-        }
-      }
-      await PurchaseSettingsService.instance.setAvailableUnits(merged);
-    }
+    final defaultUnit = (cloudDefault != null && cloudDefault.isNotEmpty)
+        ? cloudDefault
+        : PurchaseSettingsService.instance.defaultUnit;
+    await PurchaseSettingsService.instance.applySyncedUnitSelection(
+      availableUnits: available,
+      customUnits: custom,
+      defaultUnit: defaultUnit,
+    );
+    _cachedAvailableUnits = List<String>.from(
+      PurchaseSettingsService.instance.availableUnits,
+    );
+    _cachedDefaultUnit = PurchaseSettingsService.instance.defaultUnit;
+    _cachedCustomUnits = List<String>.from(
+      PurchaseSettingsService.instance.customUnits,
+    );
   }
 
   Future<void> _persist() async {
@@ -765,8 +929,18 @@ class UnitCatalogService extends ChangeNotifier {
       final uid = _userId ?? 'anonymous';
       final raw = prefs.getString('${_localCacheKey}_$uid');
       if (raw == null || raw.isEmpty) return;
-      final list = jsonDecode(raw);
-      if (list is! List) return;
+      final decoded = jsonDecode(raw);
+      List<dynamic>? list;
+      if (decoded is List) {
+        list = decoded;
+      } else if (decoded is Map) {
+        final map = Map<String, dynamic>.from(decoded);
+        if (map['units'] is List) list = map['units'] as List;
+        _cachedAvailableUnits = stringListFrom(map['availableUnits']);
+        _cachedDefaultUnit = (map['defaultUnit'] as String?)?.trim();
+        _cachedCustomUnits = stringListFrom(map['customUnits']);
+      }
+      if (list == null) return;
       _units = list
           .whereType<Map>()
           .map((e) => UnitDefinition.fromJson(Map<String, dynamic>.from(e)))
@@ -781,9 +955,15 @@ class UnitCatalogService extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       final uid = _userId ?? 'anonymous';
+      final selection = PurchaseSettingsService.instance;
       await prefs.setString(
         '${_localCacheKey}_$uid',
-        jsonEncode(_units.map((u) => u.toJson()).toList()),
+        jsonEncode({
+          'units': _units.map((u) => u.toJson()).toList(),
+          'availableUnits': selection.availableUnits,
+          'defaultUnit': selection.defaultUnit,
+          'customUnits': selection.customUnits,
+        }),
       );
     } catch (e) {
       debugPrint('[UnitCatalog] local cache save failed: $e');
@@ -794,10 +974,27 @@ class UnitCatalogService extends ChangeNotifier {
     try {
       final doc = _userUnitsDoc;
       if (doc == null) return;
-      await doc.set({
+      final selection = PurchaseSettingsService.instance;
+      final payload = <String, dynamic>{
         'units': _units.map((u) => u.toJson()).toList(),
         'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      };
+      if (_hydratingFromCloud) {
+        final hydratedAvailable = _hydrateAvailableUnits;
+        if (hydratedAvailable != null && hydratedAvailable.isNotEmpty) {
+          payload['availableUnits'] = hydratedAvailable;
+          payload['defaultUnit'] =
+              (_hydrateDefaultUnit != null && _hydrateDefaultUnit!.isNotEmpty)
+                  ? _hydrateDefaultUnit
+                  : selection.defaultUnit;
+          payload['customUnits'] = _hydrateCustomUnits ?? selection.customUnits;
+        }
+      } else {
+        payload['availableUnits'] = selection.availableUnits;
+        payload['defaultUnit'] = selection.defaultUnit;
+        payload['customUnits'] = selection.customUnits;
+      }
+      await doc.set(payload, SetOptions(merge: true));
     } catch (e) {
       debugPrint('[UnitCatalog] Firestore save failed: $e');
     }

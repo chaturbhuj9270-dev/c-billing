@@ -20,6 +20,8 @@ import 'dashboard_refresh_service.dart';
 import 'live_sync_service.dart';
 import 'local_database.dart';
 import 'local_user_data_guard.dart';
+import 'purchase_settings_service.dart';
+import 'unit_catalog_service.dart';
 import 'sync_bootstrap_policy.dart';
 import 'sync_cursor_store.dart';
 import 'sync_query_helper.dart';
@@ -81,6 +83,15 @@ class SyncBootstrap {
     try {
       // Wipe previous account's offline data before pulling this user's data.
       final wiped = await LocalUserDataGuard.ensureBoundToCurrentUser();
+
+      // Catalog + selected chips live in product_settings/units (not Drift).
+      // Cold-start init often ran before auth, so hydrate after owner is known.
+      try {
+        await PurchaseSettingsService.instance.reload();
+        await UnitCatalogService.instance.reload();
+      } catch (e) {
+        debugPrint('[SyncBootstrap] Unit catalog reload failed: $e');
+      }
 
       SyncQueryHelper.beginSession(FirebaseAuth.instance.currentUser?.uid);
       initializeServices(runInitialSync: false);

@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/language_service.dart';
 import '../../../../core/services/product_settings_service.dart';
+import '../../../../core/services/unit_catalog_service.dart';
 import '../../../../core/services/purchase_report_settings_service.dart';
 import '../../../../core/services/bill_report_settings_service.dart';
 import '../../../../core/services/gst_settings_service.dart';
@@ -292,6 +293,7 @@ class _LoginPageV2State extends State<LoginPageV2>
           // Hydrate owner-scoped settings from Firestore (reinstall restore).
           // Product custom columns first so report merges see active custom_*.
           await ProductSettingsService.instance.reload();
+          await UnitCatalogService.instance.reload();
           await Future.wait([
             PurchaseReportSettingsService.instance.reload(),
             BillReportSettingsService.instance.reload(),

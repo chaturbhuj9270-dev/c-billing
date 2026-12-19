@@ -30,8 +30,8 @@ class SubscriptionPricing {
 
   /// Offline / pre-fetch defaults (must match Cloud Function defaults).
   static const SubscriptionPricing defaults = SubscriptionPricing(
-    amount: 6999,
-    offerAmount: 4999,
+    amount: 9999,
+    offerAmount: 7999,
     offerEnabled: true,
     currency: 'INR',
     durationDays: 365,
@@ -143,10 +143,10 @@ class SubscriptionService {
       FirebaseFunctions.instanceFor(region: _functionsRegion);
 
   // Subscription price in INR
-  static const double subscriptionPrice = 4999.0;
+  static const double subscriptionPrice = 7999.0;
 
   // Display price (with thousands separator)
-  static const String subscriptionPriceDisplay = '4,999';
+  static const String subscriptionPriceDisplay = '7,999';
 
   // Paid subscription validity duration
   static const Duration subscriptionDuration = Duration(days: 365);
@@ -191,7 +191,7 @@ class SubscriptionService {
     if (_pricingLoaded && !force) return _pricing;
 
     // Prefer callable so server can seed / migrate app_config/subscription
-    // (e.g. 3999 → 4999). Direct Firestore reads alone never bump stale docs.
+    // (e.g. 4999 → 7999). Direct Firestore reads alone never bump stale docs.
     try {
       final callable = _functions.httpsCallable('getSubscriptionPricing');
       final result = await callable.call().timeout(const Duration(seconds: 12));
@@ -237,13 +237,15 @@ class SubscriptionService {
     return _pricing;
   }
 
-  /// Remote `app_config` may still have the old ₹3999 offer until Functions
-  /// migrate it — prefer current local defaults so the paywall matches.
+  /// Remote `app_config` may still have an old offer (₹3999 / ₹4999) until
+  /// Functions migrate it — prefer current local defaults so the paywall matches.
   static SubscriptionPricing _pricingOrDefaultIfLegacy(
     SubscriptionPricing remote,
   ) {
-    if (remote.offerAmount == 3999 &&
-        SubscriptionPricing.defaults.offerAmount != 3999) {
+    const staleOffers = {3999, 4999};
+    final remoteOffer = remote.offerAmount.round();
+    if (staleOffers.contains(remoteOffer) &&
+        !staleOffers.contains(SubscriptionPricing.defaults.offerAmount.round())) {
       return SubscriptionPricing.defaults;
     }
     return remote;

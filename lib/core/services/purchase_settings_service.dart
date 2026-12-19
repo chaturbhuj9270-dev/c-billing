@@ -1,17 +1,25 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:c_billing/core/access/tenant_context.dart';
 
 class PurchaseSettingsService extends ChangeNotifier {
   static const String _showManufacturingDateKey = 'purchase_show_manufacturing_date';
   static const String _showExpiryDateKey = 'purchase_show_expiry_date';
-  static const String _availableUnitsKey = 'purchase_available_units';
-  static const String _defaultUnitKey = 'purchase_default_unit';
-  static const String _customUnitsKey = 'purchase_custom_units';
+  static const String availableUnitsPrefsKey = 'purchase_available_units';
+  static const String defaultUnitPrefsKey = 'purchase_default_unit';
+  static const String customUnitsPrefsKey = 'purchase_custom_units';
+  static const String _availableUnitsKey = availableUnitsPrefsKey;
+  static const String _defaultUnitKey = defaultUnitPrefsKey;
+  static const String _customUnitsKey = customUnitsPrefsKey;
   static const String _showWarrantyKey = 'purchase_show_warranty';
   static const String _warrantyOptionsKey = 'purchase_warranty_options';
   static const String _defaultWarrantyKey = 'purchase_default_warranty';
   static const String _showBatchNumberKey = 'purchase_show_batch_number';
   static const String _useFefoKey = 'purchase_use_fefo';
+
+  /// Fired after local available/custom/default unit writes so the synced
+  /// catalog can persist selection to Firestore. Skipped while applying cloud.
+  static Future<void> Function()? unitSelectionSyncHook;
   
   /// Seed names for an empty [UnitCatalogService] only.
   /// Purchase Settings chips come from the synced catalog, not this list.
@@ -48,7 +56,7 @@ class PurchaseSettingsService extends ChangeNotifier {
   /// When true, sell earliest-expiring stock first (FEFO). Otherwise FIFO by purchase date.
   bool _useFefo = false;
   /// Defaults for new installs. Store roles refine via Settings → Available Units.
-  List<String> _availableUnits = [
+  static const List<String> defaultAvailableUnits = [
     'Item',
     'Qty',
     'Kg',
@@ -56,6 +64,8 @@ class PurchaseSettingsService extends ChangeNotifier {
     'Ltr',
     'Pcs',
   ];
+
+  List<String> _availableUnits = List<String>.from(defaultAvailableUnits);
   List<String> _customUnits = []; // User-added custom units
   String _defaultUnit = 'Item';
   List<int> _warrantyOptions = [0, 3, 6, 12]; // Available warranty options
@@ -66,6 +76,55 @@ class PurchaseSettingsService extends ChangeNotifier {
   static PurchaseSettingsService get instance {
     _instance ??= PurchaseSettingsService._();
     return _instance!;
+  }
+
+  bool _suppressUnitCloudSync = false;
+
+  String get _unitPrefsScope => TenantContext.dataOwnerIdOrNull ?? 'anonymous';
+
+  String _scopedUnitKey(String base) => '${base}_$_unitPrefsScope';
+
+  bool _allowLegacyUnscoped(SharedPreferences prefs) {
+    final owner = TenantContext.dataOwnerIdOrNull;
+    if (owner == null || owner.isEmpty) return true;
+    final bound = prefs.getString('local_data_owner_id');
+    return bound == null || bound.isEmpty || bound == owner;
+  }
+
+  List<String>? _readUnitList(SharedPreferences prefs, String base) {
+    final scoped = prefs.getStringList(_scopedUnitKey(base));
+    if (scoped != null) return scoped;
+    // Same-shop upgrade only. A different bound owner must not inherit chips.
+    if (!_allowLegacyUnscoped(prefs)) return null;
+    return prefs.getStringList(base);
+  }
+
+  String? _readUnitString(SharedPreferences prefs, String base) {
+    final scoped = prefs.getString(_scopedUnitKey(base));
+    if (scoped != null) return scoped;
+    if (!_allowLegacyUnscoped(prefs)) return null;
+    return prefs.getString(base);
+  }
+
+  Future<void> _writeUnitPrefs(SharedPreferences prefs) async {
+    await prefs.setStringList(_scopedUnitKey(_availableUnitsKey), _availableUnits);
+    await prefs.setStringList(_scopedUnitKey(_customUnitsKey), _customUnits);
+    await prefs.setString(_scopedUnitKey(_defaultUnitKey), _defaultUnit);
+    // Keep legacy unscoped keys for the current shop's older builds.
+    await prefs.setStringList(_availableUnitsKey, _availableUnits);
+    await prefs.setStringList(_customUnitsKey, _customUnits);
+    await prefs.setString(_defaultUnitKey, _defaultUnit);
+  }
+
+  Future<void> _notifyUnitSelectionChanged() async {
+    if (_suppressUnitCloudSync) return;
+    final hook = unitSelectionSyncHook;
+    if (hook == null) return;
+    try {
+      await hook();
+    } catch (e) {
+      debugPrint('[PurchaseSettings] unit selection cloud sync failed: $e');
+    }
   }
   
   bool get showManufacturingDate => _showManufacturingDate;
@@ -124,21 +183,26 @@ class PurchaseSettingsService extends ChangeNotifier {
     _showWarranty = prefs.getBool(_showWarrantyKey) ?? false;
     _showBatchNumber = prefs.getBool(_showBatchNumberKey) ?? false;
     _useFefo = prefs.getBool(_useFefoKey) ?? false;
-    
+
+    // Reset so a missing key after account switch cannot keep the prior shop.
+    _customUnits = [];
+    _availableUnits = List<String>.from(defaultAvailableUnits);
+    _defaultUnit = 'Item';
+
     // Load custom units first
-    final savedCustomUnits = prefs.getStringList(_customUnitsKey);
+    final savedCustomUnits = _readUnitList(prefs, _customUnitsKey);
     if (savedCustomUnits != null) {
-      _customUnits = savedCustomUnits;
+      _customUnits = dedupeUnits(savedCustomUnits);
     }
     
     // Load available units — respect user selection; do not force-add packs.
-    final savedUnits = prefs.getStringList(_availableUnitsKey);
+    final savedUnits = _readUnitList(prefs, _availableUnitsKey);
     if (savedUnits != null && savedUnits.isNotEmpty) {
       _availableUnits = dedupeUnits(savedUnits);
     }
     
     // Load default unit
-    _defaultUnit = prefs.getString(_defaultUnitKey) ?? 'Item';
+    _defaultUnit = _readUnitString(prefs, _defaultUnitKey) ?? 'Item';
     // Ensure default unit is in available units (case-insensitive).
     final canonicalDefault = canonicalUnitIn(_availableUnits, _defaultUnit);
     if (canonicalDefault != null) {
@@ -157,6 +221,37 @@ class PurchaseSettingsService extends ChangeNotifier {
     _defaultWarranty = prefs.getInt(_defaultWarrantyKey) ?? 0;
     if (!_warrantyOptions.contains(_defaultWarranty)) {
       _defaultWarranty = _warrantyOptions.isNotEmpty ? _warrantyOptions.first : 0;
+    }
+  }
+
+  /// Re-read owner-scoped unit prefs after login / account switch.
+  Future<void> reload() async {
+    await init();
+    notifyListeners();
+  }
+
+  /// Apply Firestore / catalog selection without writing the cloud again.
+  Future<void> applySyncedUnitSelection({
+    required List<String> availableUnits,
+    required List<String> customUnits,
+    String? defaultUnit,
+  }) async {
+    _suppressUnitCloudSync = true;
+    try {
+      _customUnits = dedupeUnits(customUnits);
+      final nextAvailable = dedupeUnits(availableUnits);
+      _availableUnits = nextAvailable.isNotEmpty
+          ? nextAvailable
+          : List<String>.from(defaultAvailableUnits);
+      final preferred = (defaultUnit ?? _defaultUnit).trim();
+      final canonicalDefault = canonicalUnitIn(_availableUnits, preferred);
+      _defaultUnit = canonicalDefault ??
+          (_availableUnits.isNotEmpty ? _availableUnits.first : 'Item');
+      final prefs = await SharedPreferences.getInstance();
+      await _writeUnitPrefs(prefs);
+      notifyListeners();
+    } finally {
+      _suppressUnitCloudSync = false;
     }
   }
   
@@ -230,7 +325,6 @@ class PurchaseSettingsService extends ChangeNotifier {
   Future<void> setAvailableUnits(List<String> units) async {
     _availableUnits = dedupeUnits(units);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_availableUnitsKey, _availableUnits);
     
     // If default unit is no longer available, update it (case-insensitive).
     final canonicalDefault = canonicalUnitIn(_availableUnits, _defaultUnit);
@@ -238,9 +332,10 @@ class PurchaseSettingsService extends ChangeNotifier {
       _defaultUnit = canonicalDefault;
     } else {
       _defaultUnit = _availableUnits.isNotEmpty ? _availableUnits.first : 'Item';
-      await prefs.setString(_defaultUnitKey, _defaultUnit);
     }
+    await _writeUnitPrefs(prefs);
     notifyListeners();
+    await _notifyUnitSelectionChanged();
   }
   
   Future<void> setDefaultUnit(String unit) async {
@@ -248,8 +343,9 @@ class PurchaseSettingsService extends ChangeNotifier {
     if (canonical == null) return;
     _defaultUnit = canonical;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_defaultUnitKey, canonical);
+    await _writeUnitPrefs(prefs);
     notifyListeners();
+    await _notifyUnitSelectionChanged();
   }
   
   bool isUnitAvailable(String unit) => listHasUnit(_availableUnits, unit);
@@ -268,8 +364,9 @@ class PurchaseSettingsService extends ChangeNotifier {
       if (!_availableUnits.any((u) => u.toLowerCase() == needle)) {
         _availableUnits.add(trimmedUnit);
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setStringList(_availableUnitsKey, _availableUnits);
+        await _writeUnitPrefs(prefs);
         notifyListeners();
+        await _notifyUnitSelectionChanged();
       }
       return;
     }
@@ -278,9 +375,9 @@ class PurchaseSettingsService extends ChangeNotifier {
     _availableUnits.add(trimmedUnit); // Auto-add to available
 
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_customUnitsKey, _customUnits);
-    await prefs.setStringList(_availableUnitsKey, _availableUnits);
+    await _writeUnitPrefs(prefs);
     notifyListeners();
+    await _notifyUnitSelectionChanged();
   }
   
   Future<void> removeCustomUnit(String unit) async {
@@ -293,9 +390,9 @@ class PurchaseSettingsService extends ChangeNotifier {
     _availableUnits.removeWhere((u) => unitNamesMatch(u, unit));
     
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_customUnitsKey, _customUnits);
-    await prefs.setStringList(_availableUnitsKey, _availableUnits);
+    await _writeUnitPrefs(prefs);
     notifyListeners();
+    await _notifyUnitSelectionChanged();
   }
   
   Future<void> toggleUnit(String unit) async {
@@ -309,7 +406,8 @@ class PurchaseSettingsService extends ChangeNotifier {
       if (trimmed.isNotEmpty) _availableUnits.add(trimmed);
     }
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_availableUnitsKey, _availableUnits);
+    await _writeUnitPrefs(prefs);
     notifyListeners();
+    await _notifyUnitSelectionChanged();
   }
 }

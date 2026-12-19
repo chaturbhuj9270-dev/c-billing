@@ -2362,6 +2362,64 @@
       ]
     },
     {
+      "id": "subscription-pricing",
+      "name": "Yearly subscription list price and offer price",
+      "files": [
+        "lib/core/services/subscription_service.dart",
+        "lib/core/ui/subscription_screen.dart",
+        "lib/core/ui/payment_screen.dart",
+        "lib/core/config/subscription_products.dart",
+        "functions/index.js"
+      ],
+      "invariants": [
+        "Default yearly pricing is list/actual ₹9999 with offer/payable ₹7999 (offerEnabled true). Client SubscriptionPricing.defaults and Functions DEFAULT_SUBSCRIPTION_PRICING stay aligned.",
+        "Paywall and support checkout display payableAmount / original amount from SubscriptionPricing (priceLabel / originalPriceLabel). Android Play checkout still charges the Play Console cbilling_yearly price.",
+        "Stale app_config/subscription offerAmount 3999 or 4999 migrates to the current defaults via getSubscriptionPricing; the client prefers local defaults until that migrate lands.",
+        "Access gates, Play verifyPlayPurchase, trial windows and ledger writers are unchanged by a price bump. No Timer.periodic and no collection .snapshots()."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/services/subscription_service.dart",
+          "contains": "offerAmount: 7999"
+        },
+        {
+          "file": "lib/core/services/subscription_service.dart",
+          "contains": "amount: 9999"
+        },
+        {
+          "file": "functions/index.js",
+          "contains": "offerAmount: 7999"
+        },
+        {
+          "file": "functions/index.js",
+          "contains": "amount: 9999"
+        },
+        {
+          "file": "functions/index.js",
+          "contains": "STALE_SUBSCRIPTION_OFFER_AMOUNTS"
+        },
+        {
+          "file": "lib/core/ui/subscription_screen.dart",
+          "contains": "_pricing.originalPriceLabel"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/core/services/subscription_service.dart",
+          "contains": "offerAmount: 4999",
+          "why": "yearly offer price is 7999, not the previous 4999"
+        },
+        {
+          "file": "functions/index.js",
+          "contains": "offerAmount: 4999",
+          "why": "Functions default offer must match the client 7999 price"
+        }
+      ],
+      "tests": [
+        "test/regression/subscription_pricing_test.dart"
+      ]
+    },
+    {
       "id": "dashboard-quick-insights",
       "name": "Dashboard Quick Insights rows use the view-card style",
       "files": [
@@ -5963,10 +6021,16 @@
         "lib/features/billing/presentation/pages/billing_page.dart",
         "lib/features/product/offline/entities/product_entity.dart",
         "lib/core/database/app_database.dart",
-        "lib/core/localization/"
+        "lib/core/localization/",
+        "lib/features/authentication/presentation/pages/login.dart",
+        "lib/core/ui/splash_page.dart",
+        "lib/core/services/sync_bootstrap.dart",
+        "lib/core/services/local_user_data_guard.dart",
+        "lib/main.dart"
       ],
       "invariants": [
         "Shop unit catalog syncs to users/{ownerId}/product_settings/units (custom-fields pattern) with local cache; no Timer.periodic and no collection .snapshots().",
+        "The units doc also stores availableUnits, defaultUnit and customUnits so Settings selection syncs with the catalog. After login, splash restore and SyncBootstrap.startAfterLogin, UnitCatalogService.reload hydrates catalog + purchase chips so Add Purchase shows the same selected units on another device. Old docs without availableUnits keep local chips, drop catalog-inactive names, and merge active custom units. A fresh device must not upload install-default chips over a shop catalog.",
         "Pack UI uses UnitCatalogService.isPackContainer: catalog isPackContainer flag, with built-in Strip/Bag/Box/Dozen always treated as packs even when a stale Firestore row omitted the flag (repairBuiltInPackDefinitions heals persistence). Custom pack names still require the flag + defaultSubUnit. packUnit/unitsPerPack/packSalesPrice remain on the product.",
         "Adding a custom master/pack unit requires a subunit (defaultSubUnit); the subunit is auto-added to the catalog if missing. Old catalog docs without defaultSubUnit still load. suggestedBaseUnitForPack prefers catalog defaultSubUnit then built-in map.",
         "Product may store defaultPurchaseUnit, defaultSalesUnit and uomConversionsJson (decimal factorToStock). Inventory/FIFO always use stock unit (unit); purchase and sale convert via PackUnitConversion.factorToStock / toStockQuantity.",
@@ -6106,6 +6170,30 @@
         {
           "file": "lib/core/localization/english.dart",
           "contains": "unitsForThisShopTitle"
+        },
+        {
+          "file": "lib/core/services/unit_catalog_service.dart",
+          "contains": "resolveSyncedAvailableUnits"
+        },
+        {
+          "file": "lib/core/services/unit_catalog_service.dart",
+          "contains": "payload['availableUnits'] = selection.availableUnits"
+        },
+        {
+          "file": "lib/features/authentication/presentation/pages/login.dart",
+          "contains": "UnitCatalogService.instance.reload()"
+        },
+        {
+          "file": "lib/core/ui/splash_page.dart",
+          "contains": "UnitCatalogService.instance.reload()"
+        },
+        {
+          "file": "lib/core/services/sync_bootstrap.dart",
+          "contains": "UnitCatalogService.instance.reload()"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+          "contains": "UnitCatalogService.instance.reload()"
         }
       ],
       "forbidden": [
@@ -6152,7 +6240,8 @@
         "test/regression/unit_family_settings_test.dart",
         "test/regression/master_subunit_settings_test.dart",
         "test/regression/purchase_gst_edit_and_unit_order_test.dart",
-        "test/regression/strip_tablet_pack_flow_test.dart"
+        "test/regression/strip_tablet_pack_flow_test.dart",
+        "test/regression/unit_catalog_selection_sync_test.dart"
       ]
     },
     {

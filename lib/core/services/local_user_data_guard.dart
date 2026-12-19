@@ -16,6 +16,7 @@ import 'biometric_service.dart';
 import 'local_database.dart';
 import 'sync_bootstrap.dart';
 import 'sync_cursor_store.dart';
+import 'unit_catalog_service.dart';
 
 // Ensures the offline SQLite DB + prefs caches belong to the signed-in shop
 // owner. Clears everything when the account changes so a new login never shows
@@ -32,6 +33,16 @@ class LocalUserDataGuard {
     'bill_list_cache',
     'product_list_cache',
     'held_bill_drafts_v1',
+    'purchase_available_units',
+    'purchase_custom_units',
+    'purchase_default_unit',
+  ];
+
+  static const List<String> _userCacheKeyPrefixes = [
+    'purchase_available_units_',
+    'purchase_custom_units_',
+    'purchase_default_unit_',
+    'unit_catalog_cache_',
   ];
 
   // Call after AccessControlService.loadForCurrentUser().
@@ -98,6 +109,17 @@ class LocalUserDataGuard {
           .toList();
       for (final key in dashKeys) {
         await prefs.remove(key);
+      }
+      final unitKeys = prefs.getKeys().where((k) {
+        return _userCacheKeyPrefixes.any((prefix) => k.startsWith(prefix));
+      }).toList();
+      for (final key in unitKeys) {
+        await prefs.remove(key);
+      }
+      try {
+        await UnitCatalogService.instance.clear();
+      } catch (e) {
+        debugPrint('[LocalUserDataGuard] Unit catalog clear failed: $e');
       }
       // Bill tax toggles are owner-scoped; still wipe legacy + scoped on logout.
       await BillTaxSettings.clearAllPrefs(prefs);

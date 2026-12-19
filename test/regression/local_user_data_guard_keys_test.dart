@@ -31,4 +31,14 @@ void main() {
     ).readAsStringSync();
     expect(guardSource.contains('ShopRepository.clearSharedCache()'), isTrue);
   });
+
+  test('LocalUserDataGuard wipe clears purchase unit prefs and catalog cache', () {
+    final guardSource = File(
+      'lib/core/services/local_user_data_guard.dart',
+    ).readAsStringSync();
+    expect(guardSource.contains("'purchase_available_units'"), isTrue);
+    expect(guardSource.contains("'purchase_custom_units'"), isTrue);
+    expect(guardSource.contains("'unit_catalog_cache_'"), isTrue);
+    expect(guardSource.contains('UnitCatalogService.instance.clear()'), isTrue);
+  });
 }

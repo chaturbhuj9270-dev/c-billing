@@ -80,8 +80,8 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
     );
     _defaultWarranty = PurchaseSettingsService.instance.defaultWarranty;
 
-    // Repair empty/partial unit catalogs before the user edits units.
-    UnitCatalogService.instance.ensureCatalogSeeded().then((_) {
+    // Hydrate synced catalog + selected chips (cold start may have run pre-auth).
+    UnitCatalogService.instance.reload().then((_) {
       if (!mounted) return;
       setState(() {
         _availableUnits = List.from(

@@ -16,6 +16,7 @@ import '../services/bill_report_settings_service.dart';
 import '../services/gst_settings_service.dart';
 import '../services/purchase_report_settings_service.dart';
 import '../services/product_settings_service.dart';
+import '../services/unit_catalog_service.dart';
 import '../services/stock_report_settings_service.dart';
 import '../../core/services/biometric_service.dart';
 import '../services/credentials_manager.dart';
@@ -487,6 +488,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
       try {
         // Owner-scoped report + product custom columns (survive reinstall).
         await ProductSettingsService.instance.reload();
+        await UnitCatalogService.instance.reload();
         await Future.wait([
           BillReportSettingsService.instance.reload(),
           PurchaseReportSettingsService.instance.reload(),

@@ -103,6 +103,8 @@ Future<void> initializeServices() async {
       () => UnitCatalogService.instance.init(),
       'UnitCatalogService',
     );
+    PurchaseSettingsService.unitSelectionSyncHook =
+        () => UnitCatalogService.instance.persistShopUnits();
     await Future.wait([
       _safeInit(
         () => ProductSettingsService.instance.init(),
