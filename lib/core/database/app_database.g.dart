@@ -6805,6 +6805,18 @@ class $PurchaseBatchRecordsTable extends PurchaseBatchRecords
         requiredDuringInsert: false,
         defaultValue: const Constant(0),
       );
+  static const VerificationMeta _quantityReturnedMeta = const VerificationMeta(
+    'quantityReturned',
+  );
+  @override
+  late final GeneratedColumn<double> quantityReturned = GeneratedColumn<double>(
+    'quantity_returned',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _purchaseDateMeta = const VerificationMeta(
     'purchaseDate',
   );
@@ -6964,6 +6976,7 @@ class $PurchaseBatchRecordsTable extends PurchaseBatchRecords
     sellingPrice,
     quantityPurchased,
     quantityRemaining,
+    quantityReturned,
     purchaseDate,
     supplierId,
     supplierName,
@@ -7079,6 +7092,15 @@ class $PurchaseBatchRecordsTable extends PurchaseBatchRecords
         quantityRemaining.isAcceptableOrUnknown(
           data['quantity_remaining']!,
           _quantityRemainingMeta,
+        ),
+      );
+    }
+    if (data.containsKey('quantity_returned')) {
+      context.handle(
+        _quantityReturnedMeta,
+        quantityReturned.isAcceptableOrUnknown(
+          data['quantity_returned']!,
+          _quantityReturnedMeta,
         ),
       );
     }
@@ -7240,6 +7262,10 @@ class $PurchaseBatchRecordsTable extends PurchaseBatchRecords
         DriftSqlType.double,
         data['${effectivePrefix}quantity_remaining'],
       )!,
+      quantityReturned: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}quantity_returned'],
+      ),
       purchaseDate: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}purchase_date'],
@@ -7315,6 +7341,10 @@ class PurchaseBatchRecord extends DataClass
   final double sellingPrice;
   final double quantityPurchased;
   final double quantityRemaining;
+
+  /// Cumulative qty returned to supplier from this batch (purchase returns).
+  /// Nullable so pre-v28 rows / partial migrates map safely (treat null as 0).
+  final double? quantityReturned;
   final DateTime purchaseDate;
   final String? supplierId;
   final String? supplierName;
@@ -7341,6 +7371,7 @@ class PurchaseBatchRecord extends DataClass
     required this.sellingPrice,
     required this.quantityPurchased,
     required this.quantityRemaining,
+    this.quantityReturned,
     required this.purchaseDate,
     this.supplierId,
     this.supplierName,
@@ -7372,6 +7403,9 @@ class PurchaseBatchRecord extends DataClass
     map['selling_price'] = Variable<double>(sellingPrice);
     map['quantity_purchased'] = Variable<double>(quantityPurchased);
     map['quantity_remaining'] = Variable<double>(quantityRemaining);
+    if (!nullToAbsent || quantityReturned != null) {
+      map['quantity_returned'] = Variable<double>(quantityReturned);
+    }
     map['purchase_date'] = Variable<DateTime>(purchaseDate);
     if (!nullToAbsent || supplierId != null) {
       map['supplier_id'] = Variable<String>(supplierId);
@@ -7418,6 +7452,9 @@ class PurchaseBatchRecord extends DataClass
       sellingPrice: Value(sellingPrice),
       quantityPurchased: Value(quantityPurchased),
       quantityRemaining: Value(quantityRemaining),
+      quantityReturned: quantityReturned == null && nullToAbsent
+          ? const Value.absent()
+          : Value(quantityReturned),
       purchaseDate: Value(purchaseDate),
       supplierId: supplierId == null && nullToAbsent
           ? const Value.absent()
@@ -7466,6 +7503,7 @@ class PurchaseBatchRecord extends DataClass
       sellingPrice: serializer.fromJson<double>(json['sellingPrice']),
       quantityPurchased: serializer.fromJson<double>(json['quantityPurchased']),
       quantityRemaining: serializer.fromJson<double>(json['quantityRemaining']),
+      quantityReturned: serializer.fromJson<double?>(json['quantityReturned']),
       purchaseDate: serializer.fromJson<DateTime>(json['purchaseDate']),
       supplierId: serializer.fromJson<String?>(json['supplierId']),
       supplierName: serializer.fromJson<String?>(json['supplierName']),
@@ -7497,6 +7535,7 @@ class PurchaseBatchRecord extends DataClass
       'sellingPrice': serializer.toJson<double>(sellingPrice),
       'quantityPurchased': serializer.toJson<double>(quantityPurchased),
       'quantityRemaining': serializer.toJson<double>(quantityRemaining),
+      'quantityReturned': serializer.toJson<double?>(quantityReturned),
       'purchaseDate': serializer.toJson<DateTime>(purchaseDate),
       'supplierId': serializer.toJson<String?>(supplierId),
       'supplierName': serializer.toJson<String?>(supplierName),
@@ -7526,6 +7565,7 @@ class PurchaseBatchRecord extends DataClass
     double? sellingPrice,
     double? quantityPurchased,
     double? quantityRemaining,
+    Value<double?> quantityReturned = const Value.absent(),
     DateTime? purchaseDate,
     Value<String?> supplierId = const Value.absent(),
     Value<String?> supplierName = const Value.absent(),
@@ -7552,6 +7592,9 @@ class PurchaseBatchRecord extends DataClass
     sellingPrice: sellingPrice ?? this.sellingPrice,
     quantityPurchased: quantityPurchased ?? this.quantityPurchased,
     quantityRemaining: quantityRemaining ?? this.quantityRemaining,
+    quantityReturned: quantityReturned.present
+        ? quantityReturned.value
+        : this.quantityReturned,
     purchaseDate: purchaseDate ?? this.purchaseDate,
     supplierId: supplierId.present ? supplierId.value : this.supplierId,
     supplierName: supplierName.present ? supplierName.value : this.supplierName,
@@ -7598,6 +7641,9 @@ class PurchaseBatchRecord extends DataClass
       quantityRemaining: data.quantityRemaining.present
           ? data.quantityRemaining.value
           : this.quantityRemaining,
+      quantityReturned: data.quantityReturned.present
+          ? data.quantityReturned.value
+          : this.quantityReturned,
       purchaseDate: data.purchaseDate.present
           ? data.purchaseDate.value
           : this.purchaseDate,
@@ -7647,6 +7693,7 @@ class PurchaseBatchRecord extends DataClass
           ..write('sellingPrice: $sellingPrice, ')
           ..write('quantityPurchased: $quantityPurchased, ')
           ..write('quantityRemaining: $quantityRemaining, ')
+          ..write('quantityReturned: $quantityReturned, ')
           ..write('purchaseDate: $purchaseDate, ')
           ..write('supplierId: $supplierId, ')
           ..write('supplierName: $supplierName, ')
@@ -7678,6 +7725,7 @@ class PurchaseBatchRecord extends DataClass
     sellingPrice,
     quantityPurchased,
     quantityRemaining,
+    quantityReturned,
     purchaseDate,
     supplierId,
     supplierName,
@@ -7708,6 +7756,7 @@ class PurchaseBatchRecord extends DataClass
           other.sellingPrice == this.sellingPrice &&
           other.quantityPurchased == this.quantityPurchased &&
           other.quantityRemaining == this.quantityRemaining &&
+          other.quantityReturned == this.quantityReturned &&
           other.purchaseDate == this.purchaseDate &&
           other.supplierId == this.supplierId &&
           other.supplierName == this.supplierName &&
@@ -7737,6 +7786,7 @@ class PurchaseBatchRecordsCompanion
   final Value<double> sellingPrice;
   final Value<double> quantityPurchased;
   final Value<double> quantityRemaining;
+  final Value<double?> quantityReturned;
   final Value<DateTime> purchaseDate;
   final Value<String?> supplierId;
   final Value<String?> supplierName;
@@ -7763,6 +7813,7 @@ class PurchaseBatchRecordsCompanion
     this.sellingPrice = const Value.absent(),
     this.quantityPurchased = const Value.absent(),
     this.quantityRemaining = const Value.absent(),
+    this.quantityReturned = const Value.absent(),
     this.purchaseDate = const Value.absent(),
     this.supplierId = const Value.absent(),
     this.supplierName = const Value.absent(),
@@ -7790,6 +7841,7 @@ class PurchaseBatchRecordsCompanion
     this.sellingPrice = const Value.absent(),
     this.quantityPurchased = const Value.absent(),
     this.quantityRemaining = const Value.absent(),
+    this.quantityReturned = const Value.absent(),
     required DateTime purchaseDate,
     this.supplierId = const Value.absent(),
     this.supplierName = const Value.absent(),
@@ -7821,6 +7873,7 @@ class PurchaseBatchRecordsCompanion
     Expression<double>? sellingPrice,
     Expression<double>? quantityPurchased,
     Expression<double>? quantityRemaining,
+    Expression<double>? quantityReturned,
     Expression<DateTime>? purchaseDate,
     Expression<String>? supplierId,
     Expression<String>? supplierName,
@@ -7848,6 +7901,7 @@ class PurchaseBatchRecordsCompanion
       if (sellingPrice != null) 'selling_price': sellingPrice,
       if (quantityPurchased != null) 'quantity_purchased': quantityPurchased,
       if (quantityRemaining != null) 'quantity_remaining': quantityRemaining,
+      if (quantityReturned != null) 'quantity_returned': quantityReturned,
       if (purchaseDate != null) 'purchase_date': purchaseDate,
       if (supplierId != null) 'supplier_id': supplierId,
       if (supplierName != null) 'supplier_name': supplierName,
@@ -7877,6 +7931,7 @@ class PurchaseBatchRecordsCompanion
     Value<double>? sellingPrice,
     Value<double>? quantityPurchased,
     Value<double>? quantityRemaining,
+    Value<double?>? quantityReturned,
     Value<DateTime>? purchaseDate,
     Value<String?>? supplierId,
     Value<String?>? supplierName,
@@ -7904,6 +7959,7 @@ class PurchaseBatchRecordsCompanion
       sellingPrice: sellingPrice ?? this.sellingPrice,
       quantityPurchased: quantityPurchased ?? this.quantityPurchased,
       quantityRemaining: quantityRemaining ?? this.quantityRemaining,
+      quantityReturned: quantityReturned ?? this.quantityReturned,
       purchaseDate: purchaseDate ?? this.purchaseDate,
       supplierId: supplierId ?? this.supplierId,
       supplierName: supplierName ?? this.supplierName,
@@ -7958,6 +8014,9 @@ class PurchaseBatchRecordsCompanion
     }
     if (quantityRemaining.present) {
       map['quantity_remaining'] = Variable<double>(quantityRemaining.value);
+    }
+    if (quantityReturned.present) {
+      map['quantity_returned'] = Variable<double>(quantityReturned.value);
     }
     if (purchaseDate.present) {
       map['purchase_date'] = Variable<DateTime>(purchaseDate.value);
@@ -8016,6 +8075,7 @@ class PurchaseBatchRecordsCompanion
           ..write('sellingPrice: $sellingPrice, ')
           ..write('quantityPurchased: $quantityPurchased, ')
           ..write('quantityRemaining: $quantityRemaining, ')
+          ..write('quantityReturned: $quantityReturned, ')
           ..write('purchaseDate: $purchaseDate, ')
           ..write('supplierId: $supplierId, ')
           ..write('supplierName: $supplierName, ')
@@ -23394,6 +23454,7 @@ typedef $$PurchaseBatchRecordsTableCreateCompanionBuilder =
       Value<double> sellingPrice,
       Value<double> quantityPurchased,
       Value<double> quantityRemaining,
+      Value<double?> quantityReturned,
       required DateTime purchaseDate,
       Value<String?> supplierId,
       Value<String?> supplierName,
@@ -23422,6 +23483,7 @@ typedef $$PurchaseBatchRecordsTableUpdateCompanionBuilder =
       Value<double> sellingPrice,
       Value<double> quantityPurchased,
       Value<double> quantityRemaining,
+      Value<double?> quantityReturned,
       Value<DateTime> purchaseDate,
       Value<String?> supplierId,
       Value<String?> supplierName,
@@ -23503,6 +23565,11 @@ class $$PurchaseBatchRecordsTableFilterComposer
 
   ColumnFilters<double> get quantityRemaining => $composableBuilder(
     column: $table.quantityRemaining,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get quantityReturned => $composableBuilder(
+    column: $table.quantityReturned,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -23641,6 +23708,11 @@ class $$PurchaseBatchRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get quantityReturned => $composableBuilder(
+    column: $table.quantityReturned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get purchaseDate => $composableBuilder(
     column: $table.purchaseDate,
     builder: (column) => ColumnOrderings(column),
@@ -23766,6 +23838,11 @@ class $$PurchaseBatchRecordsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<double> get quantityReturned => $composableBuilder(
+    column: $table.quantityReturned,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get purchaseDate => $composableBuilder(
     column: $table.purchaseDate,
     builder: (column) => column,
@@ -23879,6 +23956,7 @@ class $$PurchaseBatchRecordsTableTableManager
                 Value<double> sellingPrice = const Value.absent(),
                 Value<double> quantityPurchased = const Value.absent(),
                 Value<double> quantityRemaining = const Value.absent(),
+                Value<double?> quantityReturned = const Value.absent(),
                 Value<DateTime> purchaseDate = const Value.absent(),
                 Value<String?> supplierId = const Value.absent(),
                 Value<String?> supplierName = const Value.absent(),
@@ -23905,6 +23983,7 @@ class $$PurchaseBatchRecordsTableTableManager
                 sellingPrice: sellingPrice,
                 quantityPurchased: quantityPurchased,
                 quantityRemaining: quantityRemaining,
+                quantityReturned: quantityReturned,
                 purchaseDate: purchaseDate,
                 supplierId: supplierId,
                 supplierName: supplierName,
@@ -23933,6 +24012,7 @@ class $$PurchaseBatchRecordsTableTableManager
                 Value<double> sellingPrice = const Value.absent(),
                 Value<double> quantityPurchased = const Value.absent(),
                 Value<double> quantityRemaining = const Value.absent(),
+                Value<double?> quantityReturned = const Value.absent(),
                 required DateTime purchaseDate,
                 Value<String?> supplierId = const Value.absent(),
                 Value<String?> supplierName = const Value.absent(),
@@ -23959,6 +24039,7 @@ class $$PurchaseBatchRecordsTableTableManager
                 sellingPrice: sellingPrice,
                 quantityPurchased: quantityPurchased,
                 quantityRemaining: quantityRemaining,
+                quantityReturned: quantityReturned,
                 purchaseDate: purchaseDate,
                 supplierId: supplierId,
                 supplierName: supplierName,

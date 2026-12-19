@@ -6,8 +6,6 @@ import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/core/utils/qty.dart';
-import 'package:c_billing/features/inventory_management/domain/utils/purchase_tax_calculator.dart';
-import 'package:c_billing/features/product/offline/controllers/product_offline_controller.dart';
 import 'package:c_billing/features/purchase_return/data/services/purchase_return_service.dart';
 import 'package:c_billing/features/purchase_return/domain/utils/return_cart_line.dart';
 import 'package:c_billing/features/purchase_return/domain/utils/return_cart_totals.dart';
@@ -104,20 +102,21 @@ class _ReturnableProductPickBodyState extends State<_ReturnableProductPickBody> 
     }).toList();
   }
 
-  Future<void> _onProductTap(ReturnableBatchInfo product) async {
+  Future<void> _pick(ReturnableBatchInfo product) async {
     final line = await showAppFormSheet<ReturnCartLine>(
       context: context,
       initialChildSize: 0.48,
-      minChildSize: 0.36,
-      maxChildSize: 0.72,
+      minChildSize: 0.35,
+      maxChildSize: 0.75,
       builder: (ctx, scroll) => _ReturnQtySheet(
         scrollController: scroll,
         localizations: widget.localizations,
         product: product,
       ),
     );
-    if (line == null || !mounted) return;
-    Navigator.of(context).pop(line);
+    if (line != null && mounted) {
+      Navigator.pop(context, line);
+    }
   }
 
   @override
@@ -125,9 +124,9 @@ class _ReturnableProductPickBodyState extends State<_ReturnableProductPickBody> 
     final l = widget.localizations;
     return AppFormSheetScaffold(
       scrollController: widget.scrollController,
-      icon: Icons.undo_rounded,
+      icon: Icons.inventory_2_outlined,
       title: l.addProductToReturn,
-      subtitle: l.returnCartTitle,
+      subtitle: l.selectSupplierToReturn,
       onClose: () => Navigator.pop(context),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -141,11 +140,6 @@ class _ReturnableProductPickBodyState extends State<_ReturnableProductPickBody> 
               fillColor: AppColors.scaffold(context),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: AppColors.border(context)),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: AppColors.border(context)),
               ),
               isDense: true,
             ),
@@ -158,67 +152,61 @@ class _ReturnableProductPickBodyState extends State<_ReturnableProductPickBody> 
             )
           else if (_filtered.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 12),
-              child: Column(
-                children: [
-                  Icon(
-                    Icons.inventory_2_outlined,
-                    size: 40,
-                    color: AppColors.mutedText(context),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    _all.isEmpty
-                        ? l.noReturnableProducts
-                        : l.noProductsMatchSearch,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontFamily: 'Literata',
-                      fontSize: 14,
-                      color: AppColors.mutedText(context),
-                    ),
-                  ),
-                ],
+              padding: const EdgeInsets.symmetric(vertical: 28),
+              child: Text(
+                l.noReturnableProducts,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  color: AppColors.mutedText(context),
+                ),
               ),
             )
           else
             ..._filtered.map((p) {
+              final action = AppColors.action(context);
               return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.only(bottom: 10),
                 child: Material(
-                  color: AppColors.card(context),
-                  borderRadius: BorderRadius.circular(14),
+                  color: Colors.transparent,
                   child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () => _onProductTap(p),
+                    onTap: () => _pick(p),
+                    borderRadius: BorderRadius.circular(16),
                     child: Container(
                       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
+                        color: AppColors.card(context),
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: AppColors.border(context)),
                       ),
                       child: Row(
                         children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: action.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(Icons.inventory_2_rounded, color: action),
+                          ),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   p.productName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontFamily: 'Literata',
                                     fontWeight: FontWeight.w700,
-                                    fontSize: 14,
+                                    fontSize: 15,
                                     color: AppColors.primaryText(context),
                                   ),
                                 ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 3),
                                 Text(
-                                  '${l.availableToReturn}: '
-                                  '${Qty.formatDisplay(p.quantityRemaining)}'
-                                  '  ·  ${MoneyFormat.rupee(p.purchasePrice)}',
+                                  '${l.availableToReturn}: ${Qty.formatDisplay(p.quantityRemaining)} · ${MoneyFormat.rupee(p.purchasePrice)}',
                                   style: TextStyle(
                                     fontFamily: 'Literata',
                                     fontSize: 12,
@@ -262,9 +250,6 @@ class _ReturnQtySheet extends StatefulWidget {
 
 class _ReturnQtySheetState extends State<_ReturnQtySheet> {
   late final TextEditingController _qtyCtrl;
-  double _cgst = 0;
-  double _sgst = 0;
-  bool _loadingGst = true;
 
   @override
   void initState() {
@@ -275,51 +260,12 @@ class _ReturnQtySheetState extends State<_ReturnQtySheet> {
           ? avail.toInt().toString()
           : Qty.formatDisplay(avail),
     );
-    _loadGst();
   }
 
   @override
   void dispose() {
     _qtyCtrl.dispose();
     super.dispose();
-  }
-
-  Future<void> _loadGst() async {
-    try {
-      final id = widget.product.productId;
-      final isServerId =
-          id.isNotEmpty && !id.startsWith('local_') && id.length >= 10;
-      final entity = isServerId
-          ? await ProductOfflineController.instance.getProductByServerId(id)
-          : await ProductOfflineController.instance.getProductById(
-              int.tryParse(
-                    id.startsWith('local_') ? id.substring(6) : id,
-                  ) ??
-                  -1,
-            );
-      if (entity != null && mounted) {
-        setState(() {
-          _cgst = entity.cgstPercent;
-          _sgst = entity.sgstPercent;
-          _loadingGst = false;
-        });
-        return;
-      }
-    } catch (_) {}
-    if (mounted) setState(() => _loadingGst = false);
-  }
-
-  /// Same basis as purchase_return_screen `_returnLineAmount`.
-  double _lineAmount(double qty) {
-    if (qty <= 0) return 0;
-    final tax = PurchaseTaxCalculator.calculate(
-      quantity: qty,
-      purchasePrice: widget.product.purchasePrice,
-      cgstPercent: _cgst,
-      sgstPercent: _sgst,
-      isGstApplied: _cgst > 0 || _sgst > 0,
-    );
-    return tax.totalAmount;
   }
 
   void _confirm() {
@@ -330,7 +276,10 @@ class _ReturnQtySheetState extends State<_ReturnQtySheet> {
     );
     if (qty <= 0) return;
     final p = widget.product;
-    final amount = _lineAmount(qty);
+    final amount = ReturnCartTotals.exclusiveLineAmount(
+      quantity: qty,
+      purchasePrice: p.purchasePrice,
+    );
     Navigator.pop(
       context,
       ReturnCartLine(
@@ -345,8 +294,6 @@ class _ReturnQtySheetState extends State<_ReturnQtySheet> {
         availableQty: p.quantityRemaining,
         rate: p.purchasePrice,
         amount: amount,
-        cgstPercent: _cgst,
-        sgstPercent: _sgst,
       ),
     );
   }
@@ -359,7 +306,10 @@ class _ReturnQtySheetState extends State<_ReturnQtySheet> {
       requested: Qty.tryParse(_qtyCtrl.text) ?? 0,
       availableQty: p.quantityRemaining,
     );
-    final previewAmount = _lineAmount(previewQty);
+    final previewAmount = ReturnCartTotals.exclusiveLineAmount(
+      quantity: previewQty,
+      purchasePrice: p.purchasePrice,
+    );
     return AppFormSheetScaffold(
       scrollController: widget.scrollController,
       icon: Icons.scale_rounded,
@@ -373,59 +323,33 @@ class _ReturnQtySheetState extends State<_ReturnQtySheet> {
           label: l.addProductToReturn,
           icon: Icons.check_rounded,
           expanded: true,
-          loading: _loadingGst,
-          onPressed: _loadingGst ? null : _confirm,
+          onPressed: _confirm,
         ),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppFormSectionCard(
-            children: [
-              TextField(
-                controller: _qtyCtrl,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                style: const TextStyle(
-                  fontFamily: 'Literata',
-                  fontWeight: FontWeight.w700,
-                  fontSize: 18,
-                ),
-                decoration: InputDecoration(
-                  labelText: l.returnQty,
-                  helperText:
-                      '${l.availableToReturn}: ${Qty.formatDisplay(p.quantityRemaining)}',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                onChanged: (_) => setState(() {}),
+          TextField(
+            controller: _qtyCtrl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: l.returnQty,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
               ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l.returnCartTotal,
-                      style: TextStyle(
-                        fontFamily: 'Literata',
-                        fontSize: 13,
-                        color: AppColors.mutedText(context),
-                      ),
-                    ),
-                  ),
-                  Text(
-                    MoneyFormat.rupee(previewAmount),
-                    style: TextStyle(
-                      fontFamily: 'Literata',
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                      color: AppColors.primaryText(context),
-                    ),
-                  ),
-                ],
-              ),
-            ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            MoneyFormat.rupee(previewAmount),
+            textAlign: TextAlign.end,
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontWeight: FontWeight.w800,
+              fontSize: 18,
+              color: AppColors.primaryText(context),
+            ),
           ),
         ],
       ),

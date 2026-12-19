@@ -61,6 +61,12 @@ class GstHomeFigures {
 
   factory GstHomeFigures.fromSummary(GstSummaryReport r) {
     final net = r.netPayable;
+    final cashPayable = net.hasNetPayable ? net.totalPayable : 0.0;
+    // ITC used ≈ output GST minus cash still payable (same idea as Tally).
+    final itcUsed = (r.outputTotals.totalTax - cashPayable).clamp(
+      0.0,
+      double.infinity,
+    );
     var purchases = 0.0;
     for (final row in r.purchaseRows) {
       purchases += row.invoiceValue;
@@ -68,8 +74,8 @@ class GstHomeFigures {
     return GstHomeFigures(
       gstCollected: r.outputTotals.totalTax,
       itcAvailable: r.itcTotals.totalTax,
-      itcUsed: r.itcTotals.totalTax,
-      cashPayable: net.hasNetPayable ? net.totalPayable : 0.0,
+      itcUsed: itcUsed,
+      cashPayable: cashPayable,
       carryForward: net.totalCreditCarryForward,
       salesValue: r.outputTotals.invoiceTotal,
       salesCount: r.gstSalesInvoices,

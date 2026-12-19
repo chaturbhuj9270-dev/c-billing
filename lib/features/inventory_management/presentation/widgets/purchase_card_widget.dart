@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:c_billing/core/localization/app_localizations.dart';
+import 'package:c_billing/core/services/language_service.dart';
+import 'package:c_billing/core/utils/qty.dart';
+import 'package:c_billing/features/inventory_management/domain/utils/purchase_batch_return_math.dart';
 import 'package:c_billing/features/inventory_management/domain/utils/purchase_totals_math.dart';
 import '../../offline/entities/purchase_batch_entity.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
@@ -39,11 +43,16 @@ class PurchaseCardWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations(LanguageService.instance.currentLanguage);
     final timeFormat = DateFormat('hh:mm a');
     final accent = AppColors.action(context);
     final isDark = AppColors.isDark(context);
     final synced = purchase.syncStatus == BatchSyncStatus.synced;
     final rateUnit = purchase.unit.trim().isEmpty ? 'unit' : purchase.unit;
+    final returnBadge = PurchaseBatchReturnMath.badge(
+      quantityReturned: purchase.quantityReturned,
+      quantityPurchased: purchase.quantityPurchased,
+    );
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -148,6 +157,17 @@ class PurchaseCardWidget extends StatelessWidget {
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                          if (returnBadge != PurchaseBatchReturnBadge.none) ...[
+                            const SizedBox(height: 6),
+                            _PurchaseReturnBadgeChip(
+                              badge: returnBadge,
+                              localizations: l,
+                              isDark: isDark,
+                              returnedQty: purchase.quantityReturned,
+                              purchasedQty: purchase.quantityPurchased,
+                              remainingQty: purchase.quantityRemaining,
                             ),
                           ],
                         ],
@@ -259,6 +279,81 @@ class PurchaseCardWidget extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _PurchaseReturnBadgeChip extends StatelessWidget {
+  final PurchaseBatchReturnBadge badge;
+  final AppLocalizations localizations;
+  final bool isDark;
+  final double returnedQty;
+  final double purchasedQty;
+  final double remainingQty;
+
+  const _PurchaseReturnBadgeChip({
+    required this.badge,
+    required this.localizations,
+    required this.isDark,
+    required this.returnedQty,
+    required this.purchasedQty,
+    required this.remainingQty,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isFull = badge == PurchaseBatchReturnBadge.fullyReturned;
+    final color = isFull ? AppTheme.teal400 : AppTheme.toneAmber;
+    final label = isFull
+        ? localizations.fullyReturned
+        : localizations.partialReturn;
+    final detail = isFull
+        ? '${localizations.returnedLabel}: ${Qty.formatDisplay(returnedQty)}'
+        : localizations.returnedQtyOfPurchased(
+            Qty.formatDisplay(returnedQty),
+            Qty.formatDisplay(purchasedQty),
+          );
+    return Wrap(
+      spacing: 6,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: isDark ? 0.22 : 0.14),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontWeight: FontWeight.w700,
+              fontSize: 10,
+              color: color,
+            ),
+          ),
+        ),
+        Text(
+          detail,
+          style: TextStyle(
+            fontFamily: 'Literata',
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: AppColors.mutedText(context),
+          ),
+        ),
+        if (!isFull)
+          Text(
+            '· ${localizations.availableToReturn}: '
+            '${Qty.formatDisplay(remainingQty)}',
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontSize: 11,
+              color: AppColors.mutedText(context),
+            ),
+          ),
+      ],
     );
   }
 }

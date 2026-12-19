@@ -64,6 +64,9 @@ class PurchaseBatchEntity {
   // Remaining quantity available for sale (FIFO tracking)
   double quantityRemaining;
 
+  // Cumulative quantity returned to supplier from this batch
+  double quantityReturned;
+
   // Date when this batch was purchased (indexed for FIFO sorting)
   DateTime purchaseDate;
 
@@ -115,6 +118,7 @@ class PurchaseBatchEntity {
     required this.sellingPrice,
     required this.quantityPurchased,
     required this.quantityRemaining,
+    this.quantityReturned = 0,
     required this.purchaseDate,
     this.supplierId,
     this.supplierName,
@@ -168,6 +172,7 @@ class PurchaseBatchEntity {
       sellingPrice: sellingPrice,
       quantityPurchased: quantity,
       quantityRemaining: quantity,
+      quantityReturned: 0,
       purchaseDate: purchaseDate ?? now,
       supplierId: supplierId,
       supplierName: supplierName,
@@ -207,6 +212,8 @@ class PurchaseBatchEntity {
           (data['quantityPurchased'] as num?)?.toDouble() ?? 0.0,
       quantityRemaining:
           (data['quantityRemaining'] as num?)?.toDouble() ?? 0.0,
+      quantityReturned:
+          (data['quantityReturned'] as num?)?.toDouble() ?? 0.0,
       purchaseDate: _parseDateTime(data['purchaseDate']) ?? now,
       supplierId: data['supplierId'] as String?,
       supplierName: data['supplierName'] as String?,
@@ -238,6 +245,7 @@ class PurchaseBatchEntity {
         'sellingPrice': sellingPrice,
         'quantityPurchased': quantityPurchased,
         'quantityRemaining': quantityRemaining,
+        'quantityReturned': quantityReturned,
         'purchaseDate': purchaseDate.toIso8601String(),
         'supplierId': supplierId,
         'supplierName': supplierName,
@@ -253,6 +261,7 @@ class PurchaseBatchEntity {
       },
       omitDefaults: const {
         'isConsumed': false,
+        'quantityReturned': 0.0,
       },
     );
   }
@@ -272,6 +281,7 @@ class PurchaseBatchEntity {
       'sellingPrice': sellingPrice,
       'quantityPurchased': quantityPurchased,
       'quantityRemaining': quantityRemaining,
+      'quantityReturned': quantityReturned,
       'quantitySold': quantityPurchased - quantityRemaining,
       'purchaseDate': purchaseDate,
       'supplierId': supplierId,
@@ -306,6 +316,7 @@ class PurchaseBatchEntity {
     double? sellingPrice,
     double? quantityPurchased,
     double? quantityRemaining,
+    double? quantityReturned,
     DateTime? purchaseDate,
     String? supplierId,
     String? supplierName,
@@ -332,6 +343,7 @@ class PurchaseBatchEntity {
       sellingPrice: sellingPrice ?? this.sellingPrice,
       quantityPurchased: quantityPurchased ?? this.quantityPurchased,
       quantityRemaining: quantityRemaining ?? this.quantityRemaining,
+      quantityReturned: quantityReturned ?? this.quantityReturned,
       purchaseDate: purchaseDate ?? this.purchaseDate,
       supplierId: supplierId ?? this.supplierId,
       supplierName: supplierName ?? this.supplierName,

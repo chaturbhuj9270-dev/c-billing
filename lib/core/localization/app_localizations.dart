@@ -5075,6 +5075,51 @@ class AppLocalizations {
     }
   }
 
+  String returnedQtyOfPurchased(String returned, String purchased) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.returnedQtyOfPurchased(returned, purchased);
+      case 'Marathi':
+        return MarathiLocalization.returnedQtyOfPurchased(returned, purchased);
+      default:
+        return EnglishLocalization.returnedQtyOfPurchased(returned, purchased);
+    }
+  }
+
+  String unitsAlreadyReturnedFromBatch(String qty) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.unitsAlreadyReturnedFromBatch(qty);
+      case 'Marathi':
+        return MarathiLocalization.unitsAlreadyReturnedFromBatch(qty);
+      default:
+        return EnglishLocalization.unitsAlreadyReturnedFromBatch(qty);
+    }
+  }
+
+  String unitsSoldAndReturnedFromBatch({
+    required String sold,
+    required String returned,
+  }) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.unitsSoldAndReturnedFromBatch(
+          sold: sold,
+          returned: returned,
+        );
+      case 'Marathi':
+        return MarathiLocalization.unitsSoldAndReturnedFromBatch(
+          sold: sold,
+          returned: returned,
+        );
+      default:
+        return EnglishLocalization.unitsSoldAndReturnedFromBatch(
+          sold: sold,
+          returned: returned,
+        );
+    }
+  }
+
   String get statusFullyReturned {
     switch (languageCode) {
       case 'Hindi':

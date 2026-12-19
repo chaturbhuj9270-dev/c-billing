@@ -1,5 +1,6 @@
 import '../../../core/gst/gst_utils.dart';
 import '../../billing/domain/sale_return_math.dart';
+import 'gst_bill_tax_math.dart';
 import 'gst_models.dart';
 import 'gst_monthly_rollup.dart';
 
@@ -264,11 +265,25 @@ class GstSummaryEngine {
         acc.invoiceValue += nInv;
       }
 
-      // HSN aggregation (net of returned quantities)
+      // HSN aggregation (net of returned quantities): allocate the bill's
+      // taxable + stored tax snapshot by line weight so Σ HSN = GSTR-1 net.
+      // Line rates only for weight / exempt detection — never bill-level rate
+      // fallback. A 0% (exempt) line gets taxable weight but zero tax weight.
       final discountRatio = (s.discountAmount > 0 && s.totalAmount > 0)
           ? (s.discountAmount / s.totalAmount).clamp(0.0, 1.0)
           : 0.0;
       if (s.items.isNotEmpty) {
+        final hsnLines = <({
+          String hsn,
+          String uqc,
+          String description,
+          double netQty,
+          double weightTaxable,
+          double weightTax,
+        })>[];
+        var sumWeightTaxable = 0.0;
+        var sumWeightTax = 0.0;
+
         for (final item in s.items) {
           final netQty = (item.quantity - item.returnedQuantity).clamp(
             0.0,
@@ -283,57 +298,53 @@ class GstSummaryEngine {
 
           final qtyRatio = item.quantity > 0 ? netQty / item.quantity : 1.0;
           final lineNet = item.subtotal * qtyRatio * (1 - discountRatio);
-
-          double lineTaxable;
-          double lineCgst;
-          double lineSgst;
-          double lineIgst;
-
-          // Line rates only — never fall back to bill-level rate. A 0% (exempt)
-          // line on a mixed-rate invoice must stay untaxed in HSN / B2CS splits.
+          // Line rates only — never fall back to bill-level rate.
           final lineRate = item.cgstPercent + item.sgstPercent;
-          final cRate = item.cgstPercent;
-          final sRate = item.sgstPercent;
+          final weightTaxable = (s.isTaxInclusive && lineRate > 0)
+              ? lineNet / (1 + lineRate / 100)
+              : lineNet;
+          final weightTax = lineRate > 0 ? weightTaxable : 0.0;
 
-          if (s.isInterstate || billIgst > 0) {
-            if (s.isTaxInclusive && lineRate > 0) {
-              lineTaxable = lineNet / (1 + lineRate / 100);
-              lineIgst = lineNet - lineTaxable;
-            } else {
-              lineTaxable = lineNet;
-              lineIgst = lineNet * lineRate / 100;
-            }
-            lineCgst = 0;
-            lineSgst = 0;
-          } else {
-            final sumRate = cRate + sRate;
-            if (s.isTaxInclusive && sumRate > 0) {
-              lineTaxable = lineNet / (1 + sumRate / 100);
-              final t = lineNet - lineTaxable;
-              lineCgst = t * (cRate / sumRate);
-              lineSgst = t * (sRate / sumRate);
-            } else {
-              lineTaxable = lineNet;
-              lineCgst = lineNet * cRate / 100;
-              lineSgst = lineNet * sRate / 100;
-            }
-            lineIgst = 0;
-          }
+          hsnLines.add((
+            hsn: hsn,
+            uqc: uqc,
+            description: item.productName,
+            netQty: netQty,
+            weightTaxable: weightTaxable,
+            weightTax: weightTax,
+          ));
+          sumWeightTaxable += weightTaxable;
+          sumWeightTax += weightTax;
+        }
+
+        for (final line in hsnLines) {
+          final lineTaxable = sumWeightTaxable > 0.0001
+              ? nTaxable * (line.weightTaxable / sumWeightTaxable)
+              : 0.0;
+          final taxShare = sumWeightTax > 0.0001
+              ? line.weightTax / sumWeightTax
+              : 0.0;
+          final lineCgst = nCgst * taxShare;
+          final lineSgst = nSgst * taxShare;
+          final lineIgst = nIgst * taxShare;
+          final lineCess = nCess * taxShare;
 
           final acc = hsnMap.putIfAbsent(
-            '$hsn|$uqc',
+            '${line.hsn}|${line.uqc}',
             () => _HsnAcc(
-              hsnCode: hsn,
-              description: item.productName,
-              uqc: uqc,
+              hsnCode: line.hsn,
+              description: line.description,
+              uqc: line.uqc,
             ),
           );
-          acc.qty += netQty;
+          acc.qty += line.netQty;
           acc.taxable += lineTaxable;
           acc.cgst += lineCgst;
           acc.sgst += lineSgst;
           acc.igst += lineIgst;
-          acc.totalValue += lineTaxable + lineCgst + lineSgst + lineIgst;
+          acc.cess += lineCess;
+          acc.totalValue +=
+              lineTaxable + lineCgst + lineSgst + lineIgst + lineCess;
         }
       } else if (billTotalTax > 0 || nTaxable > 0) {
         missingHsnLineCount++;
@@ -803,17 +814,16 @@ class GstSummaryEngine {
   }
 
   static double _computeBillTaxable(GstSaleInput s) {
-    final totalTax =
-        s.totalTaxAmount > 0
-            ? s.totalTaxAmount
-            : (s.cgstAmount + s.sgstAmount + s.igstAmount + s.otherTaxAmount);
-    if (s.isTaxInclusive) {
-      return (s.totalAmount - totalTax - s.discountAmount).clamp(
-        0.0,
-        double.infinity,
-      );
-    }
-    return (s.totalAmount - s.discountAmount).clamp(0.0, double.infinity);
+    return GstBillTaxMath.taxableValue(
+      isTaxInclusive: s.isTaxInclusive,
+      totalAmount: s.totalAmount,
+      discountAmount: s.discountAmount,
+      totalTaxAmount: s.totalTaxAmount,
+      cgstAmount: s.cgstAmount,
+      sgstAmount: s.sgstAmount,
+      igstAmount: s.igstAmount,
+      otherTaxAmount: s.otherTaxAmount,
+    );
   }
 
   static double _effectiveRate({

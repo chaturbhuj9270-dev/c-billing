@@ -326,8 +326,12 @@ class PurchaseReturnService {
               ? remainingToReturn
               : batch.quantityRemaining;
 
-          // Deduct from batch
-          await _batchController.deductFromBatch(batch.id, qtyFromBatch);
+          // Deduct from batch + bump quantityReturned for Purchase tab badges
+          await _batchController.deductFromBatch(
+            batch.id,
+            qtyFromBatch,
+            asPurchaseReturn: true,
+          );
 
           // Get updated balance
           final newTotalStock = await _batchController

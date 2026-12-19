@@ -498,6 +498,15 @@ class MarathiLocalization {
   static const String finalAmount = 'अंतिम रक्कम';
   static const String fullyReturned = 'पूर्ण परतावा';
   static const String partialReturn = 'आंशिक परतावा';
+  static String returnedQtyOfPurchased(String returned, String purchased) =>
+      '$purchased पैकी $returned परत';
+  static String unitsAlreadyReturnedFromBatch(String qty) =>
+      'या बॅचमधून $qty युनिट आधीच परत केल्या';
+  static String unitsSoldAndReturnedFromBatch({
+    required String sold,
+    required String returned,
+  }) =>
+      'या बॅचमधून $sold युनिट विकल्या, $returned युनिट परत';
   static const String statusFullyReturned = 'स्थिती: पूर्ण परतावा';
   static const String includeReturnedItemsInPrint =
       'प्रिंटमध्ये परत केलेल्या वस्तू समाविष्ट करा';

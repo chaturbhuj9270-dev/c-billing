@@ -197,6 +197,10 @@ class PurchaseBatchRecords extends Table {
   RealColumn get sellingPrice => real().withDefault(const Constant(0))();
   RealColumn get quantityPurchased => real().withDefault(const Constant(0))();
   RealColumn get quantityRemaining => real().withDefault(const Constant(0))();
+  /// Cumulative qty returned to supplier from this batch (purchase returns).
+  /// Nullable so pre-v28 rows / partial migrates map safely (treat null as 0).
+  RealColumn get quantityReturned =>
+      real().nullable().withDefault(const Constant(0))();
   DateTimeColumn get purchaseDate => dateTime()();
   TextColumn get supplierId => text().nullable()();
   TextColumn get supplierName => text().nullable()();
@@ -564,8 +568,11 @@ class AppDatabase extends _$AppDatabase {
   // (nested pack Box→Bottle→base; guarded ADD COLUMN via _addMissingColumns).
   // v26: products.storage_location (medical compartment / rack / shelf).
   // v27: supplier_transactions table + suppliers.pending_payable (supplier ledger).
+  // v28: purchase_batches.quantity_returned (purchase-return badge / qty).
+  // v29: repair — v28 bump omitted _addMissingColumns for 27→28 upgrades;
+  //      ensure quantity_returned exists + backfill nulls.
   @override
-  int get schemaVersion => 27;
+  int get schemaVersion => 29;
 
   /// Adds [column] to [table] only when it is missing (idempotent, keeps data).
   Future<void> _addColumnIfMissing(
@@ -638,11 +645,41 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
+  /// Ensures purchase_batches.quantity_returned exists and is never NULL.
+  /// Safe to call on every open / upgrade (idempotent).
+  Future<void> _ensurePurchaseBatchQuantityReturnedColumn() async {
+    try {
+      await _addColumnIfMissing(
+        'purchase_batches',
+        'quantity_returned',
+        'REAL NOT NULL DEFAULT 0',
+      );
+      await customStatement(
+        'UPDATE purchase_batches '
+        'SET quantity_returned = 0 '
+        'WHERE quantity_returned IS NULL',
+      );
+    } catch (e, st) {
+      assert(() {
+        // ignore: avoid_print
+        print(
+          '[AppDatabase] quantity_returned ensure failed: $e\n$st',
+        );
+        return true;
+      }());
+    }
+  }
+
   @override
   MigrationStrategy get migration {
     return MigrationStrategy(
       onCreate: (Migrator m) async {
         await m.createAll();
+      },
+      beforeOpen: (details) async {
+        // Repair installs that landed on v28 without the column (27→28
+        // skipped _addMissingColumns). Idempotent PRAGMA + ADD COLUMN.
+        await _ensurePurchaseBatchQuantityReturnedColumn();
       },
       onUpgrade: (Migrator m, int from, int to) async {
         // Idempotent: create any tables missing on this branch without
@@ -696,6 +733,7 @@ class AppDatabase extends _$AppDatabase {
         // base_qty_per_inner).
         // v26: products.storage_location (medical compartment).
         // v27: supplier_transactions + suppliers.pending_payable.
+        // v28/v29: purchase_batches.quantity_returned (+ repair path).
         if (from < 18 ||
             from < 19 ||
             from < 20 ||
@@ -705,8 +743,13 @@ class AppDatabase extends _$AppDatabase {
             from < 24 ||
             from < 25 ||
             from < 26 ||
-            from < 27) {
+            from < 27 ||
+            from < 28 ||
+            from < 29) {
           await _addMissingColumns(m);
+        }
+        if (from < 29) {
+          await _ensurePurchaseBatchQuantityReturnedColumn();
         }
         if (from < 12) {
           // Recreate tables so INTEGER qty columns become REAL (fractional

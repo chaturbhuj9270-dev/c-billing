@@ -499,9 +499,10 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
                       title: '${r.customerName} • ${r.invoiceNumber}',
                       subtitle:
                           '${_dateFmt.format(r.billDate)} • ${r.customerGstin}\n'
-                          'Taxable ${_rs(r.taxableValue)} • Tax ${_rs(r.totalTax)}',
+                          'Taxable ${_rs(r.taxableValue)} • Tax ${_rs(r.totalTax)}'
+                          ' • ${r.isInterstate ? 'IGST' : 'CGST+SGST'}',
                       trailing: _rs(r.invoiceValue),
-                      badge: r.isInterstate ? 'IGST' : 'CGST+SGST',
+                      badge: r.isTaxInclusive ? 'INCL' : 'EXCL',
                     );
                   },
                 )

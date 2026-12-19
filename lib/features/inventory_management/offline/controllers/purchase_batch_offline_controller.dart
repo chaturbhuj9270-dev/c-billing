@@ -280,6 +280,7 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
     double? sellingPrice,
     double? quantityPurchased,
     double? quantityRemaining,
+    double? quantityReturned,
     String? supplierName,
     String? supplierId,
     String? unit,
@@ -318,6 +319,7 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
       sellingPrice: sellingPrice,
       quantityPurchased: quantityPurchased,
       quantityRemaining: quantityRemaining,
+      quantityReturned: quantityReturned,
       supplierName: supplierName,
       supplierId: supplierId,
       unit: unit,
@@ -340,8 +342,13 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
     return updated;
   }
 
-  // Deduct quantity from batch (for FIFO sale) Returns updated batch
-  Future<PurchaseBatchEntity?> deductFromBatch(int id, double quantity) async {
+  // Deduct quantity from batch (for FIFO sale). When [asPurchaseReturn] is
+  // true, also increments [PurchaseBatchEntity.quantityReturned].
+  Future<PurchaseBatchEntity?> deductFromBatch(
+    int id,
+    double quantity, {
+    bool asPurchaseReturn = false,
+  }) async {
     final existing = await getBatchById(id);
     if (existing == null) {
       debugPrint('[BatchOffline] Batch not found for deduction: $id');
@@ -356,10 +363,14 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
 
     final newRemaining =
         Qty.clampNonNegative(existing.quantityRemaining - quantity);
+    final newReturned = asPurchaseReturn
+        ? existing.quantityReturned + quantity
+        : null;
 
     return await updateBatch(
       id: id,
       quantityRemaining: newRemaining,
+      quantityReturned: newReturned,
       isConsumed: Qty.isConsumed(newRemaining),
     );
   }

@@ -496,6 +496,15 @@ class HindiLocalization {
   static const String finalAmount = 'अंतिम राशि';
   static const String fullyReturned = 'पूर्ण वापसी';
   static const String partialReturn = 'आंशिक वापसी';
+  static String returnedQtyOfPurchased(String returned, String purchased) =>
+      '$purchased में से $returned वापस';
+  static String unitsAlreadyReturnedFromBatch(String qty) =>
+      'इस बैच से $qty यूनिट पहले ही वापस हो चुकी हैं';
+  static String unitsSoldAndReturnedFromBatch({
+    required String sold,
+    required String returned,
+  }) =>
+      'इस बैच से $sold यूनिट बिक चुकीं, $returned यूनिट वापस';
   static const String statusFullyReturned = 'स्थिति: पूर्ण वापसी';
   static const String includeReturnedItemsInPrint =
       'प्रिंट में वापस किए गए आइटम शामिल करें';

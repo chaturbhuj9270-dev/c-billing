@@ -84,6 +84,27 @@ void main() {
         5,
       );
     });
+
+    test('exclusive line amount is qty × rate with no GST add-on', () {
+      expect(
+        ReturnCartTotals.exclusiveLineAmount(
+          quantity: 10,
+          purchasePrice: 2500,
+        ),
+        25000,
+      );
+      expect(
+        ReturnCartTotals.exclusiveLineAmount(
+          quantity: 10,
+          purchasePrice: 2500,
+        ),
+        isNot(29500),
+      );
+      expect(
+        ReturnCartTotals.exclusiveLineAmount(quantity: 0, purchasePrice: 100),
+        0,
+      );
+    });
   });
 
   group('ReturnCartCheckout order', () {

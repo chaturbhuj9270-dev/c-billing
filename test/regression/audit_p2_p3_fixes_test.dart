@@ -46,8 +46,9 @@ void main() {
             isGstApplied: true,
             isTaxInclusive: false,
             isInterstate: false,
-            totalAmount: 1180,
-            finalAmount: 1180,
+            // Exclusive: goods total (taxed 1000 + exempt 100); tax separate.
+            totalAmount: 1100,
+            finalAmount: 1280,
             cgstPercent: 9,
             sgstPercent: 9,
             cgstAmount: 90,

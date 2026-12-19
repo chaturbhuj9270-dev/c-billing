@@ -27,6 +27,7 @@ import '../../domain/utils/pack_purchase_pricing.dart';
 import '../../domain/utils/sale_price_policy.dart';
 import '../../domain/utils/purchase_batch_gst_link.dart';
 import '../../domain/utils/purchase_product_custom_fields.dart';
+import '../../domain/utils/purchase_batch_return_math.dart';
 import '../../domain/utils/purchase_totals_math.dart';
 import '../../../supplier/offline/controllers/supplier_offline_controller.dart';
 import '../../../supplier/offline/entities/supplier_entity.dart';
@@ -695,9 +696,25 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
 
         // Validate: quantity cannot be less than already consumed
         if (newQuantity < consumed) {
+          final returned = purchase.quantityReturned;
+          final sold = PurchaseBatchReturnMath.quantitySoldExcludingReturns(
+            quantityPurchased: purchase.quantityPurchased,
+            quantityRemaining: purchase.quantityRemaining,
+            quantityReturned: returned,
+          );
+          final reason = returned > Qty.epsilon && sold > Qty.epsilon
+              ? _localizations.unitsSoldAndReturnedFromBatch(
+                  sold: Qty.formatDisplay(sold),
+                  returned: Qty.formatDisplay(returned),
+                )
+              : returned > Qty.epsilon
+                  ? _localizations.unitsAlreadyReturnedFromBatch(
+                      Qty.formatDisplay(returned),
+                    )
+                  : '${Qty.formatDisplay(consumed)} (${_localizations.alreadySold})';
           GlassyToast.show(
             sheetContext,
-            'Quantity cannot be less than $consumed (already sold)',
+            'Quantity cannot be less than $reason',
             isError: true,
           );
           return;
@@ -1660,6 +1677,27 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
     );
   }
 
+  String _deleteBatchConsumptionWarning(PurchaseBatchEntity purchase) {
+    final returned = purchase.quantityReturned;
+    final sold = PurchaseBatchReturnMath.quantitySoldExcludingReturns(
+      quantityPurchased: purchase.quantityPurchased,
+      quantityRemaining: purchase.quantityRemaining,
+      quantityReturned: returned,
+    );
+    if (returned > Qty.epsilon && sold > Qty.epsilon) {
+      return _localizations.unitsSoldAndReturnedFromBatch(
+        sold: Qty.formatDisplay(sold),
+        returned: Qty.formatDisplay(returned),
+      );
+    }
+    if (returned > Qty.epsilon) {
+      return _localizations.unitsAlreadyReturnedFromBatch(
+        Qty.formatDisplay(returned),
+      );
+    }
+    return '${Qty.formatDisplay(sold)} units already sold from this batch';
+  }
+
   // Confirm and delete a purchase batch
   void _confirmDeletePurchase(PurchaseBatchEntity purchase) {
     showDialog(
@@ -1726,7 +1764,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                         purchase.quantityPurchased) ...[
                       const SizedBox(height: 4),
                       Text(
-                        '⚠ ${purchase.quantityPurchased - purchase.quantityRemaining} units already sold from this batch',
+                        '⚠ ${_deleteBatchConsumptionWarning(purchase)}',
                         style: const TextStyle(
                           fontFamily: 'Literata',
                           fontSize: 11,

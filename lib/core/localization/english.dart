@@ -492,6 +492,15 @@ class EnglishLocalization {
   static const String finalAmount = 'Final Amount';
   static const String fullyReturned = 'Fully Returned';
   static const String partialReturn = 'Partial Return';
+  static String returnedQtyOfPurchased(String returned, String purchased) =>
+      'Returned $returned of $purchased';
+  static String unitsAlreadyReturnedFromBatch(String qty) =>
+      '$qty units already returned from this batch';
+  static String unitsSoldAndReturnedFromBatch({
+    required String sold,
+    required String returned,
+  }) =>
+      '$sold units sold, $returned units returned from this batch';
   static const String statusFullyReturned = 'Status: Fully Returned';
   static const String includeReturnedItemsInPrint =
       'Include Returned Items in Print';

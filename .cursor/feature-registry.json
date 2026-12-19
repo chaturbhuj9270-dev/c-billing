@@ -2559,13 +2559,13 @@
     },
     {
       "id": "local-db-schema",
-      "name": "Local database schema v27 (supplier ledger + prior merges)",
+      "name": "Local database schema v29 (quantityReturned repair + prior merges)",
       "files": [
         "lib/core/database/app_database.dart",
         "lib/core/database/entity_mappers.dart"
       ],
       "invariants": [
-        "schemaVersion is 27. Upgrades only ADD missing tables/columns (_ensureTables, _addColumnIfMissing, _addMissingColumns); customers, suppliers and companies are never recreated with alterTable.",
+        "schemaVersion is 29. Upgrades only ADD missing tables/columns (_ensureTables, _addColumnIfMissing, _addMissingColumns); customers, suppliers and companies are never recreated with alterTable.",
         "Stock quantities are REAL and map to double entities (fractional stock); mappers must not round them.",
         "v19 adds event_orders.cancellation_reason (nullable TEXT) and refunded_advance_amount (REAL default 0) via the guarded _addMissingColumns sweep.",
         "v20 adds event_orders.service_charges_json (TEXT default '[]') via the guarded _addMissingColumns sweep.",
@@ -2574,12 +2574,26 @@
         "v23 adds products.default_purchase_unit, default_sales_unit, uom_conversions_json via guarded _addMissingColumns.",
         "v25 adds products.inner_unit, inner_units_per_pack, base_qty_per_inner (nullable nested pack) via guarded _addMissingColumns.",
         "v26 adds products.storage_location (nullable TEXT medical compartment) via guarded _addMissingColumns.",
-        "v27 adds supplier_transactions table and suppliers.pending_payable (REAL default 0) via guarded _ensureTables + _addMissingColumns."
+        "v27 adds supplier_transactions table and suppliers.pending_payable (REAL default 0) via guarded _ensureTables + _addMissingColumns.",
+        "v28/v29 add purchase_batches.quantity_returned (nullable REAL default 0) via guarded _addMissingColumns; beforeOpen + _ensurePurchaseBatchQuantityReturnedColumn backfill nulls so Drift map never null-checks crash on old rows.",
+        "Entity mapper maps quantityReturned null to 0 (batchFromRecord)."
       ],
       "anchors": [
         {
           "file": "lib/core/database/app_database.dart",
-          "contains": "int get schemaVersion => 27;"
+          "contains": "int get schemaVersion => 29;"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "quantityReturned"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "_ensurePurchaseBatchQuantityReturnedColumn"
+        },
+        {
+          "file": "lib/core/database/entity_mappers.dart",
+          "contains": "quantityReturned: row.quantityReturned ?? 0"
         },
         {
           "file": "lib/core/database/app_database.dart",
@@ -4806,6 +4820,7 @@
       "files": [
         "lib/features/gst/domain/gst_models.dart",
         "lib/features/gst/domain/gst_summary_engine.dart",
+        "lib/features/gst/domain/gst_bill_tax_math.dart",
         "lib/features/gst/data/services/gst_export_service.dart",
         "lib/features/gst/presentation/pages/gst_module_page.dart",
         "lib/features/gst/presentation/pages/gst_fix_issues_page.dart",
@@ -4818,6 +4833,7 @@
         "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
         "lib/features/gst/data/services/gst_tally_pdf_builder.dart",
         "lib/features/gst/data/services/gst_tally_csv_builder.dart",
+        "lib/features/gst/data/services/gst_tally_data_loader.dart",
         "lib/features/gst/domain/gst_monthly_rollup.dart",
         "lib/features/gst/domain/gst_home_figures.dart",
         "lib/features/gst/data/services/gst_data_loader.dart",
@@ -4826,8 +4842,8 @@
       "invariants": [
         "GSTR-3B is monthly: for a period spanning more than one calendar month (Quarter / FY / multi-month Custom), GstSummaryEngine.build uses computeMonthlyNetPayable (per-month set-off, ITC carry-forward chained month to month). Cash payable = sum of monthly cash; carry-forward = credit left after the last month; output / ITC totals stay period sums. A single-month period still uses one computeNetPayable call, identical to before.",
         "GstPurchaseInput.claimItc defaults to true; GstSummaryEngine ITC totals (itcTotals, set-off) include only claimItc purchases, while every GST purchase is still listed in purchaseRows (GSTR-2 register), gstPurchaseEntries and the supplier-GSTIN audit. GstDataLoader passes PurchaseEntity.claimItc. Gstr2PurchaseRow.claimItc is stamped; Eligible ITC export aggregates (verified/unverified) skip claimItc=false.",
-        "HSN line tax uses per-line CGST/SGST only \u2014 never bill-level rate fallback. A 0% (exempt) line on a mixed-rate invoice stays untaxed in HSN.",
-        "My GST home hero (GST TO PAY IN CASH, carry-forward box), 'How we got this' bars and Sales / Purchases cards come from GstHomeFigures.resolve: the GstTallyReport when loaded and not composition (same numbers as the shop-summary PDF), else the GstSummaryReport. Purchases card = all GST purchase invoice totals (including Claim ITC = No). Fix-issues, deadline, tax details and exports keep their existing sources.",
+        "Sale taxable for Summary and Tally uses GstBillTaxMath.taxableValue from the bill Include/Exclude snapshot (totalAmount/discount/stored tax) — never finalAmount minus tax (extra charges must not inflate taxable). HSN allocates that bill taxable + stored tax by line weight; line rates only for weight/exempt — never bill-level rate fallback. A 0% (exempt) line stays untaxed in HSN.",
+        "My GST home hero (GST TO PAY IN CASH, carry-forward box), 'How we got this' bars and Sales / Purchases cards come from GstHomeFigures.resolve: the GstTallyReport when loaded and not composition (same numbers as the shop-summary PDF), else the GstSummaryReport. fromSummary itcUsed = output totalTax minus cashPayable (not full itcTotals). Purchases card = all GST purchase invoice totals (including Claim ITC = No). Fix-issues, deadline, tax details and exports keep their existing sources. GSTR-1 B2B rows show INCL/EXCL badge from isTaxInclusive.",
         "GstModulePage._selectPreset updates _period with setState before loading so the pill and subtitle change immediately; a load sequence guard (_loadSeq) drops results from superseded period taps.",
         "Top period pills (Month / 3 months / Full year / Custom) always stay visible while data reloads. On preset change, _report and _tallyReport are cleared immediately and _canExport is true only when the loaded GstSummaryReport.period (and tally from/to) sameCalendarRange-match the selected _period \u2014 so share/export never ships a stale current-month report after the user taps a wider filter. Export file names use GstPeriod.exportFileTag (MMYYYY for one month, YYYYMMDD_YYYYMMDD for multi-month).",
         "GstExportActions.export shows ReportGenerationProgress (determinate LinearProgressIndicator with stage labels Preparing / Building / Saving / Opening). Progress advances only at real pipeline steps \u2014 no Timer.periodic fake animation. Export formats, tally vs summary PDF/CSV choice, FilePreviewPage open, and Share/download behaviour are unchanged.",
@@ -4851,7 +4867,23 @@
         },
         {
           "file": "lib/features/gst/domain/gst_summary_engine.dart",
+          "contains": "GstBillTaxMath.taxableValue"
+        },
+        {
+          "file": "lib/features/gst/domain/gst_bill_tax_math.dart",
+          "contains": "static double taxableValue"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_tally_data_loader.dart",
+          "contains": "GstBillTaxMath.taxableValue"
+        },
+        {
+          "file": "lib/features/gst/domain/gst_summary_engine.dart",
           "contains": "// Line rates only \u2014 never fall back to bill-level rate."
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_tax_details_page.dart",
+          "contains": "badge: r.isTaxInclusive ? 'INCL' : 'EXCL'"
         },
         {
           "file": "lib/features/gst/data/services/gst_export_service.dart",
@@ -5020,6 +5052,11 @@
       ],
       "forbidden": [
         {
+          "file": "lib/features/gst/data/services/gst_tally_data_loader.dart",
+          "contains": "finalAmount - b.totalTaxAmount",
+          "why": "Tally taxable must use GstBillTaxMath (Include/Exclude goods base), not finalAmount minus tax"
+        },
+        {
           "file": "lib/features/gst/data/services/gst_tally_pdf_builder.dart",
           "contains": "CustomerTransactionOfflineController",
           "why": "GST PDF builder is read-only rendering and must never touch the customer ledger"
@@ -5072,6 +5109,7 @@
       ],
       "tests": [
         "test/regression/gst_module_test.dart",
+        "test/regression/gst_bill_tax_math_test.dart",
         "test/regression/gst_tally_pdf_test.dart",
         "test/regression/gst_monthly_set_off_test.dart",
         "test/regression/report_generation_progress_test.dart",
@@ -6176,7 +6214,7 @@
         },
         {
           "file": "lib/core/database/app_database.dart",
-          "contains": "int get schemaVersion => 27;"
+          "contains": "int get schemaVersion => 29;"
         },
         {
           "file": "lib/features/product/offline/entities/product_entity.dart",
@@ -6915,12 +6953,19 @@
         "lib/features/purchase_return/domain/utils/return_cart_checkout.dart",
         "lib/features/purchase_return/data/services/purchase_return_service.dart",
         "lib/features/supplier/offline/controllers/supplier_transaction_offline_controller.dart",
-        "lib/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart"
+        "lib/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart",
+        "lib/features/inventory_management/presentation/widgets/purchase_card_widget.dart",
+        "lib/features/inventory_management/domain/utils/purchase_batch_return_math.dart",
+        "lib/features/inventory_management/offline/controllers/purchase_batch_offline_controller.dart",
+        "lib/features/inventory_management/offline/entities/purchase_batch_entity.dart",
+        "lib/core/database/app_database.dart"
       ],
       "invariants": [
         "New Return tab launches PurchaseSupplierPickSheet then ReturnCartSessionPage via GlassIconFab (same pattern as Add Purchase FAB) — not an in-body Start return pill / legacy inline qty form.",
         "Return cart chrome mirrors purchase cart: green header + cartItemsBadge, floating supplier card, centered empty state (yourReturnCartIsEmpty / returnCartEmptyForSupplier), always-visible glassy circular FAB (_buildGlassyAddFab).",
-        "FAB opens ReturnableProductPickSheet (getReturnableProductsForSupplier, search, exclude cart productIds); qty clamped via ReturnCartTotals.clampReturnQty; line amount via PurchaseTaxCalculator (product GST). No stock write until checkout.",
+        "FAB opens ReturnableProductPickSheet (getReturnableProductsForSupplier, search, exclude cart productIds); qty clamped via ReturnCartTotals.clampReturnQty; line amount via ReturnCartTotals.exclusiveLineAmount (qty × exclusive batch purchasePrice — never PurchaseTaxCalculator GST add-on). No stock write until checkout.",
+        "Return line / PurchaseReturn.totalAmount and stock-ledger PURCHASE_RETURN.totalCost / dashboard P. Return share exclusive batch COGS; history amount must match dashboard for new returns.",
+        "processReturn deductFromBatch(..., asPurchaseReturn: true) increments PurchaseBatchEntity.quantityReturned (Drift v28 + sync payload); Purchase cards show Fully Returned / Partial Return badges without changing PurchaseTotalsMath TOTAL VALUE (still quantityPurchased × purchasePrice).",
         "Checkout order is processReturn then optional addPurchaseReturnCreditTransaction (ReturnCartCheckout.creditAfterProcessReturn). Credit amount live-clamped with PaymentAmountInput.liveClamp to maxLedgerCredit. preferExpiryFirst from useFefo || shop.isPharmacy.",
         "Supplier ledger credit uses SupplierTransactionOfflineController.addPurchaseReturnCreditTransaction only — never CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots() on the return cart page.",
         "Return History listens only to onPurchaseReturnChanged (not onProductChanged / onPurchaseChanged) and reloads with silent:true after first load so LiveSync cannot flash loader→list in a loop."
@@ -6959,6 +7004,10 @@
           "contains": "_buildGlassyAddFab"
         },
         {
+          "file": "lib/features/purchase_return/presentation/pages/return_cart_session_page.dart",
+          "contains": "exclusiveLineAmount"
+        },
+        {
           "file": "lib/features/purchase_return/presentation/widgets/returnable_product_pick_sheet.dart",
           "contains": "getReturnableProductsForSupplier"
         },
@@ -6967,8 +7016,28 @@
           "contains": "ReturnCartTotals.clampReturnQty"
         },
         {
+          "file": "lib/features/purchase_return/presentation/widgets/returnable_product_pick_sheet.dart",
+          "contains": "exclusiveLineAmount"
+        },
+        {
           "file": "lib/features/purchase_return/domain/utils/return_cart_checkout.dart",
           "contains": "creditAfterProcessReturn"
+        },
+        {
+          "file": "lib/features/purchase_return/domain/utils/return_cart_totals.dart",
+          "contains": "exclusiveLineAmount"
+        },
+        {
+          "file": "lib/features/purchase_return/data/services/purchase_return_service.dart",
+          "contains": "asPurchaseReturn: true"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/purchase_card_widget.dart",
+          "contains": "PurchaseBatchReturnMath.badge"
+        },
+        {
+          "file": "lib/features/inventory_management/offline/controllers/purchase_batch_offline_controller.dart",
+          "contains": "asPurchaseReturn"
         }
       ],
       "forbidden": [
@@ -6993,6 +7062,11 @@
           "why": "no polling on return cart"
         },
         {
+          "file": "lib/features/purchase_return/presentation/pages/return_cart_session_page.dart",
+          "contains": "PurchaseTaxCalculator",
+          "why": "return cart amounts must stay exclusive batch COGS"
+        },
+        {
           "file": "lib/features/purchase_return/presentation/widgets/returnable_product_pick_sheet.dart",
           "contains": "CustomerTransactionOfflineController",
           "why": "pick sheet must not write customer ledger"
@@ -7001,10 +7075,16 @@
           "file": "lib/features/purchase_return/presentation/widgets/returnable_product_pick_sheet.dart",
           "contains": "Timer.periodic",
           "why": "no polling on pick sheet"
+        },
+        {
+          "file": "lib/features/purchase_return/presentation/widgets/returnable_product_pick_sheet.dart",
+          "contains": "PurchaseTaxCalculator",
+          "why": "return pick sheet must not add GST on exclusive purchasePrice"
         }
       ],
       "tests": [
         "test/regression/purchase_return_cart_test.dart",
+        "test/regression/purchase_batch_return_math_test.dart",
         "test/regression/supplier_ledger_test.dart"
       ]
     },

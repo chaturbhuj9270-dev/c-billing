@@ -12,7 +12,6 @@ import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/core/utils/payment_amount_input.dart';
 import 'package:c_billing/core/utils/qty.dart';
-import 'package:c_billing/features/inventory_management/domain/utils/purchase_tax_calculator.dart';
 import 'package:c_billing/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart';
 import 'package:c_billing/features/purchase_return/data/services/purchase_return_service.dart';
 import 'package:c_billing/features/purchase_return/domain/entities/purchase_return.dart';
@@ -115,15 +114,14 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
       setState(() => _lines.removeAt(index));
       return;
     }
-    final tax = PurchaseTaxCalculator.calculate(
-      quantity: clamped,
-      purchasePrice: line.rate,
-      cgstPercent: line.cgstPercent,
-      sgstPercent: line.sgstPercent,
-      isGstApplied: line.cgstPercent > 0 || line.sgstPercent > 0,
-    );
     setState(() {
-      _lines[index] = line.copyWith(quantity: clamped, amount: tax.totalAmount);
+      _lines[index] = line.copyWith(
+        quantity: clamped,
+        amount: ReturnCartTotals.exclusiveLineAmount(
+          quantity: clamped,
+          purchasePrice: line.rate,
+        ),
+      );
     });
   }
 

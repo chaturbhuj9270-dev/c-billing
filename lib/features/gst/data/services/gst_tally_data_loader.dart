@@ -10,6 +10,7 @@ import '../../../inventory_management/offline/controllers/purchase_offline_contr
 import '../../../inventory_management/offline/entities/purchase_entity.dart';
 import '../../../shop/data/repositories/shop_repository.dart';
 import '../../../shop/domain/entities/shop.dart';
+import '../../domain/gst_bill_tax_math.dart';
 import '../../domain/gst_models.dart';
 import '../../domain/gst_tally_models.dart';
 import '../../domain/gst_tally_report_engine.dart';
@@ -62,9 +63,22 @@ class GstTallyDataLoader {
       if (netFraction <= 0.0001) continue;
       int net(int paise) =>
           netFraction >= 1.0 ? paise : (paise * netFraction).round();
-      final taxable = net(toPaise(
-        (b.finalAmount - b.totalTaxAmount).clamp(0, double.infinity),
-      ));
+      // Goods taxable from Include/Exclude bill snapshot — never finalAmount−tax
+      // (that would pull labour/extra charges into taxable).
+      final taxable = net(
+        toPaise(
+          GstBillTaxMath.taxableValue(
+            isTaxInclusive: b.isTaxInclusive,
+            totalAmount: b.totalAmount,
+            discountAmount: b.discountAmount,
+            totalTaxAmount: b.totalTaxAmount,
+            cgstAmount: b.cgstAmount,
+            sgstAmount: b.sgstAmount,
+            igstAmount: b.igstAmount,
+            otherTaxAmount: b.otherTaxAmount,
+          ),
+        ),
+      );
       final rate = b.isInterstate
           ? b.igstPercent
           : (b.cgstPercent + b.sgstPercent);

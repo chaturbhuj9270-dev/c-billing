@@ -62,4 +62,14 @@ abstract final class ReturnCartTotals {
     if (requested > availableQty) return availableQty;
     return requested;
   }
+
+  /// Exclusive batch COGS line total (same basis as stock ledger / dashboard
+  /// P. Return). Never adds product GST on top of exclusive purchasePrice.
+  static double exclusiveLineAmount({
+    required double quantity,
+    required double purchasePrice,
+  }) {
+    if (quantity <= 0) return 0;
+    return quantity * purchasePrice;
+  }
 }
