@@ -175,6 +175,7 @@
         "A return is settled by ReturnSettlement: the bill's pending is cleared first and only paid money is handed back. Example: customer pending 1000, bill 1200, paid 1000 (bill pending 200) -> return clears 200 from the ledger (balance 1000) and refunds 1000 in cash. The return ledger row amount is the CLEARED part only; paid money handed back never reduces an older pending balance. The Return page, confirmation dialog, success message and printed slip show the cash refund (paid amount) plus 'Cleared from pending'.",
         "The invoice details dialog shows Paid (stored paid + cash refunded), 'Refunded to customer' and Pending for returned bills; cash refunded = returned value minus the cleared amount in the bill's return ledger rows (CustomerTransactionOfflineController.cashRefundForBill).",
         "Add-to-bill stock uses resolveEffectiveSaleStock / filterBatchesForProduct (id aliases local_<id>\u2194id and name(+company) fallback) so Availability-visible batch stock is saleable; effective qty 0 still blocks with out-of-stock. FIFO deduction still goes through InventoryIntegrationService.processBill only.",
+        "batchBelongsToProduct and getBatchesByProductId ignore a local_<id> hit when both product names are present and differ, then match the batch by name and company. A recycled Drift id must not attach another product's batch, selling price, or remaining stock (PLIER must not inherit Wood Cutter's Rs. 3500 batch).",
         "Bill flow: Add Items first; items + Full/Partial strip + Adjustments on mobile (_billExtras); collapsible customer (_buildCollapsibleCustomerSection) is last in _billExtras. Desktop left column also places _buildCustomerSection after add-items/items/charges. Empty cart uses _buildMobileBillBody so the empty hint is vertically centered under Add Items. Full/Partial + Paid via stay reachable via strip and bottom-bar chips (_setFullPayment / _setPartialPayment).",
         "Payment type changes go only through _setFullPayment / _setPartialPayment so received amount, customer expand, and picker prompts stay consistent across strip, options panel, desktop rail, and bottom bar.",
         "Pre-print payment QR sits beside Print on the mobile bottom bar and desktop summary rail (_showPrePrintPaymentQr \u2192 buildDraftBillForPaymentQr \u2192 showBillPaymentQrSheet). Draft bills use id draft (isDraftBillForPaymentQr); the sheet shows Done (not Payment Received) so no ledger write and no receipt preview before Print/save. Post-save PDF preview still uses Payment Received + showBillPaymentQrSheet on the saved bill.",
@@ -2766,6 +2767,8 @@
       "name": "Barcode labels: printer type (normal / barcode / POS) and label sizes",
       "files": [
         "lib/features/inventory_management/presentation/pages/barcode_generator_page.dart",
+        "lib/features/inventory_management/domain/utils/barcode_product_facts.dart",
+        "lib/features/inventory_management/domain/utils/barcode_label_unit_price.dart",
         "lib/core/printing/barcode_label/barcode_label_models.dart",
         "lib/core/printing/barcode_label/barcode_label_layout.dart",
         "lib/core/printing/barcode_label/barcode_label_settings_service.dart",
@@ -2779,14 +2782,19 @@
       ],
       "invariants": [
         "Barcode labels can be printed in different sizes (presets: tablet strip 38x15, small 50x25, standard 60x40, cloth tag 40x60, large 100x50, plus a custom width x height in mm).",
+        "The size chosen in Barcode Settings and on the Barcode view is the physical sticker size in millimetres. Preview keeps those proportions, so a strip sticker draws smaller than a large sticker. The barcode scales to fit the sticker. Barcode-printer pages and TSPL SIZE use that same sticker width and height. Normal-printer A4 grids use the sticker size. POS still follows the connected paper width.",
         "The printer type (normal / barcode printer / POS) and label size are chosen in Barcode Settings and saved locally in SharedPreferences (barcode_* keys) - no Firestore, no synced collection.",
         "Normal printer prints a grid of labels on A4 sheets; barcode printer prints one label per page at the exact label size via the printer driver, or TSPL over Bluetooth; POS prints ESC/POS on the connected thermal printer using its paper width.",
         "The preview, PDF, ESC/POS and TSPL outputs all come from one LabelLayout (computeLabelLayout) so every printer type prints the same label for the chosen size.",
         "The barcode generator page keeps its three print actions (share PDF, normal printer, POS) plus the barcode printer action; the generated barcode value / format / batch selection logic is unchanged.",
+        "The barcode product list shows stock from batch quantityRemaining (same source as the Stock screen) and falls back to products.currentStock only when the product has no batches. Selling price and company also follow the batch when the catalog value is missing, so a product with 8 pcs in stock is not shown as 0.",
+        "Barcode batch selection uses the same name-aware match as Stock: a recycled local id that now belongs to another product is ignored, so the Item label price is this product's batch sellingPrice (PLIER Rs. 250) and the Box price stays packSalesPrice (Rs. 2000). Stock on that view is this product's quantityRemaining.",
         "Printing never writes the ledger, stock or any Firestore document.",
         "Barcode label text for each language lives in english.dart, hindi.dart and marathi.dart.",
         "Barcode label PDF warms IndicPdfTextCache (BarcodeLabelPdf.warmIndic) and builds line text via IndicPdfTextCache.text so Gboard Marathi/Hindi product/company names do not print as \u25a1\u25a1\u25a1 on Normal/label PDFs.",
-        "Linear barcode labels use a 70/30 two-column sticker layout from computeLabelLayout: the full shop name is a merged header from the start to the end of the label; the next row is product name - company in the left 70% column and product code-compartment-batch in the same right 30% column as the price (for example 3-AB1-B3, batch printed without #); below that the left column is the barcode and its digits, and the right column holds the price and Expiry Date plus DD/MM/YYYY, vertically centred. The barcode uses the full fitted sticker height. Labels print without a border. Preview, PDF, ESC/POS and TSPL all consume that same LabelLayout. Pharmacy batch stays on the product-name row when includeBatchExpiry is on, and MRP stays on the price line. Extra details print only when the product has them and the label can fit them. Compartment and batch print on the product-name row, not in the left detail line or under the expiry. Price/tax/ledger math is unchanged."
+        "Linear barcode labels use a 70/30 two-column sticker layout from computeLabelLayout: the full shop name is a merged header from the start to the end of the label; the next row is product name - company in the left 70% column and product code-compartment-batch in the same right 30% column as the price (for example 3-AB1-B3, batch printed without #); below that the left column is the barcode and its digits, and the right column holds the price and Expiry Date plus DD/MM/YYYY, vertically centred. The barcode uses the full fitted sticker height. Labels print without a border. Preview, PDF, ESC/POS and TSPL all consume that same LabelLayout. Pharmacy batch stays on the product-name row when includeBatchExpiry is on, and MRP stays on the price line. Extra details print only when the product has them and the label can fit them. Compartment and batch print on the product-name row, not in the left detail line or under the expiry. Price/tax/ledger math is unchanged.",
+        "On the Barcode view, a pack product (PackUnitConversion.hasPack) shows Master unit / Sub unit chips labelled with the real unit names. Nested packs also offer the inner unit. Products without a pack keep today's single price and show no unit selector. Default selected unit is the subunit so existing labels keep the same price amount until the user picks master.",
+        "Subunit label price stays the existing barcode price: selected batch sellingPrice when > 0, else product.salesPrice. Master price uses PackUnitConversion.displaySellPrice (packSalesPrice when set and > 0, otherwise base * unitsPerPack). Inner price uses PackUnitConversion.displayInnerSellPrice. Changing the unit updates the preview and every print path via _currentLabelContent; the barcode value is not regenerated. Printed price text stays LabelContent's Rs. format and, for pack products, appends the selected unit name (for example Rs. 250 / Tablet). MRP stays a per-base catalog value and prints only on the subunit label when includePrice/MRP rules already show it. Stock on the barcode view stays batch quantityRemaining."
       ],
       "anchors": [
         {
@@ -2860,6 +2868,42 @@
         {
           "file": "lib/features/inventory_management/presentation/pages/barcode_settings_page.dart",
           "contains": "BarcodePrintSetupPanel"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/barcode_label_unit_price.dart",
+          "contains": "barcodeLabelUnitChoices"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/barcode_label_unit_price.dart",
+          "contains": "displaySellPrice"
+        },
+        {
+          "file": "lib/features/inventory_management/domain/utils/barcode_label_unit_price.dart",
+          "contains": "displayInnerSellPrice"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/barcode_generator_page.dart",
+          "contains": "_buildLabelUnitSelector"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/barcode_generator_page.dart",
+          "contains": "barcodeLabelDefaultUnit"
+        },
+        {
+          "file": "lib/core/printing/barcode_label/barcode_label_models.dart",
+          "contains": "priceUnit"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "barcodeMasterUnit"
+        },
+        {
+          "file": "lib/core/localization/hindi.dart",
+          "contains": "barcodeMasterUnit"
+        },
+        {
+          "file": "lib/core/localization/marathi.dart",
+          "contains": "barcodeMasterUnit"
         }
       ],
       "forbidden": [
@@ -2876,7 +2920,9 @@
       ],
       "tests": [
         "test/regression/barcode_label_test.dart",
-        "test/regression/barcode_label_ui_test.dart"
+        "test/regression/barcode_label_ui_test.dart",
+        "test/regression/barcode_product_facts_test.dart",
+        "test/regression/barcode_label_unit_price_test.dart"
       ]
     },
     {

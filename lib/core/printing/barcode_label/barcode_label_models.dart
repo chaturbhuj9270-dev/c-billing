@@ -238,6 +238,7 @@ class LabelContent {
     String? storageLocation,
     double? price,
     double? mrp,
+    String? priceUnit,
     String? batchLabel,
     DateTime? expiry,
     String? shopName,
@@ -253,6 +254,8 @@ class LabelContent {
     String? priceText;
     if (settings.includePrice && price != null && price > 0) {
       priceText = 'Rs. ${formatLabelAmount(price)}';
+      final unit = clean(priceUnit);
+      if (unit != null) priceText = '$priceText / $unit';
       if (mrp != null && mrp > price) {
         priceText = '$priceText (MRP ${formatLabelAmount(mrp)})';
       }

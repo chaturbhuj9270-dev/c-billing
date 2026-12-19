@@ -33,9 +33,13 @@ class BarcodeLabelPreview extends StatelessWidget {
         final availW = constraints.maxWidth.isFinite
             ? math.min(constraints.maxWidth, maxWidth)
             : maxWidth;
-        final pxPerMm = math.min(
-          availW / layout.widthMm,
-          maxHeight / layout.heightMm,
+        // Keep real sticker proportions: a strip stays smaller than a carton
+        // label instead of every size being stretched to the same preview box.
+        final pxPerMm = stickerPreviewPxPerMm(
+          stickerWidthMm: layout.widthMm,
+          stickerHeightMm: layout.heightMm,
+          maxWidth: availW,
+          maxHeight: maxHeight,
         );
         double px(double mm) => mm * pxPerMm;
 

@@ -1355,7 +1355,9 @@ class EnglishLocalization {
   static const String posPrinterSub =
       'Thermal receipt printer';
   static const String labelSizeTitle =
-      'Label size';
+      'Sticker size';
+  static const String stickerSizeHint =
+      'Physical sticker size. The barcode scales to fit this sticker.';
   static const String sizeTabletStrip =
       'Tablet strip';
   static const String sizeSmallLabel =
@@ -1381,9 +1383,9 @@ class EnglishLocalization {
   static const String useCustomLabel =
       'Enter your own size';
   static const String widthMmLabel =
-      'Width (mm)';
+      'Sticker width (mm)';
   static const String heightMmLabel =
-      'Height (mm)';
+      'Sticker height (mm)';
   static const String printerConnection =
       'Connection';
   static const String connViaDriver =
@@ -1434,6 +1436,20 @@ class EnglishLocalization {
       'Barcode is too long for this paper width. Use a shorter barcode or a QR code.';
   static const String labelsSentToPrinter =
       'Labels sent to printer';
+  static const String barcodeMasterUnit =
+      'Master unit';
+  static const String barcodeSubUnit =
+      'Sub unit';
+  static const String barcodeInnerUnit =
+      'Inner unit';
+  static const String barcodeLabelPriceUnit =
+      'Label price unit';
+  static const String barcodeViewProductSummary =
+      'Selected product';
+  static const String barcodeViewPrintActions =
+      'Print labels';
+  static const String barcodeViewStock =
+      'Stock';
   static const String customerPickerHint =
       'Choose an existing customer or add a new one';
   static const String enterCustomerManually =

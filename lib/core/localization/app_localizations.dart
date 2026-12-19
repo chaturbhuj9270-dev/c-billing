@@ -1830,6 +1830,17 @@ class AppLocalizations {
     }
   }
 
+  String get stickerSizeHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.stickerSizeHint;
+      case 'Marathi':
+        return MarathiLocalization.stickerSizeHint;
+      default:
+        return EnglishLocalization.stickerSizeHint;
+    }
+  }
+
   String get sizeTabletStrip {
     switch (languageCode) {
       case 'Hindi':
@@ -2256,6 +2267,83 @@ class AppLocalizations {
         return MarathiLocalization.labelsSentToPrinter;
       default:
         return EnglishLocalization.labelsSentToPrinter;
+    }
+  }
+
+  String get barcodeMasterUnit {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.barcodeMasterUnit;
+      case 'Marathi':
+        return MarathiLocalization.barcodeMasterUnit;
+      default:
+        return EnglishLocalization.barcodeMasterUnit;
+    }
+  }
+
+  String get barcodeSubUnit {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.barcodeSubUnit;
+      case 'Marathi':
+        return MarathiLocalization.barcodeSubUnit;
+      default:
+        return EnglishLocalization.barcodeSubUnit;
+    }
+  }
+
+  String get barcodeInnerUnit {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.barcodeInnerUnit;
+      case 'Marathi':
+        return MarathiLocalization.barcodeInnerUnit;
+      default:
+        return EnglishLocalization.barcodeInnerUnit;
+    }
+  }
+
+  String get barcodeLabelPriceUnit {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.barcodeLabelPriceUnit;
+      case 'Marathi':
+        return MarathiLocalization.barcodeLabelPriceUnit;
+      default:
+        return EnglishLocalization.barcodeLabelPriceUnit;
+    }
+  }
+
+  String get barcodeViewProductSummary {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.barcodeViewProductSummary;
+      case 'Marathi':
+        return MarathiLocalization.barcodeViewProductSummary;
+      default:
+        return EnglishLocalization.barcodeViewProductSummary;
+    }
+  }
+
+  String get barcodeViewPrintActions {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.barcodeViewPrintActions;
+      case 'Marathi':
+        return MarathiLocalization.barcodeViewPrintActions;
+      default:
+        return EnglishLocalization.barcodeViewPrintActions;
+    }
+  }
+
+  String get barcodeViewStock {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.barcodeViewStock;
+      case 'Marathi':
+        return MarathiLocalization.barcodeViewStock;
+      default:
+        return EnglishLocalization.barcodeViewStock;
     }
   }
 

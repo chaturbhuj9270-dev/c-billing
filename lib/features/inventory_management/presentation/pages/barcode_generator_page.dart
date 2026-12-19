@@ -23,8 +23,11 @@ import '../../../../common_widgets/printer_selection_widget.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
 import '../../../product/offline/entities/product_entity.dart';
 import '../../../shop/data/repositories/shop_repository.dart';
+import '../../domain/utils/barcode_product_facts.dart';
+import '../../domain/utils/barcode_label_unit_price.dart';
 import '../../offline/controllers/purchase_batch_offline_controller.dart';
 import '../../offline/entities/purchase_batch_entity.dart';
+import '../../../../core/services/inventory_batch_sort.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/common_widgets/app_tab_bar.dart';
@@ -58,9 +61,11 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
   bool _isLoading = true;
   List<ProductEntity> _products = [];
   List<ProductEntity> _filteredProducts = [];
+  List<PurchaseBatchEntity> _allBatches = [];
   ProductEntity? _selectedProduct;
   List<PurchaseBatchEntity> _productBatches = [];
   PurchaseBatchEntity? _selectedBatch;
+  BarcodeLabelPriceUnit _labelPriceUnit = barcodeLabelDefaultUnit();
   String _searchQuery = '';
   BarcodeFormat _selectedFormat = BarcodeFormat.ean13;
   String _generatedBarcode = '';
@@ -167,9 +172,12 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
 
     try {
       final products = await ProductOfflineController.instance.getAllProducts();
+      final batches = await PurchaseBatchOfflineController.instance
+          .getAllBatches(includeConsumed: true);
       setState(() {
         _products = products.where((p) => p.isActive).toList();
         _filteredProducts = _products;
+        _allBatches = batches;
         _isLoading = false;
       });
 
@@ -205,13 +213,23 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
       _selectedProduct = product;
       _generatedBarcode = '';
       _selectedBatch = null;
+      _labelPriceUnit = barcodeLabelDefaultUnit();
     });
 
     // Load batches for this product
     try {
       final productId = product.serverId ?? product.id.toString();
-      final batches = await PurchaseBatchOfflineController.instance
+      final loaded = await PurchaseBatchOfflineController.instance
           .getBatchesByProductId(productId, onlyWithStock: false);
+      // Union name-matched rows so a recycled local id cannot hide this
+      // product's own batch or attach another product's selling price.
+      final merged = <int, PurchaseBatchEntity>{
+        for (final batch in loaded) batch.id: batch,
+        for (final batch in batchesForBarcodeProduct(product, _allBatches))
+          batch.id: batch,
+      };
+      final batches = merged.values.toList()
+        ..sort(InventoryBatchSort.compareEntities);
 
       setState(() {
         _productBatches = batches;
@@ -416,7 +434,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                 _selectedProduct!.serverId ?? _selectedProduct!.id.toString(),
             productName: _selectedProduct!.name,
             batchNo: batchId,
-            price: _selectedBatch?.sellingPrice ?? _selectedProduct!.salesPrice,
+            price: _resolvedLabelUnit().price,
           );
           break;
       }
@@ -476,6 +494,41 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
     BarcodeLabelPdf.maxCopies,
   );
 
+  double _currentSubunitPrice() {
+    final p = _selectedProduct;
+    final b = _selectedBatch;
+    return barcodeLabelSubunitPrice(
+      productSalesPrice: p?.salesPrice ?? 0,
+      batchSellingPrice: b?.sellingPrice,
+    );
+  }
+
+  List<BarcodeLabelUnitChoice> _currentUnitChoices() {
+    final p = _selectedProduct;
+    if (p == null) return const [];
+    return barcodeLabelUnitChoices(
+      packUnit: p.packUnit,
+      unitsPerPack: p.unitsPerPack,
+      packSalesPrice: p.packSalesPrice,
+      baseUnit: p.unit,
+      innerUnit: p.innerUnit,
+      innerUnitsPerPack: p.innerUnitsPerPack,
+      baseQtyPerInner: p.baseQtyPerInner,
+      subunitPrice: _currentSubunitPrice(),
+    );
+  }
+
+  BarcodeLabelUnitChoice _resolvedLabelUnit() {
+    final p = _selectedProduct;
+    return barcodeLabelResolvedChoice(
+      choices: _currentUnitChoices(),
+      selected: _labelPriceUnit,
+      subunitPrice: _currentSubunitPrice(),
+      baseUnit: p?.unit,
+      packUnit: p?.packUnit,
+    );
+  }
+
   LabelContent _currentLabelContent() {
     final p = _selectedProduct;
     final b = _selectedBatch;
@@ -484,19 +537,32 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
       final n = b.batchNumber?.trim();
       batchLabel = (n != null && n.isNotEmpty) ? n : 'B${b.id}';
     }
+    final hasPack =
+        p != null &&
+        barcodeLabelOffersUnitChoice(
+          packUnit: p.packUnit,
+          unitsPerPack: p.unitsPerPack,
+        );
+    final resolved = _resolvedLabelUnit();
     return LabelContent.build(
       name: p?.name ?? '',
       code: _generatedBarcode,
       format: _selectedFormat,
       settings: _labelSettings,
-      company: p?.companyName,
+      company: p == null ? null : barcodeDisplayCompany(p, _productBatches),
       size: p?.size,
       color: p?.color,
       model: b?.modelName,
       composition: p?.composition,
       storageLocation: p?.storageLocation,
-      price: b?.sellingPrice ?? p?.salesPrice,
-      mrp: p?.mrp,
+      price: resolved.price,
+      mrp: barcodeLabelIncludeMrp(hasPack: hasPack, selected: resolved.kind)
+          ? p?.mrp
+          : null,
+      priceUnit: barcodeLabelPriceUnitName(
+        hasPack: hasPack,
+        resolved: resolved,
+      ),
       batchLabel: batchLabel,
       expiry: b?.expiryDate,
       expiryCaption: _l.expiryDate,
@@ -833,11 +899,13 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       child: Column(
         children: [
-          // Barcode Preview Card
           _buildMobileBarcodePreviewCard(),
           const SizedBox(height: 12),
-          // Options Card
           _buildMobileOptionsCard(),
+          if (_generatedBarcode.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _buildBarcodePrintActionsCard(isMobile: true),
+          ],
         ],
       ),
     );
@@ -895,7 +963,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Barcode Preview',
+                        _l.labelPreviewTitle,
                         style: TextStyle(
                           fontFamily: 'Literata',
                           fontWeight: FontWeight.w700,
@@ -903,17 +971,6 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                           color: _primaryColor,
                         ),
                       ),
-                      if (_selectedProduct != null)
-                        Text(
-                          _selectedProduct!.name,
-                          style: TextStyle(
-                            fontFamily: 'Literata',
-                            fontSize: 12,
-                            color: _secondaryText,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
                     ],
                   ),
                 ),
@@ -930,38 +987,20 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
               ],
             ),
           ),
-          // Barcode Display
+          _buildBarcodeProductSummary(),
+          _buildLabelUnitSelector(),
           Container(
-            constraints: const BoxConstraints(minHeight: 200),
-            padding: const EdgeInsets.all(16),
+            constraints: const BoxConstraints(minHeight: 260),
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 16),
             child: _selectedProduct == null
                 ? _buildSelectProductPrompt()
                 : _generatedBarcode.isEmpty
                 ? _buildGenerateBarcodePrompt()
                 : ScaleTransition(
                     scale: _scaleAnimation,
-                    child: _buildBarcodeDisplay(),
+                    child: _buildBarcodeDisplay(maxWidth: 340, maxHeight: 260),
                   ),
           ),
-          // Action Buttons
-          if (_generatedBarcode.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _buildActionButton(
-                      icon: Icons.save_alt_rounded,
-                      label: 'Assign',
-                      onTap: _assignBarcodeToProduct,
-                      isPrimary: false,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(child: _buildPrintButtonWithOptions(isMobile: true)),
-                ],
-              ),
-            ),
         ],
       ),
     );
@@ -1548,7 +1587,17 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
     );
   }
 
+  List<PurchaseBatchEntity> _batchesOf(ProductEntity product) =>
+      batchesForBarcodeProduct(product, _allBatches);
+
   Widget _buildProductCard(ProductEntity product, bool isSelected) {
+    final batches = _batchesOf(product);
+    final stock = barcodeDisplayStock(product, batches);
+    final company = barcodeDisplayCompany(product, batches);
+    final priceLabel = barcodeDisplayPrice(product, batches);
+    final unit = (product.unit != null && product.unit!.trim().isNotEmpty)
+        ? product.unit!.trim()
+        : 'pcs';
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       margin: const EdgeInsets.only(bottom: 8),
@@ -1616,10 +1665,10 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      if (product.companyName.isNotEmpty) ...[
+                      if (company.isNotEmpty) ...[
                         const SizedBox(height: 2),
                         Text(
-                          product.companyName,
+                          company,
                           style: TextStyle(
                             fontFamily: 'Literata',
                             fontSize: 12,
@@ -1637,7 +1686,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      MoneyFormat.rupee(product.salesPrice),
+                      priceLabel,
                       style: TextStyle(
                         fontFamily: 'Literata',
                         fontWeight: FontWeight.w700,
@@ -1652,20 +1701,18 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: product.currentStock > 0
+                        color: stock > 0
                             ? _successColor.withValues(alpha: 0.1)
                             : _warningColor.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        '${product.currentStock} ${product.unit ?? 'pcs'}',
+                        '${barcodeStockQtyText(stock)} $unit',
                         style: TextStyle(
                           fontFamily: 'Literata',
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
-                          color: product.currentStock > 0
-                              ? _successColor
-                              : _warningColor,
+                          color: stock > 0 ? _successColor : _warningColor,
                         ),
                       ),
                     ),
@@ -1700,10 +1747,8 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
       margin: const EdgeInsets.fromLTRB(0, 12, 12, 12),
       child: Column(
         children: [
-          // Barcode Preview Card
-          Expanded(flex: 5, child: _buildBarcodePreviewCard()),
+          Expanded(flex: 6, child: _buildBarcodePreviewCard()),
           const SizedBox(height: 12),
-          // Options Card
           Expanded(flex: 4, child: _buildOptionsCard()),
         ],
       ),
@@ -1761,7 +1806,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Barcode Preview',
+                        _l.labelPreviewTitle,
                         style: TextStyle(
                           fontFamily: 'Literata',
                           fontWeight: FontWeight.w700,
@@ -1769,17 +1814,6 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                           color: _primaryColor,
                         ),
                       ),
-                      if (_selectedProduct != null)
-                        Text(
-                          _selectedProduct!.name,
-                          style: TextStyle(
-                            fontFamily: 'Literata',
-                            fontSize: 12,
-                            color: _secondaryText,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
                     ],
                   ),
                 ),
@@ -1793,7 +1827,8 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
               ],
             ),
           ),
-          // Barcode Display
+          _buildBarcodeProductSummary(),
+          _buildLabelUnitSelector(),
           Expanded(
             child: _fitPreview(
               _selectedProduct == null
@@ -1802,31 +1837,13 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                   ? _buildGenerateBarcodePrompt()
                   : ScaleTransition(
                       scale: _scaleAnimation,
-                      child: _buildBarcodeDisplay(),
+                      child: _buildBarcodeDisplay(
+                        maxWidth: 380,
+                        maxHeight: 280,
+                      ),
                     ),
             ),
           ),
-          // Action Buttons
-          if (_generatedBarcode.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _buildActionButton(
-                      icon: Icons.save_alt_rounded,
-                      label: 'Assign to Product',
-                      onTap: _assignBarcodeToProduct,
-                      isPrimary: false,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildPrintButtonWithOptions(isMobile: false),
-                  ),
-                ],
-              ),
-            ),
         ],
       ),
     );
@@ -2023,7 +2040,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
         ),
         _infoChip(
           Icons.straighten_rounded,
-          formatSizeMm(s.widthMm, s.heightMm),
+          '${l.labelSizeTitle} ${formatSizeMm(s.widthMm, s.heightMm)}',
           _primaryColor,
         ),
         _infoChip(
@@ -2041,7 +2058,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
     );
   }
 
-  Widget _buildBarcodeDisplay() {
+  Widget _buildBarcodeDisplay({double maxWidth = 300, double maxHeight = 220}) {
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -2049,10 +2066,314 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
         children: [
           Container(
             key: _barcodeKey,
-            child: _buildLabelPreview(maxWidth: 300, maxHeight: 220),
+            child: _buildLabelPreview(maxWidth: maxWidth, maxHeight: maxHeight),
           ),
           const SizedBox(height: 14),
           _buildLabelInfoChips(),
+          const SizedBox(height: 10),
+          _buildStickerSizeChips(),
+        ],
+      ),
+    );
+  }
+
+  /// Sticker presets on the barcode view so strip, cloth and custom sizes
+  /// can be chosen and printed without leaving the preview.
+  Widget _buildStickerSizeChips() {
+    final s = _labelSettings;
+    final l = _l;
+    final ids = <String>[
+      ...LabelPresets.all.map((p) => p.id),
+      LabelPresets.customId,
+    ];
+    return Column(
+      children: [
+        Text(
+          l.stickerSizeHint,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: 'Literata',
+            fontSize: 11,
+            color: _mutedText,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final id in ids)
+              ChoiceChip(
+                label: Text(
+                  id == LabelPresets.customId
+                      ? l.sizeCustomLabel
+                      : presetName(l, id),
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color:
+                        (id == LabelPresets.customId
+                            ? s.isCustom
+                            : s.presetId == id)
+                        ? AppTheme.white
+                        : _primaryText,
+                  ),
+                ),
+                selected: id == LabelPresets.customId
+                    ? s.isCustom
+                    : s.presetId == id,
+                selectedColor: _primaryColor,
+                backgroundColor: AppColors.chipFill(context),
+                showCheckmark: false,
+                visualDensity: VisualDensity.compact,
+                onSelected: (_) {
+                  _labelSvc.update(s.copyWith(presetId: id));
+                },
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBarcodeProductSummary() {
+    final p = _selectedProduct;
+    if (p == null) return const SizedBox.shrink();
+    final company = barcodeDisplayCompany(p, _productBatches);
+    final stock = barcodeDisplayStock(p, _productBatches);
+    final stockUnit = barcodeLabelBaseUnitName(
+      unit: p.unit,
+      packUnit: p.packUnit,
+    );
+    final resolved = _resolvedLabelUnit();
+    final l = _l;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.chipFill(context),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: _borderColor),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l.barcodeViewProductSummary,
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: _mutedText,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              p.name,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+                color: _primaryText,
+              ),
+            ),
+            if (company.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                company,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 12,
+                  color: _secondaryText,
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                _infoChip(
+                  Icons.inventory_2_outlined,
+                  '${l.barcodeViewStock}: ${barcodeStockQtyText(stock)} $stockUnit',
+                  stock > 0 ? _successColor : _warningColor,
+                ),
+                _infoChip(
+                  Icons.sell_outlined,
+                  '${MoneyFormat.rupee(resolved.price)} / ${resolved.unitName}',
+                  _accentColor,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _labelUnitKindCaption(BarcodeLabelPriceUnit kind) {
+    switch (kind) {
+      case BarcodeLabelPriceUnit.master:
+        return _l.barcodeMasterUnit;
+      case BarcodeLabelPriceUnit.inner:
+        return _l.barcodeInnerUnit;
+      case BarcodeLabelPriceUnit.subunit:
+        return _l.barcodeSubUnit;
+    }
+  }
+
+  Widget _buildLabelUnitSelector() {
+    final choices = _currentUnitChoices();
+    if (choices.isEmpty) return const SizedBox.shrink();
+    final resolved = _resolvedLabelUnit();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _l.barcodeLabelPriceUnit,
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                    color: _primaryColor,
+                  ),
+                ),
+              ),
+              Text(
+                '${MoneyFormat.rupee(resolved.price)} / ${resolved.unitName}',
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: _accentColor,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final choice in choices)
+                Material(
+                  color: AppTheme.transparent,
+                  child: InkWell(
+                    onTap: () {
+                      if (_labelPriceUnit == choice.kind) return;
+                      setState(() => _labelPriceUnit = choice.kind);
+                      // QR payload includes the selected unit price. Linear
+                      // barcodes stay the same when only the price unit changes.
+                      if (_selectedFormat == BarcodeFormat.qrCode &&
+                          _selectedProduct != null) {
+                        _generateBarcode();
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: resolved.kind == choice.kind
+                            ? _primaryColor
+                            : AppColors.chipFill(context),
+                        borderRadius: BorderRadius.circular(10),
+                        border: resolved.kind == choice.kind
+                            ? null
+                            : Border.all(color: _borderColor),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            choice.unitName,
+                            style: TextStyle(
+                              fontFamily: 'Literata',
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: resolved.kind == choice.kind
+                                  ? AppTheme.white
+                                  : _primaryText,
+                            ),
+                          ),
+                          Text(
+                            _labelUnitKindCaption(choice.kind),
+                            style: TextStyle(
+                              fontFamily: 'Literata',
+                              fontSize: 10,
+                              color: resolved.kind == choice.kind
+                                  ? AppTheme.white.withValues(alpha: 0.85)
+                                  : _mutedText,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBarcodePrintActionsCard({required bool isMobile}) {
+    return Container(
+      decoration: BoxDecoration(
+        color: _cardColor,
+        borderRadius: BorderRadius.circular(isMobile ? 16 : 20),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _l.barcodeViewPrintActions,
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontWeight: FontWeight.w700,
+              fontSize: 15,
+              color: _primaryColor,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _buildActionButton(
+                  icon: Icons.save_alt_rounded,
+                  label: isMobile ? 'Assign' : 'Assign to Product',
+                  onTap: _assignBarcodeToProduct,
+                  isPrimary: false,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: _buildPrintButtonWithOptions(isMobile: isMobile)),
+            ],
+          ),
         ],
       ),
     );
@@ -2465,6 +2786,35 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                         color: AppTheme.white,
                       ),
                     ),
+                  ),
+                ],
+              ),
+            ],
+            if (_generatedBarcode.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text(
+                _l.barcodeViewPrintActions,
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                  color: _primaryColor,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildActionButton(
+                      icon: Icons.save_alt_rounded,
+                      label: 'Assign to Product',
+                      onTap: _assignBarcodeToProduct,
+                      isPrimary: false,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _buildPrintButtonWithOptions(isMobile: false),
                   ),
                 ],
               ),

@@ -115,5 +115,57 @@ void main() {
         isTrue,
       );
     });
+
+    test('rejects a recycled local id when the batch is another product', () {
+      expect(
+        batchBelongsToProduct(
+          batchProductId: 'local_3',
+          productId: '3',
+          productName: 'PLIER',
+          batchProductName: 'Wood Cutter',
+          productCompanyName: 'TAPARIA',
+          batchCompanyName: 'Dewalt',
+        ),
+        isFalse,
+      );
+    });
+
+    test('finds the batch by name when the stored local id was reused', () {
+      expect(
+        batchBelongsToProduct(
+          batchProductId: 'local_1',
+          productId: '3',
+          productName: 'PLIER',
+          batchProductName: 'PLIER',
+          productCompanyName: 'TAPARIA',
+          batchCompanyName: 'TAPARIA',
+        ),
+        isTrue,
+      );
+    });
+  });
+
+  test('sale stock ignores another product stored under this local id', () {
+    final stock = resolveEffectiveSaleStock(
+      productId: '3',
+      productCurrentStock: 0,
+      productName: 'PLIER',
+      productCompanyName: 'TAPARIA',
+      batches: const [
+        BillingStockBatch(
+          productId: 'local_3',
+          productName: 'Wood Cutter',
+          companyName: 'Dewalt',
+          quantityRemaining: 0,
+        ),
+        BillingStockBatch(
+          productId: 'local_1',
+          productName: 'PLIER',
+          companyName: 'TAPARIA',
+          quantityRemaining: 8,
+        ),
+      ],
+    );
+    expect(stock, 8);
   });
 }

@@ -423,7 +423,9 @@ LabelLayout _stickerLabelLayout({
     final remain = innerH - chrome;
     final minBar = innerH < 14 ? 3.2 : 6.5;
     if (remain < minBar && !allowClip) return false;
-    barcodeH = remain.clamp(minBar, 22.0).toDouble();
+    // Barcode fills the sticker body. The chosen size is the sticker, not a
+    // separate barcode-height control.
+    barcodeH = remain < minBar ? minBar : remain;
     return barcodeH + chrome <= innerH + 1.2;
   }
 
@@ -495,6 +497,31 @@ int _linesNeeded(String text, double pt, double widthMm) {
   final charMm = pt * ptToMm * 0.55;
   final chars = math.max(1, (widthMm / charMm).floor());
   return math.max(1, (text.length / chars).ceil());
+}
+
+/// Reference sticker used so previews keep real millimetre proportions.
+/// A 100 × 60 mm sticker fills the preview box; smaller stickers draw smaller.
+const double stickerPreviewReferenceWidthMm = 100;
+const double stickerPreviewReferenceHeightMm = 60;
+
+/// Pixels per millimetre for a sticker preview.
+///
+/// Smaller stickers stay visibly smaller than larger ones. A sticker bigger
+/// than the preview box is scaled down just enough to fit.
+double stickerPreviewPxPerMm({
+  required double stickerWidthMm,
+  required double stickerHeightMm,
+  required double maxWidth,
+  required double maxHeight,
+}) {
+  final w = stickerWidthMm <= 0 ? 1.0 : stickerWidthMm;
+  final h = stickerHeightMm <= 0 ? 1.0 : stickerHeightMm;
+  final reference = math.min(
+    maxWidth / stickerPreviewReferenceWidthMm,
+    maxHeight / stickerPreviewReferenceHeightMm,
+  );
+  final fit = math.min(maxWidth / w, maxHeight / h);
+  return math.min(reference, fit);
 }
 
 /// Grid of labels on a sheet (normal printer).

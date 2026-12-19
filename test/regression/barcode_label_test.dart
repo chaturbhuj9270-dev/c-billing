@@ -67,6 +67,23 @@ void main() {
       );
     });
 
+    test('preview scale keeps a strip smaller than a large sticker', () {
+      final strip = stickerPreviewPxPerMm(
+        stickerWidthMm: 38,
+        stickerHeightMm: 15,
+        maxWidth: 300,
+        maxHeight: 180,
+      );
+      final large = stickerPreviewPxPerMm(
+        stickerWidthMm: 100,
+        stickerHeightMm: 50,
+        maxWidth: 300,
+        maxHeight: 180,
+      );
+      expect(38 * strip, lessThan(100 * large));
+      expect(15 * strip, lessThan(50 * large));
+    });
+
     test('custom size is clamped to a printable range', () {
       const s = BarcodeLabelSettings(
         presetId: 'custom',
@@ -257,7 +274,17 @@ void main() {
       expect(l.expiryValue, '30/06/2027');
       expect(l.barcodeWidthMm, lessThan(l.innerWidthMm * 0.72));
       expect(l.priceColMm, closeTo(l.innerWidthMm * 0.30, 0.2));
-      expect(l.barcodeHeightMm, lessThanOrEqualTo(22.0));
+      expect(l.widthMm, 60);
+      expect(l.heightMm, 40);
+      expect(l.barcodeHeightMm, greaterThan(8));
+      final cloth = computeLabelLayout(
+        widthMm: 40,
+        heightMm: 60,
+        content: _content(shopName: 'City Mart', indexNo: 178),
+      );
+      expect(cloth.widthMm, 40);
+      expect(cloth.heightMm, 60);
+      expect(cloth.barcodeHeightMm, greaterThan(l.barcodeHeightMm));
       final coded = computeLabelLayout(
         widthMm: 60,
         heightMm: 40,
@@ -372,6 +399,37 @@ void main() {
         expect(_pageCount(many), 2);
       },
     );
+
+    test('barcode printer page matches the sticker size', () async {
+      Future<void> expectPage(String preset, double wMm, double hMm) async {
+        final bytes = await BarcodeLabelPdf.build(
+          settings: BarcodeLabelSettings(
+            printerType: BarcodePrinterType.label,
+            presetId: preset,
+          ),
+          content: _content(),
+          copies: 1,
+        );
+        final text = latin1.decode(bytes, allowInvalid: true);
+        final box = RegExp(
+          r'/MediaBox\s*\[\s*0\s+0\s+([0-9.]+)\s+([0-9.]+)\s*\]',
+        ).firstMatch(text);
+        expect(box, isNotNull, reason: '$preset MediaBox');
+        expect(
+          double.parse(box!.group(1)!),
+          closeTo(wMm * 72 / 25.4, 0.05),
+          reason: '$preset width $wMm mm',
+        );
+        expect(
+          double.parse(box.group(2)!),
+          closeTo(hMm * 72 / 25.4, 0.05),
+          reason: '$preset height $hMm mm',
+        );
+      }
+
+      await expectPage('strip', 38, 15);
+      await expectPage('cloth', 40, 60);
+    });
 
     test('barcode printer: one page per label', () async {
       const s = BarcodeLabelSettings(

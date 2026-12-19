@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/services/pack_unit_conversion.dart';
 import 'package:c_billing/core/services/unit_catalog_service.dart';
+import 'package:c_billing/core/utils/product_id_matching.dart';
 import 'package:c_billing/core/utils/qty.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
 import 'package:c_billing/core/services/product_settings_service.dart';
@@ -439,27 +440,66 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
     );
   }
 
-  // Show edit purchase form sheet (shared Add Product chrome)
-  Future<void> _showEditPurchaseDialog(PurchaseBatchEntity purchase) async {
-    // Load product first so pack/master–subunit fields match Add Purchase.
-    ProductEntity? editProduct;
+  /// Catalog product for a purchase batch.
+  ///
+  /// Trust the stored id only when the product name still matches. Recycled
+  /// local ids otherwise open another product's pack prices on Edit Purchase.
+  Future<ProductEntity?> _productForPurchaseBatch(
+    PurchaseBatchEntity purchase,
+  ) async {
+    ProductEntity? product;
     try {
-      editProduct = await ProductOfflineController.instance
-          .getProductByServerId(purchase.productId);
-      if (editProduct == null) {
-        final localId = int.tryParse(
-          purchase.productId.startsWith('local_')
-              ? purchase.productId.substring('local_'.length)
-              : purchase.productId,
-        );
+      product = await ProductOfflineController.instance.getProductByServerId(
+        purchase.productId,
+      );
+      if (product == null) {
+        final localId = parseLocalProductId(purchase.productId);
         if (localId != null) {
-          editProduct = await ProductOfflineController.instance
-              .getProductById(localId);
+          product = await ProductOfflineController.instance.getProductById(
+            localId,
+          );
         }
       }
     } catch (_) {
-      editProduct = null;
+      product = null;
     }
+
+    bool sameProduct(ProductEntity candidate) {
+      return batchBelongsToProduct(
+        batchProductId: purchase.productId,
+        productId: candidate.serverId ?? candidate.id.toString(),
+        productName: candidate.name,
+        batchProductName: purchase.productName,
+        productCompanyName: candidate.companyName,
+        batchCompanyName: purchase.companyName,
+      );
+    }
+
+    if (product != null &&
+        purchase.productName.trim().isNotEmpty &&
+        !sameProduct(product)) {
+      product = null;
+    }
+    if (product != null) return product;
+    if (purchase.productName.trim().isEmpty) return null;
+
+    try {
+      final products = await ProductOfflineController.instance.getAllProducts();
+      for (final candidate in products) {
+        if (sameProduct(candidate)) return candidate;
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
+  }
+
+  // Show edit purchase form sheet (shared Add Product chrome)
+  Future<void> _showEditPurchaseDialog(PurchaseBatchEntity purchase) async {
+    // Load product first so pack/master–subunit fields match Add Purchase.
+    // A stored local id can now belong to a different product after the
+    // catalog was rebuilt, so confirm the name before trusting the id.
+    final editProduct = await _productForPurchaseBatch(purchase);
 
     final packSeed = editProduct == null
         ? null
@@ -796,9 +836,8 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                 fieldValues: customFieldValues,
               );
         try {
-          final product = editProduct ??
-              await ProductOfflineController.instance
-                  .getProductByServerId(purchase.productId);
+          final product =
+              editProduct ?? await _productForPurchaseBatch(purchase);
           if (product != null && product.id != 0) {
             if (packSave != null) {
               await ProductOfflineController.instance.updateProduct(

@@ -95,8 +95,11 @@ String billLineProductId(String productIdOrComposite) {
 
 /// Whether a purchase batch row belongs to [productId].
 ///
-/// Prefer id aliases; when ids diverged after sync/backfill, fall back to a
-/// case-insensitive product name match (same source of truth as Availability).
+/// Prefer id aliases, unless both product names are present and differ.
+/// Local row ids are reused after a catalog rebuild, so `local_3` can point at
+/// a different product than the batch stored under that old key. When ids
+/// diverged, fall back to a case-insensitive product name match (same source
+/// of truth as Availability).
 bool batchBelongsToProduct({
   required String batchProductId,
   required String productId,
@@ -105,10 +108,15 @@ bool batchBelongsToProduct({
   String? productCompanyName,
   String? batchCompanyName,
 }) {
-  if (productIdsMatch(batchProductId, productId)) return true;
-
   final pname = productName?.trim().toLowerCase() ?? '';
   final bname = batchProductName?.trim().toLowerCase() ?? '';
+  final namesConflict =
+      pname.isNotEmpty && bname.isNotEmpty && pname != bname;
+
+  if (!namesConflict && productIdsMatch(batchProductId, productId)) {
+    return true;
+  }
+
   if (pname.isEmpty || bname.isEmpty || pname != bname) return false;
 
   final pco = productCompanyName?.trim().toLowerCase() ?? '';

@@ -104,7 +104,7 @@ class _BarcodeSettingsPageState extends State<BarcodeSettingsPage> {
                     children: [
                       _previewCard(
                         context,
-                        l.labelPreviewTitle,
+                        '${l.labelPreviewTitle} · ${l.labelSizeTitle} ${formatSizeMm(s.widthMm, s.heightMm)}',
                         layout,
                         content,
                         s,
@@ -149,7 +149,7 @@ class _BarcodeSettingsPageState extends State<BarcodeSettingsPage> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  '$title · ${formatSizeMm(s.widthMm, s.heightMm)}',
+                  title,
                   style: TextStyle(
                     fontFamily: 'Literata',
                     fontSize: 14,

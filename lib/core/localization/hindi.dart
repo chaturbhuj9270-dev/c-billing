@@ -1363,7 +1363,9 @@ class HindiLocalization {
   static const String posPrinterSub =
       'थर्मल रसीद प्रिंटर';
   static const String labelSizeTitle =
-      'लेबल आकार';
+      'स्टिकर आकार';
+  static const String stickerSizeHint =
+      'यह असली स्टिकर का आकार है। बारकोड इसी स्टिकर में फिट होता है।';
   static const String sizeTabletStrip =
       'टैबलेट स्ट्रिप';
   static const String sizeSmallLabel =
@@ -1389,9 +1391,9 @@ class HindiLocalization {
   static const String useCustomLabel =
       'अपना आकार दर्ज करें';
   static const String widthMmLabel =
-      'चौड़ाई (मिमी)';
+      'स्टिकर चौड़ाई (मिमी)';
   static const String heightMmLabel =
-      'ऊंचाई (मिमी)';
+      'स्टिकर ऊंचाई (मिमी)';
   static const String printerConnection =
       'कनेक्शन';
   static const String connViaDriver =
@@ -1442,6 +1444,20 @@ class HindiLocalization {
       'इस पेपर चौड़ाई के लिए बारकोड बहुत लंबा है। छोटा बारकोड या QR कोड चुनें।';
   static const String labelsSentToPrinter =
       'लेबल प्रिंटर को भेजे गए';
+  static const String barcodeMasterUnit =
+      'मास्टर यूनिट';
+  static const String barcodeSubUnit =
+      'सब यूनिट';
+  static const String barcodeInnerUnit =
+      'इनर यूनिट';
+  static const String barcodeLabelPriceUnit =
+      'लेबल मूल्य यूनिट';
+  static const String barcodeViewProductSummary =
+      'चयनित उत्पाद';
+  static const String barcodeViewPrintActions =
+      'लेबल प्रिंट करें';
+  static const String barcodeViewStock =
+      'स्टॉक';
   static const String customerPickerHint =
       'मौजूदा ग्राहक चुनें या नया जोड़ें';
   static const String enterCustomerManually =

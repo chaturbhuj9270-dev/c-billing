@@ -79,7 +79,27 @@ class _BarcodePrintSetupPanelState extends State<BarcodePrintSetupPanel> {
             ],
           ),
         ),
-        _section(context, l.labelSizeTitle, _sizeGrid(context, l, s)),
+        _section(
+          context,
+          l.labelSizeTitle,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 10),
+                child: Text(
+                  l.stickerSizeHint,
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontSize: 12.5,
+                    color: AppColors.secondaryText(context),
+                  ),
+                ),
+              ),
+              _sizeGrid(context, l, s),
+            ],
+          ),
+        ),
         _section(context, l.printerConnection, _typeDetails(context, l, s)),
         _section(
           context,
@@ -311,7 +331,11 @@ class _BarcodePrintSetupPanelState extends State<BarcodePrintSetupPanel> {
             children: [
               Row(
                 children: [
-                  Icon(presetIcon(id), size: 20, color: accent),
+                  _stickerGlyph(
+                    preset?.widthMm ?? s.customWidthMm,
+                    preset?.heightMm ?? s.customHeightMm,
+                    accent,
+                  ),
                   const Spacer(),
                   if (selected)
                     Icon(Icons.check_circle_rounded, size: 18, color: accent),
@@ -352,6 +376,23 @@ class _BarcodePrintSetupPanelState extends State<BarcodePrintSetupPanel> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// Mini sticker drawn in real width:height proportion so a strip and a
+  /// cloth tag are easy to tell apart.
+  Widget _stickerGlyph(double widthMm, double heightMm, Color accent) {
+    const maxSide = 28.0;
+    final longest = widthMm > heightMm ? widthMm : heightMm;
+    final scale = longest <= 0 ? 1.0 : maxSide / longest;
+    return Container(
+      width: (widthMm * scale).clamp(8.0, maxSide),
+      height: (heightMm * scale).clamp(6.0, maxSide),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(3),
+        border: Border.all(color: accent, width: 1.2),
       ),
     );
   }

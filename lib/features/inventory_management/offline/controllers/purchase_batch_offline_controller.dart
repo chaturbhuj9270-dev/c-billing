@@ -151,33 +151,33 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
     bool onlyWithStock = true,
   }) async {
     final all = await _db.loadBatches();
+    final product = await _resolveProductEntity(productId);
     final aliases = await _expandProductIdAliases(productId);
-    var batches = all.where((batch) {
+
+    bool belongs(PurchaseBatchEntity batch) {
+      if (product == null) return aliases.contains(batch.productId);
+      // Name wins when a reused local id now belongs to another product.
+      // Also keep batches whose stored id is a historical alias of this product.
+      for (final key in aliases) {
+        if (batchBelongsToProduct(
+          batchProductId: batch.productId,
+          productId: key,
+          productName: product.name,
+          batchProductName: batch.productName,
+          productCompanyName: product.companyName,
+          batchCompanyName: batch.companyName,
+        )) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    final batches = all.where((batch) {
       if (batch.syncStatus == BatchSyncStatus.deleted) return false;
       if (onlyWithStock && Qty.isConsumed(batch.quantityRemaining)) return false;
-      return aliases.contains(batch.productId);
+      return belongs(batch);
     }).toList();
-
-    // Orphaned / pre-sync batch keys: same name(+company) as Availability.
-    if (batches.isEmpty) {
-      final product = await _resolveProductEntity(productId);
-      if (product != null) {
-        batches = all.where((batch) {
-          if (batch.syncStatus == BatchSyncStatus.deleted) return false;
-          if (onlyWithStock && Qty.isConsumed(batch.quantityRemaining)) {
-            return false;
-          }
-          return batchBelongsToProduct(
-            batchProductId: batch.productId,
-            productId: productId,
-            productName: product.name,
-            batchProductName: batch.productName,
-            productCompanyName: product.companyName,
-            batchCompanyName: batch.companyName,
-          );
-        }).toList();
-      }
-    }
 
     batches.sort(InventoryBatchSort.compareEntities);
     return batches;
@@ -849,15 +849,29 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
 
   Future<bool> _productHasAnyBatch(ProductEntity product) async {
     final batches = await _db.loadBatches();
-    for (final productId in _productIdsForLookup(product)) {
-      final count = batches
-          .where(
-            (batch) =>
-                batch.productId == productId &&
-                batch.syncStatus != BatchSyncStatus.deleted,
-          )
-          .length;
-      if (count > 0) return true;
+    for (final batch in batches) {
+      if (batch.syncStatus == BatchSyncStatus.deleted) continue;
+      if (_batchBelongsToCatalogProduct(product, batch)) return true;
+    }
+    return false;
+  }
+
+  bool _batchBelongsToCatalogProduct(
+    ProductEntity product,
+    PurchaseBatchEntity batch,
+  ) {
+    final keys = _productIdsForLookup(product);
+    for (final key in keys) {
+      if (batchBelongsToProduct(
+        batchProductId: batch.productId,
+        productId: key,
+        productName: product.name,
+        batchProductName: batch.productName,
+        productCompanyName: product.companyName,
+        batchCompanyName: batch.companyName,
+      )) {
+        return true;
+      }
     }
     return false;
   }
@@ -917,14 +931,11 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
       for (final product in products) {
         final batches = <PurchaseBatchEntity>[];
         final all = await _db.loadBatches();
-        for (final productId in _productIdsForLookup(product)) {
-          batches.addAll(
-            all.where(
-              (batch) =>
-                  batch.productId == productId &&
-                  batch.syncStatus != BatchSyncStatus.deleted,
-            ),
-          );
+        for (final batch in all) {
+          if (batch.syncStatus == BatchSyncStatus.deleted) continue;
+          if (_batchBelongsToCatalogProduct(product, batch)) {
+            batches.add(batch);
+          }
         }
 
         if (batches.isEmpty) continue;
