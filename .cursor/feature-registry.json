@@ -2785,7 +2785,8 @@
         "The barcode generator page keeps its three print actions (share PDF, normal printer, POS) plus the barcode printer action; the generated barcode value / format / batch selection logic is unchanged.",
         "Printing never writes the ledger, stock or any Firestore document.",
         "Barcode label text for each language lives in english.dart, hindi.dart and marathi.dart.",
-        "Barcode label PDF warms IndicPdfTextCache (BarcodeLabelPdf.warmIndic) and builds line text via IndicPdfTextCache.text so Gboard Marathi/Hindi product/company names do not print as \u25a1\u25a1\u25a1 on Normal/label PDFs."
+        "Barcode label PDF warms IndicPdfTextCache (BarcodeLabelPdf.warmIndic) and builds line text via IndicPdfTextCache.text so Gboard Marathi/Hindi product/company names do not print as \u25a1\u25a1\u25a1 on Normal/label PDFs.",
+        "Linear barcode labels use a 70/30 two-column sticker layout from computeLabelLayout: the full shop name is a merged header from the start to the end of the label; the next row is product name - company in the left 70% column and product code-compartment-batch in the same right 30% column as the price (for example 3-AB1-B3, batch printed without #); below that the left column is the barcode and its digits, and the right column holds the price and Expiry Date plus DD/MM/YYYY, vertically centred. The barcode uses the full fitted sticker height. Labels print without a border. Preview, PDF, ESC/POS and TSPL all consume that same LabelLayout. Pharmacy batch stays on the product-name row when includeBatchExpiry is on, and MRP stays on the price line. Extra details print only when the product has them and the label can fit them. Compartment and batch print on the product-name row, not in the left detail line or under the expiry. Price/tax/ledger math is unchanged."
       ],
       "anchors": [
         {
@@ -2819,6 +2820,30 @@
         {
           "file": "lib/core/printing/barcode_label/barcode_label_layout.dart",
           "contains": "computeLabelLayout"
+        },
+        {
+          "file": "lib/core/printing/barcode_label/barcode_label_layout.dart",
+          "contains": "stickerLayout"
+        },
+        {
+          "file": "lib/core/printing/barcode_label/barcode_label_models.dart",
+          "contains": "labelCompanyShort"
+        },
+        {
+          "file": "lib/core/printing/barcode_label/barcode_label_models.dart",
+          "contains": "storageLocation"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/barcode_generator_page.dart",
+          "contains": "storageLocation: p?.storageLocation"
+        },
+        {
+          "file": "lib/core/printing/barcode_label/barcode_label_layout.dart",
+          "contains": "companyBeside"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/barcode_label_preview.dart",
+          "contains": "layout.expiryValue"
         },
         {
           "file": "lib/core/printing/barcode_label/barcode_label_layout.dart",

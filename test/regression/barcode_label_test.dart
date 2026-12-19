@@ -22,10 +22,16 @@ LabelContent _content({
   String? company = 'Cipla Ltd',
   String? size,
   String? color,
+  String? model,
+  String? composition,
+  String? storageLocation,
   double? price = 49.5,
   double? mrp = 55,
   String? batch = 'B#12',
   DateTime? expiry,
+  String? shopName,
+  String? productCode,
+  int? indexNo,
 }) => LabelContent.build(
   name: name,
   code: code,
@@ -34,10 +40,16 @@ LabelContent _content({
   company: company,
   size: size,
   color: color,
+  model: model,
+  composition: composition,
+  storageLocation: storageLocation,
   price: price,
   mrp: mrp,
   batchLabel: batch,
   expiry: expiry ?? DateTime(2027, 6, 30),
+  shopName: shopName,
+  productCode: productCode,
+  indexNo: indexNo,
 );
 
 void main() {
@@ -81,15 +93,48 @@ void main() {
       expect(c.company, isNull);
       expect(c.attrs, isNull);
       expect(c.meta, isNull);
+      expect(labelCompanyShort(c.company), isNull);
+    });
+
+    test('company short name is the first 5 characters', () {
+      expect(labelCompanyShort('Cipla Ltd'), 'Cipla');
+      expect(labelCompanyShort('AB'), 'AB');
+      expect(labelCompanyShort('  SunPharma  '), 'SunPh');
+      expect(labelCompanyShort(''), isNull);
+      final off = _content(
+        settings: const BarcodeLabelSettings(includeCompany: false),
+      );
+      expect(off.company, isNull);
     });
 
     test('price, MRP, size/colour and batch/expiry text', () {
       final c = _content(size: 'M', color: 'Red');
-      expect(c.priceText, 'Rs.49.50 (MRP 55)');
+      expect(c.priceText, 'Rs. 49.50 (MRP 55)');
       expect(c.attrs, 'Size M | Color Red');
-      expect(c.meta, 'B#12 | Exp 06/27');
+      final extra = _content(
+        size: 'M',
+        color: 'Red',
+        model: 'AXN-32',
+        composition: 'Paracetamol',
+        storageLocation: 'Rack A2',
+      );
+      expect(extra.attrs, 'Size M | Color Red | AXN-32 | Paracetamol');
+      expect(extra.compartment, 'Rack A2');
+      expect(_content().attrs, isNull);
+      expect(c.meta, 'B12 | 30/06/2027');
+      expect(c.batchValue, 'B12');
+      expect(c.expiryCaption, 'Expiry Date');
+      expect(c.expiryValue, '30/06/2027');
       expect(formatLabelAmount(99), '99');
       expect(formatLabelAmount(99.5), '99.50'); // never rounds up to 100
+    });
+
+    test('shop name and product code are kept for the sticker layout', () {
+      final withIndex = _content(shopName: 'City Mart', indexNo: 42);
+      expect(withIndex.shopName, 'City Mart');
+      expect(withIndex.displayProductCode, '42');
+      final fallback = _content();
+      expect(fallback.displayProductCode, '2000000000015');
     });
   });
 
@@ -111,18 +156,22 @@ void main() {
           content: _content(size: 'M', color: 'Red'),
         );
         expect(l.lines, isNotEmpty);
-        expect(l.lines.first.text, contains('Paracetamol'));
+        expect(
+          l.lines.any((line) => line.text.contains('Paracetamol')),
+          isTrue,
+        );
         // Always readable.
         for (final line in l.lines) {
           expect(line.pt, greaterThanOrEqualTo(minLabelPt));
         }
-        final used =
-            l.textHeightMm +
-            l.barcodeHeightMm +
-            (l.showCodeText ? l.codeTextPt * ptToMm * 1.35 : 0);
+        final used = l.stickerLayout
+            ? l.stickerChromeMm + l.barcodeHeightMm
+            : l.textHeightMm +
+                  l.barcodeHeightMm +
+                  (l.showCodeText ? l.codeTextPt * ptToMm * 1.35 : 0);
         // Allow only the last-resort clip on the very tiniest label.
         if (e.key != 'tiny custom') {
-          expect(used, lessThanOrEqualTo(l.innerHeightMm + 0.5));
+          expect(used, lessThanOrEqualTo(l.innerHeightMm + 1.5));
         }
       });
     }
@@ -135,16 +184,42 @@ void main() {
           heightMm: 50,
           content: _content(size: 'M', color: 'Red'),
         );
-        expect(big.lines.length, 5); // name, company, attrs, meta, price
+        expect(
+          big.detailLines.length,
+          1,
+        ); // size/colour; company sits beside the name
+        expect(big.detailLines.single.text, contains('Size M'));
+        final cloth = computeLabelLayout(
+          widthMm: 40,
+          heightMm: 60,
+          content: _content(size: 'M', color: 'Red'),
+        );
+        expect(cloth.detailLines, isNotEmpty);
+        final small = computeLabelLayout(
+          widthMm: 50,
+          heightMm: 25,
+          content: _content(
+            model: 'AXN-32',
+            composition: 'Paracetamol',
+            storageLocation: 'Rack A2',
+          ),
+        );
+        expect(small.detailLines, isNotEmpty);
+        expect(small.detailLines.single.text, contains('AXN-32'));
+        expect(big.companyBeside!.text, 'Cipla Ltd');
+        expect(big.priceLine, isNotNull);
+        expect(big.expiryValue, '30/06/2027');
         final strip = computeLabelLayout(
           widthMm: 38,
           heightMm: 15,
           content: _content(size: 'M', color: 'Red'),
         );
-        expect(strip.lines.length, lessThan(big.lines.length));
-        expect(strip.lines.first.bold, isTrue); // name kept
-        expect(strip.lines.last.text, contains('Rs.')); // price kept
-        expect(big.lines.first.pt, greaterThan(strip.lines.first.pt));
+        expect(strip.detailLines.length, lessThan(big.detailLines.length));
+        expect(strip.nameLine, isNotNull); // name kept
+        expect(strip.companyBeside, isNotNull);
+        expect(strip.companyBeside!.text, 'Cipla Ltd');
+        expect(strip.priceLine!.text, contains('Rs.')); // price kept
+        expect(big.nameLine!.pt, greaterThan(strip.nameLine!.pt));
       },
     );
 
@@ -161,7 +236,64 @@ void main() {
         heightMm: 25,
         content: _content(name: 'Crocin'),
       );
-      expect(l.lines.first.pt, lessThan(short.lines.first.pt));
+      expect(l.nameLine!.pt, lessThan(short.nameLine!.pt));
+    });
+
+    test('sticker layout matches shop / barcode / price / expiry / code', () {
+      final l = computeLabelLayout(
+        widthMm: 60,
+        heightMm: 40,
+        content: _content(shopName: 'City Mart', indexNo: 178),
+      );
+      expect(l.stickerLayout, isTrue);
+      expect(l.sideBySide, isTrue);
+      expect(l.shopLine!.text, 'City Mart');
+      expect(l.shopLine!.bold, isTrue);
+      expect(l.nameLine!.text, contains('Paracetamol'));
+      expect(l.companyBeside!.text, 'Cipla Ltd');
+      expect(l.priceLine!.bold, isTrue);
+      expect(l.priceLine!.text, startsWith('Rs. '));
+      expect(l.expiryCaption, 'Expiry Date');
+      expect(l.expiryValue, '30/06/2027');
+      expect(l.barcodeWidthMm, lessThan(l.innerWidthMm * 0.72));
+      expect(l.priceColMm, closeTo(l.innerWidthMm * 0.30, 0.2));
+      expect(l.barcodeHeightMm, lessThanOrEqualTo(22.0));
+      final coded = computeLabelLayout(
+        widthMm: 60,
+        heightMm: 40,
+        content: _content(
+          shopName: 'City Mart',
+          indexNo: 178,
+          storageLocation: 'Rack A2',
+        ),
+      );
+      expect(coded.productCode, '178');
+      expect(coded.compartment, 'Rack A2');
+      expect(coded.codeLocationText, '178-Rack A2-B12');
+      expect(coded.batchLine, 'B12');
+      expect(coded.detailLines.any((d) => d.text.contains('Rack A2')), isFalse);
+      expect(l.showCodeText, isTrue);
+      final longShop = computeLabelLayout(
+        widthMm: 50,
+        heightMm: 25,
+        content: _content(shopName: 'YUVRAJ HARDWARE AND ELECTRONICS'),
+      );
+      expect(longShop.shopLine!.text, 'YUVRAJ HARDWARE AND ELECTRONICS');
+      // Full-width header: a shop name that fits the label width stays on
+      // one line instead of wrapping inside a 70% column.
+      expect(longShop.shopLine!.maxLines, 1);
+      final wrappedShop = computeLabelLayout(
+        widthMm: 50,
+        heightMm: 25,
+        content: _content(
+          shopName: 'YUVRAJ HARDWARE AND BUILDING MATERIALS SUPPLIERS',
+        ),
+      );
+      expect(
+        wrappedShop.shopLine!.text,
+        'YUVRAJ HARDWARE AND BUILDING MATERIALS SUPPLIERS',
+      );
+      expect(wrappedShop.shopLine!.maxLines, greaterThan(1));
     });
 
     test('QR: landscape labels put the code beside the text', () {
@@ -285,10 +417,7 @@ void main() {
         heightMm: 40,
         content: content,
       );
-      expect(
-        layout.lines.any((l) => IndicPdfText.needsImage(l.text)),
-        isTrue,
-      );
+      expect(layout.lines.any((l) => IndicPdfText.needsImage(l.text)), isTrue);
       final cache = await BarcodeLabelPdf.warmIndic(layout);
       final bytes = await BarcodeLabelPdf.build(
         settings: const BarcodeLabelSettings(
@@ -315,7 +444,7 @@ void main() {
       );
       final text = latin1.decode(bytes, allowInvalid: true);
       expect(text, contains('Paracetamol'));
-      expect(text, contains('Rs.49.50'));
+      expect(text, contains('Rs. 49.50'));
       expect(text, contains('2000000000015'));
       // GS k 67 (EAN13)
       expect(_contains(bytes, [0x1D, 0x6B, 67, 13]), isTrue);

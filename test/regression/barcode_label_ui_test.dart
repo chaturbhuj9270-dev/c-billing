@@ -49,6 +49,8 @@ void main() {
           mrp: 1599,
           batchLabel: 'BATCH-2025-001',
           expiry: DateTime(2027, 3, 1),
+          shopName: 'Sample Shop',
+          indexNo: 1001,
         );
         final layout = computeLabelLayout(
           widthMm: size[0],

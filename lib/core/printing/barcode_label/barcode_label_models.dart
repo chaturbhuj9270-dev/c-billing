@@ -103,7 +103,7 @@ class BarcodeLabelSettings {
     this.customHeightMm = 30,
     this.connection = LabelConnection.driver,
     this.gapMm = 2,
-    this.cutBorder = true,
+    this.cutBorder = false,
     this.includePrice = true,
     this.includeCompany = true,
     this.includeSizeColor = true,
@@ -152,6 +152,20 @@ class BarcodeLabelSettings {
 String formatLabelAmount(double v) =>
     v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
 
+/// How many characters of the company name print beside the product name.
+const int labelCompanyShortChars = 5;
+
+/// First [labelCompanyShortChars] of [company] for the sticker name row.
+/// Empty / blank companies return null. Uses runes so Devanagari is not
+/// split in the middle of a code point.
+String? labelCompanyShort(String? company) {
+  final t = company?.trim();
+  if (t == null || t.isEmpty) return null;
+  final runes = t.runes.toList();
+  if (runes.length <= labelCompanyShortChars) return t;
+  return String.fromCharCodes(runes.take(labelCompanyShortChars));
+}
+
 /// What is printed on one label.
 class LabelContent {
   final String name;
@@ -159,14 +173,34 @@ class LabelContent {
   final BarcodeFormat format;
   final String? company;
 
-  /// e.g. "Size M | Color Red"
+  /// Extra details printed only when the product has them, e.g.
+  /// "Size M | Color Red | AXN-32". Compartment is kept separate so the
+  /// sticker can print it in the right column.
   final String? attrs;
 
   /// e.g. "B#12 | Exp 06/27"
   final String? meta;
 
-  /// e.g. "Rs.99 (MRP 120)"
+  /// e.g. "Rs. 99 (MRP 120)"
   final String? priceText;
+
+  /// Shop / store name printed at the top of the sticker.
+  final String? shopName;
+
+  /// Human product code shown in the right column (index no, else barcode).
+  final String? productCode;
+
+  /// Compartment / rack / shelf, printed in the right column when present.
+  final String? compartment;
+
+  /// Caption above the expiry date, e.g. "Expiry Date".
+  final String? expiryCaption;
+
+  /// Expiry printed as DD/MM/YYYY.
+  final String? expiryValue;
+
+  /// Batch label kept for pharmacy stickers when batch/expiry is included.
+  final String? batchValue;
 
   const LabelContent({
     required this.name,
@@ -176,7 +210,20 @@ class LabelContent {
     this.attrs,
     this.meta,
     this.priceText,
+    this.shopName,
+    this.productCode,
+    this.compartment,
+    this.expiryCaption,
+    this.expiryValue,
+    this.batchValue,
   });
+
+  /// Code printed on the sticker footer: explicit product code, else barcode.
+  String get displayProductCode {
+    final t = productCode?.trim();
+    if (t != null && t.isNotEmpty) return t;
+    return code;
+  }
 
   factory LabelContent.build({
     required String name,
@@ -186,10 +233,17 @@ class LabelContent {
     String? company,
     String? size,
     String? color,
+    String? model,
+    String? composition,
+    String? storageLocation,
     double? price,
     double? mrp,
     String? batchLabel,
     DateTime? expiry,
+    String? shopName,
+    String? productCode,
+    String? expiryCaption,
+    int? indexNo,
   }) {
     String? clean(String? s) {
       final t = s?.trim();
@@ -198,29 +252,46 @@ class LabelContent {
 
     String? priceText;
     if (settings.includePrice && price != null && price > 0) {
-      priceText = 'Rs.${formatLabelAmount(price)}';
+      priceText = 'Rs. ${formatLabelAmount(price)}';
       if (mrp != null && mrp > price) {
         priceText = '$priceText (MRP ${formatLabelAmount(mrp)})';
       }
     }
 
-    String? attrs;
-    if (settings.includeSizeColor) {
-      final parts = <String>[
-        if (clean(size) != null) 'Size ${clean(size)}',
-        if (clean(color) != null) 'Color ${clean(color)}',
-      ];
-      if (parts.isNotEmpty) attrs = parts.join(' | ');
-    }
+    // Only fields the product actually has. Empty values stay off the label.
+    final detailParts = <String>[
+      if (settings.includeSizeColor && clean(size) != null)
+        'Size ${clean(size)}',
+      if (settings.includeSizeColor && clean(color) != null)
+        'Color ${clean(color)}',
+      if (clean(model) != null &&
+          clean(model)!.toLowerCase() != name.trim().toLowerCase())
+        clean(model)!,
+      if (clean(composition) != null) clean(composition)!,
+    ];
+    final attrs = detailParts.isEmpty ? null : detailParts.join(' | ');
 
     String? meta;
+    String? expiryValue;
+    String? batchValue;
     if (settings.includeBatchExpiry) {
+      // Labels print the batch without '#', so B#3 becomes B3.
+      final rawBatch = clean(batchLabel)?.replaceAll('#', '').trim();
+      batchValue = (rawBatch == null || rawBatch.isEmpty) ? null : rawBatch;
+      if (expiry != null) {
+        expiryValue =
+            '${expiry.day.toString().padLeft(2, '0')}/${expiry.month.toString().padLeft(2, '0')}/${expiry.year}';
+      }
       final parts = <String>[
-        if (clean(batchLabel) != null) clean(batchLabel)!,
-        if (expiry != null)
-          'Exp ${expiry.month.toString().padLeft(2, '0')}/${(expiry.year % 100).toString().padLeft(2, '0')}',
+        if (batchValue != null) batchValue,
+        if (expiryValue != null) expiryValue,
       ];
       if (parts.isNotEmpty) meta = parts.join(' | ');
+    }
+
+    String? resolvedCode = clean(productCode);
+    if (resolvedCode == null && indexNo != null && indexNo > 0) {
+      resolvedCode = indexNo.toString();
     }
 
     return LabelContent(
@@ -231,6 +302,14 @@ class LabelContent {
       attrs: attrs,
       meta: meta,
       priceText: priceText,
+      shopName: clean(shopName),
+      productCode: resolvedCode,
+      compartment: clean(storageLocation),
+      expiryCaption: expiryValue == null
+          ? null
+          : (clean(expiryCaption) ?? 'Expiry Date'),
+      expiryValue: expiryValue,
+      batchValue: batchValue,
     );
   }
 }

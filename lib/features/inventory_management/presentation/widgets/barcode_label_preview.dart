@@ -39,24 +39,78 @@ class BarcodeLabelPreview extends StatelessWidget {
         );
         double px(double mm) => mm * pxPerMm;
 
-        Widget text(LabelLine l) => Text(
+        Widget lineText(
+          LabelLine l, {
+          TextAlign align = TextAlign.left,
+          Color color = Colors.black,
+        }) => Text(
           l.text,
           maxLines: l.maxLines,
           overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
+          textAlign: align,
           style: TextStyle(
             fontFamily: 'Roboto',
             fontSize: px(l.pt * ptToMm),
             height: 1.2,
             fontWeight: l.bold ? FontWeight.w700 : FontWeight.w400,
+            color: color,
+          ),
+        );
+
+        Widget footerText(String text, {required TextAlign align}) => Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: align,
+          style: TextStyle(
+            fontFamily: 'Roboto',
+            fontSize: px(layout.footerPt * ptToMm),
+            height: 1.15,
+            fontWeight: FontWeight.w400,
             color: Colors.black,
           ),
         );
 
-        final lines = layout.lines.map(text).toList();
+        Widget nameRow({TextAlign nameAlign = TextAlign.left}) {
+          if (layout.nameLine == null) return const SizedBox.shrink();
+          if (layout.companyBeside == null) {
+            return lineText(layout.nameLine!, align: nameAlign);
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Flexible(child: lineText(layout.nameLine!, align: nameAlign)),
+              Text(
+                ' - ',
+                style: TextStyle(
+                  fontFamily: 'Roboto',
+                  fontSize: px(layout.nameLine!.pt * ptToMm),
+                  height: 1.2,
+                  color: Colors.black,
+                ),
+              ),
+              Flexible(
+                child: lineText(layout.companyBeside!, align: TextAlign.left),
+              ),
+            ],
+          );
+        }
 
         Widget body;
         if (layout.isQr) {
+          final lines = <Widget>[];
+          for (final l in layout.lines) {
+            if (layout.companyBeside != null &&
+                l.text == layout.companyBeside!.text) {
+              continue;
+            }
+            if (layout.nameLine != null && l.text == layout.nameLine!.text) {
+              lines.add(nameRow(nameAlign: TextAlign.left));
+            } else {
+              lines.add(lineText(l, align: TextAlign.center));
+            }
+          }
           final qr = SizedBox(
             width: px(layout.qrSizeMm),
             height: px(layout.qrSizeMm),
@@ -90,36 +144,7 @@ class BarcodeLabelPreview extends StatelessWidget {
             );
           }
         } else {
-          body = Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ...lines,
-              if (lines.isNotEmpty) SizedBox(height: px(0.8)),
-              SizedBox(
-                width: px(layout.barcodeWidthMm),
-                height: px(layout.barcodeHeightMm),
-                child: barcodeBuilder(
-                  px(layout.barcodeWidthMm),
-                  px(layout.barcodeHeightMm),
-                ),
-              ),
-              if (layout.showCodeText) ...[
-                SizedBox(height: px(0.4)),
-                Text(
-                  content.code,
-                  maxLines: 1,
-                  overflow: TextOverflow.clip,
-                  style: TextStyle(
-                    fontFamily: 'RobotoMono',
-                    fontSize: px(layout.codeTextPt * ptToMm),
-                    height: 1.1,
-                    color: Colors.black,
-                  ),
-                ),
-              ],
-            ],
-          );
+          body = _stickerBody(px, lineText, footerText, nameRow);
         }
 
         return Container(
@@ -128,8 +153,6 @@ class BarcodeLabelPreview extends StatelessWidget {
           padding: EdgeInsets.all(px(layout.padMm)),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(math.min(6, px(1.2))),
-            border: Border.all(color: const Color(0xFFCBD5E1)),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: 0.10),
@@ -138,16 +161,170 @@ class BarcodeLabelPreview extends StatelessWidget {
               ),
             ],
           ),
-          // Scales the content down instead of overflowing when the text needs
-          // slightly more room than the label has.
           child: ClipRect(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: SizedBox(width: px(layout.innerWidthMm), child: body),
+            child: SizedBox(
+              width: px(layout.innerWidthMm),
+              height: px(layout.innerHeightMm),
+              child: body,
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _stickerBody(
+    double Function(double mm) px,
+    Widget Function(LabelLine l, {TextAlign align, Color color}) lineText,
+    Widget Function(String text, {required TextAlign align}) footerText,
+    Widget Function({TextAlign nameAlign}) nameRow,
+  ) {
+    final barcode = SizedBox(
+      width: px(layout.barcodeWidthMm),
+      height: px(layout.barcodeHeightMm),
+      child: barcodeBuilder(
+        px(layout.barcodeWidthMm),
+        px(layout.barcodeHeightMm),
+      ),
+    );
+
+    Widget priceBlock({required TextAlign align}) {
+      if (layout.priceLine == null) return const SizedBox.shrink();
+      return lineText(layout.priceLine!, align: align);
+    }
+
+    Widget codeText() {
+      if (!layout.showCodeText) return const SizedBox.shrink();
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          content.code,
+          maxLines: 1,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontFamily: 'Roboto',
+            fontSize: px(layout.codeTextPt * ptToMm),
+            height: 1.15,
+            letterSpacing: 0.3,
+            color: Colors.black,
+          ),
+        ),
+      );
+    }
+
+    Widget expiryBlock() {
+      if (layout.expiryValue == null) {
+        return const SizedBox.shrink();
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (layout.expiryCaption != null)
+            footerText(layout.expiryCaption!, align: TextAlign.right),
+          if (layout.expiryValue != null)
+            Text(
+              layout.expiryValue!,
+              maxLines: 1,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontFamily: 'Roboto',
+                fontSize: px(layout.footerPt * ptToMm),
+                height: 1.15,
+                fontWeight: FontWeight.w700,
+                color: Colors.black,
+              ),
+            ),
+        ],
+      );
+    }
+
+    final identity = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: 70, child: nameRow(nameAlign: TextAlign.left)),
+        SizedBox(width: px(0.6)),
+        Expanded(
+          flex: 30,
+          child: layout.codeLocationText == null
+              ? const SizedBox.shrink()
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    layout.codeLocationText!,
+                    maxLines: 2,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      fontFamily: 'Roboto',
+                      fontSize: px(
+                        (layout.nameLine?.pt ?? layout.footerPt) * ptToMm,
+                      ),
+                      height: 1.2,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black,
+                    ),
+                  ),
+                ),
+        ),
+      ],
+    );
+
+    final left = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final d in layout.detailLines) lineText(d, align: TextAlign.left),
+        SizedBox(height: px(0.4)),
+        barcode,
+        codeText(),
+      ],
+    );
+
+    final right = SizedBox.expand(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.center,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            if (layout.priceLine != null) priceBlock(align: TextAlign.right),
+            if (layout.priceLine != null && layout.expiryValue != null)
+              SizedBox(height: px(0.8)),
+            expiryBlock(),
+          ],
+        ),
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (layout.shopLine != null)
+          lineText(layout.shopLine!, align: TextAlign.left),
+        identity,
+        Expanded(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                flex: 70,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(
+                    width: px(layout.innerWidthMm * 0.70),
+                    child: left,
+                  ),
+                ),
+              ),
+              SizedBox(width: px(0.6)),
+              Expanded(flex: 30, child: right),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

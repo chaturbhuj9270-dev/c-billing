@@ -10,6 +10,7 @@ import '../../../../core/printing/barcode_label/barcode_label_settings_service.d
 import '../../../../core/services/barcode_service.dart';
 import '../../../../core/services/language_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../shop/data/repositories/shop_repository.dart';
 import '../widgets/barcode_label_preview.dart';
 import '../widgets/barcode_label_ui_helpers.dart';
 import '../widgets/barcode_print_setup_panel.dart';
@@ -23,6 +24,7 @@ class BarcodeSettingsPage extends StatefulWidget {
 
 class _BarcodeSettingsPageState extends State<BarcodeSettingsPage> {
   final _svc = BarcodeLabelSettingsService.instance;
+  String _shopName = 'Shop Name';
 
   @override
   void initState() {
@@ -30,6 +32,19 @@ class _BarcodeSettingsPageState extends State<BarcodeSettingsPage> {
     _svc.ensureLoaded();
     _svc.addListener(_onChanged);
     LanguageService.instance.addListener(_onChanged);
+    _loadShopName();
+  }
+
+  Future<void> _loadShopName() async {
+    try {
+      final shop = await ShopRepository().getShopDetails();
+      final name = shop.shopName.trim();
+      if (!mounted || name.isEmpty) return;
+      if (shop.address.isEmpty && shop.phone.isEmpty && name == 'C-BIlling') {
+        return;
+      }
+      setState(() => _shopName = name);
+    } catch (_) {}
   }
 
   @override
@@ -59,6 +74,10 @@ class _BarcodeSettingsPageState extends State<BarcodeSettingsPage> {
       mrp: 120,
       batchLabel: 'B-102',
       expiry: DateTime.now().add(const Duration(days: 365)),
+      expiryCaption: l.expiryDate,
+      shopName: _shopName,
+      productCode: '1001',
+      storageLocation: 'A-12',
     );
     final layout = computeLabelLayout(
       widthMm: s.widthMm,
@@ -160,6 +179,8 @@ class _BarcodeSettingsPageState extends State<BarcodeSettingsPage> {
                     content.format,
                   ),
                   data: content.code,
+                  width: w,
+                  height: h,
                   drawText: false,
                   color: Colors.black,
                   backgroundColor: Colors.transparent,

@@ -22,6 +22,7 @@ import '../../../../core/printing/services/pos_printer_service.dart';
 import '../../../../common_widgets/printer_selection_widget.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
 import '../../../product/offline/entities/product_entity.dart';
+import '../../../shop/data/repositories/shop_repository.dart';
 import '../../offline/controllers/purchase_batch_offline_controller.dart';
 import '../../offline/entities/purchase_batch_entity.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
@@ -68,6 +69,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
   bool get _includeCompany => _labelSvc.settings.includeCompany;
   AppLocalizations get _l => barcodeL10n();
   bool _autoGenerate = true;
+  String? _shopName;
 
   // Controllers
   final _searchController = TextEditingController();
@@ -124,6 +126,23 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
     _labelSvc.ensureLoaded();
     _labelSvc.addListener(_onLabelSettingsChanged);
     _loadProducts();
+    _loadShopName();
+  }
+
+  Future<void> _loadShopName() async {
+    try {
+      final shop = await ShopRepository().getShopDetails();
+      final name = shop.shopName.trim();
+      // Skip the repository's empty fallback so a failed load does not print
+      // a placeholder shop name on every label.
+      if (!mounted || name.isEmpty) return;
+      if (shop.address.isEmpty && shop.phone.isEmpty && name == 'C-BIlling') {
+        return;
+      }
+      setState(() => _shopName = name);
+    } catch (_) {
+      // Label still prints without a shop name if details cannot be loaded.
+    }
   }
 
   void _onLabelSettingsChanged() {
@@ -252,6 +271,8 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
             return bw.BarcodeWidget(
               barcode: BarcodeService.instance.getBarcodeRenderer(format),
               data: data,
+              width: width,
+              height: height,
               drawText: false,
               color: AppTheme.black,
               backgroundColor: AppTheme.transparent,
@@ -461,7 +482,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
     String? batchLabel;
     if (b != null) {
       final n = b.batchNumber?.trim();
-      batchLabel = (n != null && n.isNotEmpty) ? n : 'B#${b.id}';
+      batchLabel = (n != null && n.isNotEmpty) ? n : 'B${b.id}';
     }
     return LabelContent.build(
       name: p?.name ?? '',
@@ -471,10 +492,16 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
       company: p?.companyName,
       size: p?.size,
       color: p?.color,
+      model: b?.modelName,
+      composition: p?.composition,
+      storageLocation: p?.storageLocation,
       price: b?.sellingPrice ?? p?.salesPrice,
       mrp: p?.mrp,
       batchLabel: batchLabel,
       expiry: b?.expiryDate,
+      expiryCaption: _l.expiryDate,
+      shopName: _shopName,
+      indexNo: p?.indexNo,
     );
   }
 

@@ -104,6 +104,19 @@ class BarcodeLabelTspl {
     var textLeft = padD;
     var textW = innerW;
     final isQr = content.format == BarcodeFormat.qrCode;
+    if (layout.stickerLayout) {
+      _writeStickerTspl(
+        cmds: cmds,
+        dots: dots,
+        padD: padD,
+        innerW: innerW,
+        content: content,
+        layout: layout,
+        dpi: dpi,
+      );
+      cmds.add('PRINT 1,${copies < 1 ? 1 : copies}');
+      return ascii.encode('${cmds.join('\r\n')}\r\n');
+    }
 
     if (isQr && layout.qrLeft) {
       final qrDots = dots(layout.qrSizeMm).round();
@@ -123,7 +136,17 @@ class BarcodeLabelTspl {
       final font = fontFor(line.pt, dpi);
       final maxChars = textW ~/ font.$2;
       if (maxChars < 1) continue;
-      final text = sanitize(line.text);
+      var text = sanitize(line.text);
+      if (layout.nameLine != null &&
+          line.text == layout.nameLine!.text &&
+          layout.companyBeside != null) {
+        final company = sanitize(layout.companyBeside!.text);
+        final nameMax = maxChars - company.length - 1;
+        if (nameMax > 0 && text.length > nameMax) {
+          text = text.substring(0, nameMax);
+        }
+        text = nameMax > 0 ? '$text $company' : company;
+      }
       final chunks = <String>[];
       if (line.maxLines <= 1 || text.length <= maxChars) {
         chunks.add(text.length > maxChars ? text.substring(0, maxChars) : text);
@@ -179,6 +202,162 @@ class BarcodeLabelTspl {
 
     cmds.add('PRINT 1,${copies < 1 ? 1 : copies}');
     return ascii.encode('${cmds.join('\r\n')}\r\n');
+  }
+
+  static void _writeStickerTspl({
+    required List<String> cmds,
+    required double Function(double mm) dots,
+    required int padD,
+    required int innerW,
+    required LabelContent content,
+    required LabelLayout layout,
+    required int dpi,
+  }) {
+    var y = padD;
+    final leftW = (innerW * 0.70).round();
+    final rightX = padD + leftW + dots(0.6).round();
+    final bodyBottom = padD + dots(layout.innerHeightMm).round();
+
+    void writeCol(LabelLine line, int colW) {
+      final font = fontFor(line.pt, dpi);
+      final maxChars = colW ~/ font.$2;
+      if (maxChars < 1) return;
+      var text = sanitize(line.text);
+      final chunks = <String>[];
+      while (text.isNotEmpty && chunks.length < line.maxLines) {
+        if (text.length <= maxChars) {
+          chunks.add(text);
+          text = '';
+        } else {
+          var cut = text.lastIndexOf(' ', maxChars);
+          if (cut <= 0) cut = maxChars;
+          chunks.add(text.substring(0, cut).trim());
+          text = text.substring(cut).trim();
+        }
+      }
+      for (final chunk in chunks) {
+        cmds.add('TEXT $padD,$y,"${font.$1}",0,1,1,"$chunk"');
+        y += (font.$3 * 1.15).round();
+      }
+    }
+
+    // Shop name is the merged header across the full label width.
+    if (layout.shopLine != null) writeCol(layout.shopLine!, innerW);
+
+    if (layout.nameLine != null) {
+      final company = layout.companyBeside?.text;
+      final combined = company == null || company.isEmpty
+          ? layout.nameLine!.text
+          : '${layout.nameLine!.text} - $company';
+      final loc = layout.codeLocationText;
+      final nameFont = fontFor(layout.nameLine!.pt, dpi);
+      final locText = loc == null ? '' : sanitize(loc);
+      final rowY = y;
+      writeCol(
+        LabelLine(
+          combined,
+          layout.nameLine!.pt,
+          maxLines: layout.nameLine!.maxLines,
+        ),
+        leftW,
+      );
+      if (locText.isNotEmpty) {
+        var shown = locText;
+        final rightW = innerW - leftW;
+        final maxLoc = rightW ~/ nameFont.$2;
+        if (maxLoc > 0 && shown.length > maxLoc) {
+          shown = shown.substring(shown.length - maxLoc);
+        }
+        final x = padD + innerW - shown.length * nameFont.$2;
+        cmds.add(
+          'TEXT ${x < rightX ? rightX : x},$rowY,"${nameFont.$1}",0,1,1,"$shown"',
+        );
+      }
+    }
+    for (final d in layout.detailLines) {
+      writeCol(d, leftW);
+    }
+
+    y += dots(0.4).round();
+    final modules = _modules(content.format, content.code);
+    final barArea = dots(layout.barcodeWidthMm).round();
+    var narrow = barArea ~/ modules;
+    if (narrow < 1) narrow = 1;
+    if (narrow > 8) narrow = 8;
+    final barH = dots(layout.barcodeHeightMm).round();
+    final wide = content.format == BarcodeFormat.code39
+        ? narrow * 3
+        : narrow * 2;
+    cmds.add(
+      'BARCODE $padD,$y,"${_barcodeType(content.format)}",$barH,0,0,$narrow,$wide,"${sanitize(content.code)}"',
+    );
+
+    final priceFont = layout.priceLine == null
+        ? null
+        : fontFor(layout.priceLine!.pt, dpi);
+    final footerFont = fontFor(
+      layout.footerPt > 0 ? layout.footerPt : minLabelPt,
+      dpi,
+    );
+    var rightLines = 0;
+    if (layout.priceLine != null) rightLines += 1;
+    if (layout.expiryCaption != null && layout.expiryCaption!.isNotEmpty) {
+      rightLines += 1;
+    }
+    if (layout.expiryValue != null && layout.expiryValue!.isNotEmpty) {
+      rightLines += 1;
+    }
+    final priceH = priceFont == null ? 0 : (priceFont.$3 * 1.15).round();
+    final footerH = (footerFont.$3 * 1.15).round();
+    final gapH = layout.priceLine != null && rightLines > 1
+        ? dots(0.8).round()
+        : 0;
+    final blockH =
+        priceH +
+        gapH +
+        (rightLines - (layout.priceLine != null ? 1 : 0)) * footerH;
+    // Price and expiry centre in the column beside the barcode, under the
+    // product-name row.
+    final priceTop = y;
+    final bodyH = bodyBottom - priceTop;
+    var rightY = priceTop + ((bodyH - blockH) ~/ 2);
+    if (rightY < priceTop) rightY = priceTop;
+
+    void writeRight(String raw, int atY, (String, int, int) font) {
+      var text = sanitize(raw);
+      final maxChars = (innerW - leftW) ~/ font.$2;
+      if (maxChars > 0 && text.length > maxChars) {
+        text = text.substring(0, maxChars);
+      }
+      final x = padD + innerW - text.length * font.$2;
+      cmds.add(
+        'TEXT ${x < rightX ? rightX : x},$atY,"${font.$1}",0,1,1,"$text"',
+      );
+    }
+
+    if (layout.priceLine != null && priceFont != null) {
+      writeRight(layout.priceLine!.text, rightY, priceFont);
+      rightY += priceH + gapH;
+    }
+    if (layout.expiryCaption != null && layout.expiryCaption!.isNotEmpty) {
+      writeRight(layout.expiryCaption!, rightY, footerFont);
+      rightY += footerH;
+    }
+    if (layout.expiryValue != null && layout.expiryValue!.isNotEmpty) {
+      writeRight(layout.expiryValue!, rightY, footerFont);
+    }
+
+    y += barH + dots(0.3).round();
+    if (layout.showCodeText) {
+      final font = fontFor(layout.codeTextPt, dpi);
+      var code = sanitize(content.code);
+      final maxChars = leftW ~/ font.$2;
+      if (maxChars > 0 && code.length > maxChars) {
+        code = code.substring(0, maxChars);
+      }
+      final x = padD + ((leftW - code.length * font.$2) ~/ 2);
+      cmds.add('TEXT ${x < padD ? padD : x},$y,"${font.$1}",0,1,1,"$code"');
+    }
   }
 
   static int _qrCell(int sideDots, String data) {

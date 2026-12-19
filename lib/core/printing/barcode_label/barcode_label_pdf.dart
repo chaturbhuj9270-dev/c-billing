@@ -30,34 +30,55 @@ class BarcodeLabelPdf {
   }) {
     final barcode = BarcodeService.instance.getBarcodeRenderer(c.format);
 
+    pw.Widget pdfLine(
+      LabelLine line, {
+      pw.TextAlign align = pw.TextAlign.left,
+    }) {
+      final style = pw.TextStyle(
+        fontSize: line.pt,
+        height: 1.2,
+        fontWeight: line.bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+      );
+      if (indic != null) {
+        return indic.text(
+          line.text,
+          maxLines: line.maxLines,
+          textAlign: align,
+          style: style,
+        );
+      }
+      return pw.Text(
+        line.text,
+        maxLines: line.maxLines,
+        textAlign: align,
+        style: style,
+      );
+    }
+
+    pw.Widget pdfNameRow() {
+      if (l.nameLine == null) return pw.SizedBox();
+      if (l.companyBeside == null) {
+        return pdfLine(l.nameLine!);
+      }
+      return pw.Row(
+        crossAxisAlignment: pw.CrossAxisAlignment.end,
+        children: [
+          pw.Flexible(child: pdfLine(l.nameLine!)),
+          pdfLine(LabelLine(' - ', l.nameLine!.pt)),
+          pw.Flexible(child: pdfLine(l.companyBeside!)),
+        ],
+      );
+    }
+
     final texts = pw.Column(
       mainAxisSize: pw.MainAxisSize.min,
       crossAxisAlignment: pw.CrossAxisAlignment.center,
       children: [
         for (final line in l.lines)
-          indic != null
-              ? indic.text(
-                  line.text,
-                  maxLines: line.maxLines,
-                  textAlign: pw.TextAlign.center,
-                  style: pw.TextStyle(
-                    fontSize: line.pt,
-                    height: 1.2,
-                    fontWeight:
-                        line.bold ? pw.FontWeight.bold : pw.FontWeight.normal,
-                  ),
-                )
-              : pw.Text(
-                  line.text,
-                  maxLines: line.maxLines,
-                  textAlign: pw.TextAlign.center,
-                  style: pw.TextStyle(
-                    fontSize: line.pt,
-                    height: 1.2,
-                    fontWeight:
-                        line.bold ? pw.FontWeight.bold : pw.FontWeight.normal,
-                  ),
-                ),
+          if (l.nameLine != null && line.text == l.nameLine!.text)
+            pdfNameRow()
+          else
+            pdfLine(line, align: pw.TextAlign.center),
       ],
     );
 
@@ -87,19 +108,115 @@ class BarcodeLabelPdf {
               ],
             );
     } else {
-      final codeTextMm = l.showCodeText ? l.codeTextPt * ptToMm * 1.35 : 0.0;
-      body = pw.Column(
+      pw.Widget footerCell(String? text, pw.TextAlign align) {
+        if (text == null || text.isEmpty) return pw.SizedBox();
+        return pdfLine(LabelLine(text, l.footerPt), align: align);
+      }
+
+      final bars = pw.BarcodeWidget(
+        barcode: barcode,
+        data: c.code,
+        width: l.barcodeWidthMm * _mm,
+        height: l.barcodeHeightMm * _mm,
+        drawText: false,
+      );
+
+      pw.Widget expiryBlock() {
+        if (l.expiryValue == null) {
+          return pw.SizedBox();
+        }
+        return pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.end,
+          mainAxisSize: pw.MainAxisSize.min,
+          children: [
+            if (l.expiryCaption != null)
+              footerCell(l.expiryCaption, pw.TextAlign.right),
+            if (l.expiryValue != null)
+              pdfLine(
+                LabelLine(l.expiryValue!, l.footerPt, bold: true),
+                align: pw.TextAlign.right,
+              ),
+          ],
+        );
+      }
+
+      pw.Widget identityRow() {
+        return pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Expanded(flex: 70, child: pdfNameRow()),
+            pw.SizedBox(width: 0.6 * _mm),
+            pw.Expanded(
+              flex: 30,
+              child: l.codeLocationText == null
+                  ? pw.SizedBox()
+                  : pdfLine(
+                      LabelLine(
+                        l.codeLocationText!,
+                        l.nameLine?.pt ?? l.footerPt,
+                        bold: true,
+                        maxLines: 2,
+                      ),
+                      align: pw.TextAlign.right,
+                    ),
+            ),
+          ],
+        );
+      }
+
+      final leftBars = pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
         children: [
-          pw.Expanded(child: pw.Center(child: texts)),
-          pw.SizedBox(height: 1 * _mm),
-          pw.BarcodeWidget(
-            barcode: barcode,
-            data: c.code,
-            width: l.barcodeWidthMm * _mm,
-            height: (l.barcodeHeightMm + codeTextMm) * _mm,
-            drawText: l.showCodeText,
-            textPadding: 1,
-            textStyle: pw.TextStyle(fontSize: l.codeTextPt),
+          bars,
+          if (l.showCodeText)
+            pw.Text(
+              c.code,
+              textAlign: pw.TextAlign.center,
+              maxLines: 1,
+              style: pw.TextStyle(fontSize: l.codeTextPt, height: 1.15),
+            ),
+        ],
+      );
+
+      body = pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+        children: [
+          if (l.shopLine != null) pdfLine(l.shopLine!),
+          identityRow(),
+          pw.Expanded(
+            child: pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+              children: [
+                pw.Expanded(
+                  flex: 70,
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+                    children: [
+                      for (final d in l.detailLines) pdfLine(d),
+                      pw.Spacer(),
+                      leftBars,
+                    ],
+                  ),
+                ),
+                pw.SizedBox(width: 0.6 * _mm),
+                pw.Expanded(
+                  flex: 30,
+                  child: pw.Center(
+                    child: pw.Column(
+                      mainAxisSize: pw.MainAxisSize.min,
+                      crossAxisAlignment: pw.CrossAxisAlignment.end,
+                      children: [
+                        if (l.priceLine != null)
+                          pdfLine(l.priceLine!, align: pw.TextAlign.right),
+                        if (l.priceLine != null && l.expiryValue != null)
+                          pw.SizedBox(height: 0.8 * _mm),
+                        expiryBlock(),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       );
@@ -113,7 +230,7 @@ class BarcodeLabelPdf {
           padding: pw.EdgeInsets.all(l.padMm * _mm),
           decoration: border
               ? pw.BoxDecoration(
-                  border: pw.Border.all(width: 0.3, color: PdfColors.grey600),
+                  border: pw.Border.all(width: 0.6, color: PdfColors.black),
                 )
               : null,
           child: body,
@@ -126,10 +243,17 @@ class BarcodeLabelPdf {
   static Future<IndicPdfTextCache> warmIndic(LabelLayout layout) async {
     final sizes = <double>{
       for (final line in layout.lines) line.pt,
+      if (layout.companyBeside != null) layout.companyBeside!.pt,
+      if (layout.nameLine != null) layout.nameLine!.pt,
+      if (layout.footerPt > 0) layout.footerPt,
     };
     final cache = IndicPdfTextCache();
     await cache.warm(
-      layout.lines.map((l) => l.text),
+      [
+        ...layout.lines.map((l) => l.text),
+        if (layout.companyBeside != null) layout.companyBeside!.text,
+        if (layout.codeLocationText != null) layout.codeLocationText!,
+      ],
       fontSizes: sizes,
       fontWeights: const [FontWeight.w400, FontWeight.w700],
     );
@@ -168,7 +292,7 @@ class BarcodeLabelPdf {
             build: (_) {
               // Capture cache inside build (same pattern as PdfBillService).
               final cache = indic;
-              return buildLabel(layout, content, indic: cache);
+              return buildLabel(layout, content, border: false, indic: cache);
             },
           ),
         );
@@ -191,7 +315,11 @@ class BarcodeLabelPdf {
             final rows = <pw.Widget>[];
             for (var r = 0; r * grid.cols < onPage; r++) {
               final cells = <pw.Widget>[];
-              for (var c = 0; c < grid.cols && r * grid.cols + c < onPage; c++) {
+              for (
+                var c = 0;
+                c < grid.cols && r * grid.cols + c < onPage;
+                c++
+              ) {
                 if (c > 0) cells.add(pw.SizedBox(width: grid.gapMm * _mm));
                 cells.add(
                   buildLabel(
