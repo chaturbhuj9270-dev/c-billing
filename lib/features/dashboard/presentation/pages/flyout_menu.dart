@@ -80,35 +80,15 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
         trailing: _twoStepEnabled ? 'On' : 'Off',
       ),
     ];
+    // Day-to-day ops (Reports / Expenses / GST) live in Quick Actions + side
+    // rail. Flyout keeps shop profile + staff admin only.
     final business = <_MenuItem>[
-      // Always show — kinds inside the hub are access-filtered.
-      _MenuItem(
-        icon: Icons.assessment_outlined,
-        label: 'Business reports',
-        route: 'Reports',
-        color: AppTheme.primary,
-        usesBrandAccent: true,
-      ),
-      if (access.canAccessShellIndex(WebShell.gst))
-        _MenuItem(
-          icon: Icons.account_balance_rounded,
-          label: _localizations.gstModuleTitle,
-          route: 'Gst',
-          color: AppTheme.greenPrimary,
-        ),
       if (access.canAccessShellIndex(WebShell.shop))
         _MenuItem(
           icon: Icons.storefront_outlined,
           label: _localizations.shopDetails,
           route: 'ShopDetails',
           color: AppTheme.toneBlue,
-        ),
-      if (access.canAccessShellIndex(WebShell.expenses))
-        _MenuItem(
-          icon: Icons.account_balance_wallet_outlined,
-          label: 'Expenses',
-          route: 'Expenses',
-          color: AppTheme.toneRose,
         ),
     ];
     // Employees live under Manage on the side rail; keep a flyout shortcut for phone.
@@ -151,7 +131,7 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
     ];
     return [
       if (account.isNotEmpty) _MenuSection(title: 'Account', items: account),
-      _MenuSection(title: 'Business', items: business),
+      if (business.isNotEmpty) _MenuSection(title: 'Business', items: business),
       if (manage.isNotEmpty) _MenuSection(title: 'Manage', items: manage),
       _MenuSection(title: _localizations.settings, items: preferences),
     ];

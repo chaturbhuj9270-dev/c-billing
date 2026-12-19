@@ -4816,7 +4816,7 @@
     {
       "id": "gst-module",
       "name": "GST Module with Summary, Registers & Tally/CA Exports",
-      "description": "Read-only offline-first GST module accessible from Quick Actions, Flyout Menu, and Desktop Side Nav with GSTR-1, GSTR-2 ITC, GSTR-3B, HSN summary, pre-filing audit checks, and multi-format exports (PDF, CA Excel CSV, TallyPrime XML, Tally Excel CSV, GSTR-1 JSON).",
+      "description": "Read-only offline-first GST module accessible from Quick Actions and Desktop Side Nav with GSTR-1, GSTR-2 ITC, GSTR-3B, HSN summary, pre-filing audit checks, and multi-format exports (PDF, CA Excel CSV, TallyPrime XML, Tally Excel CSV, GSTR-1 JSON).",
       "files": [
         "lib/features/gst/domain/gst_models.dart",
         "lib/features/gst/domain/gst_summary_engine.dart",
@@ -4829,7 +4829,6 @@
         "lib/features/dashboard/presentation/pages/web_shell.dart",
         "lib/core/access/app_module.dart",
         "lib/common_widgets/quick_actions_overlay.dart",
-        "lib/features/dashboard/presentation/pages/flyout_menu.dart",
         "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
         "lib/features/gst/data/services/gst_tally_pdf_builder.dart",
         "lib/features/gst/data/services/gst_tally_csv_builder.dart",
@@ -7091,11 +7090,12 @@
     {
       "id": "quick-actions-sheet",
       "name": "Quick Actions drawer (usage order + form-sheet chrome)",
-      "description": "Bottom Quick Actions sheet opens from dashboard/billing, lists every existing shell destination the user can access, ordered most-used-first for retail billing, and uses the shared Add Customer / AppFormSheetHeader green chrome without Cancel/Add footer buttons.",
+      "description": "Bottom Quick Actions sheet opens from dashboard/billing, lists non-bottom-tab shell modules the user can access (invoices, catalog, parties, returns, orders, expenses, reports, tools, GST), ordered most-used-first, with AppFormSheetHeader chrome and no Cancel/Add footer.",
       "files": [
         "lib/common_widgets/quick_actions_overlay.dart",
         "lib/common_widgets/quick_actions_order.dart",
         "lib/common_widgets/app_form_sheet.dart",
+        "lib/features/dashboard/presentation/pages/flyout_menu.dart",
         "lib/core/localization/english.dart",
         "lib/core/localization/hindi.dart",
         "lib/core/localization/marathi.dart",
@@ -7103,11 +7103,12 @@
       ],
       "invariants": [
         "showQuickActionsSheet and QuickActionsPanel remain the public entry points; GlobalQuickActionsFAB still opens the same panel.",
-        "Action display order is locked by kQuickActionsDisplayOrder / orderQuickActionIds (billing, invoices, products, customers, availability, purchase, suppliers, companies, purchaseReturn, events, quotations, barcode, gst). Every existing Quick Action is preserved; AccessControlService.canAccessShellIndex still gates each tile.",
+        "Quick Actions omit bottom-tab destinations (Customers, Billing, Stock/Availability, Purchase). Order is locked by kQuickActionsDisplayOrder / orderQuickActionIds (invoices, products, suppliers, companies, purchaseReturn, events, quotations, expenses, reports, barcode, gst). AccessControlService.canAccessShellIndex still gates each tile.",
+        "Expenses and Business reports moved from flyout Business into Quick Actions; GST stays on Quick Actions (and desktop side nav). Flyout keeps Account (profile/password/2FA), Shop Details, Employees (owner), and Settings (language/theme/legal) — not day-to-day ops hubs.",
         "Quick Actions uses AppFormSheetHeader (green icon tile + title + circular close) and light scaffold body with white bordered tiles — not the old GlassSheetHandle + plain serif title row. No AppFormSheetFooter Cancel/Add buttons (navigation-only).",
         "WebShell.gst remains reachable from Quick Actions for owners; employee permission filtering via canAccessShellIndex is unchanged.",
         "No Timer.periodic, no Firestore collection .snapshots(), and no customer ledger writes from Quick Actions.",
-        "jumpToAnySection subtitle exists in english, hindi and marathi localization files."
+        "jumpToAnySection and businessReports exist in english, hindi and marathi localization files."
       ],
       "anchors": [
         {
@@ -7116,7 +7117,11 @@
         },
         {
           "file": "lib/common_widgets/quick_actions_order.dart",
-          "contains": "QuickActionIds.billing,"
+          "contains": "QuickActionIds.expenses,"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_order.dart",
+          "contains": "QuickActionIds.reports,"
         },
         {
           "file": "lib/common_widgets/quick_actions_order.dart",
@@ -7140,6 +7145,14 @@
         },
         {
           "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "ExpensesPage"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "UnifiedReportsPage"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
           "contains": "canAccessShellIndex"
         },
         {
@@ -7147,8 +7160,16 @@
           "contains": "orderQuickActionIds"
         },
         {
+          "file": "lib/features/dashboard/presentation/pages/flyout_menu.dart",
+          "contains": "route: 'ShopDetails'"
+        },
+        {
           "file": "lib/core/localization/english.dart",
           "contains": "jumpToAnySection = 'Jump to any section'"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "businessReports = 'Business reports'"
         },
         {
           "file": "lib/core/localization/hindi.dart",
@@ -7160,6 +7181,16 @@
         }
       ],
       "forbidden": [
+        {
+          "file": "lib/common_widgets/quick_actions_order.dart",
+          "contains": "QuickActionIds.billing",
+          "why": "Billing is on the bottom tab — not a Quick Action"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_order.dart",
+          "contains": "QuickActionIds.customers",
+          "why": "Customers is on the bottom tab — not a Quick Action"
+        },
         {
           "file": "lib/common_widgets/quick_actions_overlay.dart",
           "contains": "GlassSheetHandle()",

@@ -719,6 +719,7 @@ class HindiLocalization {
   static const String clients = 'ग्राहक';
   static const String purchases = 'खरीदारी';
   static const String reports = 'रिपोर्ट';
+  static const String businessReports = 'व्यवसाय रिपोर्ट';
   static const String reportsComingSoon = 'रिपोर्ट पेज जल्द आ रहा है';
   static const String invoicesComingSoon = 'इनवॉइस पेज जल्द आ रहा है';
   static const String logout = 'लॉगआउट';

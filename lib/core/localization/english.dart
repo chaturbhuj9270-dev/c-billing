@@ -714,6 +714,7 @@ class EnglishLocalization {
   static const String clients = 'Clients';
   static const String purchases = 'Purchases';
   static const String reports = 'Reports';
+  static const String businessReports = 'Business reports';
   static const String reportsComingSoon = 'Reports page coming soon';
   static const String invoicesComingSoon = 'Invoices page coming soon';
   static const String logout = 'Logout';

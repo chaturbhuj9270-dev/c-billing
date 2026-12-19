@@ -721,6 +721,7 @@ class MarathiLocalization {
   static const String clients = 'ग्राहक';
   static const String purchases = 'खरेदी';
   static const String reports = 'अहवाल';
+  static const String businessReports = 'व्यवसाय अहवाल';
   static const String reportsComingSoon = 'अहवाल पृष्ठ लवकरच येत आहे';
   static const String invoicesComingSoon = 'इनव्हॉइस पृष्ठ लवकरच येत आहे';
   static const String logout = 'लॉगआउट';

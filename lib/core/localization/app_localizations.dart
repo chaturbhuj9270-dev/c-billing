@@ -7026,6 +7026,17 @@ class AppLocalizations {
     }
   }
 
+  String get businessReports {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.businessReports;
+      case 'Marathi':
+        return MarathiLocalization.businessReports;
+      default:
+        return EnglishLocalization.businessReports;
+    }
+  }
+
   String get reportsComingSoon {
     switch (languageCode) {
       case 'Hindi':

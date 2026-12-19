@@ -8,10 +8,7 @@ import 'quick_actions_order.dart';
 import '../core/localization/app_localizations.dart';
 import '../core/services/language_service.dart';
 import '../core/access/access_control_service.dart';
-import '../features/availability/presentation/pages/availability_page.dart';
-import '../features/billing/presentation/pages/billing_page.dart';
 import '../features/billing/presentation/pages/bills_list_page.dart';
-import '../features/inventory_management/presentation/pages/enhanced_purchase_screen.dart';
 import '../features/inventory_management/presentation/pages/enhanced_product_page.dart';
 import '../features/supplier/presentation/pages/enhanced_supplier_page.dart';
 import '../features/company/presentation/pages/enhanced_company_page.dart';
@@ -20,7 +17,8 @@ import '../features/event_order/presentation/pages/event_order_list_page.dart';
 import '../features/quotation/presentation/pages/quotation_list_page.dart';
 import '../features/inventory_management/presentation/pages/barcode_generator_page.dart';
 import '../features/gst/presentation/pages/gst_module_page.dart';
-import '../features/customer/presentation/pages/enhanced_customer_page.dart';
+import '../features/expense/presentation/pages/expenses_page.dart';
+import '../features/reports/presentation/pages/unified_reports_page.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 
 // Data class for a quick-action item
@@ -92,57 +90,7 @@ List<QuickActionItem> buildQuickActionItems(
     if (access.canAccessShellIndex(shellIndex)) byId[id] = item;
   }
 
-  put(
-    QuickActionIds.customers,
-    WebShell.customers,
-    QuickActionItem(
-      id: QuickActionIds.customers,
-      icon: Icons.people_rounded,
-      label: l10n.customers,
-      color: AppTheme.toneCyan,
-      gradient: const [AppTheme.cyan600, AppTheme.cyan700],
-      onTap: () => open(const EnhancedCustomerPage(), WebShell.customers),
-    ),
-  );
-  put(
-    QuickActionIds.billing,
-    WebShell.billing,
-    QuickActionItem(
-      id: QuickActionIds.billing,
-      icon: Icons.receipt_long_rounded,
-      label: l10n.billing,
-      color: AppTheme.toneBlue,
-      gradient: const [AppTheme.paletteFF667EEA, AppTheme.paletteFF764BA2],
-      onTap: () => open(const BillingPage(), WebShell.billing),
-    ),
-  );
-  put(
-    QuickActionIds.availability,
-    WebShell.availability,
-    QuickActionItem(
-      id: QuickActionIds.availability,
-      icon: Icons.event_available_rounded,
-      label: l10n.availability,
-      color: AppColors.action(context),
-      gradient: [
-        AppColors.brand(context).primaryLight,
-        AppColors.action(context),
-      ],
-      onTap: () => open(const AvailabilityPage(), WebShell.availability),
-    ),
-  );
-  put(
-    QuickActionIds.purchase,
-    WebShell.purchase,
-    QuickActionItem(
-      id: QuickActionIds.purchase,
-      icon: Icons.shopping_cart_rounded,
-      label: l10n.purchase,
-      color: AppTheme.toneAmber,
-      gradient: const [AppTheme.orange900, AppTheme.amber800],
-      onTap: () => open(const EnhancedPurchaseScreen(), WebShell.purchase),
-    ),
-  );
+  // Bottom tabs (Customers / Billing / Stock / Purchase) are omitted here.
   put(
     QuickActionIds.invoices,
     WebShell.invoices,
@@ -225,6 +173,30 @@ List<QuickActionItem> buildQuickActionItems(
       color: AppTheme.blue300,
       gradient: const [AppTheme.blue800, AppTheme.blue400],
       onTap: () => open(const QuotationListPage(), WebShell.quotations),
+    ),
+  );
+  put(
+    QuickActionIds.expenses,
+    WebShell.expenses,
+    QuickActionItem(
+      id: QuickActionIds.expenses,
+      icon: Icons.account_balance_wallet_outlined,
+      label: l10n.dashExpenses,
+      color: AppTheme.toneRose,
+      gradient: const [AppTheme.paletteFFEE5A24, AppTheme.orange900],
+      onTap: () => open(const ExpensesPage(), WebShell.expenses),
+    ),
+  );
+  put(
+    QuickActionIds.reports,
+    WebShell.reports,
+    QuickActionItem(
+      id: QuickActionIds.reports,
+      icon: Icons.assessment_outlined,
+      label: l10n.businessReports,
+      color: AppTheme.primary,
+      gradient: const [AppTheme.paletteFF667EEA, AppTheme.paletteFF764BA2],
+      onTap: () => open(const UnifiedReportsPage(), WebShell.reports),
     ),
   );
   put(
