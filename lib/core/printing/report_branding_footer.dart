@@ -6,19 +6,24 @@ import 'package:pdf/widgets.dart' as pw;
 /// Shared c-billings.com branding for user-facing report / invoice PDFs.
 ///
 /// Load once via [ensureLogoLoaded], then:
-/// - [topRightMark] / [withTopRightMark] for a small logo + visit line at the
+/// - [topRightMark] / [withTopRightMark] for a one-row logo + visit line at the
 ///   top-right of every report page header
-/// - [build] / [below] for the centered page footer
-/// Thermal ESC/POS uses [thermalVisitLine] (text only).
+/// - [build] / [below] for the bottom-right page footer
+/// Logo width and height match the visit-line label. Thermal ESC/POS uses
+/// [thermalVisitLine] (text only).
 abstract final class ReportBrandingFooter {
   static const String visitLine = 'Visit www.cbillings.com';
   static const String logoAssetPath = 'assets/images/app_logo.png';
 
-  /// Compact logo height (16–24pt range).
-  static const double defaultLogoHeight = 18;
+  /// Small visit-line size, 40% below the previous 7pt mark.
+  /// Logo width and height use the same value.
+  static const double labelFontSize = 4.2;
 
-  /// Smaller mark for top-right report headers (keeps chrome light).
-  static const double headerLogoHeight = 14;
+  /// Logo side length, kept equal to [labelFontSize].
+  static const double defaultLogoHeight = labelFontSize;
+
+  /// Header mark uses the same label-sized logo.
+  static const double headerLogoHeight = labelFontSize;
 
   static Uint8List? _logoBytes;
   static pw.ImageProvider? _logoImage;
@@ -50,63 +55,55 @@ abstract final class ReportBrandingFooter {
     _logoImage = bytes.isEmpty ? null : pw.MemoryImage(bytes);
   }
 
-  /// Compact centered logo + visit line.
-  static pw.Widget build({double logoHeight = defaultLogoHeight}) {
+  /// One row: label-sized logo beside the small visit line.
+  static pw.Widget _markRow() {
     final image = _logoImage;
-    return pw.Padding(
-      padding: const pw.EdgeInsets.only(top: 6),
-      child: pw.Center(
-        child: pw.Column(
-          mainAxisSize: pw.MainAxisSize.min,
-          crossAxisAlignment: pw.CrossAxisAlignment.center,
-          children: [
-            if (image != null) ...[
-              pw.Image(
-                image,
-                height: logoHeight,
-                fit: pw.BoxFit.contain,
-              ),
-              pw.SizedBox(height: 3),
-            ],
-            pw.Text(
-              visitLine,
-              textAlign: pw.TextAlign.center,
-              style: const pw.TextStyle(
-                fontSize: 8,
-                color: PdfColors.grey600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Small top-right logo + visit line for report page headers.
-  static pw.Widget topRightMark({double logoHeight = headerLogoHeight}) {
-    final image = _logoImage;
-    return pw.Column(
+    const mark = labelFontSize;
+    return pw.Row(
       mainAxisSize: pw.MainAxisSize.min,
-      crossAxisAlignment: pw.CrossAxisAlignment.end,
+      crossAxisAlignment: pw.CrossAxisAlignment.center,
       children: [
         if (image != null) ...[
-          pw.Image(
-            image,
-            height: logoHeight,
-            fit: pw.BoxFit.contain,
+          pw.SizedBox(
+            width: mark,
+            height: mark,
+            child: pw.Image(
+              image,
+              width: mark,
+              height: mark,
+              fit: pw.BoxFit.contain,
+            ),
           ),
-          pw.SizedBox(height: 2),
+          pw.SizedBox(width: 1.8),
         ],
         pw.Text(
           visitLine,
-          textAlign: pw.TextAlign.right,
           style: const pw.TextStyle(
-            fontSize: 7,
+            fontSize: labelFontSize,
             color: PdfColors.grey600,
           ),
         ),
       ],
     );
+  }
+
+  /// Bottom-right logo + visit line on one row.
+  static pw.Widget build({double logoHeight = defaultLogoHeight}) {
+    // logoHeight is kept so existing callers compile. The mark always uses
+    // the visit-line size so the logo matches the label.
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(top: 2.4),
+      child: pw.Container(
+        width: double.infinity,
+        alignment: pw.Alignment.centerRight,
+        child: _markRow(),
+      ),
+    );
+  }
+
+  /// Small top-right logo + visit line on one row.
+  static pw.Widget topRightMark({double logoHeight = headerLogoHeight}) {
+    return _markRow();
   }
 
   /// Places [topRightMark] above an existing MultiPage header.
@@ -134,6 +131,7 @@ abstract final class ReportBrandingFooter {
   }) {
     return pw.Column(
       mainAxisSize: pw.MainAxisSize.min,
+      crossAxisAlignment: pw.CrossAxisAlignment.stretch,
       children: [
         existing,
         build(logoHeight: logoHeight),

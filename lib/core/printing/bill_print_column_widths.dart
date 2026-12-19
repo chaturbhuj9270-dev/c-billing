@@ -24,6 +24,7 @@ class BillPrintColumnWidths {
       case 'sr_no':
         return 0.55;
       case 'quantity':
+        return 1.2;
       case 'unit':
         return 0.75;
       case 'expiry':

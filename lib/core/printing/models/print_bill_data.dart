@@ -22,8 +22,10 @@ class PrintBillItem {
   final String? batchNumber;
   final DateTime? expiryDate;
   final double? mrp;
+
   /// Product key used to load custom field values for invoice print.
   final String? productId;
+
   /// Product customFields map (field id → value). Filled by enricher when
   /// Bill Print Settings has enabled `custom_*` columns.
   final Map<String, dynamic> customFields;
@@ -92,9 +94,25 @@ class PrintBillItem {
   }
 
   /// Rate in the same unit as [displayQuantity] / [displayUnitLabel].
+  /// Pack lines use the pack price; gm/ml lines use the per-gram / per-ml price
+  /// so printed qty × printed rate equals the stored line amount.
   double get displayRate {
+    final sell = sellUnit?.trim().toLowerCase();
+    final base = unit?.trim().toLowerCase();
+    if (sell == 'gm' && base == 'kg') return rate / 1000;
+    if (sell == 'ml' && base == 'ltr') return rate / 1000;
     if (_sellingAsPackDisplay) return rate * unitsPerPack;
     return rate;
+  }
+
+  /// Numeric quantity in the same unit as [displayQuantity].
+  double get printedQuantity {
+    final sell = sellUnit?.trim().toLowerCase();
+    final base = unit?.trim().toLowerCase();
+    if (sell == 'gm' && base == 'kg') return quantity * 1000;
+    if (sell == 'ml' && base == 'ltr') return quantity * 1000;
+    if (_sellingAsPackDisplay) return quantity / unitsPerPack;
+    return quantity;
   }
 
   bool get hasBatchNumber =>
@@ -120,7 +138,8 @@ class PrintBillItem {
   // Refund amount for the returned units
   double get returnedAmount => rate * returnedQuantity;
 
-  // Get display quantity with unit conversion (for printing)
+  // Get display quantity with unit conversion (for printing).
+  // Qty column includes the selected sell unit, e.g. "2 item", "1 box", "5 ltr".
   String get displayQuantity {
     final sell = sellUnit?.trim().toLowerCase();
     final base = unit?.trim().toLowerCase();
@@ -130,20 +149,28 @@ class PrintBillItem {
     } else if (sell == 'ml' && base == 'ltr') {
       final mlQty = quantity * 1000;
       return '${mlQty == mlQty.roundToDouble() ? mlQty.toInt() : mlQty.toStringAsFixed(1)} ml';
-    } else if (sell != null &&
+    }
+    final String qtyText;
+    if (sell != null &&
         base != null &&
         sell != base &&
         sell != 'gm' &&
         sell != 'ml' &&
         unitsPerPack > 1) {
       final packs = quantity / unitsPerPack;
-      if (packs == packs.roundToDouble()) return '${packs.toInt()}';
-      return packs.toStringAsFixed(2);
+      qtyText = packs == packs.roundToDouble()
+          ? '${packs.toInt()}'
+          : packs.toStringAsFixed(2);
     } else if (quantity == quantity.roundToDouble()) {
-      return '${quantity.toInt()}';
+      qtyText = '${quantity.toInt()}';
     } else {
-      return quantity.toStringAsFixed(2);
+      qtyText = quantity.toStringAsFixed(2);
     }
+    final unitLabel = (sell != null && sell.isNotEmpty)
+        ? sell
+        : (base != null && base.isNotEmpty ? base : '');
+    if (unitLabel.isEmpty) return qtyText;
+    return '$qtyText $unitLabel';
   }
 
   // Create from OrderItem (quotations / event orders).
@@ -217,7 +244,8 @@ class PrintBillItem {
       'sellUnit': sellUnit,
       'unitsPerPack': unitsPerPack,
       if (batchNumber != null) 'batchNumber': batchNumber,
-      if (expiryDate != null) 'expiryDate': BillItem.formatExpiryDate(expiryDate),
+      if (expiryDate != null)
+        'expiryDate': BillItem.formatExpiryDate(expiryDate),
       if (mrp != null) 'mrp': mrp,
       if (productId != null) 'productId': productId,
       if (customFields.isNotEmpty) 'customFields': customFields,
@@ -378,10 +406,10 @@ class PrintBillData {
 
   /// Non-empty prescription lines as (label key, value) for print.
   List<({String field, String value})> get prescriptionLines => [
-        if (_filled(patientName)) (field: 'patient', value: patientName!.trim()),
-        if (_filled(doctorName)) (field: 'doctor', value: doctorName!.trim()),
-        if (_filled(rxNumber)) (field: 'rx', value: rxNumber!.trim()),
-      ];
+    if (_filled(patientName)) (field: 'patient', value: patientName!.trim()),
+    if (_filled(doctorName)) (field: 'doctor', value: doctorName!.trim()),
+    if (_filled(rxNumber)) (field: 'rx', value: rxNumber!.trim()),
+  ];
 
   bool get hasPrescription => prescriptionLines.isNotEmpty;
 
@@ -661,6 +689,10 @@ class PrintBillData {
   // Get total quantity of items (as double to support decimal quantities)
   double get totalQuantity =>
       items.fold(0.0, (total, item) => total + item.quantity);
+
+  /// Footer quantity in the same units printed on each line (pack / gm / ml).
+  double get printedTotalQuantity =>
+      items.fold(0.0, (total, item) => total + item.printedQuantity);
 
   // Get total quantity as int (for backward compatibility)
   int get totalQuantityInt => totalQuantity.round();

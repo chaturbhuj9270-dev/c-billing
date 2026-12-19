@@ -329,6 +329,14 @@ class EscPosBillFormatter {
     final effectiveShowAmount =
         showAmount || (!showQty && !showRate && !showAmount);
 
+    var qtyWidth = 10;
+    if (effectiveShowQty) {
+      for (final item in d.items) {
+        final len = item.displayQuantity.length;
+        if (len > qtyWidth) qtyWidth = len;
+      }
+    }
+
     // Build dynamic header based on visible columns
     b.addAll(EscPosCommands.boldOn);
     b.addAll(
@@ -337,6 +345,7 @@ class EscPosBillFormatter {
         effectiveShowQty ? 'Qty' : null,
         effectiveShowRate ? 'Rate' : null,
         effectiveShowAmount ? 'Amt' : null,
+        qtyWidth: qtyWidth,
       ),
     );
     b.addAll(EscPosCommands.boldOff);
@@ -356,8 +365,9 @@ class EscPosBillFormatter {
         _dynamicItemRow(
           itemName,
           effectiveShowQty ? item.displayQuantity : null,
-          effectiveShowRate ? _fmt(item.rate) : null,
+          effectiveShowRate ? _fmt(item.displayRate) : null,
           effectiveShowAmount ? _fmt(item.amount) : null,
+          qtyWidth: qtyWidth,
         ),
       );
 
@@ -412,6 +422,7 @@ class EscPosBillFormatter {
             effectiveShowQty ? '-' : null,
             effectiveShowRate ? _fmt(charge.amount) : null,
             effectiveShowAmount ? _fmt(charge.amount) : null,
+            qtyWidth: qtyWidth,
           ),
         );
       }
@@ -449,26 +460,28 @@ class EscPosBillFormatter {
     String item,
     String? qty,
     String? rate,
-    String? amt,
-  ) {
+    String? amt, {
+    int qtyWidth = 10,
+  }) {
     final b = <int>[];
     b.addAll(EscPosCommands.alignLeft);
 
     // Calculate available width for item name
     int usedWidth = 0;
-    if (qty != null) usedWidth += 5; // Qty column
+    if (qty != null) usedWidth += qtyWidth; // Qty column, includes sell unit
     if (rate != null) usedWidth += 7; // Rate column
     if (amt != null) usedWidth += 9; // Amount column
 
     final itemWidth = _cols - usedWidth;
+    final safeItemWidth = itemWidth < 1 ? 1 : itemWidth;
     // Truncate item name if needed
-    final truncatedItem = item.length > itemWidth
-        ? item.substring(0, itemWidth - 1)
+    final truncatedItem = item.length > safeItemWidth
+        ? item.substring(0, safeItemWidth - 1)
         : item;
 
     // Build the row
-    final row = StringBuffer(truncatedItem.padRight(itemWidth));
-    if (qty != null) row.write(qty.padLeft(5));
+    final row = StringBuffer(truncatedItem.padRight(safeItemWidth));
+    if (qty != null) row.write(qty.padLeft(qtyWidth));
     if (rate != null) row.write(rate.padLeft(7));
     if (amt != null) row.write(amt.padLeft(9));
 
@@ -480,9 +493,10 @@ class EscPosBillFormatter {
   List<int> _buildTotals(PrintBillData d) {
     final b = <int>[];
 
-    final totalQtyDisplay = d.totalQuantity == d.totalQuantity.roundToDouble()
-        ? d.totalQuantity.toInt().toString()
-        : d.totalQuantity.toStringAsFixed(2);
+    final totalQtyDisplay =
+        d.printedTotalQuantity == d.printedTotalQuantity.roundToDouble()
+        ? d.printedTotalQuantity.toInt().toString()
+        : d.printedTotalQuantity.toStringAsFixed(2);
     b.addAll(_kv('Total Items: ${d.items.length}', 'Qty: $totalQtyDisplay'));
 
     // Subtotal
@@ -617,7 +631,7 @@ class EscPosBillFormatter {
     b.addAll(_center('*** THANK YOU ***', bold: true));
     b.addAll(_center('Please Visit Again!'));
     b.addAll(_lf());
-    b.addAll(_center(ReportBrandingFooter.thermalVisitLine));
+    b.addAll(_right(ReportBrandingFooter.thermalVisitLine));
     b.addAll(_lf());
     return b;
   }
@@ -654,6 +668,16 @@ class EscPosBillFormatter {
 
     if (large) b.addAll(EscPosCommands.textNormal);
     if (bold) b.addAll(EscPosCommands.boldOff);
+    b.addAll(EscPosCommands.alignLeft);
+    return b;
+  }
+
+  // Right-aligned line
+  List<int> _right(String text) {
+    final b = <int>[];
+    b.addAll(EscPosCommands.alignRight);
+    b.addAll(_enc(text));
+    b.addAll(EscPosCommands.lineFeed);
     b.addAll(EscPosCommands.alignLeft);
     return b;
   }

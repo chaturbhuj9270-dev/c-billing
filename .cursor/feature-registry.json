@@ -1248,12 +1248,29 @@
         "Report/PDF generators (bill/purchase/stock/event/customer-pending/GST compliance/unified export) must use IndicPdfTable (warm + fromTextArray) or IndicPdfTextCache \u2014 never Helvetica-only pw.TableHelper.fromTextArray for cells that may contain Gboard Marathi/Hindi names (\u25a1\u25a1\u25a1).",
         "POS/Normal bill PDF chrome labels (Customer, Mobile, Date, ITEM/QTY/RATE/AMT, Subtotal, GRAND TOTAL, PAID, Bank Details, Terms, Thank you, Scan to Pay, etc.) come from PrintBillLabels \u2190 AppLocalizations(LanguageService.currentLanguage). English string values stay identical to the prior hard-coded copy. Thermal ESC/POS stays Latin-1 English.",
         "Enabled Bill Print Settings columns (built-in + custom_*) appear as real table columns on Normal A4 via BillPrintCustomColumns.visibleInvoiceTableColumns; POS PDF / ESC/POS keep custom_* as compact sub-lines under the item name. BillPrintTotals math stays unchanged.",
-        "Normal A4 dynamic invoice table column widths use BillPrintColumnWidths flex (not FixedColumnWidth) so visible column count changes scale proportionally."
+        "Normal A4 dynamic invoice table column widths use BillPrintColumnWidths flex (not FixedColumnWidth) so visible column count changes scale proportionally.",
+        "POS PDF, Normal A4 and ESC/POS print each line as displayQuantity × displayRate. The qty column includes the selected sell unit (2 item, 1 box, 5 ltr). A pack sale stores base qty and per-base sellingPrice, so the receipt shows pack qty and pack rate (PLIER 1 box × Rs.2000 = Rs.2000) and the footer Qty uses printedTotalQuantity. Stored subtotal, grand total, FIFO, GST and ledger amounts stay unchanged."
       ],
       "anchors": [
         {
           "file": "lib/core/printing/services/pdf_bill_service.dart",
           "contains": "resolvePdfFormat"
+        },
+        {
+          "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "contains": "item.displayRate.toStringAsFixed(2)"
+        },
+        {
+          "file": "lib/core/printing/formatters/esc_pos_bill_formatter.dart",
+          "contains": "_fmt(item.displayRate)"
+        },
+        {
+          "file": "lib/core/printing/models/print_bill_data.dart",
+          "contains": "printedTotalQuantity"
+        },
+        {
+          "file": "lib/core/printing/models/print_bill_data.dart",
+          "contains": "return '$qtyText $unitLabel'"
         },
         {
           "file": "lib/core/printing/services/pdf_bill_service.dart",
@@ -1360,6 +1377,16 @@
         },
         {
           "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "contains": "item.rate.toStringAsFixed(2)",
+          "why": "POS rate column must print displayRate so pack qty × rate equals the line amount"
+        },
+        {
+          "file": "lib/core/printing/formatters/esc_pos_bill_formatter.dart",
+          "contains": "_fmt(item.rate)",
+          "why": "thermal rate column must print displayRate so pack qty × rate equals the line amount"
+        },
+        {
+          "file": "lib/core/printing/services/pdf_bill_service.dart",
           "contains": "} finally {\n      _indic = null;",
           "why": "clearing Indic cache before Document.save() makes Marathi print as Helvetica \u25a1\u25a1\u25a1"
         },
@@ -1374,7 +1401,8 @@
         "test/regression/bill_print_totals_test.dart",
         "test/regression/indic_pdf_text_test.dart",
         "test/regression/indic_pdf_table_test.dart",
-        "test/regression/bill_print_custom_columns_test.dart"
+        "test/regression/bill_print_custom_columns_test.dart",
+        "test/regression/pack_units_per_pack_edit_test.dart"
       ]
     },
     {
@@ -1397,8 +1425,8 @@
       ],
       "invariants": [
         "All user-facing report/invoice PDFs share ReportBrandingFooter (ensureLogoLoaded + build/below): bill report, purchase report, stock/inventory, expense (via unified export), customer pending, event/order report + A4 invoice, GST tally/compliance PDFs, ReportPdfGenerator, unified export, and bill print Normal A4 / POS PDF.",
-        "Every MultiPage report PDF places a small top-right mark via ReportBrandingFooter.withTopRightMark / topRightMark (headerLogoHeight ~14pt): logo + 'Visit www.cbillings.com' — bill, purchase, stock/inventory, unified export, ReportPdfGenerator, event/order report, customer pending, GST compliance and GST tally.",
-        "Footer copy is exactly 'Visit www.cbillings.com' with assets/images/app_logo.png at defaultLogoHeight in the 16\u201324pt band; logo bytes load once. Thermal ESC/POS adds text-only thermalVisitLine after thank-you (logo optional/skipped).",
+        "Every MultiPage report PDF places a small top-right mark via ReportBrandingFooter.withTopRightMark / topRightMark: logo and 'Visit www.cbillings.com' on one row, logo width and height equal to the visit-line label (labelFontSize / headerLogoHeight) — bill, purchase, stock/inventory, unified export, ReportPdfGenerator, event/order report, customer pending, GST compliance and GST tally.",
+        "Footer copy is exactly 'Visit www.cbillings.com' with assets/images/app_logo.png. Footer and header marks are one row: labelFontSize 4.2pt (40% below the prior 7pt mark), logo square equal to the label height, placed at the bottom-right (footer) or top-right (header). Logo bytes load once. Thermal ESC/POS adds text-only thermalVisitLine after thank-you, right-aligned (logo optional/skipped).",
         "Branding is presentation-only: no BillPrintTotals, SaleReturnMath, FIFO, GST math, or CustomerTransactionOfflineController changes. IndicPdfText / IndicPdfTable paths for shop/customer/product names stay intact.",
         "No Timer.periodic and no Firestore collection .snapshots() for branding."
       ],
@@ -1426,6 +1454,18 @@
         {
           "file": "lib/core/printing/report_branding_footer.dart",
           "contains": "headerLogoHeight"
+        },
+        {
+          "file": "lib/core/printing/report_branding_footer.dart",
+          "contains": "labelFontSize = 4.2"
+        },
+        {
+          "file": "lib/core/printing/report_branding_footer.dart",
+          "contains": "pw.Alignment.centerRight"
+        },
+        {
+          "file": "lib/core/printing/formatters/esc_pos_bill_formatter.dart",
+          "contains": "_right(ReportBrandingFooter.thermalVisitLine)"
         },
         {
           "file": "lib/core/printing/services/pdf_bill_service.dart",
@@ -1494,6 +1534,11 @@
           "file": "lib/core/printing/report_branding_footer.dart",
           "contains": ".snapshots()",
           "why": "branding must not open Firestore listeners"
+        },
+        {
+          "file": "lib/core/printing/report_branding_footer.dart",
+          "contains": "pw.Center(",
+          "why": "footer mark must stay one row at the bottom-right, not a centered stack"
         }
       ],
       "tests": [

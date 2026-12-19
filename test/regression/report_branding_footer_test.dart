@@ -18,13 +18,16 @@ void main() {
       expect(ReportBrandingFooter.thermalVisitLine, ReportBrandingFooter.visitLine);
     });
 
-    test('default logo height stays in compact 16–24pt band', () {
-      expect(ReportBrandingFooter.defaultLogoHeight, inInclusiveRange(16, 24));
-    });
-
-    test('header logo height stays small for top-right report mark', () {
-      expect(ReportBrandingFooter.headerLogoHeight, lessThanOrEqualTo(16));
-      expect(ReportBrandingFooter.headerLogoHeight, greaterThanOrEqualTo(10));
+    test('logo width and height match the small visit-line label', () {
+      expect(ReportBrandingFooter.labelFontSize, closeTo(7 * 0.6, 0.01));
+      expect(
+        ReportBrandingFooter.defaultLogoHeight,
+        ReportBrandingFooter.labelFontSize,
+      );
+      expect(
+        ReportBrandingFooter.headerLogoHeight,
+        ReportBrandingFooter.labelFontSize,
+      );
     });
 
     test('build returns a widget with and without logo bytes', () {
@@ -70,6 +73,29 @@ void main() {
         ),
         isA<pw.Widget>(),
       );
+    });
+
+    test('one-row footer and header marks save on a PDF page', () async {
+      ReportBrandingFooter.debugSetLogoBytes(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        ),
+      );
+      final doc = pw.Document();
+      doc.addPage(
+        pw.Page(
+          build: (context) => pw.Column(
+            children: [
+              ReportBrandingFooter.withTopRightMark(pw.Text('Report')),
+              pw.Spacer(),
+              ReportBrandingFooter.below(pw.Text('Page 1')),
+              ReportBrandingFooter.build(),
+            ],
+          ),
+        ),
+      );
+      final bytes = await doc.save();
+      expect(bytes.length, greaterThan(100));
     });
   });
 }

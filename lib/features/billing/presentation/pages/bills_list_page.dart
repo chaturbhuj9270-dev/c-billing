@@ -25,6 +25,7 @@ import 'package:c_billing/features/billing/data/services/bill_sync_service.dart'
 import 'package:c_billing/features/billing/data/services/bill_report_pdf_generator.dart';
 import 'package:c_billing/common_widgets/file_preview_page.dart';
 import 'package:c_billing/features/billing/presentation/widgets/bill_payment_qr_sheet.dart';
+import 'package:c_billing/features/billing/presentation/widgets/billing_line_item_widgets.dart';
 import 'package:c_billing/features/billing/presentation/pages/bill_report_settings_page.dart';
 import 'package:c_billing/features/billing/presentation/pages/schedule_h1_register_page.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
@@ -219,12 +220,14 @@ class _BillsListPageState extends State<BillsListPage>
       final shop = await _shopRepository
           .getShopDetails(forceRefresh: true)
           .timeout(
-        const Duration(seconds: 5),
-        onTimeout: () {
-          debugPrint('[BillsListPage] Shop details timeout, using empty shop');
-          return Shop.empty;
-        },
-      );
+            const Duration(seconds: 5),
+            onTimeout: () {
+              debugPrint(
+                '[BillsListPage] Shop details timeout, using empty shop',
+              );
+              return Shop.empty;
+            },
+          );
       debugPrint(
         '[BillsListPage] Got shop: ${shop.shopName}, '
         'qr=${shop.qrCodeBase64?.isNotEmpty == true}, '
@@ -232,8 +235,9 @@ class _BillsListPageState extends State<BillsListPage>
       );
 
       debugPrint('[BillsListPage] Generating PDF file...');
-      final printPageFormat =
-          await _pdfService.resolvePrintPageFormat(printData);
+      final printPageFormat = await _pdfService.resolvePrintPageFormat(
+        printData,
+      );
       if (kIsWeb) {
         final bytes = await _pdfService
             .buildPdfBytes(billData: printData, shopDetails: shop)
@@ -259,16 +263,16 @@ class _BillsListPageState extends State<BillsListPage>
             shopRepository: _shopRepository,
           ),
           printPageFormat: printPageFormat,
-          rebuildPdfForPrint: (format) => _pdfService.buildPdfBytesForPageFormat(
-            billData: printData,
-            shopDetails: shop,
-            pageFormat: format,
-          ),
+          rebuildPdfForPrint: (format) =>
+              _pdfService.buildPdfBytesForPageFormat(
+                billData: printData,
+                shopDetails: shop,
+                pageFormat: format,
+              ),
           details: FilePreviewDetails(
             title: 'Bill preview',
             documentNo: bill.billNumber,
-            dateLabel:
-                DateFormat('dd MMM yyyy, hh:mm a').format(bill.billDate),
+            dateLabel: DateFormat('dd MMM yyyy, hh:mm a').format(bill.billDate),
             customer: (bill.customerName?.trim().isNotEmpty ?? false)
                 ? bill.customerName!.trim()
                 : 'Walk-in customer',
@@ -332,7 +336,11 @@ class _BillsListPageState extends State<BillsListPage>
       debugPrint('[BillsListPage] ERROR generating PDF preview: $e');
       debugPrint('[BillsListPage] Stack trace: $stack');
       if (mounted) {
-        GlassyToast.show(context, '${_localizations.errorGeneratingPdf}: ${GlassyToastStyle.userFacingMessage(e)}', isError: true);
+        GlassyToast.show(
+          context,
+          '${_localizations.errorGeneratingPdf}: ${GlassyToastStyle.userFacingMessage(e)}',
+          isError: true,
+        );
       }
     } finally {
       debugPrint('[BillsListPage] Finally block - resetting state');
@@ -362,7 +370,11 @@ class _BillsListPageState extends State<BillsListPage>
     if (filtered.isEmpty) {
       debugPrint('[BillReport] No data - showing snackbar');
       if (mounted) {
-        GlassyToast.show(context, _localizations.noBillDataForReport, kind: GlassyToastKind.warning);
+        GlassyToast.show(
+          context,
+          _localizations.noBillDataForReport,
+          kind: GlassyToastKind.warning,
+        );
       }
       return;
     }
@@ -371,7 +383,11 @@ class _BillsListPageState extends State<BillsListPage>
 
     // Show loading indicator
     if (mounted) {
-      GlassyToast.show(context, _localizations.generatingBillReport, kind: GlassyToastKind.primary);
+      GlassyToast.show(
+        context,
+        _localizations.generatingBillReport,
+        kind: GlassyToastKind.primary,
+      );
     }
 
     try {
@@ -450,7 +466,11 @@ class _BillsListPageState extends State<BillsListPage>
       debugPrint('[BillReport] Stack: $stack');
       if (mounted) {
         GlassyToast.dismiss();
-        GlassyToast.show(context, '${_localizations.failedToGenerateReport}: ${GlassyToastStyle.userFacingMessage(e)}', isError: true);
+        GlassyToast.show(
+          context,
+          '${_localizations.failedToGenerateReport}: ${GlassyToastStyle.userFacingMessage(e)}',
+          isError: true,
+        );
       }
     } finally {
       _isGeneratingReport = false;
@@ -529,7 +549,11 @@ class _BillsListPageState extends State<BillsListPage>
     } catch (e) {
       setState(() => _isLoading = false);
       if (mounted) {
-        GlassyToast.show(context, '${_localizations.errorLoadingBills}: ${GlassyToastStyle.userFacingMessage(e)}', isError: true);
+        GlassyToast.show(
+          context,
+          '${_localizations.errorLoadingBills}: ${GlassyToastStyle.userFacingMessage(e)}',
+          isError: true,
+        );
       }
     }
   }
@@ -778,35 +802,32 @@ class _BillsListPageState extends State<BillsListPage>
       body: Column(
         children: [
           if (!widget.isEmbedded)
-          AppTopBar(
-            title: _localizations.billsHistory,
-            subtitle: _localizations.viewAllTransactions,
-            actions: [
-              if (_isPharmacy)
+            AppTopBar(
+              title: _localizations.billsHistory,
+              subtitle: _localizations.viewAllTransactions,
+              actions: [
+                if (_isPharmacy)
+                  AppTopBar.action(
+                    icon: Icons.medication_liquid_rounded,
+                    onTap: () async {
+                      await showAppPage(
+                        context,
+                        const ScheduleH1RegisterPage(),
+                      );
+                    },
+                  ),
                 AppTopBar.action(
-                  icon: Icons.medication_liquid_rounded,
+                  icon: Icons.description_rounded,
+                  onTap: _generateBillReport,
+                ),
+                AppTopBar.action(
+                  icon: Icons.settings_rounded,
                   onTap: () async {
-                    await showAppPage(
-                      context,
-                      const ScheduleH1RegisterPage(),
-                    );
+                    await showAppPage(context, const BillReportSettingsPage());
                   },
                 ),
-              AppTopBar.action(
-                icon: Icons.description_rounded,
-                onTap: _generateBillReport,
-              ),
-              AppTopBar.action(
-                icon: Icons.settings_rounded,
-                onTap: () async {
-                  await showAppPage(
-                    context,
-                    const BillReportSettingsPage(),
-                  );
-                },
-              ),
-            ],
-          )
+              ],
+            )
           else
             Padding(
               padding: const EdgeInsets.only(right: 20),
@@ -844,75 +865,75 @@ class _BillsListPageState extends State<BillsListPage>
             ),
           Expanded(
             child: Stack(
-        children: [
-          _isLoading
-              ? const Center(child: CircularProgressIndicator())
-              : FadeTransition(
-                  opacity: _opacityAnimation,
-                  child: SlideTransition(
-                    position: _offsetAnimation,
-                    child: Column(
-                      children: [
-                        // Stats cards
-                        _buildStatsSection(),
-                        // Search and filter
-                        _buildSearchAndFilterSection(),
-                        // Bills list
-                        Expanded(child: _buildBillsList()),
-                      ],
-                    ),
-                  ),
-                ),
-          // Loading overlay for PDF operations
-          if (_isProcessingPdf)
-            Container(
-              color: AppTheme.black.withValues(alpha: 0.3),
-              child: Center(
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 32,
-                    vertical: 24,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.card(context),
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppTheme.black.withValues(alpha: 0.15),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        width: 40,
-                        height: 40,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 3,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            AppColors.action(context),
+              children: [
+                _isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : FadeTransition(
+                        opacity: _opacityAnimation,
+                        child: SlideTransition(
+                          position: _offsetAnimation,
+                          child: Column(
+                            children: [
+                              // Stats cards
+                              _buildStatsSection(),
+                              // Search and filter
+                              _buildSearchAndFilterSection(),
+                              // Bills list
+                              Expanded(child: _buildBillsList()),
+                            ],
                           ),
                         ),
                       ),
-                      SizedBox(height: 16),
-                      Text(
-                        '${_localizations.preparingPdf}...',
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.accent(context),
+                // Loading overlay for PDF operations
+                if (_isProcessingPdf)
+                  Container(
+                    color: AppTheme.black.withValues(alpha: 0.3),
+                    child: Center(
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 32,
+                          vertical: 24,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.card(context),
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppTheme.black.withValues(alpha: 0.15),
+                              blurRadius: 20,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 40,
+                              height: 40,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 3,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  AppColors.action(context),
+                                ),
+                              ),
+                            ),
+                            SizedBox(height: 16),
+                            Text(
+                              '${_localizations.preparingPdf}...',
+                              style: TextStyle(
+                                fontFamily: 'Literata',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.accent(context),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-            ),
-        ],
+              ],
             ),
           ),
         ],
@@ -1484,10 +1505,7 @@ class _BillsListPageState extends State<BillsListPage>
                                   ),
                                 ),
                               ),
-                              SyncStatusIcon(
-                                isSynced: bill.isSynced,
-                                size: 14,
-                              ),
+                              SyncStatusIcon(isSynced: bill.isSynced, size: 14),
                               if (hasAnyReturn) ...[
                                 const SizedBox(width: 6),
                                 Text(
@@ -1736,7 +1754,6 @@ class _BillsListPageState extends State<BillsListPage>
       ),
     );
   }
-
 }
 
 /// Opens the shared bill details view (items, print, return).
@@ -1810,10 +1827,7 @@ class _BillDetailsDialog extends StatefulWidget {
   final Bill bill;
   final bool desktopDialog;
 
-  const _BillDetailsDialog({
-    required this.bill,
-    this.desktopDialog = false,
-  });
+  const _BillDetailsDialog({required this.bill, this.desktopDialog = false});
 
   @override
   State<_BillDetailsDialog> createState() => _BillDetailsDialogState();
@@ -1938,8 +1952,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
     return _buildMobileDetails();
   }
 
-  String get _customerLabel =>
-      (_bill.customerName?.trim().isNotEmpty ?? false)
+  String get _customerLabel => (_bill.customerName?.trim().isNotEmpty ?? false)
       ? _bill.customerName!.trim()
       : _localizations.walkInCustomer;
 
@@ -2344,7 +2357,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
   }
 
   Widget _buildItemsCard({bool dense = false}) {
-    final qtyW = dense ? 40.0 : 72.0;
+    final qtyW = dense ? 64.0 : 78.0;
     final rateW = dense ? 60.0 : 88.0;
     final amtW = dense ? 70.0 : 100.0;
     return Container(
@@ -2830,14 +2843,14 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
       final shop = await _shopRepository
           .getShopDetails(forceRefresh: true)
           .timeout(
-        const Duration(seconds: 10),
-        onTimeout: () {
-          debugPrint(
-            '[BillDetailsDialog] Shop details timeout, using empty shop',
+            const Duration(seconds: 10),
+            onTimeout: () {
+              debugPrint(
+                '[BillDetailsDialog] Shop details timeout, using empty shop',
+              );
+              return Shop.empty;
+            },
           );
-          return Shop.empty;
-        },
-      );
       debugPrint(
         '[BillDetailsDialog] Got shop: ${shop.shopName}, '
         'qr=${shop.qrCodeBase64?.isNotEmpty == true}, '
@@ -2845,8 +2858,9 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
       );
 
       debugPrint('[BillDetailsDialog] Generating PDF file...');
-      final printPageFormat =
-          await _pdfService.resolvePrintPageFormat(printData);
+      final printPageFormat = await _pdfService.resolvePrintPageFormat(
+        printData,
+      );
       if (kIsWeb) {
         final bytes = await _pdfService
             .buildPdfBytes(billData: printData, shopDetails: shop)
@@ -2870,16 +2884,18 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
             shopRepository: _shopRepository,
           ),
           printPageFormat: printPageFormat,
-          rebuildPdfForPrint: (format) => _pdfService.buildPdfBytesForPageFormat(
-            billData: printData,
-            shopDetails: shop,
-            pageFormat: format,
-          ),
+          rebuildPdfForPrint: (format) =>
+              _pdfService.buildPdfBytesForPageFormat(
+                billData: printData,
+                shopDetails: shop,
+                pageFormat: format,
+              ),
           details: FilePreviewDetails(
             title: 'Bill preview',
             documentNo: _bill.billNumber,
-            dateLabel:
-                DateFormat('dd MMM yyyy, hh:mm a').format(_bill.billDate),
+            dateLabel: DateFormat(
+              'dd MMM yyyy, hh:mm a',
+            ).format(_bill.billDate),
             customer: (_bill.customerName?.trim().isNotEmpty ?? false)
                 ? _bill.customerName!.trim()
                 : 'Walk-in customer',
@@ -2959,7 +2975,11 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
       debugPrint('[BillDetailsDialog] Stack trace: $stack');
 
       if (mounted) {
-        GlassyToast.show(context, '${_localizations.failedToGeneratePdf}: ${GlassyToastStyle.userFacingMessage(e)}', isError: true);
+        GlassyToast.show(
+          context,
+          '${_localizations.failedToGeneratePdf}: ${GlassyToastStyle.userFacingMessage(e)}',
+          isError: true,
+        );
       }
     } finally {
       debugPrint('[BillDetailsDialog] Finally block - resetting state');
@@ -3017,17 +3037,13 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
         padding: EdgeInsets.symmetric(vertical: 14, horizontal: 20),
         decoration: BoxDecoration(
           gradient: isPrimary
-              ? LinearGradient(
-                  colors: AppColors.headerGradient(context),
-                )
+              ? LinearGradient(colors: AppColors.headerGradient(context))
               : null,
           color: isPrimary ? null : AppTheme.white,
           borderRadius: BorderRadius.circular(14),
           border: isPrimary
               ? null
-              : Border.all(
-                  color: AppColors.accentSoft(context, 0.3),
-                ),
+              : Border.all(color: AppColors.accentSoft(context, 0.3)),
           boxShadow: isPrimary
               ? [
                   BoxShadow(
@@ -3153,7 +3169,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
               SizedBox(
                 width: rateWidth,
                 child: Text(
-                  MoneyFormat.rupee(item.sellingPrice),
+                  MoneyFormat.rupee(displayUnitSellPrice(item)),
                   textAlign: TextAlign.right,
                   style: TextStyle(
                     fontFamily: 'Literata',
