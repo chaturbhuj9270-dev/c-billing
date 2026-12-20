@@ -4079,7 +4079,7 @@
         "removeLogo / removeSignature / removeQrCode and applyUiImages must actually clear null/empty image fields in the local Drift cache.",
         "Save Shop Details must call applyUiImages (exact UI state), never syncFromFirebase \u2014 syncFromFirebase prefers keeping local blobs when UI/remote is null and would resurrect a removed logo.",
         "syncFromFirebase still prefers non-empty local when remote is empty so bill print keeps working when Firestore omitted oversized image fields.",
-        "Shop Details reads/writes users/{TenantContext.dataOwnerId}/shop_details/main (same owner path as ShopRepository / bills), and Save calls ensureOwnerProfileForWrites before the first cloud write."
+        "Shop Details reads/writes users/{TenantContext.dataOwnerId}/shop_details/main (same owner path as ShopRepository / bills), and Save calls prepareOwnerWrites before the first cloud write. prepareOwnerWrites still calls ensureOwnerProfileForWrites."
       ],
       "anchors": [
         {
@@ -4104,7 +4104,11 @@
         },
         {
           "file": "lib/features/shop/presentation/pages/shop_details_page.dart",
-          "contains": "ensureOwnerProfileForWrites(ownerId)"
+          "contains": "prepareOwnerWrites()"
+        },
+        {
+          "file": "lib/core/services/subscription_service.dart",
+          "contains": "await ensureOwnerProfileForWrites(ownerId)"
         },
         {
           "file": "lib/features/shop/presentation/pages/shop_details_page.dart",
@@ -4135,7 +4139,7 @@
       ],
       "invariants": [
         "Save Shop Details merge-writes text/bank fields on users/{TenantContext.dataOwnerId}/shop_details/main and never rewrites logo/QR/signature base64 in that Save payload.",
-        "Save still calls ensureOwnerProfileForWrites and applyUiImages; it must not call syncFromFirebase.",
+        "Save still calls prepareOwnerWrites (which runs ensureOwnerProfileForWrites) and applyUiImages; it must not call syncFromFirebase.",
         "A successful shop_details cloud write is reported as saved even if the local image cache or pharmacy column follow-up fails.",
         "permission-denied maps to shopDetailsPermissionDenied; unavailable / timeout maps to shopDetailsSaveUnavailable.",
         "Customer ledger writes stay only in CustomerTransactionOfflineController."
@@ -4144,6 +4148,10 @@
         {
           "file": "lib/features/shop/presentation/pages/shop_details_page.dart",
           "contains": "Text/bank fields only"
+        },
+        {
+          "file": "lib/features/shop/presentation/pages/shop_details_page.dart",
+          "contains": "prepareOwnerWrites()"
         },
         {
           "file": "lib/features/shop/presentation/pages/shop_details_page.dart",
@@ -6981,13 +6989,14 @@
         "lib/features/inventory_management/presentation/widgets/purchase_filter_widget.dart",
         "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
         "lib/features/inventory_management/data/services/purchase_report_pdf_generator.dart",
+        "lib/features/inventory_management/domain/utils/purchase_batch_gst_link.dart",
         "lib/features/dashboard/data/repositories/dashboard_offline_repository.dart",
         "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart"
       ],
       "invariants": [
         "Purchase cards, day group headers, TOTAL VALUE, and purchase report line totals show the linked invoice grand total (PurchaseEntity.displayTotalAmount, GST included when applied) via PurchaseTotalsMath.displayLineTotal, filtered by batch purchaseDate. Legacy batches with no linked invoice fall back to quantityPurchased \u00d7 purchasePrice.",
         "All / Today / Month / Year / Custom tabs: TOTAL VALUE equals the sum of visible filtered list line totals for that filter (and supplier filter when set), via PurchaseTotalsMath.filterByPeriod + sumDisplayLineTotals.",
-        "Dashboard period purchase amount stays on exclusive batch stock cost (PurchaseTotalsMath.sumBatchLineTotals / quantityPurchased \u00d7 purchasePrice) so it still nets exclusive purchase-return COGS. FIFO batch purchasePrice stays exclusive COGS.",
+        "Dashboard period purchase amount uses the same invoice display totals as Purchase TOTAL VALUE (PurchaseTotalsMath.displayLineTotal linked by purchase_batch_gst_link, GST included when applied), filtered by batch purchaseDate. Legacy batches with no linked invoice fall back to quantityPurchased \u00d7 purchasePrice. Dashboard purchase returns use PurchaseTotalsMath.displayReturnAmount on that same invoice basis so a full return nets Total Purchase. FIFO batch purchasePrice, stock value, profit COGS, and the purchase-return ledger stay exclusive COGS.",
         "PurchaseEntity GST snapshot (totalAmount inclusive of tax when applied) is unchanged for the GST module and supplier payable; purchase-page display reads that snapshot and does not rewrite it.",
         "Dashboard may still subtract purchase returns on the displayed Total Purchase card (net); stockValue remains remaining \u00d7 purchasePrice. Supplier/customer ledgers and FIFO write paths are untouched (CustomerTransactionOfflineController only for customer ledger).",
         "No Timer.periodic and no Firestore collection .snapshots() for purchase totals."
@@ -7019,22 +7028,26 @@
         },
         {
           "file": "lib/features/dashboard/data/repositories/dashboard_offline_repository.dart",
-          "contains": "PurchaseTotalsMath.sumBatchLineTotals"
+          "contains": "PurchaseTotalsMath.displayLineTotal"
         },
         {
           "file": "lib/features/dashboard/data/repositories/dashboard_offline_repository.dart",
-          "contains": "getBatchesByDateRange"
+          "contains": "linkPurchasesToBatches"
         },
         {
           "file": "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
-          "contains": "PurchaseTotalsMath.sumBatchLineTotals"
+          "contains": "PurchaseTotalsMath.displayLineTotal"
+        },
+        {
+          "file": "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
+          "contains": "PurchaseTotalsMath.displayReturnAmount"
         }
       ],
       "forbidden": [
         {
           "file": "lib/features/dashboard/data/repositories/dashboard_offline_repository.dart",
           "contains": "totalAmount += purchase.totalAmount",
-          "why": "Dashboard must not sum GST PurchaseEntity.totalAmount; use batch qty\u00d7price via PurchaseTotalsMath"
+          "why": "Dashboard must not sum raw PurchaseEntity.totalAmount; use invoice display lines via PurchaseTotalsMath.displayLineTotal and purchaseDate batches"
         },
         {
           "file": "lib/features/dashboard/data/repositories/dashboard_offline_repository.dart",
@@ -7453,7 +7466,7 @@
         "New Return tab launches PurchaseSupplierPickSheet then ReturnCartSessionPage via GlassIconFab (same pattern as Add Purchase FAB) — not an in-body Start return pill / legacy inline qty form.",
         "Return cart chrome mirrors purchase cart: green header + cartItemsBadge, floating supplier card, centered empty state (yourReturnCartIsEmpty / returnCartEmptyForSupplier), always-visible glassy circular FAB (_buildGlassyAddFab).",
         "FAB opens ReturnableProductPickSheet (getReturnableProductsForSupplier, search, exclude cart productIds); qty clamped via ReturnCartTotals.clampReturnQty; line amount via ReturnCartTotals.exclusiveLineAmount (qty × exclusive batch purchasePrice — never PurchaseTaxCalculator GST add-on). No stock write until checkout.",
-        "Return line / PurchaseReturn.totalAmount and stock-ledger PURCHASE_RETURN.totalCost / dashboard P. Return share exclusive batch COGS; history amount must match dashboard for new returns.",
+        "Return line / PurchaseReturn.totalAmount and stock-ledger PURCHASE_RETURN.totalCost stay exclusive batch COGS. Dashboard P. Return converts those ledger rows with PurchaseTotalsMath.displayReturnAmount so Total Purchase nets on the same invoice basis as dashboard purchases.",
         "processReturn deductFromBatch(..., asPurchaseReturn: true) increments PurchaseBatchEntity.quantityReturned (Drift v28 + sync payload); Purchase cards show Fully Returned / Partial Return badges without changing PurchaseTotalsMath TOTAL VALUE (invoice display total, falling back to quantityPurchased × purchasePrice).",
         "Checkout order is processReturn then optional addPurchaseReturnCreditTransaction (ReturnCartCheckout.creditAfterProcessReturn). Credit amount live-clamped with PaymentAmountInput.liveClamp to maxLedgerCredit. preferExpiryFirst from useFefo || shop.isPharmacy.",
         "Supplier ledger credit uses SupplierTransactionOfflineController.addPurchaseReturnCreditTransaction only — never CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots() on the return cart page.",

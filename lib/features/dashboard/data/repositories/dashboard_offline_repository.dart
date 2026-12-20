@@ -8,6 +8,7 @@ import '../../../company/offline/controllers/company_offline_controller.dart';
 import '../../../billing/offline/controllers/bill_offline_controller.dart';
 import '../../../inventory_management/offline/controllers/purchase_offline_controller.dart';
 import '../../../inventory_management/offline/controllers/purchase_batch_offline_controller.dart';
+import '../../../inventory_management/domain/utils/purchase_batch_gst_link.dart';
 import '../../../inventory_management/domain/utils/purchase_totals_math.dart';
 import '../../../event_order/offline/controllers/event_order_offline_controller.dart';
 import '../../../event_order/domain/entities/event_order.dart';
@@ -200,35 +201,46 @@ class DashboardOfflineRepository {
     };
   }
 
-  // Purchase totals from batches (same PurchaseTotalsMath as Purchase TOTAL VALUE).
-  // Uses purchaseDate + qty×price — not PurchaseEntity.totalAmount (may include GST)
-  // or createdAt, which previously drifted from the Purchase page.
+  // Purchase totals from batches (same PurchaseTotalsMath display lines as
+  // Purchase TOTAL VALUE). Period stays on batch purchaseDate. Amount is the
+  // linked invoice grand total (GST included when applied), not exclusive COGS.
   Future<Map<String, dynamic>> _getPurchaseDataForPeriod(
     DateTime? startDate,
     DateTime? endDate,
   ) async {
-    final batches = await PurchaseBatchOfflineController.instance
-        .getBatchesByDateRange(
-          startDate ?? DateTime(2000),
-          endDate ?? DateTime.now().add(const Duration(days: 1)),
-        );
+    final start = startDate ?? DateTime(2000);
+    final end = endDate ?? DateTime.now().add(const Duration(days: 1));
+    final allBatches = await PurchaseBatchOfflineController.instance
+        .getAllBatches(includeConsumed: true);
+    final purchases = await PurchaseOfflineController.instance.getAllPurchases();
+    final invoices = linkPurchasesToBatches(
+      batches: allBatches,
+      purchases: purchases,
+    );
+    final batches = allBatches.where((batch) {
+      return !batch.purchaseDate.isBefore(start) &&
+          !batch.purchaseDate.isAfter(end);
+    });
 
-    final totalAmount = PurchaseTotalsMath.sumBatchLineTotals(
+    final totalAmount = PurchaseTotalsMath.sumDisplayLineTotals(
       batches.map(
-        (batch) => (
+        (batch) => PurchaseTotalsMath.displayLineTotal(
           quantityPurchased: batch.quantityPurchased,
           purchasePrice: batch.purchasePrice,
+          invoiceTotalAmount: invoices[batch.id]?.displayTotalAmount,
         ),
       ),
     );
     double totalQty = 0;
+    var orderCount = 0;
     for (final batch in batches) {
       totalQty += batch.quantityPurchased;
+      orderCount++;
     }
 
     return {
       'totalAmount': totalAmount,
-      'ordersCount': batches.length,
+      'ordersCount': orderCount,
       'totalQty': totalQty,
     };
   }

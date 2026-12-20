@@ -281,10 +281,6 @@ class _FakeBatch {
     required this.sellingPrice,
     required this.quantityRemaining,
     required this.purchaseDate,
-    this.unit,
-    this.supplierName,
-    this.modelName,
-    this.expiryDate,
   });
 
   final int id;
@@ -295,8 +291,8 @@ class _FakeBatch {
   final double sellingPrice;
   final double quantityRemaining;
   final DateTime purchaseDate;
-  final String? unit;
-  final String? supplierName;
-  final String? modelName;
-  final DateTime? expiryDate;
+  final String? unit = null;
+  final String? supplierName = null;
+  final String? modelName = null;
+  final DateTime? expiryDate = null;
 }

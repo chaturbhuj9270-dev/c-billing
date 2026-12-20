@@ -3,12 +3,14 @@
 ///
 /// **Stock-cost line:** `quantityPurchased × purchasePrice` on the FIFO batch.
 /// Inclusive GST stores exclusive COGS on the batch, so this is the pre-tax
-/// cost used by Dashboard purchases, stock value, and purchase returns.
+/// cost used by stock value, profit COGS, and the purchase-return ledger.
 ///
-/// **Purchase-page display line:** the linked invoice grand total
-/// ([PurchaseEntity.totalAmount], GST included when applied) so the card
-/// matches the amount shown on the purchase cart tile. Falls back to the
-/// stock-cost line when no invoice snapshot is linked.
+/// **Display line:** the linked invoice grand total
+/// ([PurchaseEntity.totalAmount], GST included when applied) so Purchase
+/// TOTAL VALUE and Dashboard Total Purchase show the amount actually
+/// purchased. Falls back to the stock-cost line when no invoice snapshot
+/// is linked. Dashboard purchase returns use the same invoice basis so a
+/// full return nets the Total Purchase card back to the prior actual total.
 ///
 /// Pack sticky-footer / create-purchase GST invoice math stays in
 /// [PurchaseLineTotal] / [PurchaseTaxCalculator]; this helper is display and
@@ -80,6 +82,28 @@ abstract final class PurchaseTotalsMath {
       total += line;
     }
     return total;
+  }
+
+  /// Purchase-return amount on the same basis as [displayLineTotal].
+  ///
+  /// A full return of the purchased quantity equals the linked invoice grand
+  /// total. Legacy batches with no invoice keep the exclusive ledger cost.
+  static double displayReturnAmount({
+    required double returnedQuantity,
+    required double exclusiveTotalCost,
+    required double purchasedQuantity,
+    double? invoiceTotalAmount,
+  }) {
+    if (invoiceTotalAmount != null &&
+        invoiceTotalAmount > 0 &&
+        purchasedQuantity > 0 &&
+        returnedQuantity > 0) {
+      final qty = returnedQuantity > purchasedQuantity
+          ? purchasedQuantity
+          : returnedQuantity;
+      return invoiceTotalAmount * (qty / purchasedQuantity);
+    }
+    return exclusiveTotalCost;
   }
 
   /// Whether [purchaseDate] belongs in the Purchase page period filter.

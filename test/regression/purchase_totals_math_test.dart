@@ -114,6 +114,73 @@ void main() {
         500,
       );
     });
+
+    test('two inclusive GST purchases show the actual invoice total', () {
+      // Phone case: TOSSEX 10×110 + Tapal 50×18, both 18% inclusive = ₹2000.
+      // Exclusive batch COGS is ₹1694.92; dashboard must show the invoices.
+      const tossexInvoice = 1100.0;
+      const tapalInvoice = 900.0;
+      final tossexExclusive = PurchaseTotalsMath.batchLineTotal(
+        quantityPurchased: 10,
+        purchasePrice: tossexInvoice / 1.18 / 10,
+      );
+      final tapalExclusive = PurchaseTotalsMath.batchLineTotal(
+        quantityPurchased: 50,
+        purchasePrice: tapalInvoice / 1.18 / 50,
+      );
+      expect(tossexExclusive + tapalExclusive, closeTo(1694.92, 0.01));
+
+      final actual = PurchaseTotalsMath.sumDisplayLineTotals([
+        PurchaseTotalsMath.displayLineTotal(
+          quantityPurchased: 10,
+          purchasePrice: tossexInvoice / 1.18 / 10,
+          invoiceTotalAmount: tossexInvoice,
+        ),
+        PurchaseTotalsMath.displayLineTotal(
+          quantityPurchased: 50,
+          purchasePrice: tapalInvoice / 1.18 / 50,
+          invoiceTotalAmount: tapalInvoice,
+        ),
+      ]);
+      expect(actual, 2000);
+    });
+  });
+
+  group('PurchaseTotalsMath.displayReturnAmount', () {
+    test('full return of an inclusive GST purchase equals the invoice total', () {
+      expect(
+        PurchaseTotalsMath.displayReturnAmount(
+          returnedQuantity: 10,
+          exclusiveTotalCost: 1100 / 1.18,
+          purchasedQuantity: 10,
+          invoiceTotalAmount: 1100,
+        ),
+        closeTo(1100, 0.0001),
+      );
+    });
+
+    test('partial return stays proportional to the invoice total', () {
+      expect(
+        PurchaseTotalsMath.displayReturnAmount(
+          returnedQuantity: 4,
+          exclusiveTotalCost: (900 / 1.18) * 4 / 50,
+          purchasedQuantity: 50,
+          invoiceTotalAmount: 900,
+        ),
+        closeTo(72, 0.0001),
+      );
+    });
+
+    test('legacy return with no invoice keeps exclusive ledger cost', () {
+      expect(
+        PurchaseTotalsMath.displayReturnAmount(
+          returnedQuantity: 2,
+          exclusiveTotalCost: 200,
+          purchasedQuantity: 5,
+        ),
+        200,
+      );
+    });
   });
 
   group('PurchaseTotalsMath.sumBatchLineTotals', () {

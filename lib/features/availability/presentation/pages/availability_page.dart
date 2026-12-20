@@ -626,7 +626,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
         setState(() => _isLoading = false);
         GlassyToast.show(
           context,
-          '${GlassyToastStyle.userFacingMessage(e, fallback: "Error loading products")}',
+          GlassyToastStyle.userFacingMessage(e, fallback: "Error loading products"),
           isError: true,
         );
       }

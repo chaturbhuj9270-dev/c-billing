@@ -286,8 +286,8 @@ class LabelContent {
             '${expiry.day.toString().padLeft(2, '0')}/${expiry.month.toString().padLeft(2, '0')}/${expiry.year}';
       }
       final parts = <String>[
-        if (batchValue != null) batchValue,
-        if (expiryValue != null) expiryValue,
+        ?batchValue,
+        ?expiryValue,
       ];
       if (parts.isNotEmpty) meta = parts.join(' | ');
     }

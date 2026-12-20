@@ -576,7 +576,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
       ], subject: widget.fileName);
     } catch (e) {
       if (mounted) {
-        _showSnackBar('${GlassyToastStyle.userFacingMessage(e, fallback: "Error sharing file")}', isError: true);
+        _showSnackBar(GlassyToastStyle.userFacingMessage(e, fallback: "Error sharing file"), isError: true);
       }
     } finally {
       if (mounted) {
@@ -627,7 +627,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
       );
     } catch (e) {
       if (mounted) {
-        _showSnackBar('${GlassyToastStyle.userFacingMessage(e, fallback: "Error sharing")}', isError: true);
+        _showSnackBar(GlassyToastStyle.userFacingMessage(e, fallback: "Error sharing"), isError: true);
       }
     } finally {
       if (mounted) {
@@ -807,7 +807,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
     } catch (e) {
       if (mounted) {
         setState(() => _isPrinting = false);
-        _showSnackBar('${GlassyToastStyle.userFacingMessage(e, fallback: "Error printing")}', isError: true);
+        _showSnackBar(GlassyToastStyle.userFacingMessage(e, fallback: "Error printing"), isError: true);
       }
     }
   }

@@ -566,7 +566,7 @@ void showEditBillItemSellPriceDialog({
     return entered;
   }
 
-  Product _resolveProduct() {
+  Product resolveProduct() {
     final realProductId = item.productId.split('_batch_').first;
     return products.firstWhere(
       (p) => p.id == realProductId,
@@ -585,18 +585,18 @@ void showEditBillItemSellPriceDialog({
     );
   }
 
-  double _costPerBase() {
-    final product = _resolveProduct();
+  double costPerBase() {
+    final product = resolveProduct();
     return SalePricePolicy.resolveBillingCostPerBase(
       productPurchasePrice: product.purchasePrice,
       linePurchasePrice: item.purchasePrice,
     );
   }
 
-  bool _saleAboveCost(double enteredPerSellUnit) {
+  bool saleAboveCost(double enteredPerSellUnit) {
     return SalePricePolicy.isBillingSaleAboveCost(
       salePerSellUnit: enteredPerSellUnit,
-      purchasePricePerBase: _costPerBase(),
+      purchasePricePerBase: costPerBase(),
       sellingAsPack: asPack,
       unitsPerPack: item.unitsPerPack,
     );
@@ -611,7 +611,7 @@ void showEditBillItemSellPriceDialog({
           setDialogState(() {
             if (price <= 0) {
               errorText = localizations.pleaseEnterValidPrice;
-            } else if (!_saleAboveCost(price)) {
+            } else if (!saleAboveCost(price)) {
               errorText = localizations.salePriceMustExceedPurchasePrice;
             } else {
               errorText = null;
@@ -854,7 +854,7 @@ void showEditBillItemSellPriceDialog({
               onPressed: errorText == null
                   ? () {
                       final price = double.tryParse(priceController.text) ?? 0;
-                      if (price <= 0 || !_saleAboveCost(price)) {
+                      if (price <= 0 || !saleAboveCost(price)) {
                         GlassyToast.warning(
                           context,
                           localizations.salePriceMustExceedPurchasePrice,

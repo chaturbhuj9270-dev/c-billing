@@ -10,7 +10,9 @@ import '../../../customer/offline/entities/customer_transaction_entity.dart';
 import '../../../inventory_management/offline/controllers/purchase_offline_controller.dart';
 import '../../../inventory_management/offline/controllers/purchase_batch_offline_controller.dart';
 import '../../../inventory_management/offline/entities/purchase_batch_entity.dart';
+import '../../../inventory_management/domain/utils/purchase_batch_gst_link.dart';
 import '../../../inventory_management/domain/utils/purchase_totals_math.dart';
+import '../../../inventory_management/offline/entities/purchase_entity.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
 import '../../../supplier/offline/controllers/supplier_offline_controller.dart';
 import '../../../company/offline/controllers/company_offline_controller.dart';
@@ -334,34 +336,58 @@ class DashboardLocalDataSource {
 
   // ==================== PURCHASE CALCULATION ====================
 
-  // Purchase totals via PurchaseTotalsMath (same as Purchase page TOTAL VALUE).
+  // Purchase totals via PurchaseTotalsMath display lines (same as Purchase
+  // page TOTAL VALUE): linked invoice grand total, GST included when applied.
   Future<_PurchaseResult> _getPurchaseDataForPeriod(
     DateTime? startDate,
     DateTime? endDate,
   ) async {
-    final batches = await PurchaseBatchOfflineController.instance
-        .getBatchesByDateRange(
-          startDate ?? DateTime(2000),
-          endDate ?? DateTime.now().add(const Duration(days: 1)),
-        );
+    final start = startDate ?? DateTime(2000);
+    final end = endDate ?? DateTime.now().add(const Duration(days: 1));
+    final linked = await _linkedPurchaseInvoices();
+    final batches = linked.batches.where((batch) {
+      return !batch.purchaseDate.isBefore(start) &&
+          !batch.purchaseDate.isAfter(end);
+    });
 
-    final totalAmount = PurchaseTotalsMath.sumBatchLineTotals(
+    final totalAmount = PurchaseTotalsMath.sumDisplayLineTotals(
       batches.map(
-        (batch) => (
+        (batch) => PurchaseTotalsMath.displayLineTotal(
           quantityPurchased: batch.quantityPurchased,
           purchasePrice: batch.purchasePrice,
+          invoiceTotalAmount: linked.invoices[batch.id]?.displayTotalAmount,
         ),
       ),
     );
     double totalQty = 0;
+    var orderCount = 0;
     for (final batch in batches) {
       totalQty += batch.quantityPurchased;
+      orderCount++;
     }
 
     return _PurchaseResult(
       totalAmount: totalAmount,
-      orderCount: batches.length,
+      orderCount: orderCount,
       totalQty: totalQty,
+    );
+  }
+
+  /// All non-deleted batches linked to invoices the same way as the Purchase page.
+  Future<
+    ({
+      List<PurchaseBatchEntity> batches,
+      Map<int, PurchaseEntity> invoices,
+    })
+  >
+  _linkedPurchaseInvoices() async {
+    final batches = await PurchaseBatchOfflineController.instance.getAllBatches(
+      includeConsumed: true,
+    );
+    final purchases = await PurchaseOfflineController.instance.getAllPurchases();
+    return (
+      batches: batches,
+      invoices: linkPurchasesToBatches(batches: batches, purchases: purchases),
     );
   }
 
@@ -383,6 +409,10 @@ class DashboardLocalDataSource {
               entry.syncStatus != LedgerSyncStatus.deleted,
         )
         .toList();
+    final linked = await _linkedPurchaseInvoices();
+    final batchesById = {
+      for (final batch in linked.batches) batch.id: batch,
+    };
 
     double totalAmount = 0;
     double totalQty = 0;
@@ -394,7 +424,14 @@ class DashboardLocalDataSource {
           entry.transactionDate.isAfter(end)) {
         continue;
       }
-      totalAmount += entry.totalCost;
+      final batch = _batchForReturn(entry, batchesById, linked.batches);
+      final invoice = batch == null ? null : linked.invoices[batch.id];
+      totalAmount += PurchaseTotalsMath.displayReturnAmount(
+        returnedQuantity: entry.quantity,
+        exclusiveTotalCost: entry.totalCost,
+        purchasedQuantity: batch?.quantityPurchased ?? 0,
+        invoiceTotalAmount: invoice?.displayTotalAmount,
+      );
       totalQty += entry.quantity;
       if (entry.referenceId.isNotEmpty) {
         returnIds.add(entry.referenceId);
@@ -411,6 +448,27 @@ class DashboardLocalDataSource {
       totalQty: totalQty,
       returnCount: returnIds.length,
     );
+  }
+
+  PurchaseBatchEntity? _batchForReturn(
+    StockLedgerEntity entry,
+    Map<int, PurchaseBatchEntity> batchesById,
+    List<PurchaseBatchEntity> batches,
+  ) {
+    final localId = entry.localBatchId;
+    if (localId != null && batchesById.containsKey(localId)) {
+      return batchesById[localId];
+    }
+    final raw = entry.batchId.trim();
+    if (raw.startsWith('local_')) {
+      final parsed = int.tryParse(raw.substring('local_'.length));
+      if (parsed != null) return batchesById[parsed];
+    }
+    if (raw.isEmpty) return null;
+    for (final batch in batches) {
+      if (batch.serverId == raw) return batch;
+    }
+    return null;
   }
 
   // ==================== STOCK CALCULATION ====================
