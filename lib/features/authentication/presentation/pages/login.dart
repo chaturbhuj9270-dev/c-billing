@@ -229,7 +229,7 @@ class _LoginPageV2State extends State<LoginPageV2>
           final twoStepOn = await TwoStepVerificationService.instance
               .isEnabledForUid(refreshed.uid);
 
-          // Single-device gate: conflict check before OTP; claim only when
+          // Two-device gate: conflict check before OTP; claim only when
           // entering the app (OTP path claims after code verification).
           final sessionGate = await ActiveSessionService.instance.gateLogin(
             uid: refreshed.uid,
@@ -366,7 +366,7 @@ class _LoginPageV2State extends State<LoginPageV2>
         const Duration(seconds: 8),
       );
 
-      // Entitlement first: getSubscriptionAccess writes trialExpiresAt so
+      // Entitlement first: getSubscriptionAccess confirms a paid window so
       // Firestore rules allow reads before post-login sync pulls data.
       final isValid = await subscriptionService.isSubscriptionValid().timeout(
         const Duration(seconds: 14),
@@ -402,7 +402,7 @@ class _LoginPageV2State extends State<LoginPageV2>
         await LogoutService.instance.logout(context);
         return;
       }
-      // Network/access glitches must not interrupt an active free month.
+      // Network/access glitches must not interrupt a still-valid paid window.
       final stillValid = await subscriptionService.isSubscriptionValid().timeout(
         const Duration(seconds: 8),
         onTimeout: () => subscriptionService.isWithinLastKnownWindow(),

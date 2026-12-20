@@ -2,6 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:c_billing/core/services/active_session_policy.dart';
 import 'package:c_billing/core/services/device_identity_service.dart';
 
+ActiveSessionSnapshot _snap(String id, {String name = 'Phone'}) {
+  return ActiveSessionSnapshot(
+    deviceId: id,
+    deviceName: name,
+    platform: 'android',
+  );
+}
+
 void main() {
   group('ActiveSessionPolicy.decide', () {
     test('allows when no existing session', () {
@@ -42,7 +50,7 @@ void main() {
       );
     });
 
-    test('blocks a different deviceId', () {
+    test('allows a second different deviceId', () {
       expect(
         ActiveSessionPolicy.decide(
           localDeviceId: 'device-b',
@@ -52,7 +60,7 @@ void main() {
             platform: 'macos',
           ),
         ),
-        ActiveSessionDecision.blockedOtherDevice,
+        ActiveSessionDecision.allowClaim,
       );
     });
 
@@ -68,6 +76,109 @@ void main() {
         ),
         ActiveSessionDecision.blockedOtherDevice,
       );
+    });
+  });
+
+  group('ActiveSessionPolicy two-device slots', () {
+    test('0 devices allow', () {
+      expect(
+        ActiveSessionPolicy.decideSlots(
+          localDeviceId: 'device-a',
+          occupied: const [],
+        ),
+        ActiveSessionDecision.allowClaim,
+      );
+    });
+
+    test('1 device allows a second', () {
+      expect(
+        ActiveSessionPolicy.decideSlots(
+          localDeviceId: 'device-b',
+          occupied: [_snap('device-a')],
+        ),
+        ActiveSessionDecision.allowClaim,
+      );
+    });
+
+    test('same device refresh is allowed even when two slots are full', () {
+      expect(
+        ActiveSessionPolicy.decideSlots(
+          localDeviceId: 'device-a',
+          occupied: [_snap('device-a'), _snap('device-b')],
+        ),
+        ActiveSessionDecision.allowClaim,
+      );
+    });
+
+    test('2 other devices block a third', () {
+      expect(
+        ActiveSessionPolicy.decideSlots(
+          localDeviceId: 'device-c',
+          occupied: [_snap('device-a'), _snap('device-b')],
+        ),
+        ActiveSessionDecision.blockedOtherDevice,
+      );
+    });
+
+    test('cannot replace without choosing a deviceId', () {
+      expect(
+        ActiveSessionPolicy.canReplaceDevice(
+          localDeviceId: 'device-c',
+          occupied: [_snap('device-a'), _snap('device-b')],
+          replaceDeviceId: null,
+        ),
+        isFalse,
+      );
+      expect(
+        ActiveSessionPolicy.slotsAfterClaim(
+          local: _snap('device-c'),
+          occupied: [_snap('device-a'), _snap('device-b')],
+        ),
+        isNull,
+      );
+    });
+
+    test('2 other devices require a chosen deviceId to replace', () {
+      final next = ActiveSessionPolicy.slotsAfterClaim(
+        local: _snap('device-c', name: 'Pixel'),
+        occupied: [_snap('device-a'), _snap('device-b')],
+        replaceDeviceId: 'device-b',
+      );
+      expect(next, isNotNull);
+      expect(next!.map((s) => s.deviceId).toSet(), {'device-a', 'device-c'});
+    });
+
+    test('claiming a free second slot keeps the first device', () {
+      final next = ActiveSessionPolicy.slotsAfterClaim(
+        local: _snap('device-b'),
+        occupied: [_snap('device-a')],
+      );
+      expect(next, isNotNull);
+      expect(next!.map((s) => s.deviceId).toList(), ['device-a', 'device-b']);
+    });
+  });
+
+  group('ActiveSessionPolicy.occupiedFromMap', () {
+    test('reads legacy single-session docs as 1 occupied slot', () {
+      final slots = ActiveSessionPolicy.occupiedFromMap({
+        'deviceId': 'device-a',
+        'deviceName': 'OnePlus',
+        'platform': 'android',
+      });
+      expect(slots, hasLength(1));
+      expect(slots.first.deviceId, 'device-a');
+      expect(slots.first.deviceName, 'OnePlus');
+    });
+
+    test('reads the devices list on new docs', () {
+      final slots = ActiveSessionPolicy.occupiedFromMap({
+        'deviceId': 'device-a',
+        'devices': [
+          {'deviceId': 'device-a', 'deviceName': 'A', 'platform': 'android'},
+          {'deviceId': 'device-b', 'deviceName': 'B', 'platform': 'ios'},
+        ],
+      });
+      expect(slots.map((s) => s.deviceId).toList(), ['device-a', 'device-b']);
     });
   });
 
@@ -97,11 +208,57 @@ void main() {
       );
     });
 
+    test('logout clears only this device slot', () {
+      final remaining = ActiveSessionPolicy.slotsAfterLogout(
+        localDeviceId: 'device-a',
+        occupied: [_snap('device-a'), _snap('device-b')],
+      );
+      expect(remaining.map((s) => s.deviceId).toList(), ['device-b']);
+      expect(
+        ActiveSessionPolicy.shouldClearOnLogout(
+          localDeviceId: 'device-a',
+          occupied: [_snap('device-a'), _snap('device-b')],
+        ),
+        isTrue,
+      );
+      expect(
+        ActiveSessionPolicy.shouldClearOnLogout(
+          localDeviceId: 'device-c',
+          occupied: [_snap('device-a'), _snap('device-b')],
+        ),
+        isFalse,
+      );
+    });
+
     test('does not clear when no session', () {
       expect(
         ActiveSessionPolicy.shouldClearOnLogout(
           localDeviceId: 'device-a',
           existing: null,
+        ),
+        isFalse,
+      );
+    });
+  });
+
+  group('ActiveSessionPolicy.isKickedFromSession', () {
+    test('kicked when previously claimed here and slot is gone', () {
+      expect(
+        ActiveSessionPolicy.isKickedFromSession(
+          localDeviceId: 'device-a',
+          occupied: [_snap('device-b'), _snap('device-c')],
+          previouslyClaimedHere: true,
+        ),
+        isTrue,
+      );
+    });
+
+    test('fresh third device is not treated as kicked', () {
+      expect(
+        ActiveSessionPolicy.isKickedFromSession(
+          localDeviceId: 'device-c',
+          occupied: [_snap('device-a'), _snap('device-b')],
+          previouslyClaimedHere: false,
         ),
         isFalse,
       );

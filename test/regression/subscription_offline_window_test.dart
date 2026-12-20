@@ -29,6 +29,16 @@ void main() {
     expect(await SubscriptionService.lastKnownWindowOpen('u1'), isFalse);
   });
 
+  test('a leftover free-trial cache does not unlock the app offline', () async {
+    final future = DateTime.now().add(const Duration(days: 20));
+    SharedPreferences.setMockInitialValues({
+      'sub_access_expiry_u1': future.toIso8601String(),
+      'sub_access_source_u1': 'trial',
+      'subscription_last_expiry_u1': future.millisecondsSinceEpoch,
+    });
+    expect(await SubscriptionService.lastKnownWindowOpen('u1'), isFalse);
+  });
+
   test('the cached window belongs to one user only', () async {
     final future = DateTime.now().add(const Duration(days: 100));
     SharedPreferences.setMockInitialValues({

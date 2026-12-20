@@ -127,9 +127,9 @@ class SubscriptionPricing {
 //
 // **Source of truth = Cloud Function `getSubscriptionAccess`** (server clock).
 // Paid: `subscriptionExpiresAt` written only by Functions on payment verify.
-// Trial: `trialExpiresAt` written only by Functions on first access check.
-// Local cache stores the last server-issued expiresAt for offline use only —
-// the app never invents a year/trial end date itself while online.
+// Trial timestamps no longer grant app access.
+// Local cache stores the last server-issued paid expiresAt for offline use only —
+// the app never invents a year end date itself while online.
 class SubscriptionService {
   static final SubscriptionService _instance = SubscriptionService._internal();
   factory SubscriptionService() => _instance;
@@ -151,7 +151,7 @@ class SubscriptionService {
   // Paid subscription validity duration
   static const Duration subscriptionDuration = Duration(days: 365);
 
-  // Free trial after registration
+  // Kept for public API / older callers. Trial no longer grants access.
   static const Duration freeTrialDuration = Duration(days: 30);
   static const Duration trialDuration = freeTrialDuration;
 
@@ -281,6 +281,8 @@ class SubscriptionService {
     if (uid == null) return null;
     try {
       final prefs = await SharedPreferences.getInstance();
+      final source = prefs.getString('$_prefsSourceKeyPrefix$uid');
+      if (source == 'trial') return null;
       final raw = prefs.getString('$_prefsExpiryKeyPrefix$uid');
       if (raw == null || raw.isEmpty) return null;
       return DateTime.tryParse(raw);
@@ -290,13 +292,6 @@ class SubscriptionService {
     }
   }
 
-  /// Offline / fail-open: Auth account age is authoritative for free trial.
-  DateTime? _authCreationTrialExpiry() {
-    final created = FirebaseAuth.instance.currentUser?.metadata.creationTime;
-    if (created == null) return null;
-    return created.add(freeTrialDuration);
-  }
-
   /// Fast offline check used by splash timeouts — never hits the network.
   Future<bool> hasOfflineEntitlement() =>
       _allowFromLocalFallbacks(reason: 'offline-only');
@@ -304,21 +299,29 @@ class SubscriptionService {
   // Last access expiry confirmed from Firestore by the ledger-line builds.
   static const String _lastExpiryKeyPrefix = 'subscription_last_expiry_';
 
-  /// True when this device last confirmed a paid/trial window that has not
+  /// True when this device last confirmed a paid window that has not
   /// yet ended. Used only when the server cannot be reached at all, so a
-  /// slow or offline start does not lock out a customer who is still valid.
+  /// slow or offline start does not lock out a paying customer.
   Future<bool> isWithinLastKnownWindow([String? userId]) async {
+    final doc = await _accessFromUserDoc(cacheOnly: true);
+    if (doc != null && doc.exists) {
+      // Cached owner doc is authoritative: leftover trial prefs must not
+      // resurrect access after trial windows stopped granting entry.
+      return _allowFromUserDoc(doc);
+    }
     if (await hasOfflineEntitlement()) return true;
     final uid = userId ?? _cacheUid;
     if (uid == null) return false;
-    if (await lastKnownWindowOpen(uid)) return true;
-    return _allowFromUserDoc(await _accessFromUserDoc(cacheOnly: true));
+    return lastKnownWindowOpen(uid);
   }
 
   /// Static so it can run without building the service (no Firebase needed).
+  /// Trial-sourced caches never unlock the app.
   static Future<bool> lastKnownWindowOpen(String userId) async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      final source = prefs.getString('$_prefsSourceKeyPrefix$userId');
+      if (source == 'trial') return false;
       final millis = prefs.getInt('$_lastExpiryKeyPrefix$userId');
       if (millis != null &&
           DateTime.now().isBefore(
@@ -335,11 +338,12 @@ class SubscriptionService {
   }
 
   /// Access expiry from a `users/{uid}` document. Must match
-  /// `resolveSubscriptionAccess` in functions/index.js: paid wins, then trial.
+  /// `resolveSubscriptionAccess` in functions/index.js: paid windows only.
   /// `subscriptionDate` counts as a paid year only when status is `active`
   /// (older trial builds also wrote it as the trial start).
   /// Status `inactive` (any casing) is a hard deny — returns null even if
   /// leftover `subscriptionExpiresAt` / trial fields remain.
+  /// Trial timestamps never grant access.
   static DateTime? accessExpiryFromUserData(
     Map<String, dynamic> data, {
     DateTime? authCreatedAt,
@@ -360,11 +364,7 @@ class SubscriptionService {
       return start.add(subscriptionDuration);
     }
 
-    final trialExpires = _parseDate(data['trialExpiresAt']);
-    if (trialExpires != null) return trialExpires;
-
-    final trialStart = trialStartedAt ?? subDate ?? createdAt ?? authCreatedAt;
-    return trialStart?.add(freeTrialDuration);
+    return null;
   }
 
   /// True when the user doc explicitly revokes access (admin Inactive).
@@ -395,8 +395,8 @@ class SubscriptionService {
   /// document cannot be read at all, so callers fall back to local caches.
   ///
   /// [hardDeny] is true when the doc exists and status is Inactive — callers
-  /// must not fall through to Auth-creation trial.
-  Future<({DateTime? expiry, bool hardDeny})?> _accessFromUserDoc({
+  /// must not fall through to leftover trial caches.
+  Future<({DateTime? expiry, bool hardDeny, bool exists})?> _accessFromUserDoc({
     bool cacheOnly = false,
   }) async {
     final uid = _userId ?? _authUid;
@@ -423,24 +423,29 @@ class SubscriptionService {
       }
     }
 
+    if (!snap.exists) {
+      // No profile yet: unpaid until a paid subscription is activated.
+      return (expiry: null, hardDeny: false, exists: false);
+    }
     final data = snap.data();
     if (data == null) {
-      // No profile yet: same as the server, a new account is on its trial.
-      return (expiry: _authCreationTrialExpiry(), hardDeny: false);
+      return (expiry: null, hardDeny: false, exists: true);
     }
     if (isInactiveUserData(data)) {
       debugPrint('[SubscriptionService] User doc status inactive — hard deny');
-      return (expiry: null, hardDeny: true);
+      return (expiry: null, hardDeny: true, exists: true);
     }
     final expiry = accessExpiryFromUserData(
       data,
       authCreatedAt: FirebaseAuth.instance.currentUser?.metadata.creationTime,
     );
     debugPrint('[SubscriptionService] User doc access expiry: $expiry');
-    return (expiry: expiry, hardDeny: false);
+    return (expiry: expiry, hardDeny: false, exists: true);
   }
 
-  Future<bool> _allowFromUserDoc(({DateTime? expiry, bool hardDeny})? doc) async {
+  Future<bool> _allowFromUserDoc(
+    ({DateTime? expiry, bool hardDeny, bool exists})? doc,
+  ) async {
     if (doc == null || doc.hardDeny) return false;
     final expiry = doc.expiry;
     if (!_isActiveExpiry(expiry)) return false;
@@ -461,17 +466,17 @@ class SubscriptionService {
           onTimeout: () {
             debugPrint(
               '[SubscriptionService] Quick server recheck timed out after '
-              '${networkBudget.inSeconds}s — keeping offline entitlement',
+              '${networkBudget.inSeconds}s — keeping last known paid window',
             );
-            return true;
+            return isWithinLastKnownWindow();
           },
         );
       } catch (e) {
         debugPrint(
           '[SubscriptionService] Quick server recheck failed ($e) — '
-          'keeping offline entitlement',
+          'keeping last known paid window',
         );
-        return true;
+        return isWithinLastKnownWindow();
       }
     }
 
@@ -501,20 +506,8 @@ class SubscriptionService {
       return true;
     }
 
-    final authTrialExpiry = _authCreationTrialExpiry();
-    if (_isActiveExpiry(authTrialExpiry)) {
-      debugPrint(
-        '[SubscriptionService] Allowing via Auth creationTime trial '
-        '(expires: $authTrialExpiry) [$reason]',
-      );
-      // Persist so subsequent offline opens stay consistent.
-      await _cacheAccessExpiry(authTrialExpiry!, source: 'trial');
-      return true;
-    }
-
     debugPrint(
-      '[SubscriptionService] No local/auth trial access [$reason] '
-      '(cached: $cached, authTrial: $authTrialExpiry)',
+      '[SubscriptionService] No local paid access [$reason] (cached: $cached)',
     );
     return false;
   }
@@ -546,8 +539,8 @@ class SubscriptionService {
     }
   }
 
-  // Check if user's subscription / free trial is valid.
-  // Online: trust API only. Offline: last server-issued expiresAt (never invent).
+  // Check if user's paid subscription is valid.
+  // Online: trust API only. Offline: last server-issued paid expiresAt (never invent).
   // [force] bypasses the in-memory API cache (splash revoke recheck).
   Future<bool> isSubscriptionValid({bool force = false}) async {
     try {
@@ -586,7 +579,7 @@ class SubscriptionService {
       }
 
       final doc = await docFuture;
-      // Explicit Inactive on the user doc — do not use Auth-creation trial.
+      // Explicit Inactive on the user doc — do not use leftover trial caches.
       if (doc?.hardDeny == true) {
         await clearAccessCache();
         return false;
@@ -627,14 +620,14 @@ class SubscriptionService {
       }
       final doc = await _accessFromUserDoc();
       if (doc?.expiry != null) return doc!.expiry;
-      return await _cachedAccessExpiry() ?? _authCreationTrialExpiry();
+      return await _cachedAccessExpiry();
     } catch (e) {
       debugPrint('[SubscriptionService] Error getting expiry date: $e');
-      return await _cachedAccessExpiry() ?? _authCreationTrialExpiry();
+      return await _cachedAccessExpiry();
     }
   }
 
-  // Get remaining days in subscription / trial
+  // Get remaining days in the paid subscription
   Future<int> getRemainingDays() async {
     final expiryDate = await getExpiryDate();
     if (expiryDate == null) return 0;
@@ -645,24 +638,8 @@ class SubscriptionService {
   }
 
   Future<bool> isOnFreeTrial() async {
-    try {
-      final userId = _userId;
-      if (userId == null) return false;
-      final userDoc = await _firestore.collection('users').doc(userId).get();
-      final data = userDoc.data();
-      if (data == null) {
-        return _isActiveExpiry(_authCreationTrialExpiry());
-      }
-      if (_parseDate(data['subscriptionDate']) != null) return false;
-      final trialStart =
-          _parseDate(data['trialStartedAt']) ?? _parseDate(data['createdAt']);
-      if (trialStart == null) {
-        return _isActiveExpiry(_authCreationTrialExpiry());
-      }
-      return _isActiveExpiry(trialStart.add(freeTrialDuration));
-    } catch (_) {
-      return _isActiveExpiry(_authCreationTrialExpiry());
-    }
+    // Free trial is no longer offered.
+    return false;
   }
 
   // Wait until Firestore reflects an active subscription (after Play verify).
@@ -678,47 +655,27 @@ class SubscriptionService {
     return await isSubscriptionValid();
   }
 
-  // New users start with a 30-day free trial, then must subscribe.
+  // New users start unpaid (inactive) and must subscribe before app access.
   static Future<void> setInitialSubscription(String userId) async {
     try {
-      final trialStart = DateTime.now();
       await FirebaseFirestore.instance.collection('users').doc(userId).set({
         'subscriptionDate': null,
-        'subscriptionStatus': 'trial',
-        'trialStartedAt': FieldValue.serverTimestamp(),
+        'subscriptionStatus': statusInactive,
       }, SetOptions(merge: true));
 
-      // Cache immediately so splash/login never flash the paywall.
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(
-        '$_prefsExpiryKeyPrefix$userId',
-        trialStart.add(freeTrialDuration).toIso8601String(),
-      );
-      await prefs.setString('$_prefsSourceKeyPrefix$userId', 'trial');
-
       debugPrint(
-        '[SubscriptionService] Free trial started for user: $userId',
+        '[SubscriptionService] Unpaid profile recorded for user: $userId',
       );
     } catch (e) {
-      debugPrint('[SubscriptionService] Error setting initial trial: $e');
-      // Still cache locally so the free month works offline.
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString(
-          '$_prefsExpiryKeyPrefix$userId',
-          DateTime.now().add(freeTrialDuration).toIso8601String(),
-        );
-        await prefs.setString('$_prefsSourceKeyPrefix$userId', 'trial');
-      } catch (_) {}
+      debugPrint('[SubscriptionService] Error setting initial unpaid profile: $e');
     }
   }
 
-  /// Creates the owner `users/{uid}` trial profile when missing so first-time
-  /// shop_details / settings writes can pass `hasActiveSubscription`.
+  /// Creates the owner `users/{uid}` unpaid profile when missing so first-time
+  /// shop_details / settings writes have a users/{uid} document.
   ///
   /// No-op when the doc already exists (does not rewrite subscription fields).
-  /// Safe for already-broken accounts that entered via Auth-creation trial
-  /// fallback without a Firestore profile.
+  /// Does not grant trial or paid access.
   static Future<bool> ensureOwnerProfileForWrites(String userId) async {
     if (userId.isEmpty) return false;
     try {
@@ -736,19 +693,9 @@ class SubscriptionService {
     }
   }
 
-  /// Call right after signup so the free month is locked in on-device.
+  /// Kept for existing signup callers. Does not cache trial access.
   static Future<void> cacheTrialStartLocally(String userId, {DateTime? start}) async {
-    final trialStart = start ?? DateTime.now();
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(
-        '$_prefsExpiryKeyPrefix$userId',
-        trialStart.add(freeTrialDuration).toIso8601String(),
-      );
-      await prefs.setString('$_prefsSourceKeyPrefix$userId', 'trial');
-    } catch (e) {
-      debugPrint('[SubscriptionService] Local trial cache failed: $e');
-    }
+    // Free trial removed — unpaid users must see the subscription screen.
   }
 
   /// After paid activation, refresh local cache so offline stays unlocked.
@@ -781,16 +728,15 @@ class SubscriptionService {
             ? DateTime.tryParse(api['expiresAt'].toString())
             : null;
         final source = api['source']?.toString();
-        final onTrial = source == 'trial' && allowed;
         if (expiresAt != null) {
           await _cacheAccessExpiry(expiresAt, source: source ?? 'api');
         }
         return {
           'isActive': allowed,
-          'isTrial': onTrial,
+          'isTrial': false,
           'message': !allowed
-              ? (source == 'paid' ? 'Subscription expired' : 'Free trial ended')
-              : (onTrial ? 'Free trial active' : 'Subscription active'),
+              ? 'Subscription required'
+              : 'Subscription active',
           'expiryDate': expiresAt,
           'remainingDays': api['remainingDays'] ?? 0,
           'serverNow': api['serverNow'],
@@ -798,14 +744,13 @@ class SubscriptionService {
         };
       }
 
-      final expiry =
-          await _cachedAccessExpiry() ?? _authCreationTrialExpiry();
+      final expiry = await _cachedAccessExpiry();
       final active = _isActiveExpiry(expiry);
       return {
         'isActive': active,
-        'isTrial': active,
+        'isTrial': false,
         'message': active
-            ? 'Free trial / subscription active (offline)'
+            ? 'Subscription active (offline)'
             : 'Unable to verify subscription',
         'expiryDate': expiry,
         'remainingDays': active && expiry != null

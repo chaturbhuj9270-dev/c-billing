@@ -1,25 +1,24 @@
-import 'dart:ui';
-
-import 'package:c_billing/common_widgets/glass_bevel_frame.dart';
+import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../localization/app_localizations.dart';
+import '../services/active_session_policy.dart';
 import '../services/active_session_service.dart';
 import '../theme/app_theme.dart';
 import 'glassy_toast.dart';
 
-/// Shared UI for the single-device login gate.
+/// Shared UI for the two-device login gate.
 ///
-/// Default: block and ask user to logout on the other device.
-/// Escape hatch: user can explicitly sign out the other session (e.g. after
-/// uninstall) via [claimReplacingOtherDevice] — no background remote kick.
+/// Default: when two other devices already hold slots, block and let the user
+/// pick which listed device to sign out (including a lost / uninstalled phone)
+/// via [claimReplacingOtherDevice]. Cancel aborts this login. No background
+/// remote kick listener.
 abstract final class ActiveSessionPrompts {
   /// Handle a failed session gate.
   ///
-  /// Returns `true` when the user chose to replace the other device's session
-  /// and login may continue. Returns `false` when login was cancelled (Firebase
-  /// signed out).
+  /// Returns `true` when the user chose a device to sign out and login may
+  /// continue. Returns `false` when login was cancelled (Firebase signed out).
   static Future<bool> handleGateFailure({
     required BuildContext context,
     required AppLocalizations localizations,
@@ -28,7 +27,21 @@ abstract final class ActiveSessionPrompts {
   }) async {
     if (!context.mounted) return false;
 
+    if (gate.status == ActiveSessionGateStatus.sessionRevoked) {
+      try {
+        await FirebaseAuth.instance.signOut();
+      } catch (_) {}
+      if (!context.mounted) return false;
+      GlassyToast.show(
+        context,
+        localizations.sessionRevokedOnThisDevice,
+        isError: true,
+      );
+      return false;
+    }
+
     if (gate.status == ActiveSessionGateStatus.blockedOtherDevice) {
+      final devices = gate.otherDevices;
       final name = gate.otherDeviceName?.trim().isNotEmpty == true
           ? gate.otherDeviceName!.trim()
           : 'another device';
@@ -37,6 +50,7 @@ abstract final class ActiveSessionPrompts {
         localizations: localizations,
         deviceName: name,
         uid: uid,
+        devices: devices,
       );
       if (replaced) return true;
       try {
@@ -71,59 +85,85 @@ abstract final class ActiveSessionPrompts {
     );
   }
 
-  /// Returns `true` if the user replaced the other device session.
+  /// Returns `true` if the user signed out a chosen device and claimed this one.
   static Future<bool> showBlockedDialog({
     required BuildContext context,
     required AppLocalizations localizations,
     required String deviceName,
     required String uid,
+    List<ActiveSessionSnapshot> devices = const [],
   }) async {
-    final result = await showDialog<bool>(
+    final listed = devices.isNotEmpty
+        ? devices
+        : [
+            ActiveSessionSnapshot(
+              deviceId: '',
+              deviceName: deviceName,
+              platform: '',
+            ),
+          ];
+    final result = await showAppBottomSheet<bool>(
       context: context,
-      barrierDismissible: false,
-      barrierColor: AppTheme.black.withValues(alpha: 0.45),
-      builder: (dialogContext) => _GlassySessionBlockedDialog(
-        localizations: localizations,
-        deviceName: deviceName,
-        uid: uid,
+      isScrollControlled: true,
+      isDismissible: false,
+      enableDrag: false,
+      useRootNavigator: true,
+      builder: (sheetContext) => GlassFixedSheet(
+        heightFactor: listed.length > 1 ? 0.78 : 0.68,
+        child: _SessionLimitSheet(
+          localizations: localizations,
+          devices: listed,
+          uid: uid,
+        ),
       ),
     );
     return result == true;
   }
 }
 
-/// Frosted glass warning card — same chrome as [GlassyToast] / bottom tabs.
-class _GlassySessionBlockedDialog extends StatefulWidget {
+class _SessionLimitSheet extends StatefulWidget {
   final AppLocalizations localizations;
-  final String deviceName;
+  final List<ActiveSessionSnapshot> devices;
   final String uid;
 
-  const _GlassySessionBlockedDialog({
+  const _SessionLimitSheet({
     required this.localizations,
-    required this.deviceName,
+    required this.devices,
     required this.uid,
   });
 
   @override
-  State<_GlassySessionBlockedDialog> createState() =>
-      _GlassySessionBlockedDialogState();
+  State<_SessionLimitSheet> createState() => _SessionLimitSheetState();
 }
 
-class _GlassySessionBlockedDialogState
-    extends State<_GlassySessionBlockedDialog> {
-  static const double _radius = 22;
+class _SessionLimitSheetState extends State<_SessionLimitSheet> {
+  static const Color _brown = Color(0xFFB85A28);
+  static const Color _peach = Color(0xFFF6E4D4);
+  static const Color _eyebrow = Color(0xFFB07A4A);
+
+  String? _selectedDeviceId;
   bool _claiming = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.devices.length == 1 && widget.devices.first.hasDeviceId) {
+      _selectedDeviceId = widget.devices.first.deviceId.trim();
+    }
+  }
 
   Future<void> _claimAndContinue() async {
     if (_claiming) return;
     final uid = widget.uid.trim();
-    if (uid.isEmpty) {
-      Navigator.of(context).pop(false);
+    final chosen = _selectedDeviceId?.trim() ?? '';
+    if (uid.isEmpty || chosen.isEmpty) {
       return;
     }
     setState(() => _claiming = true);
-    final ok =
-        await ActiveSessionService.instance.claimReplacingOtherDevice(uid);
+    final ok = await ActiveSessionService.instance.claimReplacingOtherDevice(
+      uid,
+      replaceDeviceId: chosen,
+    );
     if (!mounted) return;
     if (!ok) {
       setState(() => _claiming = false);
@@ -141,320 +181,300 @@ class _GlassySessionBlockedDialogState
   @override
   Widget build(BuildContext context) {
     final isDark = AppColors.isDark(context);
-    final accent = GlassyToastStyle.warningAccent;
-    final action = AppColors.action(context);
-    final textColor = isDark ? AppTheme.darkTextPrimary : AppTheme.black87;
+    final titleColor = isDark ? AppTheme.darkTextPrimary : AppTheme.black87;
     final mutedColor =
         isDark ? AppTheme.darkTextMuted : AppTheme.black.withValues(alpha: 0.58);
-    final screenW = MediaQuery.sizeOf(context).width;
-    final cardW = (screenW - 40).clamp(280.0, 400.0);
+    final sheetBg = isDark ? AppTheme.darkCard : AppTheme.white;
+    final canContinue =
+        !_claiming && (_selectedDeviceId?.trim().isNotEmpty ?? false);
 
-    return Dialog(
-      backgroundColor: AppTheme.transparent,
-      elevation: 0,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      child: Material(
-        color: AppTheme.transparent,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(_radius),
-            boxShadow: [
-              BoxShadow(
-                color: accent.withValues(alpha: isDark ? 0.36 : 0.22),
-                blurRadius: 28,
-                offset: const Offset(0, 12),
-              ),
-              BoxShadow(
-                color: AppTheme.black.withValues(alpha: isDark ? 0.45 : 0.14),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(_radius),
-            child: BackdropFilter(
-              filter: ImageFilter.compose(
-                outer: const ColorFilter.matrix(<double>[
-                  1.25, -0.12, -0.12, 0, 0, //
-                  -0.12, 1.25, -0.12, 0, 0, //
-                  -0.12, -0.12, 1.25, 0, 0, //
-                  0, 0, 0, 1, 0,
-                ]),
-                inner: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              ),
-              child: CustomPaint(
-                foregroundPainter: GlassBevelBorderPainter(
-                  isDark: isDark,
-                  themeColor: accent,
-                  radius: _radius,
-                  strokeWidth: 1.35,
+    return Material(
+      color: sheetBg,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(22, 0, 22, 18),
+        children: [
+          const GlassSheetHandle(),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? _brown.withValues(alpha: 0.28)
+                      : _peach,
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                child: SizedBox(
-                  width: cardW,
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [
-                                Color.lerp(
-                                  AppTheme.white,
-                                  accent,
-                                  isDark ? 0.22 : 0.12,
-                                )!
-                                    .withValues(alpha: isDark ? 0.32 : 0.62),
-                                accent.withValues(
-                                  alpha: isDark ? 0.20 : 0.22,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Icon(
+                      Icons.smartphone_rounded,
+                      color: isDark ? AppTheme.amber200 : _brown,
+                      size: 26,
+                    ),
+                    Positioned(
+                      right: 8,
+                      bottom: 8,
+                      child: Icon(
+                        Icons.check_circle_rounded,
+                        color: isDark ? AppTheme.amber200 : _brown,
+                        size: 12,
                       ),
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: 0,
-                        height: 48,
-                        child: IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [
-                                  AppTheme.white.withValues(
-                                    alpha: isDark ? 0.30 : 0.78,
-                                  ),
-                                  AppTheme.white.withValues(alpha: 0),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  width: 44,
-                                  height: 44,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: accent.withValues(
-                                      alpha: isDark ? 0.28 : 0.18,
-                                    ),
-                                    border: Border.all(
-                                      color: AppTheme.white.withValues(
-                                        alpha: isDark ? 0.22 : 0.55,
-                                      ),
-                                      width: 1,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: accent.withValues(alpha: 0.28),
-                                        blurRadius: 10,
-                                        offset: const Offset(0, 3),
-                                      ),
-                                    ],
-                                  ),
-                                  child: ClipOval(
-                                    child: Image.asset(
-                                      'assets/images/app_logo.png',
-                                      width: 44,
-                                      height: 44,
-                                      fit: BoxFit.cover,
-                                      gaplessPlayback: true,
-                                      errorBuilder: (context, error, stackTrace) =>
-                                          Icon(
-                                        Icons.devices_other_rounded,
-                                        color: accent,
-                                        size: 24,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        widget.localizations
-                                            .alreadyLoggedInTitle,
-                                        style: TextStyle(
-                                          fontFamily: 'Literata',
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.w700,
-                                          height: 1.25,
-                                          color: textColor,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        widget.localizations
-                                            .alreadyLoggedInOnDevice(
-                                          widget.deviceName,
-                                        ),
-                                        style: TextStyle(
-                                          fontFamily: 'Literata',
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w500,
-                                          height: 1.4,
-                                          color: mutedColor,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 20),
-                            // Primary: sign out other device
-                            _GlassDialogButton(
-                              label: widget.localizations
-                                  .signOutOtherDeviceAndContinue,
-                              filled: true,
-                              accent: action,
-                              isDark: isDark,
-                              busy: _claiming,
-                              onPressed: _claiming ? null : _claimAndContinue,
-                            ),
-                            const SizedBox(height: 10),
-                            // Secondary: close
-                            _GlassDialogButton(
-                              label: widget.localizations.close,
-                              filled: false,
-                              accent: action,
-                              isDark: isDark,
-                              busy: false,
-                              onPressed: _claiming
-                                  ? null
-                                  : () => Navigator.of(context).pop(false),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  widget.localizations.twoDevicesAtATimeEyebrow,
+                  style: const TextStyle(
+                    fontFamily: 'Literata',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                    color: _eyebrow,
                   ),
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text(
+            widget.localizations.alreadyLoggedInTitle,
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              height: 1.2,
+              color: titleColor,
             ),
           ),
-        ),
+          const SizedBox(height: 10),
+          Text(
+            widget.localizations.signedInOnTwoDevicesBody,
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontSize: 14.5,
+              fontWeight: FontWeight.w500,
+              height: 1.4,
+              color: mutedColor,
+            ),
+          ),
+          const SizedBox(height: 18),
+          for (final device in widget.devices) ...[
+            _DeviceChoiceCard(
+              name: ActiveSessionPolicy.displayDeviceName(device),
+              subtitle: widget.localizations.signedInToThisAccount,
+              activeLabel: widget.localizations.deviceActiveLabel,
+              selected: _selectedDeviceId == device.deviceId.trim() &&
+                  device.hasDeviceId,
+              selectable: device.hasDeviceId,
+              isDark: isDark,
+              onTap: !device.hasDeviceId || _claiming
+                  ? null
+                  : () => setState(
+                        () => _selectedDeviceId = device.deviceId.trim(),
+                      ),
+            ),
+            const SizedBox(height: 10),
+          ],
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 52,
+            child: ElevatedButton(
+              onPressed: canContinue ? _claimAndContinue : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _brown,
+                disabledBackgroundColor: _brown.withValues(alpha: 0.45),
+                foregroundColor: AppTheme.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              child: _claiming
+                  ? const SizedBox(
+                      height: 22,
+                      width: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        color: AppTheme.white,
+                      ),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.logout_rounded, size: 20),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            widget.localizations.signOutOtherDeviceAndContinue,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontFamily: 'Literata',
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          TextButton(
+            onPressed:
+                _claiming ? null : () => Navigator.of(context).pop(false),
+            child: Text(
+              widget.localizations.cancel,
+              style: TextStyle(
+                fontFamily: 'Literata',
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: _brown,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _GlassDialogButton extends StatelessWidget {
-  final String label;
-  final bool filled;
-  final Color accent;
+class _DeviceChoiceCard extends StatelessWidget {
+  final String name;
+  final String subtitle;
+  final String activeLabel;
+  final bool selected;
+  final bool selectable;
   final bool isDark;
-  final bool busy;
-  final VoidCallback? onPressed;
+  final VoidCallback? onTap;
 
-  const _GlassDialogButton({
-    required this.label,
-    required this.filled,
-    required this.accent,
+  const _DeviceChoiceCard({
+    required this.name,
+    required this.subtitle,
+    required this.activeLabel,
+    required this.selected,
+    required this.selectable,
     required this.isDark,
-    required this.busy,
-    required this.onPressed,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final radius = 14.0;
-    final enabled = onPressed != null;
-    final child = busy
-        ? SizedBox(
-            height: 22,
-            width: 22,
-            child: CircularProgressIndicator(
-              strokeWidth: 2.2,
-              color: filled ? AppTheme.white : accent,
-            ),
-          )
-        : Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Literata',
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              height: 1.25,
-              color: filled
-                  ? AppTheme.white
-                  : (enabled
-                      ? accent
-                      : accent.withValues(alpha: 0.45)),
-            ),
-          );
-
+    final border = selected
+        ? const Color(0xFFB85A28)
+        : (isDark
+            ? AppTheme.white.withValues(alpha: 0.12)
+            : AppTheme.black.withValues(alpha: 0.08));
     return Material(
-      color: AppTheme.transparent,
+      color: isDark ? AppTheme.darkElevated : AppTheme.white,
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(radius),
-        child: CustomPaint(
-          foregroundPainter: GlassBevelBorderPainter(
-            isDark: isDark,
-            themeColor: accent,
-            radius: radius,
-            strokeWidth: filled ? 1.15 : 1.0,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: border, width: selected ? 1.6 : 1),
           ),
-          child: Ink(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(radius),
-              gradient: filled
-                  ? LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Color.lerp(accent, AppTheme.white, 0.18)!,
-                        accent,
-                        Color.lerp(accent, AppTheme.black, 0.12)!,
-                      ],
-                      stops: const [0.0, 0.45, 1.0],
-                    )
-                  : LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        AppTheme.white.withValues(
-                          alpha: isDark ? 0.14 : 0.55,
-                        ),
-                        accent.withValues(alpha: isDark ? 0.10 : 0.08),
-                      ],
-                    ),
-              boxShadow: filled
-                  ? [
-                      BoxShadow(
-                        color: accent.withValues(alpha: 0.35),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? AppTheme.white.withValues(alpha: 0.08)
+                      : const Color(0xFFF4EFEA),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.smartphone_outlined,
+                  color: isDark ? AppTheme.darkTextPrimary : AppTheme.black87,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: isDark
+                            ? AppTheme.darkTextPrimary
+                            : AppTheme.black87,
                       ),
-                    ]
-                  : null,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              child: Center(child: child),
-            ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                        color: isDark
+                            ? AppTheme.darkTextMuted
+                            : AppTheme.black.withValues(alpha: 0.5),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE5F6EB),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF2E9B57),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      activeLabel,
+                      style: const TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF2E9B57),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (selectable) ...[
+                const SizedBox(width: 8),
+                Icon(
+                  selected
+                      ? Icons.radio_button_checked_rounded
+                      : Icons.radio_button_off_rounded,
+                  size: 20,
+                  color: selected
+                      ? const Color(0xFFB85A28)
+                      : AppTheme.black.withValues(alpha: 0.28),
+                ),
+              ],
+            ],
           ),
         ),
       ),

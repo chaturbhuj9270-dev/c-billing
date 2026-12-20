@@ -31,7 +31,7 @@ class LogoutService {
       SessionManager().endSession();
       debugPrint('[LogoutService] Session ended');
 
-      // 2. Clear remote single-device session while Auth is still valid
+      // 2. Clear this device's remote session slot while Auth is still valid
       var sessionReleased = true;
       final uid = _auth.currentUser?.uid;
       if (uid != null) {

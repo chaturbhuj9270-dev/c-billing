@@ -7646,6 +7646,61 @@ class AppLocalizations {
     }
   }
 
+  String get twoDevicesAtATimeEyebrow {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.twoDevicesAtATimeEyebrow;
+      case 'Marathi':
+        return MarathiLocalization.twoDevicesAtATimeEyebrow;
+      default:
+        return EnglishLocalization.twoDevicesAtATimeEyebrow;
+    }
+  }
+
+  String get signedInOnTwoDevicesBody {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.signedInOnTwoDevicesBody;
+      case 'Marathi':
+        return MarathiLocalization.signedInOnTwoDevicesBody;
+      default:
+        return EnglishLocalization.signedInOnTwoDevicesBody;
+    }
+  }
+
+  String get signedInToThisAccount {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.signedInToThisAccount;
+      case 'Marathi':
+        return MarathiLocalization.signedInToThisAccount;
+      default:
+        return EnglishLocalization.signedInToThisAccount;
+    }
+  }
+
+  String get deviceActiveLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.deviceActiveLabel;
+      case 'Marathi':
+        return MarathiLocalization.deviceActiveLabel;
+      default:
+        return EnglishLocalization.deviceActiveLabel;
+    }
+  }
+
+  String get sessionRevokedOnThisDevice {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.sessionRevokedOnThisDevice;
+      case 'Marathi':
+        return MarathiLocalization.sessionRevokedOnThisDevice;
+      default:
+        return EnglishLocalization.sessionRevokedOnThisDevice;
+    }
+  }
+
   String get signOutOtherDeviceAndContinue {
     switch (languageCode) {
       case 'Hindi':

@@ -653,7 +653,7 @@ class MarathiLocalization {
   static const String saveShopDetails = 'दुकान तपशील सेव्ह करा';
   static const String shopDetailsSaved = 'दुकान तपशील यशस्वीरीत्या सेव्ह केले';
   static const String shopDetailsPermissionDenied =
-      'दुकान तपशील सेव्ह करता आले नाही (परवानगी नाकारली). तुम्ही दुकान मालक म्हणून साइन इन आहात आणि ट्रायल किंवा सदस्यता सक्रिय आहे याची खात्री करा.';
+      'दुकान तपशील सेव्ह करता आले नाही (परवानगी नाकारली). तुम्ही दुकान मालक म्हणून साइन इन आहात आणि सदस्यता सक्रिय आहे याची खात्री करा.';
 
   // Bank Details
   static const String bankDetails = 'बँक तपशील';
@@ -773,11 +773,18 @@ class MarathiLocalization {
   static const String cBillingAppLogs = 'C-BILLINGS अॅप लॉग्स';
   static const String authError = 'प्रमाणीकरण त्रुटी';
   static const String sessionExpired = 'सत्र संपले. कृपया पुन्हा लॉगिन करा.';
-  static const String alreadyLoggedInTitle = 'आधीच लॉगिन आहे';
+  static const String alreadyLoggedInTitle = 'तुम्ही दोन डिव्हाइसवर साइन इन आहात';
   static String alreadyLoggedInOnDevice(String deviceName) =>
       'तुम्ही आधीच $deviceName वर लॉगिन आहात. आधी तिथे लॉगआउट करा, किंवा अॅप अनइंस्टॉल/हरवले असल्यास येथून त्या डिव्हाइसला साइन आउट करा.';
+  static const String twoDevicesAtATimeEyebrow = 'एकावेळी दोन डिव्हाइस';
+  static const String signedInOnTwoDevicesBody =
+      'येथे सुरू ठेवण्यासाठी त्यापैकी एक साइन आउट करा. डिव्हाइस हरवले किंवा अनइंस्टॉल झाले असल्यास तुम्ही ते या स्क्रीनवरून साइन आउट करू शकता.';
+  static const String signedInToThisAccount = 'या खात्यात साइन इन';
+  static const String deviceActiveLabel = 'सक्रिय';
   static const String signOutOtherDeviceAndContinue =
-      'दुसऱ्या डिव्हाइसवरून साइन आउट करा आणि सुरू ठेवा';
+      'निवडलेल्या डिव्हाइसवरून साइन आउट करा आणि सुरू ठेवा';
+  static const String sessionRevokedOnThisDevice =
+      'हे डिव्हाइस साइन आउट झाले कारण खाते आधीच दोन इतर डिव्हाइसवर सक्रिय आहे.';
   static const String unableToVerifyDeviceSession =
       'डिव्हाइस सत्र सत्यापित करता आले नाही. इंटरनेट कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.';
   static const String logoutSessionReleaseFailed =

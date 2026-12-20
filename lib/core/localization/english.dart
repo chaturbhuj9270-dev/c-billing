@@ -647,7 +647,7 @@ class EnglishLocalization {
   static const String saveShopDetails = 'Save Shop Details';
   static const String shopDetailsSaved = 'Shop details saved successfully';
   static const String shopDetailsPermissionDenied =
-      'Could not save shop details (permission denied). Check you are signed in as the shop owner with an active trial or subscription.';
+      'Could not save shop details (permission denied). Check you are signed in as the shop owner with an active subscription.';
 
   // Bank Details
   static const String bankDetails = 'Bank Details';
@@ -765,11 +765,18 @@ class EnglishLocalization {
   static const String cBillingAppLogs = 'C-BILLINGS App Logs';
   static const String authError = 'Auth error';
   static const String sessionExpired = 'Session expired. Please login again.';
-  static const String alreadyLoggedInTitle = 'Already logged in';
+  static const String alreadyLoggedInTitle = "You're signed in on two devices";
   static String alreadyLoggedInOnDevice(String deviceName) =>
       'You are already logged in on $deviceName. Logout there first, or sign out that device here if it was uninstalled or lost.';
+  static const String twoDevicesAtATimeEyebrow = 'TWO DEVICES AT A TIME';
+  static const String signedInOnTwoDevicesBody =
+      'Sign out one of them to continue here. If a device was lost or uninstalled, you can sign it out from this screen.';
+  static const String signedInToThisAccount = 'Signed in to this account';
+  static const String deviceActiveLabel = 'Active';
   static const String signOutOtherDeviceAndContinue =
-      'Sign out other device & continue';
+      'Sign out selected device & continue';
+  static const String sessionRevokedOnThisDevice =
+      'This device was signed out because the account is already active on two other devices.';
   static const String unableToVerifyDeviceSession =
       'Unable to verify device session. Check your internet connection and try again.';
   static const String logoutSessionReleaseFailed =

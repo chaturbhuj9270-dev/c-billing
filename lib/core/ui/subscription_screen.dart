@@ -70,7 +70,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     _animController.forward();
     _pulseController.repeat(reverse: true);
     _loadPricing();
-    // If user still has free trial / paid access, never keep them here.
+    // If user still has paid access, never keep them here.
     _redirectIfStillEntitled();
   }
 

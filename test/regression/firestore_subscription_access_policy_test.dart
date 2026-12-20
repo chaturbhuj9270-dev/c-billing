@@ -5,6 +5,17 @@ void main() {
   final now = DateTime(2026, 6, 15);
 
   group('allowsOwnerProfileCreate (signup / setInitialSubscription)', () {
+    test('inactive with null subscriptionDate is allowed', () {
+      expect(
+        FirestoreSubscriptionAccessPolicy.allowsOwnerProfileCreate(
+          hasSubscriptionDateKey: true,
+          subscriptionDate: null,
+          subscriptionStatus: 'inactive',
+        ),
+        isTrue,
+      );
+    });
+
     test('trial with null subscriptionDate is allowed', () {
       expect(
         FirestoreSubscriptionAccessPolicy.allowsOwnerProfileCreate(
@@ -50,38 +61,49 @@ void main() {
   });
 
   group('hasActiveSubscriptionData', () {
-    test('missing-equivalent empty doc without trial is denied', () {
+    test('missing-equivalent empty doc without paid fields is denied', () {
       expect(
         FirestoreSubscriptionAccessPolicy.hasActiveSubscriptionData(now: now),
         isFalse,
       );
     });
 
-    test('trialStartedAt within 30 days allows writes', () {
+    test('trialStartedAt within 30 days does not allow writes', () {
       expect(
         FirestoreSubscriptionAccessPolicy.hasActiveSubscriptionData(
           now: now,
           subscriptionStatus: 'trial',
           trialStartedAt: DateTime(2026, 6, 1),
         ),
-        isTrue,
+        isFalse,
       );
     });
 
-    test('legacy trial subscriptionDate is only 30 days, not a paid year', () {
+    test('legacy trial subscriptionDate does not grant a paid year or trial', () {
       expect(
         FirestoreSubscriptionAccessPolicy.hasActiveSubscriptionData(
           now: now,
           subscriptionStatus: 'trial',
           subscriptionDate: DateTime(2026, 6, 1),
         ),
-        isTrue,
+        isFalse,
       );
       expect(
         FirestoreSubscriptionAccessPolicy.hasActiveSubscriptionData(
           now: now,
           subscriptionStatus: 'trial',
           subscriptionDate: DateTime(2026, 1, 1),
+        ),
+        isFalse,
+      );
+    });
+
+    test('trialExpiresAt in the future does not allow writes', () {
+      expect(
+        FirestoreSubscriptionAccessPolicy.hasActiveSubscriptionData(
+          now: now,
+          subscriptionStatus: 'trial',
+          trialExpiresAt: DateTime(2026, 7, 1),
         ),
         isFalse,
       );

@@ -6,37 +6,56 @@ import 'active_session_policy.dart';
 import 'device_identity_service.dart';
 import 'two_step_verification_service.dart';
 
-/// Outcome of the single-device login gate (check-at-login, no remote kick).
+/// Outcome of the two-device login gate (check-at-login, no remote kick listener).
 enum ActiveSessionGateStatus {
   allowed,
   blockedOtherDevice,
   verificationFailed,
+  sessionRevoked,
 }
 
 class ActiveSessionGateResult {
   final ActiveSessionGateStatus status;
   final String? otherDeviceName;
+  final List<ActiveSessionSnapshot> otherDevices;
 
-  const ActiveSessionGateResult._(this.status, {this.otherDeviceName});
+  const ActiveSessionGateResult._(
+    this.status, {
+    this.otherDeviceName,
+    this.otherDevices = const [],
+  });
 
   const ActiveSessionGateResult.allowed()
       : this._(ActiveSessionGateStatus.allowed);
 
-  const ActiveSessionGateResult.blocked(String deviceName)
-      : this._(
+  const ActiveSessionGateResult.blocked(
+    String deviceName, {
+    List<ActiveSessionSnapshot> devices = const [],
+  }) : this._(
           ActiveSessionGateStatus.blockedOtherDevice,
           otherDeviceName: deviceName,
+          otherDevices: devices,
         );
 
   const ActiveSessionGateResult.verificationFailed()
       : this._(ActiveSessionGateStatus.verificationFailed);
 
+  const ActiveSessionGateResult.sessionRevoked()
+      : this._(ActiveSessionGateStatus.sessionRevoked);
+
   bool get isAllowed => status == ActiveSessionGateStatus.allowed;
 }
 
-/// Registers / clears `users/{uid}/session/active` for single-device login.
+/// Registers / clears `users/{uid}/session/active` for two-device login.
 ///
 /// Session is per Firebase Auth uid (owner or employee account).
+/// Doc shape (backward compatible):
+/// ```
+/// {
+///   deviceId, deviceName, platform, loggedInAt,  // legacy mirror of first slot
+///   devices: [ { deviceId, deviceName, platform, loggedInAt }, ... ]  // max 2
+/// }
+/// ```
 class ActiveSessionService {
   ActiveSessionService._();
   static final ActiveSessionService instance = ActiveSessionService._();
@@ -66,9 +85,9 @@ class ActiveSessionService {
       }
     }
 
-    ActiveSessionSnapshot? existing;
+    List<ActiveSessionSnapshot> occupied;
     try {
-      existing = await _readServerSession(uid);
+      occupied = await _readServerOccupied(uid);
     } catch (e) {
       debugPrint('[ActiveSession] server read failed: $e');
       // Offline / flaky network: allow only if this device previously claimed.
@@ -78,7 +97,7 @@ class ActiveSessionService {
             await _claimSessionTransactional(
               uid: uid,
               identity: identity,
-              replaceOtherDevice: false,
+              replaceDeviceId: null,
             );
           } catch (writeErr) {
             debugPrint('[ActiveSession] offline refresh write: $writeErr');
@@ -89,14 +108,22 @@ class ActiveSessionService {
       return const ActiveSessionGateResult.verificationFailed();
     }
 
-    final decision = ActiveSessionPolicy.decide(
+    final previouslyClaimed = await _locallyClaimedUid() == uid;
+    if (ActiveSessionPolicy.isKickedFromSession(
       localDeviceId: identity.deviceId,
-      existing: existing,
+      occupied: occupied,
+      previouslyClaimedHere: previouslyClaimed,
+    )) {
+      await _clearLocalClaimIfUid(uid);
+      return const ActiveSessionGateResult.sessionRevoked();
+    }
+
+    final decision = ActiveSessionPolicy.decideSlots(
+      localDeviceId: identity.deviceId,
+      occupied: occupied,
     );
     if (decision == ActiveSessionDecision.blockedOtherDevice) {
-      return ActiveSessionGateResult.blocked(
-        ActiveSessionPolicy.displayDeviceName(existing),
-      );
+      return _blockedResult(identity.deviceId, occupied);
     }
 
     if (claimIfAllowed) {
@@ -104,24 +131,24 @@ class ActiveSessionService {
         await _claimSessionTransactional(
           uid: uid,
           identity: identity,
-          replaceOtherDevice: false,
+          replaceDeviceId: null,
         );
         await _setLocallyClaimedUid(uid);
       } catch (e) {
         debugPrint('[ActiveSession] claim write failed: $e');
         // Same device already allowed by policy; don't block navigation solely
         // on a transient write — next successful login/splash will refresh.
-        if (existing != null &&
-            existing.deviceId.trim() == identity.deviceId.trim()) {
+        if (ActiveSessionPolicy.containsDevice(
+          localDeviceId: identity.deviceId,
+          occupied: occupied,
+        )) {
           return const ActiveSessionGateResult.allowed();
         }
         // Another device may have claimed in the race — treat as blocked.
         if (e.toString().contains('blockedOtherDevice')) {
           try {
-            final again = await _readServerSession(uid);
-            return ActiveSessionGateResult.blocked(
-              ActiveSessionPolicy.displayDeviceName(again),
-            );
+            final again = await _readServerOccupied(uid);
+            return _blockedResult(identity.deviceId, again);
           } catch (_) {}
         }
         return const ActiveSessionGateResult.verificationFailed();
@@ -130,11 +157,34 @@ class ActiveSessionService {
     return const ActiveSessionGateResult.allowed();
   }
 
-  /// Explicit user action: replace any other device's session with this one.
+  /// One-shot server read used on splash/resume. True when this device was
+  /// previously claimed here and is no longer in the occupied slots.
+  Future<bool> isCurrentDeviceRevoked(String uid) async {
+    if (uid.trim().isEmpty) return false;
+    if (await _locallyClaimedUid() != uid) return false;
+    final identity = await DeviceIdentityService.instance.getIdentity();
+    try {
+      final occupied = await _readServerOccupied(uid);
+      return ActiveSessionPolicy.isKickedFromSession(
+        localDeviceId: identity.deviceId,
+        occupied: occupied,
+        previouslyClaimedHere: true,
+      );
+    } catch (e) {
+      debugPrint('[ActiveSession] revoke check failed: $e');
+      return false;
+    }
+  }
+
+  /// Explicit user action: replace one chosen device's session with this one.
   ///
-  /// Used when the previous phone was uninstalled / lost and cannot logout.
-  /// Does not listen for remote kick — only overwrites `session/active`.
-  Future<bool> claimReplacingOtherDevice(String uid) async {
+  /// Used when two other devices are already signed in (or a listed phone was
+  /// uninstalled / lost). [replaceDeviceId] is required when both slots are
+  /// taken by other devices. Does not listen for remote kick.
+  Future<bool> claimReplacingOtherDevice(
+    String uid, {
+    String? replaceDeviceId,
+  }) async {
     if (uid.trim().isEmpty) return false;
     final identity = await DeviceIdentityService.instance.getIdentity();
     try {
@@ -143,7 +193,7 @@ class ActiveSessionService {
       await _claimSessionTransactional(
         uid: uid,
         identity: identity,
-        replaceOtherDevice: true,
+        replaceDeviceId: replaceDeviceId,
       );
       await _setLocallyClaimedUid(uid);
       debugPrint('[ActiveSession] replaced other device session for $uid');
@@ -154,26 +204,37 @@ class ActiveSessionService {
     }
   }
 
-  /// Clear remote session only when it still matches this device.
+  /// Clear remote slot only when it still matches this device.
   ///
-  /// Returns `true` when the remote slot is free (deleted, absent, or not
-  /// owned by us). Returns `false` when this device still owns a session that
-  /// could not be deleted (usually offline) — caller should warn the user.
+  /// Returns `true` when this device's slot is free (deleted, absent, or not
+  /// owned by us). Returns `false` when this device still owns a slot that
+  /// could not be cleared (usually offline) — caller should warn the user.
   Future<bool> clearIfOwned(String uid) async {
     if (uid.trim().isEmpty) return true;
     final identity = await DeviceIdentityService.instance.getIdentity();
     try {
-      final existing = await _readSessionAnySource(uid);
-      if (!ActiveSessionPolicy.shouldClearOnLogout(
-        localDeviceId: identity.deviceId,
-        existing: existing,
-      )) {
-        debugPrint('[ActiveSession] skip clear — session not owned by device');
-        await _clearLocalClaimIfUid(uid);
-        return true;
-      }
-      await _sessionRef(uid).delete();
-      debugPrint('[ActiveSession] cleared session for $uid');
+      await _db.runTransaction((tx) async {
+        final ref = _sessionRef(uid);
+        final snap = await tx.get(ref);
+        final occupied = _occupiedFromDoc(snap);
+        if (!ActiveSessionPolicy.shouldClearOnLogout(
+          localDeviceId: identity.deviceId,
+          occupied: occupied,
+        )) {
+          debugPrint('[ActiveSession] skip clear — session not owned by device');
+          return;
+        }
+        final remaining = ActiveSessionPolicy.slotsAfterLogout(
+          localDeviceId: identity.deviceId,
+          occupied: occupied,
+        );
+        if (remaining.isEmpty) {
+          tx.delete(ref);
+        } else {
+          tx.set(ref, _sessionPayload(remaining, localDeviceId: null));
+        }
+      });
+      debugPrint('[ActiveSession] cleared this device slot for $uid');
       await _clearLocalClaimIfUid(uid);
       return true;
     } catch (e) {
@@ -191,67 +252,140 @@ class ActiveSessionService {
     return TwoStepVerificationService.instance.hasRecentLoginVerified(uid);
   }
 
+  ActiveSessionGateResult _blockedResult(
+    String localDeviceId,
+    List<ActiveSessionSnapshot> occupied,
+  ) {
+    final others = ActiveSessionPolicy.othersExcept(
+      localDeviceId: localDeviceId,
+      occupied: occupied,
+    );
+    final name = others.isEmpty
+        ? 'another device'
+        : ActiveSessionPolicy.displayDeviceName(others.first);
+    return ActiveSessionGateResult.blocked(name, devices: others);
+  }
+
   /// Atomic read-modify-write so two devices cannot both succeed a claim.
   Future<void> _claimSessionTransactional({
     required String uid,
     required DeviceIdentity identity,
-    required bool replaceOtherDevice,
+    required String? replaceDeviceId,
   }) async {
     await _db.runTransaction((tx) async {
       final ref = _sessionRef(uid);
       final snap = await tx.get(ref);
-      final existing = _fromDoc(snap);
-      if (!replaceOtherDevice) {
-        final decision = ActiveSessionPolicy.decide(
-          localDeviceId: identity.deviceId,
-          existing: existing,
-        );
-        if (decision == ActiveSessionDecision.blockedOtherDevice) {
-          throw StateError('blockedOtherDevice');
-        }
+      final occupied = _occupiedFromDoc(snap);
+      final local = ActiveSessionSnapshot(
+        deviceId: identity.deviceId,
+        deviceName: identity.deviceName,
+        platform: identity.platform,
+      );
+      var effectiveReplace = replaceDeviceId?.trim();
+      if ((effectiveReplace == null || effectiveReplace.isEmpty) &&
+          ActiveSessionPolicy.decideSlots(
+                localDeviceId: identity.deviceId,
+                occupied: occupied,
+              ) ==
+              ActiveSessionDecision.blockedOtherDevice) {
+        // Caller asked to replace but did not choose — refuse.
+        throw StateError('blockedOtherDevice');
       }
-      tx.set(ref, {
-        'deviceId': identity.deviceId,
-        'deviceName': identity.deviceName,
-        'platform': identity.platform,
-        'loggedInAt': FieldValue.serverTimestamp(),
-      });
+      final next = ActiveSessionPolicy.slotsAfterClaim(
+        local: local,
+        occupied: occupied,
+        replaceDeviceId: effectiveReplace,
+      );
+      if (next == null) {
+        throw StateError('blockedOtherDevice');
+      }
+      tx.set(ref, _sessionPayload(next, localDeviceId: identity.deviceId));
     });
   }
 
-  Future<ActiveSessionSnapshot?> _readServerSession(String uid) async {
+  Map<String, dynamic> _sessionPayload(
+    List<ActiveSessionSnapshot> slots, {
+    required String? localDeviceId,
+  }) {
+    final local = localDeviceId?.trim() ?? '';
+    final devices = <Map<String, dynamic>>[];
+    for (final slot in slots) {
+      final isLocal = local.isNotEmpty && slot.deviceId.trim() == local;
+      devices.add({
+        'deviceId': slot.deviceId,
+        'deviceName': slot.deviceName,
+        'platform': slot.platform,
+        'loggedInAt': isLocal || slot.loggedInAt == null
+            ? FieldValue.serverTimestamp()
+            : Timestamp.fromDate(slot.loggedInAt!),
+      });
+    }
+    ActiveSessionSnapshot? mirror;
+    if (slots.isNotEmpty) {
+      mirror = slots.first;
+      if (local.isNotEmpty) {
+        for (final slot in slots) {
+          if (slot.deviceId.trim() == local) {
+            mirror = slot;
+            break;
+          }
+        }
+      }
+    }
+    return {
+      'devices': devices,
+      'deviceId': mirror?.deviceId ?? '',
+      'deviceName': mirror?.deviceName ?? '',
+      'platform': mirror?.platform ?? '',
+      'loggedInAt': FieldValue.serverTimestamp(),
+    };
+  }
+
+  Future<List<ActiveSessionSnapshot>> _readServerOccupied(String uid) async {
     final snap = await _sessionRef(uid)
         .get(const GetOptions(source: Source.server))
         .timeout(const Duration(seconds: 10));
-    return _fromDoc(snap);
+    return _occupiedFromDoc(snap);
   }
 
-  Future<ActiveSessionSnapshot?> _readSessionAnySource(String uid) async {
-    final snap = await _sessionRef(uid).get().timeout(
-      const Duration(seconds: 8),
-    );
-    return _fromDoc(snap);
-  }
-
-  ActiveSessionSnapshot? _fromDoc(
+  List<ActiveSessionSnapshot> _occupiedFromDoc(
     DocumentSnapshot<Map<String, dynamic>> snap,
   ) {
-    if (!snap.exists) return null;
+    if (!snap.exists) return const [];
     final data = snap.data();
-    if (data == null) return null;
-    final deviceId = (data['deviceId'] as String?)?.trim() ?? '';
-    if (deviceId.isEmpty) return null;
-    DateTime? loggedInAt;
-    final raw = data['loggedInAt'];
-    if (raw is Timestamp) {
-      loggedInAt = raw.toDate();
+    if (data == null) return const [];
+    return _occupiedFromFirestoreMap(data);
+  }
+
+  /// Converts Firestore timestamps then delegates to the pure policy parser.
+  List<ActiveSessionSnapshot> _occupiedFromFirestoreMap(
+    Map<String, dynamic> data,
+  ) {
+    Map<String, dynamic> normalize(Map<String, dynamic> raw) {
+      final copy = Map<String, dynamic>.from(raw);
+      final ts = copy['loggedInAt'];
+      if (ts is Timestamp) {
+        copy['loggedInAt'] = ts.toDate();
+      }
+      return copy;
     }
-    return ActiveSessionSnapshot(
-      deviceId: deviceId,
-      deviceName: (data['deviceName'] as String?)?.trim() ?? '',
-      platform: (data['platform'] as String?)?.trim() ?? '',
-      loggedInAt: loggedInAt,
-    );
+
+    final devices = data['devices'];
+    if (devices is List) {
+      final normalized = <Map<String, dynamic>>[];
+      for (final item in devices) {
+        if (item is Map<String, dynamic>) {
+          normalized.add(normalize(item));
+        } else if (item is Map) {
+          normalized.add(normalize(Map<String, dynamic>.from(item)));
+        }
+      }
+      return ActiveSessionPolicy.occupiedFromMap({
+        ...normalize(data),
+        'devices': normalized,
+      });
+    }
+    return ActiveSessionPolicy.occupiedFromMap(normalize(data));
   }
 
   Future<String?> _locallyClaimedUid() async {

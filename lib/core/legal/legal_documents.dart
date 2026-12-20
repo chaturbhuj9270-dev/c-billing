@@ -61,7 +61,7 @@ C-BILLINGS provides business billing, inventory, and related tools. Features may
 You are responsible for keeping login credentials secure and for activity under your account. Provide accurate business information for invoices and GST-related fields you choose to use.
 
 3. Subscriptions
-Paid access on Android is sold through Google Play Billing. Prices, renewals, and cancellations follow Google Play policies and your Play subscription settings. Free trial terms (if offered) are shown in the App and Play listing.
+Paid access on Android is sold through Google Play Billing. Prices, renewals, and cancellations follow Google Play policies and your Play subscription settings. The App does not offer a free trial.
 
 4. Acceptable use
 Do not misuse the App, attempt unauthorized access, or use it for unlawful activity. You are responsible for the accuracy of invoices, tax calculations, and records you generate.

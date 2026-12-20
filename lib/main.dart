@@ -10,6 +10,7 @@ import 'core/config/app_store_config.dart';
 import 'core/di/injection.dart' as di;
 import 'core/ui/splash_page.dart';
 import 'core/ui/biometric_app_lock_scope.dart';
+import 'core/ui/active_session_resume_guard.dart';
 import 'core/services/credentials_manager.dart';
 import 'core/services/language_service.dart';
 import 'core/services/theme_service.dart';
@@ -159,12 +160,16 @@ Future<void> syncAfterLogin() => SyncBootstrap.startAfterLogin();
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: ThemeService.instance,
       builder: (context, _) {
         return MaterialApp(
+          navigatorKey: navigatorKey,
           title: AppStoreConfig.appName,
           theme: AppTheme.lightFor(ThemeService.instance.accentColors),
           darkTheme: AppTheme.dark,
@@ -172,9 +177,12 @@ class MyApp extends StatelessWidget {
           scrollBehavior: const AppScrollBehavior(),
           builder: (context, child) {
             return BiometricAppLockScope(
-              child: ScrollConfiguration(
-                behavior: const AppScrollBehavior(),
-                child: child ?? const SizedBox.shrink(),
+              child: ActiveSessionResumeGuard(
+                navigatorKey: navigatorKey,
+                child: ScrollConfiguration(
+                  behavior: const AppScrollBehavior(),
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
             );
           },

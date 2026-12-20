@@ -69,7 +69,7 @@ class SyncBootstrap {
 
   // Call after AccessControlService.loadForCurrentUser() on login / session restore.
   // Prefer awaiting SubscriptionService.isSubscriptionValid() first so Cloud
-  // Functions can write trialExpiresAt before Firestore rules gate reads.
+  // Functions can confirm paid access before Firestore rules gate reads.
   // Safe to fire-and-forget so navigation is not blocked.
   static Future<void> startAfterLogin() async {
     if (_syncInFlight) {

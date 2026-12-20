@@ -248,7 +248,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
       }
       final ownerId = _ownerId;
 
-      // First-time shops may have Auth + local trial but no users/{uid} doc
+      // First-time shops may have Auth but no users/{uid} doc
       // (signup used to write a paid subscriptionDate and rules denied create).
       // Without that profile, shop_details writes fail hasActiveSubscription.
       await SubscriptionService.ensureOwnerProfileForWrites(ownerId);

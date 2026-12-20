@@ -169,13 +169,12 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
               'email': email,
               'contact': contact,
               'createdAt': FieldValue.serverTimestamp(),
-              // 30-day free trial — paywall only after trial ends
+              // Unpaid until a paid subscription is activated. Never write a
+              // client paid subscriptionDate at signup.
               'subscriptionDate': null,
-              'subscriptionStatus': 'trial',
-              'trialStartedAt': FieldValue.serverTimestamp(),
+              'subscriptionStatus': 'inactive',
               'emailVerifiedAtSignup': false,
             });
-            // Lock free month on-device immediately so splash/login never show paywall.
             await SubscriptionService.cacheTrialStartLocally(currentUser.uid);
             debugPrint(
               '[DEBUG] Firestore write successful for UID: ${currentUser.uid}',

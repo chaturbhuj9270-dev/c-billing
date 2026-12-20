@@ -928,8 +928,8 @@
       "invariants": [
         "Each per-user collection the app reads or writes has a match block with owner + active-subscription access. Missing block = silent permission-denied and data that never syncs.",
         "After editing rules the user must deploy them: firebase deploy --only firestore:rules.",
-        "hasActiveSubscription requires exists(users/{uid}) and uses hasActiveSubscriptionData: status inactive (Inactive/INACTIVE) hard-denies even with leftover subscriptionExpiresAt; else paid via status active / subscriptionExpiresAt; trial via trialExpiresAt / trialStartedAt / createdAt / legacy non-active subscriptionDate (30d). A bare subscriptionDate is never a paid year unless status is active. Status trial with NO timestamps does NOT grant access (blocks delete+recreate bypass).",
-        "creatingInactiveSubscription rejects client-written paid subscriptionDate and server expiry fields so signup/setInitialSubscription can create trial profiles.",
+        "hasActiveSubscription requires exists(users/{uid}) and uses hasActiveSubscriptionData: status inactive (Inactive/INACTIVE) hard-denies even with leftover subscriptionExpiresAt; else paid via status active / subscriptionExpiresAt. Trial timestamps (trialExpiresAt / trialStartedAt / createdAt / legacy non-active subscriptionDate) do NOT grant access. A bare subscriptionDate is never a paid year unless status is active.",
+        "creatingInactiveSubscription rejects client-written paid subscriptionDate and server expiry fields so signup/setInitialSubscription can create unpaid inactive profiles.",
         "Owner users/{uid} docs cannot be client-deleted (trial bypass). Employee docs are deleted only by the shop owner. Employee self-updates lock role/tenantOwnerId/active/allowedModules. Clients cannot write twoStepVerificationEnabled (Cloud Function only).",
         "users/{uid}/security/{docId} is client-read for loginVerified/loginOtp only; clients cannot write (Admin SDK / Cloud Functions).",
         "employees/{employeeId} read is owner OR self (employeeId == auth.uid); members cannot list colleagues salary/PII."
@@ -1020,7 +1020,7 @@
         {
           "file": "firestore.rules",
           "contains": "|| (data.subscriptionDate is timestamp\n          && request.time < data.subscriptionDate + duration.value(365, 'd'))",
-          "why": "subscriptionDate alone must not grant a paid year; that blocked aligning trial signup with hasActiveSubscription"
+          "why": "subscriptionDate alone must not grant a paid year unless status is active"
         }
       ],
       "tests": [
@@ -2039,7 +2039,7 @@
     },
     {
       "id": "subscription-access",
-      "name": "Subscription / trial access gate (splash, login, dashboard entry)",
+      "name": "Subscription access gate (splash, login, dashboard entry)",
       "files": [
         "lib/core/services/subscription_service.dart",
         "lib/core/services/firestore_subscription_access_policy.dart",
@@ -2050,18 +2050,19 @@
         "firestore.rules"
       ],
       "invariants": [
-        "A user with a paid or trial window that has not ended must NOT see the 'Subscription expired' screen because of a slow, failed or timed-out Firestore read.",
-        "isSubscriptionValid asks the getSubscriptionAccess Cloud Function first (server time, works for employees via the owner). If it cannot be reached (offline, slow or not deployed) it decides from the owner's users/{uid} document (server read, then Firestore offline cache) using accessExpiryFromUserData, then the last expiry cached on this device, then isWithinLastKnownWindow. Only a definitive server answer (allowed: false) locks the user out.",
+        "A user with a paid window that has not ended must NOT see the 'Subscription expired' screen because of a slow, failed or timed-out Firestore read.",
+        "New accounts and existing trial-only users must see SubscriptionScreen. Trial timestamps and Auth account age never grant app or Firestore access.",
+        "isSubscriptionValid asks the getSubscriptionAccess Cloud Function first (server time, works for employees via the owner). If it cannot be reached (offline, slow or not deployed) it decides from the owner's users/{uid} document (server read, then Firestore offline cache) using accessExpiryFromUserData, then the last paid expiry cached on this device, then isWithinLastKnownWindow. Only a definitive server answer (allowed: false) locks the user out.",
         "The splash/login timeouts never deny access on their own: they use isWithinLastKnownWindow.",
         "A missing signed-in user is only treated as logged out after Firebase Auth has restored its state (_resolveUserId).",
-        "accessExpiryFromUserData (client) and resolveSubscriptionAccess (functions/index.js) apply the same rules: subscriptionStatus inactive (any casing) is a hard deny that beats leftover subscriptionExpiresAt/trial fields; otherwise subscriptionExpiresAt wins; status 'active' = subscriptionDate (or trialStartedAt/createdAt) + 365 days; otherwise trialExpiresAt, else trialStartedAt/subscriptionDate/createdAt + 30 days. subscriptionDate alone is NOT a paid year unless status is 'active'.",
-        "isWithinLastKnownWindow also checks the Firestore-cached user document, so timeouts on a device that has synced once never show the subscription screen before expiry.",
+        "accessExpiryFromUserData (client) and resolveSubscriptionAccess (functions/index.js) apply the same rules: subscriptionStatus inactive (any casing) is a hard deny that beats leftover subscriptionExpiresAt; otherwise subscriptionExpiresAt wins; status 'active' = subscriptionDate (or trialStartedAt/createdAt) + 365 days; otherwise access is denied. Trial timestamps never grant access. subscriptionDate alone is NOT a paid year unless status is 'active'.",
+        "isWithinLastKnownWindow also checks the Firestore-cached user document, so timeouts on a device that has synced a paid window never show the subscription screen before paid expiry. A cached unpaid/trial-only user doc denies even if leftover prefs exist.",
         "fetchAccessFromApi caches the Cloud Function result in memory for about 45 minutes (force: true bypasses) so splash/login/rechecks do not re-invoke getSubscriptionAccess on every screen.",
-        "Signup creates users/{uid} with subscriptionDate: null + subscriptionStatus trial + trialStartedAt (satisfies creatingInactiveSubscription). Never write a client paid subscriptionDate at signup.",
-        "ensureOwnerProfileForWrites creates a missing owner trial profile before first shop_details writes; it is a no-op when the doc already exists.",
+        "Signup creates users/{uid} with subscriptionDate: null + subscriptionStatus inactive (satisfies creatingInactiveSubscription). Never write a client paid subscriptionDate at signup. New accounts must not receive a free trial.",
+        "ensureOwnerProfileForWrites creates a missing owner unpaid profile before first shop_details writes; it is a no-op when the doc already exists. Creating the profile does not grant access.",
         "Admin revoke: subscriptionStatus inactive (Inactive/INACTIVE) hard-denies in Functions, accessExpiryFromUserData, FirestoreSubscriptionAccessPolicy and firestore.rules even when leftover subscriptionExpiresAt remains.",
         "When getSubscriptionAccess (or a read user doc) definitively returns allowed:false / hardDeny, clearAccessCache drops in-memory + SharedPreferences entitlement so offline cannot resurrect access.",
-        "isSubscriptionValidQuick: if offline entitlement is warm, still await isSubscriptionValid(force: true) with a short budget; server false shows the subscription screen; timeout/unreachable keeps offline true (fail-open for valid users). Auth-creation trial fallback is not used when the user doc is explicitly inactive."
+        "isSubscriptionValidQuick: if offline entitlement is warm, still await isSubscriptionValid(force: true) with a short budget; server false shows the subscription screen; timeout/unreachable keeps the last known paid window (fail-open for paid users). Trial caches and Auth-creation fallback never unlock the app."
       ],
       "anchors": [
         {
@@ -2094,7 +2095,23 @@
         },
         {
           "file": "lib/core/services/subscription_service.dart",
-          "contains": "return _allowFromUserDoc(await _accessFromUserDoc(cacheOnly: true));"
+          "contains": "_accessFromUserDoc(cacheOnly: true)"
+        },
+        {
+          "file": "lib/core/services/subscription_service.dart",
+          "contains": "if (source == 'trial') return false;"
+        },
+        {
+          "file": "lib/features/authentication/presentation/pages/signup.dart",
+          "contains": "'subscriptionStatus': 'inactive',"
+        },
+        {
+          "file": "functions/index.js",
+          "contains": "Brand-new account — unpaid until a paid subscription is activated."
+        },
+        {
+          "file": "firestore.rules",
+          "contains": "return !revoked && paidActive;"
         },
         {
           "file": "lib/core/services/subscription_service.dart",
@@ -2153,6 +2170,26 @@
           "file": "lib/core/services/subscription_service.dart",
           "contains": "unawaited(\n        isSubscriptionValid().then(",
           "why": "splash must await server deny when offline cache is warm; fire-and-forget refresh left Inactive users on the dashboard"
+        },
+        {
+          "file": "lib/core/services/subscription_service.dart",
+          "contains": "Allowing via Auth creationTime trial",
+          "why": "Auth account age must not grant a free trial after trial access was removed"
+        },
+        {
+          "file": "functions/index.js",
+          "contains": "FREE_TRIAL_DAYS",
+          "why": "Cloud Functions must not grant a 30-day free trial"
+        },
+        {
+          "file": "firestore.rules",
+          "contains": "trialByField",
+          "why": "trial timestamps must not grant hasActiveSubscription"
+        },
+        {
+          "file": "lib/features/authentication/presentation/pages/signup.dart",
+          "contains": "'subscriptionStatus': 'trial'",
+          "why": "new accounts must start unpaid/inactive, not on a free trial"
         }
       ],
       "tests": [
@@ -2375,7 +2412,7 @@
         "Default yearly pricing is list/actual ₹9999 with offer/payable ₹7999 (offerEnabled true). Client SubscriptionPricing.defaults and Functions DEFAULT_SUBSCRIPTION_PRICING stay aligned.",
         "Paywall and support checkout display payableAmount / original amount from SubscriptionPricing (priceLabel / originalPriceLabel). Android Play checkout still charges the Play Console cbilling_yearly price.",
         "Stale app_config/subscription offerAmount 3999 or 4999 migrates to the current defaults via getSubscriptionPricing; the client prefers local defaults until that migrate lands.",
-        "Access gates, Play verifyPlayPurchase, trial windows and ledger writers are unchanged by a price bump. No Timer.periodic and no collection .snapshots()."
+        "Access gates, Play verifyPlayPurchase and ledger writers are unchanged by a price bump. No Timer.periodic and no collection .snapshots()."
       ],
       "anchors": [
         {
@@ -2943,14 +2980,14 @@
         "Normal printer prints a grid of labels on A4 sheets; barcode printer prints one label per page at the exact label size via the printer driver, or TSPL over Bluetooth; POS prints ESC/POS on the connected thermal printer using its paper width.",
         "The preview, PDF, ESC/POS and TSPL outputs all come from one LabelLayout (computeLabelLayout) so every printer type prints the same label for the chosen size.",
         "The barcode generator page keeps its three print actions (share PDF, normal printer, POS) plus the barcode printer action; the generated barcode value / format / batch selection logic is unchanged.",
-        "The barcode product list shows stock from batch quantityRemaining (same source as the Stock screen) and falls back to products.currentStock only when the product has no batches. Selling price and company also follow the batch when the catalog value is missing, so a product with 8 pcs in stock is not shown as 0.",
-        "Barcode batch selection uses the same name-aware match as Stock: a recycled local id that now belongs to another product is ignored, so the Item label price is this product's batch sellingPrice (PLIER Rs. 250) and the Box price stays packSalesPrice (Rs. 2000). Stock on that view is this product's quantityRemaining.",
+        "The barcode product list does not show stock quantity. Selling price and company still follow the batch when the catalog value is missing, so a product with 8 pcs in stock is not labelled with a stale 0-price or blank company. barcodeDisplayStock still resolves quantityRemaining (same source as Stock) and falls back to products.currentStock only when the product has no batches.",
+        "Barcode batch selection uses the same name-aware match as Stock: a recycled local id that now belongs to another product is ignored, so the Item label price is this product's batch sellingPrice (PLIER Rs. 250) and the Box price stays packSalesPrice (Rs. 2000). The barcode screen does not display that remaining quantity.",
         "Printing never writes the ledger, stock or any Firestore document.",
         "Barcode label text for each language lives in english.dart, hindi.dart and marathi.dart.",
         "Barcode label PDF warms IndicPdfTextCache (BarcodeLabelPdf.warmIndic) and builds line text via IndicPdfTextCache.text so Gboard Marathi/Hindi product/company names do not print as \u25a1\u25a1\u25a1 on Normal/label PDFs.",
         "Linear barcode labels use a 70/30 two-column sticker layout from computeLabelLayout: the full shop name is a merged header from the start to the end of the label; the next row is product name - company in the left 70% column and product code-compartment-batch in the same right 30% column as the price (for example 3-AB1-B3, batch printed without #); below that the left column is the barcode and its digits, and the right column holds the price and Expiry Date plus DD/MM/YYYY, vertically centred. The barcode uses the full fitted sticker height. Labels print without a border. Preview, PDF, ESC/POS and TSPL all consume that same LabelLayout. Pharmacy batch stays on the product-name row when includeBatchExpiry is on, and MRP stays on the price line. Extra details print only when the product has them and the label can fit them. Compartment and batch print on the product-name row, not in the left detail line or under the expiry. Price/tax/ledger math is unchanged.",
         "On the Barcode view, a pack product (PackUnitConversion.hasPack) shows Master unit / Sub unit chips labelled with the real unit names. Nested packs also offer the inner unit. Products without a pack keep today's single price and show no unit selector. Default selected unit is the subunit so existing labels keep the same price amount until the user picks master.",
-        "Subunit label price stays the existing barcode price: selected batch sellingPrice when > 0, else product.salesPrice. Master price uses PackUnitConversion.displaySellPrice (packSalesPrice when set and > 0, otherwise base * unitsPerPack). Inner price uses PackUnitConversion.displayInnerSellPrice. Changing the unit updates the preview and every print path via _currentLabelContent; the barcode value is not regenerated. Printed price text stays LabelContent's Rs. format and, for pack products, appends the selected unit name (for example Rs. 250 / Tablet). MRP stays a per-base catalog value and prints only on the subunit label when includePrice/MRP rules already show it. Stock on the barcode view stays batch quantityRemaining."
+        "Subunit label price stays the existing barcode price: selected batch sellingPrice when > 0, else product.salesPrice. Master price uses PackUnitConversion.displaySellPrice (packSalesPrice when set and > 0, otherwise base * unitsPerPack). Inner price uses PackUnitConversion.displayInnerSellPrice. Changing the unit updates the preview and every print path via _currentLabelContent; the barcode value is not regenerated. Printed price text stays LabelContent's Rs. format and, for pack products, appends the selected unit name (for example Rs. 250 / Tablet). MRP stays a per-base catalog value and prints only on the subunit label when includePrice/MRP rules already show it. The barcode view does not show stock quantity."
       ],
       "anchors": [
         {
@@ -3072,6 +3109,16 @@
           "file": "lib/features/inventory_management/presentation/pages/barcode_generator_page.dart",
           "contains": "Timer.periodic",
           "why": "no polling"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/barcode_generator_page.dart",
+          "contains": "barcodeStockQtyText",
+          "why": "barcode screen must not show product quantity"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/barcode_generator_page.dart",
+          "contains": "barcodeViewStock",
+          "why": "barcode screen must not show the stock chip"
         }
       ],
       "tests": [
@@ -4064,12 +4111,13 @@
     },
     {
       "id": "single-device-login",
-      "name": "Single-device login (one active session per Firebase uid)",
+      "name": "Two-device login (max 2 active sessions per Firebase uid)",
       "files": [
         "lib/core/services/active_session_policy.dart",
         "lib/core/services/active_session_service.dart",
         "lib/core/services/device_identity_service.dart",
         "lib/core/ui/active_session_prompts.dart",
+        "lib/core/ui/active_session_resume_guard.dart",
         "lib/core/services/logout_service.dart",
         "lib/features/authentication/presentation/pages/login.dart",
         "lib/features/authentication/presentation/pages/login_otp_page.dart",
@@ -4084,39 +4132,60 @@
         "lib/core/services/sync_bootstrap.dart",
         "lib/core/services/login_verified_policy.dart",
         "lib/core/services/two_step_verification_service.dart",
+        "lib/main.dart",
         "functions/index.js"
       ],
       "invariants": [
-        "After Firebase Auth succeeds (login, splash restore/auto-login, OTP continue, email verified continue), ActiveSessionService.gateLogin runs BEFORE SyncBootstrap.startAfterLogin / dashboard navigation. A different deviceId with an active session blocks login and shows a localized prompt naming the other device. Same deviceId is allowed and refreshes the session.",
-        "There is no automatic remote kick and no session .snapshots() listener. Default is still logout-on-other-device-first. The blocked dialog also offers an explicit Sign out other device & continue action that calls claimReplacingOtherDevice (needed after uninstall/lost phone when the other device cannot logout).",
-        "Active session is stored at users/{uid}/session/active (per authenticated Firebase uid \u2014 owner or employee). LogoutService clears it only when ActiveSessionPolicy.shouldClearOnLogout says the local device owns it.",
-        "Multi-device data sync (LiveSyncService / SyncBootstrap) is unchanged: after a proper logout on device A, device B may log in, claim the session, and sync normally. No Timer.periodic and no collection .snapshots() were added for this feature.",
+        "After Firebase Auth succeeds (login, splash restore/auto-login, OTP continue, email verified continue), ActiveSessionService.gateLogin runs BEFORE SyncBootstrap.startAfterLogin / dashboard navigation. Same deviceId is allowed and refreshes that slot. A second distinct device is allowed. Only a third device is blocked and must choose which listed device to sign out.",
+        "There is no automatic remote kick listener and no session .snapshots() listener. When two other devices are active, the blocked sheet lists both and requires the user to select one; claimReplacingOtherDevice then replaces only that chosen deviceId (also the lost/uninstalled phone path). Cancel aborts the third-device login.",
+        "Active sessions are stored at users/{uid}/session/active (per authenticated Firebase uid \u2014 owner or employee) as a devices list of at most 2 slots, with legacy top-level deviceId still readable as 1 occupied slot. LogoutService clears only this device's slot when ActiveSessionPolicy.shouldClearOnLogout says the local device owns it.",
+        "Multi-device data sync (LiveSyncService / SyncBootstrap) is unchanged: two signed-in devices may sync normally. No Timer.periodic and no collection .snapshots() were added for this feature.",
         "Subscription gate, LocalUserDataGuard, employee logins, OTP/email verification paths, and splash auto-login still run; the session gate is additive only.",
-        "Device names shown in the blocked prompt come from DeviceIdentityService / DeviceDisplayName (brand+model / phone name / computer name), not a vague 'device' only.",
-        "Splash claims the session before biometric unlock when OTP is off (claimIfAllowed: !twoStepOn) so another device cannot slip in during unlock.",
+        "Device names shown in the blocked sheet come from DeviceIdentityService / DeviceDisplayName (brand+model / phone name / computer name), not a vague 'device' only.",
+        "Splash claims the session before biometric unlock when OTP is off (claimIfAllowed: !twoStepOn) so another device cannot slip in during unlock. Splash/resume one-shot reads sign this device out locally if it was previously claimed here and its slot is gone.",
         "LogoutService attempts SyncBootstrap.flushPendingBeforeLogout (timed best-effort) before LocalUserDataGuard.clearAllUserData; wipe list includes held_bill_drafts_v1.",
         "LocalUserDataGuard.clearAllUserData calls ShopRepository.clearSharedCache() so the process-wide shop (UPI/logo) cache cannot leak to the next account after logout.",
         "LocalUserDataGuard.clearAllUserData also calls BillTaxSettings.clearAllPrefs so bill tax toggles (legacy + owner-scoped) do not leak across accounts on logout.",
-        "gateLogin and claimReplacingOtherDevice write session/active inside a Firestore transaction (atomic read-modify-write).",
+        "gateLogin and claimReplacingOtherDevice write session/active inside a Firestore transaction (atomic read-modify-write) so two third-device logins cannot both succeed.",
         "When twoStepVerificationEnabled, gateLogin(claimIfAllowed: true) requires recent users/{uid}/security/loginVerified (15 min) or in-session OTP success; verifyLoginOtp Cloud Function writes that stamp via Admin SDK.",
-        "Blocked-other-device dialog (ActiveSessionPrompts.showBlockedDialog) uses frosted glass chrome like GlassyToast / bottom tabs: BackdropFilter blur, warning-tinted fill, gloss sheen, GlassBevelBorderPainter rim — not a plain opaque AlertDialog. The dialog shows assets/images/app_logo.png (not a Material devices icon) in the header circle. Actions and claimReplacingOtherDevice behaviour are unchanged."
+        "Blocked third-device prompt (ActiveSessionPrompts.showBlockedDialog) is a bottom sheet via showAppBottomSheet / GlassFixedSheet with a grab handle, device cards, select-to-sign-out, and Cancel. It is not a plain opaque AlertDialog."
       ],
       "anchors": [
         {
           "file": "lib/core/ui/active_session_prompts.dart",
-          "contains": "assets/images/app_logo.png"
+          "contains": "showAppBottomSheet"
         },
         {
           "file": "lib/core/ui/active_session_prompts.dart",
-          "contains": "GlassBevelBorderPainter"
+          "contains": "GlassFixedSheet"
         },
         {
           "file": "lib/core/ui/active_session_prompts.dart",
-          "contains": "BackdropFilter"
+          "contains": "GlassSheetHandle"
         },
         {
           "file": "lib/core/ui/active_session_prompts.dart",
-          "contains": "_GlassySessionBlockedDialog"
+          "contains": "_SessionLimitSheet"
+        },
+        {
+          "file": "lib/core/services/active_session_policy.dart",
+          "contains": "maxConcurrentDevices = 2"
+        },
+        {
+          "file": "lib/core/services/active_session_policy.dart",
+          "contains": "occupiedFromMap"
+        },
+        {
+          "file": "lib/core/services/active_session_service.dart",
+          "contains": "replaceDeviceId"
+        },
+        {
+          "file": "lib/core/ui/active_session_resume_guard.dart",
+          "contains": "isCurrentDeviceRevoked"
+        },
+        {
+          "file": "lib/main.dart",
+          "contains": "ActiveSessionResumeGuard"
         },
         {
           "file": "lib/core/services/local_user_data_guard.dart",
@@ -4227,17 +4296,27 @@
         {
           "file": "lib/core/services/active_session_service.dart",
           "contains": "Timer.periodic",
-          "why": "single-device login is check-at-login only \u2014 no polling"
+          "why": "two-device login is check-at-login plus one-shot splash/resume reads \u2014 no polling"
         },
         {
           "file": "lib/core/services/active_session_service.dart",
           "contains": ".snapshots()",
-          "why": "no remote force-signout listener; check-at-login + explicit dialog action is enough"
+          "why": "no remote force-signout listener; check-at-login + explicit sheet action is enough"
+        },
+        {
+          "file": "lib/core/ui/active_session_resume_guard.dart",
+          "contains": "Timer.periodic",
+          "why": "resume session check is a one-shot read, not a poll"
+        },
+        {
+          "file": "lib/core/ui/active_session_resume_guard.dart",
+          "contains": ".snapshots()",
+          "why": "kicked-device detection must not add a session listener"
         },
         {
           "file": "lib/core/ui/active_session_prompts.dart",
           "contains": "AlertDialog(",
-          "why": "blocked session prompt must stay frosted glass, not plain Material AlertDialog"
+          "why": "blocked session prompt must stay a bottom sheet, not a plain Material AlertDialog"
         }
       ],
       "tests": [

@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:uuid/uuid.dart';
 
-/// Stable local device id + human-readable name for single-device login.
+/// Stable local device id + human-readable name for the two-device login gate.
 class DeviceIdentity {
   final String deviceId;
   final String deviceName;

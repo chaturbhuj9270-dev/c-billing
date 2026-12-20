@@ -10,7 +10,7 @@ void main() {
         now: start,
       );
 
-  test('a stored paid expiry wins over everything else', () {
+  test('a stored paid expiry wins over leftover trial fields', () {
     final paid = DateTime(2027, 6, 1);
     expect(
       expiry({
@@ -40,31 +40,32 @@ void main() {
     );
   });
 
-  test('a trial subscriptionDate is only a 30 day trial, not a paid year', () {
+  test('a trial subscriptionDate is not a paid year and grants no access', () {
     expect(
       expiry({'subscriptionStatus': 'trial', 'subscriptionDate': start}),
-      start.add(SubscriptionService.freeTrialDuration),
+      isNull,
     );
   });
 
-  test('trial uses the stored trial expiry, then the trial start', () {
+  test('trial timestamps no longer grant an access expiry', () {
     final trialEnd = DateTime(2026, 6, 20);
-    expect(expiry({'trialExpiresAt': trialEnd, 'trialStartedAt': start}), trialEnd);
     expect(
-      expiry({'trialStartedAt': start}),
-      start.add(SubscriptionService.freeTrialDuration),
+      expiry({'trialExpiresAt': trialEnd, 'trialStartedAt': start}),
+      isNull,
     );
+    expect(expiry({'trialStartedAt': start}), isNull);
+    expect(expiry({'createdAt': start.toIso8601String()}), isNull);
     expect(
-      expiry({'createdAt': start.toIso8601String()}),
-      start.add(SubscriptionService.freeTrialDuration),
+      expiry({
+        'subscriptionStatus': 'inactive',
+        'subscriptionDate': null,
+      }),
+      isNull,
     );
   });
 
-  test('falls back to the Auth account age when the doc has no dates', () {
-    expect(
-      expiry({}, authCreatedAt: start),
-      start.add(SubscriptionService.freeTrialDuration),
-    );
+  test('Auth account age no longer grants a trial expiry', () {
+    expect(expiry({}, authCreatedAt: start), isNull);
     expect(expiry({}), isNull);
   });
 

@@ -28,8 +28,7 @@ service cloud.firestore {
     }
 
     // Clients must not self-activate / extend paid subscription fields.
-    // One-time free-trial start is allowed separately via startingFreeTrialOnly().
-    // createdAt is also locked — rewriting it would push the 30-day trial window.
+    // createdAt is also locked. Trial timestamps never grant hasActiveSubscription.
     function subscriptionFieldsUnchanged() {
       return !request.resource.data
         .diff(resource.data)
@@ -59,24 +58,8 @@ service cloud.firestore {
           .hasAny(['role', 'tenantOwnerId', 'active', 'allowedModules']);
     }
 
-    // Allow existing unpaid accounts to receive trialStartedAt exactly once.
-    function startingFreeTrialOnly() {
-      let wasUnpaid = !('subscriptionDate' in resource.data)
-        || resource.data.subscriptionDate == null;
-      let hadNoTrial = !('trialStartedAt' in resource.data)
-        || !(resource.data.trialStartedAt is timestamp);
-      let staysUnpaid = !('subscriptionDate' in request.resource.data)
-        || request.resource.data.subscriptionDate == null;
-      let setsTrial = request.resource.data.trialStartedAt is timestamp
-        && request.resource.data.subscriptionStatus == 'trial';
-      let onlyTrialKeys = request.resource.data
-        .diff(resource.data)
-        .affectedKeys()
-        .hasOnly(['trialStartedAt', 'subscriptionStatus']);
-      return wasUnpaid && hadNoTrial && staysUnpaid && setsTrial && onlyTrialKeys;
-    }
-
-    // New shop owners may start inactive or on a 30-day free trial (no paid date).
+    // New shop owners start unpaid (inactive). Legacy clients may still write
+    // status trial at create; trial timestamps never grant shop access.
     // Expiry timestamps are server-only — clients must not invent them at create.
     function creatingInactiveSubscription() {
       let noPaid = (!('subscriptionDate' in request.resource.data)
@@ -89,16 +72,12 @@ service cloud.firestore {
       return noPaid && statusOk && noServerExpiry;
     }
 
-    function isUnpaid(data) {
-      return !('subscriptionDate' in data) || data.subscriptionDate == null;
-    }
-
-    // Shop/business data access window. Prefer server-written expiresAt
-    // fields; fall back to start+duration. An explicit `active` status
+    // Shop/business data access window. Prefer server-written
+    // subscriptionExpiresAt. An explicit `active` status
     // (incl. console grants before date backfill) also opens the window.
     // Must match FirestoreSubscriptionAccessPolicy / resolveSubscriptionAccess:
-    // subscriptionDate alone is a 30-day trial start, NOT a paid year, unless
-    // status is active. Missing user docs deny (no get() on absent docs).
+    // trial timestamps never grant access. subscriptionDate alone is NOT a
+    // paid year unless status is active. Missing user docs deny.
     // Admin revoke. Rules have no toLowerCase — cover common casings.
     function isInactiveStatus(data) {
       return data.subscriptionStatus == 'inactive'
@@ -112,23 +91,7 @@ service cloud.firestore {
       let paidByExpiry = data.subscriptionExpiresAt is timestamp
         && request.time < data.subscriptionExpiresAt;
       let paidActive = data.subscriptionStatus == 'active' || paidByExpiry;
-      let trialByExpiry = isUnpaid(data)
-        && data.trialExpiresAt is timestamp
-        && request.time < data.trialExpiresAt;
-      let trialByField = data.trialStartedAt is timestamp
-        && request.time < data.trialStartedAt + duration.value(30, 'd');
-      let trialByCreated = isUnpaid(data)
-        && data.createdAt is timestamp
-        && request.time < data.createdAt + duration.value(30, 'd');
-      // Older trial builds wrote subscriptionDate as the trial start.
-      let trialBySubDate = data.subscriptionStatus != 'active'
-        && !(data.subscriptionExpiresAt is timestamp)
-        && data.subscriptionDate is timestamp
-        && request.time < data.subscriptionDate + duration.value(30, 'd');
-      // No open-ended trialByStatus: a doc with status trial and no
-      // timestamps must NOT grant access (delete+recreate bypass).
-      return !revoked && (paidActive || trialByExpiry || trialByField
-        || trialByCreated || trialBySubDate);
+      return !revoked && paidActive;
     }
 
     function hasActiveSubscription(userId) {
@@ -163,16 +126,14 @@ service cloud.firestore {
           // Shop owner profile (not an employee doc under this uid).
           isOwner(userId)
           && (!('role' in resource.data) || resource.data.role != 'employee')
-          && (subscriptionFieldsUnchanged() || startingFreeTrialOnly())
+          && subscriptionFieldsUnchanged()
         )
         || (
           // Employee editing own users/{uid}: identity / tenancy locked.
           isOwner(userId)
           && resource.data.role == 'employee'
-          && (
-            startingFreeTrialOnly()
-            || (employeeIdentityUnchanged() && subscriptionFieldsUnchanged())
-          )
+          && employeeIdentityUnchanged()
+          && subscriptionFieldsUnchanged()
         )
         || (
           // Shop owner managing an employee profile doc.
@@ -193,7 +154,7 @@ service cloud.firestore {
             ])
         );
 
-      // Owners must not delete their profile (trial bypass via recreate).
+      // Owners must not delete their profile (bypass via recreate).
       // Only the shop owner may delete employee profile docs.
       allow delete: if isSignedIn()
         && resource.data.role == 'employee'
@@ -204,12 +165,23 @@ service cloud.firestore {
         allow write: if false;
       }
 
-      // Single-device active session (owner or employee auth uid).
-      // Check-at-login only — no remote force-signout of another device.
+      // Two-device active session (owner or employee auth uid).
+      // Check-at-login only — no remote force-signout listener.
+      // Legacy docs store a single deviceId; new docs also store devices[].
       match /session/{docId} {
-        allow read, create, update, delete: if isSignedIn()
+        allow read, delete: if isSignedIn()
           && request.auth.uid == userId
           && docId == 'active';
+        allow create, update: if isSignedIn()
+          && request.auth.uid == userId
+          && docId == 'active'
+          && (
+            !('devices' in request.resource.data)
+            || (
+              request.resource.data.devices is list
+              && request.resource.data.devices.size() <= 2
+            )
+          );
       }
 
       // Login OTP + verified stamp (Admin SDK / Cloud Functions only).

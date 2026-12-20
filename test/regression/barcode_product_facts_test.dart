@@ -1,5 +1,7 @@
-// Barcode product list must show the same stock and price as Stock.
-// Feature: barcode-labels.
+// Barcode product facts still resolve stock/price from the same batches as Stock.
+// The barcode screen itself does not display quantity. Feature: barcode-labels.
+import 'dart:io';
+
 import 'package:c_billing/features/inventory_management/domain/utils/barcode_product_facts.dart';
 import 'package:c_billing/features/inventory_management/offline/entities/purchase_batch_entity.dart';
 import 'package:c_billing/features/product/offline/entities/product_entity.dart';
@@ -125,5 +127,14 @@ void main() {
     expect(matched.single.sellingPrice, 250);
     expect(barcodeDisplayStock(plier, matched), 8);
     expect(barcodeDisplayPrice(plier, matched), '₹250.00');
+  });
+
+  test('barcode screen source does not display product quantity', () {
+    final src = File(
+      'lib/features/inventory_management/presentation/pages/barcode_generator_page.dart',
+    ).readAsStringSync();
+    expect(src.contains('barcodeStockQtyText'), isFalse);
+    expect(src.contains('barcodeViewStock'), isFalse);
+    expect(src.contains('quantityRemaining} left'), isFalse);
   });
 }

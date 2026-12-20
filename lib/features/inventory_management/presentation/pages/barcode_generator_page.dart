@@ -92,7 +92,6 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
   Color get _primaryText => AppColors.primaryText(context);
   Color get _secondaryText => AppColors.secondaryText(context);
   Color get _mutedText => AppColors.mutedText(context);
-  static const Color _successColor = AppTheme.green;
   static const Color _warningColor = AppTheme.orange400;
 
   @override
@@ -1140,7 +1139,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                     return DropdownMenuItem(
                       value: batch,
                       child: Text(
-                        'Batch #${batch.id} - ${MoneyFormat.amount(batch.sellingPrice)} (${batch.quantityRemaining} left)',
+                        'Batch #${batch.id} - ${MoneyFormat.amount(batch.sellingPrice)}',
                         style: const TextStyle(
                           fontFamily: 'Literata',
                           fontSize: 13,
@@ -1592,12 +1591,8 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
 
   Widget _buildProductCard(ProductEntity product, bool isSelected) {
     final batches = _batchesOf(product);
-    final stock = barcodeDisplayStock(product, batches);
     final company = barcodeDisplayCompany(product, batches);
     final priceLabel = barcodeDisplayPrice(product, batches);
-    final unit = (product.unit != null && product.unit!.trim().isNotEmpty)
-        ? product.unit!.trim()
-        : 'pcs';
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       margin: const EdgeInsets.only(bottom: 8),
@@ -1681,42 +1676,14 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                     ],
                   ),
                 ),
-                // Price & Stock
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      priceLabel,
-                      style: TextStyle(
-                        fontFamily: 'Literata',
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                        color: isSelected ? _primaryColor : _accentColor,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: stock > 0
-                            ? _successColor.withValues(alpha: 0.1)
-                            : _warningColor.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        '${barcodeStockQtyText(stock)} $unit',
-                        style: TextStyle(
-                          fontFamily: 'Literata',
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: stock > 0 ? _successColor : _warningColor,
-                        ),
-                      ),
-                    ),
-                  ],
+                Text(
+                  priceLabel,
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: isSelected ? _primaryColor : _accentColor,
+                  ),
                 ),
                 // Selection indicator
                 if (isSelected) ...[
@@ -2142,11 +2109,6 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
     final p = _selectedProduct;
     if (p == null) return const SizedBox.shrink();
     final company = barcodeDisplayCompany(p, _productBatches);
-    final stock = barcodeDisplayStock(p, _productBatches);
-    final stockUnit = barcodeLabelBaseUnitName(
-      unit: p.unit,
-      packUnit: p.packUnit,
-    );
     final resolved = _resolvedLabelUnit();
     final l = _l;
     return Padding(
@@ -2201,11 +2163,6 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
               spacing: 8,
               runSpacing: 6,
               children: [
-                _infoChip(
-                  Icons.inventory_2_outlined,
-                  '${l.barcodeViewStock}: ${barcodeStockQtyText(stock)} $stockUnit',
-                  stock > 0 ? _successColor : _warningColor,
-                ),
                 _infoChip(
                   Icons.sell_outlined,
                   '${MoneyFormat.rupee(resolved.price)} / ${resolved.unitName}',
@@ -2582,7 +2539,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                       return DropdownMenuItem(
                         value: batch,
                         child: Text(
-                          'Batch #${batch.id} - ${MoneyFormat.amount(batch.sellingPrice)} (${batch.quantityRemaining} left)',
+                          'Batch #${batch.id} - ${MoneyFormat.amount(batch.sellingPrice)}',
                           style: const TextStyle(
                             fontFamily: 'Literata',
                             fontSize: 13,

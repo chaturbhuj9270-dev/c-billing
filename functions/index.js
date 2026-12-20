@@ -38,7 +38,6 @@ const DEFAULT_SUBSCRIPTION_PRICING = {
 };
 const STALE_SUBSCRIPTION_OFFER_AMOUNTS = new Set([3999, 4999]);
 const SUBSCRIPTION_DAYS = DEFAULT_SUBSCRIPTION_PRICING.durationDays;
-const FREE_TRIAL_DAYS = 30;
 const PLAY_YEARLY_PRODUCT_ID = "cbilling_yearly";
 const PLAY_PACKAGE_NAME = "com.cbilling.app";
 
@@ -62,7 +61,8 @@ function toDate(value) {
 
 /**
  * Resolve access from user doc using **server time**.
- * Prefers stored subscriptionExpiresAt / trialExpiresAt (written only by Functions).
+ * Prefers stored subscriptionExpiresAt (written only by Functions).
+ * Trial timestamps never grant access.
  */
 async function resolveSubscriptionAccess(uid, userRef, data) {
   const serverNowMs = Date.now();
@@ -85,7 +85,7 @@ async function resolveSubscriptionAccess(uid, userRef, data) {
   let subDate = toDate(data.subscriptionDate);
   let paidExpires = toDate(data.subscriptionExpiresAt);
   // Console / legacy grant: status "active" but subscriptionDate never set.
-  // Treat as a paid year instead of falling back to the 30-day trial.
+  // Treat as a paid year.
   if (!subDate && !paidExpires && data.subscriptionStatus === "active") {
     subDate =
       toDate(data.trialStartedAt) || toDate(data.createdAt) || serverNow;
@@ -115,53 +115,13 @@ async function resolveSubscriptionAccess(uid, userRef, data) {
     };
   }
 
-  // Free trial — server writes trialExpiresAt once so clients cannot extend it.
-  let trialStart =
-    toDate(data.trialStartedAt) ||
-    subDate ||
-    toDate(data.createdAt) ||
-    null;
-  let trialExpires = toDate(data.trialExpiresAt);
-
-  if (!trialStart && !trialExpires) {
-    trialStart = serverNow;
-    patch.trialStartedAt = FieldValue.serverTimestamp();
-    patch.subscriptionStatus = "trial";
-    trialExpires = new Date(serverNowMs + FREE_TRIAL_DAYS * 86400000);
-    patch.trialExpiresAt = Timestamp.fromDate(trialExpires);
-  } else if (trialStart && !trialExpires) {
-    trialExpires = new Date(
-      trialStart.getTime() + FREE_TRIAL_DAYS * 86400000
-    );
-    patch.trialExpiresAt = Timestamp.fromDate(trialExpires);
-    if (!data.subscriptionStatus) patch.subscriptionStatus = "trial";
-  }
-
-  if (Object.keys(patch).length) {
-    await userRef.set(patch, { merge: true });
-  }
-
-  if (!trialExpires) {
-    return {
-      allowed: false,
-      status: "none",
-      source: "none",
-      expiresAt: null,
-      serverNow: serverNow.toISOString(),
-      remainingDays: 0,
-    };
-  }
-
-  const allowed = serverNowMs < trialExpires.getTime();
   return {
-    allowed,
-    status: allowed ? "trial" : "expired",
-    source: "trial",
-    expiresAt: trialExpires.toISOString(),
+    allowed: false,
+    status: "none",
+    source: "none",
+    expiresAt: null,
     serverNow: serverNow.toISOString(),
-    remainingDays: allowed
-      ? Math.ceil((trialExpires.getTime() - serverNowMs) / 86400000)
-      : 0,
+    remainingDays: 0,
   };
 }
 
@@ -568,7 +528,7 @@ exports.getSubscriptionPricing = onCall(
 );
 
 /**
- * Callable: server-authoritative subscription / trial check.
+ * Callable: server-authoritative subscription check.
  * Returns expiresAt from Cloud Functions clock — clients must not invent this date.
  *
  * Response:
@@ -590,24 +550,21 @@ exports.getSubscriptionAccess = onCall(
     const userRef = db.collection("users").doc(ownerId);
     const snap = await userRef.get();
     if (!snap.exists) {
-      // Brand-new account — start trial from server now.
-      const trialExpiresAt = expiryTimestampFrom(Date.now(), FREE_TRIAL_DAYS);
+      // Brand-new account — unpaid until a paid subscription is activated.
       await userRef.set(
         {
-          trialStartedAt: FieldValue.serverTimestamp(),
-          trialExpiresAt,
-          subscriptionStatus: "trial",
+          subscriptionStatus: "inactive",
           subscriptionDate: null,
         },
         { merge: true }
       );
       return {
-        allowed: true,
-        status: "trial",
-        source: "trial",
-        expiresAt: trialExpiresAt.toDate().toISOString(),
+        allowed: false,
+        status: "inactive",
+        source: "none",
+        expiresAt: null,
         serverNow: new Date().toISOString(),
-        remainingDays: FREE_TRIAL_DAYS,
+        remainingDays: 0,
       };
     }
 

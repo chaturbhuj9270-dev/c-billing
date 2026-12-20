@@ -35,11 +35,8 @@ class FirestoreSubscriptionAccessPolicy {
   /// Mirrors `hasActiveSubscriptionData` after `exists(users/{uid})`.
   ///
   /// Paid: `subscriptionExpiresAt` still valid, or status `active`.
-  /// Trial: unpaid trialExpiresAt / trialStartedAt / createdAt, or a legacy
-  /// non-active `subscriptionDate` used as a 30-day trial start.
-  ///
-  /// Status `trial` with NO timestamps does NOT grant access (prevents
-  /// delete+recreate profile bypass). Signup must set trialStartedAt/createdAt.
+  /// Trial timestamps (`trialExpiresAt` / `trialStartedAt` / `createdAt` /
+  /// legacy non-active `subscriptionDate`) do NOT grant access.
   ///
   /// Status `inactive` (any casing) is a hard deny and beats leftover expiry
   /// fields (admin revoke in the console).
@@ -54,31 +51,12 @@ class FirestoreSubscriptionAccessPolicy {
   }) {
     if (isInactiveStatus(subscriptionStatus)) return false;
 
-    final unpaid = subscriptionDate == null;
     final status = subscriptionStatus?.toLowerCase();
 
     final paidByExpiry = subscriptionExpiresAt != null &&
         now.isBefore(subscriptionExpiresAt);
     final paidActive = status == 'active' || paidByExpiry;
 
-    final trialByExpiry =
-        unpaid && trialExpiresAt != null && now.isBefore(trialExpiresAt);
-    final trialByField = trialStartedAt != null &&
-        now.isBefore(trialStartedAt.add(const Duration(days: trialDays)));
-    final trialByCreated = unpaid &&
-        createdAt != null &&
-        now.isBefore(createdAt.add(const Duration(days: trialDays)));
-    // Older trial builds wrote subscriptionDate as the trial start — never a
-    // paid year unless status is active (handled above).
-    final trialBySubDate = status != 'active' &&
-        subscriptionExpiresAt == null &&
-        subscriptionDate != null &&
-        now.isBefore(subscriptionDate.add(const Duration(days: trialDays)));
-
-    return paidActive ||
-        trialByExpiry ||
-        trialByField ||
-        trialByCreated ||
-        trialBySubDate;
+    return paidActive;
   }
 }

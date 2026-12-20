@@ -137,7 +137,7 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
     try {
       await AccessControlService.instance.loadForCurrentUser();
       await LocalUserDataGuard.ensureBoundToCurrentUser();
-      // Entitlement before sync so Firestore trial fields exist for rules.
+      // Entitlement before sync so Firestore paid fields exist for rules.
       final isValid = await SubscriptionService().isSubscriptionValid();
       syncAfterLogin().catchError((e) {
         debugPrint('[ERROR] Post-OTP sync failed: $e');

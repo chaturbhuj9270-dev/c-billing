@@ -599,7 +599,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     }
   }
 
-  /// Single-device login gate. On block: offer replace-other-device, or abort.
+  /// Two-device login gate. On block: pick a device to sign out, or abort.
   Future<bool> _passActiveSessionGate({
     required User user,
     required bool claimIfAllowed,
@@ -675,7 +675,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
 
       if (!isSubscriptionValid) {
         debugPrint(
-          '[DEBUG] Subscription/trial expired, redirecting to subscription screen',
+          '[DEBUG] Subscription required, redirecting to subscription screen',
         );
         if (!mounted || _didNavigate) return;
         _didNavigate = true;
@@ -690,7 +690,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
         debugPrint('[ERROR] Post-login sync failed: $e');
       });
 
-      debugPrint('[DEBUG] Subscription/trial valid, navigating to dashboard');
+      debugPrint('[DEBUG] Subscription valid, navigating to dashboard');
       if (!mounted || _didNavigate) return;
       _didNavigate = true;
       _watchdogTimer?.cancel();
