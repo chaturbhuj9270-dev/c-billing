@@ -27,6 +27,11 @@ service cloud.firestore {
       return isOwner(userId) || isEmployeeOf(userId);
     }
 
+    // C-Billing Admin panel. Custom claim is set only via Admin SDK.
+    function isPlatformAdmin() {
+      return isSignedIn() && request.auth.token.platformAdmin == true;
+    }
+
     // Clients must not self-activate / extend paid subscription fields.
     // createdAt is also locked. Trial timestamps never grant hasActiveSubscription.
     function subscriptionFieldsUnchanged() {
@@ -110,7 +115,8 @@ service cloud.firestore {
     // Employee profile docs: owner create/update via Admin SDK preferred;
     // employees may read their own profile; owners may not invent subscription on employee docs.
     match /users/{userId} {
-      allow read: if isOwner(userId) || isEmployeeOf(userId)
+      allow read: if isPlatformAdmin()
+        || isOwner(userId) || isEmployeeOf(userId)
         || (isSignedIn() && request.auth.uid == userId);
 
       // Owner signup OR admin creating an employee profile under their shop.
@@ -161,7 +167,7 @@ service cloud.firestore {
         && resource.data.tenantOwnerId == request.auth.uid;
 
       match /subscription_payments/{paymentId} {
-        allow read: if isOwner(userId);
+        allow read: if isOwner(userId) || isPlatformAdmin();
         allow write: if false;
       }
 
@@ -196,7 +202,8 @@ service cloud.firestore {
       // Owners full write; members may only increment points on any roster
       // row (billing attribution) without needing a full PII read path.
       match /employees/{employeeId} {
-        allow read: if isOwner(userId)
+        allow read: if isPlatformAdmin()
+          || isOwner(userId)
           || (isOwnerOrMember(userId) && employeeId == request.auth.uid);
         allow create, delete: if isOwner(userId) && hasActiveSubscription(userId);
         allow update: if (isOwner(userId) && hasActiveSubscription(userId))
@@ -265,7 +272,8 @@ service cloud.firestore {
       }
       // Owner can always read (page load / bills); writes need a valid window.
       match /shop_details/{document=**} {
-        allow read: if isOwner(userId)
+        allow read: if isPlatformAdmin()
+          || isOwner(userId)
           || (isEmployeeOf(userId) && hasActiveSubscription(userId));
         allow write: if isOwner(userId) && hasActiveSubscription(userId);
       }
@@ -285,6 +293,12 @@ service cloud.firestore {
       match /profile/{document=**} {
         allow read, write: if isOwner(userId) && hasActiveSubscription(userId);
       }
+    }
+
+    // Admin action log. Written only by Cloud Functions (Admin SDK).
+    match /admin_audit/{auditId} {
+      allow read: if isPlatformAdmin();
+      allow write: if false;
     }
 
     match /{document=**} {

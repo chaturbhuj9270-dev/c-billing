@@ -19,6 +19,12 @@ const {
   FieldValue,
 } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
+const {
+  classifyAdminAccess,
+  cashExpiryBaseMs,
+  restoreStatusAfterRevoke,
+  previousStatusForRevoke,
+} = require("./admin_access");
 
 initializeApp();
 
@@ -1457,5 +1463,197 @@ exports.confirmAccountDeletionWithOtp = onCall(
       source: "web_otp",
       requestedByEmail: email,
     });
+  }
+);
+
+// ─── C-Billing admin panel ─────────────────────────────────────────────────
+
+function requirePlatformAdmin(request) {
+  if (!request.auth?.uid) {
+    throw new HttpsError("unauthenticated", "Login required.");
+  }
+  if (request.auth.token?.platformAdmin !== true) {
+    throw new HttpsError("permission-denied", "Platform admin only.");
+  }
+  return request.auth.uid;
+}
+
+async function loadShopOwner(uid) {
+  if (!uid || typeof uid !== "string") {
+    throw new HttpsError("invalid-argument", "User id is required.");
+  }
+  const userRef = db.collection("users").doc(uid);
+  const snap = await userRef.get();
+  if (!snap.exists) {
+    throw new HttpsError("not-found", "User profile not found.");
+  }
+  const data = snap.data() || {};
+  if (data.role === "employee") {
+    throw new HttpsError(
+      "failed-precondition",
+      "Activate the shop owner account, not an employee."
+    );
+  }
+  return { userRef, data };
+}
+
+async function writeAdminAudit({ actorUid, targetUid, action, amount, note, extra }) {
+  await db.collection("admin_audit").add({
+    actorUid,
+    targetUid,
+    action,
+    amount: amount ?? null,
+    note: note || null,
+    extra: extra || null,
+    at: FieldValue.serverTimestamp(),
+  });
+}
+
+exports.adminActivateCashSubscription = onCall(
+  { region: "asia-south1" },
+  async (request) => {
+    const actorUid = requirePlatformAdmin(request);
+    const uid = String(request.data?.uid || "").trim();
+    const amount = Number(request.data?.amount);
+    const note =
+      typeof request.data?.note === "string"
+        ? request.data.note.trim().slice(0, 500)
+        : "";
+    if (!Number.isFinite(amount) || amount <= 0) {
+      throw new HttpsError("invalid-argument", "Cash amount must be greater than 0.");
+    }
+
+    const { userRef, data } = await loadShopOwner(uid);
+    const pricing = await loadSubscriptionPricing();
+    const requestedDays = Number(request.data?.durationDays);
+    const durationDays =
+      Number.isFinite(requestedDays) && requestedDays > 0
+        ? Math.min(Math.round(requestedDays), 3650)
+        : pricing.durationDays;
+    const currency =
+      (typeof request.data?.currency === "string" &&
+        request.data.currency.trim().toUpperCase()) ||
+      pricing.currency;
+
+    const nowMs = Date.now();
+    const baseMs = cashExpiryBaseMs(data, nowMs, durationDays);
+    const subscriptionExpiresAt = expiryTimestampFrom(baseMs, durationDays);
+    const orderId = `cash_${uid}_${nowMs}`;
+    const paymentRef = userRef.collection("subscription_payments").doc(orderId);
+    const now = FieldValue.serverTimestamp();
+
+    await db.runTransaction(async (tx) => {
+      tx.set(paymentRef, {
+        orderId,
+        amount,
+        currency,
+        status: "PAID",
+        provider: "cash",
+        productId: PLAY_YEARLY_PRODUCT_ID,
+        note: note || null,
+        activatedBy: actorUid,
+        updatedAt: now,
+        paidAt: now,
+        expiresAt: subscriptionExpiresAt,
+      });
+      tx.set(
+        userRef,
+        {
+          subscriptionDate: now,
+          subscriptionExpiresAt,
+          lastSubscriptionUpdate: now,
+          lastSubscriptionOrderId: orderId,
+          subscriptionStatus: "active",
+          subscriptionProvider: "cash",
+          adminPreviousSubscriptionStatus: FieldValue.delete(),
+          adminAccessRevokedAt: FieldValue.delete(),
+        },
+        { merge: true }
+      );
+    });
+
+    await writeAdminAudit({
+      actorUid,
+      targetUid: uid,
+      action: "cash_activate",
+      amount,
+      note,
+      extra: { orderId, durationDays, currency },
+    });
+
+    const access = classifyAdminAccess(
+      {
+        ...data,
+        subscriptionStatus: "active",
+        subscriptionExpiresAt,
+      },
+      Date.now(),
+      durationDays
+    );
+
+    return {
+      success: true,
+      orderId,
+      expiresAt: subscriptionExpiresAt.toDate().toISOString(),
+      status: access.bucket,
+      remainingDays: access.remainingDays,
+    };
+  }
+);
+
+exports.adminSetUserAccess = onCall(
+  { region: "asia-south1" },
+  async (request) => {
+    const actorUid = requirePlatformAdmin(request);
+    const uid = String(request.data?.uid || "").trim();
+    const enabled = request.data?.enabled === true;
+    const note =
+      typeof request.data?.note === "string"
+        ? request.data.note.trim().slice(0, 500)
+        : "";
+    const { userRef, data } = await loadShopOwner(uid);
+
+    if (!enabled) {
+      await userRef.set(
+        {
+          adminPreviousSubscriptionStatus: previousStatusForRevoke(data),
+          subscriptionStatus: "inactive",
+          adminAccessRevokedAt: FieldValue.serverTimestamp(),
+          lastSubscriptionUpdate: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+      await writeAdminAudit({
+        actorUid,
+        targetUid: uid,
+        action: "access_disable",
+        note,
+      });
+      return { success: true, status: "inactive", allowed: false };
+    }
+
+    const restored = restoreStatusAfterRevoke(data);
+    await userRef.set(
+      {
+        subscriptionStatus: restored,
+        adminAccessRevokedAt: FieldValue.delete(),
+        lastSubscriptionUpdate: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+    await writeAdminAudit({
+      actorUid,
+      targetUid: uid,
+      action: "access_enable",
+      note,
+      extra: { restoredStatus: restored },
+    });
+
+    const access = classifyAdminAccess({ ...data, subscriptionStatus: restored });
+    return {
+      success: true,
+      status: access.bucket,
+      allowed: access.allowed,
+    };
   }
 );

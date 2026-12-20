@@ -932,7 +932,7 @@
         "creatingInactiveSubscription rejects client-written paid subscriptionDate and server expiry fields so signup/setInitialSubscription can create unpaid inactive profiles.",
         "Owner users/{uid} docs cannot be client-deleted (trial bypass). Employee docs are deleted only by the shop owner. Employee self-updates lock role/tenantOwnerId/active/allowedModules. Clients cannot write twoStepVerificationEnabled (Cloud Function only).",
         "users/{uid}/security/{docId} is client-read for loginVerified/loginOtp only; clients cannot write (Admin SDK / Cloud Functions).",
-        "employees/{employeeId} read is owner OR self (employeeId == auth.uid); members cannot list colleagues salary/PII."
+        "employees/{employeeId} read is owner OR self (employeeId == auth.uid); members cannot list colleagues salary/PII. Platform admins (custom claim platformAdmin) may also read owner profiles, shop_details, subscription_payments, employees, and admin_audit. Clients still cannot write subscription fields or admin_audit."
       ],
       "anchors": [
         {
@@ -1014,6 +1014,14 @@
         {
           "file": "firestore.rules",
           "contains": "employeeId == request.auth.uid"
+        },
+        {
+          "file": "firestore.rules",
+          "contains": "function isPlatformAdmin()"
+        },
+        {
+          "file": "firestore.rules",
+          "contains": "match /admin_audit/{auditId}"
         }
       ],
       "forbidden": [
