@@ -4156,7 +4156,8 @@
         "LocalUserDataGuard.clearAllUserData also calls BillTaxSettings.clearAllPrefs so bill tax toggles (legacy + owner-scoped) do not leak across accounts on logout.",
         "gateLogin and claimReplacingOtherDevice write session/active inside a Firestore transaction (atomic read-modify-write) so two third-device logins cannot both succeed.",
         "When twoStepVerificationEnabled, gateLogin(claimIfAllowed: true) requires recent users/{uid}/security/loginVerified (15 min) or in-session OTP success; verifyLoginOtp Cloud Function writes that stamp via Admin SDK.",
-        "Blocked third-device prompt (ActiveSessionPrompts.showBlockedDialog) is a bottom sheet via showAppBottomSheet / GlassFixedSheet with a grab handle, device cards, select-to-sign-out, and Cancel. It is not a plain opaque AlertDialog."
+        "Blocked third-device prompt (ActiveSessionPrompts.showBlockedDialog) is a bottom sheet via showAppBottomSheet / GlassFixedSheet with a grab handle, device cards, select-to-sign-out, and Cancel. It is not a plain opaque AlertDialog.",
+        "Session writes store a concrete Timestamp on each devices[] slot via ActiveSessionPolicy.slotLoggedInAt. FieldValue.serverTimestamp() is allowed only on the top-level loggedInAt field, because Firestore rejects transforms inside arrays and would fail login closed."
       ],
       "anchors": [
         {
@@ -4298,6 +4299,14 @@
         {
           "file": "lib/core/services/login_verified_policy.dart",
           "contains": "LoginVerifiedPolicy"
+        },
+        {
+          "file": "lib/core/services/active_session_policy.dart",
+          "contains": "slotLoggedInAt"
+        },
+        {
+          "file": "lib/core/services/active_session_service.dart",
+          "contains": "ActiveSessionPolicy.slotLoggedInAt"
         }
       ],
       "forbidden": [
@@ -4325,6 +4334,11 @@
           "file": "lib/core/ui/active_session_prompts.dart",
           "contains": "AlertDialog(",
           "why": "blocked session prompt must stay a bottom sheet, not a plain Material AlertDialog"
+        },
+        {
+          "file": "lib/core/services/active_session_service.dart",
+          "contains": "? FieldValue.serverTimestamp()",
+          "why": "devices[] slot loggedInAt must be a concrete Timestamp; serverTimestamp inside arrays makes Firestore reject the session claim and login fails"
         }
       ],
       "tests": [

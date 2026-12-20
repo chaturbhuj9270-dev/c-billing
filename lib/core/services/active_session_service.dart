@@ -315,9 +315,14 @@ class ActiveSessionService {
         'deviceId': slot.deviceId,
         'deviceName': slot.deviceName,
         'platform': slot.platform,
-        'loggedInAt': isLocal || slot.loggedInAt == null
-            ? FieldValue.serverTimestamp()
-            : Timestamp.fromDate(slot.loggedInAt!),
+        // devices[] cannot hold FieldValue.serverTimestamp() — Firestore
+        // rejects transforms inside arrays and login then fails closed.
+        'loggedInAt': Timestamp.fromDate(
+          ActiveSessionPolicy.slotLoggedInAt(
+            refresh: isLocal || slot.loggedInAt == null,
+            existing: slot.loggedInAt,
+          ),
+        ),
       });
     }
     ActiveSessionSnapshot? mirror;

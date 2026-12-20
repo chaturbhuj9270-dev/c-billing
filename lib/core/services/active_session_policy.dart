@@ -256,6 +256,20 @@ abstract final class ActiveSessionPolicy {
     return !containsDevice(localDeviceId: localDeviceId, occupied: occupied);
   }
 
+  /// Concrete timestamp for a `devices[]` slot.
+  ///
+  /// Firestore rejects FieldValue transforms such as `serverTimestamp()`
+  /// inside arrays, so each slot must store a real time. The session doc's
+  /// top-level `loggedInAt` can still use a server timestamp.
+  static DateTime slotLoggedInAt({
+    required bool refresh,
+    DateTime? existing,
+    DateTime? now,
+  }) {
+    if (refresh || existing == null) return now ?? DateTime.now();
+    return existing;
+  }
+
   /// Readable fallback when Firestore has no deviceName.
   static String displayDeviceName(ActiveSessionSnapshot? existing) {
     final name = existing?.deviceName.trim() ?? '';

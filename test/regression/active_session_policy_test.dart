@@ -265,6 +265,36 @@ void main() {
     });
   });
 
+  group('ActiveSessionPolicy.slotLoggedInAt', () {
+    test('refreshes local or missing slot times', () {
+      final now = DateTime.utc(2026, 12, 20, 6);
+      expect(
+        ActiveSessionPolicy.slotLoggedInAt(refresh: true, now: now),
+        now,
+      );
+      expect(
+        ActiveSessionPolicy.slotLoggedInAt(
+          refresh: false,
+          existing: null,
+          now: now,
+        ),
+        now,
+      );
+    });
+
+    test('keeps another device slot time', () {
+      final existing = DateTime.utc(2026, 12, 19, 8);
+      expect(
+        ActiveSessionPolicy.slotLoggedInAt(
+          refresh: false,
+          existing: existing,
+          now: DateTime.utc(2026, 12, 20, 6),
+        ),
+        existing,
+      );
+    });
+  });
+
   group('ActiveSessionPolicy.displayDeviceName', () {
     test('prefers deviceName then platform then fallback', () {
       expect(
