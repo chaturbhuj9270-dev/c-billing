@@ -1,6 +1,7 @@
 import 'dart:convert';
 import '../../../event_order/offline/entities/event_order_entity.dart';
 import '../../domain/entities/quotation.dart';
+import '../../domain/quotation_service_charges.dart';
 
 enum QuotationSyncStatus { newRecord, updated, deleted, synced }
 
@@ -148,6 +149,7 @@ class QuotationEntity {
       discountPercent: discountPercent,
       discountAmount: discountAmount,
       totalAmount: totalAmount,
+      serviceCharges: QuotationServiceCharges.fromCustomData(customData),
       notes: notes,
       status: QuotationStatus.values[status.clamp(
         0,
@@ -187,9 +189,13 @@ class QuotationEntity {
       status: quotation.status.index,
       convertedBillId: quotation.convertedBillId,
       convertedEventOrderId: quotation.convertedEventOrderId,
-      customDataJson: quotation.customData.isNotEmpty
-          ? jsonEncode(quotation.customData)
-          : null,
+      customDataJson: () {
+        final customData = QuotationServiceCharges.mergeIntoCustomData(
+          customData: quotation.customData,
+          serviceCharges: quotation.serviceCharges,
+        );
+        return customData.isNotEmpty ? jsonEncode(customData) : null;
+      }(),
       createdAt: quotation.createdAt,
       updatedAt: quotation.updatedAt,
     )..id = localId ?? 0;

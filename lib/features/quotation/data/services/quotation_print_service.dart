@@ -52,6 +52,18 @@ class QuotationPrintService {
       items.add(PrintBillItem.fromOrderItem(item));
     }
 
+    for (final charge in quotation.serviceCharges) {
+      if (!charge.isValid) continue;
+      items.add(
+        PrintBillItem(
+          name: charge.description,
+          quantity: 1,
+          rate: charge.amount,
+          amount: charge.amount,
+        ),
+      );
+    }
+
     final discountAmount = quotation.discountAmount;
     final discountPercent = quotation.discountPercent;
 

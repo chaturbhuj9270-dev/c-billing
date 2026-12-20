@@ -5,12 +5,14 @@ import 'package:uuid/uuid.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/language_service.dart';
 import '../../../../core/ui/glassy_toast.dart';
+import '../../../billing/domain/entities/bill_service_charge.dart';
 import '../../../event_order/domain/entities/order_item.dart';
 import '../../../event_order/domain/entities/sub_event.dart';
 import '../../../customer/offline/controllers/customer_offline_controller.dart';
 import '../../../customer/offline/entities/customer_entity.dart';
 import '../../data/services/quotation_print_service.dart';
 import '../../domain/entities/quotation.dart';
+import '../../domain/quotation_math.dart';
 import '../../offline/controllers/quotation_offline_controller.dart';
 import '../widgets/quotation_products_panel.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
@@ -36,6 +38,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
   String? _customerId;
   List<SubEvent> _subEvents = [];
   List<OrderItem> _orderItems = [];
+  List<BillServiceCharge> _serviceCharges = [];
   List<CustomerEntity> _customerSuggestions = [];
   bool _isLoading = false;
   bool _isPrinting = false;
@@ -83,6 +86,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
     _referenceDate = q.referenceDate;
     _subEvents = List.from(q.subEvents);
     _orderItems = List.from(q.items);
+    _serviceCharges = List.from(q.serviceCharges);
   }
 
   Future<void> _searchCustomers(String query) async {
@@ -109,40 +113,25 @@ class _QuotationScreenState extends State<QuotationScreen> {
   double get _subEventsTotal =>
       _subEvents.fold(0.0, (total, e) => total + e.charges);
 
-  double get _productsTaxable => _orderItems.fold(
-    0.0,
-    (total, e) => total + (e.subtotal - e.discountAmount),
-  );
-
-  double get _productsTax =>
-      _orderItems.fold(0.0, (total, e) => total + e.taxAmount);
-
-  double get _productsTotal {
-    // Bill-level discount applies to taxable base; scale tax proportionally.
-    final taxable = _productsTaxable;
-    final discount = _discountAmount.clamp(0.0, taxable);
-    final afterDiscount = taxable - discount;
-    final tax = taxable > 0 ? _productsTax * (afterDiscount / taxable) : 0.0;
-    return afterDiscount + tax;
-  }
+  double get _productsTotal =>
+      QuotationMath.productsTotal(_orderItems, _discountAmount);
 
   double get _eventCharges =>
       double.tryParse(_eventChargesController.text) ?? 0.0;
 
   double get _discountAmount => double.tryParse(_discountController.text) ?? 0;
 
-  double get _totalAmount {
-    if (_type == QuotationType.product) {
-      return _productsTotal.clamp(0.0, double.infinity);
-    }
-    if (_type == QuotationType.event) {
-      return (_eventCharges + _subEventsTotal - _discountAmount)
-          .clamp(0.0, double.infinity);
-    }
-    // Mixed: discount already applied inside _productsTotal for product lines.
-    return (_eventCharges + _subEventsTotal + _productsTotal)
-        .clamp(0.0, double.infinity);
-  }
+  double get _serviceChargesTotal =>
+      QuotationMath.serviceChargesTotal(_serviceCharges);
+
+  double get _totalAmount => QuotationMath.total(
+    type: _type,
+    subEvents: _subEvents,
+    items: _orderItems,
+    eventCharges: _eventCharges,
+    discountAmount: _discountAmount,
+    serviceCharges: _serviceCharges,
+  );
 
   Future<void> _pickDate({
     required DateTime initial,
@@ -245,6 +234,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
       eventCharges: _eventCharges,
       discountAmount: _discountAmount,
       totalAmount: _totalAmount,
+      serviceCharges: List.from(_serviceCharges),
       notes: _notesController.text.trim().isEmpty
           ? null
           : _notesController.text.trim(),
@@ -254,6 +244,14 @@ class _QuotationScreenState extends State<QuotationScreen> {
   }
 
   Future<void> _printQuotation() async {
+    if (_customerNameController.text.trim().isEmpty) {
+      GlassyToast.show(
+        context,
+        _l10n.quotationCustomerRequired,
+        kind: GlassyToastKind.warning,
+      );
+      return;
+    }
     if (_titleController.text.trim().isEmpty) {
       GlassyToast.show(context, 'Please enter a title', kind: GlassyToastKind.warning);
       return;
@@ -272,8 +270,98 @@ class _QuotationScreenState extends State<QuotationScreen> {
     }
   }
 
+  Future<void> _addServiceCharge() async {
+    final descController = TextEditingController();
+    final amountController = TextEditingController();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(
+          _l10n.otherServiceCharges,
+          style: const TextStyle(fontFamily: 'Literata'),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: descController,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: _l10n.serviceDescription,
+                hintText: _l10n.serviceDescriptionHint,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: amountController,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(
+                labelText: _l10n.serviceChargesAmountLabel,
+                prefixText: '₹ ',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(_l10n.cancel),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(backgroundColor: _primary),
+            child: Text(_l10n.add, style: const TextStyle(color: AppTheme.white)),
+          ),
+        ],
+      ),
+    );
+
+    final description = descController.text.trim();
+    final amount = double.tryParse(amountController.text.trim()) ?? 0;
+    descController.dispose();
+    amountController.dispose();
+    if (saved != true) return;
+    if (description.isEmpty) {
+      if (mounted) {
+        GlassyToast.show(
+          context,
+          _l10n.enterServiceDescription,
+          kind: GlassyToastKind.warning,
+        );
+      }
+      return;
+    }
+    if (amount <= 0) {
+      if (mounted) {
+        GlassyToast.show(
+          context,
+          _l10n.enterValidAmount,
+          kind: GlassyToastKind.warning,
+        );
+      }
+      return;
+    }
+    setState(() {
+      _serviceCharges.add(
+        BillServiceCharge(
+          id: 'svc_${DateTime.now().millisecondsSinceEpoch}',
+          description: description,
+          amount: amount,
+        ),
+      );
+    });
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_customerNameController.text.trim().isEmpty) {
+      GlassyToast.show(
+        context,
+        _l10n.quotationCustomerRequired,
+        kind: GlassyToastKind.warning,
+      );
+      return;
+    }
     if (_titleController.text.trim().isEmpty) {
       GlassyToast.show(context, 'Please enter a title', kind: GlassyToastKind.warning);
       return;
@@ -310,6 +398,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
           items: _orderItems,
           eventCharges: _eventCharges,
           discountAmount: _discountAmount,
+          serviceCharges: _serviceCharges,
           notes: _notesController.text.trim().isEmpty
               ? null
               : _notesController.text.trim(),
@@ -336,6 +425,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
           items: _orderItems,
           eventCharges: _eventCharges,
           discountAmount: _discountAmount,
+          serviceCharges: _serviceCharges,
           notes: _notesController.text.trim().isEmpty
               ? null
               : _notesController.text.trim(),
@@ -383,6 +473,8 @@ class _QuotationScreenState extends State<QuotationScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 children: [
+                  _offlineBanner(),
+                  const SizedBox(height: 16),
                   _sectionCard(
                     icon: Icons.category_outlined,
                     title: _l10n.quotation,
@@ -604,6 +696,13 @@ class _QuotationScreenState extends State<QuotationScreen> {
                   ],
                   const SizedBox(height: 16),
                   _sectionCard(
+                    icon: Icons.handyman_outlined,
+                    title: _l10n.otherServiceCharges,
+                    trailing: _circleAdd(onTap: _addServiceCharge),
+                    child: _serviceChargesBody(),
+                  ),
+                  const SizedBox(height: 16),
+                  _sectionCard(
                     icon: Icons.currency_rupee_rounded,
                     title: _l10n.totalAmount,
                     child: Column(
@@ -623,6 +722,21 @@ class _QuotationScreenState extends State<QuotationScreen> {
                           maxLines: 2,
                         ),
                         const SizedBox(height: 16),
+                        if (_showProducts)
+                          _totalRow(_l10n.productsOnly, _productsTotal),
+                        if (_showEvents)
+                          _totalRow(
+                            _l10n.eventOnly,
+                            _eventCharges + _subEventsTotal,
+                          ),
+                        if (_serviceChargesTotal > 0)
+                          _totalRow(
+                            _l10n.otherServiceCharges,
+                            _serviceChargesTotal,
+                          ),
+                        if (_discountAmount > 0)
+                          _totalRow(_l10n.discount, -_discountAmount),
+                        const SizedBox(height: 8),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -723,7 +837,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                     ),
                     const SizedBox(width: 10),
                     Text(
-                      _l10n.saveChanges,
+                      _l10n.saveQuotation,
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -734,6 +848,145 @@ class _QuotationScreenState extends State<QuotationScreen> {
                   ],
                 ),
         ),
+      ),
+    );
+  }
+
+  Widget _offlineBanner() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.action(context).withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.action(context).withValues(alpha: 0.18),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.phone_android_rounded,
+            color: AppColors.action(context),
+            size: 20,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _l10n.quotationOfflineOnly,
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryText(context),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _l10n.quotationOfflineOnlyHint,
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontSize: 12,
+                    height: 1.35,
+                    color: AppColors.secondaryText(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _serviceChargesBody() {
+    if (_serviceCharges.isEmpty) {
+      return Text(
+        _l10n.optionalServiceChargesHint,
+        style: TextStyle(
+          fontFamily: 'Literata',
+          fontSize: 12,
+          color: AppColors.secondaryText(context),
+        ),
+      );
+    }
+    return Column(
+      children: [
+        for (var i = 0; i < _serviceCharges.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _serviceCharges[i].description,
+                    style: TextStyle(
+                      fontFamily: 'Literata',
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primaryText(context),
+                    ),
+                  ),
+                ),
+                Text(
+                  MoneyFormat.rupee(_serviceCharges[i].amount),
+                  style: TextStyle(
+                    fontFamily: 'Literata',
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryText(context),
+                  ),
+                ),
+                IconButton(
+                  tooltip: _l10n.remove,
+                  onPressed: () => setState(() => _serviceCharges.removeAt(i)),
+                  icon: const Icon(Icons.close, size: 18),
+                  color: AppTheme.red,
+                ),
+              ],
+            ),
+          ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: Text(
+            '${_l10n.servicesTotal}  ${MoneyFormat.rupee(_serviceChargesTotal)}',
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.secondaryText(context),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _totalRow(String label, double amount) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontSize: 13,
+              color: AppColors.secondaryText(context),
+            ),
+          ),
+          Text(
+            MoneyFormat.rupee(amount),
+            style: TextStyle(
+              fontFamily: 'Literata',
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.primaryText(context),
+            ),
+          ),
+        ],
       ),
     );
   }

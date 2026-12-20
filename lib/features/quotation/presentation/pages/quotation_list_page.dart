@@ -40,6 +40,8 @@ class _QuotationListPageState extends State<QuotationListPage> {
   List<QuotationEntity> _quotations = [];
   bool _isLoading = true;
   String? _printingQuotationKey;
+  final _searchController = TextEditingController();
+  String _query = '';
 
   @override
   void initState() {
@@ -61,7 +63,20 @@ class _QuotationListPageState extends State<QuotationListPage> {
   void dispose() {
     QuotationScreenActions.add = null;
     _subscription?.cancel();
+    _searchController.dispose();
     super.dispose();
+  }
+
+  List<QuotationEntity> get _visibleQuotations {
+    final query = _query.trim().toLowerCase();
+    if (query.isEmpty) return _quotations;
+    return _quotations.where((item) {
+      final domain = item.toDomain();
+      return domain.title.toLowerCase().contains(query) ||
+          domain.customerName.toLowerCase().contains(query) ||
+          domain.quotationNumber.toLowerCase().contains(query) ||
+          domain.customerContact.toLowerCase().contains(query);
+    }).toList();
   }
 
   Future<void> _printQuotation(QuotationEntity entity) async {
@@ -165,6 +180,43 @@ class _QuotationListPageState extends State<QuotationListPage> {
                 ),
               ),
             ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Column(
+              children: [
+                TextField(
+                  controller: _searchController,
+                  onChanged: (value) => setState(() => _query = value),
+                  decoration: InputDecoration(
+                    hintText: _l10n.searchQuotations,
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    filled: true,
+                    fillColor: AppColors.card(context),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: AppColors.border(context)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: AppColors.border(context)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    _l10n.quotationOfflineOnlyHint,
+                    style: TextStyle(
+                      fontFamily: 'Literata',
+                      fontSize: 12,
+                      color: AppColors.secondaryText(context),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
           Expanded(child: _isLoading
           ? Center(
               child: CircularProgressIndicator(color: _primary),
@@ -207,9 +259,9 @@ class _QuotationListPageState extends State<QuotationListPage> {
           : ListView.builder(
               physics: AppScrollPhysics.alwaysScrollable(),
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-              itemCount: _quotations.length,
+              itemCount: _visibleQuotations.length,
               itemBuilder: (context, index) {
-                final item = _quotations[index];
+                final item = _visibleQuotations[index];
                 final domain = item.toDomain();
                 return Card(
                   margin: EdgeInsets.only(bottom: 12),

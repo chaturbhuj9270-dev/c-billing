@@ -3,11 +3,17 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
+import '../../../billing/domain/entities/bill_service_charge.dart';
 import '../../../event_order/domain/entities/order_item.dart';
 import '../../../event_order/domain/entities/sub_event.dart';
 import '../../../event_order/offline/entities/event_order_entity.dart';
 import '../../domain/entities/quotation.dart';
+import '../../domain/quotation_math.dart';
+import '../../domain/quotation_service_charges.dart';
 import '../entities/quotation_entity.dart';
+
+// Quotations are device-local only. This controller never writes Firestore,
+// stock, or customer/supplier ledger rows.
 
 class QuotationOfflineController extends ChangeNotifier {
   static QuotationOfflineController? _instance;
@@ -37,30 +43,37 @@ class QuotationOfflineController extends ChangeNotifier {
     required List<SubEvent> subEvents,
     required List<OrderItem> items,
     required double eventCharges,
-    required double discountPercent,
     required double discountAmount,
+    required List<BillServiceCharge> serviceCharges,
   }) {
-    var subtotal = 0.0;
-    if (type == QuotationType.product) {
-      subtotal = items.fold(0.0, (total, item) => total + item.total);
-    } else if (type == QuotationType.event) {
-      subtotal =
-          eventCharges + subEvents.fold(0.0, (total, event) => total + event.charges);
-    } else {
-      subtotal =
-          eventCharges +
-          subEvents.fold(0.0, (total, event) => total + event.charges) +
-          items.fold(0.0, (total, item) => total + item.total);
-    }
+    return QuotationMath.total(
+      type: type,
+      subEvents: subEvents,
+      items: items,
+      eventCharges: eventCharges,
+      discountAmount: discountAmount,
+      serviceCharges: serviceCharges,
+    );
+  }
 
-    if (discountAmount > 0) {
-      return (subtotal - discountAmount).clamp(0.0, double.infinity);
+  String? _encodeCustomData({
+    Map<String, dynamic>? customData,
+    required List<BillServiceCharge> serviceCharges,
+    String? existingJson,
+  }) {
+    Map<String, dynamic> base = {};
+    if (customData != null) {
+      base = Map<String, dynamic>.from(customData);
+    } else if (existingJson != null && existingJson.isNotEmpty) {
+      try {
+        base = jsonDecode(existingJson) as Map<String, dynamic>;
+      } catch (_) {}
     }
-    if (discountPercent > 0) {
-      return (subtotal - (subtotal * discountPercent / 100))
-          .clamp(0.0, double.infinity);
-    }
-    return subtotal;
+    final merged = QuotationServiceCharges.mergeIntoCustomData(
+      customData: base,
+      serviceCharges: serviceCharges,
+    );
+    return merged.isEmpty ? null : jsonEncode(merged);
   }
 
   Future<QuotationEntity> addQuotation({
@@ -79,6 +92,7 @@ class QuotationOfflineController extends ChangeNotifier {
     double eventCharges = 0.0,
     double discountPercent = 0.0,
     double discountAmount = 0.0,
+    List<BillServiceCharge> serviceCharges = const [],
     String? notes,
     QuotationStatus status = QuotationStatus.draft,
     Map<String, dynamic>? customData,
@@ -90,8 +104,8 @@ class QuotationOfflineController extends ChangeNotifier {
       subEvents: subEvents,
       items: items,
       eventCharges: eventCharges,
-      discountPercent: discountPercent,
       discountAmount: discountAmount,
+      serviceCharges: serviceCharges,
     );
 
     final entity = QuotationEntity.create(
@@ -114,9 +128,10 @@ class QuotationOfflineController extends ChangeNotifier {
       totalAmount: totalAmount,
       notes: notes,
       status: status.index,
-      customDataJson: customData != null && customData.isNotEmpty
-          ? jsonEncode(customData)
-          : null,
+      customDataJson: _encodeCustomData(
+        customData: customData,
+        serviceCharges: serviceCharges,
+      ),
       createdAt: now,
       updatedAt: now,
       syncStatus: QuotationSyncStatus.newRecord,
@@ -145,6 +160,7 @@ class QuotationOfflineController extends ChangeNotifier {
     double? eventCharges,
     double? discountPercent,
     double? discountAmount,
+    List<BillServiceCharge>? serviceCharges,
     String? notes,
     QuotationStatus? status,
     Map<String, dynamic>? customData,
@@ -161,6 +177,8 @@ class QuotationOfflineController extends ChangeNotifier {
     final updatedDiscountPercent =
         discountPercent ?? existing.discountPercent;
     final updatedDiscountAmount = discountAmount ?? existing.discountAmount;
+    final updatedServiceCharges =
+        serviceCharges ?? existing.toDomain().serviceCharges;
 
     existing.quotationType = type.index;
     existing.customerId = customerId ?? existing.customerId;
@@ -183,16 +201,16 @@ class QuotationOfflineController extends ChangeNotifier {
       subEvents: updatedSubEvents,
       items: updatedItems,
       eventCharges: updatedEventCharges,
-      discountPercent: updatedDiscountPercent,
       discountAmount: updatedDiscountAmount,
+      serviceCharges: updatedServiceCharges,
     );
     existing.notes = notes ?? existing.notes;
     existing.status = status?.index ?? existing.status;
-    if (customData != null) {
-      existing.customDataJson = customData.isNotEmpty
-          ? jsonEncode(customData)
-          : null;
-    }
+    existing.customDataJson = _encodeCustomData(
+      customData: customData,
+      serviceCharges: updatedServiceCharges,
+      existingJson: existing.customDataJson,
+    );
     existing.updatedAt = DateTime.now();
     if (existing.syncStatus == QuotationSyncStatus.synced) {
       existing.syncStatus = QuotationSyncStatus.updated;
@@ -208,13 +226,8 @@ class QuotationOfflineController extends ChangeNotifier {
     final existing = await getQuotationById(id);
     if (existing == null) return false;
 
-    if (existing.syncStatus == QuotationSyncStatus.newRecord) {
-      await _db.deleteQuotationById(id);
-    } else {
-      existing.syncStatus = QuotationSyncStatus.deleted;
-      existing.updatedAt = DateTime.now();
-      await _db.saveQuotation(existing);
-    }
+    // Offline-only: drop the local row. No cloud tombstone is required.
+    await _db.deleteQuotationById(id);
 
     notifyListeners();
     return true;

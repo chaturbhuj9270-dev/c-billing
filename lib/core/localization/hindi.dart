@@ -957,6 +957,13 @@ class HindiLocalization {
       'मुद्रित कोटेशन की दिखावट अनुकूलित करें';
   static const String displayCustomerOnQuotation =
       'मुद्रित कोटेशन पर ग्राहक का नाम और फोन दिखाएं';
+  static const String quotationOfflineOnly = 'केवल इस डिवाइस पर सहेजा गया';
+  static const String quotationOfflineOnlyHint =
+      'कोटेशन ऑफलाइन रहते हैं। वे अपलोड नहीं होते और स्टॉक या लेजर नहीं बदलते।';
+  static const String saveQuotation = 'कोटेशन सहेजें';
+  static const String quotationCustomerRequired =
+      'इस कोटेशन के लिए ग्राहक का नाम दर्ज करें';
+  static const String searchQuotations = 'कोटेशन खोजें';
   static const String productsOnly = 'उत्पाद';
   static const String eventOnly = 'कार्यक्रम';
   static const String eventAndProducts = 'कार्यक्रम + उत्पाद';

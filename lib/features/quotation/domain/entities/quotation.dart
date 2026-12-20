@@ -1,5 +1,7 @@
+import '../../../billing/domain/entities/bill_service_charge.dart';
 import '../../../event_order/domain/entities/order_item.dart';
 import '../../../event_order/domain/entities/sub_event.dart';
+import '../quotation_math.dart';
 
 // Type of quotation content
 enum QuotationType {
@@ -71,6 +73,7 @@ class Quotation {
   final double discountPercent;
   final double discountAmount;
   final double totalAmount;
+  final List<BillServiceCharge> serviceCharges;
   final String? notes;
   final QuotationStatus status;
   final String? convertedBillId;
@@ -98,6 +101,7 @@ class Quotation {
     this.discountPercent = 0.0,
     this.discountAmount = 0.0,
     required this.totalAmount,
+    this.serviceCharges = const [],
     this.notes,
     this.status = QuotationStatus.draft,
     this.convertedBillId,
@@ -112,8 +116,11 @@ class Quotation {
 
   double get productsTotal => items.fold(0.0, (total, item) => total + item.total);
 
+  double get serviceChargesTotal =>
+      QuotationMath.serviceChargesTotal(serviceCharges);
+
   double get subtotalBeforeDiscount =>
-      eventCharges + subEventsTotal + productsTotal;
+      eventCharges + subEventsTotal + productsTotal + serviceChargesTotal;
 
   Quotation copyWith({
     String? id,
@@ -134,6 +141,7 @@ class Quotation {
     double? discountPercent,
     double? discountAmount,
     double? totalAmount,
+    List<BillServiceCharge>? serviceCharges,
     String? notes,
     QuotationStatus? status,
     String? convertedBillId,
@@ -161,6 +169,7 @@ class Quotation {
       discountPercent: discountPercent ?? this.discountPercent,
       discountAmount: discountAmount ?? this.discountAmount,
       totalAmount: totalAmount ?? this.totalAmount,
+      serviceCharges: serviceCharges ?? this.serviceCharges,
       notes: notes ?? this.notes,
       status: status ?? this.status,
       convertedBillId: convertedBillId ?? this.convertedBillId,

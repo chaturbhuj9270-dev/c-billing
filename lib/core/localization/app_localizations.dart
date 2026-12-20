@@ -9192,6 +9192,61 @@ class AppLocalizations {
     }
   }
 
+  String get quotationOfflineOnly {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.quotationOfflineOnly;
+      case 'Marathi':
+        return MarathiLocalization.quotationOfflineOnly;
+      default:
+        return EnglishLocalization.quotationOfflineOnly;
+    }
+  }
+
+  String get quotationOfflineOnlyHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.quotationOfflineOnlyHint;
+      case 'Marathi':
+        return MarathiLocalization.quotationOfflineOnlyHint;
+      default:
+        return EnglishLocalization.quotationOfflineOnlyHint;
+    }
+  }
+
+  String get saveQuotation {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.saveQuotation;
+      case 'Marathi':
+        return MarathiLocalization.saveQuotation;
+      default:
+        return EnglishLocalization.saveQuotation;
+    }
+  }
+
+  String get quotationCustomerRequired {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.quotationCustomerRequired;
+      case 'Marathi':
+        return MarathiLocalization.quotationCustomerRequired;
+      default:
+        return EnglishLocalization.quotationCustomerRequired;
+    }
+  }
+
+  String get searchQuotations {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.searchQuotations;
+      case 'Marathi':
+        return MarathiLocalization.searchQuotations;
+      default:
+        return EnglishLocalization.searchQuotations;
+    }
+  }
+
   String get quotationSettings {
     switch (languageCode) {
       case 'Hindi':

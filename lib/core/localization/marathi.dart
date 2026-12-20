@@ -960,6 +960,13 @@ class MarathiLocalization {
       'छापलेल्या कोटेशनचे स्वरूप सानुकूलित करा';
   static const String displayCustomerOnQuotation =
       'छापलेल्या कोटेशनवर ग्राहकाचे नाव आणि फोन दाखवा';
+  static const String quotationOfflineOnly = 'फक्त या डिव्हाइसवर जतन';
+  static const String quotationOfflineOnlyHint =
+      'कोटेशन ऑफलाइन राहतात. ते अपलोड होत नाहीत आणि स्टॉक किंवा लेजर बदलत नाहीत.';
+  static const String saveQuotation = 'कोटेशन जतन करा';
+  static const String quotationCustomerRequired =
+      'या कोटेशनसाठी ग्राहकाचे नाव टाका';
+  static const String searchQuotations = 'कोटेशन शोधा';
   static const String productsOnly = 'उत्पादने';
   static const String eventOnly = 'कार्यक्रम';
   static const String eventAndProducts = 'कार्यक्रम + उत्पादने';

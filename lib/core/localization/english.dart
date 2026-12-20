@@ -952,6 +952,13 @@ class EnglishLocalization {
       'Customize printed quotation appearance';
   static const String displayCustomerOnQuotation =
       'Show customer name and phone on printed quotations';
+  static const String quotationOfflineOnly = 'Saved on this device only';
+  static const String quotationOfflineOnlyHint =
+      'Quotations stay offline. They are not uploaded and do not change stock or ledger.';
+  static const String saveQuotation = 'Save Quotation';
+  static const String quotationCustomerRequired =
+      'Enter the customer name for this quotation';
+  static const String searchQuotations = 'Search quotations';
   static const String productsOnly = 'Products';
   static const String eventOnly = 'Event';
   static const String eventAndProducts = 'Event + Products';
