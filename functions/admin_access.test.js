@@ -5,6 +5,7 @@ const {
   cashExpiryBaseMs,
   restoreStatusAfterRevoke,
   previousStatusForRevoke,
+  shouldRewriteExpiryAsTimestamp,
 } = require("./admin_access");
 
 const now = Date.parse("2026-06-15T00:00:00.000Z");
@@ -113,4 +114,15 @@ test("revoke remembers non-inactive status", () => {
     }),
     "trial"
   );
+});
+
+test("ISO expiry strings must be rewritten as Firestore Timestamps", () => {
+  assert.equal(shouldRewriteExpiryAsTimestamp("2027-12-20T12:16:06.561Z"), true);
+  assert.equal(shouldRewriteExpiryAsTimestamp(future), true);
+  assert.equal(
+    shouldRewriteExpiryAsTimestamp({ toDate: () => future }),
+    false
+  );
+  assert.equal(shouldRewriteExpiryAsTimestamp(null), false);
+  assert.equal(shouldRewriteExpiryAsTimestamp("not-a-date"), false);
 });

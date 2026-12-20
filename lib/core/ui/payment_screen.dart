@@ -191,6 +191,9 @@ class _PaymentScreenState extends State<PaymentScreen>
           fromPurchase,
           source: 'paid',
         );
+        // Same repair splash runs after restart: rewrite paid expiry as a
+        // Timestamp so the first shop_details save is not permission-denied.
+        await _subscriptionService.fetchAccessFromApi(force: true);
       } else {
         final active = await _subscriptionService.waitUntilActive(
           timeout: const Duration(seconds: 12),
@@ -207,7 +210,7 @@ class _PaymentScreenState extends State<PaymentScreen>
           });
           return;
         }
-        final access = await _subscriptionService.fetchAccessFromApi();
+        final access = await _subscriptionService.fetchAccessFromApi(force: true);
         final serverExpiry = access?['expiresAt']?.toString();
         if (serverExpiry != null) {
           await _subscriptionService.cacheServerExpiresAt(
@@ -252,7 +255,7 @@ class _PaymentScreenState extends State<PaymentScreen>
       _statusMessage = _localizations.activatingSubscription;
     });
 
-    final active = await _subscriptionService.isSubscriptionValid();
+    final active = await _subscriptionService.isSubscriptionValid(force: true);
     if (!mounted) return;
 
     if (active) {

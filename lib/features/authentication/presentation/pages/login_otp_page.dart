@@ -135,10 +135,17 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
     });
 
     try {
+      try {
+        await user.getIdToken(true);
+      } catch (e) {
+        debugPrint('[ERROR] Token refresh after OTP failed: $e');
+      }
       await AccessControlService.instance.loadForCurrentUser();
       await LocalUserDataGuard.ensureBoundToCurrentUser();
       // Entitlement before sync so Firestore paid fields exist for rules.
-      final isValid = await SubscriptionService().isSubscriptionValid();
+      final isValid = await SubscriptionService().isSubscriptionValid(
+        force: true,
+      );
       syncAfterLogin().catchError((e) {
         debugPrint('[ERROR] Post-OTP sync failed: $e');
       });
@@ -153,7 +160,9 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
       );
     } catch (e) {
       if (!mounted) return;
-      final stillValid = await SubscriptionService().isSubscriptionValid();
+      final stillValid = await SubscriptionService().isSubscriptionValid(
+        force: true,
+      );
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(

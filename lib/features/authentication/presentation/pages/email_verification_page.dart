@@ -121,6 +121,11 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
     if (!silent) setState(() => _checking = true);
     try {
       await user.reload();
+      try {
+        await (FirebaseAuth.instance.currentUser ?? user).getIdToken(true);
+      } catch (e) {
+        debugPrint('[ERROR] Token refresh after email verify failed: $e');
+      }
       final refreshed = FirebaseAuth.instance.currentUser;
       if (refreshed == null || !refreshed.emailVerified) {
         if (!silent && mounted) {
@@ -178,7 +183,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
       await AccessControlService.instance.loadForCurrentUser();
       await LocalUserDataGuard.ensureBoundToCurrentUser();
       // Entitlement before sync so Firestore paid fields exist for rules.
-      final isValid = await SubscriptionService().isSubscriptionValid();
+      final isValid = await SubscriptionService().isSubscriptionValid(force: true);
       syncAfterLogin().catchError((e) {
         debugPrint('[ERROR] Post-verify sync failed: $e');
       });
@@ -195,7 +200,8 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
     } catch (e) {
       debugPrint('[ERROR] Post-verify navigation failed: $e');
       if (!mounted) return;
-      final stillValid = await SubscriptionService().isSubscriptionValid();
+      final stillValid =
+          await SubscriptionService().isSubscriptionValid(force: true);
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(

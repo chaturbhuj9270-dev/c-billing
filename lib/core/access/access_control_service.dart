@@ -66,6 +66,24 @@ class AccessControlService {
     return AppModule.password.shellIndex;
   }
 
+  /// Refresh the ID token and reload tenant state when Auth switched users
+  /// without a process restart. Shop writes use this before the first save.
+  Future<void> ensureReadyForCurrentUser() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      clear();
+      return;
+    }
+    try {
+      await user.getIdToken(true).timeout(const Duration(seconds: 8));
+    } catch (e) {
+      debugPrint('[AccessControl] token refresh failed: $e');
+    }
+    if (!_loaded || _authUid != user.uid) {
+      await loadForCurrentUser();
+    }
+  }
+
   Future<void> loadForCurrentUser() async {
     final user = _auth.currentUser;
     if (user == null) {

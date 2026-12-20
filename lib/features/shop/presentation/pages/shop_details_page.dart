@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -19,6 +20,7 @@ import '../../../../core/services/language_service.dart';
 import '../../data/repositories/shop_repository.dart';
 import '../../data/shop_image_codec.dart';
 import '../../domain/entities/shop_type.dart';
+import '../../domain/shop_details_save_policy.dart';
 import '../../offline/controllers/shop_image_cache_controller.dart';
 import 'package:c_billing/core/services/bill_report_settings_service.dart';
 
@@ -175,13 +177,26 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
   }
 
   String _firestoreErrorMessage(Object e) {
+    if (e is TimeoutException) {
+      return _localizations.shopDetailsSaveUnavailable;
+    }
     if (e is FirebaseException) {
-      final code = e.code.toLowerCase();
-      if (code == 'permission-denied' ||
-          (e.message?.toLowerCase().contains('permission') ?? false)) {
+      if (ShopDetailsSavePolicy.isPermissionDenied(
+        code: e.code,
+        message: e.message,
+      )) {
         return _localizations.shopDetailsPermissionDenied;
       }
+      if (ShopDetailsSavePolicy.isUnavailable(
+        code: e.code,
+        message: e.message,
+      )) {
+        return _localizations.shopDetailsSaveUnavailable;
+      }
       return e.message ?? e.code;
+    }
+    if (ShopDetailsSavePolicy.isUnavailable(message: e.toString())) {
+      return _localizations.shopDetailsSaveUnavailable;
     }
     return e.toString();
   }
@@ -246,62 +261,92 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
       if (_auth.currentUser == null) {
         throw Exception('User not authenticated');
       }
-      final ownerId = _ownerId;
-
-      // First-time shops may have Auth but no users/{uid} doc
-      // (signup used to write a paid subscriptionDate and rules denied create).
-      // Without that profile, shop_details writes fail hasActiveSubscription.
-      await SubscriptionService.ensureOwnerProfileForWrites(ownerId);
+      // Restart works because splash refreshes the ID token, tenant path,
+      // and getSubscriptionAccess before any shop write. Do that here so
+      // the first login after signup does not need an app restart.
+      var ownerId = await SubscriptionService.prepareOwnerWrites();
 
       // Text/bank fields only — logo/QR/signature are saved by their own
       // upload flows. Re-writing those huge base64 blobs here exceeds
       // Firestore's 1MB document limit and was crashing Save.
-      await _firestore
-          .collection('users')
-          .doc(ownerId)
-          .collection('shop_details')
-          .doc('main')
-          .set({
-            'shopName': _shopNameController.text.trim(),
-            'ownerName': _ownerNameController.text.trim(),
-            'address': _addressController.text.trim(),
-            'pincode': _pincodeController.text.trim(),
-            'phone': _phoneController.text.trim(),
-            'email': _emailController.text.trim(),
-            'gst': _gstController.text.trim(),
-            'isCompositionDealer': _isCompositionDealer,
-            'shopType': _shopType,
-            'isPharmacy': _isPharmacy,
-            'drugLicenceNo': _drugLicenceController.text.trim(),
-            'bankName': _bankNameController.text.trim(),
-            'accountNumber': _accountNumberController.text.trim(),
-            'ifscCode': _ifscCodeController.text.trim().toUpperCase(),
-            'accountHolderName': _accountHolderNameController.text.trim(),
-            'upiId': _upiIdController.text.trim(),
-            'termsAndConditions': _termsConditionsController.text.trim(),
-            'updatedAt': FieldValue.serverTimestamp(),
-          }, SetOptions(merge: true));
+      Future<void> writeShopDetails(String uid) {
+        return _firestore
+            .collection('users')
+            .doc(uid)
+            .collection('shop_details')
+            .doc('main')
+            .set({
+              'shopName': _shopNameController.text.trim(),
+              'ownerName': _ownerNameController.text.trim(),
+              'address': _addressController.text.trim(),
+              'pincode': _pincodeController.text.trim(),
+              'phone': _phoneController.text.trim(),
+              'email': _emailController.text.trim(),
+              'gst': _gstController.text.trim(),
+              'isCompositionDealer': _isCompositionDealer,
+              'shopType': _shopType,
+              'isPharmacy': _isPharmacy,
+              'drugLicenceNo': _drugLicenceController.text.trim(),
+              'bankName': _bankNameController.text.trim(),
+              'accountNumber': _accountNumberController.text.trim(),
+              'ifscCode': _ifscCodeController.text.trim().toUpperCase(),
+              'accountHolderName': _accountHolderNameController.text.trim(),
+              'upiId': _upiIdController.text.trim(),
+              'termsAndConditions': _termsConditionsController.text.trim(),
+              'updatedAt': FieldValue.serverTimestamp(),
+            }, SetOptions(merge: true))
+            .timeout(ShopDetailsSavePolicy.cloudTimeout);
+      }
+
+      try {
+        await writeShopDetails(ownerId);
+      } on FirebaseException catch (e) {
+        if (!ShopDetailsSavePolicy.isPermissionDenied(
+          code: e.code,
+          message: e.message,
+        )) {
+          rethrow;
+        }
+        ownerId = await SubscriptionService.prepareOwnerWrites();
+        await writeShopDetails(ownerId);
+      }
 
       // Apply exact UI image state. Do NOT use syncFromFirebase here: that
       // prefers keeping local blobs when remote/UI is null, which resurrected
       // a removed logo and could OOM while rewriting a huge base64 string.
-      await ShopImageCacheController.instance.applyUiImages(
-        userId: ownerId,
-        shopLogoBase64: _shopLogoBase64,
-        signatureBase64: _signatureBase64,
-        qrCodeBase64: _qrCodeBase64,
-      );
+      // Local cache / print-column follow-up must not fail a successful save.
+      try {
+        await ShopImageCacheController.instance.applyUiImages(
+          userId: ownerId,
+          shopLogoBase64: _shopLogoBase64,
+          signatureBase64: _signatureBase64,
+          qrCodeBase64: _qrCodeBase64,
+        );
+      } catch (cacheError) {
+        debugPrint(
+          '[WARN] Shop details saved; local image cache update failed: $cacheError',
+        );
+      }
 
       ShopRepository.clearSharedCache();
 
       ShopRepository().clearCache();
 
       // Seed pharmacy Batch/Expiry/MRP print columns when Medical is selected.
-      await BillReportSettingsService.instance.syncPharmacyColumns(
-        isPharmacy: _isPharmacy,
-      );
+      try {
+        await BillReportSettingsService.instance.syncPharmacyColumns(
+          isPharmacy: _isPharmacy,
+        );
+      } catch (settingsError) {
+        debugPrint(
+          '[WARN] Shop details saved; pharmacy column sync failed: $settingsError',
+        );
+      }
 
-      if (mounted) {
+      if (mounted &&
+          ShopDetailsSavePolicy.cloudWriteSucceededMeansSaved(
+            cloudWriteCompleted: true,
+          )) {
         GlassyToast.show(context, _localizations.shopDetailsSaved);
       }
     } catch (e, st) {
@@ -361,10 +406,10 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
 
       var cloudSaved = true;
       try {
-        await SubscriptionService.ensureOwnerProfileForWrites(ownerId);
+        final writeOwnerId = await SubscriptionService.prepareOwnerWrites();
         await _firestore
             .collection('users')
-            .doc(ownerId)
+            .doc(writeOwnerId)
             .collection('shop_details')
             .doc('main')
             .set({'qrCodeBase64': base64Image}, SetOptions(merge: true));
@@ -480,10 +525,10 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
 
       var cloudSaved = true;
       try {
-        await SubscriptionService.ensureOwnerProfileForWrites(ownerId);
+        final writeOwnerId = await SubscriptionService.prepareOwnerWrites();
         await _firestore
             .collection('users')
-            .doc(ownerId)
+            .doc(writeOwnerId)
             .collection('shop_details')
             .doc('main')
             .set({'shopLogoBase64': base64Image}, SetOptions(merge: true));
@@ -664,10 +709,10 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
       );
 
       try {
-        await SubscriptionService.ensureOwnerProfileForWrites(ownerId);
+        final writeOwnerId = await SubscriptionService.prepareOwnerWrites();
         await _firestore
             .collection('users')
-            .doc(ownerId)
+            .doc(writeOwnerId)
             .collection('shop_details')
             .doc('main')
             .set({'signatureBase64': base64Image}, SetOptions(merge: true));

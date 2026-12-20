@@ -24,7 +24,9 @@ const {
   cashExpiryBaseMs,
   restoreStatusAfterRevoke,
   previousStatusForRevoke,
+  shouldRewriteExpiryAsTimestamp,
 } = require("./admin_access");
+const { normalizeCashTransaction } = require("./cash_payment");
 
 initializeApp();
 
@@ -92,16 +94,24 @@ async function resolveSubscriptionAccess(uid, userRef, data) {
   let paidExpires = toDate(data.subscriptionExpiresAt);
   // Console / legacy grant: status "active" but subscriptionDate never set.
   // Treat as a paid year.
-  if (!subDate && !paidExpires && data.subscriptionStatus === "active") {
+  if (!subDate && !paidExpires && statusNorm === "active") {
     subDate =
       toDate(data.trialStartedAt) || toDate(data.createdAt) || serverNow;
     patch.subscriptionDate = Timestamp.fromDate(subDate);
   }
   // Older trial builds also wrote subscriptionDate as the trial start, so it
   // only means a paid year when the status says "active".
-  if (subDate && !paidExpires && data.subscriptionStatus === "active") {
+  if (subDate && !paidExpires && statusNorm === "active") {
     paidExpires = new Date(subDate.getTime() + SUBSCRIPTION_DAYS * 86400000);
     patch.subscriptionExpiresAt = Timestamp.fromDate(paidExpires);
+  }
+  // Rules require a Timestamp. Rewrite legacy ISO / Date expiry so the next
+  // shop_details save is not permission-denied after a paid login.
+  if (paidExpires && shouldRewriteExpiryAsTimestamp(data.subscriptionExpiresAt)) {
+    patch.subscriptionExpiresAt = Timestamp.fromDate(paidExpires);
+  }
+  if (statusNorm === "active" && data.subscriptionStatus !== "active") {
+    patch.subscriptionStatus = "active";
   }
 
   if (paidExpires) {
@@ -1514,17 +1524,17 @@ exports.adminActivateCashSubscription = onCall(
   async (request) => {
     const actorUid = requirePlatformAdmin(request);
     const uid = String(request.data?.uid || "").trim();
-    const amount = Number(request.data?.amount);
-    const note =
-      typeof request.data?.note === "string"
-        ? request.data.note.trim().slice(0, 500)
-        : "";
-    if (!Number.isFinite(amount) || amount <= 0) {
-      throw new HttpsError("invalid-argument", "Cash amount must be greater than 0.");
-    }
-
     const { userRef, data } = await loadShopOwner(uid);
     const pricing = await loadSubscriptionPricing();
+    const parsed = normalizeCashTransaction(request.data || {}, {
+      payableAmount: pricing.payableAmount,
+    });
+    if (parsed.error) {
+      throw new HttpsError("invalid-argument", parsed.error);
+    }
+    const cash = parsed.value;
+    const amount = cash.amount;
+    const note = cash.note || "";
     const requestedDays = Number(request.data?.durationDays);
     const durationDays =
       Number.isFinite(requestedDays) && requestedDays > 0
@@ -1535,12 +1545,29 @@ exports.adminActivateCashSubscription = onCall(
         request.data.currency.trim().toUpperCase()) ||
       pricing.currency;
 
+    if (cash.receiptNumber) {
+      const duplicate = await userRef
+        .collection("subscription_payments")
+        .where("receiptNumber", "==", cash.receiptNumber)
+        .limit(1)
+        .get();
+      if (!duplicate.empty) {
+        throw new HttpsError(
+          "already-exists",
+          "This receipt number is already recorded for the shop."
+        );
+      }
+    }
+
     const nowMs = Date.now();
     const baseMs = cashExpiryBaseMs(data, nowMs, durationDays);
     const subscriptionExpiresAt = expiryTimestampFrom(baseMs, durationDays);
     const orderId = `cash_${uid}_${nowMs}`;
     const paymentRef = userRef.collection("subscription_payments").doc(orderId);
     const now = FieldValue.serverTimestamp();
+    const paymentReceivedAt = cash.paymentReceivedAt
+      ? Timestamp.fromDate(cash.paymentReceivedAt)
+      : now;
 
     await db.runTransaction(async (tx) => {
       tx.set(paymentRef, {
@@ -1555,6 +1582,17 @@ exports.adminActivateCashSubscription = onCall(
         updatedAt: now,
         paidAt: now,
         expiresAt: subscriptionExpiresAt,
+        durationDays,
+        paymentMethod: cash.paymentMethod,
+        receiptNumber: cash.receiptNumber,
+        referenceNumber: cash.referenceNumber,
+        paymentReceivedAt,
+        payerName: cash.payerName,
+        payerPhone: cash.payerPhone,
+        collectedBy: cash.collectedBy,
+        collectionPlace: cash.collectionPlace,
+        listPrice: cash.listPrice,
+        adjustmentReason: cash.adjustmentReason,
       });
       tx.set(
         userRef,
@@ -1578,7 +1616,15 @@ exports.adminActivateCashSubscription = onCall(
       action: "cash_activate",
       amount,
       note,
-      extra: { orderId, durationDays, currency },
+      extra: {
+        orderId,
+        durationDays,
+        currency,
+        paymentMethod: cash.paymentMethod,
+        receiptNumber: cash.receiptNumber,
+        referenceNumber: cash.referenceNumber,
+        collectedBy: cash.collectedBy,
+      },
     });
 
     const access = classifyAdminAccess(

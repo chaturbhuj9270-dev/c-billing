@@ -8,6 +8,7 @@ import 'active_session_service.dart';
 import 'local_user_data_guard.dart';
 import 'session_manager.dart';
 import 'credentials_manager.dart';
+import 'subscription_service.dart';
 import 'sync_bootstrap.dart';
 
 // Centralized logout service to ensure all local data is cleared when a user logs out or session expires
@@ -41,6 +42,7 @@ class LogoutService {
 
       // 3. Clear access / tenant context
       AccessControlService.instance.clear();
+      await SubscriptionService().clearAccessCache();
 
       // 4. Clear stored credentials
       await CredentialsManager().clearCredentials();
@@ -106,6 +108,7 @@ class LogoutService {
         await ActiveSessionService.instance.clearIfOwned(uid);
       }
       AccessControlService.instance.clear();
+      await SubscriptionService().clearAccessCache();
       await SyncBootstrap.flushPendingBeforeLogout();
       await LocalUserDataGuard.clearAllUserData();
       await LocalUserDataGuard.clearBinding();

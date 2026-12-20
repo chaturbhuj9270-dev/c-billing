@@ -654,6 +654,8 @@ class MarathiLocalization {
   static const String shopDetailsSaved = 'दुकान तपशील यशस्वीरीत्या सेव्ह केले';
   static const String shopDetailsPermissionDenied =
       'दुकान तपशील सेव्ह करता आले नाही (परवानगी नाकारली). तुम्ही दुकान मालक म्हणून साइन इन आहात आणि सदस्यता सक्रिय आहे याची खात्री करा.';
+  static const String shopDetailsSaveUnavailable =
+      'दुकान तपशील सेव्ह करता आले नाही. इंटरनेट कनेक्शन तपासा आणि पुन्हा प्रयत्न करा.';
 
   // Bank Details
   static const String bankDetails = 'बँक तपशील';

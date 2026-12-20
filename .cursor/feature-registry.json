@@ -928,7 +928,7 @@
       "invariants": [
         "Each per-user collection the app reads or writes has a match block with owner + active-subscription access. Missing block = silent permission-denied and data that never syncs.",
         "After editing rules the user must deploy them: firebase deploy --only firestore:rules.",
-        "hasActiveSubscription requires exists(users/{uid}) and uses hasActiveSubscriptionData: status inactive (Inactive/INACTIVE) hard-denies even with leftover subscriptionExpiresAt; else paid via status active / subscriptionExpiresAt. Trial timestamps (trialExpiresAt / trialStartedAt / createdAt / legacy non-active subscriptionDate) do NOT grant access. A bare subscriptionDate is never a paid year unless status is active.",
+        "hasActiveSubscription requires exists(users/{uid}) and uses hasActiveSubscriptionData: status inactive (Inactive/INACTIVE) hard-denies even with leftover subscriptionExpiresAt; else paid via status active (Active/ACTIVE) / subscriptionExpiresAt Timestamp. Trial timestamps (trialExpiresAt / trialStartedAt / createdAt / legacy non-active subscriptionDate) do NOT grant access. A bare subscriptionDate is never a paid year unless status is active. ISO-string subscriptionExpiresAt does not satisfy rules until getSubscriptionAccess rewrites it as a Timestamp.",
         "creatingInactiveSubscription rejects client-written paid subscriptionDate and server expiry fields so signup/setInitialSubscription can create unpaid inactive profiles.",
         "Owner users/{uid} docs cannot be client-deleted (trial bypass). Employee docs are deleted only by the shop owner. Employee self-updates lock role/tenantOwnerId/active/allowedModules. Clients cannot write twoStepVerificationEnabled (Cloud Function only).",
         "users/{uid}/security/{docId} is client-read for loginVerified/loginOtp only; clients cannot write (Admin SDK / Cloud Functions).",
@@ -1002,6 +1002,10 @@
         {
           "file": "firestore.rules",
           "contains": "function isInactiveStatus(data)"
+        },
+        {
+          "file": "firestore.rules",
+          "contains": "function isActiveStatus(data)"
         },
         {
           "file": "firestore.rules",
@@ -2068,6 +2072,7 @@
         "fetchAccessFromApi caches the Cloud Function result in memory for about 45 minutes (force: true bypasses) so splash/login/rechecks do not re-invoke getSubscriptionAccess on every screen.",
         "Signup creates users/{uid} with subscriptionDate: null + subscriptionStatus inactive (satisfies creatingInactiveSubscription). Never write a client paid subscriptionDate at signup. New accounts must not receive a free trial.",
         "ensureOwnerProfileForWrites creates a missing owner unpaid profile before first shop_details writes; it is a no-op when the doc already exists. Creating the profile does not grant access.",
+        "getSubscriptionAccess rewrites a parseable non-Timestamp subscriptionExpiresAt to a Timestamp, and normalizes Active/ACTIVE status to active, so Firestore shop_details writes are not permission-denied after a paid login.",
         "Admin revoke: subscriptionStatus inactive (Inactive/INACTIVE) hard-denies in Functions, accessExpiryFromUserData, FirestoreSubscriptionAccessPolicy and firestore.rules even when leftover subscriptionExpiresAt remains.",
         "When getSubscriptionAccess (or a read user doc) definitively returns allowed:false / hardDeny, clearAccessCache drops in-memory + SharedPreferences entitlement so offline cannot resurrect access.",
         "isSubscriptionValidQuick: if offline entitlement is warm, still await isSubscriptionValid(force: true) with a short budget; server false shows the subscription screen; timeout/unreachable keeps the last known paid window (fail-open for paid users). Trial caches and Auth-creation fallback never unlock the app."
@@ -2135,7 +2140,7 @@
         },
         {
           "file": "functions/index.js",
-          "contains": "if (subDate && !paidExpires && data.subscriptionStatus === \"active\")"
+          "contains": "if (subDate && !paidExpires && statusNorm === \"active\")"
         },
         {
           "file": "functions/index.js",
@@ -4114,6 +4119,70 @@
         }
       ],
       "tests": [
+        "test/regression/shop_image_cache_clear_test.dart"
+      ]
+    },
+    {
+      "id": "shop-details-save",
+      "name": "Save Shop Details (owner text/bank write)",
+      "files": [
+        "lib/features/shop/presentation/pages/shop_details_page.dart",
+        "lib/features/shop/domain/shop_details_save_policy.dart",
+        "lib/core/services/subscription_service.dart",
+        "functions/index.js",
+        "functions/admin_access.js",
+        "firestore.rules"
+      ],
+      "invariants": [
+        "Save Shop Details merge-writes text/bank fields on users/{TenantContext.dataOwnerId}/shop_details/main and never rewrites logo/QR/signature base64 in that Save payload.",
+        "Save still calls ensureOwnerProfileForWrites and applyUiImages; it must not call syncFromFirebase.",
+        "A successful shop_details cloud write is reported as saved even if the local image cache or pharmacy column follow-up fails.",
+        "permission-denied maps to shopDetailsPermissionDenied; unavailable / timeout maps to shopDetailsSaveUnavailable.",
+        "Customer ledger writes stay only in CustomerTransactionOfflineController."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/shop/presentation/pages/shop_details_page.dart",
+          "contains": "Text/bank fields only"
+        },
+        {
+          "file": "lib/features/shop/presentation/pages/shop_details_page.dart",
+          "contains": "ShopDetailsSavePolicy.cloudTimeout"
+        },
+        {
+          "file": "lib/features/shop/domain/shop_details_save_policy.dart",
+          "contains": "cloudWriteSucceededMeansSaved"
+        },
+        {
+          "file": "functions/index.js",
+          "contains": "shouldRewriteExpiryAsTimestamp"
+        },
+        {
+          "file": "functions/admin_access.js",
+          "contains": "function shouldRewriteExpiryAsTimestamp"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "shopDetailsSaveUnavailable"
+        },
+        {
+          "file": "lib/core/localization/hindi.dart",
+          "contains": "shopDetailsSaveUnavailable"
+        },
+        {
+          "file": "lib/core/localization/marathi.dart",
+          "contains": "shopDetailsSaveUnavailable"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/shop/presentation/pages/shop_details_page.dart",
+          "contains": "'shopLogoBase64': _shopLogoBase64",
+          "why": "Save Shop Details must not rewrite huge image blobs; uploads have their own flows"
+        }
+      ],
+      "tests": [
+        "test/regression/shop_details_save_policy_test.dart",
         "test/regression/shop_image_cache_clear_test.dart"
       ]
     },

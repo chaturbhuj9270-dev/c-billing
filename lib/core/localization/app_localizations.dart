@@ -6538,6 +6538,17 @@ class AppLocalizations {
     }
   }
 
+  String get shopDetailsSaveUnavailable {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.shopDetailsSaveUnavailable;
+      case 'Marathi':
+        return MarathiLocalization.shopDetailsSaveUnavailable;
+      default:
+        return EnglishLocalization.shopDetailsSaveUnavailable;
+    }
+  }
+
   // Bank Details
   String get bankDetails {
     switch (languageCode) {

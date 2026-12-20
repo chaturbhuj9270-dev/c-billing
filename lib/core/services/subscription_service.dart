@@ -6,6 +6,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:c_billing/core/access/access_control_service.dart';
 import 'package:c_billing/core/access/tenant_context.dart';
 
 /// Pricing from backend (`app_config/subscription`).
@@ -168,6 +169,7 @@ class SubscriptionService {
   static const Duration accessCacheTtl = Duration(minutes: 45);
   Map<String, dynamic>? _cachedAccess;
   DateTime? _cachedAccessAt;
+  String? _cachedAccessUid;
 
   /// Latest known pricing (defaults until [fetchPricing] succeeds).
   SubscriptionPricing get pricing => _pricing;
@@ -378,6 +380,7 @@ class SubscriptionService {
   Future<void> clearAccessCache() async {
     _cachedAccess = null;
     _cachedAccessAt = null;
+    _cachedAccessUid = null;
     final uid = _cacheUid;
     if (uid == null) return;
     try {
@@ -518,9 +521,12 @@ class SubscriptionService {
   /// not invoke the callable (and its Firestore reads) three times in a row.
   Future<Map<String, dynamic>?> fetchAccessFromApi({bool force = false}) async {
     final now = DateTime.now();
+    final uid = _authUid;
     if (!force &&
         _cachedAccess != null &&
         _cachedAccessAt != null &&
+        uid != null &&
+        _cachedAccessUid == uid &&
         now.difference(_cachedAccessAt!) < accessCacheTtl) {
       return Map<String, dynamic>.from(_cachedAccess!);
     }
@@ -532,6 +538,7 @@ class SubscriptionService {
       final mapped = Map<String, dynamic>.from(raw);
       _cachedAccess = mapped;
       _cachedAccessAt = now;
+      _cachedAccessUid = uid;
       return Map<String, dynamic>.from(mapped);
     } catch (e) {
       debugPrint('[SubscriptionService] getSubscriptionAccess failed: $e');
@@ -649,10 +656,10 @@ class SubscriptionService {
   }) async {
     final deadline = DateTime.now().add(timeout);
     while (DateTime.now().isBefore(deadline)) {
-      if (await isSubscriptionValid()) return true;
+      if (await isSubscriptionValid(force: true)) return true;
       await Future.delayed(pollInterval);
     }
-    return await isSubscriptionValid();
+    return await isSubscriptionValid(force: true);
   }
 
   // New users start unpaid (inactive) and must subscribe before app access.
@@ -678,19 +685,57 @@ class SubscriptionService {
   /// Does not grant trial or paid access.
   static Future<bool> ensureOwnerProfileForWrites(String userId) async {
     if (userId.isEmpty) return false;
+    final ref = FirebaseFirestore.instance.collection('users').doc(userId);
     try {
-      final ref = FirebaseFirestore.instance.collection('users').doc(userId);
-      final snap = await ref.get();
+      DocumentSnapshot<Map<String, dynamic>> snap;
+      try {
+        snap = await ref.get(const GetOptions(source: Source.server));
+      } catch (_) {
+        snap = await ref.get();
+      }
       if (snap.exists) return true;
-      await setInitialSubscription(userId);
-      final again = await ref.get();
-      return again.exists;
+
+      // Create only. A merge of inactive fields onto an existing paid
+      // profile is denied by subscriptionFieldsUnchanged and used to
+      // surface as a shop-details permission error on first login.
+      try {
+        await ref.set({
+          'subscriptionDate': null,
+          'subscriptionStatus': statusInactive,
+        });
+      } catch (e) {
+        debugPrint(
+          '[SubscriptionService] Unpaid profile create skipped: $e',
+        );
+      }
+      try {
+        final again = await ref.get(const GetOptions(source: Source.server));
+        return again.exists;
+      } catch (_) {
+        final again = await ref.get();
+        return again.exists;
+      }
     } catch (e) {
       debugPrint(
         '[SubscriptionService] ensureOwnerProfileForWrites failed: $e',
       );
       return false;
     }
+  }
+
+  /// Same repair splash runs after a restart: fresh ID token, tenant reload,
+  /// and a forced `getSubscriptionAccess` so paid expiry is a Timestamp
+  /// before the first shop_details write.
+  static Future<String> prepareOwnerWrites() async {
+    await AccessControlService.instance.ensureReadyForCurrentUser();
+    final ownerId = TenantContext.dataOwnerId;
+    try {
+      await SubscriptionService().fetchAccessFromApi(force: true);
+    } catch (e) {
+      debugPrint('[SubscriptionService] Access repair before write failed: $e');
+    }
+    await ensureOwnerProfileForWrites(ownerId);
+    return ownerId;
   }
 
   /// Kept for existing signup callers. Does not cache trial access.

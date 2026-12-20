@@ -90,12 +90,21 @@ service cloud.firestore {
         || data.subscriptionStatus == 'INACTIVE';
     }
 
+    // Rules have no toLowerCase — cover common casings the app already treats
+    // as paid. Trial / unpaid statuses still deny unless a Timestamp expiry
+    // is in the future.
+    function isActiveStatus(data) {
+      return data.subscriptionStatus == 'active'
+        || data.subscriptionStatus == 'Active'
+        || data.subscriptionStatus == 'ACTIVE';
+    }
+
     function hasActiveSubscriptionData(data) {
       // Hard deny beats leftover subscriptionExpiresAt / trial windows.
       let revoked = isInactiveStatus(data);
       let paidByExpiry = data.subscriptionExpiresAt is timestamp
         && request.time < data.subscriptionExpiresAt;
-      let paidActive = data.subscriptionStatus == 'active' || paidByExpiry;
+      let paidActive = isActiveStatus(data) || paidByExpiry;
       return !revoked && paidActive;
     }
 

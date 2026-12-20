@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/language_service.dart';
+import '../../../../core/access/access_control_service.dart';
 import '../../../../core/services/subscription_service.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
@@ -151,6 +152,13 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
           }
 
           debugPrint('[DEBUG] User account created: ${currentUser.uid}');
+          AccessControlService.instance.clear();
+          await SubscriptionService().clearAccessCache();
+          try {
+            await currentUser.getIdToken(true);
+          } catch (e) {
+            debugPrint('[ERROR] Token refresh after signup failed: $e');
+          }
 
           try {
             debugPrint('[DEBUG] Writing user profile to Firestore...');

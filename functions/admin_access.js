@@ -16,6 +16,18 @@ function toDate(value) {
   return null;
 }
 
+/// Firestore rules allow shop writes only when subscriptionExpiresAt is a
+/// Timestamp. ISO strings / Date values still parse in Functions and the app,
+/// so access can look paid while shop_details writes fail permission-denied.
+function isFirestoreTimestamp(value) {
+  return !!value && typeof value.toDate === "function";
+}
+
+function shouldRewriteExpiryAsTimestamp(value) {
+  if (value == null || isFirestoreTimestamp(value)) return false;
+  return toDate(value) != null;
+}
+
 function statusNorm(data) {
   return String(data?.subscriptionStatus || "").toLowerCase();
 }
@@ -126,4 +138,6 @@ module.exports = {
   previousStatusForRevoke,
   paidExpiresAt,
   isInactiveStatus,
+  isFirestoreTimestamp,
+  shouldRewriteExpiryAsTimestamp,
 };

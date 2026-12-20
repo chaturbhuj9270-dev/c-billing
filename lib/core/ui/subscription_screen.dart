@@ -82,7 +82,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
 
   Future<void> _redirectIfStillEntitled() async {
     try {
-      final valid = await SubscriptionService().isSubscriptionValid();
+      final valid = await SubscriptionService().isSubscriptionValid(force: true);
       if (!mounted || !valid) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(

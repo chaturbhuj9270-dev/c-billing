@@ -7,20 +7,35 @@ import 'access_control_service.dart';
 class TenantContext {
   TenantContext._();
 
+  /// True when AccessControl still belongs to a previous Auth user.
+  /// A restart clears that singleton; first login after signup must not
+  /// keep writing into the previous shop path.
+  static bool get hasStaleSession {
+    final current = FirebaseAuth.instance.currentUser?.uid;
+    final loadedUid = AccessControlService.instance.authUid;
+    if (current == null || loadedUid == null || loadedUid.isEmpty) {
+      return false;
+    }
+    return loadedUid != current;
+  }
+
   static String get dataOwnerId {
-    final fromAccess = AccessControlService.instance.dataOwnerId;
-    if (fromAccess != null && fromAccess.isNotEmpty) return fromAccess;
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) {
       throw Exception('User not authenticated');
     }
+    if (hasStaleSession) return uid;
+    final fromAccess = AccessControlService.instance.dataOwnerId;
+    if (fromAccess != null && fromAccess.isNotEmpty) return fromAccess;
     return uid;
   }
 
   static String? get dataOwnerIdOrNull {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (hasStaleSession) return uid;
     final fromAccess = AccessControlService.instance.dataOwnerId;
     if (fromAccess != null && fromAccess.isNotEmpty) return fromAccess;
-    return FirebaseAuth.instance.currentUser?.uid;
+    return uid;
   }
 
   static String get authUid {

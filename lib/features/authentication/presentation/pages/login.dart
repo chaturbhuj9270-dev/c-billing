@@ -206,6 +206,11 @@ class _LoginPageV2State extends State<LoginPageV2>
           } catch (e) {
             debugPrint('[ERROR] User reload failed: $e');
           }
+          try {
+            await (FirebaseAuth.instance.currentUser ?? user).getIdToken(true);
+          } catch (e) {
+            debugPrint('[ERROR] Token refresh after login failed: $e');
+          }
           final refreshed = FirebaseAuth.instance.currentUser ?? user;
           if (!refreshed.emailVerified) {
             if (!mounted) return;
@@ -290,6 +295,10 @@ class _LoginPageV2State extends State<LoginPageV2>
             return;
           }
 
+          // Tenant path must be the newly signed-in user before settings reads.
+          await AccessControlService.instance.loadForCurrentUser();
+          await LocalUserDataGuard.ensureBoundToCurrentUser();
+
           // Hydrate owner-scoped settings from Firestore (reinstall restore).
           // Product custom columns first so report merges see active custom_*.
           await ProductSettingsService.instance.reload();
@@ -368,7 +377,9 @@ class _LoginPageV2State extends State<LoginPageV2>
 
       // Entitlement first: getSubscriptionAccess confirms a paid window so
       // Firestore rules allow reads before post-login sync pulls data.
-      final isValid = await subscriptionService.isSubscriptionValid().timeout(
+      final isValid = await subscriptionService
+          .isSubscriptionValid(force: true)
+          .timeout(
         const Duration(seconds: 14),
         onTimeout: () => subscriptionService.isWithinLastKnownWindow(),
       );
@@ -403,7 +414,9 @@ class _LoginPageV2State extends State<LoginPageV2>
         return;
       }
       // Network/access glitches must not interrupt a still-valid paid window.
-      final stillValid = await subscriptionService.isSubscriptionValid().timeout(
+      final stillValid = await subscriptionService
+          .isSubscriptionValid(force: true)
+          .timeout(
         const Duration(seconds: 8),
         onTimeout: () => subscriptionService.isWithinLastKnownWindow(),
       );

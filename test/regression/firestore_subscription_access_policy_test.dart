@@ -117,6 +117,13 @@ void main() {
         ),
         isTrue,
       );
+      expect(
+        FirestoreSubscriptionAccessPolicy.hasActiveSubscriptionData(
+          now: now,
+          subscriptionStatus: 'Active',
+        ),
+        isTrue,
+      );
     });
 
     test('paid expiry in the future allows writes', () {
