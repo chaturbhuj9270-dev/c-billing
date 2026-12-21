@@ -929,8 +929,8 @@
         "Each per-user collection the app reads or writes has a match block with owner + active-subscription access. Missing block = silent permission-denied and data that never syncs.",
         "After editing rules the user must deploy them: firebase deploy --only firestore:rules.",
         "hasActiveSubscription requires exists(users/{uid}) and uses hasActiveSubscriptionData: status inactive (Inactive/INACTIVE) hard-denies even with leftover subscriptionExpiresAt; else paid via status active (Active/ACTIVE) / subscriptionExpiresAt Timestamp. Trial timestamps (trialExpiresAt / trialStartedAt / createdAt / legacy non-active subscriptionDate) do NOT grant access. A bare subscriptionDate is never a paid year unless status is active. ISO-string subscriptionExpiresAt does not satisfy rules until getSubscriptionAccess rewrites it as a Timestamp.",
-        "creatingInactiveSubscription rejects client-written paid subscriptionDate and server expiry fields so signup/setInitialSubscription can create unpaid inactive profiles.",
-        "Owner users/{uid} docs cannot be client-deleted (trial bypass). Employee docs are deleted only by the shop owner. Employee self-updates lock role/tenantOwnerId/active/allowedModules. Clients cannot write twoStepVerificationEnabled (Cloud Function only).",
+        "creatingInactiveSubscription rejects client-written paid subscriptionDate and server expiry fields so signup/setInitialSubscription can create unpaid inactive profiles. A new owner profile may set employeeLoginLimit only to 1 or omit it.",
+        "Owner users/{uid} docs cannot be client-deleted (trial bypass). Employee docs are deleted only by the shop owner. Employee self-updates lock role/tenantOwnerId/active/allowedModules. Clients cannot write twoStepVerificationEnabled (Cloud Function only) or employeeLoginLimit (support / Admin SDK only).",
         "users/{uid}/security/{docId} is client-read for loginVerified/loginOtp only; clients cannot write (Admin SDK / Cloud Functions).",
         "employees/{employeeId} read is owner OR self (employeeId == auth.uid); members cannot list colleagues salary/PII. Platform admins (custom claim platformAdmin) may also read owner profiles, shop_details, subscription_payments, employees, and admin_audit. Clients still cannot write subscription fields or admin_audit."
       ],
@@ -2071,6 +2071,7 @@
         "isWithinLastKnownWindow also checks the Firestore-cached user document, so timeouts on a device that has synced a paid window never show the subscription screen before paid expiry. A cached unpaid/trial-only user doc denies even if leftover prefs exist.",
         "fetchAccessFromApi caches the Cloud Function result in memory for about 45 minutes (force: true bypasses) so splash/login/rechecks do not re-invoke getSubscriptionAccess on every screen.",
         "Signup creates users/{uid} with subscriptionDate: null + subscriptionStatus inactive (satisfies creatingInactiveSubscription). Never write a client paid subscriptionDate at signup. New accounts must not receive a free trial.",
+        "Signup and a newly created missing owner profile write employeeLoginLimit: 1. Clients cannot raise that seat count; support sets it on the owner registration doc.",
         "ensureOwnerProfileForWrites creates a missing owner unpaid profile before first shop_details writes; it is a no-op when the doc already exists. Creating the profile does not grant access.",
         "getSubscriptionAccess rewrites a parseable non-Timestamp subscriptionExpiresAt to a Timestamp, and normalizes Active/ACTIVE status to active, so Firestore shop_details writes are not permission-denied after a paid login.",
         "Admin revoke: subscriptionStatus inactive (Inactive/INACTIVE) hard-denies in Functions, accessExpiryFromUserData, FirestoreSubscriptionAccessPolicy and firestore.rules even when leftover subscriptionExpiresAt remains.",
@@ -2670,6 +2671,8 @@
       "files": [
         "lib/features/employee/presentation/pages/employees_page.dart",
         "lib/features/employee/data/repositories/employee_repository.dart",
+        "lib/features/employee/domain/employee_login_limit_policy.dart",
+        "lib/features/authentication/presentation/pages/signup.dart",
         "lib/core/access/access_control_service.dart",
         "lib/core/access/tenant_context.dart",
         "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
@@ -2687,7 +2690,10 @@
         "Purchase return suppliers load offline-first via PurchaseSupplierPickSheet (SupplierOfflineController) \u2014 never auth.uid alone.",
         "Purchase page does not dual-write product stock/prices to Firestore with auth.uid; Drift + ProductSyncService/PurchaseSyncService under the owner is the path.",
         "Customer page rare Firestore fallbacks (edit/delete when no local row) use TenantContext.dataOwnerIdOrNull, not FirebaseAuth.currentUser.uid.",
-        "Firestore employees read: owner or self (doc id == auth.uid); salary/PII not readable by other members."
+        "Firestore employees read: owner or self (doc id == auth.uid); salary/PII not readable by other members.",
+        "A new shop owner may give login access to one active employee by default. users/{ownerId}.employeeLoginLimit is set at registration (default 1) and raised only by support. Missing limit means 1. Inactive employees do not use a seat.",
+        "Adding or reactivating an employee beyond the login limit is blocked and the owner is told to contact the support team. Existing active logins above the limit keep working. Create and reactivate never fall back to a client Auth write after a login-limit rejection.",
+        "Employee login limits do not change billing, customer ledger, FIFO, or salary-slip calculations."
       ],
       "anchors": [
         {
@@ -2739,6 +2745,34 @@
           "contains": "tenantOwnerId"
         },
         {
+          "file": "functions/index.js",
+          "contains": "assertEmployeeLoginSeat"
+        },
+        {
+          "file": "functions/index.js",
+          "contains": "adminSetEmployeeLoginLimit"
+        },
+        {
+          "file": "lib/features/employee/domain/employee_login_limit_policy.dart",
+          "contains": "static const int defaultLimit = 1"
+        },
+        {
+          "file": "lib/features/authentication/presentation/pages/signup.dart",
+          "contains": "'employeeLoginLimit': 1"
+        },
+        {
+          "file": "firestore.rules",
+          "contains": "'employeeLoginLimit'"
+        },
+        {
+          "file": "lib/features/employee/data/repositories/employee_repository.dart",
+          "contains": "if (_isLoginLimitError(e))"
+        },
+        {
+          "file": "lib/features/employee/presentation/pages/employees_page.dart",
+          "contains": "_showLoginLimitDialog"
+        },
+        {
           "file": "lib/core/database/app_database.dart",
           "contains": "class EmployeeRecords"
         }
@@ -2761,7 +2795,8 @@
         }
       ],
       "tests": [
-        "test/regression/p2_billing_tenant_guards_test.dart"
+        "test/regression/p2_billing_tenant_guards_test.dart",
+        "test/regression/employee_login_limit_test.dart"
       ]
     },
     {

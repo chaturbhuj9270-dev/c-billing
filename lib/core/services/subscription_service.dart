@@ -702,6 +702,7 @@ class SubscriptionService {
         await ref.set({
           'subscriptionDate': null,
           'subscriptionStatus': statusInactive,
+          'employeeLoginLimit': 1,
         });
       } catch (e) {
         debugPrint(

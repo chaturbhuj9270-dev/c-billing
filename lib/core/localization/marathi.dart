@@ -2150,4 +2150,10 @@ class MarathiLocalization {
       'थकबाकी ₹$amount पेक्षा जास्त असू शकत नाही';
   static String cannotExceedMax(String amount) =>
       '₹$amount पेक्षा जास्त असू शकत नाही';
+
+  static const String employeeLoginLimitTitle = 'अतिरिक्त कर्मचारी प्रवेश';
+  static String employeeLoginLimitMessage(int limit, String phone) =>
+      'हे खाते $limit कर्मचाऱ्याला लॉगिन प्रवेश देऊ शकते. '
+      'दुसरा कर्मचारी किंवा काउंटर प्रवेश जोडण्यासाठी सपोर्ट टीमशी $phone वर संपर्क करा.';
+  static const String employeeLoginLimitOk = 'ठीक आहे';
 }

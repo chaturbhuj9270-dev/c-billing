@@ -50,7 +50,9 @@ service cloud.firestore {
           'createdAt',
           // Only setTwoStepVerification Cloud Function (Admin SDK) may toggle.
           'twoStepVerificationEnabled',
-          'twoStepVerificationUpdatedAt'
+          'twoStepVerificationUpdatedAt',
+          // Support / Admin SDK raises employee login seats.
+          'employeeLoginLimit'
         ]);
     }
 
@@ -74,7 +76,9 @@ service cloud.firestore {
           || request.resource.data.subscriptionStatus == 'trial');
       let noServerExpiry = !('subscriptionExpiresAt' in request.resource.data)
         && !('trialExpiresAt' in request.resource.data);
-      return noPaid && statusOk && noServerExpiry;
+      let loginLimitOk = !('employeeLoginLimit' in request.resource.data)
+        || request.resource.data.employeeLoginLimit == 1;
+      return noPaid && statusOk && noServerExpiry && loginLimitOk;
     }
 
     // Shop/business data access window. Prefer server-written

@@ -12,8 +12,10 @@ import '../../../../common_widgets/app_scaffold.dart';
 import '../../../../core/access/access_control_service.dart';
 import '../../../../core/access/app_module.dart';
 import '../../../../core/ui/glassy_toast.dart';
+import '../../../../core/config/app_store_config.dart';
 import '../../data/repositories/employee_repository.dart';
 import '../../data/services/salary_slip_sync_service.dart';
+import '../../domain/employee_login_limit_policy.dart';
 import '../../domain/entities/employee.dart';
 import '../../offline/controllers/salary_slip_offline_controller.dart';
 import '../../offline/entities/salary_slip_entity.dart';
@@ -106,17 +108,56 @@ class _EmployeesPageState extends State<EmployeesPage> {
     }
   }
 
+  Future<void> _showLoginLimitDialog({int? limit}) async {
+    final loc = AppLocalizations(LanguageService.instance.currentLanguage);
+    final resolved = limit ?? await _repo.employeeLoginLimit();
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(loc.employeeLoginLimitTitle),
+        content: Text(
+          loc.employeeLoginLimitMessage(resolved, AppStoreConfig.supportPhone),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(loc.employeeLoginLimitOk),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<bool> _canOpenNewEmployeeLogin() async {
+    final limit = await _repo.employeeLoginLimit();
+    if (EmployeeLoginLimitPolicy.canGrantLogin(
+      activeEmployeeCount: _activeCount,
+      limit: limit,
+    )) {
+      return true;
+    }
+    await _showLoginLimitDialog(limit: limit);
+    return false;
+  }
+
   Future<void> _setActive(Employee e, bool active) async {
     try {
+      if (active && !e.active && !await _canOpenNewEmployeeLogin()) return;
       await _repo.setActive(e.id, active);
       await _load();
     } catch (err) {
       if (!mounted) return;
+      if (err is EmployeeLoginLimitException) {
+        await _showLoginLimitDialog(limit: err.limit);
+        return;
+      }
       GlassyToast.show(context, GlassyToastStyle.userFacingMessage(err, fallback: 'Update failed'), isError: true);
     }
   }
 
   Future<void> _openEditor({Employee? existing}) async {
+    if (existing == null && !await _canOpenNewEmployeeLogin()) return;
     final nextToken =
         existing?.tokenNumber ?? await _repo.nextTokenNumber();
     if (!mounted) return;
@@ -1487,6 +1528,28 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet> {
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
+        if (e is EmployeeLoginLimitException) {
+          final loc = AppLocalizations(LanguageService.instance.currentLanguage);
+          await showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: Text(loc.employeeLoginLimitTitle),
+              content: Text(
+                loc.employeeLoginLimitMessage(
+                  e.limit,
+                  AppStoreConfig.supportPhone,
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(loc.employeeLoginLimitOk),
+                ),
+              ],
+            ),
+          );
+          return;
+        }
         final msg = e is StateError
             ? e.message
             : e.toString().replaceFirst('Exception: ', '');

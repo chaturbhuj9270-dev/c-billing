@@ -17813,4 +17813,37 @@ class AppLocalizations {
     }
   }
 
+  String get employeeLoginLimitTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.employeeLoginLimitTitle;
+      case 'Marathi':
+        return MarathiLocalization.employeeLoginLimitTitle;
+      default:
+        return EnglishLocalization.employeeLoginLimitTitle;
+    }
+  }
+
+  String employeeLoginLimitMessage(int limit, String phone) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.employeeLoginLimitMessage(limit, phone);
+      case 'Marathi':
+        return MarathiLocalization.employeeLoginLimitMessage(limit, phone);
+      default:
+        return EnglishLocalization.employeeLoginLimitMessage(limit, phone);
+    }
+  }
+
+  String get employeeLoginLimitOk {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.employeeLoginLimitOk;
+      case 'Marathi':
+        return MarathiLocalization.employeeLoginLimitOk;
+      default:
+        return EnglishLocalization.employeeLoginLimitOk;
+    }
+  }
+
 }

@@ -182,6 +182,8 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
               'subscriptionDate': null,
               'subscriptionStatus': 'inactive',
               'emailVerifiedAtSignup': false,
+              // One employee login by default. Support raises this on users/{uid}.
+              'employeeLoginLimit': 1,
             });
             await SubscriptionService.cacheTrialStartLocally(currentUser.uid);
             debugPrint(

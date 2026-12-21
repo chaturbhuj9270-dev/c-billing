@@ -11,6 +11,7 @@ import '../../../../core/access/tenant_context.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/services/local_database.dart';
 import '../../../../firebase_options.dart';
+import '../../domain/employee_login_limit_policy.dart';
 import '../../domain/entities/employee.dart';
 
 // Admin CRUD for shop employees. Creates Auth users under the shop owner tenant.
@@ -180,6 +181,7 @@ class EmployeeRepository {
       throw StateError('Only the shop admin can create employees');
     }
     final ownerId = TenantContext.dataOwnerId;
+    await _assertCanGrantLogin(ownerId);
     final modules = _sanitizeModules(allowedModules, counterAccess: counterAccess);
     final tokenNumber = await nextTokenNumber();
     final profile = <String, dynamic>{
@@ -208,6 +210,9 @@ class EmployeeRepository {
       final data = Map<String, dynamic>.from(result.data as Map);
       employeeUid = data['uid'] as String;
     } catch (e) {
+      if (_isLoginLimitError(e)) {
+        throw await _limitException(ownerId);
+      }
       debugPrint(
         '[EmployeeRepository] Cloud Function createEmployee failed, using secondary Auth: $e',
       );
@@ -255,6 +260,13 @@ class EmployeeRepository {
     if (!AccessControlService.instance.isOwner) {
       throw StateError('Only the shop admin can update employees');
     }
+    if (employee.active) {
+      final current = (await getEmployees()).where((e) => e.id == employee.id);
+      final wasActive = current.isEmpty ? false : current.first.active;
+      if (!wasActive) {
+        await _assertCanGrantLogin(TenantContext.dataOwnerId);
+      }
+    }
     final modules = _sanitizeModules(
       employee.allowedModules,
       counterAccess: employee.counterAccess,
@@ -283,6 +295,9 @@ class EmployeeRepository {
         ...employee.profileToJson(),
       });
     } catch (e) {
+      if (_isLoginLimitError(e)) {
+        throw await _limitException(TenantContext.dataOwnerId);
+      }
       debugPrint(
         '[EmployeeRepository] CF updateEmployee failed, writing Firestore: $e',
       );
@@ -323,6 +338,7 @@ class EmployeeRepository {
     required String ownerId,
     Map<String, dynamic> profile = const {},
   }) async {
+    await _assertCanGrantLogin(ownerId);
     FirebaseApp? secondary;
     try {
       secondary = await Firebase.initializeApp(
@@ -430,6 +446,54 @@ class EmployeeRepository {
       'createdAt': now,
       'updatedAt': now,
     }, SetOptions(merge: true));
+  }
+
+  Future<int> employeeLoginLimit() async {
+    final ownerId = TenantContext.dataOwnerId;
+    try {
+      final snap = await _firestore.collection('users').doc(ownerId).get();
+      return EmployeeLoginLimitPolicy.resolveLimit(
+        snap.data()?[EmployeeLoginLimitPolicy.field],
+      );
+    } catch (e) {
+      debugPrint('[EmployeeRepository] login limit read failed: $e');
+      return EmployeeLoginLimitPolicy.defaultLimit;
+    }
+  }
+
+  Future<void> _assertCanGrantLogin(String ownerId) async {
+    final limit = await employeeLoginLimit();
+    final employees = await getEmployees();
+    final active = EmployeeLoginLimitPolicy.activeCount(
+      employees.map((e) => e.active),
+    );
+    if (!EmployeeLoginLimitPolicy.canGrantLogin(
+      activeEmployeeCount: active,
+      limit: limit,
+    )) {
+      throw EmployeeLoginLimitException(limit: limit, activeCount: active);
+    }
+  }
+
+  Future<EmployeeLoginLimitException> _limitException(String ownerId) async {
+    final limit = await employeeLoginLimit();
+    final employees = await getEmployees();
+    return EmployeeLoginLimitException(
+      limit: limit,
+      activeCount: EmployeeLoginLimitPolicy.activeCount(
+        employees.map((e) => e.active),
+      ),
+    );
+  }
+
+  bool _isLoginLimitError(Object error) {
+    if (error is EmployeeLoginLimitException) return true;
+    if (error is FirebaseFunctionsException) {
+      final message = (error.message ?? '').toLowerCase();
+      return error.code == 'resource-exhausted' ||
+          message.contains('employee login limit');
+    }
+    return error.toString().toLowerCase().contains('employee login limit');
   }
 
   List<String> _sanitizeModules(

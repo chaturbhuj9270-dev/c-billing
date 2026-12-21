@@ -2141,4 +2141,10 @@ class EnglishLocalization {
       'Cannot exceed pending ₹$amount';
   static String cannotExceedMax(String amount) =>
       'Cannot exceed ₹$amount';
+
+  static const String employeeLoginLimitTitle = 'Additional employee access';
+  static String employeeLoginLimitMessage(int limit, String phone) =>
+      'This account can give login access to $limit employee${limit == 1 ? '' : 's'}. '
+      'To add another employee or counter access, contact the support team on $phone.';
+  static const String employeeLoginLimitOk = 'OK';
 }

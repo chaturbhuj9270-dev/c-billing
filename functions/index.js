@@ -628,6 +628,42 @@ async function assertOwner(uid) {
   return data;
 }
 
+function normalizeEmployeeLoginLimit(raw) {
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || parsed < 1) return 1;
+  return Math.floor(parsed);
+}
+
+async function countActiveEmployees(ownerId) {
+  const snap = await db
+    .collection("users")
+    .doc(ownerId)
+    .collection("employees")
+    .get();
+  var count = 0;
+  snap.forEach((doc) => {
+    if (doc.data()?.active !== false) count += 1;
+  });
+  return count;
+}
+
+async function assertEmployeeLoginSeat(ownerId, ownerData) {
+  const limit = normalizeEmployeeLoginLimit(ownerData?.employeeLoginLimit);
+  if (ownerData?.employeeLoginLimit == null) {
+    await db.collection("users").doc(ownerId).set(
+      { employeeLoginLimit: limit },
+      { merge: true }
+    );
+  }
+  const activeCount = await countActiveEmployees(ownerId);
+  if (activeCount >= limit) {
+    throw new HttpsError(
+      "resource-exhausted",
+      "Employee login limit reached. Contact the support team to add another employee."
+    );
+  }
+}
+
 async function nextEmployeeToken(ownerId) {
   const snap = await db
     .collection("users")
@@ -646,7 +682,8 @@ exports.createEmployee = onCall(async (request) => {
     throw new HttpsError("unauthenticated", "Sign in required");
   }
   const ownerId = request.auth.uid;
-  await assertOwner(ownerId);
+  const owner = await assertOwner(ownerId);
+  await assertEmployeeLoginSeat(ownerId, owner);
 
   const email = String(request.data?.email || "").trim().toLowerCase();
   const password = String(request.data?.password || "");
@@ -789,6 +826,11 @@ exports.updateEmployee = onCall(async (request) => {
     typeof request.data?.active === "boolean"
       ? request.data.active
       : empSnap.data()?.active !== false;
+  const wasActive = empSnap.data()?.active !== false;
+  if (active && !wasActive) {
+    const owner = await assertOwner(ownerId);
+    await assertEmployeeLoginSeat(ownerId, owner);
+  }
   const displayName =
     request.data?.displayName != null
       ? String(request.data.displayName).trim()
@@ -1701,5 +1743,39 @@ exports.adminSetUserAccess = onCall(
       status: access.bucket,
       allowed: access.allowed,
     };
+  }
+);
+
+// Support raises employee login seats on the owner registration doc.
+exports.adminSetEmployeeLoginLimit = onCall(
+  { region: "asia-south1" },
+  async (request) => {
+    const actorUid = requirePlatformAdmin(request);
+    const uid = String(request.data?.uid || "").trim();
+    const rawLimit = Number(request.data?.limit);
+    if (!Number.isInteger(rawLimit) || rawLimit < 1) {
+      throw new HttpsError("invalid-argument", "limit must be an integer >= 1");
+    }
+    const limit = rawLimit;
+    const note =
+      typeof request.data?.note === "string"
+        ? request.data.note.trim().slice(0, 500)
+        : "";
+    const { userRef } = await loadShopOwner(uid);
+    await userRef.set(
+      {
+        employeeLoginLimit: limit,
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      { merge: true }
+    );
+    await writeAdminAudit({
+      actorUid,
+      targetUid: uid,
+      action: "employee_login_limit",
+      note,
+      extra: { employeeLoginLimit: limit },
+    });
+    return { success: true, employeeLoginLimit: limit };
   }
 );

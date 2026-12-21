@@ -2148,4 +2148,10 @@ class HindiLocalization {
       'बकाया ₹$amount से अधिक नहीं हो सकता';
   static String cannotExceedMax(String amount) =>
       '₹$amount से अधिक नहीं हो सकता';
+
+  static const String employeeLoginLimitTitle = 'अतिरिक्त कर्मचारी पहुँच';
+  static String employeeLoginLimitMessage(int limit, String phone) =>
+      'यह खाता $limit कर्मचारी को लॉगिन पहुँच दे सकता है। '
+      'दूसरा कर्मचारी या काउंटर पहुँच जोड़ने के लिए सहायता टीम से $phone पर संपर्क करें।';
+  static const String employeeLoginLimitOk = 'ठीक है';
 }
