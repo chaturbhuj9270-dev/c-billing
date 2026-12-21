@@ -26,6 +26,7 @@ static OSStatus (*real_add)(CFDictionaryRef, CFTypeRef *);
 static OSStatus (*real_copy)(CFDictionaryRef, CFTypeRef *);
 static OSStatus (*real_update)(CFDictionaryRef, CFDictionaryRef);
 static OSStatus (*real_delete)(CFDictionaryRef);
+static void resolve_real_keychain(void);
 
 static bool is_secure_storage(CFDictionaryRef query) {
   if (query == NULL) {
@@ -116,6 +117,7 @@ static void drop_locked_item(CFDictionaryRef query) {
 
 static OSStatus cbilling_SecItemAdd(CFDictionaryRef attributes,
                                     CFTypeRef *result) {
+  resolve_real_keychain();
   CFMutableDictionaryRef cleaned = prepare(attributes, true);
   OSStatus status = real_add(cleaned != NULL ? cleaned : attributes, result);
   if (cleaned != NULL) {
@@ -134,6 +136,7 @@ static OSStatus cbilling_SecItemAdd(CFDictionaryRef attributes,
 
 static OSStatus cbilling_SecItemCopyMatching(CFDictionaryRef query,
                                              CFTypeRef *result) {
+  resolve_real_keychain();
   CFMutableDictionaryRef cleaned = prepare(query, false);
   OSStatus status = real_copy(cleaned != NULL ? cleaned : query, result);
   if (cleaned != NULL) {
@@ -151,6 +154,7 @@ static OSStatus cbilling_SecItemCopyMatching(CFDictionaryRef query,
 
 static OSStatus cbilling_SecItemUpdate(CFDictionaryRef query,
                                        CFDictionaryRef attributes) {
+  resolve_real_keychain();
   CFMutableDictionaryRef cleaned_query = prepare(query, false);
   CFMutableDictionaryRef cleaned_attributes = prepare(attributes, false);
   OSStatus status = real_update(
@@ -170,6 +174,7 @@ static OSStatus cbilling_SecItemUpdate(CFDictionaryRef query,
 }
 
 static OSStatus cbilling_SecItemDelete(CFDictionaryRef query) {
+  resolve_real_keychain();
   CFMutableDictionaryRef cleaned = prepare(query, false);
   OSStatus status = real_delete(cleaned != NULL ? cleaned : query);
   if (cleaned != NULL) {
@@ -198,6 +203,17 @@ static void write_slot(void **slot, void *value) {
   vm_protect(mach_task_self(), start, page, FALSE, VM_PROT_READ);
 }
 
+static bool should_patch_image(const char *name) {
+  if (name == NULL) {
+    return false;
+  }
+  // PRODUCT_NAME is C-BILLINGS. Older debug products were still c_billing.app.
+  // Firebase Auth and flutter_secure_storage both live inside this bundle.
+  return strstr(name, "C-BILLINGS.app/") != NULL ||
+         strstr(name, "c_billing.app/") != NULL ||
+         strstr(name, "flutter_secure_storage_macos") != NULL;
+}
+
 static void patch_got(const struct mach_header_64 *header, void *original,
                       void *replacement) {
   if (header == NULL || original == NULL || replacement == NULL) {
@@ -221,16 +237,47 @@ static void patch_got(const struct mach_header_64 *header, void *original,
   }
 }
 
+static void resolve_real_keychain(void) {
+  if (real_add != NULL) {
+    return;
+  }
+  // Load the real Security symbols directly. RTLD_NEXT can see the interposed
+  // wrappers and recurse.
+  void *security = dlopen(
+      "/System/Library/Frameworks/Security.framework/Security",
+      RTLD_NOW);
+  if (security == NULL) {
+    return;
+  }
+  real_add = dlsym(security, "SecItemAdd");
+  real_copy = dlsym(security, "SecItemCopyMatching");
+  real_update = dlsym(security, "SecItemUpdate");
+  real_delete = dlsym(security, "SecItemDelete");
+}
+
+// dyld interpose covers the C-BILLINGS executable and every framework in the
+// process, including Firebase Auth. The old GOT patch missed this binary
+// because it only looked for the image name c_billing.
+#define DYLD_INTERPOSE(_replacement, _replacee)                               \
+  __attribute__((used)) static struct {                                       \
+    const void *replacement;                                                  \
+    const void *replacee;                                                     \
+  } _interpose_##_replacee __attribute__((section("__DATA,__interpose"))) = { \
+      (const void *)(unsigned long)&_replacement,                             \
+      (const void *)(unsigned long)&_replacee}
+
+DYLD_INTERPOSE(cbilling_SecItemAdd, SecItemAdd);
+DYLD_INTERPOSE(cbilling_SecItemCopyMatching, SecItemCopyMatching);
+DYLD_INTERPOSE(cbilling_SecItemUpdate, SecItemUpdate);
+DYLD_INTERPOSE(cbilling_SecItemDelete, SecItemDelete);
+
 __attribute__((constructor)) static void cbilling_keychain_init(void) {
-  real_add = dlsym(RTLD_NEXT, "SecItemAdd");
-  real_copy = dlsym(RTLD_NEXT, "SecItemCopyMatching");
-  real_update = dlsym(RTLD_NEXT, "SecItemUpdate");
-  real_delete = dlsym(RTLD_NEXT, "SecItemDelete");
+  resolve_real_keychain();
 
   uint32_t images = _dyld_image_count();
   for (uint32_t index = 0; index < images; index++) {
     const char *name = _dyld_get_image_name(index);
-    if (name == NULL || strstr(name, "c_billing") == NULL) {
+    if (index != 0 && !should_patch_image(name)) {
       continue;
     }
     const struct mach_header_64 *header =

@@ -24,6 +24,12 @@
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>$(PRODUCT_COPYRIGHT)</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>C-BILLINGS uses Bluetooth for printers and the Remote QR agent.</string>
+	<key>NSBluetoothPeripheralUsageDescription</key>
+	<string>C-BILLINGS uses Bluetooth for printers and the Remote QR agent.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>C-BILLINGS uses the local network so the Remote QR agent can show the payment QR.</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>

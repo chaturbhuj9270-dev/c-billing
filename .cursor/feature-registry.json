@@ -8171,6 +8171,46 @@
         "test/regression/bill_payment_qr_draft_test.dart",
         "test/regression/bill_payment_qr_ledger_guard_test.dart"
       ]
+    },
+    {
+      "id": "macos-keychain-login",
+      "name": "macOS login keychain for locally signed C-BILLINGS",
+      "files": [
+        "macos/Runner/KeychainCompat.c",
+        "lib/core/services/credentials_manager.dart",
+        "lib/core/services/device_identity_service.dart",
+        "lib/core/services/biometric_service.dart"
+      ],
+      "invariants": [
+        "The macOS keychain hook runs for the C-BILLINGS app bundle and Firebase Auth, not only an image named c_billing.",
+        "Locally signed macOS builds store login items in the login keychain because the data-protection keychain rejects an app with no Apple team.",
+        "Remember-me credentials still use MacOsOptions with useDataProtectionKeyChain false.",
+        "This hook does not write the customer ledger or change bill, FIFO, or GST math."
+      ],
+      "anchors": [
+        {
+          "file": "macos/Runner/KeychainCompat.c",
+          "contains": "C-BILLINGS.app/"
+        },
+        {
+          "file": "macos/Runner/KeychainCompat.c",
+          "contains": "DYLD_INTERPOSE(cbilling_SecItemAdd, SecItemAdd)"
+        },
+        {
+          "file": "lib/core/services/credentials_manager.dart",
+          "contains": "useDataProtectionKeyChain: false"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "macos/Runner/KeychainCompat.c",
+          "contains": "strstr(name, \"c_billing\") == NULL",
+          "why": "the release executable is C-BILLINGS, so a c_billing-only filter skips the keychain hook and login fails"
+        }
+      ],
+      "tests": [
+        "test/regression/macos_keychain_compat_test.dart"
+      ]
     }
   ]
 }
