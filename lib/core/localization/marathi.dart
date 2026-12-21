@@ -2167,4 +2167,29 @@ class MarathiLocalization {
   static const String employeeTokenQty = 'टोकन प्रमाण';
   static String employeeTokenRateHint(String amount, String qty) =>
       '₹$amount च्या विक्रीवर कर्मचाऱ्याला $qty पॉइंट मिळतील.';
+
+  static const String customerQrDisplay = 'ग्राहक QR डिस्प्ले';
+  static const String customerQrDisplaySubtitle =
+      'पेअर केलेल्या ग्राहक फोनवर पेमेंट QR दाखवा';
+  static const String customerQrDisplayPairHint =
+      'ग्राहक डिस्प्ले अॅप उघडा आणि हा QR स्कॅन करा. पेअर झाल्यावर दोन्ही डिव्हाइस सुरू असताना ते पुन्हा जोडले जाते.';
+  static const String customerQrDisplayConnected = 'ग्राहक डिस्प्ले जोडला';
+  static const String customerQrDisplayWaiting =
+      'पेअर झाले. ग्राहक डिस्प्लेची वाट पाहत आहे';
+  static const String customerQrDisplayNotPaired = 'अजून पेअर झाले नाही';
+  static const String customerQrDisplayUnpair = 'डिस्प्ले अनपेअर करा';
+  static const String customerQrDisplayUnpaired = 'ग्राहक डिस्प्ले अनपेअर झाले';
+
+  static const String remoteQr = 'रिमोट QR';
+  static const String remoteQrSubtitle =
+      'QR एजंट अॅपवर पेमेंट QR दाखवा';
+  static const String enableRemoteQr = 'रिमोट QR सुरू करा';
+  static const String enableRemoteQrSubtitle =
+      'वाय-फाय QR तयार करा. जोडण्यासाठी QR एजंट अॅपने स्कॅन करा';
+  static const String remoteQrScanHint =
+      'QR एजंट अॅप उघडा आणि हा QR स्कॅन करा. त्यानंतर दोन्ही अॅप सुरू असताना एजंट जोडलेला राहतो. व्ह्यू QR दाबल्यावर पेमेंट QR एजंटवर दिसतो.';
+  static const String remoteQrConnected = 'QR एजंट अॅप जोडला';
+  static const String remoteQrWaiting = 'QR एजंट अॅपची वाट पाहत आहे';
+  static const String remoteQrUnpair = 'QR एजंट डिस्कनेक्ट करा';
+  static const String remoteQrUnpaired = 'QR एजंट डिस्कनेक्ट झाला';
 }

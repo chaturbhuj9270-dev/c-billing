@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:c_billing/common_widgets/file_preview_page.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/core/customer_display/customer_display_link.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/printing/printing.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
@@ -297,6 +298,26 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
   bool _isProcessing = false;
 
   bool get _isDraft => isDraftBillForPaymentQr(widget.bill);
+
+  @override
+  void initState() {
+    super.initState();
+    // Mirror the already-built UPI QR on a paired customer display.
+    // Amount and ledger rules stay on this sheet.
+    unawaited(
+      CustomerDisplayLink.instance.showQr(
+        amount: widget.amount,
+        upi: widget.upiData,
+        label: 'Bill ${widget.bill.billNumber}',
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    unawaited(CustomerDisplayLink.instance.clear());
+    super.dispose();
+  }
 
   Future<BillEntity?> _resolveBillEntity(Bill bill) async {
     if (isDraftBillForPaymentQr(bill)) return null;

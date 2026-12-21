@@ -1,0 +1,65 @@
+import 'dart:io';
+
+import 'package:c_billing/core/customer_display/customer_display_protocol.dart';
+import 'package:c_billing/features/billing/presentation/widgets/bill_payment_qr_sheet.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('pairing and show_qr round-trip without changing the UPI payload', () {
+    final uri = CustomerDisplayProtocol.pairingUri(
+      shop: 'Shop',
+      token: 'tok',
+      host: '10.0.0.4',
+      port: 1900,
+    );
+    final pairing = CustomerDisplayProtocol.parsePairing(uri);
+    expect(pairing?.token, 'tok');
+    expect(pairing?.port, 1900);
+    expect(CustomerDisplayProtocol.wifiPort, 17890);
+
+    const upi = 'upi://pay?pa=shop@upi&pn=Shop&am=750.00&cu=INR';
+    final message = CustomerDisplayProtocol.decode(
+      CustomerDisplayProtocol.encode(
+        const CustomerDisplayMessage(
+          type: 'show_qr',
+          token: 'tok',
+          amount: 750,
+          upi: upi,
+        ),
+      ),
+    );
+    expect(message?.isShowQr, isTrue);
+    expect(message?.upi, upi);
+  });
+
+  test('display push does not change billAmountToPay', () {
+    final draft = buildDraftBillForPaymentQr(
+      finalAmount: 999,
+      totalAmount: 999,
+      totalQuantity: 1,
+      pendingAmount: 750,
+    );
+    expect(billAmountToPay(draft), 750);
+
+    final sheet = File(
+      'lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart',
+    ).readAsStringSync();
+    expect(sheet.contains('billAmountToPay(bill)'), isTrue);
+    expect(sheet.contains('CustomerDisplayLink.instance.showQr'), isTrue);
+    expect(sheet.contains('CustomerTransactionOfflineController'), isTrue);
+    final link = File(
+      'lib/core/customer_display/customer_display_link.dart',
+    ).readAsStringSync();
+    expect(link.contains('CustomerTransactionOfflineController'), isFalse);
+    expect(link.contains('addPaymentTransaction'), isFalse);
+    expect(link.contains('bill_remote_qr'), isTrue);
+    expect(link.contains('setRemoteQrEnabled'), isTrue);
+
+    final settings = File(
+      'lib/features/billing/presentation/pages/bill_settings_page.dart',
+    ).readAsStringSync();
+    expect(settings.contains('setRemoteQrEnabled'), isTrue);
+    expect(settings.contains('_localizations.enableRemoteQr'), isTrue);
+    expect(settings.contains('BarcodeWidget'), isTrue);
+  });
+}

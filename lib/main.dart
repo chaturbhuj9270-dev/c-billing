@@ -26,6 +26,7 @@ import 'core/services/error_logging_service.dart';
 import 'core/services/crashlytics_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/ui/app_scroll_behavior.dart';
+import 'core/customer_display/customer_display_link.dart';
 import 'core/services/sync_bootstrap.dart';
 import 'core/services/live_sync_service.dart';
 import 'core/services/sync_query_helper.dart';
@@ -152,6 +153,9 @@ void initializeSyncServices() {
   // Real-time push/pull between devices and the web (free: Firestore
   // listeners + local DB change events drive the services above).
   LiveSyncService.instance.start();
+
+  // Reconnect a previously paired customer QR display. Best-effort and local.
+  unawaited(CustomerDisplayLink.instance.startIfPaired());
 }
 
 // Full server → local pull right after login / session restore.

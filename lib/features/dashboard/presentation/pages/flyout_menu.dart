@@ -26,6 +26,7 @@ import 'package:c_billing/core/config/app_store_config.dart';
 import 'package:c_billing/core/legal/legal_document_page.dart';
 import 'package:c_billing/core/legal/legal_documents.dart';
 import '../../../employee/presentation/pages/employees_page.dart';
+import '../../../billing/presentation/pages/customer_display_settings_page.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 
 class FlyoutMenu extends StatefulWidget {
@@ -116,6 +117,13 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
         color: AppTheme.toneViolet,
         trailing: ThemeService.instance.preferencesTrailing,
       ),
+      if (access.canAccessShellIndex(WebShell.billing))
+        _MenuItem(
+          icon: Icons.qr_code_2_rounded,
+          label: _localizations.remoteQr,
+          route: 'CustomerQrDisplay',
+          color: AppTheme.toneBlue,
+        ),
       _MenuItem(
         icon: Icons.privacy_tip_outlined,
         label: 'Privacy Policy',
@@ -405,6 +413,11 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
             ctx,
             const _SelectedTheme(child: TwoStepVerificationPage()),
           );
+        });
+        break;
+      case 'CustomerQrDisplay':
+        afterClose((ctx) {
+          showAppPage(ctx, const CustomerDisplaySettingsPage());
         });
         break;
       case 'Language':

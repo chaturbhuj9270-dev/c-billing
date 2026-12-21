@@ -1,5 +1,7 @@
+import 'package:barcode_widget/barcode_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:c_billing/core/customer_display/customer_display_link.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
 import 'package:c_billing/core/services/gst_settings_service.dart';
 import 'package:c_billing/core/services/language_service.dart';
@@ -8,6 +10,7 @@ import 'package:c_billing/features/billing/domain/entities/bill_tax_settings.dar
 import 'package:c_billing/features/billing/domain/entities/employee_token_settings.dart';
 import 'package:c_billing/features/employee/domain/employee_token_points_policy.dart';
 import 'package:c_billing/features/billing/presentation/pages/bill_report_settings_page.dart';
+import 'package:c_billing/features/shop/data/repositories/shop_repository.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
@@ -33,6 +36,9 @@ class _BillSettingsPageState extends State<BillSettingsPage>
   bool _generateViaContact = false;
   bool _enableEmployeeToken = false;
   bool _enableHoldBill = false;
+  bool _enableRemoteQr = false;
+  String? _remoteQrUri;
+  bool _remoteQrBusy = false;
   String _billType = 'pos'; // Default to POS printer
   bool _isLoading = true;
   late AppLocalizations _localizations;
@@ -65,11 +71,13 @@ class _BillSettingsPageState extends State<BillSettingsPage>
       end: 1.0,
     ).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
 
+    CustomerDisplayLink.instance.addListener(_onRemoteQrLink);
     _loadSettings();
   }
 
   @override
   void dispose() {
+    CustomerDisplayLink.instance.removeListener(_onRemoteQrLink);
     _animController.dispose();
     _cgstController.dispose();
     _sgstController.dispose();
@@ -83,6 +91,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
 
   Future<void> _loadSettings() async {
     await GstSettingsService.instance.reload();
+    await CustomerDisplayLink.instance.startIfPaired();
     final prefs = await SharedPreferences.getInstance();
     final taxSettings = (await BillTaxSettings.load()).copyWith(
       defaultIncludeTax: GstSettingsService.instance.defaultSaleTaxInclusive,
@@ -100,6 +109,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
       _tokenAmountController.text = _formatTokenNumber(_tokenAmount);
       _tokenQtyController.text = _formatTokenNumber(_tokenQty);
       _enableHoldBill = prefs.getBool(_keyEnableHoldBill) ?? false;
+      _enableRemoteQr = CustomerDisplayLink.instance.isRemoteQrEnabled;
       _billType = prefs.getString(_keyBillType) ?? 'pos';
       _taxSettings = taxSettings;
       _cgstController.text = taxSettings.cgstPercent > 0
@@ -118,6 +128,53 @@ class _BillSettingsPageState extends State<BillSettingsPage>
       _isLoading = false;
     });
     _animController.forward();
+    if (_enableRemoteQr) {
+      await _showRemoteQr();
+    }
+  }
+
+  void _onRemoteQrLink() {
+    if (!mounted) return;
+    setState(() {
+      _remoteQrUri = CustomerDisplayLink.instance.pairingUri ?? _remoteQrUri;
+    });
+  }
+
+  Future<String> _shopNameForRemoteQr() async {
+    try {
+      final shop = await ShopRepository().getShopDetails();
+      if (shop.shopName.trim().isNotEmpty) return shop.shopName.trim();
+    } catch (_) {}
+    return 'C-BILLINGS';
+  }
+
+  Future<void> _showRemoteQr() async {
+    setState(() => _remoteQrBusy = true);
+    final uri = await CustomerDisplayLink.instance.setRemoteQrEnabled(
+      true,
+      shopName: await _shopNameForRemoteQr(),
+    );
+    if (!mounted) return;
+    setState(() {
+      _enableRemoteQr = true;
+      _remoteQrUri = uri;
+      _remoteQrBusy = false;
+    });
+  }
+
+  Future<void> _setRemoteQr(bool enabled) async {
+    if (_remoteQrBusy) return;
+    if (!enabled) {
+      setState(() {
+        _enableRemoteQr = false;
+        _remoteQrUri = null;
+        _remoteQrBusy = true;
+      });
+      await CustomerDisplayLink.instance.setRemoteQrEnabled(false);
+      if (mounted) setState(() => _remoteQrBusy = false);
+      return;
+    }
+    await _showRemoteQr();
   }
 
   Future<void> _saveSettings() async {
@@ -521,6 +578,90 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                                     await _saveSettings();
                                   },
                                 ),
+                              ],
+                            ),
+
+                            const SizedBox(height: 20),
+
+                            _buildSectionCard(
+                              icon: Icons.qr_code_2_rounded,
+                              iconColor: AppTheme.green,
+                              title: _localizations.remoteQr,
+                              subtitle: _localizations.remoteQrSubtitle,
+                              children: [
+                                _buildModernToggle(
+                                  icon: Icons.phonelink_rounded,
+                                  iconColor: AppTheme.green,
+                                  title: _localizations.enableRemoteQr,
+                                  subtitle: _localizations.enableRemoteQrSubtitle,
+                                  value: _enableRemoteQr,
+                                  onChanged: (value) async {
+                                    await _setRemoteQr(value);
+                                  },
+                                ),
+                                if (_enableRemoteQr) ...[
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    CustomerDisplayLink.instance.isDisplayConnected
+                                        ? _localizations.remoteQrConnected
+                                        : _localizations.remoteQrWaiting,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: 'Literata',
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.primaryText(context),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    _localizations.remoteQrScanHint,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: 'Literata',
+                                      fontSize: 13,
+                                      color: AppColors.mutedText(context),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  if (_remoteQrBusy)
+                                    const Center(
+                                      child: CircularProgressIndicator(),
+                                    )
+                                  else if (_remoteQrUri != null)
+                                    Center(
+                                      child: Container(
+                                        padding: const EdgeInsets.all(16),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius: BorderRadius.circular(20),
+                                        ),
+                                        child: BarcodeWidget(
+                                          barcode: Barcode.qrCode(),
+                                          data: _remoteQrUri!,
+                                          width: 220,
+                                          height: 220,
+                                        ),
+                                      ),
+                                    ),
+                                  if (CustomerDisplayLink.instance.isPaired) ...[
+                                    const SizedBox(height: 12),
+                                    Center(
+                                      child: TextButton(
+                                        onPressed: () async {
+                                          await CustomerDisplayLink.instance
+                                              .unpair();
+                                          if (!context.mounted) return;
+                                          GlassyToast.show(
+                                            context,
+                                            _localizations.remoteQrUnpaired,
+                                          );
+                                          await _showRemoteQr();
+                                        },
+                                        child: Text(_localizations.remoteQrUnpair),
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ],
                             ),
 

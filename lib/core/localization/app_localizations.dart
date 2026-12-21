@@ -17893,6 +17893,108 @@ class AppLocalizations {
     }
   }
 
+  String get customerQrDisplay => _tokenText(
+        EnglishLocalization.customerQrDisplay,
+        HindiLocalization.customerQrDisplay,
+        MarathiLocalization.customerQrDisplay,
+      );
+
+  String get customerQrDisplaySubtitle => _tokenText(
+        EnglishLocalization.customerQrDisplaySubtitle,
+        HindiLocalization.customerQrDisplaySubtitle,
+        MarathiLocalization.customerQrDisplaySubtitle,
+      );
+
+  String get customerQrDisplayPairHint => _tokenText(
+        EnglishLocalization.customerQrDisplayPairHint,
+        HindiLocalization.customerQrDisplayPairHint,
+        MarathiLocalization.customerQrDisplayPairHint,
+      );
+
+  String get customerQrDisplayConnected => _tokenText(
+        EnglishLocalization.customerQrDisplayConnected,
+        HindiLocalization.customerQrDisplayConnected,
+        MarathiLocalization.customerQrDisplayConnected,
+      );
+
+  String get customerQrDisplayWaiting => _tokenText(
+        EnglishLocalization.customerQrDisplayWaiting,
+        HindiLocalization.customerQrDisplayWaiting,
+        MarathiLocalization.customerQrDisplayWaiting,
+      );
+
+  String get customerQrDisplayNotPaired => _tokenText(
+        EnglishLocalization.customerQrDisplayNotPaired,
+        HindiLocalization.customerQrDisplayNotPaired,
+        MarathiLocalization.customerQrDisplayNotPaired,
+      );
+
+  String get customerQrDisplayUnpair => _tokenText(
+        EnglishLocalization.customerQrDisplayUnpair,
+        HindiLocalization.customerQrDisplayUnpair,
+        MarathiLocalization.customerQrDisplayUnpair,
+      );
+
+  String get customerQrDisplayUnpaired => _tokenText(
+        EnglishLocalization.customerQrDisplayUnpaired,
+        HindiLocalization.customerQrDisplayUnpaired,
+        MarathiLocalization.customerQrDisplayUnpaired,
+      );
+
+  String get remoteQr => _tokenText(
+        EnglishLocalization.remoteQr,
+        HindiLocalization.remoteQr,
+        MarathiLocalization.remoteQr,
+      );
+
+  String get remoteQrSubtitle => _tokenText(
+        EnglishLocalization.remoteQrSubtitle,
+        HindiLocalization.remoteQrSubtitle,
+        MarathiLocalization.remoteQrSubtitle,
+      );
+
+  String get enableRemoteQr => _tokenText(
+        EnglishLocalization.enableRemoteQr,
+        HindiLocalization.enableRemoteQr,
+        MarathiLocalization.enableRemoteQr,
+      );
+
+  String get enableRemoteQrSubtitle => _tokenText(
+        EnglishLocalization.enableRemoteQrSubtitle,
+        HindiLocalization.enableRemoteQrSubtitle,
+        MarathiLocalization.enableRemoteQrSubtitle,
+      );
+
+  String get remoteQrScanHint => _tokenText(
+        EnglishLocalization.remoteQrScanHint,
+        HindiLocalization.remoteQrScanHint,
+        MarathiLocalization.remoteQrScanHint,
+      );
+
+  String get remoteQrConnected => _tokenText(
+        EnglishLocalization.remoteQrConnected,
+        HindiLocalization.remoteQrConnected,
+        MarathiLocalization.remoteQrConnected,
+      );
+
+  String get remoteQrWaiting => _tokenText(
+        EnglishLocalization.remoteQrWaiting,
+        HindiLocalization.remoteQrWaiting,
+        MarathiLocalization.remoteQrWaiting,
+      );
+
+  String get remoteQrUnpair => _tokenText(
+        EnglishLocalization.remoteQrUnpair,
+        HindiLocalization.remoteQrUnpair,
+        MarathiLocalization.remoteQrUnpair,
+      );
+
+  String get remoteQrUnpaired => _tokenText(
+        EnglishLocalization.remoteQrUnpaired,
+        HindiLocalization.remoteQrUnpaired,
+        MarathiLocalization.remoteQrUnpaired,
+      );
+
   String _tokenText(String english, String hindi, String marathi) {
     switch (languageCode) {
       case 'Hindi':

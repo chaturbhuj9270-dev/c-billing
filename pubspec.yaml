@@ -65,6 +65,8 @@ dependencies:
   # 4.11.x needs archive.decodeLazy which isn't in archive 4.0.9 (pulled by pdf).
   image: 4.8.0
   device_info_plus: ^12.4.0
+  # Customer QR display link (peripheral role). Printer scan stays on flutter_blue_plus.
+  bluetooth_low_energy: ^6.2.1
 
 dev_dependencies:
   flutter_test:

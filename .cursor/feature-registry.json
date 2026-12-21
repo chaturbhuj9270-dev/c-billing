@@ -8100,6 +8100,77 @@
       "tests": [
         "test/regression/employee_token_points_test.dart"
       ]
+    },
+    {
+      "id": "customer-qr-display",
+      "name": "Remote QR agent shows the cashier payment QR",
+      "files": [
+        "lib/core/customer_display/",
+        "lib/features/billing/presentation/pages/customer_display_settings_page.dart",
+        "lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart",
+        "lib/features/event_order/presentation/widgets/event_order_payment_qr_sheet.dart",
+        "lib/features/billing/presentation/pages/bill_settings_page.dart"
+      ],
+      "invariants": [
+        "Customer display pairing and QR push never write bills, stock, or CustomerTransactionOfflineController.",
+        "Bill Settings Remote QR generates a WiFi pairing QR. The QR agent scans it once and stays connected whenever both apps are on.",
+        "Bill payment QR still uses billAmountToPay, including pending remainder on partial payments.",
+        "Event and sales order QR still uses the selected Advance, Pending, or Total amount.",
+        "View QR still opens the cashier sheet. If Remote QR is on and the agent is connected, the same UPI QR is shown on the agent app.",
+        "If no display is paired or the link is offline, the cashier QR sheet still opens and bill save is unchanged.",
+        "A previously paired display reconnects when both apps are on, using the saved pairing token."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart",
+          "contains": "CustomerDisplayLink.instance.showQr"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart",
+          "contains": "billAmountToPay(bill)"
+        },
+        {
+          "file": "lib/features/event_order/presentation/widgets/event_order_payment_qr_sheet.dart",
+          "contains": "CustomerDisplayLink.instance.showQr"
+        },
+        {
+          "file": "lib/core/customer_display/customer_display_protocol.dart",
+          "contains": "cbqr"
+        },
+        {
+          "file": "lib/main.dart",
+          "contains": "CustomerDisplayLink.instance.startIfPaired()"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/bill_settings_page.dart",
+          "contains": "setRemoteQrEnabled"
+        },
+        {
+          "file": "lib/core/customer_display/customer_display_protocol.dart",
+          "contains": "wifiPort = 17890"
+        },
+        {
+          "file": "lib/core/customer_display/customer_display_link.dart",
+          "contains": "bill_remote_qr"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/core/customer_display/customer_display_link.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "customer display link must not write the customer ledger"
+        },
+        {
+          "file": "lib/core/customer_display/customer_display_link.dart",
+          "contains": "addPaymentTransaction",
+          "why": "customer display is view-only and must not record payment"
+        }
+      ],
+      "tests": [
+        "test/regression/customer_display_protocol_test.dart",
+        "test/regression/bill_payment_qr_draft_test.dart",
+        "test/regression/bill_payment_qr_ledger_guard_test.dart"
+      ]
     }
   ]
 }

@@ -1,0 +1,430 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'package:bluetooth_low_energy/bluetooth_low_energy.dart';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
+
+import 'customer_display_protocol.dart';
+
+/// Cashier-side link that pushes an already-built UPI QR to a paired display.
+///
+/// Best-effort only. Failures never block bill save, payment, or ledger writes.
+class CustomerDisplayLink extends ChangeNotifier {
+  CustomerDisplayLink._();
+  static final CustomerDisplayLink instance = CustomerDisplayLink._();
+
+  static const _tokenKey = 'customer_display_token';
+  static const _pairedKey = 'customer_display_paired';
+  static const _shopKey = 'customer_display_shop';
+  static const remoteQrKey = 'bill_remote_qr';
+
+  HttpServer? _server;
+  RawDatagramSocket? _discovery;
+  Timer? _announceTimer;
+  final List<WebSocket> _sockets = [];
+  String? _token;
+  String _shop = 'C-BILLINGS';
+  String _host = '';
+  int _port = 0;
+  bool _paired = false;
+  bool _remoteQrEnabled = false;
+  bool _displayConnected = false;
+  CustomerDisplayMessage? _lastShow;
+
+  PeripheralManager? _ble;
+  GATTCharacteristic? _notifyChar;
+  final List<Central> _bleCentrals = [];
+  StreamSubscription<GATTCharacteristicWriteRequestedEventArgs>? _bleWrites;
+  StreamSubscription<GATTCharacteristicNotifyStateChangedEventArgs>? _bleNotify;
+  final CustomerDisplayChunkBuffer _bleChunks = CustomerDisplayChunkBuffer();
+
+  bool get isPaired => _paired;
+  bool get isRemoteQrEnabled => _remoteQrEnabled;
+  bool get isDisplayConnected => _displayConnected;
+  String get shop => _shop;
+  String? get pairingUri {
+    if (_token == null || _host.isEmpty || _port <= 0) return null;
+    return CustomerDisplayProtocol.pairingUri(
+      shop: _shop,
+      token: _token!,
+      host: _host,
+      port: _port,
+    );
+  }
+
+  Future<void> startIfPaired({String? shopName}) async {
+    final prefs = await SharedPreferences.getInstance();
+    _paired = prefs.getBool(_pairedKey) ?? false;
+    final storedRemote = prefs.getBool(remoteQrKey);
+    // Shops that already paired before the Remote QR toggle stay on.
+    _remoteQrEnabled = storedRemote ?? _paired;
+    if (storedRemote == null && _remoteQrEnabled) {
+      await prefs.setBool(remoteQrKey, true);
+    }
+    _token = prefs.getString(_tokenKey);
+    _shop = shopName?.trim().isNotEmpty == true
+        ? shopName!.trim()
+        : (prefs.getString(_shopKey) ?? _shop);
+    if (_remoteQrEnabled || _paired) {
+      await startServer(shopName: _shop);
+    }
+  }
+
+  /// Bill Settings Remote QR toggle. Turning it on starts the WiFi link
+  /// and returns the pairing QR the agent app scans.
+  Future<String?> setRemoteQrEnabled(bool enabled, {String? shopName}) async {
+    _remoteQrEnabled = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(remoteQrKey, enabled);
+    if (!enabled) {
+      await unpair();
+      return null;
+    }
+    return startServer(shopName: shopName);
+  }
+
+  /// Starts the local link and returns the pairing QR payload.
+  Future<String?> startServer({String? shopName}) async {
+    if (shopName != null && shopName.trim().isNotEmpty) {
+      _shop = shopName.trim();
+    }
+    final prefs = await SharedPreferences.getInstance();
+    _token ??= prefs.getString(_tokenKey);
+    if (_token == null || _token!.isEmpty) {
+      _token = const Uuid().v4();
+      await prefs.setString(_tokenKey, _token!);
+    }
+    await prefs.setString(_shopKey, _shop);
+
+    if (_server == null) {
+      try {
+        try {
+          _server = await HttpServer.bind(
+            InternetAddress.anyIPv4,
+            CustomerDisplayProtocol.wifiPort,
+          );
+        } catch (_) {
+          _server = await HttpServer.bind(InternetAddress.anyIPv4, 0);
+        }
+        _port = _server!.port;
+        _server!.listen(_onRequest, onError: (Object e) {
+          debugPrint('[CustomerDisplay] server error: $e');
+        });
+      } catch (e) {
+        debugPrint('[CustomerDisplay] bind failed: $e');
+        return null;
+      }
+    }
+    _host = await _localIpv4() ?? _host;
+    await _startDiscovery();
+    unawaited(_startBle());
+    notifyListeners();
+    return pairingUri;
+  }
+
+  Future<void> markPaired() async {
+    _paired = true;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_pairedKey, true);
+    notifyListeners();
+  }
+
+  Future<void> unpair() async {
+    await clear();
+    _paired = false;
+    _displayConnected = false;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_pairedKey);
+    await prefs.remove(_tokenKey);
+    _token = null;
+    await _stopServer();
+    // Remote QR stays on so Bill Settings can show a fresh connection QR.
+    if (_remoteQrEnabled) {
+      await startServer(shopName: _shop);
+      return;
+    }
+    notifyListeners();
+  }
+
+  /// Push the UPI QR already shown on the cashier sheet. Never throws.
+  Future<void> showQr({
+    required double amount,
+    required String upi,
+    String? label,
+  }) async {
+    if (amount <= 0 || !upi.startsWith('upi://pay?')) return;
+    if (!_remoteQrEnabled && !_paired && _sockets.isEmpty) return;
+    try {
+      if (_server == null) await startServer();
+      final message = CustomerDisplayMessage(
+        type: 'show_qr',
+        token: _token ?? '',
+        shop: _shop,
+        amount: amount,
+        upi: upi,
+        label: label,
+      );
+      _lastShow = message;
+      await _broadcast(message);
+    } catch (e) {
+      debugPrint('[CustomerDisplay] showQr skipped: $e');
+    }
+  }
+
+  Future<void> clear() async {
+    if (!_remoteQrEnabled && !_paired && _sockets.isEmpty) return;
+    try {
+      _lastShow = null;
+      await _broadcast(
+        CustomerDisplayMessage(type: 'clear', token: _token ?? '', shop: _shop),
+      );
+    } catch (e) {
+      debugPrint('[CustomerDisplay] clear skipped: $e');
+    }
+  }
+
+  Future<void> _onRequest(HttpRequest request) async {
+    if (!WebSocketTransformer.isUpgradeRequest(request)) {
+      request.response.statusCode = HttpStatus.forbidden;
+      await request.response.close();
+      return;
+    }
+    final token = request.uri.queryParameters['token'] ?? '';
+    if (_token == null || token != _token) {
+      request.response.statusCode = HttpStatus.unauthorized;
+      await request.response.close();
+      return;
+    }
+    final socket = await WebSocketTransformer.upgrade(request);
+    _sockets.add(socket);
+    _displayConnected = true;
+    await markPaired();
+    socket.add(
+      CustomerDisplayProtocol.encode(
+        CustomerDisplayMessage(type: 'hello', token: _token!, shop: _shop),
+      ),
+    );
+    final last = _lastShow;
+    if (last != null) socket.add(CustomerDisplayProtocol.encode(last));
+    socket.listen(
+      (_) {},
+      onDone: () {
+        _sockets.remove(socket);
+        _displayConnected = _sockets.isNotEmpty || _bleCentrals.isNotEmpty;
+        notifyListeners();
+      },
+      onError: (_) {
+        _sockets.remove(socket);
+      },
+    );
+    notifyListeners();
+  }
+
+  Future<void> _broadcast(CustomerDisplayMessage message) async {
+    final payload = CustomerDisplayProtocol.encode(message);
+    for (final socket in List<WebSocket>.from(_sockets)) {
+      try {
+        socket.add(payload);
+      } catch (_) {
+        _sockets.remove(socket);
+      }
+    }
+    await _notifyBle(payload);
+    _displayConnected = _sockets.isNotEmpty || _bleCentrals.isNotEmpty;
+    notifyListeners();
+  }
+
+  Future<void> _startDiscovery() async {
+    if (_discovery != null) return;
+    try {
+      _discovery = await RawDatagramSocket.bind(
+        InternetAddress.anyIPv4,
+        CustomerDisplayProtocol.discoveryPort,
+        reuseAddress: true,
+      );
+      _discovery!.broadcastEnabled = true;
+      _announceTimer?.cancel();
+      _announceTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+        final token = _token;
+        if (token == null || _host.isEmpty || _port <= 0) return;
+        final packet = utf8.encode(
+          CustomerDisplayProtocol.discoveryPacket(
+            token: token,
+            host: _host,
+            port: _port,
+          ),
+        );
+        try {
+          _discovery?.send(
+            packet,
+            InternetAddress('255.255.255.255'),
+            CustomerDisplayProtocol.discoveryPort,
+          );
+        } catch (_) {}
+      });
+    } catch (e) {
+      debugPrint('[CustomerDisplay] discovery unavailable: $e');
+    }
+  }
+
+  Future<void> _startBle() async {
+    if (kIsWeb) return;
+    try {
+      _ble ??= PeripheralManager();
+      final ble = _ble!;
+      if (Platform.isAndroid) {
+        await ble.authorize();
+      }
+      if (ble.state != BluetoothLowEnergyState.poweredOn) return;
+      await ble.removeAllServices();
+      final writeChar = GATTCharacteristic.mutable(
+        uuid: UUID.fromString(CustomerDisplayProtocol.bleWriteUuid),
+        properties: [
+          GATTCharacteristicProperty.write,
+          GATTCharacteristicProperty.writeWithoutResponse,
+        ],
+        permissions: [GATTCharacteristicPermission.write],
+        descriptors: [],
+      );
+      final notifyChar = GATTCharacteristic.mutable(
+        uuid: UUID.fromString(CustomerDisplayProtocol.bleNotifyUuid),
+        properties: [
+          GATTCharacteristicProperty.notify,
+          GATTCharacteristicProperty.read,
+        ],
+        permissions: [GATTCharacteristicPermission.read],
+        descriptors: [],
+      );
+      _notifyChar = notifyChar;
+      await ble.addService(
+        GATTService(
+          uuid: UUID.fromString(CustomerDisplayProtocol.bleServiceUuid),
+          isPrimary: true,
+          includedServices: [],
+          characteristics: [writeChar, notifyChar],
+        ),
+      );
+      await _bleWrites?.cancel();
+      _bleWrites = ble.characteristicWriteRequested.listen((event) async {
+        try {
+          await ble.respondWriteRequest(event.request);
+        } catch (_) {}
+        final chunk = utf8.decode(event.request.value, allowMalformed: true);
+        final complete = _bleChunks.add(chunk);
+        if (complete == null) return;
+        final message = CustomerDisplayProtocol.decode(complete);
+        if (message == null || message.token != _token) return;
+        if (!_bleCentrals.contains(event.central)) {
+          _bleCentrals.add(event.central);
+        }
+        await markPaired();
+        _displayConnected = true;
+        notifyListeners();
+        if (message.type == 'hello') {
+          await _notifyBle(
+            CustomerDisplayProtocol.encode(
+              CustomerDisplayMessage(
+                type: 'hello',
+                token: _token ?? '',
+                shop: _shop,
+              ),
+            ),
+          );
+          final last = _lastShow;
+          if (last != null) {
+            await _notifyBle(CustomerDisplayProtocol.encode(last));
+          }
+        }
+      });
+      await _bleNotify?.cancel();
+      _bleNotify = ble.characteristicNotifyStateChanged.listen((event) {
+        if (event.state && !_bleCentrals.contains(event.central)) {
+          _bleCentrals.add(event.central);
+          _displayConnected = true;
+          notifyListeners();
+        }
+      });
+      await ble.startAdvertising(
+        Advertisement(
+          name: 'CBQR',
+          serviceUUIDs: [
+            UUID.fromString(CustomerDisplayProtocol.bleServiceUuid),
+          ],
+        ),
+      );
+    } catch (e) {
+      debugPrint('[CustomerDisplay] Bluetooth advertise skipped: $e');
+    }
+  }
+
+  Future<void> _notifyBle(String payload) async {
+    final ble = _ble;
+    final characteristic = _notifyChar;
+    if (ble == null || characteristic == null || _bleCentrals.isEmpty) return;
+    for (final central in List<Central>.from(_bleCentrals)) {
+      try {
+        final maxLen = await ble.getMaximumNotifyLength(central);
+        final chunks = CustomerDisplayProtocol.chunk(
+          payload,
+          maxChars: maxLen > 24 ? maxLen - 8 : 20,
+        );
+        for (final chunk in chunks) {
+          await ble.notifyCharacteristic(
+            central,
+            characteristic,
+            value: Uint8List.fromList(utf8.encode(chunk)),
+          );
+        }
+      } catch (e) {
+        debugPrint('[CustomerDisplay] BLE notify failed: $e');
+        _bleCentrals.remove(central);
+      }
+    }
+  }
+
+  Future<String?> _localIpv4() async {
+    try {
+      final interfaces = await NetworkInterface.list(
+        type: InternetAddressType.IPv4,
+        includeLinkLocal: false,
+      );
+      String? fallback;
+      for (final iface in interfaces) {
+        final name = iface.name.toLowerCase();
+        final wifi = name.contains('wlan') ||
+            name.contains('wifi') ||
+            name.startsWith('en') ||
+            name.contains('eth') ||
+            name.contains('ap');
+        for (final addr in iface.addresses) {
+          if (addr.isLoopback) continue;
+          if (wifi) return addr.address;
+          fallback ??= addr.address;
+        }
+      }
+      if (fallback != null) return fallback;
+    } catch (e) {
+      debugPrint('[CustomerDisplay] IP lookup failed: $e');
+    }
+    return null;
+  }
+
+  Future<void> _stopServer() async {
+    _announceTimer?.cancel();
+    _announceTimer = null;
+    _discovery?.close();
+    _discovery = null;
+    for (final socket in List<WebSocket>.from(_sockets)) {
+      await socket.close();
+    }
+    _sockets.clear();
+    await _server?.close(force: true);
+    _server = null;
+    try {
+      await _ble?.stopAdvertising();
+      await _ble?.removeAllServices();
+    } catch (_) {}
+  }
+}

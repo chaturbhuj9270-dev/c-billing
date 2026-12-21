@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:barcode_widget/barcode_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -5,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/core/customer_display/customer_display_link.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/printing/upi_payment_uri.dart';
 import 'package:c_billing/core/services/language_service.dart';
@@ -165,6 +168,23 @@ class _EventOrderPaymentQrSheetState extends State<_EventOrderPaymentQrSheet> {
   void initState() {
     super.initState();
     _selected = widget.initialOption;
+    _pushDisplayQr();
+  }
+
+  @override
+  void dispose() {
+    unawaited(CustomerDisplayLink.instance.clear());
+    super.dispose();
+  }
+
+  void _pushDisplayQr() {
+    unawaited(
+      CustomerDisplayLink.instance.showQr(
+        amount: _selected.amount,
+        upi: _upiData,
+        label: widget.order.orderName,
+      ),
+    );
   }
 
   String _labelFor(EventOrderQrAmountKind kind, AppLocalizations l10n) {
@@ -253,7 +273,10 @@ class _EventOrderPaymentQrSheetState extends State<_EventOrderPaymentQrSheet> {
                       ),
                     ),
                     selected: _selected.kind == option.kind,
-                    onSelected: (_) => setState(() => _selected = option),
+                    onSelected: (_) {
+                      setState(() => _selected = option);
+                      _pushDisplayQr();
+                    },
                     selectedColor: AppColors.accentSoft(context, 0.22),
                     backgroundColor: AppColors.chipFill(context),
                     labelStyle: TextStyle(

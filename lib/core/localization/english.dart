@@ -2158,4 +2158,29 @@ class EnglishLocalization {
   static const String employeeTokenQty = 'Token qty';
   static String employeeTokenRateHint(String amount, String qty) =>
       'Sale of ₹$amount adds $qty point${qty == '1' ? '' : 's'} to the employee.';
+
+  static const String customerQrDisplay = 'Customer QR display';
+  static const String customerQrDisplaySubtitle =
+      'Show the payment QR on a paired customer phone';
+  static const String customerQrDisplayPairHint =
+      'Open the customer display app and scan this QR. After pairing, it reconnects whenever both devices are on.';
+  static const String customerQrDisplayConnected = 'Customer display connected';
+  static const String customerQrDisplayWaiting =
+      'Paired. Waiting for the customer display';
+  static const String customerQrDisplayNotPaired = 'Not paired yet';
+  static const String customerQrDisplayUnpair = 'Unpair display';
+  static const String customerQrDisplayUnpaired = 'Customer display unpaired';
+
+  static const String remoteQr = 'Remote QR';
+  static const String remoteQrSubtitle =
+      'Show the payment QR on the QR agent app';
+  static const String enableRemoteQr = 'Enable Remote QR';
+  static const String enableRemoteQrSubtitle =
+      'Generate a WiFi QR. Scan it with the QR agent app to connect';
+  static const String remoteQrScanHint =
+      'Open the QR agent app and scan this QR. After that, the agent stays connected whenever both apps are on. View QR then shows the payment QR on the agent.';
+  static const String remoteQrConnected = 'QR agent app connected';
+  static const String remoteQrWaiting = 'Waiting for the QR agent app';
+  static const String remoteQrUnpair = 'Disconnect QR agent';
+  static const String remoteQrUnpaired = 'QR agent disconnected';
 }

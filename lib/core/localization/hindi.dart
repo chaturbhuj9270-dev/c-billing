@@ -2165,4 +2165,29 @@ class HindiLocalization {
   static const String employeeTokenQty = 'टोकन मात्रा';
   static String employeeTokenRateHint(String amount, String qty) =>
       '₹$amount की बिक्री पर कर्मचारी को $qty पॉइंट मिलेंगे।';
+
+  static const String customerQrDisplay = 'ग्राहक QR डिस्प्ले';
+  static const String customerQrDisplaySubtitle =
+      'पेयर किए गए ग्राहक फोन पर भुगतान QR दिखाएँ';
+  static const String customerQrDisplayPairHint =
+      'ग्राहक डिस्प्ले ऐप खोलें और यह QR स्कैन करें। पेयर होने के बाद दोनों डिवाइस चालू होने पर यह फिर जुड़ जाता है।';
+  static const String customerQrDisplayConnected = 'ग्राहक डिस्प्ले जुड़ गया';
+  static const String customerQrDisplayWaiting =
+      'पेयर हो गया। ग्राहक डिस्प्ले का इंतज़ार है';
+  static const String customerQrDisplayNotPaired = 'अभी पेयर नहीं हुआ';
+  static const String customerQrDisplayUnpair = 'डिस्प्ले अनपेयर करें';
+  static const String customerQrDisplayUnpaired = 'ग्राहक डिस्प्ले अनपेयर हो गया';
+
+  static const String remoteQr = 'रिमोट QR';
+  static const String remoteQrSubtitle =
+      'QR एजेंट ऐप पर भुगतान QR दिखाएँ';
+  static const String enableRemoteQr = 'रिमोट QR चालू करें';
+  static const String enableRemoteQrSubtitle =
+      'वाई-फाई QR बनाएँ। जुड़ने के लिए QR एजेंट ऐप से स्कैन करें';
+  static const String remoteQrScanHint =
+      'QR एजेंट ऐप खोलें और यह QR स्कैन करें। उसके बाद दोनों ऐप चालू होने पर एजेंट जुड़ा रहता है। व्यू QR दबाने पर भुगतान QR एजेंट पर दिखता है।';
+  static const String remoteQrConnected = 'QR एजेंट ऐप जुड़ गया';
+  static const String remoteQrWaiting = 'QR एजेंट ऐप का इंतज़ार है';
+  static const String remoteQrUnpair = 'QR एजेंट डिस्कनेक्ट करें';
+  static const String remoteQrUnpaired = 'QR एजेंट डिस्कनेक्ट हो गया';
 }
