@@ -12,6 +12,7 @@ import '../../../shop/data/repositories/shop_repository.dart';
 import '../../../shop/domain/entities/shop.dart';
 import '../../domain/gst_bill_tax_math.dart';
 import '../../domain/gst_models.dart';
+import '../../domain/gst_sale_report_policy.dart';
 import '../../domain/gst_tally_models.dart';
 import '../../domain/gst_tally_report_engine.dart';
 
@@ -43,11 +44,17 @@ class GstTallyDataLoader {
       end: period.end,
     );
     final Shop shop = await ShopRepository().getShopDetails();
+    final compositionDealer = shop.isCompositionDealer == true;
 
     final sales = <GstTallySaleLine>[];
     for (final BillEntity entity in billEntities) {
       final b = Bill.fromBillEntity(entity);
-      if (!b.isGstApplied) continue;
+      if (!GstSaleReportPolicy.includeSaleInReport(
+        billGstApplied: b.isGstApplied,
+        compositionDealer: compositionDealer,
+      )) {
+        continue;
+      }
       final netFraction = GstTallyReportEngine.saleNetFraction(
         totalAmount: b.totalAmount,
         finalAmount: b.finalAmount,
@@ -65,23 +72,26 @@ class GstTallyDataLoader {
           netFraction >= 1.0 ? paise : (paise * netFraction).round();
       // Goods taxable from Include/Exclude bill snapshot — never finalAmount−tax
       // (that would pull labour/extra charges into taxable).
+      // Non-GST composition bills keep tax at zero. Never rebuild tax from
+      // product rates — billing did not charge GST on those invoices.
+      final useSnapshot = b.isGstApplied;
       final taxable = net(
         toPaise(
           GstBillTaxMath.taxableValue(
-            isTaxInclusive: b.isTaxInclusive,
+            isTaxInclusive: useSnapshot ? b.isTaxInclusive : false,
             totalAmount: b.totalAmount,
             discountAmount: b.discountAmount,
-            totalTaxAmount: b.totalTaxAmount,
-            cgstAmount: b.cgstAmount,
-            sgstAmount: b.sgstAmount,
-            igstAmount: b.igstAmount,
-            otherTaxAmount: b.otherTaxAmount,
+            totalTaxAmount: useSnapshot ? b.totalTaxAmount : 0,
+            cgstAmount: useSnapshot ? b.cgstAmount : 0,
+            sgstAmount: useSnapshot ? b.sgstAmount : 0,
+            igstAmount: useSnapshot ? b.igstAmount : 0,
+            otherTaxAmount: useSnapshot ? b.otherTaxAmount : 0,
           ),
         ),
       );
-      final rate = b.isInterstate
-          ? b.igstPercent
-          : (b.cgstPercent + b.sgstPercent);
+      final rate = !useSnapshot
+          ? 0.0
+          : (b.isInterstate ? b.igstPercent : (b.cgstPercent + b.sgstPercent));
       sales.add(
         GstTallySaleLine(
           date: b.billDate,
@@ -92,9 +102,9 @@ class GstTallyDataLoader {
           isInterstate: b.isInterstate,
           taxablePaise: taxable,
           ratePercent: rate,
-          cgstPaise: net(toPaise(b.cgstAmount)),
-          sgstPaise: net(toPaise(b.sgstAmount)),
-          igstPaise: net(toPaise(b.igstAmount)),
+          cgstPaise: useSnapshot ? net(toPaise(b.cgstAmount)) : 0,
+          sgstPaise: useSnapshot ? net(toPaise(b.sgstAmount)) : 0,
+          igstPaise: useSnapshot ? net(toPaise(b.igstAmount)) : 0,
         ),
       );
     }

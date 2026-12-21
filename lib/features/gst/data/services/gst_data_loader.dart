@@ -3,7 +3,9 @@ import '../../../billing/offline/controllers/bill_offline_controller.dart';
 import '../../../inventory_management/offline/controllers/purchase_offline_controller.dart';
 import '../../../purchase_return/data/services/purchase_return_service.dart';
 import '../../../shop/data/repositories/shop_repository.dart';
+import '../../../shop/domain/entities/shop.dart';
 import '../../domain/gst_models.dart';
+import '../../domain/gst_sale_report_policy.dart';
 import '../../domain/gst_summary_engine.dart';
 
 /// Read-only offline-first data loader for the GST module.
@@ -29,12 +31,20 @@ class GstDataLoader {
 
     final billEntities = results[0] as List;
     final purchaseEntities = results[1] as List;
-    final shop = results[2] as dynamic;
+    final shop = results[2] as Shop;
     final purchaseReturns = results[3] as List<GstPurchaseReturnInput>;
+    final compositionDealer = shop.isCompositionDealer == true;
 
     final sales = <GstSaleInput>[];
     for (final entity in billEntities) {
       final b = Bill.fromBillEntity(entity);
+      // Composition bills are saved with GST off. Include them as turnover
+      // without inventing CGST/SGST that was never charged.
+      final reportGst = GstSaleReportPolicy.reportIsGstApplied(
+        billGstApplied: b.isGstApplied,
+        compositionDealer: compositionDealer,
+      );
+      final useSnapshot = b.isGstApplied;
       sales.add(
         GstSaleInput(
           id: b.id,
@@ -45,7 +55,7 @@ class GstDataLoader {
               : 'Walk-in Customer',
           customerGstin: b.customerGstin,
           placeOfSupply: b.placeOfSupply,
-          isGstApplied: b.isGstApplied,
+          isGstApplied: reportGst,
           isTaxInclusive: b.isTaxInclusive,
           isInterstate: b.isInterstate,
           returnStatus: b.returnStatus,
@@ -54,14 +64,14 @@ class GstDataLoader {
           discountAmount: b.discountAmount,
           extraChargesTotal: b.extraChargesTotal,
           finalAmount: b.finalAmount,
-          cgstPercent: b.cgstPercent,
-          sgstPercent: b.sgstPercent,
-          igstPercent: b.igstPercent,
-          cgstAmount: b.cgstAmount,
-          sgstAmount: b.sgstAmount,
-          igstAmount: b.igstAmount,
-          otherTaxAmount: b.otherTaxAmount,
-          totalTaxAmount: b.totalTaxAmount,
+          cgstPercent: useSnapshot ? b.cgstPercent : 0,
+          sgstPercent: useSnapshot ? b.sgstPercent : 0,
+          igstPercent: useSnapshot ? b.igstPercent : 0,
+          cgstAmount: useSnapshot ? b.cgstAmount : 0,
+          sgstAmount: useSnapshot ? b.sgstAmount : 0,
+          igstAmount: useSnapshot ? b.igstAmount : 0,
+          otherTaxAmount: useSnapshot ? b.otherTaxAmount : 0,
+          totalTaxAmount: useSnapshot ? b.totalTaxAmount : 0,
           items: b.items
               .map(
                 (i) => GstSaleLineInput(
@@ -72,8 +82,8 @@ class GstDataLoader {
                   returnedQuantity: i.returnedQuantity,
                   sellingPrice: i.sellingPrice,
                   subtotal: i.subtotal,
-                  cgstPercent: i.cgstPercent,
-                  sgstPercent: i.sgstPercent,
+                  cgstPercent: useSnapshot ? i.cgstPercent : 0,
+                  sgstPercent: useSnapshot ? i.sgstPercent : 0,
                 ),
               )
               .toList(),
@@ -112,8 +122,8 @@ class GstDataLoader {
 
     return GstSummaryEngine.build(
       period: period,
-      shopName: (shop.shopName as String?) ?? '',
-      shopGstin: shop.gstNumber as String?,
+      shopName: shop.shopName,
+      shopGstin: shop.gstNumber,
       sales: sales,
       purchases: purchases,
       purchaseReturns: purchaseReturns,

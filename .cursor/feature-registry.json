@@ -5241,6 +5241,7 @@
         "lib/features/gst/domain/gst_monthly_rollup.dart",
         "lib/features/gst/domain/gst_home_figures.dart",
         "lib/features/gst/data/services/gst_data_loader.dart",
+        "lib/features/gst/domain/gst_sale_report_policy.dart",
         "lib/common_widgets/report_generation_progress.dart"
       ],
       "invariants": [
@@ -5263,7 +5264,8 @@
         "Interstate B2CL threshold is \u20b91,00,000 (GstSummaryEngine.b2clThreshold); Notification 12/2024 (was \u20b92.5L).",
         "CDNR/CDNUR noteDate uses sale returnDate; CDN rows appear when returnDate is in the selected period. Output-tax netting of returns still applies in the original bill month.",
         "Purchase returns reverse claimable ITC in GstSummaryEngine when productId/name matches a claimItc purchase (debit-note style netting).",
-        "My GST UI is shop-owner readable and localized: home, tax details, fix-issues and export sheet copy come from gst* keys in english, hindi and marathi. Profit tiles still show tally purchase/expense/salary/net-profit paise. Tax-detail section tabs scroll so labels stay readable. Fix-issues subtitle reports remaining issue count, not a fake done count. GST screens stay read-only and do not change GstHomeFigures, set-off, FIFO or ledger writes."
+        "My GST UI is shop-owner readable and localized: home, tax details, fix-issues and export sheet copy come from gst* keys in english, hindi and marathi. Profit tiles still show tally purchase/expense/salary/net-profit paise. Tax-detail section tabs scroll so labels stay readable. Fix-issues subtitle reports remaining issue count, not a fake done count. GST screens stay read-only and do not change GstHomeFigures, set-off, FIFO or ledger writes.",
+        "Sales register inclusion: regular dealers list a bill only when bill.isGstApplied is true. Composition dealers list every period bill as turnover via GstSaleReportPolicy, with tax left at the stored snapshot (normally zero) — never reconstructed from product CGST/SGST. GstDataLoader and GstTallyDataLoader both use that policy. Tax details Sales opens on B2B when any B2B row exists, otherwise B2CS, otherwise credit notes, so walk-in invoices are visible. Billing save, ledger, FIFO and purchase GST snapshots stay unchanged."
       ],
       "anchors": [
         {
@@ -5409,6 +5411,18 @@
         {
           "file": "lib/features/gst/data/services/gst_data_loader.dart",
           "contains": "claimItc: p.claimItc,"
+        },
+        {
+          "file": "lib/features/gst/domain/gst_sale_report_policy.dart",
+          "contains": "billGstApplied || compositionDealer"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_data_loader.dart",
+          "contains": "GstSaleReportPolicy.reportIsGstApplied"
+        },
+        {
+          "file": "lib/features/gst/presentation/pages/gst_tax_details_page.dart",
+          "contains": "GstSaleReportPolicy.defaultSalesFilter"
         },
         {
           "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
@@ -5565,6 +5579,7 @@
       ],
       "tests": [
         "test/regression/gst_module_test.dart",
+        "test/regression/gst_sale_report_policy_test.dart",
         "test/regression/gst_ui_copy_test.dart",
         "test/regression/gst_bill_tax_math_test.dart",
         "test/regression/gst_tally_pdf_test.dart",
@@ -5644,6 +5659,7 @@
         "lib/features/gst/domain/gst_tally_report_engine.dart",
         "lib/features/gst/domain/gst_tally_models.dart",
         "lib/features/gst/data/services/gst_tally_data_loader.dart",
+        "lib/features/gst/domain/gst_sale_report_policy.dart",
         "lib/features/gst/domain/gst_monthly_rollup.dart"
       ],
       "invariants": [
@@ -5653,7 +5669,8 @@
         "Set-off runs per calendar month (GSTR-3B is monthly). Single-month periods use one _computeSetOff exactly as before (7 steps). Multi-month periods bucket sales / claimItc purchases / claimItc expenses by month, chain each month's closing credit into the next month (_computeMonthlySetOff), and roll up (_rollUpMonthly): netPayable = sum of monthly cash, itcUsed = sum of monthly used, carryForward = last month's closing credit, setOffSteps = non-zero monthly steps labelled 'Mon YYYY: ...'. report.monthlySetOff lists each month.",
         "GstTallyDataLoader nets sales returns from sale lines with GstTallyReportEngine.saleNetFraction (same SaleReturnMath ratio as GstSummaryEngine / dashboard); fully returned bills are skipped and bills without returns keep their exact paise values.",
         "Engine is pure/domain: no Firestore, no CustomerTransactionOfflineController, no Timer.periodic.",
-        "GstTallyDataLoader keeps typed ExpenseEntity / PurchaseEntity / SalarySlipEntity loops (never raw List + dynamic) so ExpenseCategory.displayName and similar extensions resolve."
+        "GstTallyDataLoader keeps typed ExpenseEntity / PurchaseEntity / SalarySlipEntity loops (never raw List + dynamic) so ExpenseCategory.displayName and similar extensions resolve.",
+        "Composition sales register includes period bills even when isGstApplied is false, using GstSaleReportPolicy. Tax on those bills stays zero unless the bill snapshot already stored GST. Regular dealers still skip bills without GST."
       ],
       "anchors": [
         {
@@ -5705,6 +5722,10 @@
           "contains": "GstTallyReportEngine.saleNetFraction("
         },
         {
+          "file": "lib/features/gst/data/services/gst_tally_data_loader.dart",
+          "contains": "GstSaleReportPolicy.includeSaleInReport"
+        },
+        {
           "file": "lib/features/gst/domain/gst_monthly_rollup.dart",
           "contains": "static bool spansSingleMonth"
         }
@@ -5730,6 +5751,7 @@
         "test/regression/gst_tally_report_engine_test.dart",
         "test/regression/gst_tally_expense_category_test.dart",
         "test/regression/gst_monthly_set_off_test.dart",
+        "test/regression/gst_sale_report_policy_test.dart",
         "test/regression/audit_p2_p3_fixes_test.dart"
       ]
     },

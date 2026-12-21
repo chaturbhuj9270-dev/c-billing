@@ -6,6 +6,7 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/language_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/gst_models.dart';
+import '../../domain/gst_sale_report_policy.dart';
 import '../gst_export_actions.dart';
 
 /// CA / shop-owner tax detail view with Simple words ↔ CA terms toggle.
@@ -37,6 +38,11 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
   @override
   void initState() {
     super.initState();
+    _salesFilter = GstSaleReportPolicy.defaultSalesFilter(
+      b2bCount: widget.report.b2bRows.length,
+      b2csCount: widget.report.b2csRows.length,
+      cdnCount: widget.report.cdnRows.length,
+    );
     _tabs = TabController(length: 4, vsync: this)
       ..addListener(() {
         if (mounted) setState(() {});
