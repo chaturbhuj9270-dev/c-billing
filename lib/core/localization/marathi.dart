@@ -2156,4 +2156,15 @@ class MarathiLocalization {
       'हे खाते $limit कर्मचाऱ्याला लॉगिन प्रवेश देऊ शकते. '
       'दुसरा कर्मचारी किंवा काउंटर प्रवेश जोडण्यासाठी सपोर्ट टीमशी $phone वर संपर्क करा.';
   static const String employeeLoginLimitOk = 'ठीक आहे';
+
+  static const String employeeTokenTitle = 'कर्मचारी टोकन';
+  static const String employeeTokenSubtitle =
+      'सुरू असताना प्रत्येक बिल ओळीवर टोकन विचारले जाईल';
+  static const String enableEmployeeToken = 'कर्मचारी टोकन सुरू करा';
+  static const String enableEmployeeTokenSubtitle =
+      'बिल ओळीवर टोकन दाखवा आणि त्या कर्मचाऱ्याचे पॉइंट जोडा';
+  static const String employeeTokenAmount = 'रक्कम (₹)';
+  static const String employeeTokenQty = 'टोकन प्रमाण';
+  static String employeeTokenRateHint(String amount, String qty) =>
+      '₹$amount च्या विक्रीवर कर्मचाऱ्याला $qty पॉइंट मिळतील.';
 }

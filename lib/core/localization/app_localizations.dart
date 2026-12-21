@@ -17846,4 +17846,62 @@ class AppLocalizations {
     }
   }
 
+  String get employeeTokenTitle => _tokenText(
+        EnglishLocalization.employeeTokenTitle,
+        HindiLocalization.employeeTokenTitle,
+        MarathiLocalization.employeeTokenTitle,
+      );
+
+  String get employeeTokenSubtitle => _tokenText(
+        EnglishLocalization.employeeTokenSubtitle,
+        HindiLocalization.employeeTokenSubtitle,
+        MarathiLocalization.employeeTokenSubtitle,
+      );
+
+  String get enableEmployeeToken => _tokenText(
+        EnglishLocalization.enableEmployeeToken,
+        HindiLocalization.enableEmployeeToken,
+        MarathiLocalization.enableEmployeeToken,
+      );
+
+  String get enableEmployeeTokenSubtitle => _tokenText(
+        EnglishLocalization.enableEmployeeTokenSubtitle,
+        HindiLocalization.enableEmployeeTokenSubtitle,
+        MarathiLocalization.enableEmployeeTokenSubtitle,
+      );
+
+  String get employeeTokenAmount => _tokenText(
+        EnglishLocalization.employeeTokenAmount,
+        HindiLocalization.employeeTokenAmount,
+        MarathiLocalization.employeeTokenAmount,
+      );
+
+  String get employeeTokenQty => _tokenText(
+        EnglishLocalization.employeeTokenQty,
+        HindiLocalization.employeeTokenQty,
+        MarathiLocalization.employeeTokenQty,
+      );
+
+  String employeeTokenRateHint(String amount, String qty) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.employeeTokenRateHint(amount, qty);
+      case 'Marathi':
+        return MarathiLocalization.employeeTokenRateHint(amount, qty);
+      default:
+        return EnglishLocalization.employeeTokenRateHint(amount, qty);
+    }
+  }
+
+  String _tokenText(String english, String hindi, String marathi) {
+    switch (languageCode) {
+      case 'Hindi':
+        return hindi;
+      case 'Marathi':
+        return marathi;
+      default:
+        return english;
+    }
+  }
+
 }

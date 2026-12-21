@@ -12,6 +12,7 @@ import 'package:c_billing/features/billing/domain/entities/bill.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_item.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_extra_charge.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_service_charge.dart';
+import 'package:c_billing/features/billing/domain/entities/employee_token_settings.dart';
 import 'package:c_billing/features/inventory_management/domain/entities/product.dart';
 import 'package:c_billing/features/inventory_management/domain/utils/sale_price_policy.dart';
 import 'package:c_billing/features/billing/data/datasources/bill_cache_datasource.dart';
@@ -183,6 +184,8 @@ class _BillingPageState extends State<BillingPage> {
   bool _showCustomerOnBill = true;
   bool _generateBillViaContact = false;
   bool _enableEmployeeToken = false;
+  double _employeeTokenAmount = EmployeeTokenSettings.defaults.amount;
+  double _employeeTokenQty = EmployeeTokenSettings.defaults.tokenQty;
   bool _enableHoldBill = false;
   int _heldBillCount = 0;
   final _employeeRepo = EmployeeRepository();
@@ -365,12 +368,15 @@ class _BillingPageState extends State<BillingPage> {
     }
     if (!mounted) return;
     final clearExtra = !taxSettings.enableExtraCharges;
-    final tokenOn = prefs.getBool('bill_enable_employee_token') ?? false;
+    final tokenSettings = await EmployeeTokenSettings.load();
+    final tokenOn = tokenSettings.enabled;
     setState(() {
       _showCustomerOnBill = prefs.getBool('bill_show_customer_details') ?? true;
       _generateBillViaContact =
           prefs.getBool('bill_generate_via_contact') ?? false;
       _enableEmployeeToken = tokenOn;
+      _employeeTokenAmount = tokenSettings.amount;
+      _employeeTokenQty = tokenSettings.tokenQty;
       _enableHoldBill = prefs.getBool('bill_enable_hold') ?? false;
       _taxSettings = taxSettings;
       _gstMode = _isCompositionDealer
@@ -2086,6 +2092,8 @@ class _BillingPageState extends State<BillingPage> {
             await _employeeRepo.addSalesPoints(
               tokenNumber: entry.key,
               salesAmount: entry.value,
+              amount: _employeeTokenAmount,
+              tokenQty: _employeeTokenQty,
             );
           } catch (e) {
             debugPrint(
@@ -5554,9 +5562,11 @@ class _BillingPageState extends State<BillingPage> {
     final ctrl = _tokenControllerFor(item.productId, item.employeeToken);
     final focus = _tokenFocusFor(item.productId);
     final name = _itemTokenNames[item.productId];
-    // ₹1000 sales = 1 point
-    final linePts = ((item.sellingPrice * item.quantity) / 1000)
-        .toStringAsFixed(2);
+    final linePts = EmployeeTokenSettings(
+      enabled: true,
+      amount: _employeeTokenAmount,
+      tokenQty: _employeeTokenQty,
+    ).pointsForSale(item.sellingPrice * item.quantity).toStringAsFixed(2);
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(

@@ -2147,4 +2147,15 @@ class EnglishLocalization {
       'This account can give login access to $limit employee${limit == 1 ? '' : 's'}. '
       'To add another employee or counter access, contact the support team on $phone.';
   static const String employeeLoginLimitOk = 'OK';
+
+  static const String employeeTokenTitle = 'Employee token';
+  static const String employeeTokenSubtitle =
+      'Ask for a token on each bill line when this is on';
+  static const String enableEmployeeToken = 'Enable employee token';
+  static const String enableEmployeeTokenSubtitle =
+      'Show the token field on bill lines and add points to that employee';
+  static const String employeeTokenAmount = 'Amount (₹)';
+  static const String employeeTokenQty = 'Token qty';
+  static String employeeTokenRateHint(String amount, String qty) =>
+      'Sale of ₹$amount adds $qty point${qty == '1' ? '' : 's'} to the employee.';
 }

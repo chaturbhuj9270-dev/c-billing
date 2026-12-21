@@ -191,7 +191,8 @@
         "Add Items (billing_add_items_widgets) resolves product GST/HSN/pack via productIdsMatch(local_<id>\u2194id), not exact string equality alone.",
         "BillOfflineController.deleteBill aborts (returns false, does not soft/hard delete) when ledger reverse / orphan payment adjustment fails, so bills are never voided while leaving orphan ledger rows.",
         "Bill.billNumber is stable across sync: formatBillDisplayNumber uses Drift localId (BILL-{date}-{localId}), never the first 6 chars of a Firestore serverId.",
-        "BatchSelectionSheet quantity bar (_buildQuantityBar / batch_sheet_qty_stepper) is chrome-only: polished capsule stepper with \u226544px \u2212/+ taps and sell-unit label outside the editable number; min/max clamp, +/\u2212, manual edit, and Add to Bill = qty \u00d7 sell price stay unchanged. Quotation reuses the same sheet."
+        "BatchSelectionSheet quantity bar (_buildQuantityBar / batch_sheet_qty_stepper) is chrome-only: polished capsule stepper with \u226544px \u2212/+ taps and sell-unit label outside the editable number; min/max clamp, +/\u2212, manual edit, and Add to Bill = qty \u00d7 sell price stay unchanged. Quotation reuses the same sheet.",
+        "When Bill Settings enables employee token, each bill line needs a valid active employee token. After the bill and customer ledger are saved, token points are added from the configured amount and token qty. Point awards never write CustomerTransactionOfflineController."
       ],
       "anchors": [
         {
@@ -8047,6 +8048,57 @@
       ],
       "tests": [
         "test/regression/app_display_name_test.dart"
+      ]
+    },
+    {
+      "id": "employee-token-points",
+      "name": "Employee token on bills and configurable sales points",
+      "files": [
+        "lib/features/employee/domain/employee_token_points_policy.dart",
+        "lib/features/billing/domain/entities/employee_token_settings.dart",
+        "lib/features/billing/presentation/pages/bill_settings_page.dart",
+        "lib/features/billing/presentation/pages/billing_page.dart",
+        "lib/features/employee/data/repositories/employee_repository.dart",
+        "lib/features/employee/presentation/pages/employees_page.dart"
+      ],
+      "invariants": [
+        "Employee token entry appears on bill lines only when bill_enable_employee_token is on.",
+        "Bill Settings stores the sale amount and token qty. Missing values default to amount 1000 and token qty 1, matching the earlier fixed rule.",
+        "Points = (line sale amount / configured amount) * token qty. A 3000 sale at amount 1000 and token qty 1 adds 3 points to that employee.",
+        "Awarded points are stored on the employee and shown on the Employees page.",
+        "Token point awards run after the bill is saved and never write the customer ledger or change FIFO stock math."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/billing/presentation/pages/bill_settings_page.dart",
+          "contains": "EmployeeTokenSettings.amountKey"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "EmployeeTokenSettings.load()"
+        },
+        {
+          "file": "lib/features/employee/data/repositories/employee_repository.dart",
+          "contains": "EmployeeTokenPointsPolicy.pointsForSale"
+        },
+        {
+          "file": "lib/features/employee/presentation/pages/employees_page.dart",
+          "contains": "_pointsLabel(e.points)"
+        },
+        {
+          "file": "lib/features/employee/domain/employee_token_points_policy.dart",
+          "contains": "static const double defaultAmount = 1000"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/employee/data/repositories/employee_repository.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "token points must not write the customer ledger"
+        }
+      ],
+      "tests": [
+        "test/regression/employee_token_points_test.dart"
       ]
     }
   ]

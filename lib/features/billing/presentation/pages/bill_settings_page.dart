@@ -5,6 +5,8 @@ import 'package:c_billing/core/services/gst_settings_service.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_tax_settings.dart';
+import 'package:c_billing/features/billing/domain/entities/employee_token_settings.dart';
+import 'package:c_billing/features/employee/domain/employee_token_points_policy.dart';
 import 'package:c_billing/features/billing/presentation/pages/bill_report_settings_page.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
@@ -23,7 +25,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
     with SingleTickerProviderStateMixin {
   static const String _keyShowCustomerOnBill = 'bill_show_customer_details';
   static const String _keyGenerateViaContact = 'bill_generate_via_contact';
-  static const String _keyEnableEmployeeToken = 'bill_enable_employee_token';
+  static const String _keyEnableEmployeeToken = EmployeeTokenSettings.enableKey;
   static const String _keyEnableHoldBill = 'bill_enable_hold';
   static const String _keyBillType = 'bill_type'; // 'pos' or 'normal'
 
@@ -44,6 +46,10 @@ class _BillSettingsPageState extends State<BillSettingsPage>
   final _igstController = TextEditingController();
   final _otherTaxNameController = TextEditingController();
   final _otherTaxPercentController = TextEditingController();
+  final _tokenAmountController = TextEditingController();
+  final _tokenQtyController = TextEditingController();
+  double _tokenAmount = EmployeeTokenPointsPolicy.defaultAmount;
+  double _tokenQty = EmployeeTokenPointsPolicy.defaultTokenQty;
 
   @override
   void initState() {
@@ -70,6 +76,8 @@ class _BillSettingsPageState extends State<BillSettingsPage>
     _igstController.dispose();
     _otherTaxNameController.dispose();
     _otherTaxPercentController.dispose();
+    _tokenAmountController.dispose();
+    _tokenQtyController.dispose();
     super.dispose();
   }
 
@@ -83,6 +91,14 @@ class _BillSettingsPageState extends State<BillSettingsPage>
       _showCustomerDetails = prefs.getBool(_keyShowCustomerOnBill) ?? true;
       _generateViaContact = prefs.getBool(_keyGenerateViaContact) ?? false;
       _enableEmployeeToken = prefs.getBool(_keyEnableEmployeeToken) ?? false;
+      _tokenAmount = EmployeeTokenPointsPolicy.resolveAmount(
+        prefs.get(EmployeeTokenSettings.amountKey),
+      );
+      _tokenQty = EmployeeTokenPointsPolicy.resolveTokenQty(
+        prefs.get(EmployeeTokenSettings.tokenQtyKey),
+      );
+      _tokenAmountController.text = _formatTokenNumber(_tokenAmount);
+      _tokenQtyController.text = _formatTokenNumber(_tokenQty);
       _enableHoldBill = prefs.getBool(_keyEnableHoldBill) ?? false;
       _billType = prefs.getString(_keyBillType) ?? 'pos';
       _taxSettings = taxSettings;
@@ -109,6 +125,8 @@ class _BillSettingsPageState extends State<BillSettingsPage>
     await prefs.setBool(_keyShowCustomerOnBill, _showCustomerDetails);
     await prefs.setBool(_keyGenerateViaContact, _generateViaContact);
     await prefs.setBool(_keyEnableEmployeeToken, _enableEmployeeToken);
+    await prefs.setDouble(EmployeeTokenSettings.amountKey, _tokenAmount);
+    await prefs.setDouble(EmployeeTokenSettings.tokenQtyKey, _tokenQty);
     await prefs.setBool(_keyEnableHoldBill, _enableHoldBill);
     await prefs.setString(_keyBillType, _billType);
     await _taxSettings.save();
@@ -512,16 +530,15 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                             _buildSectionCard(
                               icon: Icons.confirmation_number_rounded,
                               iconColor: AppTheme.paletteFF7B68EE,
-                              title: 'Employee token',
-                              subtitle:
-                                  'Per-item token on Generate Invoice when enabled',
+                              title: _localizations.employeeTokenTitle,
+                              subtitle: _localizations.employeeTokenSubtitle,
                               children: [
                                 _buildModernToggle(
                                   icon: Icons.confirmation_number_rounded,
                                   iconColor: AppTheme.paletteFF7B68EE,
-                                  title: 'Enable employee token',
+                                  title: _localizations.enableEmployeeToken,
                                   subtitle:
-                                      'Show Emp token on bill lines; 1 point per ₹1000 of that item’s sale',
+                                      _localizations.enableEmployeeTokenSubtitle,
                                   value: _enableEmployeeToken,
                                   onChanged: (value) async {
                                     setState(() {
@@ -530,6 +547,55 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                                     await _saveSettings();
                                   },
                                 ),
+                                if (_enableEmployeeToken) ...[
+                                  const SizedBox(height: 12),
+                                  _buildTextInput(
+                                    controller: _tokenAmountController,
+                                    label: _localizations.employeeTokenAmount,
+                                    icon: Icons.currency_rupee_rounded,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                    onChanged: (val) async {
+                                      final parsed = double.tryParse(val.trim());
+                                      if (parsed == null || parsed <= 0) return;
+                                      _tokenAmount = parsed;
+                                      await _saveSettings();
+                                    },
+                                  ),
+                                  const SizedBox(height: 10),
+                                  _buildTextInput(
+                                    controller: _tokenQtyController,
+                                    label: _localizations.employeeTokenQty,
+                                    icon: Icons.confirmation_number_outlined,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                    onChanged: (val) async {
+                                      final parsed = double.tryParse(val.trim());
+                                      if (parsed == null || parsed <= 0) return;
+                                      _tokenQty = parsed;
+                                      await _saveSettings();
+                                    },
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Padding(
+                                    padding: const EdgeInsets.only(left: 56),
+                                    child: Text(
+                                      _localizations.employeeTokenRateHint(
+                                        _formatTokenNumber(_tokenAmount),
+                                        _formatTokenNumber(_tokenQty),
+                                      ),
+                                      style: TextStyle(
+                                        fontFamily: 'Literata',
+                                        fontSize: 12,
+                                        color: AppTheme.grey,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
 
@@ -1177,12 +1243,17 @@ class _BillSettingsPageState extends State<BillSettingsPage>
     );
   }
 
+  String _formatTokenNumber(double value) {
+    return value % 1 == 0 ? value.toStringAsFixed(0) : value.toString();
+  }
+
   // Builds a text input field (e.g., for other tax name)
   Widget _buildTextInput({
     required TextEditingController controller,
     required String label,
     required IconData icon,
     required ValueChanged<String> onChanged,
+    TextInputType? keyboardType,
   }) {
     return Container(
       margin: EdgeInsets.only(left: 56),
@@ -1193,6 +1264,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
       ),
       child: TextField(
         controller: controller,
+        keyboardType: keyboardType,
         style: TextStyle(
           fontFamily: 'Literata',
           fontSize: 14,

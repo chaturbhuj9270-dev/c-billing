@@ -2154,4 +2154,15 @@ class HindiLocalization {
       'यह खाता $limit कर्मचारी को लॉगिन पहुँच दे सकता है। '
       'दूसरा कर्मचारी या काउंटर पहुँच जोड़ने के लिए सहायता टीम से $phone पर संपर्क करें।';
   static const String employeeLoginLimitOk = 'ठीक है';
+
+  static const String employeeTokenTitle = 'कर्मचारी टोकन';
+  static const String employeeTokenSubtitle =
+      'चालू होने पर हर बिल पंक्ति पर टोकन पूछा जाएगा';
+  static const String enableEmployeeToken = 'कर्मचारी टोकन चालू करें';
+  static const String enableEmployeeTokenSubtitle =
+      'बिल पंक्ति पर टोकन दिखाएँ और उस कर्मचारी के पॉइंट जोड़ें';
+  static const String employeeTokenAmount = 'राशि (₹)';
+  static const String employeeTokenQty = 'टोकन मात्रा';
+  static String employeeTokenRateHint(String amount, String qty) =>
+      '₹$amount की बिक्री पर कर्मचारी को $qty पॉइंट मिलेंगे।';
 }

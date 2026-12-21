@@ -12,6 +12,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/services/local_database.dart';
 import '../../../../firebase_options.dart';
 import '../../domain/employee_login_limit_policy.dart';
+import '../../domain/employee_token_points_policy.dart';
 import '../../domain/entities/employee.dart';
 
 // Admin CRUD for shop employees. Creates Auth users under the shop owner tenant.
@@ -106,13 +107,19 @@ class EmployeeRepository {
     );
   }
 
-  // Credit cloth-collection points: ₹1000 sales = 1 point.
+  // Credit token points from Bill Settings (default ₹1000 sales = 1 point).
   Future<void> addSalesPoints({
     required int tokenNumber,
     required double salesAmount,
+    double? amount,
+    double? tokenQty,
   }) async {
     if (tokenNumber <= 0 || salesAmount <= 0) return;
-    final points = double.parse((salesAmount / 1000).toStringAsFixed(4));
+    final points = EmployeeTokenPointsPolicy.pointsForSale(
+      salesAmount: salesAmount,
+      amount: amount,
+      tokenQty: tokenQty,
+    );
     if (points <= 0) return;
     final emp = await findByToken(tokenNumber);
     if (emp == null) {
