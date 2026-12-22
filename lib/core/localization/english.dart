@@ -602,6 +602,10 @@ class EnglishLocalization {
   static const String full = 'Full';
   static const String continuingWithoutCustomer = 'Continuing without customer';
   static const String billProcessingFailed = 'Bill processing failed';
+  static const String billLedgerFailed =
+      'Could not record the customer ledger for this bill. Stock was restored where possible. Please try again.';
+  static const String billRollbackFailed =
+      'Rollback after the ledger failure also failed.';
   static const String pleaseEnterValidContact =
       'Please enter a valid customer contact number to generate bill';
   static const String clearPhoneNumber = 'Clear phone number';

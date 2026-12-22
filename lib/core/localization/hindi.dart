@@ -607,6 +607,10 @@ class HindiLocalization {
   static const String full = 'पूर्ण';
   static const String continuingWithoutCustomer = 'ग्राहक के बिना जारी';
   static const String billProcessingFailed = 'बिल प्रक्रिया विफल';
+  static const String billLedgerFailed =
+      'इस बिल का ग्राहक खाता दर्ज नहीं हो सका। स्टॉक जहाँ संभव हो बहाल किया गया। कृपया फिर कोशिश करें।';
+  static const String billRollbackFailed =
+      'खाता विफलता के बाद रोलबैक भी विफल रहा।';
   static const String pleaseEnterValidContact =
       'बिल बनाने के लिए कृपया वैध ग्राहक संपर्क नंबर दर्ज करें';
   static const String clearPhoneNumber = 'फोन नंबर साफ करें';

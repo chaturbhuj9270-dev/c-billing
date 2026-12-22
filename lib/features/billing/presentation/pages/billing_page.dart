@@ -2074,7 +2074,27 @@ class _BillingPageState extends State<BillingPage> {
           unawaited(CustomerTransactionSyncService.instance.syncNow());
           unawaited(CustomerSyncService.instance.syncNow());
         } catch (e) {
-          debugPrint('[Billing] Transaction entry error (non-blocking): $e');
+          // Never keep a bill that cut stock without an AR debit.
+          debugPrint(
+            '[Billing] Transaction entry failed — rolling back bill/stock: $e',
+          );
+          try {
+            await InventoryIntegrationService.instance
+                .rollbackBillAfterFailedLedger(
+              bill: billEntity,
+              consumedBatches: integrationResult.consumedBatches,
+            );
+          } catch (rollbackError) {
+            debugPrint(
+              '[Billing] Rollback after ledger failure also failed: '
+              '$rollbackError',
+            );
+            throw Exception(
+              '${_localizations.billLedgerFailed} '
+              '${_localizations.billRollbackFailed} ($rollbackError)',
+            );
+          }
+          throw Exception('${_localizations.billLedgerFailed} ($e)');
         }
       }
 

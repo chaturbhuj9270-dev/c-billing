@@ -52,4 +52,27 @@ class BillPostPrintPayment {
     }
     return null;
   }
+
+  /// Credit amount for this payment against remaining pending (not absolute paid).
+  static double paymentCredit({
+    required double requestedPayment,
+    required double previousPaid,
+    required double pendingAmount,
+  }) {
+    final remaining = pendingAmount > 0.009
+        ? pendingAmount
+        : 0.0;
+    if (remaining <= 0.009) return 0;
+    return requestedPayment.clamp(0.0, remaining).toDouble();
+  }
+
+  /// Absolute bill paid total after applying [credit] on top of [previousPaid].
+  static double absolutePaidAfterCredit({
+    required double previousPaid,
+    required double credit,
+    required double chargeable,
+  }) {
+    if (chargeable <= 0) return 0;
+    return (previousPaid + credit).clamp(0.0, chargeable).toDouble();
+  }
 }

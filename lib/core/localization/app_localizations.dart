@@ -6160,6 +6160,28 @@ class AppLocalizations {
     }
   }
 
+  String get billLedgerFailed {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.billLedgerFailed;
+      case 'Marathi':
+        return MarathiLocalization.billLedgerFailed;
+      default:
+        return EnglishLocalization.billLedgerFailed;
+    }
+  }
+
+  String get billRollbackFailed {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.billRollbackFailed;
+      case 'Marathi':
+        return MarathiLocalization.billRollbackFailed;
+      default:
+        return EnglishLocalization.billRollbackFailed;
+    }
+  }
+
   String get pleaseEnterValidContact {
     switch (languageCode) {
       case 'Hindi':

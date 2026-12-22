@@ -51,6 +51,33 @@ void main() {
       );
     });
 
+    test('later payment credits remaining due, not absolute paid', () {
+      expect(
+        BillPostPrintPayment.paymentCredit(
+          requestedPayment: 150,
+          previousPaid: 100,
+          pendingAmount: 150,
+        ),
+        150,
+      );
+      expect(
+        BillPostPrintPayment.absolutePaidAfterCredit(
+          previousPaid: 100,
+          credit: 150,
+          chargeable: 250,
+        ),
+        250,
+      );
+      expect(
+        BillPostPrintPayment.paymentCredit(
+          requestedPayment: 40,
+          previousPaid: 100,
+          pendingAmount: 150,
+        ),
+        40,
+      );
+    });
+
     test('walk-in cannot leave pending', () {
       expect(
         BillPostPrintPayment.validate(
@@ -96,6 +123,22 @@ void main() {
       ).readAsStringSync();
       expect(sheet.contains('addPaymentTransaction'), isTrue);
       expect(sheet.contains('updatePayment'), isTrue);
+      expect(sheet.contains('amount: credit'), isTrue);
+      expect(page.contains('rollbackBillAfterFailedLedger'), isTrue);
+      expect(
+        page.contains('Transaction entry error (non-blocking)'),
+        isFalse,
+      );
+      final integration = File(
+        'lib/core/services/inventory_integration_service.dart',
+      ).readAsStringSync();
+      final rollback = integration.substring(
+        integration.indexOf('rollbackBillAfterFailedLedger'),
+        integration.indexOf('RETURN INTEGRATION'),
+      );
+      expect(rollback.contains('deleteBill'), isTrue);
+      expect(rollback.contains('removeAfterServerDelete'), isFalse);
+      expect(rollback.contains('CustomerTransactionOfflineController'), isFalse);
     });
 
     test('post-print apply reverts bill when ledger write fails', () {

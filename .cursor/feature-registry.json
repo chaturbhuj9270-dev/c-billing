@@ -184,6 +184,8 @@
         "addProduct with currentStock > 0 calls PurchaseBatchOfflineController.ensureOpeningStockBatchForProduct so opening stock gets an [opening-stock] FIFO batch without a new Firestore collection.",
         "processReturn rejects via ReturnQtyGuard when requested qty exceeds remaining (returnedQuantity already applied) before any stock/ledger mutation; return_bill_page reloads the bill after a failed return so the UI remaining qty is fresh.",
         "UPI Payment Received (bill_payment_qr_sheet) must not leave a bill paid without a ledger credit: if addPaymentTransaction fails after updatePayment, the bill payment is reverted to the prior paid/status/mode and the error is surfaced.",
+        "If addBillTransaction fails after processBill, billing rolls back FIFO stock via rollbackBillAfterFailedLedger, deletes the local bill, and surfaces the error — never keeps a silent bill with stock cut and no AR debit.",
+        "Post-print payment apply treats the sheet amount as a credit against remaining pending (paymentCredit + absolutePaidAfterCredit), so a later payment cannot overwrite prior paid totals or double-credit the ledger.",
         "billAmountToPay prefers Bill.pendingAmount when > 0 so pre-print and payment QR embed the amount still owed on partial payments, not the full finalAmount.",
         "BillTaxSettings SharedPreferences keys are owner-scoped via TenantContext.dataOwnerIdOrNull (scopedPrefsKey) with legacy unscoped fallback on load; LocalUserDataGuard.clearAllUserData also calls BillTaxSettings.clearAllPrefs so logout cannot leak tax toggles across accounts.",
         "Composition dealer shops (shop.isCompositionDealer): billing _taxBreakdown returns null and GST mode stays noGst (banner compositionBillingNoGst). No full CMP-08/GSTR engine is invented on the billing screen.",
@@ -198,6 +200,22 @@
         {
           "file": "lib/features/billing/presentation/pages/billing_page.dart",
           "contains": "showBillPostPrintPaymentSheet"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "rollbackBillAfterFailedLedger"
+        },
+        {
+          "file": "lib/core/services/inventory_integration_service.dart",
+          "contains": "rollbackBillAfterFailedLedger"
+        },
+        {
+          "file": "lib/features/billing/domain/utils/bill_post_print_payment.dart",
+          "contains": "paymentCredit"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart",
+          "contains": "amount: credit"
         },
         {
           "file": "lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart",
@@ -432,6 +450,11 @@
           "file": "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
           "contains": "suffixText: _selectedSellUnit",
           "why": "BatchSelectionSheet qty field must keep the sell-unit as a calm label outside the editable number (not crowded inside via InputDecoration.suffixText)"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "Transaction entry error (non-blocking)",
+          "why": "a failed customer ledger debit must not leave a saved bill with FIFO stock already cut"
         }
       ],
       "tests": [
@@ -8120,9 +8143,14 @@
         "If no display is paired or the link is offline, the cashier QR sheet still opens and bill save is unchanged.",
         "A previously paired display reconnects when both apps are on, using the saved pairing token.",
         "Turning Remote QR off stops the display link and keeps the pairing token, so turning it back on lets the same agent reconnect.",
-        "If C-BILLINGS rejects a stale pairing token, the agent returns to the scan screen so the current Remote QR can be scanned again."
+        "If C-BILLINGS rejects a stale pairing token, the agent returns to the scan screen so the current Remote QR can be scanned again.",
+        "UDP discovery refreshes the LAN IP on each announce so agents do not keep a stale host after hotspot or Wi-Fi changes."
       ],
       "anchors": [
+        {
+          "file": "lib/core/customer_display/customer_display_link.dart",
+          "contains": "_announceDiscovery"
+        },
         {
           "file": "lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart",
           "contains": "CustomerDisplayLink.instance.showQr"

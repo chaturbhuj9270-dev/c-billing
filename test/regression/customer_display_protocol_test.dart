@@ -60,6 +60,8 @@ void main() {
     );
     expect(remoteToggle.contains('unpair()'), isFalse);
     expect(remoteToggle.contains('_stopServer()'), isTrue);
+    expect(link.contains('_announceDiscovery'), isTrue);
+    expect(link.contains('await _localIpv4()'), isTrue);
 
     final settings = File(
       'lib/features/billing/presentation/pages/bill_settings_page.dart',

@@ -610,6 +610,10 @@ class MarathiLocalization {
   static const String full = 'पूर्ण';
   static const String continuingWithoutCustomer = 'ग्राहकाशिवाय सुरू ठेवत आहे';
   static const String billProcessingFailed = 'बिल प्रक्रिया अपयशी';
+  static const String billLedgerFailed =
+      'या बिलाचे ग्राहक खाते नोंदवता आले नाही. स्टॉक शक्य तिथे पूर्ववत केला. कृपया पुन्हा प्रयत्न करा.';
+  static const String billRollbackFailed =
+      'खाते अपयशानंतर रोलबॅकही अयशस्वी झाला.';
   static const String pleaseEnterValidContact =
       'बिल तयार करण्यासाठी कृपया वैध ग्राहक संपर्क क्रमांक प्रविष्ट करा';
   static const String clearPhoneNumber = 'फोन क्रमांक साफ करा';

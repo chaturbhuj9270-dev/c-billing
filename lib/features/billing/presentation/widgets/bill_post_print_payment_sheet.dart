@@ -505,36 +505,45 @@ Future<BillPostPrintPaymentSheetResult> applyBillPostPrintPayment({
     throw StateError('Bill not found for payment');
   }
 
-  final chargeable = entity.paidAmount + entity.pendingAmount;
-  final paid = paidAmount.clamp(0.0, chargeable).toDouble();
-  final status = BillPostPrintPayment.statusFor(
-    paidAmount: paid,
-    chargeable: chargeable,
-  );
-  final pending = BillPostPrintPayment.pendingFor(
-    paidAmount: paid,
-    chargeable: chargeable,
-  );
-
   final previousPaid = entity.paidAmount;
   final previousStatus = entity.paymentStatus;
   final previousMode = entity.paymentMode;
+  final chargeable = previousPaid + entity.pendingAmount;
+  // Sheet passes the payment for remaining due, not the absolute paid total.
+  final credit = BillPostPrintPayment.paymentCredit(
+    requestedPayment: paidAmount,
+    previousPaid: previousPaid,
+    pendingAmount: entity.pendingAmount,
+  );
+  final paidTotal = BillPostPrintPayment.absolutePaidAfterCredit(
+    previousPaid: previousPaid,
+    credit: credit,
+    chargeable: chargeable,
+  );
+  final status = BillPostPrintPayment.statusFor(
+    paidAmount: paidTotal,
+    chargeable: chargeable,
+  );
+  final pending = BillPostPrintPayment.pendingFor(
+    paidAmount: paidTotal,
+    chargeable: chargeable,
+  );
 
   await ctrl.updatePayment(
     id: billLocalId,
-    paidAmount: paid,
+    paidAmount: paidTotal,
     paymentStatus: status,
     paymentMode: paymentMode.value,
   );
 
   final cid = customerId?.trim();
   try {
-    if (cid != null && cid.isNotEmpty && paid > 0.009) {
+    if (cid != null && cid.isNotEmpty && credit > 0.009) {
       final billKey = entity.serverId ?? 'local_${entity.id}';
       await CustomerTransactionOfflineController.instance.addPaymentTransaction(
         customerId: cid,
         customerName: customerName ?? entity.customerName ?? '',
-        amount: paid,
+        amount: credit,
         paymentMethod: paymentMode.displayName,
         billId: billKey,
         description:
@@ -561,7 +570,7 @@ Future<BillPostPrintPaymentSheetResult> applyBillPostPrintPayment({
 
   return BillPostPrintPaymentSheetResult(
     paymentStatus: status,
-    paidAmount: paid,
+    paidAmount: paidTotal,
     pendingAmount: pending,
     mode: paymentMode,
   );

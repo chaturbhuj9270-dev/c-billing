@@ -484,6 +484,58 @@ class InventoryIntegrationService {
     }
   }
 
+  /// Undo a just-created bill when the customer ledger debit fails.
+  ///
+  /// Restores FIFO batches + product stock from [consumedBatches], then deletes
+  /// the local bill. Never writes CustomerTransactionOfflineController.
+  Future<void> rollbackBillAfterFailedLedger({
+    required BillEntity bill,
+    required List<ConsumedBatchInfo> consumedBatches,
+  }) async {
+    final billKey = bill.serverId ?? 'local_${bill.id}';
+    for (final consumed in consumedBatches) {
+      if (consumed.quantityConsumed <= 0) continue;
+      try {
+        await _fifoService.processSaleReturn(
+          productId: consumed.productId,
+          productName: consumed.productName,
+          companyName: consumed.companyName,
+          modelName: consumed.modelName,
+          batchId: consumed.batchId,
+          localBatchId: consumed.localBatchId,
+          quantity: consumed.quantityConsumed,
+          costPrice: consumed.costPrice,
+          sellingPrice: consumed.sellingPrice,
+          returnReferenceId:
+              'ABORT_${billKey}_${consumed.localBatchId}_${DateTime.now().millisecondsSinceEpoch}',
+          notes: 'Rollback after failed customer ledger for bill: $billKey',
+        );
+        await _incrementProductStock(
+          consumed.productId,
+          consumed.quantityConsumed,
+        );
+      } catch (e) {
+        debugPrint(
+          '[Integration] Rollback stock restore failed for '
+          '${consumed.productName}: $e',
+        );
+      }
+    }
+
+    // Unpaid new bills usually have no ledger debit — deleteBill reverse is a
+    // no-op. If a debit did land before the failure, deleteBill reverses it.
+    // Never hard-delete around a failed reverse (that would orphan ledger rows).
+    final removed = await _billController.deleteBill(bill.id);
+    if (!removed) {
+      throw StateError(
+        'Could not delete bill ${bill.id} after failed customer ledger',
+      );
+    }
+    DashboardRefreshService.instance.notifyInventoryTransactionChanged(
+      includeCustomer: true,
+    );
+  }
+
   // ==================== RETURN INTEGRATION ====================
 
   // Process a sale return with all integrations: 1. Updates BillEntity with return info 2. Adds stock back to FIFO batches 3. Creates StockLedger entries for return 4. Increments Pr...

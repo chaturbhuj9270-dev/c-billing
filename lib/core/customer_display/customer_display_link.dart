@@ -254,26 +254,38 @@ class CustomerDisplayLink extends ChangeNotifier {
       _discovery!.broadcastEnabled = true;
       _announceTimer?.cancel();
       _announceTimer = Timer.periodic(const Duration(seconds: 2), (_) {
-        final token = _token;
-        if (token == null || _host.isEmpty || _port <= 0) return;
-        final packet = utf8.encode(
-          CustomerDisplayProtocol.discoveryPacket(
-            token: token,
-            host: _host,
-            port: _port,
-          ),
-        );
-        try {
-          _discovery?.send(
-            packet,
-            InternetAddress('255.255.255.255'),
-            CustomerDisplayProtocol.discoveryPort,
-          );
-        } catch (_) {}
+        unawaited(_announceDiscovery());
       });
+      unawaited(_announceDiscovery());
     } catch (e) {
       debugPrint('[CustomerDisplay] discovery unavailable: $e');
     }
+  }
+
+  /// Refresh LAN IP each tick so agents do not keep a stale host after hotspot/Wi‑Fi change.
+  Future<void> _announceDiscovery() async {
+    final token = _token;
+    if (token == null || _port <= 0) return;
+    final host = await _localIpv4() ?? _host;
+    if (host.isEmpty) return;
+    if (host != _host) {
+      _host = host;
+      notifyListeners();
+    }
+    final packet = utf8.encode(
+      CustomerDisplayProtocol.discoveryPacket(
+        token: token,
+        host: host,
+        port: _port,
+      ),
+    );
+    try {
+      _discovery?.send(
+        packet,
+        InternetAddress('255.255.255.255'),
+        CustomerDisplayProtocol.discoveryPort,
+      );
+    } catch (_) {}
   }
 
   Future<void> _startBle() async {
