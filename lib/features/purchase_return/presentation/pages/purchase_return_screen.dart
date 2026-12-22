@@ -235,7 +235,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                     fontFamily: 'Literata',
-                    color: AppTheme.grey700,
+                    color: AppColors.secondaryText(context),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -368,7 +368,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                       style: TextStyle(
                         fontSize: 12,
                         fontFamily: 'Literata',
-                        color: AppTheme.grey700,
+                        color: AppColors.secondaryText(context),
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -392,7 +392,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                           style: TextStyle(
                             fontSize: 12,
                             fontFamily: 'Literata',
-                            color: AppTheme.grey700,
+                            color: AppColors.secondaryText(context),
                           ),
                         ),
                         const Spacer(),

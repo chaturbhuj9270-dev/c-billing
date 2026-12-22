@@ -251,11 +251,11 @@ class BillItemsLineList extends StatelessWidget {
                       children: [
                         Text(
                           item.productName,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Literata',
                             fontWeight: FontWeight.w600,
                             fontSize: 12,
-                            color: AppTheme.ink,
+                            color: AppColors.primaryText(context),
                             height: 1.2,
                           ),
                           maxLines: 1,
@@ -654,11 +654,11 @@ void showEditBillItemSellPriceDialog({
                   children: [
                     Text(
                       '${localizations.edit} ${localizations.price}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Literata',
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.ink,
+                        color: AppColors.primaryText(context),
                       ),
                     ),
                     Text(

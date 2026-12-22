@@ -181,7 +181,7 @@ class _SessionLimitSheetState extends State<_SessionLimitSheet> {
   @override
   Widget build(BuildContext context) {
     final isDark = AppColors.isDark(context);
-    final titleColor = isDark ? AppTheme.darkTextPrimary : AppTheme.black87;
+    final titleColor = isDark ? AppTheme.darkTextPrimary : AppColors.primaryText(context);
     final mutedColor =
         isDark ? AppTheme.darkTextMuted : AppTheme.black.withValues(alpha: 0.58);
     final sheetBg = isDark ? AppTheme.darkCard : AppTheme.white;
@@ -397,7 +397,7 @@ class _DeviceChoiceCard extends StatelessWidget {
                 ),
                 child: Icon(
                   Icons.smartphone_outlined,
-                  color: isDark ? AppTheme.darkTextPrimary : AppTheme.black87,
+                  color: isDark ? AppTheme.darkTextPrimary : AppColors.primaryText(context),
                 ),
               ),
               const SizedBox(width: 12),
@@ -413,7 +413,7 @@ class _DeviceChoiceCard extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                         color: isDark
                             ? AppTheme.darkTextPrimary
-                            : AppTheme.black87,
+                            : AppColors.primaryText(context),
                       ),
                     ),
                     const SizedBox(height: 2),

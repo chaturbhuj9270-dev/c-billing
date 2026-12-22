@@ -456,7 +456,9 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                 fontFamily: 'Literata',
                 fontWeight: FontWeight.w500,
                 fontSize: 15,
-                color: isDestructive ? AppTheme.red : AppTheme.grey800,
+                color: isDestructive
+                    ? AppTheme.red
+                    : AppColors.primaryText(context),
               ),
             ),
           ],
@@ -1221,7 +1223,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                                   fontFamily: 'Literata',
                                   fontSize: 14,
                                   color: selectedSupplierName != null
-                                      ? AppTheme.black87
+                                      ? AppColors.primaryText(context)
                                       : AppTheme.grey,
                                 ),
                               ),
@@ -1458,7 +1460,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                     fontFamily: 'Literata',
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: date != null ? AppTheme.black87 : AppTheme.grey400,
+                    color: date != null ? AppColors.primaryText(context) : AppTheme.grey400,
                   ),
                 ),
               ],
@@ -1791,7 +1793,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                 style: TextStyle(
                   fontFamily: 'Literata',
                   fontSize: 14,
-                  color: AppTheme.grey700,
+                  color: AppColors.secondaryText(context),
                 ),
               ),
               const SizedBox(height: 16),
@@ -2412,7 +2414,7 @@ class _PurchaseDetailsBodyState extends State<_PurchaseDetailsBody> {
                     fontFamily: 'Literata',
                     fontWeight: FontWeight.w400,
                     fontSize: 13,
-                    color: AppTheme.grey700,
+                    color: AppColors.secondaryText(context),
                   ),
                 ),
               ),
@@ -2509,7 +2511,7 @@ class _PurchaseDetailsBodyState extends State<_PurchaseDetailsBody> {
                 fontSize: highlight ? 16 : 14,
                 color: highlight
                     ? AppColors.action(context)
-                    : AppTheme.grey800,
+                    : AppColors.primaryText(context),
               ),
             ),
           ),

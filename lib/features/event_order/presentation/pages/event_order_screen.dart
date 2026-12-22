@@ -1304,11 +1304,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
           builder: (context, child) {
             return Theme(
               data: Theme.of(context).copyWith(
-                colorScheme: ColorScheme.light(
-                  primary: AppColors.action(context),
-                  surface: AppColors.card(context),
-                  onSurface: AppTheme.ink,
-                ),
+                colorScheme: AppColors.pickerScheme(context),
               ),
               child: child!,
             );
@@ -1370,11 +1366,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
           builder: (context, child) {
             return Theme(
               data: Theme.of(context).copyWith(
-                colorScheme: ColorScheme.light(
-                  primary: AppColors.action(context),
-                  surface: AppColors.card(context),
-                  onSurface: AppTheme.ink,
-                ),
+                colorScheme: AppColors.pickerScheme(context),
               ),
               child: child!,
             );
@@ -1628,9 +1620,9 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                           children: [
                             Text(
                               subEvent.name,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: 'Literata',
-                                color: AppTheme.ink,
+                                color: AppColors.primaryText(context),
                                 fontWeight: FontWeight.w700,
                                 fontSize: 14,
                               ),
@@ -1754,7 +1746,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                   'Edit',
                                   style: TextStyle(
                                     fontFamily: 'Literata',
-                                    color: AppTheme.grey800,
+                                    color: AppColors.primaryText(context),
                                   ),
                                 ),
                               ],
@@ -2545,11 +2537,11 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                     alignment: Alignment.center,
                     child: Text(
                       '${item.quantity}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Literata',
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.ink,
+                        color: AppColors.primaryText(context),
                       ),
                     ),
                   ),
@@ -3007,7 +2999,9 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                 fontFamily: 'Literata',
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: isSelected ? AppTheme.white : AppTheme.grey800,
+                color: isSelected
+                    ? AppTheme.white
+                    : AppColors.primaryText(context),
               ),
             ),
           ],
@@ -3391,9 +3385,9 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             ),
             title: Text(
               editIndex != null ? 'Edit Sub-Event' : 'Add Sub-Event',
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Literata',
-                color: AppTheme.ink,
+                color: AppColors.primaryText(context),
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -3405,7 +3399,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                     controller: nameController,
                     style: TextStyle(
                       fontFamily: 'Literata',
-                      color: AppTheme.ink,
+                      color: AppColors.primaryText(context),
                     ),
                     decoration: InputDecoration(
                       labelText: 'Event Name *',
@@ -3432,7 +3426,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                     keyboardType: TextInputType.number,
                     style: TextStyle(
                       fontFamily: 'Literata',
-                      color: AppTheme.ink,
+                      color: AppColors.primaryText(context),
                     ),
                     decoration: InputDecoration(
                       labelText: 'Charges *',
@@ -3475,11 +3469,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                               ),
                               builder: (context, child) => Theme(
                                 data: Theme.of(context).copyWith(
-                                  colorScheme: ColorScheme.light(
-                                    primary: AppColors.action(context),
-                                    surface: AppColors.card(context),
-                                    onSurface: AppTheme.ink,
-                                  ),
+                                  colorScheme: AppColors.pickerScheme(context),
                                 ),
                                 child: child!,
                               ),
@@ -3509,9 +3499,9 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                   DateFormat(
                                     'dd MMM yyyy',
                                   ).format(selectedDate),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontFamily: 'Literata',
-                                    color: AppTheme.ink,
+                                    color: AppColors.primaryText(context),
                                     fontSize: 13,
                                   ),
                                 ),
@@ -3530,11 +3520,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                               initialTime: selectedTime,
                               builder: (context, child) => Theme(
                                 data: Theme.of(context).copyWith(
-                                  colorScheme: ColorScheme.light(
-                                    primary: AppColors.action(context),
-                                    surface: AppColors.card(context),
-                                    onSurface: AppTheme.ink,
-                                  ),
+                                  colorScheme: AppColors.pickerScheme(context),
                                 ),
                                 child: child!,
                               ),
@@ -3562,9 +3548,9 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                 const SizedBox(width: 8),
                                 Text(
                                   selectedTime.format(context),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontFamily: 'Literata',
-                                    color: AppTheme.ink,
+                                    color: AppColors.primaryText(context),
                                     fontSize: 13,
                                   ),
                                 ),
@@ -3581,7 +3567,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                     maxLines: 2,
                     style: TextStyle(
                       fontFamily: 'Literata',
-                      color: AppTheme.ink,
+                      color: AppColors.primaryText(context),
                     ),
                     decoration: InputDecoration(
                       labelText: 'Notes (Optional)',
@@ -3607,7 +3593,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                         'Custom Fields',
                         style: TextStyle(
                           fontFamily: 'Literata',
-                          color: AppTheme.grey700,
+                          color: AppColors.secondaryText(context),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -3747,7 +3733,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       case EventCustomColumnType.text:
         return TextField(
           controller: textControllers[column.id],
-          style: TextStyle(fontFamily: 'Literata', color: AppTheme.ink),
+          style: TextStyle(fontFamily: 'Literata', color: AppColors.primaryText(context)),
           decoration: InputDecoration(
             labelText: column.isRequired ? '${column.name} *' : column.name,
             labelStyle: TextStyle(
@@ -3766,7 +3752,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         return TextField(
           controller: textControllers[column.id],
           keyboardType: TextInputType.number,
-          style: TextStyle(fontFamily: 'Literata', color: AppTheme.ink),
+          style: TextStyle(fontFamily: 'Literata', color: AppColors.primaryText(context)),
           decoration: InputDecoration(
             labelText: column.isRequired ? '${column.name} *' : column.name,
             labelStyle: TextStyle(
@@ -3785,7 +3771,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         return TextField(
           controller: textControllers[column.id],
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          style: TextStyle(fontFamily: 'Literata', color: AppTheme.ink),
+          style: TextStyle(fontFamily: 'Literata', color: AppColors.primaryText(context)),
           decoration: InputDecoration(
             labelText: column.isRequired ? '${column.name} *' : column.name,
             labelStyle: TextStyle(
@@ -3839,7 +3825,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                   style: TextStyle(
                     fontFamily: 'Literata',
                     color: selectedDate != null
-                        ? AppTheme.ink
+                        ? AppColors.primaryText(context)
                         : AppTheme.grey600,
                   ),
                 ),
@@ -3904,17 +3890,20 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.card(context),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
+        title: Text(
           'Delete Sub-Event?',
           style: TextStyle(
             fontFamily: 'Literata',
-            color: AppTheme.ink,
+            color: AppColors.primaryText(context),
             fontWeight: FontWeight.bold,
           ),
         ),
         content: Text(
           'Are you sure you want to delete "${_subEvents[index].name}"?',
-          style: TextStyle(fontFamily: 'Literata', color: AppTheme.grey700),
+          style: TextStyle(
+            fontFamily: 'Literata',
+            color: AppColors.secondaryText(context),
+          ),
         ),
         actions: [
           TextButton(
@@ -4161,9 +4150,9 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             ),
             title: Text(
               editIndex != null ? 'Edit Product' : 'Add Product',
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Literata',
-                color: AppTheme.ink,
+                color: AppColors.primaryText(context),
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -4181,7 +4170,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                         },
                         style: TextStyle(
                           fontFamily: 'Literata',
-                          color: AppTheme.ink,
+                          color: AppColors.primaryText(context),
                         ),
                         decoration: InputDecoration(
                           labelText: 'Search Product',
@@ -4231,7 +4220,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                   fontFamily: 'Literata',
                                   color: isSelected
                                       ? AppColors.action(context)
-                                      : AppTheme.ink,
+                                      : AppColors.primaryText(context),
                                   fontWeight: isSelected
                                       ? FontWeight.w600
                                       : FontWeight.normal,
@@ -4276,9 +4265,9 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                             Expanded(
                               child: Text(
                                 item.productName,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: 'Literata',
-                                  color: AppTheme.ink,
+                                  color: AppColors.primaryText(context),
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -4293,7 +4282,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                       keyboardType: TextInputType.number,
                       style: TextStyle(
                         fontFamily: 'Literata',
-                        color: AppTheme.ink,
+                        color: AppColors.primaryText(context),
                       ),
                       decoration: InputDecoration(
                         labelText: 'Quantity *',
@@ -4316,7 +4305,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                       keyboardType: TextInputType.number,
                       style: TextStyle(
                         fontFamily: 'Literata',
-                        color: AppTheme.ink,
+                        color: AppColors.primaryText(context),
                       ),
                       decoration: InputDecoration(
                         labelText: 'Rate *',
@@ -4344,7 +4333,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                       keyboardType: TextInputType.number,
                       style: TextStyle(
                         fontFamily: 'Literata',
-                        color: AppTheme.ink,
+                        color: AppColors.primaryText(context),
                       ),
                       decoration: InputDecoration(
                         labelText: 'Discount %',
@@ -4453,17 +4442,20 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.card(context),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
+        title: Text(
           'Delete Product?',
           style: TextStyle(
             fontFamily: 'Literata',
-            color: AppTheme.ink,
+            color: AppColors.primaryText(context),
             fontWeight: FontWeight.bold,
           ),
         ),
         content: Text(
           'Are you sure you want to remove "${_orderItems[index].productName}"?',
-          style: TextStyle(fontFamily: 'Literata', color: AppTheme.grey700),
+          style: TextStyle(
+            fontFamily: 'Literata',
+            color: AppColors.secondaryText(context),
+          ),
         ),
         actions: [
           TextButton(
@@ -5317,10 +5309,10 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                       children: [
                         Text(
                           _selectedProduct!.name,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Literata',
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.ink,
+                            color: AppColors.primaryText(context),
                           ),
                         ),
                         Text(

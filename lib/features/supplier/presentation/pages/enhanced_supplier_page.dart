@@ -784,7 +784,9 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
                 fontFamily: 'Literata',
                 fontWeight: FontWeight.w500,
                 fontSize: 15,
-                color: isDestructive ? AppTheme.red : AppTheme.grey800,
+                color: isDestructive
+                    ? AppTheme.red
+                    : AppColors.primaryText(context),
               ),
             ),
           ],

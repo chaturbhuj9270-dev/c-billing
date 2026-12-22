@@ -481,7 +481,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
                 style: TextStyle(
                   fontFamily: 'Literata',
                   fontSize: 14,
-                  color: AppTheme.grey700,
+                  color: AppColors.secondaryText(context),
                 ),
               ),
               const SizedBox(height: 16),
@@ -1132,7 +1132,9 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
                 fontFamily: 'Literata',
                 fontWeight: FontWeight.w500,
                 fontSize: 15,
-                color: isDestructive ? AppTheme.red : AppTheme.grey800,
+                color: isDestructive
+                    ? AppTheme.red
+                    : AppColors.primaryText(context),
               ),
             ),
           ],

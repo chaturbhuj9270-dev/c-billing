@@ -8760,6 +8760,18 @@ class AppLocalizations {
     }
   }
 
+  String get expandAction => _tokenText(
+        EnglishLocalization.expandAction,
+        HindiLocalization.expandAction,
+        MarathiLocalization.expandAction,
+      );
+
+  String get downloadAction => _tokenText(
+        EnglishLocalization.downloadAction,
+        HindiLocalization.downloadAction,
+        MarathiLocalization.downloadAction,
+      );
+
   String get reportIssue {
     switch (languageCode) {
       case 'Hindi':
@@ -10515,6 +10527,30 @@ class AppLocalizations {
         return EnglishLocalization.measurementUnit;
     }
   }
+
+  String get selectUnit => _tokenText(
+        EnglishLocalization.selectUnit,
+        HindiLocalization.selectUnit,
+        MarathiLocalization.selectUnit,
+      );
+
+  String get searchUnits => _tokenText(
+        EnglishLocalization.searchUnits,
+        HindiLocalization.searchUnits,
+        MarathiLocalization.searchUnits,
+      );
+
+  String get noUnitsFound => _tokenText(
+        EnglishLocalization.noUnitsFound,
+        HindiLocalization.noUnitsFound,
+        MarathiLocalization.noUnitsFound,
+      );
+
+  String get noUnitsAvailable => _tokenText(
+        EnglishLocalization.noUnitsAvailable,
+        HindiLocalization.noUnitsAvailable,
+        MarathiLocalization.noUnitsAvailable,
+      );
 
   String get warrantyPeriod {
     switch (languageCode) {
@@ -18158,6 +18194,48 @@ class AppLocalizations {
         EnglishLocalization.remoteQrUnpaired,
         HindiLocalization.remoteQrUnpaired,
         MarathiLocalization.remoteQrUnpaired,
+      );
+
+  String get remoteQrPairTitle => _tokenText(
+        EnglishLocalization.remoteQrPairTitle,
+        HindiLocalization.remoteQrPairTitle,
+        MarathiLocalization.remoteQrPairTitle,
+      );
+
+  String get remoteQrShowPairingQr => _tokenText(
+        EnglishLocalization.remoteQrShowPairingQr,
+        HindiLocalization.remoteQrShowPairingQr,
+        MarathiLocalization.remoteQrShowPairingQr,
+      );
+
+  String get remoteQrHelp => _tokenText(
+        EnglishLocalization.remoteQrHelp,
+        HindiLocalization.remoteQrHelp,
+        MarathiLocalization.remoteQrHelp,
+      );
+
+  String get remoteQrHelpTitle => _tokenText(
+        EnglishLocalization.remoteQrHelpTitle,
+        HindiLocalization.remoteQrHelpTitle,
+        MarathiLocalization.remoteQrHelpTitle,
+      );
+
+  String get remoteQrHelpMessage => _tokenText(
+        EnglishLocalization.remoteQrHelpMessage,
+        HindiLocalization.remoteQrHelpMessage,
+        MarathiLocalization.remoteQrHelpMessage,
+      );
+
+  String get remoteQrDownloadAgent => _tokenText(
+        EnglishLocalization.remoteQrDownloadAgent,
+        HindiLocalization.remoteQrDownloadAgent,
+        MarathiLocalization.remoteQrDownloadAgent,
+      );
+
+  String get remoteQrPlayStoreFailed => _tokenText(
+        EnglishLocalization.remoteQrPlayStoreFailed,
+        HindiLocalization.remoteQrPlayStoreFailed,
+        MarathiLocalization.remoteQrPlayStoreFailed,
       );
 
   String _tokenText(String english, String hindi, String marathi) {

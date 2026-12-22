@@ -672,7 +672,7 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
         style: TextStyle(
           fontFamily: 'Literata',
           fontWeight: FontWeight.w600,
-          color: color ?? AppTheme.grey800,
+          color: color ?? AppColors.primaryText(context),
         ),
       ),
       onTap: onTap,

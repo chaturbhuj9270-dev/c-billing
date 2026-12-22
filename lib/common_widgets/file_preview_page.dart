@@ -1672,7 +1672,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               fontFamily: 'Literata',
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: AppTheme.grey700,
+              color: AppColors.secondaryText(context),
             ),
           ),
           const SizedBox(height: 6),
@@ -1786,7 +1786,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                 fontFamily: 'Literata',
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.grey700,
+                color: AppColors.secondaryText(context),
               ),
             ),
             const SizedBox(height: 8),
@@ -2124,10 +2124,10 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               const SizedBox(height: 8),
               Text(
                 'Page $pageNumber of $_totalPages',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Literata',
                   fontSize: 11,
-                  color: AppTheme.grey700,
+                  color: AppColors.secondaryText(context),
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -2156,10 +2156,10 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             child: Center(
               child: Text(
                 'Page $pageNumber of $_totalPages',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Literata',
                   fontSize: 11,
-                  color: AppTheme.grey700,
+                  color: AppColors.secondaryText(context),
                   fontWeight: FontWeight.w500,
                 ),
               ),

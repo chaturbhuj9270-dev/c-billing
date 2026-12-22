@@ -65,9 +65,12 @@ class _StockReportSettingsPageState extends State<StockReportSettingsPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text(
+            child: Text(
               'Cancel',
-              style: TextStyle(fontFamily: 'Literata', color: AppTheme.grey),
+              style: TextStyle(
+                fontFamily: 'Literata',
+                color: AppColors.mutedText(context),
+              ),
             ),
           ),
           ElevatedButton(
@@ -184,7 +187,7 @@ class _StockReportSettingsPageState extends State<StockReportSettingsPage> {
                           fontFamily: 'Literata',
                           fontWeight: FontWeight.w400,
                           fontSize: 12,
-                          color: AppTheme.grey600,
+                          color: AppColors.secondaryText(context),
                         ),
                       ),
                     ],
@@ -234,7 +237,7 @@ class _StockReportSettingsPageState extends State<StockReportSettingsPage> {
                       style: TextStyle(
                         fontFamily: 'Literata',
                         fontSize: 13,
-                        color: AppTheme.grey600,
+                        color: AppColors.secondaryText(context),
                       ),
                     ),
                   ),
@@ -314,7 +317,9 @@ class _StockReportSettingsPageState extends State<StockReportSettingsPage> {
             fontFamily: 'Literata',
             fontWeight: FontWeight.w600,
             fontSize: 14,
-            color: column.isVisible ? AppTheme.black87 : AppTheme.grey600,
+            color: column.isVisible
+                ? AppColors.primaryText(context)
+                : AppColors.secondaryText(context),
           ),
         ),
         subtitle: Text(
@@ -322,7 +327,7 @@ class _StockReportSettingsPageState extends State<StockReportSettingsPage> {
           style: TextStyle(
             fontFamily: 'Literata',
             fontSize: 11,
-            color: AppTheme.grey,
+            color: AppColors.mutedText(context),
           ),
         ),
         trailing: Switch(

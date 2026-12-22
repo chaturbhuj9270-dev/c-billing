@@ -973,7 +973,7 @@ class _LoginPageV2State extends State<LoginPageV2>
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w400,
-            color: AppTheme.grey700,
+            color: AppColors.secondaryText(context),
             fontFamily: 'Literata',
           ),
         ),

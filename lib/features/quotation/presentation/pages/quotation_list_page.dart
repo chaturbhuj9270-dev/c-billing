@@ -249,7 +249,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                       fontFamily: 'Literata',
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.grey700,
+                      color: AppColors.secondaryText(context),
                     ),
                   ),
                 ],

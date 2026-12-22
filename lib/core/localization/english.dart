@@ -1,7 +1,7 @@
 class EnglishLocalization {
   // App General
   static const String appName = 'C-BILLINGS';
-  static const String tagline = 'THE PREMIUM BUSINESS SOLUTION';
+  static const String tagline = 'Premium Business Solution';
 
   // Dashboard
   static const String dashboard = 'Dashboard';
@@ -771,7 +771,7 @@ class EnglishLocalization {
   // ═══════════════════════════════════════════════════ Auth Pages (Login/Signup/Change Password) ═══════════════════════════════════════════════════
   static const String welcomeBackLogin = 'Welcome Back';
   static const String signInToAccount = 'Sign in to your account';
-  static const String backboneOfBusiness = 'The Premium Business Solution';
+  static const String backboneOfBusiness = 'Premium Business Solution';
   static const String enterEmailPhone = 'Enter email/phone and password';
   static const String password = 'Password';
   static const String forgotPasswordQuestion = 'Forgot password?';
@@ -932,6 +932,8 @@ class EnglishLocalization {
   // Action Menu
   static const String options = 'Options';
   static const String reportIssue = 'Debug';
+  static const String expandAction = 'Expand';
+  static const String downloadAction = 'Download';
 
   // Purchase History Screen
   static const String purchaseHistory = 'Purchase History';
@@ -1095,6 +1097,10 @@ class EnglishLocalization {
   static const String mfgDate = 'Mfg. Date';
   static const String purchaseQuantity = 'Purchase Quantity';
   static const String measurementUnit = 'Measurement Unit';
+  static const String selectUnit = 'Select unit';
+  static const String searchUnits = 'Search units';
+  static const String noUnitsFound = 'No units found';
+  static const String noUnitsAvailable = 'No units available';
   static const String warrantyPeriod = 'Warranty Period';
   static const String selectText = 'Select';
   static const String pricing = 'Pricing';
@@ -2201,4 +2207,12 @@ class EnglishLocalization {
   static const String remoteQrWaiting = 'Waiting for the QR agent app';
   static const String remoteQrUnpair = 'Disconnect QR agent';
   static const String remoteQrUnpaired = 'QR agent disconnected';
+  static const String remoteQrPairTitle = 'Pair QR agent';
+  static const String remoteQrShowPairingQr = 'Show pairing QR';
+  static const String remoteQrHelp = 'Help';
+  static const String remoteQrHelpTitle = 'How to pair';
+  static const String remoteQrHelpMessage =
+      'Download CB-Agent from Play Store and scan this QR in the app.';
+  static const String remoteQrDownloadAgent = 'Download CB-Agent';
+  static const String remoteQrPlayStoreFailed = 'Could not open Play Store';
 }

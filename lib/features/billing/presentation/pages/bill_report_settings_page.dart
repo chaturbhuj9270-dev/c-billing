@@ -192,7 +192,10 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
             onPressed: () => Navigator.pop(context, false),
             child: Text(
               _localizations.cancel,
-              style: TextStyle(fontFamily: 'Literata', color: AppTheme.grey600),
+              style: TextStyle(
+                fontFamily: 'Literata',
+                color: AppColors.secondaryText(context),
+              ),
             ),
           ),
           ElevatedButton(
@@ -370,7 +373,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
                     fontFamily: 'Literata',
                     fontWeight: FontWeight.w400,
                     fontSize: 13,
-                    color: AppTheme.grey600,
+                    color: AppColors.secondaryText(context),
                   ),
                 ),
               ],
@@ -459,7 +462,9 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
             fontFamily: 'Literata',
             fontWeight: FontWeight.w600,
             fontSize: 15,
-            color: effectiveVisible ? AppTheme.black87 : AppTheme.grey600,
+            color: effectiveVisible
+                ? AppColors.primaryText(context)
+                : AppColors.secondaryText(context),
           ),
         ),
         subtitle: Text(
@@ -469,7 +474,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
           style: TextStyle(
             fontFamily: 'Literata',
             fontSize: 12,
-            color: AppTheme.grey,
+            color: AppColors.mutedText(context),
           ),
         ),
         trailing: Transform.scale(
@@ -536,7 +541,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
                   _localizations.columnSelectionTip,
                   style: TextStyle(
                     fontSize: 12,
-                    color: AppTheme.grey600,
+                    color: AppColors.secondaryText(context),
                     fontFamily: 'Literata',
                     height: 1.4,
                   ),

@@ -38,6 +38,7 @@ import '../../../billing/domain/utils/medical_storage_location.dart';
 import 'purchase_settings_page.dart';
 import 'invoice_scanner_page.dart';
 import '../widgets/purchase_company_pick_sheet.dart';
+import '../widgets/purchase_unit_pick_sheet.dart';
 import '../widgets/quick_add_party_sheet.dart';
 import '../../domain/utils/quick_add_party_logic.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
@@ -958,7 +959,7 @@ class _PurchasePageState extends State<PurchasePage>
                     style: TextStyle(
                       fontFamily: 'Literata',
                       color: currentValue != null
-                          ? AppTheme.black87
+                          ? AppColors.primaryText(context)
                           : AppTheme.grey600,
                       fontSize: 14,
                     ),
@@ -3322,19 +3323,20 @@ class _PurchasePageState extends State<PurchasePage>
           ),
           const SizedBox(height: 14),
           // Master unit (pack) or flat subunit from Settings → available units.
-          _buildChipSelector(
+          // Dropdown opens a unit drawer; selection still goes through
+          // _onPurchaseUnitSelected so pack conversion and totals stay the same.
+          _buildUnitDropdown(
             label: _buyAsPack
                 ? _localizations.masterUnitPurchaseLabel
                 : _localizations.measurementUnit,
             options: _purchaseUnitChipOptions,
             selectedValue: _buyAsPack ? _purchasePackUnit : _selectedUnit,
             onSelected: _onPurchaseUnitSelected,
-            color: AppColors.accent(context),
             icon: Icons.straighten_rounded,
           ),
           if (_buyAsPack) ...[
             const SizedBox(height: 12),
-            _buildChipSelector(
+            _buildUnitDropdown(
               label: _localizations.subunitPurchaseLabel(
                 _purchasePackUnit ?? 'pack',
               ),
@@ -3344,7 +3346,6 @@ class _PurchasePageState extends State<PurchasePage>
                 _selectedUnit = unit;
                 _calculateTotal();
               }),
-              color: AppTheme.toneCyan,
               icon: Icons.inventory_2_outlined,
             ),
           ],
@@ -3753,12 +3754,7 @@ class _PurchasePageState extends State<PurchasePage>
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.light(
-              primary: AppColors.action(context),
-              onPrimary: AppTheme.white,
-              surface: AppColors.card(context),
-              onSurface: AppTheme.black,
-            ),
+            colorScheme: AppColors.pickerScheme(context),
           ),
           child: child!,
         );
@@ -3852,6 +3848,79 @@ class _PurchasePageState extends State<PurchasePage>
   }
 
   // Chip selector widget
+  Widget _buildUnitDropdown({
+    required String label,
+    required List<String> options,
+    required String? selectedValue,
+    required ValueChanged<String> onSelected,
+    required IconData icon,
+  }) {
+    final selected = selectedValue?.trim() ?? '';
+    final hasValue = selected.isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            fontFamily: 'Literata',
+            color: AppColors.secondaryText(context),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Material(
+          color: AppColors.isDark(context)
+              ? AppColors.inputFill(context)
+              : AppTheme.grey100,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            onTap: () async {
+              final picked = await PurchaseUnitPickSheet.show(
+                context,
+                title: label,
+                units: options,
+                selected: hasValue ? selected : null,
+              );
+              if (picked == null || !mounted) return;
+              onSelected(picked);
+            },
+            borderRadius: BorderRadius.circular(16),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              child: Row(
+                children: [
+                  Icon(icon, size: 18, color: AppColors.mutedText(context)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      hasValue ? selected : _localizations.selectUnit,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        color: hasValue
+                            ? AppColors.fieldText(context)
+                            : AppColors.fieldHint(context),
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    color: AppColors.secondaryText(context),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildChipSelector<T>({
     required String label,
     required List<T> options,

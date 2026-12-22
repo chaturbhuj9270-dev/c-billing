@@ -2494,7 +2494,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
               style: TextStyle(
                 fontFamily: 'Literata',
                 fontSize: 13,
-                color: AppTheme.grey700,
+                color: AppColors.secondaryText(context),
                 height: 1.4,
               ),
             ),
@@ -2797,7 +2797,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                 fontFamily: 'Literata',
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.grey700,
+                color: AppColors.secondaryText(context),
               ),
             ),
           ),

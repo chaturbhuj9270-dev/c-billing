@@ -1987,7 +1987,7 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.grey700,
+                  color: AppColors.secondaryText(context),
                   fontFamily: 'Literata',
                 ),
               ),

@@ -587,6 +587,18 @@ class AppColors {
   static Color fieldHint(BuildContext context) =>
       isDark(context) ? AppTheme.darkTextSecondary : AppTheme.grey600;
 
+  /// Date/time picker colors that stay readable on the current card surface.
+  static ColorScheme pickerScheme(BuildContext context) {
+    final dark = isDark(context);
+    final scheme = dark ? const ColorScheme.dark() : const ColorScheme.light();
+    return scheme.copyWith(
+      primary: action(context),
+      onPrimary: AppTheme.white,
+      surface: card(context),
+      onSurface: primaryText(context),
+    );
+  }
+
   static Color border(BuildContext context) => isDark(context)
       ? AppTheme.darkBorder
       : AppTheme.grey.withValues(alpha: 0.2);

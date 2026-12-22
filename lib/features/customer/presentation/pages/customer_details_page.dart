@@ -1336,7 +1336,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
                     mode.displayName,
                     style: TextStyle(
                       fontFamily: 'Literata',
-                      color: isSelected ? AppTheme.white : AppTheme.black87,
+                      color: isSelected ? AppTheme.white : AppColors.primaryText(context),
                     ),
                   ),
                   selected: isSelected,

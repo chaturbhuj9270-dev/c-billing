@@ -197,11 +197,11 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                                                   .instance
                                                   .currentLanguage,
                                             ).showEvents,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontFamily: 'Literata',
                                               fontSize: 16,
                                               fontWeight: FontWeight.w600,
-                                              color: AppTheme.ink,
+                                              color: AppColors.primaryText(context),
                                             ),
                                           ),
                                           const SizedBox(height: 2),
@@ -315,11 +315,11 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                                             .instance
                                             .currentLanguage,
                                       ).howItWorks,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontFamily: 'Literata',
                                         fontSize: 14,
                                         fontWeight: FontWeight.w600,
-                                        color: AppTheme.ink,
+                                        color: AppColors.primaryText(context),
                                       ),
                                     ),
                                     const SizedBox(height: 4),
@@ -332,7 +332,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                                       style: TextStyle(
                                         fontFamily: 'Literata',
                                         fontSize: 12,
-                                        color: AppTheme.grey700,
+                                        color: AppColors.secondaryText(context),
                                         height: 1.5,
                                       ),
                                     ),
@@ -409,11 +409,11 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                                               .instance
                                               .currentLanguage,
                                         ).customFields,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontFamily: 'Literata',
                                           fontSize: 16,
                                           fontWeight: FontWeight.w600,
-                                          color: AppTheme.ink,
+                                          color: AppColors.primaryText(context),
                                         ),
                                       ),
                                       const SizedBox(height: 2),
@@ -543,7 +543,9 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                 fontFamily: 'Literata',
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
-                color: isSelected ? _primaryColor : AppTheme.grey800,
+                color: isSelected
+                    ? _primaryColor
+                    : AppColors.primaryText(context),
               ),
             ),
             const SizedBox(height: 4),

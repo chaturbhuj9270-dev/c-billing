@@ -1218,7 +1218,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                             fontFamily: 'Literata',
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.grey700,
+                            color: AppColors.secondaryText(context),
                           ),
                         ),
                       ),
@@ -1671,7 +1671,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                   style: TextStyle(
                     fontFamily: 'Literata',
                     fontSize: 12,
-                    color: AppTheme.grey700,
+                    color: AppColors.secondaryText(context),
                   ),
                 ),
                 SizedBox(width: 12),
@@ -1978,7 +1978,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: 'Literata',
                   fontSize: 14,
-                  color: AppTheme.grey700,
+                  color: AppColors.secondaryText(context),
                 ),
               ),
               const SizedBox(height: 16),

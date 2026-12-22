@@ -242,7 +242,7 @@ class _PrinterSelectionWidgetState extends State<PrinterSelectionWidget> {
             style: TextStyle(
               fontFamily: 'Literata',
               fontSize: 13,
-              color: AppTheme.grey700,
+              color: AppColors.secondaryText(context),
             ),
           ),
           const SizedBox(width: 16),

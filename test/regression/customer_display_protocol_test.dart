@@ -68,6 +68,12 @@ void main() {
     ).readAsStringSync();
     expect(settings.contains('setRemoteQrEnabled'), isTrue);
     expect(settings.contains('_localizations.enableRemoteQr'), isTrue);
-    expect(settings.contains('BarcodeWidget'), isTrue);
+    expect(settings.contains('showRemoteQrPairingSheet'), isTrue);
+    final pairing = File(
+      'lib/features/billing/presentation/widgets/remote_qr_pairing_sheet.dart',
+    ).readAsStringSync();
+    expect(pairing.contains('BarcodeWidget'), isTrue);
+    expect(pairing.contains('remoteQrHelpMessage'), isTrue);
+    expect(pairing.contains('CustomerTransactionOfflineController'), isFalse);
   });
 }

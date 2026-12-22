@@ -1420,7 +1420,7 @@ class _ThemeDialogState extends State<_ThemeDialog> {
               : null,
         ),
         child: isCustom && !selected
-            ? Icon(Icons.add_rounded, color: AppTheme.grey700, size: 22)
+            ? Icon(Icons.add_rounded, color: AppColors.secondaryText(context), size: 22)
             : selected
                 ? const Icon(Icons.check_rounded, color: AppTheme.white, size: 22)
                 : null,
@@ -1621,7 +1621,7 @@ class _LanguageDialog extends StatelessWidget {
                       fontFamily: 'Literata',
                       color: isSelected
                           ? AppTheme.amber900
-                          : AppTheme.black87,
+                          : AppColors.primaryText(context),
                     ),
                   ),
                   Text(

@@ -366,7 +366,7 @@ class _EventOrderCustomColumnsPageState
                               ? Icons.visibility_off_rounded
                               : Icons.visibility_rounded,
                           size: 20,
-                          color: AppTheme.grey700,
+                          color: AppColors.secondaryText(context),
                         ),
                         const SizedBox(width: 12),
                         Text(column.isActive ? 'Disable' : 'Enable'),

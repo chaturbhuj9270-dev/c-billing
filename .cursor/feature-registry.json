@@ -2042,7 +2042,7 @@
         "lib/common_widgets/twinkling_slogan.dart"
       ],
       "invariants": [
-        "The splash tagline uses the same style as the login screen: TwinklingSlogan (magenta-pink fill, gold outline, twinkle) in Literata italic w400 with the backboneOfBusiness text ('The Premium Business Solution' in English, with Hindi and Marathi translations), via _buildSplashTagline. It is display-only and must not change layout of the logo, title or footer.",
+        "The splash tagline uses the same style as the login screen: TwinklingSlogan (magenta-pink fill, gold outline, twinkle) in Literata italic w400 with the backboneOfBusiness text ('Premium Business Solution' in English, with Hindi and Marathi translations), via _buildSplashTagline. It is display-only and must not change layout of the logo, title or footer.",
         "The splash footer shows 'PREMIUM BUSINESS SOLUTIONS' and only the phone number (no location text).",
         "The splash animations (logo, name, tagline fade) and the auto-navigation after startup are unchanged."
       ],
@@ -2053,7 +2053,7 @@
         },
         {
           "file": "lib/core/localization/english.dart",
-          "contains": "THE PREMIUM BUSINESS SOLUTION"
+          "contains": "Premium Business Solution"
         },
         {
           "file": "lib/core/ui/splash_page.dart",
@@ -5958,7 +5958,7 @@
         "Pack buy defaults GST to includeGst (Exclude GST toggle OFF); toggle ON uses excludeGst. Both paths reuse PurchaseTaxCalculator / PurchaseLineTotal. Non-pack buys keep Excluding/Including chips + shop/product GstModeResolver. No separate pack GST rate. Customer ledger still written only via CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots().",
         "Pack buy leaves pack sale and item sale empty on product/unit select (user must enter both); never auto-fill sale from purchase cost.",
         "Items-in-pack (e.g. Ltr per Box) starts empty for new pack selection; the pack pricing UI stays visible while the field is empty or being edited (gated on pack unit selected, not unitsPerPack > 1). Save requires unitsPerPack > 1 when pack is selected.",
-        "Strip>>Tablet: selecting Strip (chip or product.unit=Strip) shows unitsPerPack + Purchase/Strip + auto ₹/Tablet + Sale/Strip and Sale/Tablet (loose); totals use PackPurchasePricing / PurchaseLineTotal pack path.",
+        "Strip>>Tablet: selecting Strip (unit dropdown or product.unit=Strip) shows unitsPerPack + Purchase/Strip + auto ₹/Tablet + Sale/Strip and Sale/Tablet (loose); totals use PackPurchasePricing / PurchaseLineTotal pack path.",
         "Billing cart shows sale unit chips for pack vs base (same idea as purchase/add-items dialog); chosen sellUnit is what Bill Report Settings Unit column and invoice PDF print via displayUnit / PrintBillItem.displayUnitLabel.",
         "Optional nested pack (Box\u2192Bottle\u2192base): innerUnit/innerUnitsPerPack/baseQtyPerInner nullable; when unset, single-level pack behaviour unchanged. Effective unitsPerPack = innerUnitsPerPack \u00d7 baseQtyPerInner is persisted so PackUnitConversion.toBaseQuantity / hasPack keep working. FIFO/stock stay base-only. Billing may sell Box/Bottle/base when nested configured.",
         "Edit Purchase for pack products shows the same master/subunit pricing fields as Add (units-per-master, Purchase ₹/master, auto ₹/subunit, Sale ₹/master, Sale ₹/subunit) via PackPurchasePricing.seedEditPackForm / resolveEditPackSave; FIFO batch still stores base qty and base unit cost. Non-pack edits keep the flat purchase+sale row.",
@@ -6291,6 +6291,7 @@
         "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
         "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
         "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+        "lib/features/inventory_management/presentation/widgets/purchase_unit_pick_sheet.dart",
         "lib/features/inventory_management/domain/utils/purchase_unit_chip_order.dart",
         "lib/features/billing/presentation/pages/billing_page.dart",
         "lib/features/product/offline/entities/product_entity.dart",
@@ -6313,7 +6314,7 @@
         "UnitCatalogService.isPackContainer does not require isActive. setPackContainer ensures the catalog row exists, re-activates when marking pack, and adds the unit to purchase availableUnits. Available Units toggles also call setUnitActive; enabling a pack-family / built-in pack name persists isPackContainer + defaultSubUnit so Add Purchase never shows flat ₹/Strip without tablets-per-strip.",
         "Purchase Settings unit chips come from UnitCatalogService catalog (catalogUnitNames / packContainerDefinitions), not PurchaseSettingsService.builtInUnits as the sole UI source. builtInUnits only seed an empty catalog via _buildDefaultCatalog / ensureCatalogSeeded when empty; non-empty catalogs are not force-filled with every built-in.",
         "Settings UI groups enable/disable chips as Master units vs Subunits via UnitFamily.splitMasterAndSubunits (isPackContainer / pack-family aliases) — not Weight/Volume/Length/Count/Other as the primary UX. Add Custom asks Master vs Subunit; Master requires defaultSubUnit from enabled base units. Default unit chips are enabled units only. UnitFamily.groupNames remains for catalog education/tests.",
-        "Add Purchase measurement-unit chip row (_purchaseUnitChipOptions) and pack stock-unit chips (_baseStockUnitOptions) order the currently selected unit first via orderUnitsWithSelectedFirst (case-insensitive) so the selection is visible without scrolling; membership still comes from availableUnits.",
+        "Add Purchase measurement-unit and pack stock-unit selection show a dropdown. Tapping it opens a drawer of units from _purchaseUnitChipOptions / _baseStockUnitOptions; the user picks one unit there. Those lists still order the currently selected unit first via orderUnitsWithSelectedFirst (case-insensitive); membership still comes from availableUnits. Master/measurement picks still call _onPurchaseUnitSelected; pack stock-unit picks still set _selectedUnit and recalculate totals, so pack conversion, FIFO base qty and ledger math stay unchanged.",
         "Add Purchase uses PackPurchasePricing.resolvePackBuySelection so product.unit=Strip (or other pack container) without packUnit still opens pack UI (units-per-pack + ₹/Strip + ₹/Tablet sale). Correct Strip→Tablet masters keep stock as Tablet."
       ],
       "anchors": [
@@ -6324,6 +6325,14 @@
         {
           "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
           "contains": "orderUnitsWithSelectedFirst(units, selected: current)"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "PurchaseUnitPickSheet.show"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/purchase_unit_pick_sheet.dart",
+          "contains": "showAppFormSheet"
         },
         {
           "file": "lib/core/services/purchase_settings_service.dart",
@@ -6505,6 +6514,11 @@
           "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
           "contains": "unitFamilyMass",
           "why": "do not resurrect Weight/Volume/Length section titles as the settings chip grouping"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/purchase_unit_pick_sheet.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "unit picker drawer is selection-only and must not write the customer ledger"
         }
       ],
       "tests": [
@@ -6514,6 +6528,7 @@
         "test/regression/unit_family_settings_test.dart",
         "test/regression/master_subunit_settings_test.dart",
         "test/regression/purchase_gst_edit_and_unit_order_test.dart",
+        "test/regression/purchase_unit_dropdown_test.dart",
         "test/regression/strip_tablet_pack_flow_test.dart",
         "test/regression/unit_catalog_selection_sync_test.dart"
       ]
@@ -8147,11 +8162,13 @@
         "lib/features/billing/presentation/pages/customer_display_settings_page.dart",
         "lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart",
         "lib/features/event_order/presentation/widgets/event_order_payment_qr_sheet.dart",
-        "lib/features/billing/presentation/pages/bill_settings_page.dart"
+        "lib/features/billing/presentation/pages/bill_settings_page.dart",
+        "lib/features/billing/presentation/widgets/remote_qr_pairing_sheet.dart"
       ],
       "invariants": [
         "Customer display pairing and QR push never write bills, stock, or CustomerTransactionOfflineController.",
         "Bill Settings Remote QR generates a WiFi pairing QR. The QR agent scans it once and stays connected whenever both apps are on.",
+        "Enabling Remote QR in Bill Settings opens a pairing drawer that shows the WiFi pairing QR. A help icon explains downloading CB-Agent from Play Store and scanning that QR in the agent app.",
         "Bill payment QR still uses billAmountToPay, including pending remainder on partial payments.",
         "Event and sales order QR still uses the selected Advance, Pending, or Total amount.",
         "View QR still opens the cashier sheet. If Remote QR is on and the agent is connected, the same UPI QR is shown on the agent app.",
@@ -8191,6 +8208,18 @@
           "contains": "setRemoteQrEnabled"
         },
         {
+          "file": "lib/features/billing/presentation/pages/bill_settings_page.dart",
+          "contains": "showRemoteQrPairingSheet"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/remote_qr_pairing_sheet.dart",
+          "contains": "BarcodeWidget"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/remote_qr_pairing_sheet.dart",
+          "contains": "remoteQrHelpMessage"
+        },
+        {
           "file": "lib/core/customer_display/customer_display_protocol.dart",
           "contains": "wifiPort = 17890"
         },
@@ -8209,10 +8238,16 @@
           "file": "lib/core/customer_display/customer_display_link.dart",
           "contains": "addPaymentTransaction",
           "why": "customer display is view-only and must not record payment"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/remote_qr_pairing_sheet.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "pairing drawer is display-only and must not write the customer ledger"
         }
       ],
       "tests": [
         "test/regression/customer_display_protocol_test.dart",
+        "test/regression/remote_qr_pairing_drawer_test.dart",
         "test/regression/bill_payment_qr_draft_test.dart",
         "test/regression/bill_payment_qr_ledger_guard_test.dart"
       ]
@@ -8266,13 +8301,17 @@
         "lib/common_widgets/master_data_form.dart",
         "lib/features/dashboard/presentation/pages/profile_page.dart",
         "lib/features/shop/presentation/pages/shop_details_page.dart",
-        "lib/features/inventory_management/presentation/widgets/product_filter_widget.dart"
+        "lib/features/inventory_management/presentation/widgets/product_filter_widget.dart",
+        "lib/features/inventory_management/presentation/pages/stock_report_settings_page.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_report_settings_page.dart",
+        "lib/features/billing/presentation/pages/bill_report_settings_page.dart"
       ],
       "invariants": [
         "Empty text fields show a placeholder (hintText, or the field label when no dedicated hint exists). Shop Details bank, contact and profile fields keep localized enter-* hints in English, Hindi and Marathi.",
         "Typed field values use AppColors.fieldText / primary text. Placeholders use AppColors.fieldHint. Filled values must not use grey900, grey600 or muted placeholder colors.",
         "Filled action controls (profile Save Changes, profile camera badge, product sort-direction button, count badges) use AppColors.action with white foreground so icons stay visible in dark and light themes. AppColors.accent is for emphasis text, not a dark-theme fill behind white icons.",
-        "Theme inputDecorationTheme sets hintStyle, labelStyle and icon colors for both brightnesses. Save, ledger, sync and localization behaviour stay unchanged."
+        "Theme inputDecorationTheme sets hintStyle, labelStyle and icon colors for both brightnesses. Save, ledger, sync and localization behaviour stay unchanged.",
+        "Screen labels use theme text colors, not hardcoded black87 or ink. Stock, purchase and bill report column names use AppColors.primaryText when visible and AppColors.secondaryText when hidden, so enabled labels stay readable on dark cards. Date/time pickers that paint on the card surface use AppColors.pickerScheme."
       ],
       "anchors": [
         {
@@ -8282,6 +8321,22 @@
         {
           "file": "lib/core/theme/app_theme.dart",
           "contains": "static Color fieldHint(BuildContext context)"
+        },
+        {
+          "file": "lib/core/theme/app_theme.dart",
+          "contains": "static ColorScheme pickerScheme(BuildContext context)"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/stock_report_settings_page.dart",
+          "contains": "AppColors.primaryText(context)"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_report_settings_page.dart",
+          "contains": "AppColors.primaryText(context)"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/bill_report_settings_page.dart",
+          "contains": "AppColors.primaryText(context)"
         },
         {
           "file": "lib/core/theme/app_theme.dart",
@@ -8318,10 +8373,76 @@
           "file": "lib/features/inventory_management/presentation/widgets/product_filter_widget.dart",
           "contains": "color: AppColors.accent(context),\n          borderRadius: BorderRadius.circular(12)",
           "why": "dark-theme accent is near-white, so a white sort arrow on that fill disappeared"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/stock_report_settings_page.dart",
+          "contains": "AppTheme.black87",
+          "why": "enabled stock report column labels used near-black text and vanished on the dark theme"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_report_settings_page.dart",
+          "contains": "AppTheme.black87",
+          "why": "enabled purchase report column labels used near-black text and vanished on the dark theme"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/bill_report_settings_page.dart",
+          "contains": "AppTheme.black87",
+          "why": "enabled bill report column labels used near-black text and vanished on the dark theme"
         }
       ],
       "tests": [
         "test/regression/form_field_contrast_test.dart"
+      ]
+    },
+    {
+      "id": "header-options-drawer",
+      "name": "Three-dot Options menu opens a drawer",
+      "files": [
+        "lib/common_widgets/action_menu.dart",
+        "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+        "lib/core/localization/english.dart",
+        "lib/core/localization/hindi.dart",
+        "lib/core/localization/marathi.dart",
+        "lib/core/localization/app_localizations.dart"
+      ],
+      "invariants": [
+        "The header three-dot button opens an Options drawer (showAppFormSheet) listing the same actions that used to sit in the popup: Expand, Download, Settings, Report Settings, Language, and Debug when those callbacks are provided.",
+        "Purchase Options still expand the purchase screen, download via PurchaseScreenActions.download, open Purchase Settings and Purchase Report Settings, and open the language dialog. Billing and Stock keep their own Expand / Download / settings callbacks.",
+        "Choosing an option closes the drawer first, then runs the existing callback. Options UI never writes bills, stock, or CustomerTransactionOfflineController.",
+        "expandAction and downloadAction exist in english, hindi and marathi."
+      ],
+      "anchors": [
+        {
+          "file": "lib/common_widgets/action_menu.dart",
+          "contains": "showAppFormSheet"
+        },
+        {
+          "file": "lib/common_widgets/action_menu.dart",
+          "contains": "Icons.more_vert_rounded"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "PurchaseScreenActions.download()"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "onLanguageTap: _showLanguageDialog"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/common_widgets/action_menu.dart",
+          "contains": "PopupMenuButton",
+          "why": "the three-dot Options menu must open a drawer, not a popup"
+        },
+        {
+          "file": "lib/common_widgets/action_menu.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "options drawer is navigation-only and must not write the customer ledger"
+        }
+      ],
+      "tests": [
+        "test/regression/action_menu_drawer_test.dart"
       ]
     }
   ]

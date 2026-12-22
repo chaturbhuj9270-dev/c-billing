@@ -498,7 +498,7 @@ class _ReportPageState extends State<ReportPage>
                   style: TextStyle(
                     fontSize: 12,
                     fontFamily: 'Literata',
-                    color: AppTheme.grey700,
+                    color: AppColors.secondaryText(context),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -1288,7 +1288,7 @@ class _ReportPageState extends State<ReportPage>
         fontSize: 12,
         fontWeight: FontWeight.w700,
         fontFamily: 'Literata',
-        color: AppTheme.grey700,
+        color: AppColors.secondaryText(context),
       ),
     );
   }
@@ -1571,7 +1571,7 @@ class _ReportPageState extends State<ReportPage>
                                 fontFamily: 'Literata',
                                 fontWeight: FontWeight.w600,
                                 fontSize: 14,
-                                color: selected ? AppColors.action(context) : AppTheme.black87,
+                                color: selected ? AppColors.action(context) : AppColors.primaryText(context),
                               ),
                             ),
                             subtitle: p.companyName.isNotEmpty
@@ -1736,7 +1736,7 @@ class _ReportPageState extends State<ReportPage>
                                 fontFamily: 'Literata',
                                 fontWeight: FontWeight.w600,
                                 fontSize: 14,
-                                color: selected ? AppColors.action(context) : AppTheme.black87,
+                                color: selected ? AppColors.action(context) : AppColors.primaryText(context),
                               ),
                             ),
                             subtitle: Text(

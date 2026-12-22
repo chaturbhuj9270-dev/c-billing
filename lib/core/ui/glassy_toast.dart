@@ -226,7 +226,7 @@ class _GlassyToastWidgetState extends State<_GlassyToastWidget>
     final iconData = widget.icon ?? GlassyToastStyle.defaultIcon(widget.kind);
     final screenW = MediaQuery.sizeOf(context).width;
     final toastW = (screenW - 32).clamp(280.0, 420.0);
-    final textColor = isDark ? AppTheme.darkTextPrimary : AppTheme.black87;
+    final textColor = isDark ? AppTheme.darkTextPrimary : AppColors.primaryText(context);
     final mutedColor =
         isDark ? AppTheme.darkTextMuted : AppTheme.black.withValues(alpha: 0.55);
 

@@ -937,6 +937,8 @@ class HindiLocalization {
   // Action Menu
   static const String options = 'विकल्प';
   static const String reportIssue = 'समस्या रिपोर्ट करें';
+  static const String expandAction = 'विस्तार करें';
+  static const String downloadAction = 'डाउनलोड';
 
   // Purchase History Screen
   static const String purchaseHistory = 'खरीद इतिहास';
@@ -1101,6 +1103,10 @@ class HindiLocalization {
   static const String mfgDate = 'निर्माण तिथि';
   static const String purchaseQuantity = 'खरीदारी मात्रा';
   static const String measurementUnit = 'माप इकाई';
+  static const String selectUnit = 'इकाई चुनें';
+  static const String searchUnits = 'इकाई खोजें';
+  static const String noUnitsFound = 'कोई इकाई नहीं मिली';
+  static const String noUnitsAvailable = 'कोई इकाई उपलब्ध नहीं';
   static const String warrantyPeriod = 'वारंटी अवधि';
   static const String selectText = 'चुनें';
   static const String pricing = 'मूल्य निर्धारण';
@@ -2208,4 +2214,12 @@ class HindiLocalization {
   static const String remoteQrWaiting = 'QR एजेंट ऐप का इंतज़ार है';
   static const String remoteQrUnpair = 'QR एजेंट डिस्कनेक्ट करें';
   static const String remoteQrUnpaired = 'QR एजेंट डिस्कनेक्ट हो गया';
+  static const String remoteQrPairTitle = 'QR एजेंट जोड़ें';
+  static const String remoteQrShowPairingQr = 'पेयरिंग QR दिखाएँ';
+  static const String remoteQrHelp = 'मदद';
+  static const String remoteQrHelpTitle = 'कैसे जोड़ें';
+  static const String remoteQrHelpMessage =
+      'Play Store से CB-Agent डाउनलोड करें और इस QR को ऐप में स्कैन करें।';
+  static const String remoteQrDownloadAgent = 'CB-Agent डाउनलोड करें';
+  static const String remoteQrPlayStoreFailed = 'Play Store नहीं खुल सका';
 }

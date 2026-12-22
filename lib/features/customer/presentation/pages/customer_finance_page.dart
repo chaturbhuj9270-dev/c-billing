@@ -880,7 +880,7 @@ class _BillCard extends StatelessWidget {
                     '${bill.items.length} items',
                     style: TextStyle(
                       fontSize: 11,
-                      color: AppTheme.grey700,
+                      color: AppColors.secondaryText(context),
                       fontFamily: 'Literata',
                     ),
                   ),

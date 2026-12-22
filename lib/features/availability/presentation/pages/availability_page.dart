@@ -485,7 +485,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                 fontFamily: 'Literata',
                 fontSize: 13,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected ? color : AppTheme.black87,
+                color: isSelected ? color : AppColors.primaryText(context),
               ),
             ),
           ],

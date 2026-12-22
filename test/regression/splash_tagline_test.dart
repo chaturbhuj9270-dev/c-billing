@@ -9,9 +9,9 @@ void main() {
   test('the splash/login slogan exists in all three languages', () {
     expect(
       EnglishLocalization.backboneOfBusiness,
-      'The Premium Business Solution',
+      'Premium Business Solution',
     );
-    expect(EnglishLocalization.tagline, 'THE PREMIUM BUSINESS SOLUTION');
+    expect(EnglishLocalization.tagline, 'Premium Business Solution');
     expect(HindiLocalization.tagline, isNotEmpty);
     expect(MarathiLocalization.tagline, isNotEmpty);
     expect(HindiLocalization.backboneOfBusiness, isNotEmpty);
@@ -41,7 +41,7 @@ void main() {
         ),
       );
       await tester.pump(const Duration(milliseconds: 700));
-      expect(find.text('The Premium Business Solution'), findsWidgets);
+      expect(find.text('Premium Business Solution'), findsWidgets);
       expect(tester.takeException(), isNull);
     }
   });

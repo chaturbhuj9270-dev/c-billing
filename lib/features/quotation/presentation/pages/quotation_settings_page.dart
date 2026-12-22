@@ -186,11 +186,11 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: 'Literata',
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
-                        color: AppTheme.ink,
+                        color: AppColors.primaryText(context),
                       ),
                     ),
                     Text(
@@ -255,7 +255,7 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
                 fontFamily: 'Literata',
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
-                color: isSelected ? _primary : AppTheme.grey800,
+                color: isSelected ? _primary : AppColors.primaryText(context),
               ),
             ),
             const SizedBox(height: 4),

@@ -1,4 +1,3 @@
-import 'package:barcode_widget/barcode_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:c_billing/core/customer_display/customer_display_link.dart';
@@ -10,6 +9,7 @@ import 'package:c_billing/features/billing/domain/entities/bill_tax_settings.dar
 import 'package:c_billing/features/billing/domain/entities/employee_token_settings.dart';
 import 'package:c_billing/features/employee/domain/employee_token_points_policy.dart';
 import 'package:c_billing/features/billing/presentation/pages/bill_report_settings_page.dart';
+import 'package:c_billing/features/billing/presentation/widgets/remote_qr_pairing_sheet.dart';
 import 'package:c_billing/features/shop/data/repositories/shop_repository.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
@@ -37,8 +37,8 @@ class _BillSettingsPageState extends State<BillSettingsPage>
   bool _enableEmployeeToken = false;
   bool _enableHoldBill = false;
   bool _enableRemoteQr = false;
-  String? _remoteQrUri;
   bool _remoteQrBusy = false;
+  bool _pairingSheetOpen = false;
   String _billType = 'pos'; // Default to POS printer
   bool _isLoading = true;
   late AppLocalizations _localizations;
@@ -135,9 +135,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
 
   void _onRemoteQrLink() {
     if (!mounted) return;
-    setState(() {
-      _remoteQrUri = CustomerDisplayLink.instance.pairingUri ?? _remoteQrUri;
-    });
+    setState(() {});
   }
 
   Future<String> _shopNameForRemoteQr() async {
@@ -150,14 +148,13 @@ class _BillSettingsPageState extends State<BillSettingsPage>
 
   Future<void> _showRemoteQr() async {
     setState(() => _remoteQrBusy = true);
-    final uri = await CustomerDisplayLink.instance.setRemoteQrEnabled(
+    await CustomerDisplayLink.instance.setRemoteQrEnabled(
       true,
       shopName: await _shopNameForRemoteQr(),
     );
     if (!mounted) return;
     setState(() {
       _enableRemoteQr = true;
-      _remoteQrUri = uri;
       _remoteQrBusy = false;
     });
   }
@@ -167,7 +164,6 @@ class _BillSettingsPageState extends State<BillSettingsPage>
     if (!enabled) {
       setState(() {
         _enableRemoteQr = false;
-        _remoteQrUri = null;
         _remoteQrBusy = true;
       });
       await CustomerDisplayLink.instance.setRemoteQrEnabled(false);
@@ -175,6 +171,18 @@ class _BillSettingsPageState extends State<BillSettingsPage>
       return;
     }
     await _showRemoteQr();
+    if (!mounted || !_enableRemoteQr) return;
+    await _openPairingDrawer();
+  }
+
+  Future<void> _openPairingDrawer({bool showHelp = false}) async {
+    if (_pairingSheetOpen || !mounted) return;
+    _pairingSheetOpen = true;
+    try {
+      await showRemoteQrPairingSheet(context, showHelp: showHelp);
+    } finally {
+      _pairingSheetOpen = false;
+    }
   }
 
   Future<void> _saveSettings() async {
@@ -599,8 +607,26 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                                     await _setRemoteQr(value);
                                   },
                                 ),
+                                const SizedBox(height: 8),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: IconButton(
+                                    tooltip: _localizations.remoteQrHelp,
+                                    onPressed: () async {
+                                      if (_enableRemoteQr) {
+                                        await _showRemoteQr();
+                                      }
+                                      if (!mounted) return;
+                                      await _openPairingDrawer(showHelp: true);
+                                    },
+                                    icon: Icon(
+                                      Icons.help_outline_rounded,
+                                      color: AppColors.secondaryText(context),
+                                    ),
+                                  ),
+                                ),
                                 if (_enableRemoteQr) ...[
-                                  const SizedBox(height: 16),
+                                  const SizedBox(height: 8),
                                   Text(
                                     CustomerDisplayLink.instance.isDisplayConnected
                                         ? _localizations.remoteQrConnected
@@ -612,39 +638,30 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                                       color: AppColors.primaryText(context),
                                     ),
                                   ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    _localizations.remoteQrScanHint,
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontFamily: 'Literata',
-                                      fontSize: 13,
-                                      color: AppColors.mutedText(context),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
+                                  const SizedBox(height: 12),
                                   if (_remoteQrBusy)
                                     const Center(
                                       child: CircularProgressIndicator(),
                                     )
-                                  else if (_remoteQrUri != null)
+                                  else
                                     Center(
-                                      child: Container(
-                                        padding: const EdgeInsets.all(16),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white,
-                                          borderRadius: BorderRadius.circular(20),
+                                      child: OutlinedButton.icon(
+                                        onPressed: () async {
+                                          await _showRemoteQr();
+                                          if (!mounted) return;
+                                          await _openPairingDrawer();
+                                        },
+                                        icon: const Icon(
+                                          Icons.qr_code_2_rounded,
+                                          size: 18,
                                         ),
-                                        child: BarcodeWidget(
-                                          barcode: Barcode.qrCode(),
-                                          data: _remoteQrUri!,
-                                          width: 220,
-                                          height: 220,
+                                        label: Text(
+                                          _localizations.remoteQrShowPairingQr,
                                         ),
                                       ),
                                     ),
                                   if (CustomerDisplayLink.instance.isPaired) ...[
-                                    const SizedBox(height: 12),
+                                    const SizedBox(height: 4),
                                     Center(
                                       child: TextButton(
                                         onPressed: () async {
@@ -877,7 +894,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                       fontWeight: FontWeight.w600,
                       color: isSelected
                           ? AppColors.action(context)
-                          : AppTheme.grey800,
+                          : AppColors.primaryText(context),
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -1262,7 +1279,9 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                 fontFamily: 'Literata',
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: isSelected ? AppColors.action(context) : AppTheme.grey800,
+                color: isSelected
+                    ? AppColors.action(context)
+                    : AppColors.primaryText(context),
               ),
             ),
             const SizedBox(height: 4),

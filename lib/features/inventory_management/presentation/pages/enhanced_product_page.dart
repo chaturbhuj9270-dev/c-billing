@@ -694,7 +694,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 fontFamily: 'Literata',
                 fontWeight: FontWeight.w700,
                 fontSize: 18,
-                color: AppTheme.grey700,
+                color: AppColors.secondaryText(context),
               ),
               textAlign: TextAlign.center,
             ),
@@ -904,7 +904,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           fontWeight: FontWeight.w700,
                           color: entry.stockQuantity <= 5
                               ? AppTheme.red
-                              : AppTheme.black87,
+                              : AppColors.primaryText(context),
                         ),
                         textAlign: TextAlign.end,
                       ),
@@ -1111,7 +1111,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                             child: _buildPriceCard(
                               label: _localizations.purchasePrice,
                               value: MoneyFormat.rupee(product.purchasePrice),
-                              color: AppTheme.grey700,
+                              color: AppColors.secondaryText(context),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -3954,7 +3954,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 hasValue ? value : label,
                 style: TextStyle(
                   fontFamily: 'Literata',
-                  color: hasValue ? AppTheme.black87 : AppTheme.grey600,
+                  color: hasValue ? AppColors.primaryText(context) : AppTheme.grey600,
                   fontSize: 14,
                 ),
               ),
@@ -4203,7 +4203,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               style: TextStyle(
                 fontFamily: 'Literata',
                 color: fieldValues[column.id] != null
-                    ? AppTheme.black87
+                    ? AppColors.primaryText(context)
                     : AppTheme.grey600,
               ),
             ),

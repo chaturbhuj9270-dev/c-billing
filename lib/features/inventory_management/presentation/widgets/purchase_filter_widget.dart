@@ -624,7 +624,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                                               fontSize: 14,
                                               color: isSelected
                                                   ? AppColors.action(context)
-                                                  : AppTheme.grey800,
+                                                  : AppColors.primaryText(context),
                                             ),
                                           ),
                                           if (supplier['contact'] != null) ...[

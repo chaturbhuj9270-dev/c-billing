@@ -816,11 +816,11 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             AppLocalizations.of(
               LanguageService.instance.currentLanguage,
             ).errorLoadingOrders,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
               fontFamily: 'Literata',
-              color: AppTheme.ink,
+              color: AppColors.primaryText(context),
             ),
           ),
           const SizedBox(height: 8),
@@ -1885,10 +1885,10 @@ class _EventOrderListPageState extends State<EventOrderListPage>
           ),
           title: Text(
             l10n.cancelOrderTitle,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Literata',
               fontWeight: FontWeight.bold,
-              color: AppTheme.ink,
+              color: AppColors.primaryText(context),
             ),
           ),
           content: SingleChildScrollView(
@@ -1901,7 +1901,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                   style: TextStyle(
                     fontFamily: 'Literata',
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.grey700,
+                    color: AppColors.secondaryText(context),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -1910,7 +1910,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                   style: TextStyle(
                     fontFamily: 'Literata',
                     fontSize: 13,
-                    color: AppTheme.grey700,
+                    color: AppColors.secondaryText(context),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -2032,17 +2032,17 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.card(context),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
+        title: Text(
           'Delete Order?',
           style: TextStyle(
             fontFamily: 'Literata',
             fontWeight: FontWeight.bold,
-            color: AppTheme.ink,
+            color: AppColors.primaryText(context),
           ),
         ),
         content: Text(
           'Are you sure you want to delete "${order.orderName}"? This action cannot be undone.',
-          style: TextStyle(fontFamily: 'Literata', color: AppTheme.grey700),
+          style: TextStyle(fontFamily: 'Literata', color: AppColors.secondaryText(context)),
         ),
         actions: [
           TextButton(
@@ -2133,11 +2133,11 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                             : _selectedType == OrderType.salesOrder
                             ? 'Generate Order Report'
                             : 'Generate Report',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Literata',
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: AppTheme.ink,
+                          color: AppColors.primaryText(context),
                         ),
                       ),
                       Text(
@@ -2174,11 +2174,11 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                     children: [
                       Text(
                         'Filter: ${_getDateFilterLabel()}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Literata',
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.ink,
+                          color: AppColors.primaryText(context),
                         ),
                       ),
                       Text(

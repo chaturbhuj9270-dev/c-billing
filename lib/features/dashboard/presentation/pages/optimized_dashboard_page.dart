@@ -1657,7 +1657,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                       fontFamily: 'Literata',
                       color: isSelected
                           ? AppTheme.amber900
-                          : AppTheme.black87,
+                          : AppColors.primaryText(context),
                     ),
                   ),
                   Text(

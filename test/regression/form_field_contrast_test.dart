@@ -47,5 +47,19 @@ void main() {
     expect(shop.contains('AppColors.fieldText(context)'), isTrue);
     expect(filter.contains('color: AppColors.action(context)'), isTrue);
     expect(theme.contains('static Color fieldHint(BuildContext context)'), isTrue);
+    expect(theme.contains('static ColorScheme pickerScheme(BuildContext context)'), isTrue);
+  });
+
+  test('report column labels stay readable on the dark theme', () {
+    for (final path in [
+      'lib/features/inventory_management/presentation/pages/stock_report_settings_page.dart',
+      'lib/features/inventory_management/presentation/pages/purchase_report_settings_page.dart',
+      'lib/features/billing/presentation/pages/bill_report_settings_page.dart',
+    ]) {
+      final source = File(path).readAsStringSync();
+      expect(source.contains('AppTheme.black87'), isFalse, reason: path);
+      expect(source.contains('AppColors.primaryText(context)'), isTrue, reason: path);
+      expect(source.contains('AppColors.secondaryText(context)'), isTrue, reason: path);
+    }
   });
 }
