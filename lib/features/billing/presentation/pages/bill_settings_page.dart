@@ -1409,16 +1409,16 @@ class _BillSettingsPageState extends State<BillSettingsPage>
         style: TextStyle(
           fontFamily: 'Literata',
           fontSize: 14,
-          color: AppColors.accent(context),
+          color: AppColors.fieldText(context),
         ),
         decoration: InputDecoration(
           hintText: label,
           hintStyle: TextStyle(
             fontFamily: 'Literata',
             fontSize: 13,
-            color: AppTheme.grey400,
+            color: AppColors.fieldHint(context),
           ),
-          prefixIcon: Icon(icon, color: AppTheme.grey400, size: 20),
+          prefixIcon: Icon(icon, color: AppColors.secondaryText(context), size: 20),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 14,
             vertical: 14,

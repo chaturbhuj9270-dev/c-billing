@@ -1272,15 +1272,25 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
   InputDecoration _fieldDecoration(String labelText, IconData? icon) {
     return InputDecoration(
       labelText: labelText,
-      labelStyle: TextStyle(color: AppTheme.grey600, fontFamily: 'Literata'),
-      prefixIcon: icon == null ? null : Icon(icon, color: AppTheme.grey600),
+      hintText: labelText,
+      hintStyle: TextStyle(
+        color: AppColors.fieldHint(context),
+        fontFamily: 'Literata',
+      ),
+      labelStyle: TextStyle(
+        color: AppColors.secondaryText(context),
+        fontFamily: 'Literata',
+      ),
+      prefixIcon: icon == null
+          ? null
+          : Icon(icon, color: AppColors.secondaryText(context)),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: AppTheme.grey300),
+        borderSide: BorderSide(color: AppColors.border(context)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: AppTheme.grey300),
+        borderSide: BorderSide(color: AppColors.border(context)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -1311,7 +1321,11 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
       keyboardType: keyboardType,
       maxLines: maxLines,
       maxLength: maxLength,
-      style: TextStyle(fontFamily: 'Literata', fontSize: 14),
+      style: TextStyle(
+        fontFamily: 'Literata',
+        fontSize: 14,
+        color: AppColors.fieldText(context),
+      ),
       decoration: _fieldDecoration(labelText, icon),
       validator: (value) {
         final text = value?.trim() ?? '';
@@ -1371,7 +1385,11 @@ class _BirthDateField extends StatelessWidget {
           initialValue: text,
           readOnly: true,
           onTap: () => _pick(context),
-          style: const TextStyle(fontFamily: 'Literata', fontSize: 14),
+          style: TextStyle(
+            fontFamily: 'Literata',
+            fontSize: 14,
+            color: AppColors.fieldText(context),
+          ),
           decoration: decoration.copyWith(
             suffixIcon: date == null
                 ? const Icon(Icons.calendar_today_outlined, size: 18)

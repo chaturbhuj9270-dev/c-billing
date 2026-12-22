@@ -1240,12 +1240,17 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                         controller: _quantityController,
                         textAlign: TextAlign.center,
                         keyboardType: TextInputType.number,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Literata',
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
+                          color: AppColors.fieldText(context),
                         ),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
+                          hintText: '1',
+                          hintStyle: TextStyle(
+                            color: AppColors.fieldHint(context),
+                          ),
                           border: InputBorder.none,
                           contentPadding: EdgeInsets.zero,
                         ),
@@ -2640,12 +2645,17 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                           controller: _quantityController,
                           textAlign: TextAlign.center,
                           keyboardType: TextInputType.number,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Literata',
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
+                            color: AppColors.fieldText(context),
                           ),
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
+                            hintText: '1',
+                            hintStyle: TextStyle(
+                              color: AppColors.fieldHint(context),
+                            ),
                             border: InputBorder.none,
                             contentPadding: EdgeInsets.zero,
                           ),

@@ -8241,6 +8241,73 @@
       "tests": [
         "test/regression/macos_keychain_compat_test.dart"
       ]
+    },
+    {
+      "id": "form-field-contrast",
+      "name": "Form field placeholders, typed text, and action-icon contrast",
+      "files": [
+        "lib/core/theme/app_theme.dart",
+        "lib/common_widgets/form_control.dart",
+        "lib/common_widgets/master_data_form.dart",
+        "lib/features/dashboard/presentation/pages/profile_page.dart",
+        "lib/features/shop/presentation/pages/shop_details_page.dart",
+        "lib/features/inventory_management/presentation/widgets/product_filter_widget.dart"
+      ],
+      "invariants": [
+        "Empty text fields show a placeholder (hintText, or the field label when no dedicated hint exists). Shop Details bank, contact and profile fields keep localized enter-* hints in English, Hindi and Marathi.",
+        "Typed field values use AppColors.fieldText / primary text. Placeholders use AppColors.fieldHint. Filled values must not use grey900, grey600 or muted placeholder colors.",
+        "Filled action controls (profile Save Changes, profile camera badge, product sort-direction button, count badges) use AppColors.action with white foreground so icons stay visible in dark and light themes. AppColors.accent is for emphasis text, not a dark-theme fill behind white icons.",
+        "Theme inputDecorationTheme sets hintStyle, labelStyle and icon colors for both brightnesses. Save, ledger, sync and localization behaviour stay unchanged."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/theme/app_theme.dart",
+          "contains": "static Color fieldText(BuildContext context)"
+        },
+        {
+          "file": "lib/core/theme/app_theme.dart",
+          "contains": "static Color fieldHint(BuildContext context)"
+        },
+        {
+          "file": "lib/core/theme/app_theme.dart",
+          "contains": "hintStyle: TextStyle("
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/profile_page.dart",
+          "contains": "color: AppColors.fieldText(context)"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/profile_page.dart",
+          "contains": "color: AppColors.action(context)"
+        },
+        {
+          "file": "lib/features/shop/presentation/pages/shop_details_page.dart",
+          "contains": "hint: _localizations.enterBankName"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/product_filter_widget.dart",
+          "contains": "color: AppColors.action(context)"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "enterAccountHolderName"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/dashboard/presentation/pages/profile_page.dart",
+          "contains": "color: AppTheme.grey900",
+          "why": "profile field values used near-black grey900, which reads as placeholder text on the dark theme"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/product_filter_widget.dart",
+          "contains": "color: AppColors.accent(context),\n          borderRadius: BorderRadius.circular(12)",
+          "why": "dark-theme accent is near-white, so a white sort arrow on that fill disappeared"
+        }
+      ],
+      "tests": [
+        "test/regression/form_field_contrast_test.dart"
+      ]
     }
   ]
 }

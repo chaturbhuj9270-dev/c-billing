@@ -238,7 +238,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               height: 40,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: AppColors.accent(context),
+                                color: AppColors.action(context),
                                 boxShadow: [
                                   BoxShadow(
                                     color: AppTheme.black.withValues(alpha: 0.2),
@@ -296,7 +296,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         width: double.infinity,
                         padding: EdgeInsets.symmetric(vertical: 14),
                         decoration: BoxDecoration(
-                          color: AppColors.accent(context),
+                          color: AppColors.action(context),
                           borderRadius: BorderRadius.circular(8),
                           boxShadow: [
                             BoxShadow(
@@ -515,9 +515,15 @@ class _ProfilePageState extends State<ProfilePage> {
                 TextField(
                   controller: passwordController,
                   obscureText: true,
-                  decoration: const InputDecoration(
+                  style: TextStyle(
+                    color: AppColors.fieldText(ctx),
+                    fontFamily: 'Literata',
+                  ),
+                  decoration: InputDecoration(
                     labelText: 'Confirm password',
-                    border: OutlineInputBorder(),
+                    hintText: 'Confirm password',
+                    hintStyle: TextStyle(color: AppColors.fieldHint(ctx)),
+                    border: const OutlineInputBorder(),
                   ),
                 ),
               ],
@@ -620,20 +626,21 @@ class _ProfilePageState extends State<ProfilePage> {
               prefixIcon: Icon(icon, color: AppColors.accent(context), size: 20),
               hintText: hint,
               hintStyle: TextStyle(
-                color: AppTheme.grey400,
+                color: AppColors.fieldHint(context),
                 fontSize: 14,
+                fontFamily: 'Literata',
               ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(
-                  color: AppTheme.grey200,
+                borderSide: BorderSide(
+                  color: AppColors.border(context),
                   width: 1,
                 ),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(
-                  color: AppTheme.grey200,
+                  color: AppColors.border(context),
                   width: 1,
                 ),
               ),
@@ -649,8 +656,8 @@ class _ProfilePageState extends State<ProfilePage> {
                 vertical: 12,
               ),
             ),
-            style: const TextStyle(
-              color: AppTheme.grey900,
+            style: TextStyle(
+              color: AppColors.fieldText(context),
               fontSize: 14,
               fontFamily: 'Literata',
             ),

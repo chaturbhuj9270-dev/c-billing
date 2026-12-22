@@ -473,7 +473,11 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               vertical: 14,
             ),
           ),
-          style: TextStyle(fontSize: 15, fontFamily: 'Literata'),
+          style: TextStyle(
+            fontSize: 15,
+            fontFamily: 'Literata',
+            color: AppColors.fieldText(context),
+          ),
         ),
       ],
     );

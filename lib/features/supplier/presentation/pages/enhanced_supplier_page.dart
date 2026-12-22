@@ -473,7 +473,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
       maxLength: maxLength,
       readOnly: isReadOnly,
       style: TextStyle(
-        color: isReadOnly ? AppTheme.grey600 : null,
+        color: AppColors.fieldText(context),
         fontFamily: 'Literata',
       ),
       decoration: masterFieldDecoration(

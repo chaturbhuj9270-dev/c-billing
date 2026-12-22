@@ -155,7 +155,7 @@ class _StockReportSettingsPageState extends State<StockReportSettingsPage> {
                 Container(
                   padding: EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppColors.accent(context),
+                    color: AppColors.action(context),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(

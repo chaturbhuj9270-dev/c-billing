@@ -661,6 +661,20 @@ class EnglishLocalization {
   static const String accountNumber = 'Account Number';
   static const String ifscCode = 'IFSC Code';
   static const String accountHolderName = 'Account Holder Name';
+  static const String enterShopName = 'Enter shop name';
+  static const String enterOwnerName = 'Enter owner name';
+  static const String enterShopEmail = 'Enter shop email';
+  static const String enterShopPhone = 'Enter shop phone number';
+  static const String enterShopAddress = 'Enter shop address';
+  static const String enterPincode = 'Enter pincode';
+  static const String enterGstNumber = 'Enter GST number';
+  static const String enterDrugLicenceNo = 'Enter drug licence number';
+  static const String enterBankName = 'Enter bank name';
+  static const String enterAccountNumber = 'Enter account number';
+  static const String enterIfscCode = 'Enter IFSC code';
+  static const String enterAccountHolderName = 'Enter account holder name';
+  static const String enterInvoiceTerms =
+      'Enter terms and conditions for invoices...';
   static const String paymentQrCode = 'Payment QR Code';
   static const String upiId = 'UPI ID';
   static const String upiIdHint = 'e.g. shopname@upi';

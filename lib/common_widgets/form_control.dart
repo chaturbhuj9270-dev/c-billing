@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/theme/app_theme.dart';
+
 class FormControl extends StatelessWidget {
   final String label;
   final String? hintText;
@@ -32,8 +34,18 @@ class FormControl extends StatelessWidget {
           controller: controller,
           obscureText: obscureText,
           keyboardType: keyboardType,
+          style: TextStyle(
+            color: AppColors.fieldText(context),
+            fontFamily: 'Literata',
+          ),
           decoration: InputDecoration(
-            hintText: hintText,
+            hintText: (hintText == null || hintText!.trim().isEmpty)
+                ? label
+                : hintText,
+            hintStyle: TextStyle(
+              color: AppColors.fieldHint(context),
+              fontFamily: 'Literata',
+            ),
             prefixIcon: prefix,
             suffixIcon: suffix,
             border: OutlineInputBorder(

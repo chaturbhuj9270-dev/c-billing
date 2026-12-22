@@ -1166,10 +1166,10 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         ),
         content: Text(
           _localizations.exitAppConfirm,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: 'Literata',
             fontSize: 14,
-            color: AppTheme.black87,
+            color: AppColors.primaryText(context),
           ),
         ),
         actions: [
@@ -3709,7 +3709,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                 width: 80,
                 height: 80,
                 decoration: BoxDecoration(
-                  color: AppTheme.white.withValues(alpha: 0.15),
+                  color: AppTheme.white.withValues(alpha: 0.28),
                   shape: BoxShape.circle,
                 ),
                 child: Center(

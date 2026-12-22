@@ -258,13 +258,16 @@ class _LogsViewerPageState extends State<LogsViewerPage> {
                       child: TextField(
                         controller: _searchController,
                         onChanged: (_) => _applyFilters(),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Literata',
                           fontSize: 14,
+                          color: AppColors.fieldText(context),
                         ),
                         decoration: InputDecoration(
                           hintText: _localizations.searchLogs,
-                          hintStyle: TextStyle(color: AppTheme.grey),
+                          hintStyle: TextStyle(
+                            color: AppColors.fieldHint(context),
+                          ),
                           prefixIcon: const Icon(Icons.search, size: 20),
                           suffixIcon: _searchController.text.isNotEmpty
                               ? IconButton(
@@ -465,10 +468,10 @@ class _LogsViewerPageState extends State<LogsViewerPage> {
             const SizedBox(height: 2),
             Text(
               log.message,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: 'Literata',
                 fontSize: 12,
-                color: AppTheme.black87,
+                color: AppColors.primaryText(context),
               ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,

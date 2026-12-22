@@ -785,7 +785,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.accent(context),
+                  color: AppColors.action(context),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(

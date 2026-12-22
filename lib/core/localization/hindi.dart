@@ -664,6 +664,20 @@ class HindiLocalization {
   static const String accountNumber = 'खाता संख्या';
   static const String ifscCode = 'IFSC कोड';
   static const String accountHolderName = 'खाता धारक का नाम';
+  static const String enterShopName = 'दुकान का नाम दर्ज करें';
+  static const String enterOwnerName = 'मालिक का नाम दर्ज करें';
+  static const String enterShopEmail = 'दुकान का ईमेल दर्ज करें';
+  static const String enterShopPhone = 'दुकान का फोन नंबर दर्ज करें';
+  static const String enterShopAddress = 'दुकान का पता दर्ज करें';
+  static const String enterPincode = 'पिनकोड दर्ज करें';
+  static const String enterGstNumber = 'GST नंबर दर्ज करें';
+  static const String enterDrugLicenceNo = 'ड्रग लाइसेंस नंबर दर्ज करें';
+  static const String enterBankName = 'बैंक का नाम दर्ज करें';
+  static const String enterAccountNumber = 'खाता संख्या दर्ज करें';
+  static const String enterIfscCode = 'IFSC कोड दर्ज करें';
+  static const String enterAccountHolderName = 'खाता धारक का नाम दर्ज करें';
+  static const String enterInvoiceTerms =
+      'चालान के लिए नियम और शर्तें दर्ज करें...';
   static const String paymentQrCode = 'भुगतान QR कोड';
   static const String upiId = 'UPI आईडी';
   static const String upiIdHint = 'जैसे shopname@upi';

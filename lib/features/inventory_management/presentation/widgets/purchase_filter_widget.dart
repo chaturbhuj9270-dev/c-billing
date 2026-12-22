@@ -493,12 +493,16 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                   child: TextField(
                     controller: _supplierSearchController,
                     onChanged: (_) => setSheetState(() {}),
+                    style: TextStyle(
+                      fontFamily: 'Literata',
+                      color: AppColors.fieldText(context),
+                    ),
                     decoration: InputDecoration(
                       hintText: _localizations.searchSupplier,
-                      hintStyle: TextStyle(color: AppTheme.grey),
+                      hintStyle: TextStyle(color: AppColors.fieldHint(context)),
                       prefixIcon: Icon(
                         Icons.search_rounded,
-                        color: AppTheme.grey,
+                        color: AppColors.secondaryText(context),
                       ),
                       filled: true,
                       fillColor: AppColors.chipFill(context),

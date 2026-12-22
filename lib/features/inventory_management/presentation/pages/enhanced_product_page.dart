@@ -1185,10 +1185,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           ),
                           child: Text(
                             product.description!,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Literata',
                               fontSize: 14,
-                              color: AppTheme.black87,
+                              color: AppColors.primaryText(context),
                               height: 1.5,
                             ),
                           ),
@@ -1314,11 +1314,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 ),
                 Text(
                   value,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Literata',
                     fontWeight: FontWeight.w600,
                     fontSize: 15,
-                    color: AppTheme.black87,
+                    color: AppColors.primaryText(context),
                   ),
                 ),
               ],
@@ -3892,6 +3892,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       inputFormatters: inputFormatters,
       decoration: InputDecoration(
         labelText: label,
+        hintText: label,
+        hintStyle: TextStyle(
+          fontFamily: 'Literata',
+          color: AppColors.fieldHint(context),
+        ),
         helperText: helperText,
         helperMaxLines: 2,
         prefixText: prefix,
@@ -3909,7 +3914,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           vertical: 14,
         ),
       ),
-      style: const TextStyle(fontFamily: 'Literata'),
+      style: TextStyle(
+        fontFamily: 'Literata',
+        color: AppColors.fieldText(context),
+      ),
     );
   }
 
@@ -4039,6 +4047,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           controller: textController,
           decoration: InputDecoration(
             labelText: column.name,
+            hintText: column.name,
+            hintStyle: TextStyle(
+              fontFamily: 'Literata',
+              color: AppColors.fieldHint(context),
+            ),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -4048,7 +4061,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               ),
             ),
           ),
-          style: TextStyle(fontFamily: 'Literata'),
+          style: TextStyle(
+            fontFamily: 'Literata',
+            color: AppColors.fieldText(context),
+          ),
         );
 
       case CustomColumnType.number:
@@ -4057,6 +4073,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           keyboardType: TextInputType.number,
           decoration: InputDecoration(
             labelText: column.name,
+            hintText: column.name,
+            hintStyle: TextStyle(
+              fontFamily: 'Literata',
+              color: AppColors.fieldHint(context),
+            ),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -4066,7 +4087,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               ),
             ),
           ),
-          style: TextStyle(fontFamily: 'Literata'),
+          style: TextStyle(
+            fontFamily: 'Literata',
+            color: AppColors.fieldText(context),
+          ),
         );
 
       case CustomColumnType.decimal:
@@ -4075,6 +4099,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           keyboardType: TextInputType.numberWithOptions(decimal: true),
           decoration: InputDecoration(
             labelText: column.name,
+            hintText: column.name,
+            hintStyle: TextStyle(
+              fontFamily: 'Literata',
+              color: AppColors.fieldHint(context),
+            ),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -4084,7 +4113,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               ),
             ),
           ),
-          style: const TextStyle(fontFamily: 'Literata'),
+          style: TextStyle(
+            fontFamily: 'Literata',
+            color: AppColors.fieldText(context),
+          ),
         );
 
       case CustomColumnType.boolean:
@@ -4114,6 +4146,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           initialValue: fieldValues[column.id],
           decoration: InputDecoration(
             labelText: column.name,
+            hintText: column.name,
+            hintStyle: TextStyle(
+              fontFamily: 'Literata',
+              color: AppColors.fieldHint(context),
+            ),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -4152,6 +4189,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           child: InputDecorator(
             decoration: InputDecoration(
               labelText: column.name,
+              hintText: column.name,
+              hintStyle: TextStyle(
+                fontFamily: 'Literata',
+                color: AppColors.fieldHint(context),
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
               ),

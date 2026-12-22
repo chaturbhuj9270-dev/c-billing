@@ -435,7 +435,7 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
       maxLength: maxLength,
       readOnly: isReadOnly,
       style: TextStyle(
-        color: isReadOnly ? AppTheme.grey600 : null,
+        color: AppColors.fieldText(context),
         fontFamily: 'Literata',
       ),
       decoration: masterFieldDecoration(

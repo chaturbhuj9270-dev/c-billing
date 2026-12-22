@@ -2360,7 +2360,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               width: 24,
               height: 24,
               decoration: BoxDecoration(
-                color: AppColors.accent(context),
+                color: AppColors.action(context),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Center(
@@ -5191,7 +5191,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                                     width: 44,
                                     height: 44,
                                     decoration: BoxDecoration(
-                                      color: AppColors.accent(context),
+                                      color: AppColors.action(context),
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: Center(

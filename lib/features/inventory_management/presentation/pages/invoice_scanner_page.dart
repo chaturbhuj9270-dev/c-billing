@@ -1132,7 +1132,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
                       : Container(
                           margin: const EdgeInsets.all(4),
                           decoration: BoxDecoration(
-                            color: AppColors.accent(context),
+                            color: AppColors.action(context),
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
@@ -1166,7 +1166,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColors.accent(context),
+              color: AppColors.action(context),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(

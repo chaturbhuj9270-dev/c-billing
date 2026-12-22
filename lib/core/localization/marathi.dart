@@ -667,6 +667,20 @@ class MarathiLocalization {
   static const String accountNumber = 'खाते क्रमांक';
   static const String ifscCode = 'IFSC कोड';
   static const String accountHolderName = 'खातेदाराचे नाव';
+  static const String enterShopName = 'दुकानाचे नाव प्रविष्ट करा';
+  static const String enterOwnerName = 'मालकाचे नाव प्रविष्ट करा';
+  static const String enterShopEmail = 'दुकानाचा ईमेल प्रविष्ट करा';
+  static const String enterShopPhone = 'दुकानाचा फोन क्रमांक प्रविष्ट करा';
+  static const String enterShopAddress = 'दुकानाचा पत्ता प्रविष्ट करा';
+  static const String enterPincode = 'पिनकोड प्रविष्ट करा';
+  static const String enterGstNumber = 'GST क्रमांक प्रविष्ट करा';
+  static const String enterDrugLicenceNo = 'ड्रग लायसन्स क्रमांक प्रविष्ट करा';
+  static const String enterBankName = 'बँकेचे नाव प्रविष्ट करा';
+  static const String enterAccountNumber = 'खाते क्रमांक प्रविष्ट करा';
+  static const String enterIfscCode = 'IFSC कोड प्रविष्ट करा';
+  static const String enterAccountHolderName = 'खातेदाराचे नाव प्रविष्ट करा';
+  static const String enterInvoiceTerms =
+      'पावतीसाठी अटी व शर्ती प्रविष्ट करा...';
   static const String paymentQrCode = 'पेमेंट QR कोड';
   static const String upiId = 'UPI आयडी';
   static const String upiIdHint = 'उदा. shopname@upi';

@@ -49,13 +49,13 @@ class CompanyFilterWidget extends StatelessWidget {
             decoration: InputDecoration(
               hintText: 'Search companies...',
               hintStyle: TextStyle(
-                color: AppTheme.grey400,
+                color: AppColors.fieldHint(context),
                 fontFamily: 'Literata',
                 fontWeight: FontWeight.w400,
               ),
               prefixIcon: Icon(
                 Icons.search_rounded,
-                color: AppTheme.grey,
+                color: AppColors.secondaryText(context),
               ),
               suffixIcon: searchQuery.isNotEmpty
                   ? IconButton(
@@ -72,10 +72,11 @@ class CompanyFilterWidget extends StatelessWidget {
                 vertical: 14,
               ),
             ),
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Literata',
               fontWeight: FontWeight.w500,
               fontSize: 14,
+              color: AppColors.fieldText(context),
             ),
           ),
         ),

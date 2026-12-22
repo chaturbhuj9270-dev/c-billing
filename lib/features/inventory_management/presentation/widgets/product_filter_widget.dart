@@ -165,18 +165,18 @@ class _ProductFilterWidgetState extends State<ProductFilterWidget> {
         style: TextStyle(
           fontSize: 14,
           fontFamily: 'Literata',
-          color: AppColors.accent(context),
+          color: AppColors.fieldText(context),
         ),
         decoration: InputDecoration(
           hintText: widget.searchHint,
           hintStyle: TextStyle(
-            color: AppTheme.grey400,
+            color: AppColors.fieldHint(context),
             fontFamily: 'Literata',
             fontSize: 13,
           ),
           prefixIcon: Icon(
             Icons.search_rounded,
-            color: AppTheme.grey,
+            color: AppColors.secondaryText(context),
             size: 20,
           ),
           suffixIcon: _searchController.text.isNotEmpty
@@ -188,7 +188,7 @@ class _ProductFilterWidgetState extends State<ProductFilterWidget> {
                   },
                   child: Icon(
                     Icons.close_rounded,
-                    color: AppTheme.grey,
+                    color: AppColors.secondaryText(context),
                     size: 18,
                   ),
                 )
@@ -213,7 +213,7 @@ class _ProductFilterWidgetState extends State<ProductFilterWidget> {
         width: 44,
         height: 44,
         decoration: BoxDecoration(
-          color: AppColors.accent(context),
+          color: AppColors.action(context),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Center(
@@ -240,10 +240,14 @@ class _ProductFilterWidgetState extends State<ProductFilterWidget> {
         decoration: BoxDecoration(
           color: AppColors.chipFill(context),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppTheme.grey300, width: 1),
+          border: Border.all(color: AppColors.border(context), width: 1),
         ),
         child: Center(
-          child: Icon(Icons.tune_rounded, color: AppTheme.grey700, size: 20),
+          child: Icon(
+            Icons.tune_rounded,
+            color: AppColors.secondaryText(context),
+            size: 20,
+          ),
         ),
       ),
     );
@@ -315,7 +319,9 @@ class _ProductFilterWidgetState extends State<ProductFilterWidget> {
               : AppColors.chipFill(context),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: hasSelection ? AppColors.action(context) : AppTheme.grey300,
+            color: hasSelection
+                ? AppColors.action(context)
+                : AppColors.border(context),
             width: 1,
           ),
         ),
@@ -327,7 +333,7 @@ class _ProductFilterWidgetState extends State<ProductFilterWidget> {
               size: 16,
               color: hasSelection
                   ? AppColors.action(context)
-                  : AppTheme.grey600,
+                  : AppColors.secondaryText(context),
             ),
             const SizedBox(width: 6),
             ConstrainedBox(
@@ -340,7 +346,7 @@ class _ProductFilterWidgetState extends State<ProductFilterWidget> {
                   fontSize: 13,
                   color: hasSelection
                       ? AppColors.action(context)
-                      : AppTheme.grey700,
+                      : AppColors.secondaryText(context),
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -352,7 +358,7 @@ class _ProductFilterWidgetState extends State<ProductFilterWidget> {
               size: 18,
               color: hasSelection
                   ? AppColors.action(context)
-                  : AppTheme.grey600,
+                  : AppColors.secondaryText(context),
             ),
           ],
         ),
@@ -391,7 +397,7 @@ class _ProductFilterWidgetState extends State<ProductFilterWidget> {
                 Icons.all_inclusive_rounded,
                 color: widget.selectedCategory == null
                     ? AppColors.action(context)
-                    : AppTheme.grey600,
+                    : AppColors.secondaryText(context),
               ),
               title: Text(
                 'All Categories',
@@ -402,7 +408,7 @@ class _ProductFilterWidgetState extends State<ProductFilterWidget> {
                       : FontWeight.w500,
                   color: widget.selectedCategory == null
                       ? AppColors.action(context)
-                      : AppTheme.grey800,
+                      : AppColors.primaryText(context),
                 ),
               ),
               trailing: widget.selectedCategory == null
@@ -426,7 +432,7 @@ class _ProductFilterWidgetState extends State<ProductFilterWidget> {
                       Icons.label_rounded,
                       color: isSelected
                           ? AppColors.action(context)
-                          : AppTheme.grey600,
+                          : AppColors.secondaryText(context),
                     ),
                     title: Text(
                       category,
@@ -437,7 +443,7 @@ class _ProductFilterWidgetState extends State<ProductFilterWidget> {
                             : FontWeight.w500,
                         color: isSelected
                             ? AppColors.action(context)
-                            : AppTheme.grey800,
+                            : AppColors.primaryText(context),
                       ),
                     ),
                     trailing: isSelected

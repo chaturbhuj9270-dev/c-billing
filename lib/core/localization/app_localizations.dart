@@ -6627,6 +6627,149 @@ class AppLocalizations {
     }
   }
 
+  String get enterShopName {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.enterShopName;
+      case 'Marathi':
+        return MarathiLocalization.enterShopName;
+      default:
+        return EnglishLocalization.enterShopName;
+    }
+  }
+
+  String get enterOwnerName {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.enterOwnerName;
+      case 'Marathi':
+        return MarathiLocalization.enterOwnerName;
+      default:
+        return EnglishLocalization.enterOwnerName;
+    }
+  }
+
+  String get enterShopEmail {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.enterShopEmail;
+      case 'Marathi':
+        return MarathiLocalization.enterShopEmail;
+      default:
+        return EnglishLocalization.enterShopEmail;
+    }
+  }
+
+  String get enterShopPhone {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.enterShopPhone;
+      case 'Marathi':
+        return MarathiLocalization.enterShopPhone;
+      default:
+        return EnglishLocalization.enterShopPhone;
+    }
+  }
+
+  String get enterShopAddress {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.enterShopAddress;
+      case 'Marathi':
+        return MarathiLocalization.enterShopAddress;
+      default:
+        return EnglishLocalization.enterShopAddress;
+    }
+  }
+
+  String get enterPincode {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.enterPincode;
+      case 'Marathi':
+        return MarathiLocalization.enterPincode;
+      default:
+        return EnglishLocalization.enterPincode;
+    }
+  }
+
+  String get enterGstNumber {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.enterGstNumber;
+      case 'Marathi':
+        return MarathiLocalization.enterGstNumber;
+      default:
+        return EnglishLocalization.enterGstNumber;
+    }
+  }
+
+  String get enterDrugLicenceNo {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.enterDrugLicenceNo;
+      case 'Marathi':
+        return MarathiLocalization.enterDrugLicenceNo;
+      default:
+        return EnglishLocalization.enterDrugLicenceNo;
+    }
+  }
+
+  String get enterBankName {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.enterBankName;
+      case 'Marathi':
+        return MarathiLocalization.enterBankName;
+      default:
+        return EnglishLocalization.enterBankName;
+    }
+  }
+
+  String get enterAccountNumber {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.enterAccountNumber;
+      case 'Marathi':
+        return MarathiLocalization.enterAccountNumber;
+      default:
+        return EnglishLocalization.enterAccountNumber;
+    }
+  }
+
+  String get enterIfscCode {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.enterIfscCode;
+      case 'Marathi':
+        return MarathiLocalization.enterIfscCode;
+      default:
+        return EnglishLocalization.enterIfscCode;
+    }
+  }
+
+  String get enterAccountHolderName {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.enterAccountHolderName;
+      case 'Marathi':
+        return MarathiLocalization.enterAccountHolderName;
+      default:
+        return EnglishLocalization.enterAccountHolderName;
+    }
+  }
+
+  String get enterInvoiceTerms {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.enterInvoiceTerms;
+      case 'Marathi':
+        return MarathiLocalization.enterInvoiceTerms;
+      default:
+        return EnglishLocalization.enterInvoiceTerms;
+    }
+  }
+
   String get paymentQrCode {
     switch (languageCode) {
       case 'Hindi':

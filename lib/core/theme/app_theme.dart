@@ -466,6 +466,22 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: isDark ? darkScaffold : AppTheme.white,
+        hintStyle: TextStyle(
+          fontFamily: 'Literata',
+          fontSize: 14,
+          fontWeight: FontWeight.w400,
+          color: isDark ? darkTextSecondary : AppTheme.grey600,
+        ),
+        labelStyle: TextStyle(
+          fontFamily: 'Literata',
+          color: isDark ? darkTextSecondary : AppTheme.grey700,
+        ),
+        floatingLabelStyle: TextStyle(
+          fontFamily: 'Literata',
+          color: isDark ? darkActionBright : brandPrimary,
+        ),
+        prefixIconColor: isDark ? darkTextSecondary : AppTheme.grey700,
+        suffixIconColor: isDark ? darkTextSecondary : AppTheme.grey700,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: divider),
@@ -481,6 +497,13 @@ class AppTheme {
             width: 1.5,
           ),
         ),
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: isDark ? darkActionBright : brandPrimary,
+        selectionColor: (isDark ? darkActionBright : brandPrimary).withValues(
+          alpha: 0.28,
+        ),
+        selectionHandleColor: isDark ? darkActionBright : brandPrimary,
       ),
       dividerTheme: DividerThemeData(color: divider, thickness: 1),
       checkboxTheme: CheckboxThemeData(
@@ -556,6 +579,13 @@ class AppColors {
 
   static Color mutedText(BuildContext context) =>
       isDark(context) ? AppTheme.darkTextMuted : AppTheme.grey;
+
+  /// Typed field values. Always the primary text color, never the placeholder.
+  static Color fieldText(BuildContext context) => primaryText(context);
+
+  /// Placeholder copy. Distinct from [fieldText] in both themes.
+  static Color fieldHint(BuildContext context) =>
+      isDark(context) ? AppTheme.darkTextSecondary : AppTheme.grey600;
 
   static Color border(BuildContext context) => isDark(context)
       ? AppTheme.darkBorder

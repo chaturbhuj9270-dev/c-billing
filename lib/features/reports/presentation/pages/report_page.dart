@@ -1369,7 +1369,10 @@ class _ReportPageState extends State<ReportPage>
         style: TextStyle(fontFamily: 'Literata', fontSize: 13),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: TextStyle(color: AppTheme.grey400, fontSize: 12),
+          hintStyle: TextStyle(
+            color: AppColors.fieldHint(context),
+            fontSize: 12,
+          ),
           prefixText: '₹ ',
           prefixStyle: TextStyle(
             fontFamily: 'Literata',
@@ -1781,7 +1784,10 @@ class _ReportPageState extends State<ReportPage>
         style: const TextStyle(fontFamily: 'Literata', fontSize: 13),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: TextStyle(color: AppTheme.grey400, fontSize: 12),
+          hintStyle: TextStyle(
+            color: AppColors.fieldHint(context),
+            fontSize: 12,
+          ),
           prefixIcon: Icon(Icons.search, color: AppTheme.grey600, size: 18),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(vertical: 12),

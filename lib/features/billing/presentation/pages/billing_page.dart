@@ -3327,6 +3327,12 @@ class _BillingPageState extends State<BillingPage> {
   Widget _buildPharmacyRxSection() {
     InputDecoration deco(String label) => InputDecoration(
       labelText: label,
+      hintText: label,
+      hintStyle: TextStyle(
+        fontFamily: 'Literata',
+        fontSize: 13,
+        color: AppColors.fieldHint(context),
+      ),
       labelStyle: TextStyle(
         fontFamily: 'Literata',
         fontSize: 13,
@@ -4230,7 +4236,10 @@ class _BillingPageState extends State<BillingPage> {
             decoration: InputDecoration(
               labelText: '${_localizations.enterPhoneNumber} *',
               hintText: '10 digit number',
-              hintStyle: TextStyle(color: AppTheme.grey400, fontSize: 11),
+              hintStyle: TextStyle(
+                color: AppColors.fieldHint(context),
+                fontSize: 11,
+              ),
               counterText: '',
               labelStyle: TextStyle(
                 color: AppColors.accent(context),
@@ -8959,10 +8968,14 @@ class _CustomerPickerBottomSheetState
               child: TextField(
                 controller: _searchController,
                 onChanged: _filterCustomers,
-                style: TextStyle(fontFamily: 'Literata', fontSize: 14),
+                style: TextStyle(
+                  fontFamily: 'Literata',
+                  fontSize: 14,
+                  color: AppColors.fieldText(context),
+                ),
                 decoration: InputDecoration(
                   hintText: widget.localizations.searchByNameOrPhone,
-                  hintStyle: TextStyle(color: AppTheme.grey),
+                  hintStyle: TextStyle(color: AppColors.fieldHint(context)),
                   prefixIcon: Icon(
                     Icons.search,
                     color: AppColors.accent(context),

@@ -822,17 +822,17 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w500,
-            color: AppColors.primaryText(context),
+            color: AppColors.fieldText(context),
             fontFamily: 'Literata',
           ),
           decoration: InputDecoration(
-            hintText: hint,
+            hintText: (hint == null || hint.trim().isEmpty) ? label : hint,
             hintStyle: TextStyle(
               fontFamily: 'Literata',
               fontSize: 13,
-              color: AppColors.mutedText(context),
+              color: AppColors.fieldHint(context),
             ),
-            prefixIcon: Icon(icon, color: action.withValues(alpha: 0.75)),
+            prefixIcon: Icon(icon, color: AppColors.actionBright(context)),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide(color: border),
@@ -1440,6 +1440,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                     controller: _shopNameController,
                                     icon: Icons.storefront_outlined,
                                     isRequired: true,
+                                    hint: _localizations.enterShopName,
                                   ),
                                   const SizedBox(height: 16),
                                   _buildInputField(
@@ -1447,6 +1448,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                     controller: _ownerNameController,
                                     icon: Icons.person_outline,
                                     isRequired: true,
+                                    hint: _localizations.enterOwnerName,
                                   ),
                                   const SizedBox(height: 16),
                                   _buildInputField(
@@ -1454,6 +1456,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                     controller: _emailController,
                                     icon: Icons.email_outlined,
                                     keyboardType: TextInputType.emailAddress,
+                                    hint: _localizations.enterShopEmail,
                                   ),
                                 ],
                               ),
@@ -1470,6 +1473,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                     icon: Icons.phone_outlined,
                                     keyboardType: TextInputType.phone,
                                     isRequired: true,
+                                    hint: _localizations.enterShopPhone,
                                   ),
                                   const SizedBox(height: 16),
                                   _buildInputField(
@@ -1478,6 +1482,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                     icon: Icons.location_on_outlined,
                                     maxLines: 3,
                                     isRequired: true,
+                                    hint: _localizations.enterShopAddress,
                                   ),
                                   const SizedBox(height: 16),
                                   _buildInputField(
@@ -1486,6 +1491,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                     icon: Icons.pin_outlined,
                                     keyboardType: TextInputType.number,
                                     isRequired: true,
+                                    hint: _localizations.enterPincode,
                                   ),
                                 ],
                               ),
@@ -1500,6 +1506,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                     label: _localizations.gstNumber,
                                     controller: _gstController,
                                     icon: Icons.receipt_long_outlined,
+                                    hint: _localizations.enterGstNumber,
                                   ),
                                   const SizedBox(height: 8),
                                   SwitchListTile.adaptive(
@@ -1545,10 +1552,15 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                   const SizedBox(height: 10),
                                   DropdownButtonFormField<String>(
                                     initialValue: _shopType,
+                                    style: TextStyle(
+                                      fontFamily: 'Literata',
+                                      color: AppColors.fieldText(context),
+                                    ),
+                                    dropdownColor: AppColors.card(context),
                                     decoration: InputDecoration(
                                       prefixIcon: Icon(
                                         Icons.storefront_outlined,
-                                        color: AppColors.mutedText(context),
+                                        color: AppColors.secondaryText(context),
                                       ),
                                       filled: true,
                                       fillColor: AppColors.inputFill(context),
@@ -1575,8 +1587,9 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                         value: ShopType.medical,
                                         child: Text(
                                           _localizations.shopTypeMedical,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontFamily: 'Literata',
+                                            color: AppColors.fieldText(context),
                                           ),
                                         ),
                                       ),
@@ -1584,8 +1597,9 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                         value: ShopType.hardware,
                                         child: Text(
                                           _localizations.shopTypeHardware,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontFamily: 'Literata',
+                                            color: AppColors.fieldText(context),
                                           ),
                                         ),
                                       ),
@@ -1593,8 +1607,9 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                         value: ShopType.supermart,
                                         child: Text(
                                           _localizations.shopTypeSupermart,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontFamily: 'Literata',
+                                            color: AppColors.fieldText(context),
                                           ),
                                         ),
                                       ),
@@ -1602,8 +1617,9 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                         value: ShopType.other,
                                         child: Text(
                                           _localizations.shopTypeOther,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontFamily: 'Literata',
+                                            color: AppColors.fieldText(context),
                                           ),
                                         ),
                                       ),
@@ -1628,6 +1644,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                       label: _localizations.drugLicenceNo,
                                       controller: _drugLicenceController,
                                       icon: Icons.local_pharmacy_outlined,
+                                      hint: _localizations.enterDrugLicenceNo,
                                     ),
                                   ],
                                 ],
@@ -1644,6 +1661,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                     label: _localizations.bankName,
                                     controller: _bankNameController,
                                     icon: Icons.account_balance_outlined,
+                                    hint: _localizations.enterBankName,
                                   ),
                                   const SizedBox(height: 16),
                                   _buildInputField(
@@ -1651,18 +1669,21 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                     controller: _accountNumberController,
                                     icon: Icons.credit_card_outlined,
                                     keyboardType: TextInputType.number,
+                                    hint: _localizations.enterAccountNumber,
                                   ),
                                   const SizedBox(height: 16),
                                   _buildInputField(
                                     label: _localizations.ifscCode,
                                     controller: _ifscCodeController,
                                     icon: Icons.code_outlined,
+                                    hint: _localizations.enterIfscCode,
                                   ),
                                   const SizedBox(height: 16),
                                   _buildInputField(
                                     label: _localizations.accountHolderName,
                                     controller: _accountHolderNameController,
                                     icon: Icons.badge_outlined,
+                                    hint: _localizations.enterAccountHolderName,
                                   ),
                                   const SizedBox(height: 16),
                                   _buildInputField(
@@ -1743,8 +1764,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                       fontFamily: 'Literata',
                                     ),
                                     decoration: InputDecoration(
-                                      hintText:
-                                          'Enter terms and conditions for invoices...',
+                                      hintText: _localizations.enterInvoiceTerms,
                                       hintStyle: TextStyle(
                                         color: AppColors.mutedText(context),
                                         fontSize: 13,
