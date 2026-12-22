@@ -584,7 +584,10 @@ class EscPosBillFormatter {
     final upiId = shop.upiId?.trim() ?? '';
     if (!looksLikeUpiId(upiId)) return b;
 
-    final amount = billPrintAmountToPay(
+    final amount = billQrAmountToPay(
+      qrAmountOverride: d.qrAmountOverride,
+      pendingAmount: d.pendingAmount,
+      paidAmount: d.paidAmount,
       grandTotal: d.grandTotal,
       returnedAmount: d.totalReturnedAmount,
     );

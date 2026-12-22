@@ -2841,8 +2841,23 @@ class PdfBillService {
     );
   }
 
+  double _billQrAmount(PrintBillData billData) {
+    return billQrAmountToPay(
+      qrAmountOverride: billData.qrAmountOverride,
+      pendingAmount: billData.pendingAmount,
+      paidAmount: billData.paidAmount,
+      grandTotal: billData.grandTotal,
+      returnedAmount: billData.totalReturnedAmount,
+    );
+  }
+
   /// True when we can render either a UPI amount QR or the uploaded shop QR.
   bool _hasBillPaymentQr(PrintBillData billData, Shop shopDetails) {
+    if (!billData.isQuotation &&
+        !billData.isReturnBill &&
+        _billQrAmount(billData) <= 0) {
+      return false;
+    }
     final qrOverride = billData.qrAmountOverride;
     if (qrOverride != null && qrOverride <= 0) return false;
     return _upiAmountQrPayload(billData, shopDetails) != null ||
@@ -2857,12 +2872,7 @@ class PdfBillService {
     final upiId = shopDetails.upiId?.trim() ?? '';
     if (!looksLikeUpiId(upiId)) return null;
 
-    final amount =
-        billData.qrAmountOverride ??
-        billPrintAmountToPay(
-          grandTotal: billData.grandTotal,
-          returnedAmount: billData.totalReturnedAmount,
-        );
+    final amount = _billQrAmount(billData);
     if (amount <= 0) return null;
 
     return buildUpiPaymentUri(
@@ -2888,12 +2898,7 @@ class PdfBillService {
     double captionSize = 7,
   }) {
     final upiPayload = _upiAmountQrPayload(billData, shopDetails);
-    final amount =
-        billData.qrAmountOverride ??
-        billPrintAmountToPay(
-          grandTotal: billData.grandTotal,
-          returnedAmount: billData.totalReturnedAmount,
-        );
+    final amount = _billQrAmount(billData);
 
     final pw.Widget? qrChild;
     if (upiPayload != null) {

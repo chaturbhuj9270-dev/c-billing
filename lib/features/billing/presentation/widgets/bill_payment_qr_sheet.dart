@@ -35,7 +35,9 @@ double billAmountToPay(Bill bill) {
   if (bill.pendingAmount > 0.009) {
     return bill.pendingAmount;
   }
-  return billPrintAmountToPay(
+  return billQrAmountToPay(
+    pendingAmount: bill.pendingAmount,
+    paidAmount: bill.paidAmount,
     grandTotal: bill.finalAmount,
     returnedAmount: bill.totalReturnedAmount,
   );

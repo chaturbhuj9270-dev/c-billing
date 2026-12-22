@@ -186,7 +186,7 @@
         "UPI Payment Received (bill_payment_qr_sheet) must not leave a bill paid without a ledger credit: if addPaymentTransaction fails after updatePayment, the bill payment is reverted to the prior paid/status/mode and the error is surfaced.",
         "If addBillTransaction fails after processBill, billing rolls back FIFO stock via rollbackBillAfterFailedLedger, deletes the local bill, and surfaces the error — never keeps a silent bill with stock cut and no AR debit.",
         "Post-print payment apply treats the sheet amount as a credit against remaining pending (paymentCredit + absolutePaidAfterCredit), so a later payment cannot overwrite prior paid totals or double-credit the ledger.",
-        "billAmountToPay prefers Bill.pendingAmount when > 0 so pre-print and payment QR embed the amount still owed on partial payments, not the full finalAmount.",
+        "billAmountToPay prefers Bill.pendingAmount when > 0 so pre-print and payment QR embed the amount still owed on partial payments, not the full finalAmount. Printed POS/Normal/thermal Scan to Pay uses the same billQrAmountToPay amount, so a partly paid bill QRs the balance due on both the receipt and View QR.",
         "BillTaxSettings SharedPreferences keys are owner-scoped via TenantContext.dataOwnerIdOrNull (scopedPrefsKey) with legacy unscoped fallback on load; LocalUserDataGuard.clearAllUserData also calls BillTaxSettings.clearAllPrefs so logout cannot leak tax toggles across accounts.",
         "Composition dealer shops (shop.isCompositionDealer): billing _taxBreakdown returns null and GST mode stays noGst (banner compositionBillingNoGst). No full CMP-08/GSTR engine is invented on the billing screen.",
         "Billing customer maps from _publishBillingCustomers include legacy 'gstin' from CustomerEntity when present so interstate / place-of-supply works for old data; customer add/edit UI still does not collect GSTIN.",
@@ -462,6 +462,7 @@
         "test/regression/return_settlement_test.dart",
         "test/regression/billing_stock_availability_test.dart",
         "test/regression/bill_payment_qr_draft_test.dart",
+        "test/regression/bill_qr_amount_parity_test.dart",
         "test/regression/bill_payment_qr_ledger_guard_test.dart",
         "test/regression/bill_post_print_payment_test.dart",
         "test/regression/return_qty_guard_test.dart",
@@ -1322,6 +1323,7 @@
         "PdfBillService.resolvePdfFormat order: formatOverride, then quotation_type for quotations, then bill_type. Default 'pos'.",
         "Plain bills and quotations must print exactly as before; new document kinds opt in through PrintBillData fields (formatOverride, documentTitle, numberLabelText, qrAmountOverride) instead of editing bill-only branches.",
         "The payment QR amount for non-bill documents is qrAmountOverride (e.g. balance due).",
+        "Printed bill Scan to Pay (POS PDF, Normal A4, ESC/POS) uses billQrAmountToPay: remaining pendingAmount after a partial payment, matching View QR / billAmountToPay. It must not encode grandTotal when the bill still has a balance due. A fully paid bill (paid > 0 and pending ~ 0) prints no payment QR.",
         "Printed Subtotal = products + service-charge lines + extra-charge lines (computeBillPrintTotals), so Subtotal - Discount + exclusive tax + Round off == Grand Total. Never print bill.totalAmount alone as Subtotal.",
         "Customer 'TOTAL DUE (till date)' comes from CustomerDueResolver (local customer.currentPendingAmount, read-only, no Firestore reads, no ledger writes). Walk-ins / lookup failures fall back to the bill's own pending.",
         "A long shop name must always print in full: POS PDF shrinks the font (posShopNameFontSize) with no maxLines cap; thermal falls back from double-size to full-width normal text (layoutThermalShopName).",
@@ -1425,6 +1427,18 @@
           "contains": "qrAmountOverride"
         },
         {
+          "file": "lib/core/printing/upi_payment_uri.dart",
+          "contains": "double billQrAmountToPay("
+        },
+        {
+          "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "contains": "billQrAmountToPay("
+        },
+        {
+          "file": "lib/core/printing/formatters/esc_pos_bill_formatter.dart",
+          "contains": "billQrAmountToPay("
+        },
+        {
           "file": "lib/features/billing/presentation/pages/bill_settings_page.dart",
           "contains": "_billType == 'normal'"
         },
@@ -1487,6 +1501,7 @@
       ],
       "tests": [
         "test/regression/print_bill_data_test.dart",
+        "test/regression/bill_qr_amount_parity_test.dart",
         "test/regression/bill_print_totals_test.dart",
         "test/regression/indic_pdf_text_test.dart",
         "test/regression/indic_pdf_table_test.dart",

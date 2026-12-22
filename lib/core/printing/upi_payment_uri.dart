@@ -41,6 +41,36 @@ double billPrintAmountToPay({
   return (grandTotal - returnedAmount).clamp(0.0, double.infinity);
 }
 
+/// Amount encoded in the printed bill QR and in View / Scan QR.
+///
+/// Order: [qrAmountOverride] (event / sales orders), then remaining
+/// [pendingAmount] on a partial payment, then the unpaid net total.
+/// A cleared pending balance after money was received asks for nothing,
+/// so a paid bill does not QR the original grand total again.
+double billQrAmountToPay({
+  double? qrAmountOverride,
+  double? pendingAmount,
+  double? paidAmount,
+  required double grandTotal,
+  double returnedAmount = 0,
+}) {
+  if (qrAmountOverride != null) {
+    return qrAmountOverride <= 0 ? 0 : qrAmountOverride;
+  }
+  final net = billPrintAmountToPay(
+    grandTotal: grandTotal,
+    returnedAmount: returnedAmount,
+  );
+  if (pendingAmount != null && pendingAmount > 0.009) {
+    return pendingAmount;
+  }
+  if ((paidAmount ?? 0) > 0.009 &&
+      (pendingAmount == null || pendingAmount <= 0.009)) {
+    return 0;
+  }
+  return net;
+}
+
 String upiPayeeName({String? accountHolderName, String? shopName}) {
   final holder = accountHolderName?.trim() ?? '';
   if (holder.isNotEmpty) return holder;
