@@ -8118,7 +8118,9 @@
         "Event and sales order QR still uses the selected Advance, Pending, or Total amount.",
         "View QR still opens the cashier sheet. If Remote QR is on and the agent is connected, the same UPI QR is shown on the agent app.",
         "If no display is paired or the link is offline, the cashier QR sheet still opens and bill save is unchanged.",
-        "A previously paired display reconnects when both apps are on, using the saved pairing token."
+        "A previously paired display reconnects when both apps are on, using the saved pairing token.",
+        "Turning Remote QR off stops the display link and keeps the pairing token, so turning it back on lets the same agent reconnect.",
+        "If C-BILLINGS rejects a stale pairing token, the agent returns to the scan screen so the current Remote QR can be scanned again."
       ],
       "anchors": [
         {

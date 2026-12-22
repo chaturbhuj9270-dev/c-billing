@@ -54,6 +54,12 @@ void main() {
     expect(link.contains('addPaymentTransaction'), isFalse);
     expect(link.contains('bill_remote_qr'), isTrue);
     expect(link.contains('setRemoteQrEnabled'), isTrue);
+    final remoteToggle = link.substring(
+      link.indexOf('Future<String?> setRemoteQrEnabled'),
+      link.indexOf('Future<String?> startServer'),
+    );
+    expect(remoteToggle.contains('unpair()'), isFalse);
+    expect(remoteToggle.contains('_stopServer()'), isTrue);
 
     final settings = File(
       'lib/features/billing/presentation/pages/bill_settings_page.dart',

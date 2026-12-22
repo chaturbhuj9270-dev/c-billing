@@ -67,7 +67,9 @@ class CustomerDisplayLink extends ChangeNotifier {
     _shop = shopName?.trim().isNotEmpty == true
         ? shopName!.trim()
         : (prefs.getString(_shopKey) ?? _shop);
-    if (_remoteQrEnabled || _paired) {
+    // An explicit Remote QR off must stay off after restart. Paired shops that
+    // never saw the toggle still start, so an older pairing keeps working.
+    if (_remoteQrEnabled || (storedRemote == null && _paired)) {
       await startServer(shopName: _shop);
     }
   }
@@ -79,7 +81,12 @@ class CustomerDisplayLink extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(remoteQrKey, enabled);
     if (!enabled) {
-      await unpair();
+      // Keep the pairing token. Turning Remote QR back on must let the same
+      // agent reconnect instead of rejecting the saved token with HTTP 401.
+      _lastShow = null;
+      _displayConnected = false;
+      await _stopServer();
+      notifyListeners();
       return null;
     }
     return startServer(shopName: shopName);
@@ -399,7 +406,7 @@ class CustomerDisplayLink extends ChangeNotifier {
             name.contains('eth') ||
             name.contains('ap');
         for (final addr in iface.addresses) {
-          if (addr.isLoopback) continue;
+          if (addr.isLoopback || addr.address.startsWith('169.254.')) continue;
           if (wifi) return addr.address;
           fallback ??= addr.address;
         }
