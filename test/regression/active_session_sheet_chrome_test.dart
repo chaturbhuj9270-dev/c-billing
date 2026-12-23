@@ -10,6 +10,8 @@ import 'package:c_billing/core/services/active_session_policy.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/active_session_prompts.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -116,6 +118,86 @@ void main() {
       await tester.tap(find.text(EnglishLocalization.cancel));
       await tester.pumpAndSettle();
       expect(find.byType(AppFormSheetScaffold), findsNothing);
+    }
+  });
+
+  testWidgets('phone drawer shows sign-in time and an untruncated action', (
+    tester,
+  ) async {
+    final poppins = FontLoader('Poppins');
+    for (final weight in ['Regular', 'Medium', 'Bold', 'ExtraBold']) {
+      poppins.addFont(
+        rootBundle.load('assets/fonts/poppins/poppins/Poppins-$weight.ttf'),
+      );
+    }
+    await poppins.load();
+    tester.view.physicalSize = const Size(358, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    for (final language in ['English', 'Hindi', 'Marathi']) {
+      final localizations = AppLocalizations(language);
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(language),
+          theme: AppTheme.light,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: AppTheme.uiTextScaler(TextScaler.noScaling),
+            ),
+            child: child!,
+          ),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => ActiveSessionPrompts.showBlockedDialog(
+                context: context,
+                localizations: localizations,
+                deviceName: '',
+                uid: 'uid-1',
+                devices: [
+                  ActiveSessionSnapshot(
+                    deviceId: 'a',
+                    deviceName: 'motorola edge 60 pro',
+                    platform: 'android',
+                    loggedInAt: DateTime(2026, 12, 23, 20, 25),
+                  ),
+                  const ActiveSessionSnapshot(
+                    deviceId: 'b',
+                    deviceName: 'MacBook Pro',
+                    platform: 'macos',
+                  ),
+                ],
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('23 Dec, 8:25 PM'), findsOneWidget);
+      expect(find.text(localizations.signedInToThisAccount), findsOneWidget);
+      expect(find.byIcon(Icons.computer_rounded), findsOneWidget);
+
+      ElevatedButton action() =>
+          tester.widget<ElevatedButton>(find.byType(ElevatedButton));
+      expect(action().onPressed, isNull);
+      await tester.tap(find.text('MacBook Pro'));
+      await tester.pump();
+      expect(action().onPressed, isNotNull);
+
+      final label = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byType(ElevatedButton),
+          matching: find.byType(RichText),
+        ),
+      );
+      expect(
+        label.getMaxIntrinsicWidth(double.infinity),
+        lessThanOrEqualTo(label.size.width + 0.5),
+        reason: '$language action label is truncated',
+      );
     }
   });
 }

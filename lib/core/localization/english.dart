@@ -790,13 +790,13 @@ class EnglishLocalization {
   static const String alreadyLoggedInTitle = "You're signed in on two devices";
   static String alreadyLoggedInOnDevice(String deviceName) =>
       'You are already logged in on $deviceName. Logout there first, or sign out that device here if it was uninstalled or lost.';
-  static const String twoDevicesAtATimeEyebrow = 'TWO DEVICES AT A TIME';
+  static const String twoDevicesAtATimeEyebrow = 'Maximum 2 devices at a time';
   static const String signedInOnTwoDevicesBody =
-      'Sign out one of them to continue here. If a device was lost or uninstalled, you can sign it out from this screen.';
+      'Choose a device to sign out and continue here. This also works for a lost or uninstalled device.';
   static const String signedInToThisAccount = 'Signed in to this account';
   static const String deviceActiveLabel = 'Active';
   static const String signOutOtherDeviceAndContinue =
-      'Sign out selected device & continue';
+      'Sign out & continue';
   static const String sessionRevokedOnThisDevice =
       'This device was signed out because the account is already active on two other devices.';
   static const String unableToVerifyDeviceSession =

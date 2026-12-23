@@ -1,6 +1,7 @@
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../localization/app_localizations.dart';
 import '../services/active_session_policy.dart';
@@ -107,7 +108,7 @@ abstract final class ActiveSessionPrompts {
       isDismissible: false,
       enableDrag: false,
       useRootNavigator: true,
-      initialChildSize: listed.length > 1 ? 0.78 : 0.68,
+      initialChildSize: listed.length > 1 ? 0.62 : 0.5,
       minChildSize: 0.5,
       maxChildSize: 0.95,
       builder: (sheetContext, controller) => _SessionLimitSheet(
@@ -181,6 +182,13 @@ class _SessionLimitSheetState extends State<_SessionLimitSheet> {
     Navigator.of(context).pop(true);
   }
 
+  String _deviceStatus(ActiveSessionSnapshot device) {
+    final since = device.loggedInAt;
+    if (since == null) return widget.localizations.signedInToThisAccount;
+    return '${widget.localizations.deviceActiveLabel} · '
+        '${DateFormat('d MMM, h:mm a').format(since)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final canContinue =
@@ -209,13 +217,17 @@ class _SessionLimitSheetState extends State<_SessionLimitSheet> {
           AppFormSectionCard(
             children: [
               for (var i = 0; i < widget.devices.length; i++) ...[
-                if (i > 0) const SizedBox(height: 10),
+                if (i > 0) const SizedBox(height: 8),
                 _DeviceChoiceCard(
                   name: ActiveSessionPolicy.displayDeviceName(
                     widget.devices[i],
                   ),
-                  subtitle: widget.localizations.signedInToThisAccount,
-                  activeLabel: widget.localizations.deviceActiveLabel,
+                  subtitle: _deviceStatus(widget.devices[i]),
+                  icon: switch (widget.devices[i].platform) {
+                    'macos' || 'windows' || 'linux' || 'web' =>
+                      Icons.computer_rounded,
+                    _ => Icons.smartphone_rounded,
+                  },
                   selected:
                       _selectedDeviceId == widget.devices[i].deviceId.trim() &&
                       widget.devices[i].hasDeviceId,
@@ -236,7 +248,8 @@ class _SessionLimitSheetState extends State<_SessionLimitSheet> {
         cancelLabel: widget.localizations.cancel,
         onCancel: _cancel,
         primaryLabel: widget.localizations.signOutOtherDeviceAndContinue,
-        primaryIcon: Icons.logout_rounded,
+        // No icon: the label needs the full button width on small phones.
+        primaryIcon: null,
         primaryLoading: _claiming,
         onPrimary: canContinue ? _claimAndContinue : null,
       ),
@@ -247,7 +260,7 @@ class _SessionLimitSheetState extends State<_SessionLimitSheet> {
 class _DeviceChoiceCard extends StatelessWidget {
   final String name;
   final String subtitle;
-  final String activeLabel;
+  final IconData icon;
   final bool selected;
   final bool selectable;
   final VoidCallback? onTap;
@@ -255,7 +268,7 @@ class _DeviceChoiceCard extends StatelessWidget {
   const _DeviceChoiceCard({
     required this.name,
     required this.subtitle,
-    required this.activeLabel,
+    required this.icon,
     required this.selected,
     required this.selectable,
     required this.onTap,
@@ -273,11 +286,11 @@ class _DeviceChoiceCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: selected
                 ? action.withValues(alpha: 0.12)
-                : AppColors.inputFill(context),
+                : AppTheme.transparent,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: selected ? action : AppColors.border(context),
-              width: selected ? 1.6 : 1,
+              color: selected ? action : AppTheme.transparent,
+              width: 1.6,
             ),
           ),
           child: Padding(
@@ -292,10 +305,7 @@ class _DeviceChoiceCard extends StatelessWidget {
                     color: action.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(
-                    Icons.smartphone_outlined,
-                    color: action,
-                  ),
+                  child: Icon(icon, color: action),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -324,48 +334,13 @@ class _DeviceChoiceCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.action(context).withValues(
-                      alpha: AppColors.isDark(context) ? 0.22 : 0.12,
-                    ),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: AppColors.action(context),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        activeLabel,
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.action(context),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
                 if (selectable) ...[
                   const SizedBox(width: 8),
                   Icon(
                     selected
                         ? Icons.radio_button_checked_rounded
                         : Icons.radio_button_off_rounded,
-                    size: 20,
+                    size: 24,
                     color: selected ? action : AppColors.mutedText(context),
                   ),
                 ],

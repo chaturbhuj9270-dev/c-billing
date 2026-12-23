@@ -798,13 +798,13 @@ class MarathiLocalization {
   static const String alreadyLoggedInTitle = 'तुम्ही दोन डिव्हाइसवर साइन इन आहात';
   static String alreadyLoggedInOnDevice(String deviceName) =>
       'तुम्ही आधीच $deviceName वर लॉगिन आहात. आधी तिथे लॉगआउट करा, किंवा अॅप अनइंस्टॉल/हरवले असल्यास येथून त्या डिव्हाइसला साइन आउट करा.';
-  static const String twoDevicesAtATimeEyebrow = 'एकावेळी दोन डिव्हाइस';
+  static const String twoDevicesAtATimeEyebrow = 'एकावेळी कमाल 2 डिव्हाइस';
   static const String signedInOnTwoDevicesBody =
-      'येथे सुरू ठेवण्यासाठी त्यापैकी एक साइन आउट करा. डिव्हाइस हरवले किंवा अनइंस्टॉल झाले असल्यास तुम्ही ते या स्क्रीनवरून साइन आउट करू शकता.';
+      'येथे सुरू ठेवण्यासाठी साइन आउट करायचे डिव्हाइस निवडा. हरवलेल्या किंवा अनइंस्टॉल केलेल्या डिव्हाइससाठीही हे चालते.';
   static const String signedInToThisAccount = 'या खात्यात साइन इन';
   static const String deviceActiveLabel = 'सक्रिय';
   static const String signOutOtherDeviceAndContinue =
-      'निवडलेल्या डिव्हाइसवरून साइन आउट करा आणि सुरू ठेवा';
+      'साइन आउट करून सुरू ठेवा';
   static const String sessionRevokedOnThisDevice =
       'हे डिव्हाइस साइन आउट झाले कारण खाते आधीच दोन इतर डिव्हाइसवर सक्रिय आहे.';
   static const String unableToVerifyDeviceSession =

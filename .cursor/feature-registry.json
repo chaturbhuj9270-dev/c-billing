@@ -4358,6 +4358,7 @@
         "gateLogin and claimReplacingOtherDevice write session/active inside a Firestore transaction (atomic read-modify-write) so two third-device logins cannot both succeed.",
         "When twoStepVerificationEnabled, gateLogin(claimIfAllowed: true) requires recent users/{uid}/security/loginVerified (15 min) or in-session OTP success; verifyLoginOtp Cloud Function writes that stamp via Admin SDK.",
         "Blocked third-device prompt (ActiveSessionPrompts.showBlockedDialog) is a form drawer via showAppFormSheet / AppFormSheetScaffold / AppFormSheetHeader / AppFormSheetFooter with theme colors, device cards, select-to-sign-out, and Cancel. It is not a plain opaque AlertDialog, GlassSheetHandle grab-handle sheet, or one-off brown/peach chrome.",
+        "Blocked third-device sheet rows show each device's sign-in time (loggedInAt, falling back to signedInToThisAccount), and the primary action label must fit untruncated on phones in English, Hindi and Marathi.",
         "Session writes store a concrete Timestamp on each devices[] slot via ActiveSessionPolicy.slotLoggedInAt. FieldValue.serverTimestamp() is allowed only on the top-level loggedInAt field, because Firestore rejects transforms inside arrays and would fail login closed."
       ],
       "anchors": [
