@@ -78,7 +78,12 @@ class ActiveSessionService {
   }) async {
     final identity = await DeviceIdentityService.instance.getIdentity();
 
+    // Read the slots while the two-step check runs: they do not depend on each
+    // other, and nothing is claimed until both have answered.
+    final occupiedRead = _readServerOccupied(uid);
     if (claimIfAllowed) {
+      // The error is still handled where the read is awaited below.
+      occupiedRead.ignore();
       final mfaOk = await _mfaAllowsClaim(uid);
       if (!mfaOk) {
         return const ActiveSessionGateResult.verificationFailed();
@@ -87,7 +92,7 @@ class ActiveSessionService {
 
     List<ActiveSessionSnapshot> occupied;
     try {
-      occupied = await _readServerOccupied(uid);
+      occupied = await occupiedRead;
     } catch (e) {
       debugPrint('[ActiveSession] server read failed: $e');
       // Offline / flaky network: allow only if this device previously claimed.

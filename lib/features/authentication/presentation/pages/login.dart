@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -200,19 +202,21 @@ class _LoginPageV2State extends State<LoginPageV2>
             return;
           }
 
-          // Require email verification before granting app access.
-          try {
-            await user.reload();
-          } catch (e) {
-            debugPrint('[ERROR] User reload failed: $e');
+          // Require email verification before granting app access. Sign-in just
+          // returned a fresh profile, so re-read it only when unverified.
+          if (!user.emailVerified) {
+            try {
+              await user.reload();
+            } catch (e) {
+              debugPrint('[ERROR] User reload failed: $e');
+            }
           }
-          try {
-            await (FirebaseAuth.instance.currentUser ?? user).getIdToken(true);
-          } catch (e) {
-            debugPrint('[ERROR] Token refresh after login failed: $e');
-          }
+          // Refresh the token while the two-step flag loads; both finish
+          // before the session gate writes to Firestore.
+          final tokenRefresh = _refreshIdToken(user);
           final refreshed = FirebaseAuth.instance.currentUser ?? user;
           if (!refreshed.emailVerified) {
+            await tokenRefresh;
             if (!mounted) return;
             setState(() => _loading = false);
             GlassyToast.show(
@@ -233,6 +237,13 @@ class _LoginPageV2State extends State<LoginPageV2>
           // Optional email OTP second factor (flyout setting).
           final twoStepOn = await TwoStepVerificationService.instance
               .isEnabledForUid(refreshed.uid);
+          await tokenRefresh;
+
+          // Ask the server for paid access now, so its answer is ready by the
+          // time the session gate and tenant load finish. Never throws.
+          final Future<Map<String, dynamic>?> earlyAccess = twoStepOn
+              ? Future.value()
+              : SubscriptionService().fetchAccessFromApi(force: true);
 
           // Two-device gate: conflict check before OTP; claim only when
           // entering the app (OTP path claims after code verification).
@@ -254,20 +265,11 @@ class _LoginPageV2State extends State<LoginPageV2>
           }
 
           if (twoStepOn) {
-            final credentialsManager = CredentialsManager();
-            try {
-              if (_rememberMe) {
-                await credentialsManager.saveCredentials(
-                  email: emailOrPhone,
-                  password: password,
-                  userId: refreshed.uid,
-                );
-              } else {
-                await credentialsManager.clearCredentials();
-              }
-            } catch (e) {
-              debugPrint('[ERROR] Failed to update remembered login: $e');
-            }
+            await _updateRememberedLogin(
+              emailOrPhone: emailOrPhone,
+              password: password,
+              userId: refreshed.uid,
+            );
 
             try {
               await TwoStepVerificationService.instance.sendLoginOtp();
@@ -295,62 +297,12 @@ class _LoginPageV2State extends State<LoginPageV2>
             return;
           }
 
-          // Tenant path must be the newly signed-in user before settings reads.
-          await AccessControlService.instance.loadForCurrentUser();
-          await LocalUserDataGuard.ensureBoundToCurrentUser();
-
-          // Hydrate owner-scoped settings from Firestore (reinstall restore).
-          // Product custom columns first so report merges see active custom_*.
-          await ProductSettingsService.instance.reload();
-          await UnitCatalogService.instance.reload();
-          await Future.wait([
-            PurchaseReportSettingsService.instance.reload(),
-            BillReportSettingsService.instance.reload(),
-            StockReportSettingsService.instance.reload(),
-            GstSettingsService.instance.reload(),
-          ]);
-
-          // Initialize session with 2-hour timeout
-          final sessionManager = SessionManager();
-          sessionManager.initializeSession(refreshed, () {
-            debugPrint('[CRITICAL] Session expired - clearing data and logging out');
-            // Use LogoutService to ensure all local data is cleared on session expiry
-            if (mounted) {
-              GlassyToast.show(context, _localizations.sessionExpired, kind: GlassyToastKind.warning);
-              LogoutService.instance.onSessionExpired(context);
-            }
-          });
-
-          final credentialsManager = CredentialsManager();
-          try {
-            if (_rememberMe) {
-              await credentialsManager.saveCredentials(
-                email: emailOrPhone,
-                password: password,
-                userId: refreshed.uid,
-              );
-            } else {
-              await credentialsManager.clearCredentials();
-            }
-          } catch (e) {
-            debugPrint('[ERROR] Failed to update remembered login: $e');
-          }
-
-          if (!mounted) return;
-          setState(() => _loading = false);
-          final welcomeName =
-              user.displayName?.trim().isNotEmpty == true
-              ? user.displayName!.trim()
-              : (user.email ?? user.phoneNumber ?? 'user');
-          GlassyToast.show(
-            context,
-            _localizations.loginSuccessful,
-            subtitle: '${_localizations.welcomeBack}, $welcomeName',
+          await _enterApp(
+            user: refreshed,
+            emailOrPhone: emailOrPhone,
+            password: password,
+            earlyAccess: earlyAccess,
           );
-          debugPrint('[DEBUG] Session timeout set for 2 hours');
-
-          // Check subscription status before navigating
-          _checkSubscriptionAndNavigate();
         })
         .catchError((e) {
           if (!mounted) return;
@@ -363,26 +315,80 @@ class _LoginPageV2State extends State<LoginPageV2>
         });
   }
 
-  Future<void> _checkSubscriptionAndNavigate() async {
-    final subscriptionService = SubscriptionService();
+  Future<void> _refreshIdToken(User user) async {
     try {
-      // Tenant context must be ready before sync hits Firestore paths.
-      await AccessControlService.instance
-          .loadForCurrentUser()
-          .timeout(const Duration(seconds: 12));
-      // Drop previous account's offline data before UI opens.
-      await LocalUserDataGuard.ensureBoundToCurrentUser().timeout(
-        const Duration(seconds: 8),
-      );
+      await (FirebaseAuth.instance.currentUser ?? user).getIdToken(true);
+    } catch (e) {
+      debugPrint('[ERROR] Token refresh after login failed: $e');
+    }
+  }
+
+  Future<void> _updateRememberedLogin({
+    required String emailOrPhone,
+    required String password,
+    required String userId,
+  }) async {
+    final credentialsManager = CredentialsManager();
+    try {
+      if (_rememberMe) {
+        await credentialsManager.saveCredentials(
+          email: emailOrPhone,
+          password: password,
+          userId: userId,
+        );
+      } else {
+        await credentialsManager.clearCredentials();
+      }
+    } catch (e) {
+      debugPrint('[ERROR] Failed to update remembered login: $e');
+    }
+  }
+
+  // The button keeps its spinner until this has opened the next screen.
+  Future<void> _enterApp({
+    required User user,
+    required String emailOrPhone,
+    required String password,
+    required Future<Map<String, dynamic>?> earlyAccess,
+  }) async {
+    final subscriptionService = SubscriptionService();
+    var tenantReady = false;
+    try {
+      // Tenant path must be the newly signed-in user before settings reads and
+      // sync, and the previous account's offline data must be gone.
+      await AccessControlService.instance.loadForCurrentUser();
+      await LocalUserDataGuard.ensureBoundToCurrentUser();
+      tenantReady = true;
+
+      // Initialize session with 2-hour timeout
+      SessionManager().initializeSession(user, () {
+        debugPrint('[CRITICAL] Session expired - clearing data and logging out');
+        // Use LogoutService to ensure all local data is cleared on session expiry
+        if (mounted) {
+          GlassyToast.show(context, _localizations.sessionExpired, kind: GlassyToastKind.warning);
+          LogoutService.instance.onSessionExpired(context);
+        }
+      });
+      debugPrint('[DEBUG] Session timeout set for 2 hours');
+
+      final settingsReady = Future.wait([
+        _hydrateOwnerSettings(),
+        _updateRememberedLogin(
+          emailOrPhone: emailOrPhone,
+          password: password,
+          userId: user.uid,
+        ),
+      ]);
 
       // Entitlement first: getSubscriptionAccess confirms a paid window so
       // Firestore rules allow reads before post-login sync pulls data.
       final isValid = await subscriptionService
-          .isSubscriptionValid(force: true)
+          .isValidFromPendingAccess(earlyAccess)
           .timeout(
         const Duration(seconds: 14),
         onTimeout: () => subscriptionService.isWithinLastKnownWindow(),
       );
+      await settingsReady;
 
       // Full server → local sync in background; do not block navigation.
       syncAfterLogin().catchError((e) {
@@ -390,6 +396,14 @@ class _LoginPageV2State extends State<LoginPageV2>
       });
 
       if (!mounted) return;
+      final welcomeName = user.displayName?.trim().isNotEmpty == true
+          ? user.displayName!.trim()
+          : (user.email ?? user.phoneNumber ?? 'user');
+      GlassyToast.show(
+        context,
+        _localizations.loginSuccessful,
+        subtitle: '${_localizations.welcomeBack}, $welcomeName',
+      );
 
       if (isValid) {
         Navigator.of(context).pushReplacement(
@@ -411,8 +425,12 @@ class _LoginPageV2State extends State<LoginPageV2>
           isError: true,
         );
         await LogoutService.instance.logout(context);
+        if (mounted) setState(() => _loading = false);
         return;
       }
+      // Never open the app on another account's data: report it as a failed
+      // login instead.
+      if (!tenantReady) rethrow;
       // Network/access glitches must not interrupt a still-valid paid window.
       final stillValid = await subscriptionService
           .isSubscriptionValid(force: true)
@@ -428,6 +446,40 @@ class _LoginPageV2State extends State<LoginPageV2>
               : const SubscriptionScreen(),
         ),
       );
+    }
+  }
+
+  /// Hydrate owner-scoped settings from Firestore (reinstall restore).
+  ///
+  /// Waits for what the first screens calculate with (product columns, units,
+  /// GST defaults). Report columns are only used by reports, so they finish in
+  /// the background, after product columns so merges see active custom_*.
+  Future<void> _hydrateOwnerSettings() async {
+    final productColumns = ProductSettingsService.instance.reload();
+    unawaited(
+      productColumns
+          .then(
+            (_) => Future.wait([
+              PurchaseReportSettingsService.instance.reload(),
+              BillReportSettingsService.instance.reload(),
+              StockReportSettingsService.instance.reload(),
+            ]),
+          )
+          .then(
+            (_) {},
+            onError: (Object e, StackTrace _) =>
+                debugPrint('[ERROR] Report settings reload failed: $e'),
+          ),
+    );
+    try {
+      await Future.wait([
+        productColumns,
+        UnitCatalogService.instance.reload(),
+        GstSettingsService.instance.reload(),
+      ]).timeout(const Duration(seconds: 6));
+    } catch (e) {
+      // Slow network: enter now, the reloads finish in the background.
+      debugPrint('[ERROR] Settings reload after login incomplete: $e');
     }
   }
 

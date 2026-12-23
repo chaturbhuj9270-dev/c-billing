@@ -1,0 +1,24 @@
+#!/bin/sh
+# Reminder only: warns when application code is committed without a change in
+# docs/user-stories/. It never blocks a commit.
+#
+# Enable once per clone: git config core.hooksPath .githooks
+
+staged=$(git -c core.quotepath=off diff --cached --name-only --no-renames)
+
+code=$(printf '%s\n' "$staged" |
+  grep -E '^(lib/|functions/|hosting/|web/|android/app/src/|(ios|macos)/Runner/|(windows|linux)/runner/|firestore\.rules$)' |
+  grep -vE '\.test\.js$|^functions/package-lock\.json$')
+
+if [ -n "$code" ] && ! printf '%s\n' "$staged" | grep -q '^docs/user-stories/'; then
+  count=$(printf '%s\n' "$code" | wc -l | tr -d ' ')
+  {
+    echo "WARNING: application code is staged ($count file(s)), but nothing in docs/user-stories/ is."
+    printf '%s\n' "$code" | head -n 5 | sed 's/^/  - /'
+    [ "$count" -gt 5 ] && echo "  ... and $((count - 5)) more"
+    echo "If behaviour changed, run the user-story-keeper agent in UPDATE mode and stage the stories."
+    echo "The commit continues."
+  } >&2
+fi
+
+exit 0

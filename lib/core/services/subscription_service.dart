@@ -549,7 +549,18 @@ class SubscriptionService {
   // Check if user's paid subscription is valid.
   // Online: trust API only. Offline: last server-issued paid expiresAt (never invent).
   // [force] bypasses the in-memory API cache (splash revoke recheck).
-  Future<bool> isSubscriptionValid({bool force = false}) async {
+  Future<bool> isSubscriptionValid({bool force = false}) =>
+      _decideAccess(() => fetchAccessFromApi(force: force));
+
+  /// Same decision and fallbacks as [isSubscriptionValid], using an answer that
+  /// was already requested with [fetchAccessFromApi] (sign-in asks early).
+  Future<bool> isValidFromPendingAccess(
+    Future<Map<String, dynamic>?> pending,
+  ) => _decideAccess(() => pending);
+
+  Future<bool> _decideAccess(
+    Future<Map<String, dynamic>?> Function() askApi,
+  ) async {
     try {
       if (FirebaseAuth.instance.currentUser == null && _userId == null) {
         debugPrint(
@@ -561,7 +572,7 @@ class SubscriptionService {
       // Read the user doc alongside the API so a missing or slow function
       // does not add its own delay before the fallback answer.
       final docFuture = _accessFromUserDoc();
-      final api = await fetchAccessFromApi(force: force);
+      final api = await askApi();
       if (api != null) {
         unawaited(docFuture.then((_) {}, onError: (Object _, StackTrace _) {}));
         final allowed = api['allowed'] == true;

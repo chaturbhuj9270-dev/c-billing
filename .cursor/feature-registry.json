@@ -8844,6 +8844,39 @@
       "tests": [
         "test/regression/dashboard_scroll_test.dart"
       ]
+    },
+    {
+      "id": "login-speed",
+      "name": "Fast sign-in to the first screen",
+      "files": [
+        "lib/features/authentication/presentation/pages/login.dart",
+        "lib/core/services/active_session_service.dart",
+        "lib/core/services/subscription_service.dart"
+      ],
+      "invariants": [
+        "Sign-in never repeats a network step: tenant load and LocalUserDataGuard run once, and the getSubscriptionAccess answer requested right after sign-in is reused through isValidFromPendingAccess (same decision and fallbacks as isSubscriptionValid).",
+        "Independent steps run together: token refresh with the two-step flag; session slot read with the two-step check inside gateLogin; product/unit/GST settings and remembered login with the subscription answer. Report column settings finish in the background.",
+        "Order that must hold: token refresh, session gate, tenant load, data guard, then subscription + product/unit/GST settings, then post-login sync, then navigation. If tenant load or the data guard fails the app does not open.",
+        "The Sign In button keeps its spinner until the next screen opens."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/authentication/presentation/pages/login.dart",
+          "contains": "isValidFromPendingAccess(earlyAccess)"
+        },
+        {
+          "file": "lib/features/authentication/presentation/pages/login.dart",
+          "contains": "if (!tenantReady) rethrow;"
+        },
+        {
+          "file": "lib/core/services/active_session_service.dart",
+          "contains": "occupied = await occupiedRead;"
+        }
+      ],
+      "forbidden": [],
+      "tests": [
+        "test/regression/login_speed_test.dart"
+      ]
     }
   ]
 }

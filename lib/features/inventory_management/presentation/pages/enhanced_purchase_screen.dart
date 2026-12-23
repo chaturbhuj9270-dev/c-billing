@@ -1968,7 +1968,6 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                               _customEndDate = end;
                             });
                           },
-                          onReportTap: _generatePurchaseReport,
                           allLabel: _localizations.all,
                           todayLabel: _localizations.today,
                           supplierLabel: _localizations.supplier,

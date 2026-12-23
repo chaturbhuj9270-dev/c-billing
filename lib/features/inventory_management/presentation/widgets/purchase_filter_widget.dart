@@ -37,7 +37,6 @@ class PurchaseFilterWidget extends StatefulWidget {
   final DateTime? customStartDate;
   final DateTime? customEndDate;
   final Function(DateTime?, DateTime?)? onCustomDateRangeSelected;
-  final VoidCallback? onReportTap;
   final String allLabel;
   final String todayLabel;
   final String thisMonthLabel;
@@ -55,7 +54,6 @@ class PurchaseFilterWidget extends StatefulWidget {
     this.customStartDate,
     this.customEndDate,
     this.onCustomDateRangeSelected,
-    this.onReportTap,
     this.allLabel = 'All',
     this.todayLabel = 'Today',
     this.thisMonthLabel = 'Month',
@@ -86,71 +84,61 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: AppHorizontalChipStrip(
-                child: Row(
-                  children: [
-                    _buildFilterChip(
-                      label: widget.allLabel,
-                      isSelected:
-                          widget.selectedDateFilter == PurchaseDateFilter.all,
-                      onTap: () =>
-                          widget.onDateFilterChanged(PurchaseDateFilter.all),
-                    ),
-                    const SizedBox(width: 8),
-                    _buildFilterChip(
-                      label: widget.todayLabel,
-                      isSelected:
-                          widget.selectedDateFilter == PurchaseDateFilter.today,
-                      onTap: () =>
-                          widget.onDateFilterChanged(PurchaseDateFilter.today),
-                    ),
-                    const SizedBox(width: 8),
-                    _buildFilterChip(
-                      label: widget.thisMonthLabel,
-                      isSelected:
-                          widget.selectedDateFilter ==
-                          PurchaseDateFilter.thisMonth,
-                      onTap: () => widget.onDateFilterChanged(
-                        PurchaseDateFilter.thisMonth,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    _buildFilterChip(
-                      label: widget.thisYearLabel,
-                      isSelected:
-                          widget.selectedDateFilter ==
-                          PurchaseDateFilter.thisYear,
-                      onTap: () => widget.onDateFilterChanged(
-                        PurchaseDateFilter.thisYear,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    _buildFilterChip(
-                      label:
-                          widget.selectedDateFilter ==
-                                  PurchaseDateFilter.custom &&
-                              widget.customStartDate != null
-                          ? _formatCustomDateLabel()
-                          : widget.customLabel,
-                      isSelected:
-                          widget.selectedDateFilter ==
-                          PurchaseDateFilter.custom,
-                      onTap: () => _showCustomDatePicker(context),
-                    ),
-                    const SizedBox(width: 8),
-                    _buildSupplierDropdown(),
-                  ],
+        AppHorizontalChipStrip(
+          child: Row(
+            children: [
+              _buildFilterChip(
+                label: widget.allLabel,
+                isSelected:
+                    widget.selectedDateFilter == PurchaseDateFilter.all,
+                onTap: () =>
+                    widget.onDateFilterChanged(PurchaseDateFilter.all),
+              ),
+              const SizedBox(width: 8),
+              _buildFilterChip(
+                label: widget.todayLabel,
+                isSelected:
+                    widget.selectedDateFilter == PurchaseDateFilter.today,
+                onTap: () =>
+                    widget.onDateFilterChanged(PurchaseDateFilter.today),
+              ),
+              const SizedBox(width: 8),
+              _buildFilterChip(
+                label: widget.thisMonthLabel,
+                isSelected:
+                    widget.selectedDateFilter ==
+                    PurchaseDateFilter.thisMonth,
+                onTap: () => widget.onDateFilterChanged(
+                  PurchaseDateFilter.thisMonth,
                 ),
               ),
-            ),
-            if (widget.onReportTap != null) ...[
               const SizedBox(width: 8),
-              _buildReportButton(),
+              _buildFilterChip(
+                label: widget.thisYearLabel,
+                isSelected:
+                    widget.selectedDateFilter ==
+                    PurchaseDateFilter.thisYear,
+                onTap: () => widget.onDateFilterChanged(
+                  PurchaseDateFilter.thisYear,
+                ),
+              ),
+              const SizedBox(width: 8),
+              _buildFilterChip(
+                label:
+                    widget.selectedDateFilter ==
+                            PurchaseDateFilter.custom &&
+                        widget.customStartDate != null
+                    ? _formatCustomDateLabel()
+                    : widget.customLabel,
+                isSelected:
+                    widget.selectedDateFilter ==
+                    PurchaseDateFilter.custom,
+                onTap: () => _showCustomDatePicker(context),
+              ),
+              const SizedBox(width: 8),
+              _buildSupplierDropdown(),
             ],
-          ],
+          ),
         ),
         if (widget.selectedDateFilter != PurchaseDateFilter.all ||
             widget.selectedSupplierId != null) ...[
@@ -158,27 +146,6 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
           _buildActiveFiltersRow(),
         ],
       ],
-    );
-  }
-
-  Widget _buildReportButton() {
-    return GestureDetector(
-      onTap: widget.onReportTap,
-      child: Container(
-        width: 42,
-        height: 42,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: AppColors.card(context),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.border(context)),
-        ),
-        child: Icon(
-          Icons.file_download_outlined,
-          size: 20,
-          color: AppColors.secondaryText(context),
-        ),
-      ),
     );
   }
 
