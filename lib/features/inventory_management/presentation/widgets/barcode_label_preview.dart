@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/printing/barcode_label/barcode_label_layout.dart';
 import '../../../../core/printing/barcode_label/barcode_label_models.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class BarcodeLabelPreview extends StatelessWidget {
   final LabelLayout layout;
@@ -28,152 +29,158 @@ class BarcodeLabelPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final availW = constraints.maxWidth.isFinite
-            ? math.min(constraints.maxWidth, maxWidth)
-            : maxWidth;
-        // Keep real sticker proportions: a strip stays smaller than a carton
-        // label instead of every size being stretched to the same preview box.
-        final pxPerMm = stickerPreviewPxPerMm(
-          stickerWidthMm: layout.widthMm,
-          stickerHeightMm: layout.heightMm,
-          maxWidth: availW,
-          maxHeight: maxHeight,
-        );
-        double px(double mm) => mm * pxPerMm;
-
-        Widget lineText(
-          LabelLine l, {
-          TextAlign align = TextAlign.left,
-          Color color = Colors.black,
-        }) => Text(
-          l.text,
-          maxLines: l.maxLines,
-          overflow: TextOverflow.ellipsis,
-          textAlign: align,
-          style: TextStyle(
-            fontFamily: 'Roboto',
-            fontSize: px(l.pt * ptToMm),
-            height: 1.2,
-            fontWeight: l.bold ? FontWeight.w700 : FontWeight.w400,
-            color: color,
-          ),
-        );
-
-        Widget footerText(String text, {required TextAlign align}) => Text(
-          text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: align,
-          style: TextStyle(
-            fontFamily: 'Roboto',
-            fontSize: px(layout.footerPt * ptToMm),
-            height: 1.15,
-            fontWeight: FontWeight.w400,
-            color: Colors.black,
-          ),
-        );
-
-        Widget nameRow({TextAlign nameAlign = TextAlign.left}) {
-          if (layout.nameLine == null) return const SizedBox.shrink();
-          if (layout.companyBeside == null) {
-            return lineText(layout.nameLine!, align: nameAlign);
-          }
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Flexible(child: lineText(layout.nameLine!, align: nameAlign)),
-              Text(
-                ' - ',
-                style: TextStyle(
-                  fontFamily: 'Roboto',
-                  fontSize: px(layout.nameLine!.pt * ptToMm),
-                  height: 1.2,
-                  color: Colors.black,
-                ),
-              ),
-              Flexible(
-                child: lineText(layout.companyBeside!, align: TextAlign.left),
-              ),
-            ],
+    final media = MediaQuery.of(context);
+    return MediaQuery(
+      data: media.copyWith(
+        textScaler: AppTheme.printPreviewTextScaler(media.textScaler),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final availW = constraints.maxWidth.isFinite
+              ? math.min(constraints.maxWidth, maxWidth)
+              : maxWidth;
+          // Keep real sticker proportions: a strip stays smaller than a carton
+          // label instead of every size being stretched to the same preview box.
+          final pxPerMm = stickerPreviewPxPerMm(
+            stickerWidthMm: layout.widthMm,
+            stickerHeightMm: layout.heightMm,
+            maxWidth: availW,
+            maxHeight: maxHeight,
           );
-        }
+          double px(double mm) => mm * pxPerMm;
 
-        Widget body;
-        if (layout.isQr) {
-          final lines = <Widget>[];
-          for (final l in layout.lines) {
-            if (layout.companyBeside != null &&
-                l.text == layout.companyBeside!.text) {
-              continue;
-            }
-            if (layout.nameLine != null && l.text == layout.nameLine!.text) {
-              lines.add(nameRow(nameAlign: TextAlign.left));
-            } else {
-              lines.add(lineText(l, align: TextAlign.center));
-            }
-          }
-          final qr = SizedBox(
-            width: px(layout.qrSizeMm),
-            height: px(layout.qrSizeMm),
-            child: barcodeBuilder(px(layout.qrSizeMm), px(layout.qrSizeMm)),
+          Widget lineText(
+            LabelLine l, {
+            TextAlign align = TextAlign.left,
+            Color color = Colors.black,
+          }) => Text(
+            l.text,
+            maxLines: l.maxLines,
+            overflow: TextOverflow.ellipsis,
+            textAlign: align,
+            style: TextStyle(
+              fontFamily: 'Roboto',
+              fontSize: px(l.pt * ptToMm),
+              height: 1.2,
+              fontWeight: l.bold ? FontWeight.w700 : FontWeight.w400,
+              color: color,
+            ),
           );
-          if (layout.qrLeft) {
-            body = SizedBox(
-              height: px(layout.innerHeightMm),
-              child: Row(
-                children: [
-                  qr,
-                  SizedBox(width: px(1.5)),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: lines,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          } else {
-            body = Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
+
+          Widget footerText(String text, {required TextAlign align}) => Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: align,
+            style: TextStyle(
+              fontFamily: 'Roboto',
+              fontSize: px(layout.footerPt * ptToMm),
+              height: 1.15,
+              fontWeight: FontWeight.w400,
+              color: Colors.black,
+            ),
+          );
+
+          Widget nameRow({TextAlign nameAlign = TextAlign.left}) {
+            if (layout.nameLine == null) return const SizedBox.shrink();
+            if (layout.companyBeside == null) {
+              return lineText(layout.nameLine!, align: nameAlign);
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
               children: [
-                ...lines,
-                SizedBox(height: px(1)),
-                qr,
+                Flexible(child: lineText(layout.nameLine!, align: nameAlign)),
+                Text(
+                  ' - ',
+                  style: TextStyle(
+                    fontFamily: 'Roboto',
+                    fontSize: px(layout.nameLine!.pt * ptToMm),
+                    height: 1.2,
+                    color: Colors.black,
+                  ),
+                ),
+                Flexible(
+                  child: lineText(layout.companyBeside!, align: TextAlign.left),
+                ),
               ],
             );
           }
-        } else {
-          body = _stickerBody(px, lineText, footerText, nameRow);
-        }
 
-        return Container(
-          width: px(layout.widthMm),
-          height: px(layout.heightMm),
-          padding: EdgeInsets.all(px(layout.padMm)),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.10),
-                blurRadius: 14,
-                offset: const Offset(0, 5),
-              ),
-            ],
-          ),
-          child: ClipRect(
-            child: SizedBox(
-              width: px(layout.innerWidthMm),
-              height: px(layout.innerHeightMm),
-              child: body,
+          Widget body;
+          if (layout.isQr) {
+            final lines = <Widget>[];
+            for (final l in layout.lines) {
+              if (layout.companyBeside != null &&
+                  l.text == layout.companyBeside!.text) {
+                continue;
+              }
+              if (layout.nameLine != null && l.text == layout.nameLine!.text) {
+                lines.add(nameRow(nameAlign: TextAlign.left));
+              } else {
+                lines.add(lineText(l, align: TextAlign.center));
+              }
+            }
+            final qr = SizedBox(
+              width: px(layout.qrSizeMm),
+              height: px(layout.qrSizeMm),
+              child: barcodeBuilder(px(layout.qrSizeMm), px(layout.qrSizeMm)),
+            );
+            if (layout.qrLeft) {
+              body = SizedBox(
+                height: px(layout.innerHeightMm),
+                child: Row(
+                  children: [
+                    qr,
+                    SizedBox(width: px(1.5)),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: lines,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            } else {
+              body = Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  ...lines,
+                  SizedBox(height: px(1)),
+                  qr,
+                ],
+              );
+            }
+          } else {
+            body = _stickerBody(px, lineText, footerText, nameRow);
+          }
+
+          return Container(
+            width: px(layout.widthMm),
+            height: px(layout.heightMm),
+            padding: EdgeInsets.all(px(layout.padMm)),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.10),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
             ),
-          ),
-        );
-      },
+            child: ClipRect(
+              child: SizedBox(
+                width: px(layout.innerWidthMm),
+                height: px(layout.innerHeightMm),
+                child: body,
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 

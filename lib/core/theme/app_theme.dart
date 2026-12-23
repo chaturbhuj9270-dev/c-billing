@@ -11,6 +11,22 @@ export 'brand_accent.dart';
 class AppTheme {
   AppTheme._();
 
+  /// Poppins sits optically larger than the previous UI face, so every
+  /// in-app screen uses this scale. System accessibility text size still
+  /// multiplies on top. Printed PDFs keep their own point sizes.
+  static const double uiTextScale = 0.90;
+
+  /// App UI scaler: [uiTextScale] × the platform / accessibility scaler.
+  static TextScaler uiTextScaler(TextScaler system) =>
+      _AppUiTextScaler(system, uiTextScale);
+
+  /// Barcode sticker preview stays print-accurate: drop [uiTextScale] and
+  /// keep the original system scaler.
+  static TextScaler printPreviewTextScaler(TextScaler current) {
+    if (current is _AppUiTextScaler) return current.system;
+    return current;
+  }
+
   /// Default green (const) — prefer [primary] / [AppColors.action] for UI so
   /// the user's selected light accent applies. Matches spec Primary `#17694A`.
   static const Color greenPrimary = Color(0xFF17694A);
@@ -262,8 +278,7 @@ class AppTheme {
   static const Color blue100 = Color(0xFFBBDEFB);
 
   /// Light theme using the currently selected accent palette.
-  static ThemeData get light =>
-      lightFor(ThemeService.instance.accentColors);
+  static ThemeData get light => lightFor(ThemeService.instance.accentColors);
 
   static ThemeData lightFor(BrandAccent accent) {
     final scheme = ColorScheme.fromSeed(
@@ -406,9 +421,7 @@ class AppTheme {
           backgroundColor: action,
           foregroundColor: AppTheme.white,
           disabledBackgroundColor: isDark ? darkCard : AppTheme.grey300,
-          disabledForegroundColor: isDark
-              ? darkTextMuted
-              : AppTheme.grey600,
+          disabledForegroundColor: isDark ? darkTextMuted : AppTheme.grey600,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
           shape: RoundedRectangleBorder(
@@ -554,6 +567,30 @@ class AppTheme {
   }
 }
 
+class _AppUiTextScaler extends TextScaler {
+  const _AppUiTextScaler(this.system, this.factor);
+
+  final TextScaler system;
+  final double factor;
+
+  @override
+  double scale(double fontSize) => system.scale(fontSize * factor);
+
+  @override
+  // ignore: deprecated_member_use
+  double get textScaleFactor => system.textScaleFactor * factor;
+
+  @override
+  bool operator ==(Object other) {
+    return other is _AppUiTextScaler &&
+        other.system == system &&
+        other.factor == factor;
+  }
+
+  @override
+  int get hashCode => Object.hash(system, factor);
+}
+
 // Convenience tokens that resolve from the current [BuildContext] theme.
 class AppColors {
   AppColors._();
@@ -619,9 +656,8 @@ class AppColors {
       isDark(context) ? AppTheme.darkActionBright : brand(context).primary;
 
   // Mid / deep shades of the selected light accent (for gradients & chips).
-  static Color primaryLight(BuildContext context) => isDark(context)
-      ? AppTheme.darkActionBright
-      : brand(context).primaryLight;
+  static Color primaryLight(BuildContext context) =>
+      isDark(context) ? AppTheme.darkActionBright : brand(context).primaryLight;
 
   static Color primaryDark(BuildContext context) =>
       isDark(context) ? AppTheme.headerDarkEnd : brand(context).primaryDark;

@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -71,14 +73,31 @@ void main() {
     expect(leftovers, isEmpty);
   });
 
+  test('Poppins UI text uses one app-wide optical scale', () {
+    expect(AppTheme.uiTextScale, 0.90);
+
+    const system = TextScaler.linear(1.25);
+    final scaled = AppTheme.uiTextScaler(system);
+    expect(scaled.scale(20), closeTo(20 * 1.25 * AppTheme.uiTextScale, 0.001));
+    expect(scaled.scale(10), closeTo(10 * 1.25 * AppTheme.uiTextScale, 0.001));
+
+    final preview = AppTheme.printPreviewTextScaler(scaled);
+    expect(preview.scale(20), closeTo(20 * 1.25, 0.001));
+
+    final main = File('lib/main.dart').readAsStringSync();
+    expect(main, contains('AppTheme.uiTextScaler(media.textScaler)'));
+
+    final previewSource = File(
+      'lib/features/inventory_management/presentation/widgets/barcode_label_preview.dart',
+    ).readAsStringSync();
+    expect(previewSource, contains('AppTheme.printPreviewTextScaler'));
+  });
+
   test('GST rupee PDF font and barcode sticker Roboto stay specialized', () {
     final gst = File(
       'lib/features/gst/presentation/gst_export_actions.dart',
     ).readAsStringSync();
-    expect(
-      gst,
-      contains('assets/fonts/poppins/poppins/Poppins-Regular.ttf'),
-    );
+    expect(gst, contains('assets/fonts/poppins/poppins/Poppins-Regular.ttf'));
 
     final barcode = File(
       'lib/features/inventory_management/presentation/widgets/barcode_label_preview.dart',

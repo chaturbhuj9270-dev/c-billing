@@ -8745,13 +8745,16 @@
         "lib/core/theme/app_theme.dart",
         "lib/core/ui/splash_page.dart",
         "lib/features/authentication/presentation/pages/login.dart",
-        "lib/features/gst/presentation/gst_export_actions.dart"
+        "lib/features/gst/presentation/gst_export_actions.dart",
+        "lib/main.dart",
+        "lib/features/inventory_management/presentation/widgets/barcode_label_preview.dart"
       ],
       "invariants": [
         "The in-app UI typeface is Poppins. pubspec.yaml registers family Poppins with the bundled Thin through Black roman and italic files under assets/fonts/poppins/poppins/, and ThemeData.fontFamily is Poppins.",
         "Explicit TextStyle fontFamily values in lib/ and test/ use Poppins instead of Literata. Splash and login slogans stay TwinklingSlogan in Poppins italic w400 so the tagline treatment is unchanged.",
-        "Printed bill PDFs keep Helvetica plus Indic PNG rasterization. Barcode sticker preview/print keeps Roboto. GST Tally PDF rupee amounts embed Poppins Regular, which includes U+20B9.",
-        "Font swap is display-only: billing, ledger, FIFO, GST math, print column layout, and localization strings stay unchanged."
+        "Every in-app screen uses AppTheme.uiTextScale (0.90) through MaterialApp MediaQuery textScaler so Poppins stays optically consistent. System accessibility text size still multiplies on top.",
+        "Printed bill PDFs keep Helvetica plus Indic PNG rasterization. Barcode sticker preview/print keeps Roboto, and the sticker preview drops uiTextScale so it stays print-accurate. GST Tally PDF rupee amounts embed Poppins Regular, which includes U+20B9.",
+        "Font swap and UI text scale are display-only: billing, ledger, FIFO, GST math, print column layout, and localization strings stay unchanged."
       ],
       "anchors": [
         {
@@ -8777,6 +8780,18 @@
         {
           "file": "lib/features/gst/presentation/gst_export_actions.dart",
           "contains": "assets/fonts/poppins/poppins/Poppins-Regular.ttf"
+        },
+        {
+          "file": "lib/core/theme/app_theme.dart",
+          "contains": "static const double uiTextScale = 0.90;"
+        },
+        {
+          "file": "lib/main.dart",
+          "contains": "AppTheme.uiTextScaler(media.textScaler)"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/barcode_label_preview.dart",
+          "contains": "AppTheme.printPreviewTextScaler"
         }
       ],
       "forbidden": [

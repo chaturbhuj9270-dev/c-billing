@@ -105,8 +105,8 @@ Future<void> initializeServices() async {
       () => UnitCatalogService.instance.init(),
       'UnitCatalogService',
     );
-    PurchaseSettingsService.unitSelectionSyncHook =
-        () => UnitCatalogService.instance.persistShopUnits();
+    PurchaseSettingsService.unitSelectionSyncHook = () =>
+        UnitCatalogService.instance.persistShopUnits();
     await Future.wait([
       _safeInit(
         () => ProductSettingsService.instance.init(),
@@ -180,12 +180,18 @@ class MyApp extends StatelessWidget {
           themeMode: ThemeService.instance.themeMode,
           scrollBehavior: const AppScrollBehavior(),
           builder: (context, child) {
-            return BiometricAppLockScope(
-              child: ActiveSessionResumeGuard(
-                navigatorKey: navigatorKey,
-                child: ScrollConfiguration(
-                  behavior: const AppScrollBehavior(),
-                  child: child ?? const SizedBox.shrink(),
+            final media = MediaQuery.of(context);
+            return MediaQuery(
+              data: media.copyWith(
+                textScaler: AppTheme.uiTextScaler(media.textScaler),
+              ),
+              child: BiometricAppLockScope(
+                child: ActiveSessionResumeGuard(
+                  navigatorKey: navigatorKey,
+                  child: ScrollConfiguration(
+                    behavior: const AppScrollBehavior(),
+                    child: child ?? const SizedBox.shrink(),
+                  ),
                 ),
               ),
             );
