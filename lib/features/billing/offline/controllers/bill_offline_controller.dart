@@ -140,12 +140,7 @@ class BillOfflineController extends ChangeNotifier {
   // Get bills by customer ID (matches serverId / local_N / numeric aliases)
   Future<List<BillEntity>> getBillsByCustomerId(String customerId) async {
     final keys = await _customerIdLookupKeys(customerId);
-    final bills = (await _db.loadBills()).where((bill) {
-      return keys.contains(bill.customerId) &&
-          bill.syncStatus != BillSyncStatus.deleted;
-    }).toList();
-    bills.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return bills;
+    return _db.loadBillsForCustomerKeys(keys);
   }
 
   /// Union bills across every known customer id form (server + local).
@@ -156,15 +151,7 @@ class BillOfflineController extends ChangeNotifier {
       keys.addAll(await _customerIdLookupKeys(id));
     }
     if (keys.isEmpty) return [];
-    final seen = <int>{};
-    final bills = <BillEntity>[];
-    for (final bill in await _db.loadBills()) {
-      if (bill.syncStatus == BillSyncStatus.deleted) continue;
-      if (!keys.contains(bill.customerId)) continue;
-      if (seen.add(bill.id)) bills.add(bill);
-    }
-    bills.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return bills;
+    return _db.loadBillsForCustomerKeys(keys);
   }
 
   Future<Set<String>> _customerIdLookupKeys(String customerId) async {
@@ -221,9 +208,7 @@ class BillOfflineController extends ChangeNotifier {
 
     final needle = query.toLowerCase().trim();
     final needleDigits = needle.replaceAll(RegExp(r'[^0-9a-z]'), '');
-    final bills = (await _db.loadBills()).where((bill) {
-      if (bill.syncStatus == BillSyncStatus.deleted) return false;
-
+    final bills = (await _db.loadActiveBills()).where((bill) {
       final localId = bill.id.toString();
       final serverId = (bill.serverId ?? '').toLowerCase();
       final name = (bill.customerName ?? '').toLowerCase();
@@ -457,13 +442,7 @@ class BillOfflineController extends ChangeNotifier {
         if (serverId == null) continue;
 
         // Check if exists locally by serverId
-        BillEntity? existing;
-        for (final bill in await _db.loadBills()) {
-          if (bill.serverId == serverId) {
-            existing = bill;
-            break;
-          }
-        }
+        final existing = await _db.loadBillByServerId(serverId);
 
         if (existing != null) {
           // Only update if not locally modified AND server is newer
@@ -519,32 +498,23 @@ class BillOfflineController extends ChangeNotifier {
 
   // Get total sales amount for a date range
   Future<double> getTotalSales({DateTime? startDate, DateTime? endDate}) async {
-    final bills = (await _db.loadBills()).where((bill) {
-      if (bill.syncStatus == BillSyncStatus.deleted) return false;
-      if (startDate != null && !bill.billDate.isAfter(startDate)) return false;
-      if (endDate != null && !bill.billDate.isBefore(endDate)) return false;
-      return true;
-    });
+    final bills = await _db.loadActiveBillsExclusiveRange(
+      start: startDate,
+      end: endDate,
+    );
     return bills.fold<double>(0.0, (total, b) => total + b.finalAmount);
   }
 
   // Get total pending amount
   Future<double> getTotalPendingAmount() async {
-    final bills = (await _db.loadBills()).where((bill) {
-      if (bill.syncStatus == BillSyncStatus.deleted) return false;
-      return bill.paymentStatus == BillPaymentStatus.pending ||
-          bill.paymentStatus == BillPaymentStatus.partiallyPaid;
-    });
-
+    final bills = await _db.loadPendingPaymentBills()
+      ..sort((a, b) => a.id.compareTo(b.id));
     return bills.fold<double>(0.0, (total, b) => total + b.pendingAmount);
   }
 
   // Get bills with pending payment (for dashboard)
   Future<List<BillEntity>> getPendingBills() async {
-    final bills = (await _db.loadBills()).where((bill) {
-      return bill.syncStatus != BillSyncStatus.deleted &&
-          bill.pendingAmount > 0;
-    }).toList();
+    final bills = await _db.loadBillsWithPendingAmount();
     bills.sort((a, b) => b.pendingAmount.compareTo(a.pendingAmount));
     return bills;
   }

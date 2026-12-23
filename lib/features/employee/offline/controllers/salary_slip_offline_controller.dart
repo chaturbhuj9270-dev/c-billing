@@ -36,11 +36,17 @@ class SalarySlipOfflineController extends ChangeNotifier {
   }
 
   Future<SalarySlipEntity> importFromServer(SalarySlipEntity slip) async {
-    for (final row in await _db.loadSalarySlips()) {
-      if (row.serverId == slip.serverId) {
-        slip.id = row.id;
-        break;
+    final serverId = slip.serverId;
+    if (serverId == null) {
+      for (final row in await _db.loadSalarySlips()) {
+        if (row.serverId == null) {
+          slip.id = row.id;
+          break;
+        }
       }
+    } else {
+      final existing = await _db.loadSalarySlipByServerId(serverId);
+      if (existing != null) slip.id = existing.id;
     }
     await _db.saveSalarySlip(slip);
     notifyListeners();
@@ -73,28 +79,17 @@ class SalarySlipOfflineController extends ChangeNotifier {
   }) async {
     final startKey = start.year * 100 + start.month;
     final endKey = end.year * 100 + end.month;
-    final slips = (await _db.loadSalarySlips()).where((s) {
-      if (s.syncStatus == SalarySlipSyncStatus.deleted) return false;
-      final key = s.periodYear * 100 + s.periodMonth;
-      return key >= startKey && key <= endKey;
-    }).toList();
+    final slips = await _db.loadSalarySlipsInPeriod(startKey, endKey);
     slips.sort(_newestFirst);
     return slips;
   }
 
   Future<SalarySlipEntity?> getById(int id) async {
-    for (final s in await _db.loadSalarySlips()) {
-      if (s.id == id) return s;
-    }
-    return null;
+    return _db.loadSalarySlipById(id);
   }
 
-  Future<SalarySlipEntity?> getByServerId(String serverId) async {
-    for (final s in await _db.loadSalarySlips()) {
-      if (s.serverId == serverId) return s;
-    }
-    return null;
-  }
+  Future<SalarySlipEntity?> getByServerId(String serverId) =>
+      _db.loadSalarySlipByServerId(serverId);
 
   Future<SalarySlipEntity?> updateSalarySlip(SalarySlipEntity updated) async {
     final existing = await getById(updated.id);

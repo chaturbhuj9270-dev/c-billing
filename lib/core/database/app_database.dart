@@ -670,6 +670,42 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
+  /// Speeds date, customer, and server-id lookups. IF NOT EXISTS keeps this
+  /// safe on every open and does not rewrite shop data.
+  Future<void> _ensureReadIndexes() async {
+    const statements = [
+      'CREATE INDEX IF NOT EXISTS idx_bills_bill_date ON bills(bill_date)',
+      'CREATE INDEX IF NOT EXISTS idx_bills_return_date ON bills(return_date)',
+      'CREATE INDEX IF NOT EXISTS idx_bills_customer_id ON bills(customer_id)',
+      'CREATE INDEX IF NOT EXISTS idx_bills_server_id ON bills(server_id)',
+      'CREATE INDEX IF NOT EXISTS idx_purchases_created_at ON purchases(created_at)',
+      'CREATE INDEX IF NOT EXISTS idx_purchases_server_id ON purchases(server_id)',
+      'CREATE INDEX IF NOT EXISTS idx_expenses_expense_date ON expenses(expense_date)',
+      'CREATE INDEX IF NOT EXISTS idx_customer_tx_customer ON customer_transactions(customer_id)',
+      'CREATE INDEX IF NOT EXISTS idx_customer_tx_date ON customer_transactions(transaction_date)',
+      'CREATE INDEX IF NOT EXISTS idx_customer_tx_server ON customer_transactions(server_id)',
+      'CREATE INDEX IF NOT EXISTS idx_purchases_product ON purchases(product_id)',
+      'CREATE INDEX IF NOT EXISTS idx_purchases_supplier ON purchases(supplier_id)',
+      'CREATE INDEX IF NOT EXISTS idx_expenses_server ON expenses(server_id)',
+      'CREATE INDEX IF NOT EXISTS idx_salary_period ON salary_slips(period_year, period_month)',
+      'CREATE INDEX IF NOT EXISTS idx_salary_server ON salary_slips(server_id)',
+      'CREATE INDEX IF NOT EXISTS idx_purchases_company ON purchases(company_id)',
+      'CREATE INDEX IF NOT EXISTS idx_customers_server ON customers(server_id)',
+      'CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses(category)',
+    ];
+    for (final sql in statements) {
+      try {
+        await customStatement(sql);
+      } catch (e, st) {
+        assert(() {
+          // ignore: avoid_print
+          print('[AppDatabase] read index failed: $e\n$st');
+          return true;
+        }());
+      }
+    }
+  }
+
   @override
   MigrationStrategy get migration {
     return MigrationStrategy(
@@ -680,6 +716,8 @@ class AppDatabase extends _$AppDatabase {
         // Repair installs that landed on v28 without the column (27→28
         // skipped _addMissingColumns). Idempotent PRAGMA + ADD COLUMN.
         await _ensurePurchaseBatchQuantityReturnedColumn();
+        // Read indexes only. They do not change rows, totals, or schemaVersion.
+        await _ensureReadIndexes();
       },
       onUpgrade: (Migrator m, int from, int to) async {
         // Idempotent: create any tables missing on this branch without

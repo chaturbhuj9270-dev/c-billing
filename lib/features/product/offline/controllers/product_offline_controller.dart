@@ -49,12 +49,7 @@ class ProductOfflineController extends ChangeNotifier {
     return list;
   }
 
-  Future<ProductEntity?> _findById(int id) async {
-    for (final product in await _db.loadProducts()) {
-      if (product.id == id) return product;
-    }
-    return null;
-  }
+  Future<ProductEntity?> _findById(int id) => _db.loadProductById(id);
 
   Future<ProductEntity?> findDuplicateProduct(
     String name,

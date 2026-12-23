@@ -59,6 +59,23 @@ extension LocalStore on AppDatabase {
     return rows.map(customerFromRecord).toList();
   }
 
+  Future<CustomerEntity?> loadCustomerById(int id) async {
+    final row = await (select(
+      customerRecords,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row == null ? null : customerFromRecord(row);
+  }
+
+  /// First customer whose server id matches, same as the previous table scan.
+  Future<CustomerEntity?> loadCustomerByServerId(String serverId) async {
+    final rows = await (select(customerRecords)
+          ..where((t) => t.serverId.equals(serverId))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+    if (rows.isEmpty) return null;
+    return customerFromRecord(rows.first);
+  }
+
   Stream<List<CustomerEntity>> watchCustomers() {
     return select(customerRecords).watch().map(
       (rows) => rows.map(customerFromRecord).toList(),
@@ -118,6 +135,13 @@ extension LocalStore on AppDatabase {
     return rows.map(productFromRecord).toList();
   }
 
+  Future<ProductEntity?> loadProductById(int id) async {
+    final row = await (select(
+      productRecords,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row == null ? null : productFromRecord(row);
+  }
+
   Stream<List<ProductEntity>> watchProducts() {
     return select(productRecords).watch().map(
       (rows) => rows.map(productFromRecord).toList(),
@@ -147,6 +171,146 @@ extension LocalStore on AppDatabase {
   Future<List<PurchaseEntity>> loadPurchases() async {
     final rows = await select(purchaseRecords).get();
     return rows.map(purchaseFromRecord).toList();
+  }
+
+  Future<PurchaseEntity?> loadPurchaseById(int id) async {
+    final row = await (select(
+      purchaseRecords,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row == null ? null : purchaseFromRecord(row);
+  }
+
+  /// First row with [serverId], matching the previous full-table scan.
+  Future<PurchaseEntity?> loadPurchaseByServerId(String serverId) async {
+    final rows = await (select(purchaseRecords)
+          ..where((t) => t.serverId.equals(serverId))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+    if (rows.isEmpty) return null;
+    return purchaseFromRecord(rows.first);
+  }
+
+  /// First purchase with the same product, quantity, and price, including
+  /// deleted rows, matching the previous full-table twin scan.
+  Future<PurchaseEntity?> loadPurchaseTwin({
+    required String productId,
+    required double quantity,
+    required double purchasePrice,
+  }) async {
+    final rows = await (select(purchaseRecords)
+          ..where(
+            (t) =>
+                t.productId.equals(productId) &
+                t.quantity.equals(quantity) &
+                t.purchasePrice.equals(purchasePrice),
+          )
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+    if (rows.isEmpty) return null;
+    return purchaseFromRecord(rows.first);
+  }
+
+  /// Non-deleted purchases whose [createdAt] is in the inclusive range.
+  /// Same predicate as the previous in-memory filter. Order is unspecified.
+  Future<List<PurchaseEntity>> loadPurchasesInDateRange(
+    DateTime start,
+    DateTime end,
+  ) async {
+    final query = select(purchaseRecords)
+      ..where(
+        (t) =>
+            t.syncStatus.equals(PurchaseSyncStatus.deleted.index).not() &
+            t.createdAt.isBiggerOrEqualValue(start) &
+            t.createdAt.isSmallerOrEqualValue(end),
+      );
+    final rows = await query.get();
+    return rows.map(purchaseFromRecord).toList();
+  }
+
+  Future<List<PurchaseEntity>> loadActivePurchases() async {
+    final query = select(purchaseRecords)
+      ..where(
+        (t) => t.syncStatus.equals(PurchaseSyncStatus.deleted.index).not(),
+      );
+    final rows = await query.get();
+    return rows.map(purchaseFromRecord).toList();
+  }
+
+  Future<List<PurchaseEntity>> loadPurchasesByProductId(String productId) async {
+    final query = select(purchaseRecords)
+      ..where(
+        (t) =>
+            t.productId.equals(productId) &
+            t.syncStatus.equals(PurchaseSyncStatus.deleted.index).not(),
+      );
+    final rows = await query.get();
+    return rows.map(purchaseFromRecord).toList();
+  }
+
+  Future<List<PurchaseEntity>> loadPurchasesBySupplierId(
+    String supplierId,
+  ) async {
+    final query = select(purchaseRecords)
+      ..where(
+        (t) =>
+            t.supplierId.equals(supplierId) &
+            t.syncStatus.equals(PurchaseSyncStatus.deleted.index).not(),
+      );
+    final rows = await query.get();
+    return rows.map(purchaseFromRecord).toList();
+  }
+
+  Future<List<PurchaseEntity>> loadPurchasesByCompanyId(String companyId) async {
+    final query = select(purchaseRecords)
+      ..where(
+        (t) =>
+            t.companyId.equals(companyId) &
+            t.syncStatus.equals(PurchaseSyncStatus.deleted.index).not(),
+      );
+    final rows = await query.get();
+    return rows.map(purchaseFromRecord).toList();
+  }
+
+  Future<List<PurchaseEntity>> loadPurchasesNeedingSync() async {
+    final query = select(purchaseRecords)
+      ..where(
+        (t) => t.syncStatus.equals(PurchaseSyncStatus.synced.index).not(),
+      );
+    final rows = await query.get();
+    return rows.map(purchaseFromRecord).toList();
+  }
+
+  /// Exclusive createdAt bounds: createdAt > start and createdAt < end.
+  Future<List<PurchaseEntity>> loadPurchasesExclusiveRange({
+    DateTime? start,
+    DateTime? end,
+  }) async {
+    final query = select(purchaseRecords)
+      ..where((t) {
+        var expr = t.syncStatus.equals(PurchaseSyncStatus.deleted.index).not();
+        if (start != null) {
+          expr = expr & t.createdAt.isBiggerThanValue(start);
+        }
+        if (end != null) {
+          expr = expr & t.createdAt.isSmallerThanValue(end);
+        }
+        return expr;
+      })
+      ..orderBy([(t) => OrderingTerm.asc(t.id)]);
+    final rows = await query.get();
+    return rows.map(purchaseFromRecord).toList();
+  }
+
+  Future<int> countActivePurchases() async {
+    final count = purchaseRecords.id.count();
+    final query = selectOnly(purchaseRecords)
+      ..addColumns([count])
+      ..where(
+        purchaseRecords.syncStatus
+            .equals(PurchaseSyncStatus.deleted.index)
+            .not(),
+      );
+    return (await query.getSingle()).read(count) ?? 0;
   }
 
   Stream<List<PurchaseEntity>> watchPurchases() {
@@ -247,9 +411,10 @@ extension LocalStore on AppDatabase {
 
   /// First row with [serverId], matching the previous full-table scan order.
   Future<BillEntity?> loadBillByServerId(String serverId) async {
-    final rows = await (select(
-      billRecords,
-    )..where((t) => t.serverId.equals(serverId))).get();
+    final rows = await (select(billRecords)
+          ..where((t) => t.serverId.equals(serverId))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
     if (rows.isEmpty) return null;
     return billFromRecord(rows.first);
   }
@@ -306,6 +471,23 @@ extension LocalStore on AppDatabase {
   }
 
   /// billDate or returnDate in the inclusive range. Deleted bills excluded.
+  /// Non-deleted bills for any of [customerIds], newest [createdAt] first.
+  Future<List<BillEntity>> loadBillsForCustomerKeys(
+    Set<String> customerIds,
+  ) async {
+    if (customerIds.isEmpty) return const [];
+    final query = select(billRecords)
+      ..where(
+        (t) =>
+            t.customerId.isIn(customerIds) &
+            t.syncStatus.equals(BillSyncStatus.deleted.index).not(),
+      )
+      ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
+    final rows = await query.get();
+    return rows.map(billFromRecord).toList();
+  }
+
+  /// billDate or returnDate in the inclusive range. Deleted bills excluded.
   Future<List<BillEntity>> loadBillsForGstPeriod(
     DateTime start,
     DateTime end,
@@ -323,6 +505,38 @@ extension LocalStore on AppDatabase {
             (inBillDate | inReturnDate);
       })
       ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
+    final rows = await query.get();
+    return rows.map(billFromRecord).toList();
+  }
+
+  /// Exclusive bounds match getTotalSales: billDate > start and billDate < end.
+  Future<List<BillEntity>> loadActiveBillsExclusiveRange({
+    DateTime? start,
+    DateTime? end,
+  }) async {
+    final query = select(billRecords)
+      ..where((t) {
+        var expr = t.syncStatus.equals(BillSyncStatus.deleted.index).not();
+        if (start != null) {
+          expr = expr & t.billDate.isBiggerThanValue(start);
+        }
+        if (end != null) {
+          expr = expr & t.billDate.isSmallerThanValue(end);
+        }
+        return expr;
+      })
+      ..orderBy([(t) => OrderingTerm.asc(t.id)]);
+    final rows = await query.get();
+    return rows.map(billFromRecord).toList();
+  }
+
+  Future<List<BillEntity>> loadBillsWithPendingAmount() async {
+    final query = select(billRecords)
+      ..where(
+        (t) =>
+            t.syncStatus.equals(BillSyncStatus.deleted.index).not() &
+            t.pendingAmount.isBiggerThanValue(0),
+      );
     final rows = await query.get();
     return rows.map(billFromRecord).toList();
   }
@@ -468,6 +682,87 @@ extension LocalStore on AppDatabase {
     return rows.map(expenseFromRecord).toList();
   }
 
+  Future<ExpenseEntity?> loadExpenseById(int id) async {
+    final row = await (select(
+      expenseRecords,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row == null ? null : expenseFromRecord(row);
+  }
+
+  Future<ExpenseEntity?> loadExpenseByServerId(String serverId) async {
+    final rows = await (select(expenseRecords)
+          ..where((t) => t.serverId.equals(serverId))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+    if (rows.isEmpty) return null;
+    return expenseFromRecord(rows.first);
+  }
+
+  Future<List<ExpenseEntity>> loadActiveExpenses() async {
+    final query = select(expenseRecords)
+      ..where(
+        (t) => t.syncStatus.equals(ExpenseSyncStatus.deleted.index).not(),
+      )
+      ..orderBy([(t) => OrderingTerm.asc(t.id)]);
+    final rows = await query.get();
+    return rows.map(expenseFromRecord).toList();
+  }
+
+  Future<List<ExpenseEntity>> loadExpensesByCategory(int category) async {
+    final query = select(expenseRecords)
+      ..where(
+        (t) =>
+            t.category.equals(category) &
+            t.syncStatus.equals(ExpenseSyncStatus.deleted.index).not(),
+      );
+    final rows = await query.get();
+    return rows.map(expenseFromRecord).toList();
+  }
+
+  Future<List<ExpenseEntity>> loadExpensesNeedingSync() async {
+    final query = select(expenseRecords)
+      ..where((t) => t.syncStatus.equals(ExpenseSyncStatus.synced.index).not());
+    final rows = await query.get();
+    return rows.map(expenseFromRecord).toList();
+  }
+
+  Future<int> countActiveExpenses() async {
+    final count = expenseRecords.id.count();
+    final query = selectOnly(expenseRecords)
+      ..addColumns([count])
+      ..where(
+        expenseRecords.syncStatus.equals(ExpenseSyncStatus.deleted.index).not(),
+      );
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
+  Future<int> countExpensesNeedingSync() async {
+    final count = expenseRecords.id.count();
+    final query = selectOnly(expenseRecords)
+      ..addColumns([count])
+      ..where(
+        expenseRecords.syncStatus.equals(ExpenseSyncStatus.synced.index).not(),
+      );
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
+  /// Non-deleted expenses whose date is in the inclusive range.
+  Future<List<ExpenseEntity>> loadExpensesInDateRange(
+    DateTime start,
+    DateTime end,
+  ) async {
+    final query = select(expenseRecords)
+      ..where(
+        (t) =>
+            t.syncStatus.equals(ExpenseSyncStatus.deleted.index).not() &
+            t.expenseDate.isBiggerOrEqualValue(start) &
+            t.expenseDate.isSmallerOrEqualValue(end),
+      )
+      ..orderBy([(t) => OrderingTerm.asc(t.id)]);
+    final rows = await query.get();
+    return rows.map(expenseFromRecord).toList();
+  }
+
   Stream<List<ExpenseEntity>> watchExpenses() {
     return select(expenseRecords).watch().map(
       (rows) => rows.map(expenseFromRecord).toList(),
@@ -496,6 +791,49 @@ extension LocalStore on AppDatabase {
 
   Future<List<SalarySlipEntity>> loadSalarySlips() async {
     final rows = await select(salarySlipRecords).get();
+    return rows.map(salarySlipFromRecord).toList();
+  }
+
+  Future<SalarySlipEntity?> loadSalarySlipById(int id) async {
+    final row = await (select(
+      salarySlipRecords,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row == null ? null : salarySlipFromRecord(row);
+  }
+
+  Future<SalarySlipEntity?> loadSalarySlipByServerId(String serverId) async {
+    final rows = await (select(salarySlipRecords)
+          ..where((t) => t.serverId.equals(serverId))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+    if (rows.isEmpty) return null;
+    return salarySlipFromRecord(rows.first);
+  }
+
+  /// Non-deleted slips whose year/month key is in the inclusive range.
+  Future<List<SalarySlipEntity>> loadSalarySlipsInPeriod(
+    int startKey,
+    int endKey,
+  ) async {
+    final startYear = startKey ~/ 100;
+    final startMonth = startKey % 100;
+    final endYear = endKey ~/ 100;
+    final endMonth = endKey % 100;
+    final query = select(salarySlipRecords)
+      ..where((t) {
+        final afterStart =
+            t.periodYear.isBiggerThanValue(startYear) |
+            (t.periodYear.equals(startYear) &
+                t.periodMonth.isBiggerOrEqualValue(startMonth));
+        final beforeEnd =
+            t.periodYear.isSmallerThanValue(endYear) |
+            (t.periodYear.equals(endYear) &
+                t.periodMonth.isSmallerOrEqualValue(endMonth));
+        return t.syncStatus.equals(SalarySlipSyncStatus.deleted.index).not() &
+            afterStart &
+            beforeEnd;
+      });
+    final rows = await query.get();
     return rows.map(salarySlipFromRecord).toList();
   }
 
@@ -554,6 +892,156 @@ extension LocalStore on AppDatabase {
 
   Future<List<CustomerTransactionEntity>> loadTransactions() async {
     final rows = await select(customerTransactionRecords).get();
+    return rows.map(transactionFromRecord).toList();
+  }
+
+  /// Non-deleted ledger rows for any of [customerIds].
+  Future<List<CustomerTransactionEntity>> loadTransactionsForCustomerKeys(
+    Set<String> customerIds, {
+    DateTime? start,
+    DateTime? end,
+  }) async {
+    if (customerIds.isEmpty) return const [];
+    final query = select(customerTransactionRecords)
+      ..where((t) {
+        var expr =
+            t.customerId.isIn(customerIds) &
+            t.syncStatus.equals(TransactionSyncStatus.deleted.index).not();
+        if (start != null) {
+          expr = expr & t.transactionDate.isBiggerOrEqualValue(start);
+        }
+        if (end != null) {
+          expr = expr & t.transactionDate.isSmallerOrEqualValue(end);
+        }
+        return expr;
+      })
+      ..orderBy([(t) => OrderingTerm.asc(t.id)]);
+    final rows = await query.get();
+    return rows.map(transactionFromRecord).toList();
+  }
+
+  /// Non-deleted rows whose reference id is one of [referenceIds].
+  Future<List<CustomerTransactionEntity>> loadTransactionsByReferenceIds(
+    Set<String> referenceIds,
+  ) async {
+    if (referenceIds.isEmpty) return const [];
+    final query = select(customerTransactionRecords)
+      ..where(
+        (t) =>
+            t.referenceId.isIn(referenceIds) &
+            t.syncStatus.equals(TransactionSyncStatus.deleted.index).not(),
+      )
+      ..orderBy([(t) => OrderingTerm.asc(t.id)]);
+    final rows = await query.get();
+    return rows.map(transactionFromRecord).toList();
+  }
+
+  /// New local rows with no server id, used to link a pulled cloud txn.
+  Future<List<CustomerTransactionEntity>> loadUnsyncedTwinCandidates(
+    Set<String> customerIds,
+  ) async {
+    if (customerIds.isEmpty) return const [];
+    final query = select(customerTransactionRecords)
+      ..where(
+        (t) =>
+            t.customerId.isIn(customerIds) &
+            t.syncStatus.equals(TransactionSyncStatus.newRecord.index) &
+            t.serverId.isNull(),
+      )
+      ..orderBy([(t) => OrderingTerm.asc(t.id)]);
+    final rows = await query.get();
+    return rows.map(transactionFromRecord).toList();
+  }
+
+  Future<CustomerTransactionEntity?> loadTransactionById(int id) async {
+    final row = await (select(
+      customerTransactionRecords,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row == null ? null : transactionFromRecord(row);
+  }
+
+  /// First row with [serverId], matching the previous full-table scan.
+  Future<CustomerTransactionEntity?> loadTransactionByServerId(
+    String serverId,
+  ) async {
+    final rows = await (select(customerTransactionRecords)
+          ..where((t) => t.serverId.equals(serverId))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+    if (rows.isEmpty) return null;
+    return transactionFromRecord(rows.first);
+  }
+
+  Future<List<CustomerTransactionEntity>> loadActiveTransactions() async {
+    final query = select(customerTransactionRecords)
+      ..where(
+        (t) => t.syncStatus.equals(TransactionSyncStatus.deleted.index).not(),
+      )
+      ..orderBy([(t) => OrderingTerm.asc(t.id)]);
+    final rows = await query.get();
+    return rows.map(transactionFromRecord).toList();
+  }
+
+  Future<List<CustomerTransactionEntity>> loadTransactionsNeedingPush() async {
+    final query = select(customerTransactionRecords)
+      ..where(
+        (t) => t.syncStatus.equals(TransactionSyncStatus.synced.index).not(),
+      );
+    final rows = await query.get();
+    return rows.map(transactionFromRecord).toList();
+  }
+
+  Future<int> countActiveTransactions() async {
+    final count = customerTransactionRecords.id.count();
+    final query = selectOnly(customerTransactionRecords)
+      ..addColumns([count])
+      ..where(
+        customerTransactionRecords.syncStatus
+            .equals(TransactionSyncStatus.deleted.index)
+            .not(),
+      );
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
+  Future<int> countUnsyncedTransactions() async {
+    final count = customerTransactionRecords.id.count();
+    final query = selectOnly(customerTransactionRecords)
+      ..addColumns([count])
+      ..where(
+        customerTransactionRecords.syncStatus
+            .equals(TransactionSyncStatus.synced.index)
+            .not(),
+      );
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
+  Future<List<CustomerTransactionEntity>> loadSyncedDeletedTransactions() async {
+    final query = select(customerTransactionRecords)
+      ..where(
+        (t) =>
+            t.syncStatus.equals(TransactionSyncStatus.deleted.index) &
+            t.serverId.isNotNull(),
+      );
+    final rows = await query.get();
+    return rows.map(transactionFromRecord).toList();
+  }
+
+  /// Payment rows in the inclusive date range, excluding deleted rows.
+  /// Callers still apply the same amount > 0 rule as the dashboard.
+  Future<List<CustomerTransactionEntity>> loadPaymentsInDateRange(
+    DateTime start,
+    DateTime end,
+  ) async {
+    final query = select(customerTransactionRecords)
+      ..where(
+        (t) =>
+            t.syncStatus.equals(TransactionSyncStatus.deleted.index).not() &
+            t.transactionType.equals(TransactionType.payment.index) &
+            t.transactionDate.isBiggerOrEqualValue(start) &
+            t.transactionDate.isSmallerOrEqualValue(end),
+      )
+      ..orderBy([(t) => OrderingTerm.asc(t.id)]);
+    final rows = await query.get();
     return rows.map(transactionFromRecord).toList();
   }
 

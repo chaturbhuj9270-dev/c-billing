@@ -6,7 +6,6 @@ import '../../../../core/services/local_database.dart';
 import '../../../billing/offline/controllers/bill_offline_controller.dart';
 import '../../../billing/domain/sale_return_math.dart';
 import '../../../customer/offline/controllers/customer_offline_controller.dart';
-import '../../../customer/offline/entities/customer_transaction_entity.dart';
 import '../../../inventory_management/offline/controllers/purchase_offline_controller.dart';
 import '../../../inventory_management/offline/controllers/purchase_batch_offline_controller.dart';
 import '../../../inventory_management/offline/entities/purchase_batch_entity.dart';
@@ -322,13 +321,12 @@ class DashboardLocalDataSource {
   ) async {
     final start = startDate ?? DateTime(2000);
     final end = endDate ?? DateTime.now().add(const Duration(days: 1));
-    final transactions = await LocalDatabase.instance.db.loadTransactions();
+    final transactions = await LocalDatabase.instance.db.loadPaymentsInDateRange(
+      start,
+      end,
+    );
     double total = 0;
     for (final tx in transactions) {
-      if (tx.syncStatus == TransactionSyncStatus.deleted) continue;
-      if (tx.transactionType != TransactionType.payment) continue;
-      final date = tx.transactionDate;
-      if (date.isBefore(start) || date.isAfter(end)) continue;
       if (tx.amount > 0) total += tx.amount;
     }
     return total;
@@ -558,7 +556,10 @@ class DashboardLocalDataSource {
     DateTime? startDate,
     DateTime? endDate,
   ) async {
-    final expenses = await LocalDatabase.instance.db.loadExpenses();
+    final db = LocalDatabase.instance.db;
+    final expenses = (startDate != null && endDate != null)
+        ? await db.loadExpensesInDateRange(startDate, endDate)
+        : await db.loadActiveExpenses();
     return ExpenseMath.summarize(expenses, start: startDate, end: endDate);
   }
 

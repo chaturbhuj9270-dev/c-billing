@@ -2860,7 +2860,7 @@
         "lib/core/database/entity_mappers.dart"
       ],
       "invariants": [
-        "schemaVersion is 29. Upgrades only ADD missing tables/columns (_ensureTables, _addColumnIfMissing, _addMissingColumns); customers, suppliers and companies are never recreated with alterTable.",
+        "schemaVersion is 29. Upgrades only ADD missing tables/columns (_ensureTables, _addColumnIfMissing, _addMissingColumns); customers, suppliers and companies are never recreated with alterTable. beforeOpen may CREATE INDEX IF NOT EXISTS for bill, purchase, expense, and ledger lookups; indexes do not rewrite rows or amounts.",
         "Stock quantities are REAL and map to double entities (fractional stock); mappers must not round them.",
         "v19 adds event_orders.cancellation_reason (nullable TEXT) and refunded_advance_amount (REAL default 0) via the guarded _addMissingColumns sweep.",
         "v20 adds event_orders.service_charges_json (TEXT default '[]') via the guarded _addMissingColumns sweep.",
@@ -8526,13 +8526,23 @@
         "lib/features/billing/presentation/pages/bills_list_page.dart",
         "lib/features/billing/offline/controllers/bill_offline_controller.dart",
         "lib/core/database/local_store.dart",
+        "lib/core/database/app_database.dart",
+        "lib/core/printing/indic_pdf_text.dart",
+        "lib/features/gst/data/services/gst_tally_data_loader.dart",
         "lib/core/ui/splash_page.dart",
-        "lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart"
+        "lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart",
+        "lib/features/inventory_management/offline/controllers/purchase_offline_controller.dart",
+        "lib/features/expense/offline/controllers/expense_offline_controller.dart",
+        "lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart",
+        "lib/features/employee/offline/controllers/salary_slip_offline_controller.dart",
+        "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
+        "lib/core/printing/indic_pdf_table.dart"
       ],
       "invariants": [
         "Always-visible chrome and summary cards do not use BackdropFilter. The purchase cart session page keeps its BackdropFilter. Bottom nav fill stays opaque enough to read without a backdrop blur.",
         "Home dashboard totals and expandable insights start when the Home tab is shown. The default Billing tab does not wait on dashboard initialize. Dashboard formulas, FIFO, and customer ledger writes are unchanged.",
         "Bill date-range and GST-period reads use SQL with the same inclusive bounds, deleted-bill exclusion, and createdAt descending order as the previous in-memory filters. getBillById still returns a deleted row. Unsynced bills still include deleted rows.",
+        "Purchase and expense date-range reads, customer bill lookups, and dashboard collected-payment totals use SQL with the same inclusive bounds and deleted-row rules. Ledger recompute, pending totals, purchase/expense/salary lookups, and sync server-id matches use SQL with the same filters; ledger sums stay in id order so pending amounts do not change. Report PDF Indic glyphs are cached and rasterized in small batches; table cells warm only the header and body sizes they paint, and the PNG for a given label, size, and weight stays the same. Read indexes are created with IF NOT EXISTS and do not change schemaVersion 29 or any stored amount.",
         "Stock background reloads do not flash the full-page spinner after the first load. Bills list stream updates do not print every bill. Splash progress updates do not rebuild the whole splash page. Chip arrows still appear on overflow.",
         "Customer ledger writes stay only in CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots()."
       ],
@@ -8546,6 +8556,18 @@
           "contains": "loadBillsInDateRange"
         },
         {
+          "file": "lib/core/database/local_store.dart",
+          "contains": "loadPurchasesInDateRange"
+        },
+        {
+          "file": "lib/core/database/app_database.dart",
+          "contains": "CREATE INDEX IF NOT EXISTS idx_bills_bill_date"
+        },
+        {
+          "file": "lib/core/printing/indic_pdf_text.dart",
+          "contains": "_sharedPng"
+        },
+        {
           "file": "lib/features/billing/offline/controllers/bill_offline_controller.dart",
           "contains": "loadBillsInDateRange"
         },
@@ -8556,6 +8578,22 @@
         {
           "file": "lib/features/availability/presentation/pages/availability_page.dart",
           "contains": "showSpinner"
+        },
+        {
+          "file": "lib/core/database/local_store.dart",
+          "contains": "loadTransactionsForCustomerKeys"
+        },
+        {
+          "file": "lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart",
+          "contains": "loadTransactionsForCustomerKeys"
+        },
+        {
+          "file": "lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart",
+          "contains": "loadTransactionByServerId"
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_tally_data_loader.dart",
+          "contains": "Future.wait"
         }
       ],
       "forbidden": [
@@ -8576,7 +8614,8 @@
         }
       ],
       "tests": [
-        "test/regression/app_responsiveness_test.dart"
+        "test/regression/app_responsiveness_test.dart",
+        "test/regression/report_read_perf_test.dart"
       ]
     }
   ]

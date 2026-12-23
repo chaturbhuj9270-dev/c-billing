@@ -88,11 +88,17 @@ class ExpenseOfflineController extends ChangeNotifier {
   // Import expense from server (for sync)
   Future<ExpenseEntity> importFromServer(ExpenseEntity expense) async {
     // Check if already exists by serverId
-    for (final row in await _db.loadExpenses()) {
-      if (row.serverId == expense.serverId) {
-        expense.id = row.id;
-        break;
+    final serverId = expense.serverId;
+    if (serverId == null) {
+      for (final row in await _db.loadExpenses()) {
+        if (row.serverId == null) {
+          expense.id = row.id;
+          break;
+        }
       }
+    } else {
+      final existing = await _db.loadExpenseByServerId(serverId);
+      if (existing != null) expense.id = existing.id;
     }
     await _db.saveExpense(expense);
 
@@ -104,37 +110,23 @@ class ExpenseOfflineController extends ChangeNotifier {
 
   // Get all active expenses (not deleted)
   Future<List<ExpenseEntity>> getAllExpenses() async {
-    final expenses = (await _db.loadExpenses())
-        .where((expense) => expense.syncStatus != ExpenseSyncStatus.deleted)
-        .toList();
+    final expenses = await _db.loadActiveExpenses();
     expenses.sort(_newestFirst);
     return expenses;
   }
 
   // Get expense by local ID
-  Future<ExpenseEntity?> getExpenseById(int id) async {
-    for (final expense in await _db.loadExpenses()) {
-      if (expense.id == id) return expense;
-    }
-    return null;
-  }
+  Future<ExpenseEntity?> getExpenseById(int id) => _db.loadExpenseById(id);
 
   // Get expense by server ID
-  Future<ExpenseEntity?> getExpenseByServerId(String serverId) async {
-    for (final expense in await _db.loadExpenses()) {
-      if (expense.serverId == serverId) return expense;
-    }
-    return null;
-  }
+  Future<ExpenseEntity?> getExpenseByServerId(String serverId) =>
+      _db.loadExpenseByServerId(serverId);
 
   // Get expenses by category
   Future<List<ExpenseEntity>> getExpensesByCategory(
     ExpenseCategory category,
   ) async {
-    final expenses = (await _db.loadExpenses()).where((expense) {
-      return expense.category == category &&
-          expense.syncStatus != ExpenseSyncStatus.deleted;
-    }).toList();
+    final expenses = await _db.loadExpensesByCategory(category.index);
     expenses.sort(_newestFirst);
     return expenses;
   }
@@ -180,21 +172,16 @@ class ExpenseOfflineController extends ChangeNotifier {
     required DateTime startDate,
     required DateTime endDate,
   }) async {
-    final expenses = (await _db.loadExpenses()).where((expense) {
-      if (expense.category != category) return false;
-      if (expense.syncStatus == ExpenseSyncStatus.deleted) return false;
-      return !expense.expenseDate.isBefore(startDate) &&
-          !expense.expenseDate.isAfter(endDate);
-    }).toList();
+    final expenses = (await _db.loadExpensesInDateRange(startDate, endDate))
+        .where((expense) => expense.category == category)
+        .toList();
     expenses.sort(_newestFirst);
     return expenses;
   }
 
   // Get recent expenses (last N)
   Future<List<ExpenseEntity>> getRecentExpenses({int limit = 50}) async {
-    final expenses = (await _db.loadExpenses())
-        .where((expense) => expense.syncStatus != ExpenseSyncStatus.deleted)
-        .toList();
+    final expenses = await _db.loadActiveExpenses();
     expenses.sort(_newestFirst);
     return expenses.take(limit).toList();
   }
@@ -216,13 +203,11 @@ class ExpenseOfflineController extends ChangeNotifier {
     DateTime? endDate,
     ExpenseCategory? category,
   }) async {
-    final expenses = (await _db.loadExpenses()).where((expense) {
-      if (expense.syncStatus == ExpenseSyncStatus.deleted) return false;
+    final source = (startDate != null && endDate != null)
+        ? await _db.loadExpensesInDateRange(startDate, endDate)
+        : await _db.loadActiveExpenses();
+    final expenses = source.where((expense) {
       if (category != null && expense.category != category) return false;
-      if (startDate != null && endDate != null) {
-        return !expense.expenseDate.isBefore(startDate) &&
-            !expense.expenseDate.isAfter(endDate);
-      }
       return true;
     });
 
@@ -235,9 +220,7 @@ class ExpenseOfflineController extends ChangeNotifier {
 
   // Get expense count
   Future<int> getExpenseCount() async {
-    return (await _db.loadExpenses())
-        .where((expense) => expense.syncStatus != ExpenseSyncStatus.deleted)
-        .length;
+    return _db.countActiveExpenses();
   }
 
   // Get expenses grouped by category with totals
@@ -399,17 +382,11 @@ class ExpenseOfflineController extends ChangeNotifier {
 
   // Get all expenses pending sync (NEW, UPDATED, or DELETED)
   Future<List<ExpenseEntity>> getPendingSyncExpenses() async {
-    return (await _db.loadExpenses())
-        .where((expense) => expense.syncStatus != ExpenseSyncStatus.synced)
-        .toList();
+    return _db.loadExpensesNeedingSync();
   }
 
   // Get count of expenses pending sync
-  Future<int> getPendingSyncCount() async {
-    return (await _db.loadExpenses())
-        .where((expense) => expense.syncStatus != ExpenseSyncStatus.synced)
-        .length;
-  }
+  Future<int> getPendingSyncCount() => _db.countExpensesNeedingSync();
 
   // Check if there are any pending syncs
   Future<bool> hasPendingSyncs() async {
@@ -420,11 +397,7 @@ class ExpenseOfflineController extends ChangeNotifier {
     DateTime startDate,
     DateTime endDate,
   ) async {
-    final expenses = (await _db.loadExpenses()).where((expense) {
-      if (expense.syncStatus == ExpenseSyncStatus.deleted) return false;
-      return !expense.expenseDate.isBefore(startDate) &&
-          !expense.expenseDate.isAfter(endDate);
-    }).toList();
+    final expenses = await _db.loadExpensesInDateRange(startDate, endDate);
     expenses.sort(_newestFirst);
     return expenses;
   }

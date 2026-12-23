@@ -88,6 +88,11 @@ class IndicPdfText {
 class IndicPdfTextCache {
   IndicPdfTextCache();
 
+  /// Process-wide PNG reuse so a second report does not rasterize the same
+  /// Marathi/Hindi labels again. Keys match [IndicPdfText.cacheKey].
+  static final Map<String, Uint8List> _sharedPng = {};
+  static const int _sharedLimit = 1200;
+
   /// Keyed by [IndicPdfText.cacheKey] (text + fontSize + weight).
   final Map<String, Uint8List> _png = {};
 
@@ -134,22 +139,48 @@ class IndicPdfTextCache {
       fontWeight,
     };
 
+    final pending = <({String key, String text, double size, FontWeight weight})>[];
     for (final size in sizes) {
       for (final weight in weights) {
         for (final t in unique) {
           final key = IndicPdfText.cacheKey(t, size, weight);
           if (_png.containsKey(key)) continue;
-          final bytes = await IndicPdfText.renderPng(
-            t,
-            maxWidth: maxWidth,
-            fontSize: size,
-            fontWeight: weight,
-          );
-          if (bytes != null) {
-            _png[key] = bytes;
-            _anySize[t] = bytes;
+          final shared = _sharedPng[key];
+          if (shared != null) {
+            _png[key] = shared;
+            _anySize[t] = shared;
+            continue;
           }
+          pending.add((key: key, text: t, size: size, weight: weight));
         }
+      }
+    }
+
+    // A few rasters at a time. Each PNG is identical to the previous
+    // one-at-a-time render; only the wait is shorter.
+    const batch = 4;
+    for (var i = 0; i < pending.length; i += batch) {
+      final slice = pending.skip(i).take(batch);
+      final rendered = await Future.wait(
+        slice.map(
+          (job) => IndicPdfText.renderPng(
+            job.text,
+            maxWidth: maxWidth,
+            fontSize: job.size,
+            fontWeight: job.weight,
+          ),
+        ),
+      );
+      var index = 0;
+      for (final job in slice) {
+        final bytes = rendered[index++];
+        if (bytes == null) continue;
+        _png[job.key] = bytes;
+        _anySize[job.text] = bytes;
+        if (_sharedPng.length >= _sharedLimit) {
+          _sharedPng.remove(_sharedPng.keys.first);
+        }
+        _sharedPng[job.key] = bytes;
       }
     }
   }

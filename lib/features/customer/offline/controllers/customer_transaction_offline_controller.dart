@@ -236,10 +236,8 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
     };
     var cleared = 0.0;
     var rows = 0;
-    for (final tx in await _db.loadTransactions()) {
-      if (tx.syncStatus == TransactionSyncStatus.deleted) continue;
+    for (final tx in await _db.loadTransactionsByReferenceIds(keys)) {
       if (tx.transactionType != TransactionType.billReturn) continue;
-      if (!keys.contains(tx.referenceId)) continue;
       cleared += tx.amount;
       rows++;
     }
@@ -265,10 +263,7 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
     final linkedReturned = <int, double>{for (final b in bills) b.id: 0.0};
     var unallocatedPayments = 0.0;
 
-    for (final tx in await _db.loadTransactions()) {
-      if (tx.syncStatus == TransactionSyncStatus.deleted) continue;
-      if (!keys.contains(tx.customerId)) continue;
-
+    for (final tx in await _db.loadTransactionsForCustomerKeys(keys)) {
       switch (tx.transactionType) {
         case TransactionType.payment:
           final bill = _findBillForReference(bills, tx.referenceId);
@@ -697,13 +692,7 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
     String customerId,
   ) async {
     final keys = await _aliasesForCustomerKey(customerId);
-    final transactions = (await _db.loadTransactions())
-        .where(
-          (transaction) =>
-              keys.contains(transaction.customerId) &&
-              transaction.syncStatus != TransactionSyncStatus.deleted,
-        )
-        .toList();
+    final transactions = await _db.loadTransactionsForCustomerKeys(keys);
     transactions.sort(
       (a, b) => b.transactionDate.compareTo(a.transactionDate),
     );
@@ -717,14 +706,11 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
     required DateTime endDate,
   }) async {
     final keys = await _aliasesForCustomerKey(customerId);
-    final transactions = (await _db.loadTransactions()).where((transaction) {
-      if (!keys.contains(transaction.customerId)) return false;
-      if (transaction.syncStatus == TransactionSyncStatus.deleted) {
-        return false;
-      }
-      final date = transaction.transactionDate;
-      return !date.isBefore(startDate) && !date.isAfter(endDate);
-    }).toList();
+    final transactions = await _db.loadTransactionsForCustomerKeys(
+      keys,
+      start: startDate,
+      end: endDate,
+    );
     transactions.sort(
       (a, b) => b.transactionDate.compareTo(a.transactionDate),
     );
@@ -815,21 +801,14 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
   }
 
   // Get transaction by ID
-  Future<CustomerTransactionEntity?> getTransactionById(int id) async {
-    for (final transaction in await _db.loadTransactions()) {
-      if (transaction.id == id) return transaction;
-    }
-    return null;
-  }
+  Future<CustomerTransactionEntity?> getTransactionById(int id) =>
+      _db.loadTransactionById(id);
 
   // Get total payment received for a customer
   Future<double> getTotalPaymentsReceived(String customerId) async {
     final keys = await _aliasesForCustomerKey(customerId);
-    final transactions = (await _db.loadTransactions()).where(
-      (transaction) =>
-          keys.contains(transaction.customerId) &&
-          transaction.transactionType == TransactionType.payment &&
-          transaction.syncStatus != TransactionSyncStatus.deleted,
+    final transactions = (await _db.loadTransactionsForCustomerKeys(keys)).where(
+      (transaction) => transaction.transactionType == TransactionType.payment,
     );
 
     double total = 0.0;
@@ -840,14 +819,7 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
   }
 
   // Get total pending count (for summary)
-  Future<int> getTotalCount() async {
-    return (await _db.loadTransactions())
-        .where(
-          (transaction) =>
-              transaction.syncStatus != TransactionSyncStatus.deleted,
-        )
-        .length;
-  }
+  Future<int> getTotalCount() => _db.countActiveTransactions();
 
   // ==================== UPDATE ====================
 
@@ -922,7 +894,7 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
     if (billId.isEmpty) return 0;
     final keys = BillLedgerReference.referenceKeysFor(billId);
 
-    final matches = (await _db.loadTransactions()).where((tx) {
+    final matches = (await _db.loadActiveTransactions()).where((tx) {
       if (tx.syncStatus == TransactionSyncStatus.deleted) return false;
       final ref = tx.referenceId;
       if (ref != null && keys.contains(ref)) return true;
@@ -1046,21 +1018,14 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
     final raw = customerId.trim();
     if (raw.isEmpty) return null;
 
-    final customers = await _db.loadCustomers();
-
-    for (final customer in customers) {
-      if (customer.serverId == raw) return customer;
-    }
+    final byServer = await _db.loadCustomerByServerId(raw);
+    if (byServer != null) return byServer;
 
     var localId = int.tryParse(raw);
     if (localId == null && raw.startsWith('local_')) {
       localId = int.tryParse(raw.substring(6));
     }
-    if (localId != null) {
-      for (final customer in customers) {
-        if (customer.id == localId) return customer;
-      }
-    }
+    if (localId != null) return _db.loadCustomerById(localId);
 
     return null;
   }
@@ -1077,9 +1042,7 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
 
     final keys = customerIdAliases(customer);
     double pending = 0;
-    for (final tx in await _db.loadTransactions()) {
-      if (tx.syncStatus == TransactionSyncStatus.deleted) continue;
-      if (!keys.contains(tx.customerId)) continue;
+    for (final tx in await _db.loadTransactionsForCustomerKeys(keys)) {
       switch (tx.transactionType) {
         case TransactionType.billCreated:
           pending += tx.amount;
@@ -1105,23 +1068,13 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
       recomputeCustomerPending(customerId);
 
   // Get unsynced transactions count
-  Future<int> getUnsyncedCount() async {
-    return (await _db.loadTransactions())
-        .where(
-          (transaction) => transaction.syncStatus != TransactionSyncStatus.synced,
-        )
-        .length;
-  }
+  Future<int> getUnsyncedCount() => _db.countUnsyncedTransactions();
 
   // ==================== SYNC METHODS ====================
 
   // Get transactions that need to be pushed to server
   Future<List<CustomerTransactionEntity>> getTransactionsNeedingPush() async {
-    return (await _db.loadTransactions()).where((transaction) {
-      return transaction.syncStatus == TransactionSyncStatus.newRecord ||
-          transaction.syncStatus == TransactionSyncStatus.updated ||
-          transaction.syncStatus == TransactionSyncStatus.deleted;
-    }).toList();
+    return _db.loadTransactionsNeedingPush();
   }
 
   // Import transactions from server This will upsert based on serverId
@@ -1154,13 +1107,9 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
         if (serverId == null) continue;
 
         // Check if we already have this transaction locally
-        CustomerTransactionEntity? existingTransaction;
-        for (final transaction in await _db.loadTransactions()) {
-          if (transaction.serverId == serverId) {
-            existingTransaction = transaction;
-            break;
-          }
-        }
+        final existingTransaction = await _db.loadTransactionByServerId(
+          serverId,
+        );
 
         // Get customer name from our lookup map or from the data itself
         final customerId = data['customerId'] as String? ?? '';
@@ -1256,13 +1205,9 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
         : amount;
 
     final aliases = await _aliasesForCustomerKey(customerId);
-    for (final tx in await _db.loadTransactions()) {
-      if (tx.syncStatus != TransactionSyncStatus.newRecord) continue;
-      if (tx.serverId != null) continue;
+    aliases.add(customerId);
+    for (final tx in await _db.loadUnsyncedTwinCandidates(aliases)) {
       if (tx.transactionType != expected) continue;
-      if (!aliases.contains(tx.customerId) && tx.customerId != customerId) {
-        continue;
-      }
       if ((tx.amount - matchAmount).abs() > 0.05) continue;
       if (billId != null && billId.isNotEmpty) {
         final ref = tx.referenceId;
@@ -1297,10 +1242,8 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
     final aliases = await _aliasesForCustomerKey(customerId);
     final candidates = <CustomerTransactionEntity>[];
 
-    for (final tx in await _db.loadTransactions()) {
-      if (tx.syncStatus == TransactionSyncStatus.deleted) continue;
+    for (final tx in await _db.loadTransactionsForCustomerKeys(aliases)) {
       if (tx.transactionType != TransactionType.payment) continue;
-      if (!aliases.contains(tx.customerId)) continue;
       // Already linked to this cloud doc — covered.
       if (tx.serverId == serverId) return true;
       // Skip rows already tied to a different cloud payment.
@@ -1360,13 +1303,8 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
   /// pattern — never amount+time alone.
   Future<void> _purgeDualWriteGhostPayments(String customerId) async {
     final aliases = await _aliasesForCustomerKey(customerId);
-    final payments = (await _db.loadTransactions())
-        .where(
-          (tx) =>
-              tx.syncStatus != TransactionSyncStatus.deleted &&
-              tx.transactionType == TransactionType.payment &&
-              aliases.contains(tx.customerId),
-        )
+    final payments = (await _db.loadTransactionsForCustomerKeys(aliases))
+        .where((tx) => tx.transactionType == TransactionType.payment)
         .toList()
       ..sort((a, b) => a.transactionDate.compareTo(b.transactionDate));
 
@@ -1534,13 +1472,7 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
 
   // Clear all synced deleted records
   Future<void> clearSyncedDeletedRecords() async {
-    final deletedRecords = (await _db.loadTransactions())
-        .where(
-          (record) =>
-              record.syncStatus == TransactionSyncStatus.deleted &&
-              record.serverId != null,
-        )
-        .toList();
+    final deletedRecords = await _db.loadSyncedDeletedTransactions();
 
     if (deletedRecords.isEmpty) return;
 

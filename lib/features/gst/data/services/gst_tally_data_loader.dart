@@ -22,28 +22,38 @@ class GstTallyDataLoader {
   GstTallyDataLoader._();
 
   static Future<GstTallyReport> loadReport(GstPeriod period) async {
-    // Typed awaits (not raw Future.wait List casts) so ExpenseCategory.displayName
-    // and other extensions resolve — dynamic receivers skip extensions and throw.
-    final billEntities = await BillOfflineController.instance.getBillsByDateRange(
+    // Load independent sources together. Typed locals keep extension methods.
+    final billsFuture = BillOfflineController.instance.getBillsByDateRange(
       period.start,
       period.end,
     );
-    final purchaseEntities =
-        await PurchaseOfflineController.instance.getPurchasesByDateRange(
+    final purchasesFuture =
+        PurchaseOfflineController.instance.getPurchasesByDateRange(
       period.start,
       period.end,
     );
-    final expenseEntities =
-        await ExpenseOfflineController.instance.getExpensesByDateRange(
+    final expensesFuture =
+        ExpenseOfflineController.instance.getExpensesByDateRange(
       startDate: period.start,
       endDate: period.end,
     );
-    final salaryEntities =
-        await SalarySlipOfflineController.instance.getByPeriodRange(
+    final salaryFuture = SalarySlipOfflineController.instance.getByPeriodRange(
       start: period.start,
       end: period.end,
     );
-    final Shop shop = await ShopRepository().getShopDetails();
+    final shopFuture = ShopRepository().getShopDetails();
+    final loaded = await Future.wait<Object>([
+      billsFuture,
+      purchasesFuture,
+      expensesFuture,
+      salaryFuture,
+      shopFuture,
+    ]);
+    final billEntities = loaded[0] as List<BillEntity>;
+    final purchaseEntities = loaded[1] as List<PurchaseEntity>;
+    final expenseEntities = loaded[2] as List<ExpenseEntity>;
+    final salaryEntities = loaded[3] as List<SalarySlipEntity>;
+    final Shop shop = loaded[4] as Shop;
     final compositionDealer = shop.isCompositionDealer == true;
 
     final sales = <GstTallySaleLine>[];

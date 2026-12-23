@@ -32,12 +32,7 @@ class PurchaseOfflineController extends ChangeNotifier {
     return list;
   }
 
-  Future<PurchaseEntity?> _findById(int id) async {
-    for (final purchase in await _db.loadPurchases()) {
-      if (purchase.id == id) return purchase;
-    }
-    return null;
-  }
+  Future<PurchaseEntity?> _findById(int id) => _db.loadPurchaseById(id);
 
   Future<PurchaseEntity> addPurchase({
     required String productId,
@@ -142,11 +137,7 @@ class PurchaseOfflineController extends ChangeNotifier {
   }
 
   Future<List<PurchaseEntity>> getAllPurchases() async {
-    return _newestFirst(
-      (await _db.loadPurchases()).where(
-        (purchase) => purchase.syncStatus != PurchaseSyncStatus.deleted,
-      ),
-    );
+    return _newestFirst(await _db.loadActivePurchases());
   }
 
   Stream<List<PurchaseEntity>> watchAllPurchases() {
@@ -161,43 +152,21 @@ class PurchaseOfflineController extends ChangeNotifier {
 
   Future<PurchaseEntity?> getPurchaseById(int id) => _findById(id);
 
-  Future<PurchaseEntity?> getPurchaseByServerId(String serverId) async {
-    for (final purchase in await _db.loadPurchases()) {
-      if (purchase.serverId == serverId) return purchase;
-    }
-    return null;
-  }
+  Future<PurchaseEntity?> getPurchaseByServerId(String serverId) =>
+      _db.loadPurchaseByServerId(serverId);
 
   Future<List<PurchaseEntity>> getPurchasesByProductId(String productId) async {
-    return _newestFirst(
-      (await _db.loadPurchases()).where(
-        (purchase) =>
-            purchase.productId == productId &&
-            purchase.syncStatus != PurchaseSyncStatus.deleted,
-      ),
-    );
+    return _newestFirst(await _db.loadPurchasesByProductId(productId));
   }
 
   Future<List<PurchaseEntity>> getPurchasesBySupplierId(
     String supplierId,
   ) async {
-    return _newestFirst(
-      (await _db.loadPurchases()).where(
-        (purchase) =>
-            purchase.supplierId == supplierId &&
-            purchase.syncStatus != PurchaseSyncStatus.deleted,
-      ),
-    );
+    return _newestFirst(await _db.loadPurchasesBySupplierId(supplierId));
   }
 
   Future<List<PurchaseEntity>> getPurchasesByCompanyId(String companyId) async {
-    return _newestFirst(
-      (await _db.loadPurchases()).where(
-        (purchase) =>
-            purchase.companyId == companyId &&
-            purchase.syncStatus != PurchaseSyncStatus.deleted,
-      ),
-    );
+    return _newestFirst(await _db.loadPurchasesByCompanyId(companyId));
   }
 
   Future<List<PurchaseEntity>> getRecentPurchases({int limit = 50}) async {
@@ -338,9 +307,7 @@ class PurchaseOfflineController extends ChangeNotifier {
   }
 
   Future<List<PurchaseEntity>> getPurchasesNeedingSync() async {
-    return (await _db.loadPurchases())
-        .where((purchase) => purchase.syncStatus != PurchaseSyncStatus.synced)
-        .toList();
+    return _db.loadPurchasesNeedingSync();
   }
 
   Future<int> getUnsyncedCount() async {
@@ -369,14 +336,7 @@ class PurchaseOfflineController extends ChangeNotifier {
         final serverId = data['id'] as String?;
         if (serverId == null) continue;
 
-        final all = await _db.loadPurchases();
-        PurchaseEntity? existing;
-        for (final purchase in all) {
-          if (purchase.serverId == serverId) {
-            existing = purchase;
-            break;
-          }
-        }
+        PurchaseEntity? existing = await _db.loadPurchaseByServerId(serverId);
 
         if (existing == null) {
           final productId = data['productId'] as String? ?? '';
@@ -385,14 +345,11 @@ class PurchaseOfflineController extends ChangeNotifier {
               (data['purchasePrice'] as num?)?.toDouble() ?? 0.0;
 
           if (productId.isNotEmpty) {
-            for (final purchase in all) {
-              if (purchase.productId == productId &&
-                  purchase.quantity == quantity &&
-                  purchase.purchasePrice == purchasePrice) {
-                existing = purchase;
-                break;
-              }
-            }
+            existing = await _db.loadPurchaseTwin(
+              productId: productId,
+              quantity: quantity,
+              purchasePrice: purchasePrice,
+            );
 
             if (existing != null && existing.serverId == null) {
               existing.serverId = serverId;
@@ -420,37 +377,24 @@ class PurchaseOfflineController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<int> getTotalCount() async {
-    return (await _db.loadPurchases())
-        .where((purchase) => purchase.syncStatus != PurchaseSyncStatus.deleted)
-        .length;
-  }
+  Future<int> getTotalCount() => _db.countActivePurchases();
 
   Future<List<PurchaseEntity>> getPurchasesByDateRange(
     DateTime startDate,
     DateTime endDate,
-  ) async {
-    return (await _db.loadPurchases()).where((purchase) {
-      return purchase.syncStatus != PurchaseSyncStatus.deleted &&
-          !purchase.createdAt.isBefore(startDate) &&
-          !purchase.createdAt.isAfter(endDate);
-    }).toList();
+  ) {
+    // Inclusive createdAt range, deleted purchases excluded. Same as before.
+    return _db.loadPurchasesInDateRange(startDate, endDate);
   }
 
   Future<double> getTotalPurchaseAmount({
     DateTime? startDate,
     DateTime? endDate,
   }) async {
-    final purchases = (await _db.loadPurchases()).where((purchase) {
-      if (purchase.syncStatus == PurchaseSyncStatus.deleted) return false;
-      if (startDate != null && !purchase.createdAt.isAfter(startDate)) {
-        return false;
-      }
-      if (endDate != null && !purchase.createdAt.isBefore(endDate)) {
-        return false;
-      }
-      return true;
-    });
+    final purchases = await _db.loadPurchasesExclusiveRange(
+      start: startDate,
+      end: endDate,
+    );
     return purchases.fold<double>(
       0.0,
       (total, purchase) => total + purchase.displayTotalAmount,

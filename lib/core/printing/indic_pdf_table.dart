@@ -42,21 +42,31 @@ class IndicPdfTable {
     Iterable<double>? fontSizes,
     Iterable<FontWeight>? fontWeights,
   }) async {
-    final texts = <String>[
-      for (final t in extraTexts) pdfSafe(t),
+    final extras = [for (final t in extraTexts) pdfSafe(t)];
+    final rowTexts = <String>[
       for (final row in rows)
         for (final cell in row) pdfSafe(cell),
     ];
     final cache = IndicPdfTextCache();
+    final chromeSizes = <double>{
+      ...(fontSizes ?? const <double>[]),
+      headerFontSize,
+      cellFontSize,
+    };
+    final weights = fontWeights ?? const [FontWeight.w400, FontWeight.w700];
+    // Titles and other chrome can paint at any requested size or weight.
     await cache.warm(
-      texts,
-      fontSizes: {
-        ...(fontSizes ?? const <double>[]),
-        headerFontSize,
-        cellFontSize,
-      },
-      fontWeights: fontWeights ??
-          const [FontWeight.w400, FontWeight.w700],
+      extras,
+      fontSizes: chromeSizes,
+      fontWeights: weights,
+    );
+    // Table headers are bold and body cells are regular. Warming only the
+    // two table sizes keeps the PNG for each label, size, and weight the same
+    // while skipping chrome sizes that table cells never paint.
+    await cache.warm(
+      rowTexts,
+      fontSizes: {headerFontSize, cellFontSize},
+      fontWeights: weights,
     );
     return cache;
   }
