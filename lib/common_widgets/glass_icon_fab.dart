@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
@@ -43,9 +41,7 @@ class GlassIconFab extends StatelessWidget {
             ],
           ),
           child: ClipOval(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-              child: Material(
+            child: Material(
                 type: MaterialType.transparency,
                 child: InkWell(
                   onTap: onPressed,
@@ -86,7 +82,6 @@ class GlassIconFab extends StatelessWidget {
             ),
           ),
         ),
-      ),
     );
   }
 }

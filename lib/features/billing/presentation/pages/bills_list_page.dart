@@ -108,16 +108,7 @@ class _BillsListPageState extends State<BillsListPage>
       entities,
     ) {
       if (mounted) {
-        debugPrint(
-          '[BillsListPage] Bills stream fired with ${entities.length} bills',
-        );
-        final bills = entities.map((e) {
-          final bill = Bill.fromBillEntity(e);
-          debugPrint(
-            '[BillsListPage] Bill ${e.id}: syncStatus=${e.syncStatus.name}, isSynced=${bill.isSynced}',
-          );
-          return bill;
-        }).toList();
+        final bills = entities.map(Bill.fromBillEntity).toList();
         setState(() {
           _bills = bills;
           _filterBills(_searchController.text);

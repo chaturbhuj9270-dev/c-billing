@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
@@ -125,9 +123,7 @@ class AppTopBar extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: headerRadius,
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-            child: CustomPaint(
+          child: CustomPaint(
               foregroundPainter: GlassBevelBorderPainter(
                 isDark: isDark,
                 themeColor: Theme.of(context).primaryColor,
@@ -209,7 +205,6 @@ class AppTopBar extends StatelessWidget {
             ),
           ),
         ),
-      ),
     );
   }
 

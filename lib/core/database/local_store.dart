@@ -238,6 +238,108 @@ extension LocalStore on AppDatabase {
     return rows.map(billFromRecord).toList();
   }
 
+  Future<BillEntity?> loadBillById(int id) async {
+    final row = await (select(
+      billRecords,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row == null ? null : billFromRecord(row);
+  }
+
+  /// First row with [serverId], matching the previous full-table scan order.
+  Future<BillEntity?> loadBillByServerId(String serverId) async {
+    final rows = await (select(
+      billRecords,
+    )..where((t) => t.serverId.equals(serverId))).get();
+    if (rows.isEmpty) return null;
+    return billFromRecord(rows.first);
+  }
+
+  /// Non-deleted bills, newest [createdAt] first.
+  Future<List<BillEntity>> loadActiveBills() async {
+    final query = select(billRecords)
+      ..where((t) => t.syncStatus.equals(BillSyncStatus.deleted.index).not())
+      ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
+    final rows = await query.get();
+    return rows.map(billFromRecord).toList();
+  }
+
+  Future<int> countActiveBills() async {
+    final count = billRecords.id.count();
+    final query = selectOnly(billRecords)
+      ..addColumns([count])
+      ..where(billRecords.syncStatus.equals(BillSyncStatus.deleted.index).not());
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
+  /// Bills whose status is not fully synced, including rows marked deleted.
+  Future<List<BillEntity>> loadUnsyncedBills() async {
+    final query = select(billRecords)
+      ..where((t) => t.syncStatus.equals(BillSyncStatus.synced.index).not());
+    final rows = await query.get();
+    return rows.map(billFromRecord).toList();
+  }
+
+  Future<int> countUnsyncedBills() async {
+    final count = billRecords.id.count();
+    final query = selectOnly(billRecords)
+      ..addColumns([count])
+      ..where(billRecords.syncStatus.equals(BillSyncStatus.synced.index).not());
+    return (await query.getSingle()).read(count) ?? 0;
+  }
+
+  /// Inclusive [start, end] on billDate, deleted bills excluded, newest first.
+  /// Same predicate as the previous in-memory filter.
+  Future<List<BillEntity>> loadBillsInDateRange(
+    DateTime start,
+    DateTime end,
+  ) async {
+    final query = select(billRecords)
+      ..where(
+        (t) =>
+            t.syncStatus.equals(BillSyncStatus.deleted.index).not() &
+            t.billDate.isBiggerOrEqualValue(start) &
+            t.billDate.isSmallerOrEqualValue(end),
+      )
+      ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
+    final rows = await query.get();
+    return rows.map(billFromRecord).toList();
+  }
+
+  /// billDate or returnDate in the inclusive range. Deleted bills excluded.
+  Future<List<BillEntity>> loadBillsForGstPeriod(
+    DateTime start,
+    DateTime end,
+  ) async {
+    final query = select(billRecords)
+      ..where((t) {
+        final inBillDate =
+            t.billDate.isBiggerOrEqualValue(start) &
+            t.billDate.isSmallerOrEqualValue(end);
+        final inReturnDate =
+            t.returnDate.isNotNull() &
+            t.returnDate.isBiggerOrEqualValue(start) &
+            t.returnDate.isSmallerOrEqualValue(end);
+        return t.syncStatus.equals(BillSyncStatus.deleted.index).not() &
+            (inBillDate | inReturnDate);
+      })
+      ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
+    final rows = await query.get();
+    return rows.map(billFromRecord).toList();
+  }
+
+  Future<List<BillEntity>> loadPendingPaymentBills() async {
+    final query = select(billRecords)
+      ..where(
+        (t) =>
+            t.syncStatus.equals(BillSyncStatus.deleted.index).not() &
+            (t.paymentStatus.equals(BillPaymentStatus.pending.index) |
+                t.paymentStatus.equals(BillPaymentStatus.partiallyPaid.index)),
+      )
+      ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]);
+    final rows = await query.get();
+    return rows.map(billFromRecord).toList();
+  }
+
   /// Bills with a balance due for any of [customerIds], filtered in SQL so only
   /// those rows are read and decoded (the database runs on the UI isolate).
   Future<List<BillEntity>> loadOpenBillsForCustomers(
@@ -256,9 +358,9 @@ extension LocalStore on AppDatabase {
   }
 
   Stream<List<BillEntity>> watchBills() {
-    return select(billRecords).watch().map(
-      (rows) => rows.map(billFromRecord).toList(),
-    );
+    final query = select(billRecords)
+      ..where((t) => t.syncStatus.equals(BillSyncStatus.deleted.index).not());
+    return query.watch().map((rows) => rows.map(billFromRecord).toList());
   }
 
   Future<bool> deleteBillById(int id) {

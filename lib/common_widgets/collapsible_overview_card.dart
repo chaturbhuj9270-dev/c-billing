@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../core/localization/app_localizations.dart';
@@ -196,9 +194,7 @@ class _CollapsedOverviewBar extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-          child: CustomPaint(
+        child: CustomPaint(
             foregroundPainter: GlassBevelBorderPainter(
               isDark: isDark,
               themeColor: themeColor,
@@ -270,7 +266,6 @@ class _CollapsedOverviewBar extends StatelessWidget {
             ),
           ),
         ),
-      ),
     );
 
     return Material(

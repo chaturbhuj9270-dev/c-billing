@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'dart:ui';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/services/dashboard_ui_refresh_policy.dart';
 import '../../../../core/services/live_refresh_mixin.dart';
@@ -149,10 +148,9 @@ class OptimizedDashboardPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (context) {
-        final cubit = OptimizedDashboardCubit();
-        // Initialize async but don't block UI
-        cubit.initialize();
-        return cubit;
+        // Cache paints immediately. Fresh totals and table watches start when
+        // Home is shown, so the default Billing tab is not blocked by them.
+        return OptimizedDashboardCubit();
       },
       child: const _OptimizedDashboardView(),
     );
@@ -277,17 +275,22 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       });
     }
 
-    // Load expandable section data
-    _loadExpandableSectionData();
+    if (_selectedIndex == WebShell.dashboard) {
+      _ensureDashboardReady(forceInsights: false);
+    }
+  }
+
+  void _ensureDashboardReady({required bool forceInsights}) {
+    unawaited(context.read<OptimizedDashboardCubit>().initialize());
+    unawaited(_loadExpandableSectionData(force: forceInsights));
   }
 
   // Called when data changes in other pages (customers, suppliers, etc.)
   void _onDataChanged() {
-    if (mounted) {
-      // Cubit handles its own refresh via DashboardRefreshService subscription.
-      // Quick insights: rate-limited so home does not rebuild every few seconds.
-      _loadExpandableSectionData(force: false);
-    }
+    if (!mounted || _selectedIndex != WebShell.dashboard) return;
+    // Cubit handles its own refresh via DashboardRefreshService subscription.
+    // Quick insights: rate-limited so home does not rebuild every few seconds.
+    _loadExpandableSectionData(force: false);
   }
 
   void _onLanguageChanged() {
@@ -867,6 +870,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                 minGap: Duration.zero,
               );
               if (!mounted) return;
+              await cubit.initialize();
               await cubit.refresh(force: true);
               await _loadExpandableSectionData(force: true);
             },
@@ -3496,9 +3500,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: CustomPaint(
+        child: CustomPaint(
             foregroundPainter: GlassBevelBorderPainter(
               isDark: isDark,
               themeColor: themeColor,
@@ -3527,7 +3529,6 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             ),
           ),
         ),
-      ),
     );
   }
 
@@ -4050,10 +4051,10 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     // Re-read local Net Sales / Returns after a return bill (or any other
     // edit) even if the Drift watch frame was missed while on another tab.
     if (index == WebShell.dashboard && mounted) {
+      _ensureDashboardReady(forceInsights: true);
       unawaited(
         context.read<OptimizedDashboardCubit>().refresh(force: true),
       );
-      unawaited(_loadExpandableSectionData(force: true));
     }
   }
 

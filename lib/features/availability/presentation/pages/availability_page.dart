@@ -56,6 +56,8 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
   List<Product> _products = [];
   List<Product> _filteredProducts = [];
   bool _isLoading = false;
+  bool _loadInFlight = false;
+  bool _reloadQueued = false;
   String _searchQuery = '';
   final _searchController = TextEditingController();
 
@@ -603,8 +605,15 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
 
   Future<void> _loadProducts() async {
     if (!mounted) return;
+    if (_loadInFlight) {
+      _reloadQueued = true;
+      return;
+    }
+    _loadInFlight = true;
+    // Spinner only on the first paint. Later stock refreshes keep the list up.
+    final showSpinner = _products.isEmpty && _groupedProducts.isEmpty;
     try {
-      setState(() => _isLoading = true);
+      if (showSpinner) setState(() => _isLoading = true);
 
       // Load products from offline-first local storage
       final productEntities = await ProductOfflineController.instance
@@ -630,6 +639,12 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
           GlassyToastStyle.userFacingMessage(e, fallback: "Error loading products"),
           isError: true,
         );
+      }
+    } finally {
+      _loadInFlight = false;
+      if (_reloadQueued && mounted) {
+        _reloadQueued = false;
+        unawaited(_loadProducts());
       }
     }
   }

@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../core/localization/app_localizations.dart';
@@ -125,9 +123,7 @@ class _GlassSummaryCardState extends State<GlassSummaryCard> {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radius),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: CustomPaint(
+        child: CustomPaint(
             foregroundPainter: GlassBevelBorderPainter(
               isDark: isDark,
               themeColor: themeColor,
@@ -269,7 +265,6 @@ class _GlassSummaryCardState extends State<GlassSummaryCard> {
             ),
           ),
         ),
-      ),
     );
   }
 

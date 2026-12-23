@@ -117,13 +117,7 @@ class BillOfflineController extends ChangeNotifier {
   // ==================== READ ====================
 
   // Get all bills (excluding deleted)
-  Future<List<BillEntity>> getAllBills() async {
-    final bills = (await _db.loadBills())
-        .where((bill) => bill.syncStatus != BillSyncStatus.deleted)
-        .toList();
-    bills.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return bills;
-  }
+  Future<List<BillEntity>> getAllBills() => _db.loadActiveBills();
 
   // Watch all bills for real-time updates (excluding deleted)
   Stream<List<BillEntity>> watchAllBills() {
@@ -136,21 +130,12 @@ class BillOfflineController extends ChangeNotifier {
     });
   }
 
-  // Get bill by local id
-  Future<BillEntity?> getBillById(int id) async {
-    for (final bill in await _db.loadBills()) {
-      if (bill.id == id) return bill;
-    }
-    return null;
-  }
+  // Get bill by local id. Deleted rows are still returned, as before.
+  Future<BillEntity?> getBillById(int id) => _db.loadBillById(id);
 
-  // Get bill by server ID
-  Future<BillEntity?> getBillByServerId(String serverId) async {
-    for (final bill in await _db.loadBills()) {
-      if (bill.serverId == serverId) return bill;
-    }
-    return null;
-  }
+  // Get bill by server ID. Deleted rows are still returned, as before.
+  Future<BillEntity?> getBillByServerId(String serverId) =>
+      _db.loadBillByServerId(serverId);
 
   // Get bills by customer ID (matches serverId / local_N / numeric aliases)
   Future<List<BillEntity>> getBillsByCustomerId(String customerId) async {
@@ -204,13 +189,9 @@ class BillOfflineController extends ChangeNotifier {
   Future<List<BillEntity>> getBillsByDateRange(
     DateTime start,
     DateTime end,
-  ) async {
-    final bills = (await _db.loadBills()).where((bill) {
-      if (bill.syncStatus == BillSyncStatus.deleted) return false;
-      return !bill.billDate.isBefore(start) && !bill.billDate.isAfter(end);
-    }).toList();
-    bills.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return bills;
+  ) {
+    // Inclusive billDate range, deleted bills excluded, newest createdAt first.
+    return _db.loadBillsInDateRange(start, end);
   }
 
   /// Bills whose [BillEntity.billDate] is in range, plus bills with a
@@ -218,23 +199,8 @@ class BillOfflineController extends ChangeNotifier {
   Future<List<BillEntity>> getBillsForGstPeriod(
     DateTime start,
     DateTime end,
-  ) async {
-    final byId = <int, BillEntity>{};
-    for (final bill in await _db.loadBills()) {
-      if (bill.syncStatus == BillSyncStatus.deleted) continue;
-      final billIn =
-          !bill.billDate.isBefore(start) && !bill.billDate.isAfter(end);
-      final ret = bill.returnDate;
-      final returnIn = ret != null &&
-          !ret.isBefore(start) &&
-          !ret.isAfter(end);
-      if (billIn || returnIn) {
-        byId[bill.id] = bill;
-      }
-    }
-    final bills = byId.values.toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return bills;
+  ) {
+    return _db.loadBillsForGstPeriod(start, end);
   }
 
   // Get today's bills
@@ -246,15 +212,8 @@ class BillOfflineController extends ChangeNotifier {
   }
 
   // Get pending payment bills
-  Future<List<BillEntity>> getPendingPaymentBills() async {
-    final bills = (await _db.loadBills()).where((bill) {
-      if (bill.syncStatus == BillSyncStatus.deleted) return false;
-      return bill.paymentStatus == BillPaymentStatus.pending ||
-          bill.paymentStatus == BillPaymentStatus.partiallyPaid;
-    }).toList();
-    bills.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    return bills;
-  }
+  Future<List<BillEntity>> getPendingPaymentBills() =>
+      _db.loadPendingPaymentBills();
 
   // Search bills by customer name, contact, local id, server id, or bill number
   Future<List<BillEntity>> searchBills(String query) async {
@@ -461,27 +420,10 @@ class BillOfflineController extends ChangeNotifier {
   // ==================== SYNC HELPERS ====================
 
   // Get all bills that need to be synced
-  Future<List<BillEntity>> getUnsyncedBills() async {
-    final bills = (await _db.loadBills())
-        .where((bill) => bill.syncStatus != BillSyncStatus.synced)
-        .toList();
-    debugPrint(
-      '[BillOffline] getUnsyncedBills: Found ${bills.length} unsynced bills',
-    );
-    for (final bill in bills) {
-      debugPrint(
-        '[BillOffline] - Bill ${bill.id}: syncStatus=${bill.syncStatus.name}, serverId=${bill.serverId}',
-      );
-    }
-    return bills;
-  }
+  Future<List<BillEntity>> getUnsyncedBills() => _db.loadUnsyncedBills();
 
   // Get count of unsynced bills
-  Future<int> getUnsyncedCount() async {
-    return (await _db.loadBills())
-        .where((bill) => bill.syncStatus != BillSyncStatus.synced)
-        .length;
-  }
+  Future<int> getUnsyncedCount() => _db.countUnsyncedBills();
 
   // Mark a bill as synced with server ID
   Future<void> markAsSynced(int localId, String serverId) async {
@@ -573,11 +515,7 @@ class BillOfflineController extends ChangeNotifier {
   // ==================== STATISTICS ====================
 
   // Get total bill count
-  Future<int> getTotalCount() async {
-    return (await _db.loadBills())
-        .where((bill) => bill.syncStatus != BillSyncStatus.deleted)
-        .length;
-  }
+  Future<int> getTotalCount() => _db.countActiveBills();
 
   // Get total sales amount for a date range
   Future<double> getTotalSales({DateTime? startDate, DateTime? endDate}) async {
@@ -612,11 +550,7 @@ class BillOfflineController extends ChangeNotifier {
   }
 
   // Get bill count
-  Future<int> getBillCount() async {
-    return (await _db.loadBills())
-        .where((bill) => bill.syncStatus != BillSyncStatus.deleted)
-        .length;
-  }
+  Future<int> getBillCount() => _db.countActiveBills();
 
   // Clear all local bills (use with caution)
   Future<void> clearAll() async {

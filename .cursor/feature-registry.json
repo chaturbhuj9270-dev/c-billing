@@ -1311,7 +1311,6 @@
         "lib/features/billing/presentation/pages/bill_settings_page.dart",
         "lib/features/quotation/",
         "lib/features/reports/data/services/unified_report_export_service.dart",
-        "lib/features/reports/data/services/report_pdf_generator.dart",
         "lib/features/billing/data/services/bill_report_pdf_generator.dart",
         "lib/features/inventory_management/data/services/purchase_report_pdf_generator.dart",
         "lib/features/event_order/data/services/event_order_report_pdf_generator.dart",
@@ -1519,7 +1518,6 @@
         "lib/features/billing/data/services/bill_report_pdf_generator.dart",
         "lib/features/inventory_management/data/services/purchase_report_pdf_generator.dart",
         "lib/features/reports/data/services/unified_report_export_service.dart",
-        "lib/features/reports/data/services/report_pdf_generator.dart",
         "lib/core/services/inventory_report_service.dart",
         "lib/features/event_order/data/services/event_order_report_pdf_generator.dart",
         "lib/features/event_order/data/services/event_order_pdf_service.dart",
@@ -1528,8 +1526,8 @@
         "lib/features/gst/data/services/gst_export_service.dart"
       ],
       "invariants": [
-        "All user-facing report/invoice PDFs share ReportBrandingFooter (ensureLogoLoaded + build/below): bill report, purchase report, stock/inventory, expense (via unified export), customer pending, event/order report + A4 invoice, GST tally/compliance PDFs, ReportPdfGenerator, unified export, and bill print Normal A4 / POS PDF.",
-        "Every MultiPage report PDF places a small top-right mark via ReportBrandingFooter.withTopRightMark / topRightMark: logo and 'Visit www.cbillings.com' on one row, logo width and height equal to the visit-line label (labelFontSize / headerLogoHeight) — bill, purchase, stock/inventory, unified export, ReportPdfGenerator, event/order report, customer pending, GST compliance and GST tally.",
+        "All user-facing report/invoice PDFs share ReportBrandingFooter (ensureLogoLoaded + build/below): bill report, purchase report, stock/inventory, expense (via unified export), customer pending, event/order report + A4 invoice, GST tally/compliance PDFs, unified export, and bill print Normal A4 / POS PDF.",
+        "Every MultiPage report PDF places a small top-right mark via ReportBrandingFooter.withTopRightMark / topRightMark: logo and 'Visit www.cbillings.com' on one row, logo width and height equal to the visit-line label (labelFontSize / headerLogoHeight) — bill, purchase, stock/inventory, unified export, event/order report, customer pending, GST compliance and GST tally.",
         "Footer copy is exactly 'Visit www.cbillings.com' with assets/images/app_logo.png. Footer and header marks are one row: labelFontSize 4.2pt (40% below the prior 7pt mark), logo square equal to the label height, placed at the bottom-right (footer) or top-right (header). Logo bytes load once. Thermal ESC/POS adds text-only thermalVisitLine after thank-you, right-aligned (logo optional/skipped).",
         "Branding is presentation-only: no BillPrintTotals, SaleReturnMath, FIFO, GST math, or CustomerTransactionOfflineController changes. IndicPdfText / IndicPdfTable paths for shop/customer/product names stay intact.",
         "No Timer.periodic and no Firestore collection .snapshots() for branding."
@@ -1621,10 +1619,6 @@
         },
         {
           "file": "lib/features/inventory_management/data/services/purchase_report_pdf_generator.dart",
-          "contains": "ReportBrandingFooter.withTopRightMark"
-        },
-        {
-          "file": "lib/features/reports/data/services/report_pdf_generator.dart",
           "contains": "ReportBrandingFooter.withTopRightMark"
         }
       ],
@@ -6727,14 +6721,13 @@
         "lib/features/inventory_management/offline/entities/purchase_entity.dart",
         "lib/features/inventory_management/offline/entities/purchase_batch_entity.dart",
         "lib/features/inventory_management/domain/entities/product.dart",
-        "lib/features/inventory_management/domain/entities/purchase.dart",
         "lib/features/inventory_management/domain/entities/purchase_batch.dart",
         "lib/features/product/data/services/product_api_service.dart",
         "lib/features/inventory_management/data/services/purchase_api_service.dart",
         "lib/features/inventory_management/data/services/purchase_batch_api_service.dart"
       ],
       "invariants": [
-        "ProductEntity / PurchaseEntity / PurchaseBatchEntity toSyncPayload (and domain Product/Purchase/PurchaseBatch toJson) omit null, empty strings, and empty maps/lists via compactFirestorePayload. Drift columns and schema are unchanged.",
+        "ProductEntity / PurchaseEntity / PurchaseBatchEntity toSyncPayload (and domain Product/PurchaseBatch toJson) omit null, empty strings, and empty maps/lists via compactFirestorePayload. Drift columns and schema are unchanged.",
         "Product add-time zero defaults (purchasePrice/salesPrice/cgstPercent/sgstPercent=0, unitsPerPack=1, isActive=true) are omitted when equal to those defaults; fromServer already defaults missing fields the same way. currentStock is always written (including 0).",
         "Non-GST purchases omit isGstApplied and all GST snapshot keys; claimItc is written only when false (fromServer defaults missing claimItc to true). GST-applied purchases keep the tax snapshot (non-zero rates/amounts, hsn when set).",
         "Purchase batch payloads always keep productId, names, prices, quantityPurchased/Remaining, purchaseDate, unit and productUniqueKey for FIFO; empty model/category/notes and isConsumed=false are omitted.",
@@ -6892,7 +6885,6 @@
         "lib/features/quotation/presentation/",
         "lib/features/customer/presentation/",
         "lib/features/employee/presentation/pages/employees_page.dart",
-        "lib/features/reports/presentation/pages/report_page.dart",
         "lib/features/reports/domain/models/report_filter_model.dart"
       ],
       "invariants": [
@@ -7212,11 +7204,10 @@
         "lib/features/dashboard/domain/repositories/dashboard_repository_interface.dart",
         "lib/features/dashboard/presentation/cubit/dashboard_state.dart",
         "lib/features/dashboard/data/datasources/dashboard_cache_datasource.dart",
-        "lib/features/reports/presentation/pages/report_page.dart",
         "lib/features/reports/presentation/pages/unified_reports_page.dart"
       ],
       "invariants": [
-        "Purchase tab opens with All selected (_dateFilter / PurchaseListWidget / PurchaseSummaryWidget = PurchaseDateFilter.all). Other screens that expose a Today chip open on Today: Bills (_BillDateFilter.today), Dashboard (DashboardParams / DashboardState / cache default), Report page and Unified Reports (preset index 0 / ReportFilterModel.today / _today range). Orders list date default is type-aware via OrderListDateDefault: Event bookings → Today; All + Sales orders → All dates (see orders-module-branding).",
+        "Purchase tab opens with All selected (_dateFilter / PurchaseListWidget / PurchaseSummaryWidget = PurchaseDateFilter.all). Other screens that expose a Today chip open on Today: Bills (_BillDateFilter.today), Dashboard (DashboardParams / DashboardState / cache default), Unified Reports (preset index 0 / ReportFilterModel.today / _today range). Orders list date default is type-aware via OrderListDateDefault: Event bookings → Today; All + Sales orders → All dates (see orders-module-branding).",
         "User can still tap All / Today / Month / Year / Custom (and clear) using each screen's existing clear behaviour \u2014 do not invent new chips or rewrite filter logic.",
         "TOTAL VALUE / summary cards / reports still respect the active filter (PurchaseTotalsMath.filterByPeriod + sumDisplayLineTotals for purchase; dashboard/report period math unchanged aside from the default preset).",
         "Do not invent a Today chip where the enum has none: Expenses, Customer transactions, Customer list (CustomerDateFilter), GST filing presets, and Sales chart Week/Month/Year stay as-is.",
@@ -7252,10 +7243,6 @@
           "contains": "const DashboardParams(filter: DashboardFilter.today)"
         },
         {
-          "file": "lib/features/reports/presentation/pages/report_page.dart",
-          "contains": "ReportFilterModel _filter = ReportFilterModel.today();"
-        },
-        {
           "file": "lib/features/reports/presentation/pages/unified_reports_page.dart",
           "contains": "int _preset = 0; // Today"
         }
@@ -7285,11 +7272,6 @@
           "file": "lib/features/dashboard/presentation/cubit/dashboard_state.dart",
           "contains": "this.filter = DashboardFilter.thisMonth,",
           "why": "DashboardState must default to Today"
-        },
-        {
-          "file": "lib/features/reports/presentation/pages/report_page.dart",
-          "contains": "ReportFilterModel _filter = ReportFilterModel.thisMonth();",
-          "why": "Report page must open on Today preset"
         },
         {
           "file": "lib/features/reports/presentation/pages/unified_reports_page.dart",
@@ -8317,7 +8299,6 @@
       "name": "Form field placeholders, typed text, and action-icon contrast",
       "files": [
         "lib/core/theme/app_theme.dart",
-        "lib/common_widgets/form_control.dart",
         "lib/common_widgets/master_data_form.dart",
         "lib/features/dashboard/presentation/pages/profile_page.dart",
         "lib/features/shop/presentation/pages/shop_details_page.dart",
@@ -8482,7 +8463,6 @@
         "lib/features/gst/presentation/pages/gst_module_page.dart",
         "lib/features/gst/presentation/pages/gst_tax_details_page.dart",
         "lib/features/reports/presentation/pages/unified_reports_page.dart",
-        "lib/features/reports/presentation/pages/report_page.dart",
         "lib/features/customer/presentation/pages/customer_transactions_page.dart",
         "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
         "lib/features/dashboard/presentation/widgets/sales_analysis_chart.dart",
@@ -8529,6 +8509,74 @@
       ],
       "tests": [
         "test/regression/horizontal_tab_scroll_test.dart"
+      ]
+    },
+    {
+      "id": "app-responsiveness",
+      "name": "Smooth scrolling, deferred home totals, and indexed bill reads",
+      "files": [
+        "lib/common_widgets/app_top_bar.dart",
+        "lib/common_widgets/glassy_bottom_nav_bar.dart",
+        "lib/common_widgets/glass_summary_card.dart",
+        "lib/common_widgets/collapsible_overview_card.dart",
+        "lib/common_widgets/glass_icon_fab.dart",
+        "lib/common_widgets/app_horizontal_chip_strip.dart",
+        "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+        "lib/features/availability/presentation/pages/availability_page.dart",
+        "lib/features/billing/presentation/pages/bills_list_page.dart",
+        "lib/features/billing/offline/controllers/bill_offline_controller.dart",
+        "lib/core/database/local_store.dart",
+        "lib/core/ui/splash_page.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart"
+      ],
+      "invariants": [
+        "Always-visible chrome and summary cards do not use BackdropFilter. The purchase cart session page keeps its BackdropFilter. Bottom nav fill stays opaque enough to read without a backdrop blur.",
+        "Home dashboard totals and expandable insights start when the Home tab is shown. The default Billing tab does not wait on dashboard initialize. Dashboard formulas, FIFO, and customer ledger writes are unchanged.",
+        "Bill date-range and GST-period reads use SQL with the same inclusive bounds, deleted-bill exclusion, and createdAt descending order as the previous in-memory filters. getBillById still returns a deleted row. Unsynced bills still include deleted rows.",
+        "Stock background reloads do not flash the full-page spinner after the first load. Bills list stream updates do not print every bill. Splash progress updates do not rebuild the whole splash page. Chip arrows still appear on overflow.",
+        "Customer ledger writes stay only in CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots()."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "_ensureDashboardReady"
+        },
+        {
+          "file": "lib/core/database/local_store.dart",
+          "contains": "loadBillsInDateRange"
+        },
+        {
+          "file": "lib/features/billing/offline/controllers/bill_offline_controller.dart",
+          "contains": "loadBillsInDateRange"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart",
+          "contains": "BackdropFilter"
+        },
+        {
+          "file": "lib/features/availability/presentation/pages/availability_page.dart",
+          "contains": "showSpinner"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/common_widgets/glassy_bottom_nav_bar.dart",
+          "contains": "BackdropFilter",
+          "why": "bottom nav blur forces a saveLayer on every frame"
+        },
+        {
+          "file": "lib/common_widgets/app_top_bar.dart",
+          "contains": "BackdropFilter",
+          "why": "top bar blur forces a saveLayer on every frame"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/bills_list_page.dart",
+          "contains": "Bills stream fired",
+          "why": "per-update bill logging stalls the bills list"
+        }
+      ],
+      "tests": [
+        "test/regression/app_responsiveness_test.dart"
       ]
     }
   ]

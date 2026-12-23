@@ -203,8 +203,8 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
       final cur = _progressController.value;
       if (cur >= _creepCeiling) return;
       final next = (cur + 0.01).clamp(0.0, _creepCeiling);
+      // Progress bar listens to the controller; avoid rebuilding the whole page.
       _progressController.value = next;
-      setState(() {});
     });
   }
 

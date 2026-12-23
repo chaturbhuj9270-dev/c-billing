@@ -36,18 +36,28 @@ class _AppHorizontalChipStripState extends State<AppHorizontalChipStrip> {
   bool _overflow = false;
   bool _canScrollLeft = false;
   bool _canScrollRight = false;
+  bool _syncScheduled = false;
 
   @override
   void initState() {
     super.initState();
     _controller.addListener(_syncScrollState);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncScrollState());
+    _scheduleScrollSync();
   }
 
   @override
   void didUpdateWidget(covariant AppHorizontalChipStrip oldWidget) {
     super.didUpdateWidget(oldWidget);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _syncScrollState());
+    _scheduleScrollSync();
+  }
+
+  void _scheduleScrollSync() {
+    if (_syncScheduled) return;
+    _syncScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncScheduled = false;
+      _syncScrollState();
+    });
   }
 
   @override
@@ -74,9 +84,6 @@ class _AppHorizontalChipStripState extends State<AppHorizontalChipStrip> {
       _canScrollLeft = canLeft;
       _canScrollRight = canRight;
     });
-    if (overflow != _overflow) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _syncScrollState());
-    }
   }
 
   Future<void> _nudge({required bool forward}) async {
@@ -99,7 +106,7 @@ class _AppHorizontalChipStripState extends State<AppHorizontalChipStrip> {
     final l = AppLocalizations(LanguageService.instance.currentLanguage);
     final scroll = NotificationListener<ScrollMetricsNotification>(
       onNotification: (_) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _syncScrollState());
+        _scheduleScrollSync();
         return false;
       },
       child: SingleChildScrollView(

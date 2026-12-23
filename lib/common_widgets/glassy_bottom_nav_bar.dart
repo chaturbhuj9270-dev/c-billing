@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui';
+import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -259,18 +259,7 @@ class _GlassyBottomNavBarState extends State<GlassyBottomNavBar>
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(barRadius),
-            child: BackdropFilter(
-              // Blur + a saturation lift so whatever is behind reads as glass.
-              filter: ImageFilter.compose(
-                outer: const ColorFilter.matrix(<double>[
-                  1.25, -0.12, -0.12, 0, 0, //
-                  -0.12, 1.25, -0.12, 0, 0, //
-                  -0.12, -0.12, 1.25, 0, 0, //
-                  0, 0, 0, 1, 0,
-                ]),
-                inner: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-              ),
-              child: CustomPaint(
+            child: CustomPaint(
                 foregroundPainter: _GlassRimPainter(
                   radius: barRadius,
                   strokeWidth: 1.2,
@@ -287,16 +276,18 @@ class _GlassyBottomNavBarState extends State<GlassyBottomNavBar>
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      // Clear, accent-tinted glass: light at the top edge, a
-                      // faint accent haze lower down. Very low opacity so the
-                      // backdrop shows through.
+                      // Solid enough to read without a per-frame backdrop blur.
                       colors: [
                         Color.lerp(
                           AppTheme.white,
                           themeColor,
                           isDark ? 0.18 : 0.06,
-                        )!.withValues(alpha: isDark ? 0.22 : 0.40),
-                        themeColor.withValues(alpha: isDark ? 0.14 : 0.12),
+                        )!.withValues(alpha: isDark ? 0.94 : 0.96),
+                        Color.lerp(
+                          themeColor,
+                          isDark ? AppTheme.darkCard : AppTheme.white,
+                          isDark ? 0.35 : 0.72,
+                        )!.withValues(alpha: isDark ? 0.96 : 0.98),
                       ],
                     ),
                   ),
@@ -384,7 +375,6 @@ class _GlassyBottomNavBarState extends State<GlassyBottomNavBar>
             ),
           ),
         ),
-      ),
     );
   }
 }
