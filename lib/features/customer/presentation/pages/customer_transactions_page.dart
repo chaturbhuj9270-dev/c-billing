@@ -538,7 +538,7 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
             borderRadius: BorderRadius.circular(20),
           ),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            padding: const EdgeInsets.all(12),
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -605,7 +605,7 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
                             Text(
                               widget.customerContact,
                               style: TextStyle(
-                                color: AppColors.card(context),
+                                color: AppTheme.white.withValues(alpha: 0.78),
                                 fontSize: 12,
                                 fontFamily: 'Poppins',
                               ),
@@ -877,7 +877,7 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
               'Bills, payments, and events for this customer will appear here',
               style: TextStyle(
                 fontSize: 14,
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
                 fontFamily: 'Poppins',
               ),
               textAlign: TextAlign.center,
@@ -1206,7 +1206,7 @@ class _SummaryCard extends StatelessWidget {
                   label,
                   style: TextStyle(
                     fontSize: 12,
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                     fontFamily: 'Poppins',
                   ),
                 ),
@@ -1446,7 +1446,7 @@ class _TransactionCard extends StatelessWidget {
                                   transaction.description!,
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: AppTheme.grey600,
+                                    color: AppColors.mutedText(context),
                                     fontFamily: 'Poppins',
                                   ),
                                   maxLines: 1,
@@ -1462,14 +1462,14 @@ class _TransactionCard extends StatelessWidget {
                         Icon(
                           Icons.access_time_rounded,
                           size: 12,
-                          color: AppTheme.grey,
+                          color: AppColors.mutedText(context),
                         ),
                         const SizedBox(width: 4),
                         Text(
                           dateFormat.format(transaction.transactionDate),
                           style: TextStyle(
                             fontSize: 11,
-                            color: AppTheme.grey,
+                            color: AppColors.mutedText(context),
                             fontFamily: 'Poppins',
                           ),
                         ),
@@ -1603,7 +1603,7 @@ class _BillHistoryCard extends StatelessWidget {
                           dateFormat.format(bill.billDate),
                           style: TextStyle(
                             fontSize: 11,
-                            color: AppTheme.grey,
+                            color: AppColors.mutedText(context),
                             fontFamily: 'Poppins',
                           ),
                         ),
@@ -1747,7 +1747,7 @@ class _BillAmountsStrip extends StatelessWidget {
               label,
               style: TextStyle(
                 fontSize: 10,
-                color: AppTheme.grey,
+                color: AppColors.mutedText(context),
                 fontFamily: 'Poppins',
               ),
             ),
@@ -1875,7 +1875,7 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
                 'From ${widget.customerName}',
                 style: TextStyle(
                   fontSize: 14,
-                  color: AppTheme.grey600,
+                  color: AppColors.mutedText(context),
                   fontFamily: 'Poppins',
                 ),
               ),
@@ -1937,14 +1937,14 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
                     fontFamily: 'Poppins',
                   ),
                   labelStyle: TextStyle(
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                     fontFamily: 'Poppins',
                   ),
                   helperText: _amountExceeded
                       ? 'Cannot exceed pending ${MoneyFormat.rupee(widget.pendingAmount)}'
                       : null,
                   helperStyle: TextStyle(
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                     fontFamily: 'Poppins',
                     fontSize: 12,
                   ),
@@ -2014,7 +2014,7 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
                         border: Border.all(
                           color: isSelected
                               ? AppColors.action(context)
-                              : AppTheme.grey300,
+                              : AppColors.border(context),
                         ),
                       ),
                       child: Text(
@@ -2038,7 +2038,7 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
                 decoration: InputDecoration(
                   labelText: 'Notes (Optional)',
                   labelStyle: TextStyle(
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                     fontFamily: 'Poppins',
                   ),
                   filled: true,
@@ -2262,7 +2262,7 @@ class _EventOrderCard extends StatelessWidget {
                 Icon(
                   Icons.calendar_today_rounded,
                   size: 14,
-                  color: AppTheme.grey,
+                  color: AppColors.mutedText(context),
                 ),
                 const SizedBox(width: 6),
                 Text(
@@ -2270,7 +2270,7 @@ class _EventOrderCard extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
                 const Spacer(),
@@ -2301,7 +2301,7 @@ class _EventOrderCard extends StatelessWidget {
           style: TextStyle(
             fontFamily: 'Poppins',
             fontSize: 11,
-            color: AppTheme.grey600,
+            color: AppTheme.grey,
           ),
         ),
         const SizedBox(height: 2),

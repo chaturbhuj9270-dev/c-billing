@@ -76,6 +76,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
   List<GroupedProduct> _groupedProducts = [];
   List<GroupedProduct> _filteredGroupedProducts = [];
   StreamSubscription<List<PurchaseBatchEntity>>? _batchStreamSubscription;
+  final Set<String> _expandedStockCards = <String>{};
 
   @override
   void initState() {
@@ -304,7 +305,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                           style: TextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 12,
-                            color: AppTheme.grey,
+                            color: AppColors.mutedText(context),
                           ),
                         ),
                       ],
@@ -349,7 +350,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                           style: TextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 12,
-                            color: AppTheme.grey600,
+                            color: AppColors.mutedText(context),
                           ),
                         ),
                       ],
@@ -636,7 +637,10 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
         setState(() => _isLoading = false);
         GlassyToast.show(
           context,
-          GlassyToastStyle.userFacingMessage(e, fallback: "Error loading products"),
+          GlassyToastStyle.userFacingMessage(
+            e,
+            fallback: "Error loading products",
+          ),
           isError: true,
         );
       }
@@ -728,7 +732,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                     : _localizations.noProductsMatch,
                 style: TextStyle(
                   fontSize: 18,
-                  color: AppTheme.grey600,
+                  color: AppColors.mutedText(context),
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w600,
                 ),
@@ -740,7 +744,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                     : _localizations.tryDifferentSearchTerm,
                 style: TextStyle(
                   fontSize: 13,
-                  color: AppTheme.grey400,
+                  color: AppColors.mutedText(context),
                   fontFamily: 'Poppins',
                 ),
               ),
@@ -761,28 +765,39 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
     );
   }
 
+  String _stockCardKey(GroupedProduct group) {
+    final id = group.subEntries.isEmpty
+        ? ''
+        : group.subEntries.first.productId.trim();
+    return id.isNotEmpty ? '$id|${group.productName}' : group.productName;
+  }
+
   Widget _buildGroupedProductCard(GroupedProduct group) {
-    final accent = Theme.of(context).primaryColor;
+    final accent = AppColors.actionBright(context);
     final isDark = AppColors.isDark(context);
-    final stockLevel = _getStockLevel(
-      group.totalStock,
-      threshold: group.lowStockThreshold(),
-    );
     final isOut = group.totalStock == 0;
     final isLow = _groupIsLowStock(group);
     final statusColor = isOut
         ? AppTheme.error
         : isLow
         ? AppTheme.toneAmber
-        : accent;
-    final statusLabel = isLow
-        ? '${_localizations.lowStock.toUpperCase()} · ${group.variantCount} ${_localizations.batch.toUpperCase()}'
-        : (stockLevel['label'] as String).toUpperCase();
+        : AppTheme.green700;
+    final statusLabel = isOut
+        ? _localizations.outOfStock
+        : isLow
+        ? _localizations.lowStock
+        : _localizations.inStock;
     final company = group.companies.isNotEmpty ? group.companies.first : null;
     final locationBadge = MedicalStorageLocation.trimmedOrNull(
       group.storageLocationBadge,
     );
     final codeBadge = group.productCodeBadge;
+    final packLabel =
+        group.packHint ?? '${group.totalStockQtyText} ${group.unitLabel}';
+    final rackLabel = locationBadge ?? _localizations.notSet;
+    final codeLabel = codeBadge ?? _localizations.notSet;
+    final cardKey = _stockCardKey(group);
+    final expanded = _expandedStockCards.contains(cardKey);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -798,261 +813,272 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
           ),
         ],
       ),
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: AppTheme.transparent),
-        child: ExpansionTile(
-          tilePadding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
-          childrenPadding: EdgeInsets.zero,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(22)),
-          ),
-          collapsedShape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(22)),
-          ),
-          leading: _stockQtyBox(
-            qtyText: group.totalStockQtyText,
-            unit: group.unitLabel,
-            color: statusColor,
-          ),
-          // Qty only on the left badge — keep expand chevron on the right.
-          trailing: Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.chipFill(context),
-              border: Border.all(color: AppColors.border(context)),
-            ),
-            child: Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: 20,
-              color: AppColors.mutedText(context),
-            ),
-          ),
-          // Keep badges in [title], never in [subtitle]. ExpansionTile builds a
-          // ListTile that forbids multi-line subtitles unless isThreeLine (which
-          // ExpansionTile does not forward) — that FlutterError pauses the
-          // debugger when filter chips / shell tabs rebuild this list.
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                group.productName,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  fontFamily: 'Poppins',
-                  color: AppColors.primaryText(context),
-                  height: 1.2,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (company != null) ...[
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.apartment_rounded,
-                      size: 13,
-                      color: AppColors.mutedText(context),
-                    ),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        company,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.mutedText(context),
-                          fontFamily: 'Poppins',
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  // Location + product code stay in [title] Wrap (layout safety).
-                  if (locationBadge != null)
-                    _buildBadge(
-                      label: locationBadge,
-                      color: accent,
-                      icon: Icons.place_outlined,
-                      semanticsLabel:
-                          '${_localizations.medicineLocationLabel}: $locationBadge',
-                    ),
-                  if (codeBadge != null)
-                    _buildBadge(
-                      label: codeBadge,
-                      color: AppColors.secondaryText(context),
-                      icon: Icons.tag_rounded,
-                      semanticsLabel:
-                          '${_localizations.productCode}: $codeBadge',
-                    ),
-                  if (group.packHint != null)
-                    _buildBadge(
-                      label: group.packHint!,
-                      color: AppColors.accent(context),
-                      icon: Icons.inventory_2_outlined,
-                    ),
-                  _buildBadge(
-                    label: statusLabel,
-                    color: statusColor,
-                    icon: isOut
-                        ? Icons.error_outline
-                        : isLow
-                        ? Icons.warning_amber_rounded
-                        : Icons.check_circle_outline,
-                  ),
-                ],
-              ),
-            ],
-          ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Column(
           children: [
-            Divider(height: 1, color: AppColors.border(context)),
-            ...group.subEntries.asMap().entries.map((mapEntry) {
-              final i = mapEntry.key;
-              final entry = mapEntry.value;
-              final isLowBatch =
-                  entry.stockQuantity > 0 && entry.stockQuantity <= 5;
-              final isOutBatch = entry.stockQuantity == 0;
-              final isExpired = entry.isExpired;
-              final qtyColor = isExpired
-                  ? AppTheme.toneViolet
-                  : isOutBatch
-                  ? AppTheme.error
-                  : isLowBatch
-                  ? AppTheme.toneAmber
-                  : accent;
-              final brand = entry.companyName.isNotEmpty
-                  ? entry.companyName
-                  : (company ?? '-');
-              final batchLocation = MedicalStorageLocation.trimmedOrNull(
-                entry.storageLocation,
-              );
-              final batchCode = entry.indexNo > 0
-                  ? '#${entry.indexNo}'
-                  : (entry.barcode?.trim().isNotEmpty == true
-                        ? entry.barcode!.trim()
-                        : null);
-
-              return Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  border: Border(
-                    bottom: BorderSide(
-                      color: AppColors.border(context).withValues(alpha: 0.7),
-                    ),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 34,
-                      height: 34,
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: isDark ? 0.16 : 0.1),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        Icons.inventory_2_outlined,
-                        size: 16,
-                        color: accent,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
+            Material(
+              color: AppTheme.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(22),
+                onTap: () {
+                  setState(() {
+                    if (expanded) {
+                      _expandedStockCards.remove(cardKey);
+                    } else {
+                      _expandedStockCards.add(cardKey);
+                    }
+                  });
+                },
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 12, 12),
+                  child: Column(
+                    children: [
+                      Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            '${_localizations.batch} ${i + 1} · $brand',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              fontFamily: 'Poppins',
-                              color: AppColors.primaryText(context),
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          _stockQtyBox(
+                            qtyText: group.totalStockQtyText,
+                            unit: group.unitLabel,
+                            color: statusColor,
                           ),
-                          if (batchLocation != null || batchCode != null) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              [?batchLocation, ?batchCode].join(' · '),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    group.productName,
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                      fontFamily: 'Poppins',
+                                      color: AppColors.primaryText(context),
+                                      height: 1.2,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  if (company != null) ...[
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      company,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.mutedText(context),
+                                        fontFamily: 'Poppins',
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: statusColor.withValues(
+                                alpha: isDark ? 0.22 : 0.12,
+                              ),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: Text(
+                              statusLabel,
                               style: TextStyle(
                                 fontSize: 11,
+                                fontWeight: FontWeight.w700,
                                 fontFamily: 'Poppins',
-                                color: AppColors.mutedText(context),
+                                color: statusColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Divider(height: 1, color: AppColors.border(context)),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _stockMetaColumn(
+                              label: _localizations.stockPackLabel,
+                              value: packLabel,
+                            ),
+                          ),
+                          Expanded(
+                            child: _stockMetaColumn(
+                              label: _localizations.stockRackLabel,
+                              value: rackLabel,
+                            ),
+                          ),
+                          Expanded(
+                            child: _stockMetaColumn(
+                              label: _localizations.stockCodeLabel,
+                              value: codeLabel,
+                            ),
+                          ),
+                          Icon(
+                            expanded
+                                ? Icons.keyboard_arrow_up_rounded
+                                : Icons.keyboard_arrow_down_rounded,
+                            size: 22,
+                            color: AppColors.mutedText(context),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (expanded) ...[
+              Divider(height: 1, color: AppColors.border(context)),
+              ...group.subEntries.asMap().entries.map((mapEntry) {
+                final i = mapEntry.key;
+                final entry = mapEntry.value;
+                final isLowBatch =
+                    entry.stockQuantity > 0 && entry.stockQuantity <= 5;
+                final isOutBatch = entry.stockQuantity == 0;
+                final isExpired = entry.isExpired;
+                final qtyColor = isExpired
+                    ? AppTheme.toneViolet
+                    : isOutBatch
+                    ? AppTheme.error
+                    : isLowBatch
+                    ? AppTheme.toneAmber
+                    : accent;
+                final brand = entry.companyName.isNotEmpty
+                    ? entry.companyName
+                    : (company ?? '-');
+                final batchLocation = MedicalStorageLocation.trimmedOrNull(
+                  entry.storageLocation,
+                );
+                final batchCode = entry.indexNo > 0
+                    ? '${entry.indexNo}'
+                    : (entry.barcode?.trim().isNotEmpty == true
+                          ? entry.barcode!.trim()
+                          : null);
+
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        color: AppColors.border(context).withValues(alpha: 0.7),
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: isDark ? 0.16 : 0.1),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          Icons.inventory_2_outlined,
+                          size: 16,
+                          color: accent,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${_localizations.batch} ${i + 1} · $brand',
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                fontFamily: 'Poppins',
+                                color: AppColors.primaryText(context),
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
+                            if (batchLocation != null || batchCode != null) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                [?batchLocation, ?batchCode].join(' · '),
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontFamily: 'Poppins',
+                                  color: AppColors.mutedText(context),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '${entry.stockQtyText} ${entry.unitLabel}',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          fontFamily: 'Poppins',
+                          color: qtyColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _cardActionButton(
+                        label: '+ Add stock',
+                        color: accent,
+                        filled: false,
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  const PurchasePage(isEmbedded: false),
+                            ),
+                          );
+                        },
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '${entry.stockQtyText} ${entry.unitLabel}',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        fontFamily: 'Poppins',
-                        color: qtyColor,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _cardActionButton(
+                        label: 'Adjust',
+                        color: AppColors.secondaryText(context),
+                        filled: false,
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  const PurchasePage(isEmbedded: false),
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ],
                 ),
-              );
-            }),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _cardActionButton(
-                      label: '+ Add stock',
-                      color: accent,
-                      filled: false,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                const PurchasePage(isEmbedded: false),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _cardActionButton(
-                      label: 'Adjust',
-                      color: AppColors.secondaryText(context),
-                      filled: false,
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                const PurchasePage(isEmbedded: false),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -1066,11 +1092,11 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
   }) {
     final isDark = AppColors.isDark(context);
     return Container(
-      width: 56,
-      height: 56,
+      width: 60,
+      height: 60,
       decoration: BoxDecoration(
         color: color.withValues(alpha: isDark ? 0.22 : 0.14),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -1080,7 +1106,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
             style: TextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w800,
-              fontSize: 18,
+              fontSize: 20,
               height: 1.05,
               color: color,
             ),
@@ -1088,13 +1114,12 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
             overflow: TextOverflow.ellipsis,
           ),
           Text(
-            unit.toUpperCase(),
+            unit.toLowerCase(),
             style: TextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
-              fontSize: 9,
+              fontSize: 10,
               height: 1.1,
-              letterSpacing: 0.3,
               color: color.withValues(alpha: 0.9),
             ),
             maxLines: 1,
@@ -1102,6 +1127,34 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _stockMetaColumn({required String label, required String value}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontFamily: 'Poppins',
+            fontSize: 11,
+            color: AppColors.mutedText(context),
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: TextStyle(
+            fontFamily: 'Poppins',
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: AppColors.primaryText(context),
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
     );
   }
 
@@ -1138,60 +1191,6 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
         ),
       ),
     );
-  }
-
-  Widget _buildBadge({
-    required String label,
-    required Color color,
-    IconData? icon,
-    String? semanticsLabel,
-  }) {
-    final chip = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: AppColors.isDark(context) ? 0.16 : 0.12),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 11, color: color),
-            const SizedBox(width: 4),
-          ],
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: color,
-              fontFamily: 'Poppins',
-            ),
-          ),
-        ],
-      ),
-    );
-    if (semanticsLabel == null) return chip;
-    return Semantics(label: semanticsLabel, child: chip);
-  }
-
-  Map<String, dynamic> _getStockLevel(num stock, {int threshold = 10}) {
-    if (stock <= 0) {
-      return {
-        'label': _localizations.outOfStock.toUpperCase(),
-        'color': AppTheme.red,
-      };
-    } else if (stock <= threshold) {
-      return {
-        'label': _localizations.lowStock.toUpperCase(),
-        'color': AppTheme.orange,
-      };
-    } else {
-      return {
-        'label': _localizations.inStock.toUpperCase(),
-        'color': AppTheme.green,
-      };
-    }
   }
 
   @override

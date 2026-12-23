@@ -65,7 +65,7 @@ class SupplierFilterWidget extends StatelessWidget {
                   ? IconButton(
                       icon: Icon(
                         Icons.clear_rounded,
-                        color: AppTheme.grey,
+                        color: AppColors.mutedText(context),
                       ),
                       onPressed: () => onSearchChanged(''),
                     )
@@ -143,7 +143,7 @@ class SupplierFilterWidget extends StatelessWidget {
                   size: 18,
                   color: AppColors.isDark(context)
                       ? AppTheme.white
-                      : AppColors.action(context),
+                      : AppColors.actionBright(context),
                 ),
               ),
             ),

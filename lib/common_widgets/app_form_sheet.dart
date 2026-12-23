@@ -145,7 +145,7 @@ class AppFormSheetFooter extends StatelessWidget {
       child: OutlinedButton(
         onPressed: onCancel ?? () => Navigator.of(context).maybePop(),
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.action(context),
+          foregroundColor: AppColors.actionBright(context),
           side: BorderSide(
             color: AppColors.action(context).withValues(alpha: 0.45),
           ),
@@ -295,7 +295,7 @@ class AppFormSectionCard extends StatelessWidget {
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.8,
                 fontFamily: 'Poppins',
-                color: AppColors.action(context),
+                color: AppColors.actionBright(context),
               ),
             ),
             const SizedBox(height: 14),

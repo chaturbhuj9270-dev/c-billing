@@ -281,7 +281,7 @@ class _EventOrderPaymentQrSheetState extends State<_EventOrderPaymentQrSheet> {
                     backgroundColor: AppColors.chipFill(context),
                     labelStyle: TextStyle(
                       color: _selected.kind == option.kind
-                          ? AppColors.action(context)
+                          ? AppColors.actionBright(context)
                           : AppColors.primaryText(context),
                     ),
                     side: BorderSide(
@@ -402,14 +402,14 @@ class _EventOrderPaymentQrSheetState extends State<_EventOrderPaymentQrSheet> {
                 icon: Icon(
                   Icons.copy_rounded,
                   size: 16,
-                  color: AppColors.action(context),
+                  color: AppColors.actionBright(context),
                 ),
                 label: Text(
                   widget.upiId,
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
-                    color: AppColors.action(context),
+                    color: AppColors.actionBright(context),
                   ),
                 ),
               ),

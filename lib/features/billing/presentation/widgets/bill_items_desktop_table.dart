@@ -616,7 +616,7 @@ class _QtyEditorState extends State<_QtyEditor> {
           icon,
           size: 16,
           color: enabled
-              ? AppColors.action(context)
+              ? AppColors.actionBright(context)
               : AppColors.mutedText(context),
         ),
       ),
@@ -716,7 +716,7 @@ class _PriceEditorState extends State<_PriceEditor> {
           fontFamily: 'Poppins',
           fontSize: 13,
           fontWeight: FontWeight.w700,
-          color: AppColors.action(context),
+          color: AppColors.actionBright(context),
         ),
         decoration: InputDecoration(
           isDense: true,

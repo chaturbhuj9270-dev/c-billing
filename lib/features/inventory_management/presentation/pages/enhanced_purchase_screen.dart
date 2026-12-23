@@ -962,7 +962,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                         style: TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12,
-                          color: AppTheme.grey600,
+                          color: AppColors.mutedText(context),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -1048,7 +1048,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                         style: TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12,
-                          color: AppTheme.grey600,
+                          color: AppColors.mutedText(context),
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -1204,7 +1204,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                           vertical: 14,
                         ),
                         decoration: BoxDecoration(
-                          border: Border.all(color: AppTheme.grey300),
+                          border: Border.all(color: AppColors.border(context)),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
@@ -1212,7 +1212,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                             Icon(
                               Icons.person_rounded,
                               size: 20,
-                              color: AppTheme.grey600,
+                              color: AppColors.mutedText(context),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -1224,7 +1224,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                                   fontSize: 14,
                                   color: selectedSupplierName != null
                                       ? AppColors.primaryText(context)
-                                      : AppTheme.grey,
+                                      : AppColors.mutedText(context),
                                 ),
                               ),
                             ),
@@ -1239,11 +1239,11 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                                 child: Icon(
                                   Icons.close,
                                   size: 18,
-                                  color: AppTheme.grey,
+                                  color: AppColors.mutedText(context),
                                 ),
                               ),
                             if (selectedSupplierName == null)
-                              Icon(Icons.arrow_drop_down, color: AppTheme.grey),
+                              Icon(Icons.arrow_drop_down, color: AppColors.mutedText(context)),
                           ],
                         ),
                       ),
@@ -1399,16 +1399,16 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
         labelStyle: TextStyle(
           fontFamily: 'Poppins',
           fontSize: 13,
-          color: AppTheme.grey600,
+          color: AppColors.mutedText(context),
         ),
         prefixIcon: Icon(icon, size: 20, color: AppColors.accent(context)),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: AppTheme.grey300),
+          borderSide: BorderSide(color: AppColors.border(context)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: AppTheme.grey300),
+          borderSide: BorderSide(color: AppColors.border(context)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -1433,7 +1433,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       decoration: BoxDecoration(
-        border: Border.all(color: AppTheme.grey300),
+        border: Border.all(color: AppColors.border(context)),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -1449,7 +1449,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 10,
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
                 Text(
@@ -1460,7 +1460,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                     fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: date != null ? AppColors.primaryText(context) : AppTheme.grey400,
+                    color: date != null ? AppColors.primaryText(context) : AppColors.mutedText(context),
                   ),
                 ),
               ],
@@ -1562,7 +1562,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
             labelStyle: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 13,
-              color: AppTheme.grey600,
+              color: AppColors.mutedText(context),
             ),
             prefixIcon: Icon(
               Icons.arrow_drop_down_circle_rounded,
@@ -1571,11 +1571,11 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppTheme.grey300),
+              borderSide: BorderSide(color: AppColors.border(context)),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: AppTheme.grey300),
+              borderSide: BorderSide(color: AppColors.border(context)),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -1592,7 +1592,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 14,
-              color: AppTheme.grey400,
+              color: AppColors.mutedText(context),
             ),
           ),
           items: (column.dropdownOptions ?? []).map((option) {
@@ -1610,7 +1610,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            border: Border.all(color: AppTheme.grey300),
+            border: Border.all(color: AppColors.border(context)),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
@@ -1625,7 +1625,6 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
               ),
               Switch(
                 value: currentValue,
-                activeThumbColor: AppColors.action(context),
                 onChanged: (value) {
                   setDialogState(() => fieldValues[column.id] = value);
                 },
@@ -1701,7 +1700,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                               _localizations.noSuppliersFound,
                               style: TextStyle(
                                 fontFamily: 'Poppins',
-                                color: AppTheme.grey,
+                                color: AppColors.mutedText(context),
                                 fontSize: 13,
                               ),
                             ),
@@ -1725,7 +1724,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                                         style: TextStyle(
                                           fontFamily: 'Poppins',
                                           fontSize: 12,
-                                          color: AppTheme.grey,
+                                          color: AppColors.mutedText(context),
                                         ),
                                       )
                                     : null,
@@ -1823,7 +1822,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
-                        color: AppTheme.grey600,
+                        color: AppColors.mutedText(context),
                       ),
                     ),
                     if (purchase.quantityRemaining <
@@ -1848,7 +1847,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 12,
-                  color: AppTheme.grey,
+                  color: AppColors.mutedText(context),
                   fontStyle: FontStyle.italic,
                 ),
               ),
@@ -2498,7 +2497,7 @@ class _PurchaseDetailsBodyState extends State<_PurchaseDetailsBody> {
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w500,
               fontSize: 14,
-              color: AppTheme.grey600,
+              color: AppColors.mutedText(context),
             ),
           ),
           Flexible(
@@ -2510,7 +2509,7 @@ class _PurchaseDetailsBodyState extends State<_PurchaseDetailsBody> {
                 fontWeight: highlight ? FontWeight.w800 : FontWeight.w600,
                 fontSize: highlight ? 16 : 14,
                 color: highlight
-                    ? AppColors.action(context)
+                    ? AppColors.actionBright(context)
                     : AppColors.primaryText(context),
               ),
             ),

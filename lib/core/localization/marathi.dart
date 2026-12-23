@@ -486,6 +486,9 @@ class MarathiLocalization {
   static const String totalAvailable = 'एकूण उपलब्ध';
   static const String searchBatches = 'कंपनी, किंमत ने शोधा...';
   static const String productCode = 'उत्पादन कोड';
+  static const String stockPackLabel = 'पॅक';
+  static const String stockRackLabel = 'रॅक';
+  static const String stockCodeLabel = 'कोड';
   static const String noBatchesFound = 'कोणताही बॅच सापडला नाही';
 
   // ═══════════════════════════════════════════════════ Bill Details Dialog (Bills History) ═══════════════════════════════════════════════════

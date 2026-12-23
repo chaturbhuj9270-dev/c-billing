@@ -144,7 +144,7 @@ class _BarcodeSettingsPageState extends State<BarcodeSettingsPage> {
               Icon(
                 printerTypeIcon(s.printerType),
                 size: 18,
-                color: AppColors.action(context),
+                color: AppColors.actionBright(context),
               ),
               const SizedBox(width: 8),
               Expanded(

@@ -540,7 +540,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
                               style: TextStyle(
                                 fontFamily: 'Poppins',
                                 fontSize: 12,
-                                color: AppTheme.grey600,
+                                color: AppColors.mutedText(context),
                               ),
                             ),
                         ],
@@ -555,7 +555,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 12,
-                  color: AppTheme.grey,
+                  color: AppColors.mutedText(context),
                   fontStyle: FontStyle.italic,
                 ),
               ),
@@ -1562,7 +1562,7 @@ class _CustomerDetailsSheet extends StatelessWidget {
                                     Icon(
                                       Icons.phone_rounded,
                                       size: 14,
-                                      color: AppTheme.grey,
+                                      color: AppColors.mutedText(context),
                                     ),
                                     const SizedBox(width: 6),
                                     Text(
@@ -1570,7 +1570,7 @@ class _CustomerDetailsSheet extends StatelessWidget {
                                       style: TextStyle(
                                         fontFamily: 'Poppins',
                                         fontSize: 14,
-                                        color: AppTheme.grey600,
+                                        color: AppColors.mutedText(context),
                                       ),
                                     ),
                                   ],
@@ -1755,7 +1755,7 @@ class _CustomerDetailsSheet extends StatelessWidget {
               size: 18,
               color: AppColors.isDark(context)
                   ? AppTheme.white
-                  : AppColors.action(context),
+                  : AppColors.actionBright(context),
             ),
           ),
           const SizedBox(width: 12),

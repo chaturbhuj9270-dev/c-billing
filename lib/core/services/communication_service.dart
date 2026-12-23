@@ -312,7 +312,9 @@ class CommunicationActionIcons extends StatelessWidget {
         // Call icon
         _CompactActionIcon(
           icon: Icons.call_rounded,
-          color: AppTheme.green800,
+          color: AppColors.isDark(context)
+              ? AppTheme.green400
+              : AppTheme.green800,
           onTap: () => service.makeCall(phoneNumber, context: context),
           iconSize: iconSize,
           containerSize: containerSize,
@@ -321,7 +323,9 @@ class CommunicationActionIcons extends StatelessWidget {
         // SMS icon
         _CompactActionIcon(
           icon: Icons.message_rounded,
-          color: AppTheme.blue700,
+          color: AppColors.isDark(context)
+              ? AppTheme.blue300
+              : AppTheme.blue700,
           onTap: () => service.sendSms(phoneNumber, context: context),
           iconSize: iconSize,
           containerSize: containerSize,

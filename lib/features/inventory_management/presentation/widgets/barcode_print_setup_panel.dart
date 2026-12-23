@@ -202,7 +202,7 @@ class _BarcodePrintSetupPanelState extends State<BarcodePrintSetupPanel> {
                     color: accent.withValues(alpha: selected ? 0.18 : 0.08),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(printerTypeIcon(t), color: accent),
+                  child: Icon(printerTypeIcon(t), color: AppColors.actionBright(context)),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -234,7 +234,7 @@ class _BarcodePrintSetupPanelState extends State<BarcodePrintSetupPanel> {
                   selected
                       ? Icons.radio_button_checked_rounded
                       : Icons.radio_button_off_rounded,
-                  color: selected ? accent : AppColors.mutedText(context),
+                  color: selected ? AppColors.actionBright(context) : AppColors.mutedText(context),
                 ),
               ],
             ),
@@ -359,7 +359,7 @@ class _BarcodePrintSetupPanelState extends State<BarcodePrintSetupPanel> {
                   fontFamily: 'Poppins',
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: accent,
+                  color: AppColors.actionBright(context),
                 ),
               ),
               const SizedBox(height: 2),
@@ -499,7 +499,7 @@ class _BarcodePrintSetupPanelState extends State<BarcodePrintSetupPanel> {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: AppColors.action(context)),
+          Icon(icon, size: 18, color: AppColors.actionBright(context)),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -535,7 +535,6 @@ class _BarcodePrintSetupPanelState extends State<BarcodePrintSetupPanel> {
         child: SwitchListTile(
           value: value,
           onChanged: onChanged,
-          activeThumbColor: AppColors.action(context),
           dense: true,
           title: Text(
             title,

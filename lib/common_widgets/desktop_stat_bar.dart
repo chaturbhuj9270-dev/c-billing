@@ -24,7 +24,6 @@ class DesktopStatBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final valueColor = AppColors.action(context);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: BoxDecoration(
@@ -56,7 +55,7 @@ class DesktopStatBar extends StatelessWidget {
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.3,
-                        color: valueColor,
+                        color: AppColors.actionBright(context),
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -72,7 +71,7 @@ class DesktopStatBar extends StatelessWidget {
                             ? FontWeight.w700
                             : FontWeight.w500,
                         color: stats[i].selected
-                            ? valueColor
+                            ? AppColors.actionBright(context)
                             : AppColors.mutedText(context),
                       ),
                     ),

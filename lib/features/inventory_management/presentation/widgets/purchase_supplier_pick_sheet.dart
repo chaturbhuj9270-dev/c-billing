@@ -260,7 +260,7 @@ class _PurchaseSupplierPickBodyState extends State<_PurchaseSupplierPickBody> {
                             ),
                             child: Icon(
                               Icons.storefront_rounded,
-                              color: action,
+                              color: AppColors.actionBright(context),
                             ),
                           ),
                           const SizedBox(width: 12),

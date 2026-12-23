@@ -331,7 +331,7 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w400,
                     fontSize: 14,
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -365,16 +365,16 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
                           color: AppColors.accentSoft(context, 0.7),
                         ),
                         const SizedBox(width: 8),
-                        Text(
+                        Flexible(
+                          child: Text(
                           _localizations.tapToAddFirstPurchase,
                           style: TextStyle(
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.w500,
                             fontSize: 13,
-                            color: AppColors.action(
-                              context,
-                            ).withValues(alpha: 0.8),
+                            color: AppColors.actionBright(context).withValues(alpha: 0.8),
                           ),
+                        ),
                         ),
                       ],
                     ),

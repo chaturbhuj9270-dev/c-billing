@@ -632,7 +632,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
             borderRadius: BorderRadius.circular(20),
           ),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            padding: const EdgeInsets.all(12),
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -700,7 +700,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                               Text(
                                 widget.supplierContact,
                                 style: TextStyle(
-                                  color: AppColors.card(context),
+                                  color: AppTheme.white.withValues(alpha: 0.78),
                                   fontSize: 12,
                                   fontFamily: 'Poppins',
                                 ),
@@ -758,7 +758,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 14,
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
               ),
             ),
             const SizedBox(height: 24),
@@ -799,7 +799,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                   ),
                 ),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.action(context),
+                  foregroundColor: AppColors.actionBright(context),
                   side: BorderSide(color: AppColors.border(context)),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -841,7 +841,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.action(context),
+                      foregroundColor: AppColors.actionBright(context),
                       side: BorderSide(color: AppColors.border(context)),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -1014,7 +1014,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                           fontFamily: 'Poppins',
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.action(context),
+                          color: AppColors.actionBright(context),
                         ),
                       ),
                     ),
@@ -1115,7 +1115,7 @@ class _SummaryCard extends StatelessWidget {
                   label,
                   style: TextStyle(
                     fontSize: 12,
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                     fontFamily: 'Poppins',
                   ),
                   maxLines: 1,

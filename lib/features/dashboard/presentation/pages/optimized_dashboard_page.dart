@@ -584,7 +584,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             ),
             child: Icon(
               _webScreenIcon(),
-              color: AppColors.action(context),
+              color: AppColors.actionBright(context),
               size: 20,
             ),
           ),
@@ -1298,7 +1298,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
               fit: BoxFit.contain,
               errorBuilder: (_, _, _) => Icon(
                 Icons.storefront_rounded,
-                color: AppColors.action(context),
+                color: AppColors.actionBright(context),
                 size: 28,
               ),
             ),
@@ -2047,7 +2047,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                   Icon(
                     Icons.insights_outlined,
                     size: 18,
-                    color: AppColors.action(context),
+                    color: AppColors.actionBright(context),
                   ),
                   const SizedBox(height: 8),
                   Icon(
@@ -2092,7 +2092,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                 Icon(
                   Icons.insights_outlined,
                   size: 18,
-                  color: AppColors.action(context),
+                  color: AppColors.actionBright(context),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -2380,7 +2380,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                     Icons.insights_outlined,
                     size: 20,
                     color: _insightsPanelCollapsed
-                        ? AppColors.action(context)
+                        ? AppColors.actionBright(context)
                         : AppColors.secondaryText(context),
                   ),
                 ),

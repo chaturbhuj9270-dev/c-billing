@@ -656,18 +656,9 @@ class _EmployeesPageState extends State<EmployeesPage> {
     required bool value,
     required ValueChanged<bool> onChanged,
   }) {
-    final action = AppColors.action(context);
     return Switch(
       value: value,
       onChanged: onChanged,
-      activeThumbColor: AppTheme.white,
-      activeTrackColor: action,
-      inactiveThumbColor: AppColors.isDark(context)
-          ? AppTheme.grey
-          : AppTheme.grey50,
-      inactiveTrackColor: AppColors.isDark(context)
-          ? AppTheme.white24
-          : AppTheme.black12,
     );
   }
 
@@ -755,7 +746,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                     Icon(
                       Icons.star_rounded,
                       size: 16,
-                      color: AppColors.action(context),
+                      color: AppColors.actionBright(context),
                     ),
                     const SizedBox(width: 4),
                     Text(
@@ -787,7 +778,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: e.active
-                            ? AppColors.action(context)
+                            ? AppColors.actionBright(context)
                             : AppColors.mutedText(context),
                       ),
                     ),
@@ -979,7 +970,7 @@ class _Avatar extends StatelessWidget {
         style: TextStyle(
           fontFamily: 'Poppins',
           fontWeight: FontWeight.w800,
-          color: active ? AppColors.action(context) : AppTheme.grey600,
+          color: active ? AppColors.actionBright(context) : AppColors.mutedText(context),
         ),
       ),
     );
@@ -1047,7 +1038,7 @@ class _PointsGlassBadge extends StatelessWidget {
               Icon(
                 Icons.star_rounded,
                 size: 14,
-                color: isDark ? AppTheme.white : AppColors.action(context),
+                color: isDark ? AppTheme.white : AppColors.actionBright(context),
               ),
               const SizedBox(width: 4),
               Text(
@@ -1055,7 +1046,7 @@ class _PointsGlassBadge extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: isDark ? AppTheme.white : AppColors.action(context),
+                  color: isDark ? AppTheme.white : AppColors.actionBright(context),
                 ),
               ),
             ],

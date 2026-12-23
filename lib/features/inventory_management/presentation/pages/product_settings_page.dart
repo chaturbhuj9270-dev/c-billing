@@ -111,7 +111,7 @@ class _ProductSettingsPageState extends State<ProductSettingsPage> {
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w400,
               fontSize: 14,
-              color: AppTheme.grey600,
+              color: AppColors.mutedText(context),
             ),
           ),
           const SizedBox(height: 24),
@@ -236,7 +236,7 @@ class _ProductSettingsPageState extends State<ProductSettingsPage> {
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.w500,
                         fontSize: 12,
-                        color: AppTheme.grey600,
+                        color: AppColors.mutedText(context),
                       ),
                     ),
                     if (column.type == CustomColumnType.dropdown &&
@@ -249,7 +249,7 @@ class _ProductSettingsPageState extends State<ProductSettingsPage> {
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w400,
                           fontSize: 11,
-                          color: AppTheme.grey,
+                          color: AppColors.mutedText(context),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -260,7 +260,7 @@ class _ProductSettingsPageState extends State<ProductSettingsPage> {
               ),
               // Actions
               PopupMenuButton<String>(
-                icon: Icon(Icons.more_vert_rounded, color: AppTheme.grey600),
+                icon: Icon(Icons.more_vert_rounded, color: AppColors.mutedText(context)),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -393,7 +393,7 @@ class _ProductSettingsPageState extends State<ProductSettingsPage> {
             onPressed: () => Navigator.pop(context),
             child: Text(
               'Cancel',
-              style: TextStyle(fontFamily: 'Poppins', color: AppTheme.grey600),
+              style: TextStyle(fontFamily: 'Poppins', color: AppColors.mutedText(context)),
             ),
           ),
           ElevatedButton(
@@ -618,10 +618,9 @@ class _ProductSettingsPageState extends State<ProductSettingsPage> {
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
-                        color: AppTheme.grey600,
+                        color: AppColors.mutedText(context),
                       ),
                     ),
-                    activeThumbColor: AppColors.action(context),
                     contentPadding: EdgeInsets.zero,
                   ),
                 ],
@@ -634,7 +633,7 @@ class _ProductSettingsPageState extends State<ProductSettingsPage> {
                   'Cancel',
                   style: TextStyle(
                     fontFamily: 'Poppins',
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
               ),

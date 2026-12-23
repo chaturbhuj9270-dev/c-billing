@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -16,7 +18,16 @@ class AppTheme {
   /// multiplies on top. Printed PDFs keep their own point sizes.
   static const double uiTextScale = 0.90;
 
-  /// App UI scaler: [uiTextScale] × the platform / accessibility scaler.
+  /// Design size to on-screen size. Body text uses [uiTextScale], larger
+  /// headings and amounts shrink more so they do not dominate a phone, and
+  /// small labels are never scaled below 10.
+  static double uiFontSize(double size) {
+    if (size <= 10) return size;
+    if (size > 14) return 14 * uiTextScale + (size - 14) * 0.7;
+    return math.max(10, size * uiTextScale);
+  }
+
+  /// App UI scaler: [uiFontSize], then the platform / accessibility scaler.
   static TextScaler uiTextScaler(TextScaler system) =>
       _AppUiTextScaler(system, uiTextScale);
 
@@ -57,8 +68,8 @@ class AppTheme {
   static const Color darkElevated = Color(0xFF131715);
   static const Color darkBorder = Color(0xFF2A3330);
   static const Color darkTextPrimary = Color(0xFFF2F5F3);
-  static const Color darkTextSecondary = Color(0xFF87928C);
-  static const Color darkTextMuted = Color(0xFF6A756F);
+  static const Color darkTextSecondary = Color(0xFFA3AEA8);
+  static const Color darkTextMuted = Color(0xFF88938D);
 
   // Filled buttons and selected chips in dark theme.
   static const Color darkAction = Color(0xFF3B6C4F);
@@ -450,6 +461,16 @@ class AppTheme {
           ),
         ),
       ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: isDark ? darkActionBright : brandPrimary,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: isDark ? darkActionBright : brandPrimary,
+        ),
+      ),
       popupMenuTheme: PopupMenuThemeData(
         color: isDark ? darkCard : card,
         textStyle: TextStyle(
@@ -463,14 +484,15 @@ class AppTheme {
           if (states.contains(WidgetState.selected)) {
             return AppTheme.white;
           }
-          return isDark ? AppTheme.grey : AppTheme.grey50;
+          return isDark ? darkTextSecondary : AppTheme.white;
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return action;
           }
-          return isDark ? AppTheme.white24 : AppTheme.black12;
+          return isDark ? darkBorder : AppTheme.grey400;
         }),
+        trackOutlineColor: const WidgetStatePropertyAll(AppTheme.transparent),
       ),
       listTileTheme: ListTileThemeData(
         iconColor: isDark ? darkTextSecondary : AppTheme.grey700,
@@ -574,7 +596,7 @@ class _AppUiTextScaler extends TextScaler {
   final double factor;
 
   @override
-  double scale(double fontSize) => system.scale(fontSize * factor);
+  double scale(double fontSize) => system.scale(AppTheme.uiFontSize(fontSize));
 
   @override
   // ignore: deprecated_member_use
@@ -615,7 +637,7 @@ class AppColors {
       isDark(context) ? AppTheme.darkTextSecondary : AppTheme.grey700;
 
   static Color mutedText(BuildContext context) =>
-      isDark(context) ? AppTheme.darkTextMuted : AppTheme.grey;
+      isDark(context) ? AppTheme.darkTextMuted : AppTheme.grey600;
 
   /// Typed field values. Always the primary text color, never the placeholder.
   static Color fieldText(BuildContext context) => primaryText(context);

@@ -366,7 +366,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                             Icon(
                               Icons.info_outline,
                               size: 18,
-                              color: AppColors.action(context).withValues(alpha: 0.7),
+                              color: AppColors.actionBright(context).withValues(alpha: 0.7),
                             ),
                             const SizedBox(width: 8),
                             Text(
@@ -374,7 +374,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.action(context).withValues(alpha: 0.8),
+                                color: AppColors.actionBright(context).withValues(alpha: 0.8),
                                 fontFamily: 'Poppins',
                               ),
                             ),
@@ -497,12 +497,14 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.secondaryText(context),
-              fontFamily: 'Poppins',
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 12,
+                color: AppColors.secondaryText(context),
+                fontFamily: 'Poppins',
+              ),
             ),
           ),
         ],

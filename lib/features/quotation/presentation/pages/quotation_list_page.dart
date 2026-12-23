@@ -240,7 +240,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                   Icon(
                     Icons.request_quote_rounded,
                     size: 72,
-                    color: _primary.withValues(alpha: 0.25),
+                    color: AppColors.actionBright(context).withValues(alpha: 0.25),
                   ),
                   const SizedBox(height: 16),
                   Text(
@@ -291,7 +291,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                                     fontFamily: 'Poppins',
                                     fontWeight: FontWeight.w700,
                                     fontSize: 16,
-                                    color: _primary,
+                                    color: AppColors.actionBright(context),
                                   ),
                                 ),
                               ),
@@ -324,7 +324,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                             style: TextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 13,
-                              color: AppTheme.grey600,
+                              color: AppColors.mutedText(context),
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -335,7 +335,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                                 style: TextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 12,
-                                  color: AppTheme.grey,
+                                  color: AppColors.mutedText(context),
                                 ),
                               ),
                               const Spacer(),
@@ -345,7 +345,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                                   fontFamily: 'Poppins',
                                   fontWeight: FontWeight.w800,
                                   fontSize: 16,
-                                  color: _primary,
+                                  color: AppColors.actionBright(context),
                                 ),
                               ),
                             ],
@@ -356,7 +356,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                             style: TextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 11,
-                              color: AppTheme.grey,
+                              color: AppColors.mutedText(context),
                             ),
                           ),
                               ],
@@ -390,7 +390,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                                   child: Icon(
                                     Icons.print_rounded,
                                     size: 16,
-                                    color: AppTheme.grey600,
+                                    color: AppColors.mutedText(context),
                                   ),
                                 ),
                               ),

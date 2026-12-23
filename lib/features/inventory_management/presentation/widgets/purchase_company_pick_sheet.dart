@@ -200,7 +200,7 @@ class _PurchaseCompanyPickBodyState extends State<_PurchaseCompanyPickBody> {
                                   fontFamily: 'Poppins',
                                   fontWeight: FontWeight.w800,
                                   fontSize: 18,
-                                  color: action,
+                                  color: AppColors.actionBright(context),
                                 ),
                               ),
                             ),
@@ -222,7 +222,7 @@ class _PurchaseCompanyPickBodyState extends State<_PurchaseCompanyPickBody> {
                                 ? Icons.check_circle_rounded
                                 : Icons.chevron_right_rounded,
                             color: selected
-                                ? action
+                                ? AppColors.actionBright(context)
                                 : AppColors.mutedText(context),
                           ),
                         ],

@@ -450,7 +450,7 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
                 child: Icon(
                   Icons.lock_outline,
                   size: 18,
-                  color: AppTheme.grey,
+                  color: AppColors.mutedText(context),
                 ),
               )
             : null,
@@ -666,7 +666,7 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
     Color? color,
   }) {
     return ListTile(
-      leading: Icon(icon, color: color ?? AppColors.action(context)),
+      leading: Icon(icon, color: color ?? AppColors.actionBright(context)),
       title: Text(
         label,
         style: TextStyle(

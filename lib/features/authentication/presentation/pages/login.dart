@@ -731,7 +731,7 @@ class _LoginPageV2State extends State<LoginPageV2>
                                                 child: Text(
                                                   _localizations.orDivider,
                                                   style: TextStyle(
-                                                    color: AppTheme.grey600,
+                                                    color: AppColors.mutedText(context),
                                                     fontSize: 12,
                                                     fontWeight: FontWeight.w600,
                                                     letterSpacing: 1,
@@ -845,7 +845,7 @@ class _LoginPageV2State extends State<LoginPageV2>
                                 Text(
                                   _localizations.dontHaveAccount,
                                   style: TextStyle(
-                                    color: AppTheme.grey600,
+                                    color: AppColors.mutedText(context),
                                     fontSize: 14,
                                     fontWeight: FontWeight.w400,
                                   ),
@@ -1023,7 +1023,7 @@ class _LoginPageV2State extends State<LoginPageV2>
               child: Text(
                 _localizations.orDivider,
                 style: TextStyle(
-                  color: AppTheme.grey600,
+                  color: AppColors.mutedText(context),
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 1,
@@ -1093,7 +1093,7 @@ class _LoginPageV2State extends State<LoginPageV2>
             Text(
               _localizations.dontHaveAccount,
               style: TextStyle(
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
               ),

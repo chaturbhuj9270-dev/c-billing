@@ -387,7 +387,11 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                   ),
                 ),
                 const SizedBox(height: 14),
-                Row(
+                // Shrinks the price on narrow phones instead of overflowing.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     if (_pricing.showOffer) ...[
@@ -431,6 +435,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                       ),
                     ),
                   ],
+                ),
                 ),
                 const SizedBox(height: 8),
                 Text(

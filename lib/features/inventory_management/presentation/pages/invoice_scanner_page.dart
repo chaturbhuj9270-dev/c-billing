@@ -628,7 +628,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
               fontFamily: 'Poppins',
               fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: AppTheme.grey600,
+              color: AppColors.mutedText(context),
             ),
           ),
           const SizedBox(height: 8),
@@ -638,7 +638,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
-              color: AppTheme.grey400,
+              color: AppColors.mutedText(context),
             ),
           ),
         ],
@@ -715,7 +715,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
-              color: AppTheme.grey600,
+              color: AppColors.mutedText(context),
             ),
           ),
         ],
@@ -761,7 +761,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
                     ),
                     child: Icon(
                       Icons.document_scanner_rounded,
-                      color: AppColors.action(context),
+                      color: AppColors.actionBright(context),
                       size: 20,
                     ),
                   ),
@@ -790,7 +790,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
                             style: TextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 11,
-                              color: AppTheme.grey600,
+                              color: AppColors.mutedText(context),
                             ),
                           ),
                       ],
@@ -896,7 +896,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.picture_as_pdf_rounded, color: AppColors.action(context)),
+            Icon(Icons.picture_as_pdf_rounded, color: AppColors.actionBright(context)),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
@@ -934,7 +934,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 13,
-              color: AppTheme.grey600,
+              color: AppColors.mutedText(context),
             ),
           ),
         ],
@@ -982,7 +982,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppColors.action(context)),
+          Icon(icon, size: 14, color: AppColors.actionBright(context)),
           const SizedBox(width: 6),
           Text(
             text,
@@ -1012,7 +1012,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
           Row(
             children: [
               Icon(Icons.local_shipping_rounded,
-                  size: 18, color: AppColors.action(context)),
+                  size: 18, color: AppColors.actionBright(context)),
               const SizedBox(width: 8),
               Text(
                 _l10n.suppliers,
@@ -1033,7 +1033,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 11,
-                      color: AppTheme.grey600,
+                      color: AppColors.mutedText(context),
                     ),
                   ),
                 ),
@@ -1396,7 +1396,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
                           fontFamily: 'Poppins',
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.action(context),
+                          color: AppColors.actionBright(context),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -1481,7 +1481,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppTheme.grey600),
+          Icon(icon, size: 14, color: AppColors.mutedText(context)),
           const SizedBox(width: 6),
           Text(
             '$label: ',
@@ -1833,7 +1833,7 @@ class _SourceActionTile extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 22, color: AppColors.action(context)),
+                Icon(icon, size: 22, color: AppColors.actionBright(context)),
                 const SizedBox(height: 8),
                 Text(
                   label,

@@ -590,7 +590,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                         prefixIcon: Icon(
                           Icons.search_rounded,
                           color: _searchQuery.isNotEmpty
-                              ? _primaryColor
+                              ? AppColors.actionBright(context)
                               : AppColors.mutedText(context),
                         ),
                         suffixIcon: _searchQuery.isNotEmpty
@@ -658,7 +658,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                         fontFamily: 'Poppins',
-                        color: _primaryColor,
+                        color: AppColors.actionBright(context),
                       ),
                     ),
                   ),
@@ -755,7 +755,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                   ? Icons.shopping_bag_rounded
                   : Icons.event_note_rounded,
               size: 64,
-              color: _primaryColor.withValues(alpha: 0.5),
+              color: AppColors.actionBright(context).withValues(alpha: 0.5),
             ),
           ),
           const SizedBox(height: 24),
@@ -832,7 +832,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             style: TextStyle(
               fontSize: 13,
               fontFamily: 'Poppins',
-              color: AppTheme.grey,
+              color: AppColors.mutedText(context),
             ),
           ),
           const SizedBox(height: 20),
@@ -1951,7 +1951,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 11,
-                        color: AppTheme.grey600,
+                        color: AppColors.mutedText(context),
                       ),
                     ),
                     controlAffinity: ListTileControlAffinity.leading,
@@ -1967,7 +1967,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                 l10n.cancel,
                 style: TextStyle(
                   fontFamily: 'Poppins',
-                  color: AppTheme.grey600,
+                  color: AppColors.mutedText(context),
                 ),
               ),
             ),
@@ -2049,7 +2049,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             onPressed: () => Navigator.pop(ctx),
             child: Text(
               'Cancel',
-              style: TextStyle(fontFamily: 'Poppins', color: AppTheme.grey600),
+              style: TextStyle(fontFamily: 'Poppins', color: AppColors.mutedText(context)),
             ),
           ),
           ElevatedButton(
@@ -2118,7 +2118,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                   ),
                   child: Icon(
                     Icons.summarize_rounded,
-                    color: _primaryColor,
+                    color: AppColors.actionBright(context),
                     size: 22,
                   ),
                 ),
@@ -2145,7 +2145,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                         style: TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12,
-                          color: AppTheme.grey600,
+                          color: AppColors.mutedText(context),
                         ),
                       ),
                     ],
@@ -2166,7 +2166,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             ),
             child: Row(
               children: [
-                Icon(_getDateFilterIcon(), color: _primaryColor, size: 22),
+                Icon(_getDateFilterIcon(), color: AppColors.actionBright(context), size: 22),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -2190,7 +2190,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                         style: TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12,
-                          color: AppTheme.grey600,
+                          color: AppColors.mutedText(context),
                         ),
                       ),
                     ],
@@ -2286,7 +2286,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
           style: TextStyle(
             fontFamily: 'Poppins',
             fontSize: 10,
-            color: AppTheme.grey600,
+            color: AppColors.mutedText(context),
           ),
         ),
         const SizedBox(height: 4),

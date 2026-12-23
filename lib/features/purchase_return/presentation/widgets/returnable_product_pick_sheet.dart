@@ -188,7 +188,7 @@ class _ReturnableProductPickBodyState extends State<_ReturnableProductPickBody> 
                               color: action.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Icon(Icons.inventory_2_rounded, color: action),
+                            child: Icon(Icons.inventory_2_rounded, color: AppColors.actionBright(context)),
                           ),
                           const SizedBox(width: 12),
                           Expanded(

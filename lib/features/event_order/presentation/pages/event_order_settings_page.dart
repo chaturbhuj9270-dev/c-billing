@@ -133,7 +133,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                               fontFamily: 'Poppins',
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: AppTheme.grey600,
+                              color: AppColors.mutedText(context),
                             ),
                           ),
                         ),
@@ -220,7 +220,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                                             style: TextStyle(
                                               fontFamily: 'Poppins',
                                               fontSize: 12,
-                                              color: AppTheme.grey600,
+                                              color: AppColors.mutedText(context),
                                             ),
                                           ),
                                         ],
@@ -301,7 +301,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                             children: [
                               Icon(
                                 Icons.info_outline_rounded,
-                                color: _primaryColor,
+                                color: AppColors.actionBright(context),
                                 size: 20,
                               ),
                               const SizedBox(width: 12),
@@ -357,7 +357,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                               fontFamily: 'Poppins',
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: AppTheme.grey600,
+                              color: AppColors.mutedText(context),
                             ),
                           ),
                         ),
@@ -393,7 +393,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                                   ),
                                   child: Icon(
                                     Icons.view_column_rounded,
-                                    color: _primaryColor,
+                                    color: AppColors.actionBright(context),
                                     size: 22,
                                   ),
                                 ),
@@ -426,7 +426,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                                         style: TextStyle(
                                           fontFamily: 'Poppins',
                                           fontSize: 12,
-                                          color: AppTheme.grey600,
+                                          color: AppColors.mutedText(context),
                                         ),
                                       ),
                                     ],
@@ -463,7 +463,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
               fontFamily: 'Poppins',
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: AppTheme.grey600,
+              color: AppColors.mutedText(context),
             ),
           ),
         ),
@@ -524,7 +524,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
               : AppColors.scaffold(context),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? _primaryColor : AppTheme.grey300,
+            color: isSelected ? _primaryColor : AppColors.border(context),
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -532,7 +532,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
           children: [
             Icon(
               icon,
-              color: isSelected ? _primaryColor : AppTheme.grey,
+              color: isSelected ? AppColors.actionBright(context) : AppColors.mutedText(context),
               size: 28,
             ),
             const SizedBox(height: 8),
@@ -544,7 +544,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
                 color: isSelected
-                    ? _primaryColor
+                    ? AppColors.actionBright(context)
                     : AppColors.primaryText(context),
               ),
             ),
@@ -555,7 +555,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 11,
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
               ),
             ),
           ],
@@ -600,7 +600,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                     fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: isActive ? color : AppTheme.grey600,
+                    color: isActive ? color : AppColors.mutedText(context),
                   ),
                 ),
                 Text(
@@ -608,7 +608,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 11,
-                    color: AppTheme.grey,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
               ],

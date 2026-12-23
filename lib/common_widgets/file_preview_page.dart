@@ -1029,7 +1029,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               widget.fileType == FilePreviewType.pdf
                   ? Icons.description_outlined
                   : Icons.table_chart_outlined,
-              color: action,
+              color: AppColors.actionBright(context),
               size: 22,
             ),
           ),
@@ -1077,7 +1077,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                   child: Icon(
                     Icons.qr_code_2_rounded,
                     size: 20,
-                    color: AppColors.action(context),
+                    color: AppColors.actionBright(context),
                   ),
                 ),
               ),
@@ -1681,7 +1681,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
-              color: AppTheme.grey,
+              color: AppColors.mutedText(context),
             ),
           ),
         ],
@@ -1720,7 +1720,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
               ),
               textAlign: TextAlign.center,
             ),
@@ -1795,7 +1795,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
-                color: AppTheme.grey,
+                color: AppColors.mutedText(context),
               ),
             ),
             const SizedBox(height: 20),
@@ -1894,7 +1894,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
             color: AppColors.card(context),
-            border: Border(bottom: BorderSide(color: AppTheme.grey200)),
+            border: Border(bottom: BorderSide(color: AppColors.border(context))),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -2016,7 +2016,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                       fontFamily: 'Poppins',
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: AppTheme.grey600,
+                      color: AppColors.mutedText(context),
                     ),
                   ),
                 ],
@@ -2028,7 +2028,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 11,
-                color: AppTheme.grey,
+                color: AppColors.mutedText(context),
               ),
             ),
           ],
@@ -2055,7 +2055,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
-                color: AppTheme.grey,
+                color: AppColors.mutedText(context),
               ),
             ),
           ],
@@ -2151,7 +2151,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             padding: const EdgeInsets.symmetric(vertical: 6),
             decoration: const BoxDecoration(
               color: AppTheme.grey100,
-              border: Border(top: BorderSide(color: AppTheme.grey200)),
+              border: Border(top: BorderSide(color: AppTheme.grey300)),
             ),
             child: Center(
               child: Text(
@@ -2199,7 +2199,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
-                color: AppTheme.grey,
+                color: AppColors.mutedText(context),
               ),
             ),
           ],
@@ -2216,7 +2216,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
           style: TextStyle(
             fontFamily: 'Poppins',
             fontSize: 14,
-            color: AppTheme.grey600,
+            color: AppColors.mutedText(context),
           ),
         ),
       );
@@ -2490,10 +2490,10 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                                           : AppTheme.grey50,
                                       border: Border(
                                         right: BorderSide(
-                                          color: AppTheme.grey300,
+                                          color: AppColors.border(context),
                                         ),
                                         bottom: BorderSide(
-                                          color: AppTheme.grey300,
+                                          color: AppColors.border(context),
                                         ),
                                       ),
                                     ),
@@ -2510,7 +2510,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                                             ? FontWeight.w600
                                             : FontWeight.normal,
                                         color: isHeader
-                                            ? AppColors.action(context)
+                                            ? AppColors.actionBright(context)
                                             : AppTheme.paletteFF333333,
                                       ),
                                       maxLines: 1,
@@ -2550,7 +2550,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 11,
-                  color: AppTheme.grey600,
+                  color: AppColors.mutedText(context),
                 ),
               ),
               const Spacer(),
@@ -2559,7 +2559,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 11,
-                  color: AppTheme.grey600,
+                  color: AppColors.mutedText(context),
                 ),
               ),
             ],

@@ -307,7 +307,7 @@ class _PurchaseReportSettingsPageState
           child: Icon(
             _getColumnIcon(column.id),
             color: column.isVisible
-                ? AppColors.action(context)
+                ? AppColors.actionBright(context)
                 : AppTheme.grey400,
             size: 20,
           ),
@@ -334,8 +334,6 @@ class _PurchaseReportSettingsPageState
         trailing: Switch(
           value: column.isVisible,
           onChanged: (value) => _toggleColumn(column.id, value),
-          activeThumbColor: AppColors.action(context),
-          activeTrackColor: AppColors.action(context).withValues(alpha: 0.3),
         ),
       ),
     );

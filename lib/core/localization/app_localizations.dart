@@ -5051,6 +5051,39 @@ class AppLocalizations {
     }
   }
 
+  String get stockPackLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.stockPackLabel;
+      case 'Marathi':
+        return MarathiLocalization.stockPackLabel;
+      default:
+        return EnglishLocalization.stockPackLabel;
+    }
+  }
+
+  String get stockRackLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.stockRackLabel;
+      case 'Marathi':
+        return MarathiLocalization.stockRackLabel;
+      default:
+        return EnglishLocalization.stockRackLabel;
+    }
+  }
+
+  String get stockCodeLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.stockCodeLabel;
+      case 'Marathi':
+        return MarathiLocalization.stockCodeLabel;
+      default:
+        return EnglishLocalization.stockCodeLabel;
+    }
+  }
+
   String get noBatchesFound {
     switch (languageCode) {
       case 'Hindi':

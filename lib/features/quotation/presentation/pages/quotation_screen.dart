@@ -755,7 +755,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                                 fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w800,
                                 fontSize: 20,
-                                color: _primary,
+                                color: AppColors.actionBright(context),
                               ),
                             ),
                           ],
@@ -868,7 +868,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
         children: [
           Icon(
             Icons.phone_android_rounded,
-            color: AppColors.action(context),
+            color: AppColors.actionBright(context),
             size: 20,
           ),
           const SizedBox(width: 10),
@@ -1006,7 +1006,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
         child: SizedBox(
           width: 40,
           height: 40,
-          child: Icon(Icons.add, color: AppColors.action(context), size: 22),
+          child: Icon(Icons.add, color: AppColors.actionBright(context), size: 22),
         ),
       ),
     );
@@ -1024,7 +1024,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
             color: AppColors.action(context).withValues(alpha: isDark ? 0.22 : 0.1),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, color: AppColors.action(context), size: 18),
+          child: Icon(icon, color: AppColors.actionBright(context), size: 18),
         ),
         const SizedBox(width: 10),
         Flexible(
@@ -1058,7 +1058,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
         color: isDark ? AppTheme.darkElevated : AppTheme.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: isDark ? AppTheme.darkBorder : AppTheme.grey200,
+          color: isDark ? AppTheme.darkBorder : AppColors.border(context),
         ),
       ),
       child: Column(

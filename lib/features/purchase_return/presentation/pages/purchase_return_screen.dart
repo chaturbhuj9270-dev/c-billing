@@ -169,7 +169,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                 color: action.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.undo_rounded, size: 40, color: action),
+              child: Icon(Icons.undo_rounded, size: 40, color: AppColors.actionBright(context)),
             ),
             const SizedBox(height: 20),
             Text(
@@ -244,7 +244,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                   style: TextStyle(
                     fontSize: 13,
                     fontFamily: 'Poppins',
-                    color: AppTheme.grey,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
               ],
@@ -318,7 +318,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                       DateFormat('dd MMM yyyy').format(ret.returnDate),
                       style: TextStyle(
                         fontSize: 11,
-                        color: AppTheme.grey600,
+                        color: AppColors.mutedText(context),
                         fontFamily: 'Poppins',
                       ),
                     ),
@@ -359,7 +359,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                   Icon(
                     Icons.comment_outlined,
                     size: 14,
-                    color: AppTheme.grey,
+                    color: AppColors.mutedText(context),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
@@ -401,7 +401,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                           style: TextStyle(
                             fontSize: 11,
                             fontFamily: 'Poppins',
-                            color: AppTheme.grey600,
+                            color: AppColors.mutedText(context),
                           ),
                         ),
                       ],
@@ -414,7 +414,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                 style: TextStyle(
                   fontSize: 11,
                   fontFamily: 'Poppins',
-                  color: AppTheme.grey,
+                  color: AppColors.mutedText(context),
                   fontStyle: FontStyle.italic,
                 ),
               ),

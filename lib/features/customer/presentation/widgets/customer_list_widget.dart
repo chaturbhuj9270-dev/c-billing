@@ -372,7 +372,7 @@ class CustomerListWidget extends StatelessWidget {
                         fontFamily: 'Poppins',
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.action(context),
+                        color: AppColors.actionBright(context),
                       ),
                     ),
                   ),
@@ -431,7 +431,7 @@ class CustomerListWidget extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                       color: hasPending
                           ? AppTheme.toneRose
-                          : AppColors.action(context),
+                          : AppColors.actionBright(context),
                     ),
                   ),
                 ),
@@ -459,7 +459,7 @@ class CustomerListWidget extends StatelessWidget {
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: synced
-                          ? AppColors.action(context)
+                          ? AppColors.actionBright(context)
                           : AppTheme.toneAmber,
                     ),
                   ),
@@ -508,7 +508,7 @@ class CustomerListWidget extends StatelessWidget {
                       _roundAction(
                         context,
                         icon: Icons.account_balance_wallet_outlined,
-                        color: AppColors.action(context),
+                        color: AppColors.actionBright(context),
                         tooltip: AppLocalizations.of(
                           LanguageService.instance.currentLanguage,
                         ).customerWallet,
@@ -720,7 +720,7 @@ class _CustomerCard extends StatelessWidget {
     final showsPendingPanel = pendingAmount > 0 && onCollectTap != null;
     final initial = fullName.isNotEmpty ? fullName[0].toUpperCase() : '?';
 
-    final accent = Theme.of(context).primaryColor;
+    final accent = AppColors.actionBright(context);
     final isDark = AppColors.isDark(context);
 
     return Container(
@@ -843,7 +843,7 @@ class _CustomerCard extends StatelessWidget {
                               fontWeight: FontWeight.w700,
                               color: isSynced
                                   ? (isDark
-                                        ? AppColors.action(context)
+                                        ? AppColors.actionBright(context)
                                         : AppTheme.primaryLight)
                                   : AppTheme.toneAmber,
                             ),
@@ -988,7 +988,7 @@ class _CustomerCard extends StatelessWidget {
                                   vertical: 10,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: accent,
+                                  color: AppColors.action(context),
                                   borderRadius: BorderRadius.circular(12),
                                   boxShadow: [
                                     BoxShadow(

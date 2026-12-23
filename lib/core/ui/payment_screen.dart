@@ -515,7 +515,7 @@ class _PaymentScreenState extends State<PaymentScreen>
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: AppColors.accentSoft(context, 0.85),
+              color: AppColors.actionBright(context),
               fontFamily: 'Poppins',
               letterSpacing: 0.5,
             ),
@@ -526,7 +526,7 @@ class _PaymentScreenState extends State<PaymentScreen>
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 12,
-              color: AppColors.accentSoft(context, 0.55),
+              color: AppColors.secondaryText(context),
               fontFamily: 'Poppins',
               height: 1.4,
             ),
@@ -606,7 +606,7 @@ class _PaymentScreenState extends State<PaymentScreen>
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: AppColors.accentSoft(context, 0.85),
+              color: AppColors.actionBright(context),
               fontFamily: 'Poppins',
               letterSpacing: 0.5,
             ),
@@ -617,7 +617,7 @@ class _PaymentScreenState extends State<PaymentScreen>
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 12,
-              color: AppColors.accentSoft(context, 0.55),
+              color: AppColors.secondaryText(context),
               fontFamily: 'Poppins',
               height: 1.4,
             ),
@@ -671,6 +671,7 @@ class _PaymentScreenState extends State<PaymentScreen>
   }
 
   Widget _buildInstructions() {
+    final isDark = AppColors.isDark(context);
     final text = _isSupportCheckout
         ? 'Call or WhatsApp support to pay ${_pricing.priceLabel} for 1 year. Share your registered login after payment — access unlocks once support activates your account.'
         : _localizations.googlePlayPaymentInstructions;
@@ -679,10 +680,15 @@ class _PaymentScreenState extends State<PaymentScreen>
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppTheme.amber50,
+        color: isDark
+            ? Color.alphaBlend(
+                AppTheme.amber.withValues(alpha: 0.10),
+                AppColors.card(context),
+              )
+            : AppTheme.amber50,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: AppTheme.amber200.withValues(alpha: 0.5),
+          color: AppTheme.amber200.withValues(alpha: isDark ? 0.25 : 0.5),
           width: 1,
         ),
       ),
@@ -698,19 +704,19 @@ class _PaymentScreenState extends State<PaymentScreen>
                   color: AppTheme.amber600.withValues(alpha: 0.2),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.info_outline,
                   size: 16,
-                  color: AppTheme.amber800,
+                  color: isDark ? AppTheme.amber300 : AppTheme.amber800,
                 ),
               ),
               const SizedBox(width: 10),
               Text(
                 _localizations.important,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: AppTheme.orange900,
+                  color: isDark ? AppTheme.amber300 : AppTheme.orange900,
                   fontFamily: 'Poppins',
                 ),
               ),
@@ -721,7 +727,7 @@ class _PaymentScreenState extends State<PaymentScreen>
             text,
             style: TextStyle(
               fontSize: 13,
-              color: AppColors.accentSoft(context, 0.8),
+              color: AppColors.secondaryText(context),
               fontFamily: 'Poppins',
               height: 1.4,
             ),
@@ -732,7 +738,7 @@ class _PaymentScreenState extends State<PaymentScreen>
               _localizations.subscriptionActivatedWithin24Hours,
               style: TextStyle(
                 fontSize: 12,
-                color: AppColors.accentSoft(context, 0.7),
+                color: AppColors.secondaryText(context),
                 fontFamily: 'Poppins',
                 height: 1.35,
               ),

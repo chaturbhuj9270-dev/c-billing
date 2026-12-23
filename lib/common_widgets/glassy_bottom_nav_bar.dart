@@ -167,7 +167,7 @@ class _GlassyBottomNavBarState extends State<GlassyBottomNavBar>
                           end: Alignment.bottomCenter,
                           colors: [
                             AppTheme.white.withValues(
-                              alpha: isDark ? 0.30 : 0.7,
+                              alpha: isDark ? 0.14 : 0.7,
                             ),
                             AppTheme.white.withValues(alpha: 0),
                           ],
@@ -241,7 +241,12 @@ class _GlassyBottomNavBarState extends State<GlassyBottomNavBar>
       child: Padding(
         // Floats above the bottom edge with space on both sides.
         padding: EdgeInsets.fromLTRB(16, 6, 16, math.max(bottomInset, 10)),
-        child: DecoratedBox(
+        // Tablets: keep the tabs within thumb reach instead of edge to edge.
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(barRadius),
             boxShadow: [
@@ -263,7 +268,7 @@ class _GlassyBottomNavBarState extends State<GlassyBottomNavBar>
                 foregroundPainter: _GlassRimPainter(
                   radius: barRadius,
                   strokeWidth: 1.2,
-                  topColor: AppTheme.white.withValues(alpha: isDark ? 0.55 : 1),
+                  topColor: AppTheme.white.withValues(alpha: isDark ? 0.18 : 1),
                   bottomColor: isDark
                       ? themeColor.withValues(alpha: 0.35)
                       : AppTheme.black.withValues(alpha: 0.10),
@@ -278,16 +283,17 @@ class _GlassyBottomNavBarState extends State<GlassyBottomNavBar>
                       end: Alignment.bottomCenter,
                       // Solid enough to read without a per-frame backdrop blur.
                       colors: [
+                        // Dark stays charcoal so unselected labels are readable.
                         Color.lerp(
-                          AppTheme.white,
-                          themeColor,
-                          isDark ? 0.18 : 0.06,
-                        )!.withValues(alpha: isDark ? 0.94 : 0.96),
-                        Color.lerp(
-                          themeColor,
                           isDark ? AppTheme.darkCard : AppTheme.white,
-                          isDark ? 0.35 : 0.72,
-                        )!.withValues(alpha: isDark ? 0.96 : 0.98),
+                          themeColor,
+                          isDark ? 0.22 : 0.04,
+                        )!.withValues(alpha: 0.98),
+                        Color.lerp(
+                          isDark ? AppTheme.darkCard : AppTheme.white,
+                          themeColor,
+                          isDark ? 0.05 : 0.14,
+                        )!.withValues(alpha: 0.98),
                       ],
                     ),
                   ),
@@ -308,7 +314,7 @@ class _GlassyBottomNavBarState extends State<GlassyBottomNavBar>
                                 end: Alignment.bottomCenter,
                                 colors: [
                                   AppTheme.white.withValues(
-                                    alpha: isDark ? 0.26 : 0.7,
+                                    alpha: isDark ? 0.05 : 0.7,
                                   ),
                                   AppTheme.white.withValues(alpha: 0),
                                 ],
@@ -372,6 +378,8 @@ class _GlassyBottomNavBarState extends State<GlassyBottomNavBar>
                   ),
                 ),
               ),
+            ),
+          ),
             ),
           ),
         ),
@@ -440,7 +448,7 @@ class _GlassyNavItemButton extends StatelessWidget {
     final isDark = AppColors.isDark(context);
     final color = selected
         ? (isDark ? AppTheme.white : accent)
-        : AppColors.mutedText(context);
+        : AppColors.secondaryText(context);
 
     return Semantics(
       button: true,

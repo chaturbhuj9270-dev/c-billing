@@ -452,7 +452,7 @@ class _CustomerFilterWidgetState extends State<CustomerFilterWidget> {
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w600,
             fontSize: 13,
-            color: isSelected ? accent : AppColors.secondaryText(context),
+            color: isSelected ? AppColors.actionBright(context) : AppColors.secondaryText(context),
           ),
         ),
       ),

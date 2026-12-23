@@ -337,7 +337,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                                   style: TextStyle(
                                     fontFamily: 'Poppins',
                                     fontSize: 16,
-                                    color: AppTheme.grey600,
+                                    color: AppColors.mutedText(context),
                                   ),
                                 ),
                               ],
@@ -426,14 +426,14 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        Icon(Icons.phone, size: 14, color: AppTheme.grey600),
+                        Icon(Icons.phone, size: 14, color: AppColors.mutedText(context)),
                         const SizedBox(width: 4),
                         Text(
                           _customer!.contact,
                           style: TextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 14,
-                            color: AppTheme.grey600,
+                            color: AppColors.mutedText(context),
                           ),
                         ),
                       ],
@@ -448,7 +448,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.location_on, size: 16, color: AppTheme.grey600),
+                Icon(Icons.location_on, size: 16, color: AppColors.mutedText(context)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -456,7 +456,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 14,
-                      color: AppTheme.grey600,
+                      color: AppColors.mutedText(context),
                     ),
                   ),
                 ),
@@ -601,7 +601,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
-              color: AppTheme.grey600,
+              color: AppColors.mutedText(context),
             ),
           ),
         ],
@@ -659,7 +659,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 11,
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
                 if (transaction.billNumber != null) ...[
@@ -669,7 +669,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 11,
-                      color: AppTheme.grey,
+                      color: AppColors.mutedText(context),
                     ),
                   ),
                 ],
@@ -717,7 +717,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 11,
-                  color: AppTheme.grey600,
+                  color: AppColors.mutedText(context),
                 ),
               ),
             ],
@@ -874,7 +874,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
           style: TextStyle(
             fontFamily: 'Poppins',
             fontSize: 11,
-            color: AppTheme.grey600,
+            color: AppColors.mutedText(context),
           ),
         ),
       ],
@@ -972,7 +972,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 11,
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -1214,7 +1214,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 14,
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
               ),
             ),
             const SizedBox(height: 20),
@@ -1284,7 +1284,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
                     ? 'Cannot exceed pending ${MoneyFormat.rupee(_maxPending)}'
                     : null,
                 helperStyle: TextStyle(
-                  color: AppTheme.grey600,
+                  color: AppColors.mutedText(context),
                   fontFamily: 'Poppins',
                   fontSize: 12,
                 ),

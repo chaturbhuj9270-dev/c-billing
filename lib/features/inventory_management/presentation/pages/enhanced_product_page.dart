@@ -522,7 +522,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 border: Border.all(
                   color: !_isGroupedView
                       ? AppColors.action(context)
-                      : AppTheme.grey300,
+                      : AppColors.border(context),
                 ),
               ),
               child: Row(
@@ -531,7 +531,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   Icon(
                     Icons.view_list_rounded,
                     size: 18,
-                    color: !_isGroupedView ? AppTheme.white : AppTheme.grey600,
+                    color: !_isGroupedView ? AppTheme.white : AppColors.mutedText(context),
                   ),
                   const SizedBox(width: 8),
                   Text(
@@ -542,7 +542,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                       fontSize: 13,
                       color: !_isGroupedView
                           ? AppTheme.white
-                          : AppTheme.grey600,
+                          : AppColors.mutedText(context),
                     ),
                   ),
                 ],
@@ -566,7 +566,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 border: Border.all(
                   color: _isGroupedView
                       ? AppColors.action(context)
-                      : AppTheme.grey300,
+                      : AppColors.border(context),
                 ),
               ),
               child: Row(
@@ -575,7 +575,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   Icon(
                     Icons.account_tree_rounded,
                     size: 18,
-                    color: _isGroupedView ? AppTheme.white : AppTheme.grey600,
+                    color: _isGroupedView ? AppTheme.white : AppColors.mutedText(context),
                   ),
                   const SizedBox(width: 8),
                   Text(
@@ -584,7 +584,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                       fontFamily: 'Poppins',
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
-                      color: _isGroupedView ? AppTheme.white : AppTheme.grey600,
+                      color: _isGroupedView ? AppTheme.white : AppColors.mutedText(context),
                     ),
                   ),
                 ],
@@ -745,7 +745,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 : AppColors.action(context).withValues(alpha: 0.15),
             child: Icon(
               Icons.inventory_2_rounded,
-              color: isLow ? AppTheme.red : AppColors.action(context),
+              color: isLow ? AppTheme.red : AppColors.actionBright(context),
               size: 20,
             ),
           ),
@@ -944,7 +944,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           style: TextStyle(
             fontFamily: 'Poppins',
             fontSize: 10,
-            color: AppTheme.grey600,
+            color: AppColors.mutedText(context),
           ),
         ),
       ],
@@ -1055,7 +1055,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                     // Close button
                     IconButton(
                       onPressed: () => Navigator.pop(context),
-                      icon: Icon(Icons.close_rounded, color: AppTheme.grey600),
+                      icon: Icon(Icons.close_rounded, color: AppColors.mutedText(context)),
                     ),
                   ],
                 ),
@@ -1172,7 +1172,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
-                            color: AppTheme.grey600,
+                            color: AppColors.mutedText(context),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -1309,7 +1309,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
-                    color: AppTheme.grey,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
                 Text(
@@ -1348,7 +1348,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
-              color: AppTheme.grey600,
+              color: AppColors.mutedText(context),
             ),
           ),
           const SizedBox(height: 4),
@@ -1939,7 +1939,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             ? AppColors.primaryText(context)
             : AppTheme.grey700,
         side: BorderSide(
-          color: desktop ? AppColors.border(context) : AppTheme.grey300,
+          color: desktop ? AppColors.border(context) : AppColors.border(context),
         ),
         minimumSize: const Size.fromHeight(48),
         padding: const EdgeInsets.symmetric(vertical: 14),
@@ -2483,7 +2483,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         onPressed: () => Navigator.pop(context),
                         icon: Icon(
                           Icons.close_rounded,
-                          color: AppTheme.grey600,
+                          color: AppColors.mutedText(context),
                         ),
                       ),
                     ],
@@ -2687,13 +2687,13 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         decoration: BoxDecoration(
                           color: AppColors.chipFill(context),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppTheme.grey300),
+                          border: Border.all(color: AppColors.border(context)),
                         ),
                         child: Row(
                           children: [
                             Icon(
                               Icons.inventory_rounded,
-                              color: AppTheme.grey600,
+                              color: AppColors.mutedText(context),
                               size: 20,
                             ),
                             const SizedBox(width: 12),
@@ -2706,7 +2706,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                                     style: TextStyle(
                                       fontFamily: 'Poppins',
                                       fontSize: 12,
-                                      color: AppTheme.grey600,
+                                      color: AppColors.mutedText(context),
                                     ),
                                   ),
                                   Text(
@@ -3234,7 +3234,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 12,
-                  color: AppTheme.grey600,
+                  color: AppColors.mutedText(context),
                 ),
               ),
               value: useNestedPack,
@@ -3368,7 +3368,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
               ),
             ),
           ] else ...[
@@ -3420,7 +3420,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
               ),
             ),
           ],
@@ -3482,7 +3482,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
               ),
             ),
           ],
@@ -3507,7 +3507,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
               ),
             ),
           ],
@@ -3529,7 +3529,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
-              color: AppTheme.grey600,
+              color: AppColors.mutedText(context),
             ),
           ),
           const SizedBox(height: 8),
@@ -3945,7 +3945,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           children: [
             Icon(
               icon,
-              color: hasValue ? AppColors.action(context) : AppTheme.grey,
+              color: hasValue ? AppColors.actionBright(context) : AppColors.mutedText(context),
               size: 20,
             ),
             const SizedBox(width: 12),
@@ -3954,12 +3954,12 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 hasValue ? value : label,
                 style: TextStyle(
                   fontFamily: 'Poppins',
-                  color: hasValue ? AppColors.primaryText(context) : AppTheme.grey600,
+                  color: hasValue ? AppColors.primaryText(context) : AppColors.mutedText(context),
                   fontSize: 14,
                 ),
               ),
             ),
-            Icon(Icons.arrow_drop_down, color: AppTheme.grey600),
+            Icon(Icons.arrow_drop_down, color: AppColors.mutedText(context)),
           ],
         ),
       ),
@@ -3997,7 +3997,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 ),
                 child: Icon(
                   Icons.add_rounded,
-                  color: AppColors.action(context),
+                  color: AppColors.actionBright(context),
                 ),
               ),
             ),
@@ -4016,14 +4016,14 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     return ListTile(
       leading: Icon(
         Icons.add_circle_outline_rounded,
-        color: AppColors.action(context),
+        color: AppColors.actionBright(context),
       ),
       title: Text(
         label,
         style: TextStyle(
           fontFamily: 'Poppins',
           fontWeight: FontWeight.w700,
-          color: AppColors.action(context),
+          color: AppColors.actionBright(context),
         ),
       ),
       onTap: () async {
@@ -4133,7 +4133,6 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             ),
             Switch(
               value: fieldValues[column.id] ?? false,
-              activeThumbColor: AppColors.action(context),
               onChanged: (value) {
                 setDialogState(() => fieldValues[column.id] = value);
               },
@@ -4204,7 +4203,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 fontFamily: 'Poppins',
                 color: fieldValues[column.id] != null
                     ? AppColors.primaryText(context)
-                    : AppTheme.grey600,
+                    : AppColors.mutedText(context),
               ),
             ),
           ),
@@ -4266,7 +4265,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                             'No companies found',
                             style: TextStyle(
                               fontFamily: 'Poppins',
-                              color: AppTheme.grey600,
+                              color: AppColors.mutedText(context),
                             ),
                           ),
                         ),
@@ -4350,7 +4349,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                             'No suppliers found',
                             style: TextStyle(
                               fontFamily: 'Poppins',
-                              color: AppTheme.grey600,
+                              color: AppColors.mutedText(context),
                             ),
                           ),
                         ),

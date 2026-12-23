@@ -449,7 +449,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
               child: Icon(
                 _getColumnIcon(column.id),
                 color: effectiveVisible
-                    ? AppColors.action(context)
+                    ? AppColors.actionBright(context)
                     : AppTheme.grey400,
                 size: 22,
               ),
@@ -484,11 +484,6 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
             onChanged: locked
                 ? null
                 : (value) => _toggleColumn(column.id, value),
-            activeThumbColor: AppTheme.white,
-            activeTrackColor: AppColors.action(context),
-            inactiveThumbColor: AppTheme.white,
-            inactiveTrackColor: AppTheme.grey300,
-            trackOutlineColor: WidgetStateProperty.all(AppTheme.transparent),
           ),
         ),
       ),

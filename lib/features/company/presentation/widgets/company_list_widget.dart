@@ -383,7 +383,7 @@ class _CompanyCard extends StatelessWidget {
                                   'No contact',
                                   style: TextStyle(
                                     fontSize: 13,
-                                    color: AppTheme.grey400,
+                                    color: AppColors.mutedText(context),
                                     fontFamily: 'Poppins',
                                     fontStyle: FontStyle.italic,
                                   ),
@@ -429,7 +429,7 @@ class _CompanyCard extends StatelessWidget {
                         color: AppColors.chipFill(context),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: AppTheme.grey300,
+                          color: AppColors.border(context),
                           width: 1,
                         ),
                       ),

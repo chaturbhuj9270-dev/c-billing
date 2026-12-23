@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:c_billing/common_widgets/glassy_bottom_nav_bar.dart';
+import 'package:c_billing/core/theme/app_theme.dart';
 
 const _items = [
   GlassyNavItem(icon: Icons.dashboard_rounded, label: 'Dashboard'),
@@ -129,5 +130,47 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     expect(find.text('Customers'), findsOneWidget);
+  });
+
+  double contrast(Color a, Color b) {
+    final x = a.computeLuminance() + 0.05, y = b.computeLuminance() + 0.05;
+    return x > y ? x / y : y / x;
+  }
+
+  testWidgets('unselected labels stay readable in light and dark', (
+    tester,
+  ) async {
+    for (final theme in [AppTheme.light, AppTheme.dark]) {
+      await tester.pumpWidget(_host(selected: 2, onTap: (_) {}, theme: theme));
+      await tester.pumpAndSettle();
+      final body = tester.widget<Container>(
+        find.byKey(GlassyBottomNavBar.bodyKey),
+      );
+      final gradient =
+          (body.decoration! as BoxDecoration).gradient! as LinearGradient;
+      final label = tester.widget<Text>(find.text('Dashboard')).style!.color!;
+      for (final fill in gradient.colors) {
+        expect(contrast(label, fill), greaterThan(4.5));
+      }
+    }
+  });
+
+  testWidgets('the bar is capped and centred on tablets', (tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_host(selected: 0, onTap: (_) {}, width: 1200));
+    final rect = tester.getRect(find.byKey(GlassyBottomNavBar.bodyKey));
+    expect(rect.width, 600);
+    expect(rect.center.dx, 600);
+  });
+
+  test('muted and secondary text meet contrast on cards', () {
+    for (final color in [AppTheme.darkTextMuted, AppTheme.darkTextSecondary]) {
+      expect(contrast(color, AppTheme.darkCard), greaterThan(4.5));
+    }
+    for (final color in [AppTheme.grey600, AppTheme.grey700]) {
+      expect(contrast(color, AppTheme.white), greaterThan(4.5));
+    }
   });
 }

@@ -112,7 +112,7 @@ extension UnifiedReportKindX on UnifiedReportKind {
   Color get color {
     switch (this) {
       case UnifiedReportKind.salesBills:
-        return AppTheme.primary;
+        return AppTheme.green600;
       case UnifiedReportKind.salesReturns:
         return AppTheme.toneRose;
       case UnifiedReportKind.purchases:
@@ -126,13 +126,13 @@ extension UnifiedReportKindX on UnifiedReportKind {
       case UnifiedReportKind.expenses:
         return AppTheme.toneRose;
       case UnifiedReportKind.products:
-        return AppTheme.green700;
+        return AppTheme.green600;
       case UnifiedReportKind.customers:
         return AppTheme.toneBlue;
       case UnifiedReportKind.suppliers:
         return AppTheme.toneAmber;
       case UnifiedReportKind.stock:
-        return AppTheme.primaryLight;
+        return AppTheme.green600;
       case UnifiedReportKind.gstr1:
         return AppTheme.toneAmber;
     }

@@ -167,7 +167,7 @@ class _PrinterSelectionWidgetState extends State<PrinterSelectionWidget> {
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
-                        color: AppTheme.grey600,
+                        color: AppColors.mutedText(context),
                       ),
                     ),
                   ],
@@ -307,7 +307,7 @@ class _PrinterSelectionWidgetState extends State<PrinterSelectionWidget> {
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 14,
-                color: AppTheme.grey,
+                color: AppColors.mutedText(context),
               ),
             ),
           ],
@@ -322,13 +322,13 @@ class _PrinterSelectionWidgetState extends State<PrinterSelectionWidget> {
           children: [
             Icon(Icons.print_disabled, size: 48, color: AppTheme.grey400),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'No printers found',
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.grey,
+                color: AppColors.mutedText(context),
               ),
             ),
             const SizedBox(height: 8),
@@ -338,7 +338,7 @@ class _PrinterSelectionWidgetState extends State<PrinterSelectionWidget> {
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
-                color: AppTheme.grey,
+                color: AppColors.mutedText(context),
               ),
             ),
             const SizedBox(height: 24),
@@ -419,7 +419,7 @@ class _PrinterSelectionWidgetState extends State<PrinterSelectionWidget> {
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 11,
-                color: AppTheme.grey,
+                color: AppColors.mutedText(context),
               ),
             ),
             trailing: isConnecting

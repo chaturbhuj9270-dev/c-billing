@@ -441,7 +441,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                           style: TextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 12,
-                            color: AppTheme.grey600,
+                            color: AppColors.mutedText(context),
                           ),
                         ),
                     ],
@@ -475,7 +475,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                         style: TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 13,
-                          color: AppTheme.grey600,
+                          color: AppColors.mutedText(context),
                         ),
                       ),
                     ],
@@ -682,7 +682,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: AppTheme.grey300),
+                            borderSide: BorderSide(color: AppColors.border(context)),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -717,7 +717,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                         ),
                         child: Icon(
                           Icons.add,
-                          color: AppColors.action(context),
+                          color: AppColors.actionBright(context),
                           size: 20,
                         ),
                       ),
@@ -765,7 +765,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                               fontFamily: 'Poppins',
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.action(context),
+                              color: AppColors.actionBright(context),
                             ),
                           ),
                         ],
@@ -811,7 +811,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                   widget.localizations.cancel,
                   style: TextStyle(
                     fontFamily: 'Poppins',
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
               ),
@@ -1143,7 +1143,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                             widget.localizations.noProductsFound,
                             style: TextStyle(
                               fontFamily: 'Poppins',
-                              color: AppTheme.grey600,
+                              color: AppColors.mutedText(context),
                             ),
                           ),
                         ],
@@ -1198,7 +1198,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                               ? '${group.indexNo}'
                                               : '#',
                                           style: TextStyle(
-                                            color: AppColors.action(context),
+                                            color: AppColors.actionBright(context),
                                             fontWeight: FontWeight.w700,
                                             fontSize: 14,
                                             fontFamily: 'Poppins',
@@ -1290,7 +1290,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                                   fontFamily: 'Poppins',
                                                   fontWeight: FontWeight.w700,
                                                   fontSize: 13,
-                                                  color: AppColors.action(context),
+                                                  color: AppColors.actionBright(context),
                                                 ),
                                               ),
                                               // Variant count badge
@@ -1354,7 +1354,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                                     fontSize: 10,
                                                     fontWeight: FontWeight.w600,
                                                     color: group.totalStock > 10
-                                                        ? AppColors.action(context)
+                                                        ? AppColors.actionBright(context)
                                                         : group.totalStock > 0
                                                         ? AppTheme.toneAmber
                                                         : AppTheme.error,
@@ -1387,7 +1387,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                           isAdded ? Icons.check : Icons.add,
                                           size: 16,
                                           color: isAdded
-                                              ? AppColors.action(context)
+                                              ? AppColors.actionBright(context)
                                               : AppColors.secondaryText(context),
                                         ),
                                       )
@@ -1436,7 +1436,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                         ),
                                         child: Icon(
                                           Icons.add,
-                                          color: AppColors.action(context),
+                                          color: AppColors.actionBright(context),
                                           size: 20,
                                         ),
                                       ),
@@ -1876,7 +1876,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                           style: TextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 12,
-                            color: AppTheme.grey600,
+                            color: AppColors.mutedText(context),
                           ),
                         ),
                     ],
@@ -1910,7 +1910,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                         style: TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 13,
-                          color: AppTheme.grey600,
+                          color: AppColors.mutedText(context),
                         ),
                       ),
                     ],
@@ -1973,7 +1973,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide(color: AppTheme.grey300),
+                            borderSide: BorderSide(color: AppColors.border(context)),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -2011,7 +2011,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                         ),
                         child: Icon(
                           Icons.add,
-                          color: AppColors.action(context),
+                          color: AppColors.actionBright(context),
                           size: 20,
                         ),
                       ),
@@ -2054,7 +2054,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                   widget.localizations.cancel,
                   style: TextStyle(
                     fontFamily: 'Poppins',
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
               ),
@@ -2442,7 +2442,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w800,
                           fontSize: 16,
-                          color: AppColors.action(context),
+                          color: AppColors.actionBright(context),
                         ),
                       ),
                     ),
@@ -2485,7 +2485,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                       fontFamily: 'Poppins',
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.action(context),
+                      color: AppColors.actionBright(context),
                     ),
                   ),
                 ],

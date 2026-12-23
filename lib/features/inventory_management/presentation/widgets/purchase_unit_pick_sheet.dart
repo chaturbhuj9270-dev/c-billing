@@ -180,7 +180,7 @@ class _PurchaseUnitPickBodyState extends State<_PurchaseUnitPickBody> {
                                   : Icons.straighten_rounded,
                               size: 20,
                               color: selected
-                                  ? action
+                                  ? AppColors.actionBright(context)
                                   : AppColors.mutedText(context),
                             ),
                             const SizedBox(width: 12),

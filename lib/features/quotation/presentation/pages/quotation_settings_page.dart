@@ -126,11 +126,10 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
                         style: TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12,
-                          color: AppTheme.grey600,
+                          color: AppColors.mutedText(context),
                         ),
                       ),
                       value: _showCustomerDetails,
-                      activeThumbColor: _primary,
                       onChanged: (value) async {
                         setState(() => _showCustomerDetails = value);
                         await _saveSettings();
@@ -177,7 +176,7 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
                   color: _primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: _primary, size: 22),
+                child: Icon(icon, color: AppColors.actionBright(context), size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -198,7 +197,7 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
-                        color: AppTheme.grey600,
+                        color: AppColors.mutedText(context),
                       ),
                     ),
                   ],
@@ -240,13 +239,13 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
           color: isSelected ? null : AppColors.scaffold(context),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? _primary : AppTheme.grey300,
+            color: isSelected ? _primary : AppColors.border(context),
             width: isSelected ? 2 : 1,
           ),
         ),
         child: Column(
           children: [
-            Icon(icon, color: isSelected ? _primary : AppTheme.grey, size: 28),
+            Icon(icon, color: isSelected ? AppColors.actionBright(context) : AppColors.mutedText(context), size: 28),
             const SizedBox(height: 8),
             Text(
               title,
@@ -255,7 +254,7 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
-                color: isSelected ? _primary : AppColors.primaryText(context),
+                color: isSelected ? AppColors.actionBright(context) : AppColors.primaryText(context),
               ),
             ),
             const SizedBox(height: 4),
@@ -265,7 +264,7 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 11,
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
               ),
             ),
           ],

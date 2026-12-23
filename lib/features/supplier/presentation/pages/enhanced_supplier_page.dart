@@ -488,7 +488,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
                 child: Icon(
                   Icons.lock_outline,
                   size: 18,
-                  color: AppTheme.grey,
+                  color: AppColors.mutedText(context),
                 ),
               )
             : null,

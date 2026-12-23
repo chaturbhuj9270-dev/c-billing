@@ -231,7 +231,7 @@ class _QuickAddBodyState extends State<_QuickAddBody> {
                 color: AppColors.mutedText(context),
                 fontFamily: 'Poppins',
               ),
-              prefixIcon: Icon(icon, color: AppColors.action(context), size: 20),
+              prefixIcon: Icon(icon, color: AppColors.actionBright(context), size: 20),
               filled: true,
               fillColor: AppColors.inputFill(context),
               border: OutlineInputBorder(

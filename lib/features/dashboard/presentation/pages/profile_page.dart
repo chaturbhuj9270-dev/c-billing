@@ -429,7 +429,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           child: Row(
             children: [
-              Icon(icon, color: AppColors.action(context), size: 20),
+              Icon(icon, color: AppColors.actionBright(context), size: 20),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(

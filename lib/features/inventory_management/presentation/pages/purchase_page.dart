@@ -632,7 +632,7 @@ class _PurchasePageState extends State<PurchasePage>
               color: AppColors.mutedText(context),
               fontFamily: 'Poppins',
             ),
-            prefixIcon: Icon(icon, color: AppColors.action(context), size: 20),
+            prefixIcon: Icon(icon, color: AppColors.actionBright(context), size: 20),
             filled: true,
             fillColor: AppColors.inputFill(context),
             border: OutlineInputBorder(
@@ -702,7 +702,7 @@ class _PurchasePageState extends State<PurchasePage>
                     ),
                     child: Row(
                       children: [
-                        Icon(icon, size: 18, color: AppColors.action(context)),
+                        Icon(icon, size: 18, color: AppColors.actionBright(context)),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -750,7 +750,7 @@ class _PurchasePageState extends State<PurchasePage>
                   ),
                   child: Icon(
                     Icons.add_rounded,
-                    color: AppColors.action(context),
+                    color: AppColors.actionBright(context),
                   ),
                 ),
               ),
@@ -947,7 +947,7 @@ class _PurchasePageState extends State<PurchasePage>
               children: [
                 Icon(
                   Icons.calendar_today_rounded,
-                  color: currentValue != null ? primaryColor : AppTheme.grey,
+                  color: currentValue != null ? AppColors.actionBright(context) : AppColors.mutedText(context),
                   size: 20,
                 ),
                 const SizedBox(width: 10),
@@ -960,7 +960,7 @@ class _PurchasePageState extends State<PurchasePage>
                       fontFamily: 'Poppins',
                       color: currentValue != null
                           ? AppColors.primaryText(context)
-                          : AppTheme.grey600,
+                          : AppColors.mutedText(context),
                       fontSize: 14,
                     ),
                   ),
@@ -969,7 +969,7 @@ class _PurchasePageState extends State<PurchasePage>
                   column.name + (column.isRequired ? ' *' : ''),
                   style: TextStyle(
                     fontFamily: 'Poppins',
-                    color: AppTheme.grey,
+                    color: AppColors.mutedText(context),
                     fontSize: 12,
                   ),
                 ),
@@ -998,12 +998,12 @@ class _PurchasePageState extends State<PurchasePage>
                 column.placeholder ?? 'Select ${column.name.toLowerCase()}',
                 style: TextStyle(
                   fontFamily: 'Poppins',
-                  color: AppTheme.grey600,
+                  color: AppColors.mutedText(context),
                   fontSize: 14,
                 ),
               ),
               isExpanded: true,
-              icon: Icon(Icons.arrow_drop_down, color: AppTheme.grey600),
+              icon: Icon(Icons.arrow_drop_down, color: AppColors.mutedText(context)),
               items: (column.dropdownOptions ?? []).map((option) {
                 return DropdownMenuItem<String>(
                   value: option,
@@ -1040,7 +1040,7 @@ class _PurchasePageState extends State<PurchasePage>
             children: [
               Icon(
                 Icons.toggle_on_rounded,
-                color: currentValue ? primaryColor : AppTheme.grey,
+                color: currentValue ? AppColors.actionBright(context) : AppColors.mutedText(context),
                 size: 20,
               ),
               const SizedBox(width: 10),
@@ -1052,7 +1052,6 @@ class _PurchasePageState extends State<PurchasePage>
               ),
               Switch(
                 value: currentValue,
-                activeThumbColor: primaryColor,
                 onChanged: (value) {
                   setDialogState(() {
                     fieldValues[column.id] = value;
@@ -1136,7 +1135,7 @@ class _PurchasePageState extends State<PurchasePage>
                             child: Text(
                               _localizations.noSuppliersFound,
                               style: TextStyle(
-                                color: AppTheme.grey,
+                                color: AppColors.mutedText(context),
                                 fontFamily: 'Poppins',
                               ),
                             ),
@@ -1250,7 +1249,7 @@ class _PurchasePageState extends State<PurchasePage>
                     decoration: InputDecoration(
                       hintText: _localizations.searchByProduct,
                       hintStyle: TextStyle(
-                        color: AppTheme.grey400,
+                        color: AppColors.mutedText(context),
                         fontFamily: 'Poppins',
                       ),
                       prefixIcon: Icon(
@@ -1295,7 +1294,7 @@ class _PurchasePageState extends State<PurchasePage>
                                       ? _localizations.noProductsAvailable
                                       : _localizations.noProductsFound,
                                   style: TextStyle(
-                                    color: AppTheme.grey,
+                                    color: AppColors.mutedText(context),
                                     fontSize: 15,
                                     fontFamily: 'Poppins',
                                   ),
@@ -1496,7 +1495,7 @@ class _PurchasePageState extends State<PurchasePage>
                                           _localizations.perUnit,
                                           style: TextStyle(
                                             fontSize: 11,
-                                            color: AppTheme.grey400,
+                                            color: AppColors.mutedText(context),
                                           ),
                                         ),
                                       ],
@@ -1576,7 +1575,7 @@ class _PurchasePageState extends State<PurchasePage>
                             '${_suppliers.length} suppliers available',
                             style: TextStyle(
                               fontSize: 13,
-                              color: AppTheme.grey,
+                              color: AppColors.mutedText(context),
                               fontFamily: 'Poppins',
                             ),
                           ),
@@ -1594,7 +1593,7 @@ class _PurchasePageState extends State<PurchasePage>
                         child: Icon(
                           Icons.close,
                           size: 20,
-                          color: AppTheme.grey600,
+                          color: AppColors.mutedText(context),
                         ),
                       ),
                     ),
@@ -1615,7 +1614,7 @@ class _PurchasePageState extends State<PurchasePage>
                     decoration: InputDecoration(
                       hintText: _localizations.searchBySupplier,
                       hintStyle: TextStyle(
-                        color: AppTheme.grey400,
+                        color: AppColors.mutedText(context),
                         fontFamily: 'Poppins',
                       ),
                       prefixIcon: Icon(
@@ -1660,7 +1659,7 @@ class _PurchasePageState extends State<PurchasePage>
                                       ? _localizations.noSuppliersAvailable
                                       : _localizations.noSuppliersFound,
                                   style: TextStyle(
-                                    color: AppTheme.grey,
+                                    color: AppColors.mutedText(context),
                                     fontSize: 15,
                                     fontFamily: 'Poppins',
                                   ),
@@ -1728,7 +1727,7 @@ class _PurchasePageState extends State<PurchasePage>
                                                     .toUpperCase()
                                               : 'S',
                                           style: TextStyle(
-                                            color: AppColors.action(context),
+                                            color: AppColors.actionBright(context),
                                             fontWeight: FontWeight.w700,
                                             fontSize: 20,
                                           ),
@@ -1749,7 +1748,7 @@ class _PurchasePageState extends State<PurchasePage>
                                     if (isSelected)
                                       Icon(
                                         Icons.check_circle,
-                                        color: AppColors.action(context),
+                                        color: AppColors.actionBright(context),
                                         size: 22,
                                       ),
                                   ],
@@ -3098,7 +3097,7 @@ class _PurchasePageState extends State<PurchasePage>
       color: isDark ? AppColors.card(context) : AppTheme.white,
       borderRadius: BorderRadius.circular(24),
       border: Border.all(
-        color: isDark ? AppTheme.darkBorder : AppTheme.grey200,
+        color: isDark ? AppTheme.darkBorder : AppColors.border(context),
       ),
     );
   }
@@ -3117,7 +3116,7 @@ class _PurchasePageState extends State<PurchasePage>
             ).withValues(alpha: isDark ? 0.22 : 0.1),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, color: AppColors.action(context), size: 18),
+          child: Icon(icon, color: AppColors.actionBright(context), size: 18),
         ),
         const SizedBox(width: 10),
         Text(
@@ -3184,7 +3183,7 @@ class _PurchasePageState extends State<PurchasePage>
                         selected
                             ? Icons.check_rounded
                             : Icons.inventory_2_outlined,
-                        color: AppColors.action(context),
+                        color: AppColors.actionBright(context),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -3231,7 +3230,7 @@ class _PurchasePageState extends State<PurchasePage>
                       onPressed: _addNewProduct,
                       icon: Icon(
                         Icons.add_circle_outline_rounded,
-                        color: AppColors.action(context),
+                        color: AppColors.actionBright(context),
                       ),
                     ),
                     Icon(
@@ -3665,7 +3664,7 @@ class _PurchasePageState extends State<PurchasePage>
                   height: 48,
                   child: Icon(
                     Icons.add,
-                    color: AppColors.action(context),
+                    color: AppColors.actionBright(context),
                     size: 22,
                   ),
                 ),
@@ -4073,7 +4072,7 @@ class _PurchasePageState extends State<PurchasePage>
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
               ),
             ),
             const SizedBox(height: 12),
@@ -4092,7 +4091,7 @@ class _PurchasePageState extends State<PurchasePage>
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 12,
-                  color: AppTheme.grey600,
+                  color: AppColors.mutedText(context),
                 ),
               ),
               value: _useNestedPack,
@@ -4234,7 +4233,7 @@ class _PurchasePageState extends State<PurchasePage>
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 12,
-                  color: AppTheme.grey600,
+                  color: AppColors.mutedText(context),
                 ),
               ),
             ] else ...[
@@ -4301,7 +4300,7 @@ class _PurchasePageState extends State<PurchasePage>
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
               ),
             ),
             const SizedBox(height: 12),
@@ -4330,7 +4329,7 @@ class _PurchasePageState extends State<PurchasePage>
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
               ),
             ),
           ] else ...[
@@ -4368,7 +4367,7 @@ class _PurchasePageState extends State<PurchasePage>
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 12,
-                  color: AppTheme.grey600,
+                  color: AppColors.mutedText(context),
                 ),
               ),
             ],
@@ -4392,7 +4391,7 @@ class _PurchasePageState extends State<PurchasePage>
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 12,
-                  color: AppTheme.grey600,
+                  color: AppColors.mutedText(context),
                 ),
               ),
               value: _applyGst,
@@ -4419,7 +4418,7 @@ class _PurchasePageState extends State<PurchasePage>
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 12,
-                      color: AppTheme.grey600,
+                      color: AppColors.mutedText(context),
                     ),
                   ),
                   value: PackPurchasePricing.excludeToggleFromGstMode(
@@ -4438,7 +4437,7 @@ class _PurchasePageState extends State<PurchasePage>
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 11,
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
               ] else ...[
@@ -4488,7 +4487,7 @@ class _PurchasePageState extends State<PurchasePage>
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 11,
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
               ],
@@ -4646,7 +4645,7 @@ class _PurchasePageState extends State<PurchasePage>
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                                 fontFamily: 'Poppins',
-                                color: AppTheme.grey600,
+                                color: AppColors.mutedText(context),
                               ),
                             ),
                             Text(
@@ -4657,7 +4656,7 @@ class _PurchasePageState extends State<PurchasePage>
                               style: TextStyle(
                                 fontSize: 11,
                                 fontFamily: 'Poppins',
-                                color: AppTheme.grey,
+                                color: AppColors.mutedText(context),
                               ),
                             ),
                           ],
@@ -4694,7 +4693,7 @@ class _PurchasePageState extends State<PurchasePage>
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
-              color: AppTheme.grey600,
+              color: AppColors.mutedText(context),
             ),
           ),
           Text(

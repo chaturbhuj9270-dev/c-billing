@@ -251,7 +251,7 @@ class _QuickAddPartyBodyState extends State<_QuickAddPartyBody> {
                 color: AppColors.mutedText(context),
                 fontFamily: 'Poppins',
               ),
-              prefixIcon: Icon(icon, color: AppColors.action(context), size: 20),
+              prefixIcon: Icon(icon, color: AppColors.actionBright(context), size: 20),
               filled: true,
               fillColor: AppColors.inputFill(context),
               border: OutlineInputBorder(

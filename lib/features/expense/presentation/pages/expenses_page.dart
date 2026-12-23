@@ -309,7 +309,7 @@ class _ExpensesPageState extends State<ExpensesPage>
             value: format,
             child: Row(
               children: [
-                Icon(format.icon, size: 20, color: accent),
+                Icon(format.icon, size: 20, color: AppColors.actionBright(context)),
                 const SizedBox(width: 10),
                 Text(
                   format.label,
@@ -334,7 +334,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                 height: 18,
                 child: CircularProgressIndicator(strokeWidth: 2, color: accent),
               )
-            : Icon(Icons.summarize_rounded, color: accent, size: 22),
+            : Icon(Icons.summarize_rounded, color: AppColors.actionBright(context), size: 22),
       ),
     );
   }
@@ -942,7 +942,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.grey600,
+                        color: AppColors.mutedText(context),
                         fontFamily: 'Poppins',
                       ),
                     ),
@@ -1019,7 +1019,7 @@ class _ExpensesPageState extends State<ExpensesPage>
               'Start tracking your business expenses\nby adding your first expense',
               style: TextStyle(
                 fontSize: 14,
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
                 fontFamily: 'Poppins',
                 height: 1.4,
               ),
@@ -1333,7 +1333,7 @@ class _CategoryFilterChip extends StatelessWidget {
               : AppColors.chipFill(context),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? AppColors.action(context) : AppTheme.grey200,
+            color: isSelected ? AppColors.action(context) : AppColors.border(context),
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -1348,8 +1348,8 @@ class _CategoryFilterChip extends StatelessWidget {
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: isSelected
-                    ? AppColors.action(context)
-                    : AppTheme.grey600,
+                    ? AppColors.actionBright(context)
+                    : AppColors.mutedText(context),
                 fontFamily: 'Poppins',
               ),
             ),
@@ -1473,7 +1473,7 @@ class _ExpenseCard extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w500,
-                                color: AppTheme.grey600,
+                                color: AppColors.mutedText(context),
                                 fontFamily: 'Poppins',
                               ),
                             ),
@@ -1486,7 +1486,7 @@ class _ExpenseCard extends StatelessWidget {
                                 expense.vendorName!,
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: AppTheme.grey,
+                                  color: AppColors.mutedText(context),
                                   fontFamily: 'Poppins',
                                 ),
                                 maxLines: 1,
@@ -1519,7 +1519,7 @@ class _ExpenseCard extends StatelessWidget {
                         expense.paymentMethod!,
                         style: TextStyle(
                           fontSize: 10,
-                          color: AppTheme.grey,
+                          color: AppColors.mutedText(context),
                           fontFamily: 'Poppins',
                         ),
                       ),
@@ -1856,7 +1856,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: selected
-                            ? AppColors.action(context)
+                            ? AppColors.actionBright(context)
                             : AppColors.secondaryText(context),
                         fontFamily: 'Poppins',
                       ),
@@ -2097,7 +2097,6 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
               Switch(
                 value: _isRecurring,
                 onChanged: (v) => setState(() => _isRecurring = v),
-                activeThumbColor: AppColors.action(context),
               ),
             ],
           ),

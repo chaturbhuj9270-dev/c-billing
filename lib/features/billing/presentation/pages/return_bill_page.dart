@@ -891,7 +891,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
               ),
             ),
             SizedBox(height: 16),
@@ -902,7 +902,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                 hintStyle: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 13,
-                  color: AppTheme.grey400,
+                  color: AppColors.mutedText(context),
                 ),
                 prefixIcon: Icon(
                   Icons.search,
@@ -1091,7 +1091,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
-                        color: AppTheme.grey600,
+                        color: AppColors.mutedText(context),
                       ),
                     ),
                   ],
@@ -1340,7 +1340,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 13,
-                  color: AppTheme.grey600,
+                  color: AppColors.mutedText(context),
                 ),
               ),
               Text(
@@ -1363,7 +1363,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 13,
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
                 Text(
@@ -1482,14 +1482,14 @@ class _ReturnBillPageState extends State<ReturnBillPage>
   Widget _buildDetailRow(IconData icon, String label, String value) {
     return Row(
       children: [
-        Icon(icon, size: 18, color: AppTheme.grey),
+        Icon(icon, size: 18, color: AppColors.mutedText(context)),
         const SizedBox(width: 8),
         Text(
           '$label: ',
           style: TextStyle(
             fontFamily: 'Poppins',
             fontSize: 13,
-            color: AppTheme.grey600,
+            color: AppColors.mutedText(context),
           ),
         ),
         Expanded(
@@ -1545,7 +1545,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: isFullyReturned
-                                  ? AppTheme.grey
+                                  ? AppColors.mutedText(context)
                                   : AppTheme.black,
                               decoration: isFullyReturned
                                   ? TextDecoration.lineThrough
@@ -1604,7 +1604,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                           style: TextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 11,
-                            color: AppTheme.grey600,
+                            color: AppColors.mutedText(context),
                           ),
                         ),
                         if (item.returnedQuantity > 0) ...[
@@ -1613,7 +1613,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                             style: TextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 11,
-                              color: AppTheme.grey400,
+                              color: AppColors.mutedText(context),
                             ),
                           ),
                           Text(
@@ -1630,7 +1630,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                           style: TextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 11,
-                            color: AppTheme.grey400,
+                            color: AppColors.mutedText(context),
                           ),
                         ),
                         Text(
@@ -1640,8 +1640,8 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: remainingQty > 0
-                                ? AppColors.action(context)
-                                : AppTheme.grey,
+                                ? AppColors.actionBright(context)
+                                : AppColors.mutedText(context),
                           ),
                         ),
                       ],
@@ -1656,8 +1656,8 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: isFullyReturned
-                      ? AppTheme.grey400
-                      : AppColors.action(context),
+                      ? AppColors.mutedText(context)
+                      : AppColors.actionBright(context),
                 ),
               ),
             ],
@@ -1710,7 +1710,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                       fontWeight: FontWeight.w700,
                       color: returnQty > 0
                           ? AppTheme.orange700
-                          : AppTheme.grey600,
+                          : AppColors.mutedText(context),
                     ),
                   ),
                 ),
@@ -1796,14 +1796,14 @@ class _ReturnBillPageState extends State<ReturnBillPage>
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.info_outline, color: AppTheme.grey600, size: 20),
+            Icon(Icons.info_outline, color: AppColors.mutedText(context), size: 20),
             const SizedBox(width: 8),
             Text(
               _localizations.allItemsReturned,
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 14,
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
               ),
             ),
           ],
@@ -1822,14 +1822,14 @@ class _ReturnBillPageState extends State<ReturnBillPage>
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.touch_app_outlined, color: AppTheme.grey600, size: 20),
+            Icon(Icons.touch_app_outlined, color: AppColors.mutedText(context), size: 20),
             const SizedBox(width: 8),
             Text(
               _localizations.selectItemsToReturn,
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 14,
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
               ),
             ),
           ],
@@ -2000,7 +2000,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
                             style: TextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 12,
-                              color: AppTheme.grey600,
+                              color: AppColors.mutedText(context),
                             ),
                           ),
                         ),
@@ -2074,7 +2074,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
                             style: TextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 12,
-                              color: AppTheme.grey600,
+                              color: AppColors.mutedText(context),
                             ),
                           ),
                         ),
@@ -2131,7 +2131,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
                               style: TextStyle(
                                 fontFamily: 'Poppins',
                                 fontSize: 12,
-                                color: AppTheme.grey600,
+                                color: AppColors.mutedText(context),
                               ),
                             ),
                           ),
@@ -2186,7 +2186,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
           onPressed: () => Navigator.pop(context, false),
           child: Text(
             _localizations.cancel,
-            style: TextStyle(fontFamily: 'Poppins', color: AppTheme.grey600),
+            style: TextStyle(fontFamily: 'Poppins', color: AppColors.mutedText(context)),
           ),
         ),
         ElevatedButton(

@@ -483,7 +483,7 @@ class _QuotationProductsPanelState extends State<QuotationProductsPanel> {
                   l10n.noProductsFound,
                   style: TextStyle(
                     fontFamily: 'Poppins',
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
               ),

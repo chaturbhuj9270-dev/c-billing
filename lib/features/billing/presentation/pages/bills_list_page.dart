@@ -2125,7 +2125,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
             color: AppColors.accentSoft(context, 0.12),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, size: 16, color: AppColors.action(context)),
+          child: Icon(icon, size: 16, color: AppColors.actionBright(context)),
         ),
         const SizedBox(width: 10),
         Column(
@@ -2327,7 +2327,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                     fontFamily: 'Poppins',
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
-                    color: AppTheme.grey,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -2391,7 +2391,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                       fontFamily: 'Poppins',
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.grey600,
+                      color: AppColors.mutedText(context),
                     ),
                   ),
                 ),
@@ -2404,7 +2404,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                       fontFamily: 'Poppins',
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.grey600,
+                      color: AppColors.mutedText(context),
                     ),
                   ),
                 ),
@@ -2417,7 +2417,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                       fontFamily: 'Poppins',
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.grey600,
+                      color: AppColors.mutedText(context),
                     ),
                   ),
                 ),
@@ -2430,7 +2430,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                       fontFamily: 'Poppins',
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: AppTheme.grey600,
+                      color: AppColors.mutedText(context),
                     ),
                   ),
                 ),
@@ -2606,7 +2606,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                                 fontWeight: FontWeight.w800,
                                 color: _isFullyReturned
                                     ? AppTheme.red
-                                    : AppColors.action(context),
+                                    : AppColors.actionBright(context),
                               ),
                             ),
                           ],
@@ -2739,7 +2739,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
             fontFamily: 'Poppins',
             fontSize: 13,
             fontWeight: isBold ? FontWeight.w600 : FontWeight.w500,
-            color: AppTheme.grey600,
+            color: AppColors.mutedText(context),
           ),
         ),
         Text(
@@ -3063,7 +3063,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
             Icon(
               icon,
               size: 20,
-              color: isPrimary ? AppTheme.white : AppColors.action(context),
+              color: isPrimary ? AppTheme.white : AppColors.actionBright(context),
             ),
             const SizedBox(width: 10),
             Text(
@@ -3072,7 +3072,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                 fontFamily: 'Poppins',
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: isPrimary ? AppTheme.white : AppColors.action(context),
+                color: isPrimary ? AppTheme.white : AppColors.actionBright(context),
               ),
             ),
           ],
@@ -3112,7 +3112,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: isFullReturn
-                            ? AppTheme.grey400
+                            ? AppColors.mutedText(context)
                             : AppTheme.paletteFF2D3436,
                         decoration: isFullReturn
                             ? TextDecoration.lineThrough
@@ -3156,7 +3156,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                     fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: isFullReturn ? AppTheme.grey400 : AppTheme.grey700,
+                    color: isFullReturn ? AppColors.mutedText(context) : AppTheme.grey700,
                     decoration: isFullReturn
                         ? TextDecoration.lineThrough
                         : null,
@@ -3171,7 +3171,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
-                    color: AppTheme.grey,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
               ),
@@ -3185,8 +3185,8 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: isFullReturn
-                        ? AppTheme.grey400
-                        : AppColors.action(context),
+                        ? AppColors.mutedText(context)
+                        : AppColors.actionBright(context),
                     decoration: isFullReturn
                         ? TextDecoration.lineThrough
                         : null,
@@ -3310,7 +3310,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 12,
-                      color: AppTheme.grey,
+                      color: AppColors.mutedText(context),
                     ),
                   ),
                 ],

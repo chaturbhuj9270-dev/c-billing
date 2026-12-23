@@ -749,7 +749,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                                       style: TextStyle(
                                         fontFamily: 'Poppins',
                                         fontSize: 12,
-                                        color: AppTheme.grey,
+                                        color: AppColors.mutedText(context),
                                       ),
                                     ),
                                   ),
@@ -824,7 +824,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                   _localizations.contactNumberNote,
                   style: TextStyle(
                     fontSize: 12,
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                     fontFamily: 'Poppins',
                     height: 1.4,
                   ),
@@ -862,7 +862,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
           color: isSelected ? null : AppColors.scaffold(context),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: isSelected ? AppColors.action(context) : AppTheme.grey300,
+            color: isSelected ? AppColors.action(context) : AppColors.border(context),
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -877,7 +877,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
               ),
               child: Icon(
                 icon,
-                color: isSelected ? AppTheme.white : AppTheme.grey600,
+                color: isSelected ? AppTheme.white : AppColors.mutedText(context),
                 size: 22,
               ),
             ),
@@ -893,7 +893,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: isSelected
-                          ? AppColors.action(context)
+                          ? AppColors.actionBright(context)
                           : AppColors.primaryText(context),
                     ),
                   ),
@@ -903,7 +903,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 12,
-                      color: AppTheme.grey600,
+                      color: AppColors.mutedText(context),
                     ),
                   ),
                 ],
@@ -1018,7 +1018,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                         subtitle,
                         style: TextStyle(
                           fontSize: 13,
-                          color: AppTheme.grey,
+                          color: AppColors.mutedText(context),
                           fontFamily: 'Poppins',
                         ),
                       ),
@@ -1080,7 +1080,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                 subtitle,
                 style: TextStyle(
                   fontSize: 12,
-                  color: AppTheme.grey,
+                  color: AppColors.mutedText(context),
                   fontFamily: 'Poppins',
                 ),
               ),
@@ -1092,11 +1092,6 @@ class _BillSettingsPageState extends State<BillSettingsPage>
           child: Switch(
             value: value,
             onChanged: onChanged,
-            activeThumbColor: AppTheme.white,
-            activeTrackColor: AppColors.action(context),
-            inactiveThumbColor: AppTheme.white,
-            inactiveTrackColor: AppTheme.grey300,
-            trackOutlineColor: WidgetStateProperty.all(AppTheme.transparent),
           ),
         ),
       ],
@@ -1145,7 +1140,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                     subtitle,
                     style: TextStyle(
                       fontSize: 12,
-                      color: AppTheme.grey,
+                      color: AppColors.mutedText(context),
                       fontFamily: 'Poppins',
                     ),
                   ),
@@ -1231,7 +1226,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
           color: isSelected ? null : AppColors.scaffold(context),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? AppColors.action(context) : AppTheme.grey300,
+            color: isSelected ? AppColors.action(context) : AppColors.border(context),
             width: isSelected ? 2 : 1,
           ),
           boxShadow: isSelected
@@ -1268,7 +1263,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
               ),
               child: Icon(
                 icon,
-                color: isSelected ? AppTheme.white : AppTheme.grey600,
+                color: isSelected ? AppTheme.white : AppColors.mutedText(context),
                 size: 26,
               ),
             ),
@@ -1280,7 +1275,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: isSelected
-                    ? AppColors.action(context)
+                    ? AppColors.actionBright(context)
                     : AppColors.primaryText(context),
               ),
             ),
@@ -1290,7 +1285,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 11,
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
               ),
               textAlign: TextAlign.center,
             ),
@@ -1308,7 +1303,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                 borderRadius: BorderRadius.circular(20),
                 border: isSelected
                     ? null
-                    : Border.all(color: AppTheme.grey300),
+                    : Border.all(color: AppColors.border(context)),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -1320,14 +1315,18 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                       size: 14,
                     ),
                   if (isSelected) const SizedBox(width: 4),
-                  Text(
+                  Flexible(
+                    child: Text(
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     isSelected ? _localizations.selected : 'Select',
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: isSelected ? AppTheme.white : AppTheme.grey600,
+                      color: isSelected ? AppTheme.white : AppColors.mutedText(context),
                     ),
+                  ),
                   ),
                 ],
               ),
@@ -1355,7 +1354,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
-                color: AppTheme.grey600,
+                color: AppColors.mutedText(context),
               ),
             ),
           ),
@@ -1386,7 +1385,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                     fontFamily: 'Poppins',
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.grey,
+                    color: AppColors.mutedText(context),
                   ),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 14,

@@ -484,6 +484,9 @@ class HindiLocalization {
   static const String totalAvailable = 'कुल उपलब्ध';
   static const String searchBatches = 'कंपनी, कीमत से खोजें...';
   static const String productCode = 'उत्पाद कोड';
+  static const String stockPackLabel = 'पैक';
+  static const String stockRackLabel = 'रैक';
+  static const String stockCodeLabel = 'कोड';
   static const String noBatchesFound = 'कोई बैच नहीं मिला';
 
   // ═══════════════════════════════════════════════════ Bill Details Dialog (Bills History) ═══════════════════════════════════════════════════

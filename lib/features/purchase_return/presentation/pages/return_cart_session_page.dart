@@ -515,7 +515,7 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w800,
                   fontSize: 16,
-                  color: action,
+                  color: AppColors.actionBright(context),
                 ),
               ),
             ),
@@ -609,7 +609,7 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
                     child: Icon(
                       Icons.undo_rounded,
                       size: 34,
-                      color: action,
+                      color: AppColors.actionBright(context),
                     ),
                   ),
                   Positioned(
@@ -697,7 +697,7 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w800,
                     fontSize: 13,
-                    color: action,
+                    color: AppColors.actionBright(context),
                   ),
                 ),
               ),
@@ -806,7 +806,7 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
                   child: Icon(
                     Icons.add_rounded,
                     size: 30,
-                    color: isDark ? AppTheme.white : action,
+                    color: isDark ? AppTheme.white : AppColors.actionBright(context),
                   ),
                 ),
               ),

@@ -238,7 +238,7 @@ class BillItemsLineList extends StatelessWidget {
                           fontFamily: 'Poppins',
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
-                          color: AppTheme.grey600,
+                          color: AppColors.mutedText(context),
                         ),
                       ),
                     ),
@@ -302,9 +302,7 @@ class BillItemsLineList extends StatelessWidget {
                                   fontFamily: 'Poppins',
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: AppColors.action(
-                                    context,
-                                  ).withValues(alpha: 0.8),
+                                  color: AppColors.actionBright(context).withValues(alpha: 0.8),
                                 ),
                               ),
                               const SizedBox(width: 3),
@@ -336,7 +334,7 @@ class BillItemsLineList extends StatelessWidget {
                                       fontSize: 9,
                                       color: item.gstApplied
                                           ? AppTheme.orange700
-                                          : AppTheme.grey600,
+                                          : AppColors.mutedText(context),
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -513,7 +511,7 @@ class BillItemsLineList extends StatelessWidget {
                               Icons.add,
                               size: 14,
                               color: item.quantity < maxStock
-                                  ? AppColors.action(context)
+                                  ? AppColors.actionBright(context)
                                   : AppTheme.grey400,
                             ),
                           ),
@@ -666,7 +664,7 @@ void showEditBillItemSellPriceDialog({
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
-                        color: AppTheme.grey600,
+                        color: AppColors.mutedText(context),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -699,7 +697,7 @@ void showEditBillItemSellPriceDialog({
                           style: TextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 11,
-                            color: AppTheme.grey,
+                            color: AppColors.mutedText(context),
                           ),
                         ),
                         Text(
@@ -726,7 +724,7 @@ void showEditBillItemSellPriceDialog({
                           style: TextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 11,
-                            color: AppTheme.grey,
+                            color: AppColors.mutedText(context),
                           ),
                         ),
                         Text(
@@ -781,7 +779,7 @@ void showEditBillItemSellPriceDialog({
                   ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide(color: AppTheme.grey300),
+                    borderSide: BorderSide(color: AppColors.border(context)),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -844,7 +842,7 @@ void showEditBillItemSellPriceDialog({
                 localizations.cancel,
                 style: TextStyle(
                   fontFamily: 'Poppins',
-                  color: AppTheme.grey600,
+                  color: AppColors.mutedText(context),
                   fontWeight: FontWeight.w500,
                 ),
               ),

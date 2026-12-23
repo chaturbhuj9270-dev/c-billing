@@ -630,14 +630,14 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
                       icon: Icon(
                         Icons.copy_rounded,
                         size: 16,
-                        color: AppColors.action(context),
+                        color: AppColors.actionBright(context),
                       ),
                       label: Text(
                         widget.upiId,
                         style: TextStyle(
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
-                          color: AppColors.action(context),
+                          color: AppColors.actionBright(context),
                         ),
                       ),
                     ),
@@ -718,7 +718,7 @@ class _QrPlaceholder extends StatelessWidget {
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
-              color: AppTheme.grey600,
+              color: AppColors.mutedText(context),
             ),
           ),
         ],

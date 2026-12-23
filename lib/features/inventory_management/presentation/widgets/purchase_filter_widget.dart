@@ -248,7 +248,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
           border: Border.all(
             color: widget.selectedSupplierId != null
                 ? AppColors.action(context)
-                : AppTheme.grey300,
+                : AppColors.border(context),
             width: 1,
           ),
         ),
@@ -259,8 +259,8 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
               Icons.person_outline_rounded,
               size: 16,
               color: widget.selectedSupplierId != null
-                  ? AppColors.action(context)
-                  : AppTheme.grey600,
+                  ? AppColors.actionBright(context)
+                  : AppColors.mutedText(context),
             ),
             const SizedBox(width: 6),
             ConstrainedBox(
@@ -272,7 +272,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                   color: widget.selectedSupplierId != null
-                      ? AppColors.action(context)
+                      ? AppColors.actionBright(context)
                       : AppTheme.grey700,
                 ),
                 maxLines: 1,
@@ -284,8 +284,8 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
               Icons.arrow_drop_down_rounded,
               size: 20,
               color: widget.selectedSupplierId != null
-                  ? AppColors.action(context)
-                  : AppTheme.grey600,
+                  ? AppColors.actionBright(context)
+                  : AppColors.mutedText(context),
             ),
           ],
         ),
@@ -303,7 +303,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w500,
               fontSize: 11,
-              color: AppTheme.grey600,
+              color: AppColors.mutedText(context),
             ),
           ),
           if (widget.selectedDateFilter == PurchaseDateFilter.today)
@@ -542,7 +542,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                                       fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w500,
                                       fontSize: 14,
-                                      color: AppTheme.grey600,
+                                      color: AppColors.mutedText(context),
                                     ),
                                   ),
                                 ],
@@ -600,7 +600,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                                         Icons.person_rounded,
                                         color: isSelected
                                             ? AppTheme.white
-                                            : AppTheme.grey600,
+                                            : AppColors.mutedText(context),
                                         size: 20,
                                       ),
                                     ),
@@ -622,7 +622,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                                                   : FontWeight.w600,
                                               fontSize: 14,
                                               color: isSelected
-                                                  ? AppColors.action(context)
+                                                  ? AppColors.actionBright(context)
                                                   : AppColors.primaryText(context),
                                             ),
                                           ),
@@ -634,7 +634,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                                                 fontFamily: 'Poppins',
                                                 fontWeight: FontWeight.w400,
                                                 fontSize: 12,
-                                                color: AppTheme.grey600,
+                                                color: AppColors.mutedText(context),
                                               ),
                                             ),
                                           ],

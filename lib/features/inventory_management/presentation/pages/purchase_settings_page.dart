@@ -270,7 +270,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                 style: TextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 12,
-                                  color: AppTheme.grey600,
+                                  color: AppColors.mutedText(context),
                                 ),
                               ),
                               const SizedBox(height: 12),
@@ -320,7 +320,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                   style: TextStyle(
                                     fontFamily: 'Poppins',
                                     fontSize: 12,
-                                    color: AppTheme.grey600,
+                                    color: AppColors.mutedText(context),
                                   ),
                                 ),
                                 const SizedBox(height: 8),
@@ -390,7 +390,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                 _localizations.unitsOnForPurchaseHint,
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: AppTheme.grey,
+                                  color: AppColors.mutedText(context),
                                   fontFamily: 'Poppins',
                                 ),
                               ),
@@ -406,7 +406,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                 _localizations.masterUnitsHint,
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: AppTheme.grey,
+                                  color: AppColors.mutedText(context),
                                   fontFamily: 'Poppins',
                                 ),
                               ),
@@ -429,7 +429,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                 _localizations.subunitsHint,
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: AppTheme.grey,
+                                  color: AppColors.mutedText(context),
                                   fontFamily: 'Poppins',
                                 ),
                               ),
@@ -458,7 +458,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                 _localizations.defaultUnitHint,
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: AppTheme.grey,
+                                  color: AppColors.mutedText(context),
                                   fontFamily: 'Poppins',
                                 ),
                               ),
@@ -527,7 +527,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                   'Pre-selected warranty on new purchases',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: AppTheme.grey,
+                                    color: AppColors.mutedText(context),
                                     fontFamily: 'Poppins',
                                   ),
                                 ),
@@ -594,7 +594,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                         'Settings are saved automatically. Changes will apply to new purchases immediately.',
                                         style: TextStyle(
                                           fontSize: 12,
-                                          color: AppTheme.grey600,
+                                          color: AppColors.mutedText(context),
                                           fontFamily: 'Poppins',
                                           height: 1.4,
                                         ),
@@ -698,7 +698,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                         subtitle,
                         style: TextStyle(
                           fontSize: 13,
-                          color: AppTheme.grey,
+                          color: AppColors.mutedText(context),
                           fontFamily: 'Poppins',
                         ),
                       ),
@@ -760,7 +760,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                 subtitle,
                 style: TextStyle(
                   fontSize: 12,
-                  color: AppTheme.grey,
+                  color: AppColors.mutedText(context),
                   fontFamily: 'Poppins',
                 ),
               ),
@@ -772,11 +772,6 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
           child: Switch(
             value: value,
             onChanged: onChanged,
-            activeThumbColor: AppTheme.white,
-            activeTrackColor: AppColors.action(context),
-            inactiveThumbColor: AppTheme.white,
-            inactiveTrackColor: AppTheme.grey300,
-            trackOutlineColor: WidgetStateProperty.all(AppTheme.transparent),
           ),
         ),
       ],
@@ -853,7 +848,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
         _localizations.noPackContainersYet,
         style: TextStyle(
           fontSize: 13,
-          color: AppTheme.grey600,
+          color: AppColors.mutedText(context),
           fontFamily: 'Poppins',
         ),
       );
@@ -880,7 +875,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
         _localizations.noSubunitsYet,
         style: TextStyle(
           fontSize: 13,
-          color: AppTheme.grey600,
+          color: AppColors.mutedText(context),
           fontFamily: 'Poppins',
         ),
       );
@@ -963,7 +958,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
         checkmarkColor: AppTheme.white,
         backgroundColor: AppColors.chipFill(context),
         side: BorderSide(
-          color: isSelected ? selectedColor : AppTheme.grey300,
+          color: isSelected ? selectedColor : AppColors.border(context),
           width: isSelected ? 0 : 1,
         ),
         shape: RoundedRectangleBorder(
@@ -1072,7 +1067,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
             onPressed: () => Navigator.pop(context, false),
             child: Text(
               'Cancel',
-              style: TextStyle(color: AppTheme.grey600, fontFamily: 'Poppins'),
+              style: TextStyle(color: AppColors.mutedText(context), fontFamily: 'Poppins'),
             ),
           ),
           ElevatedButton(
@@ -1138,7 +1133,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
           selectedColor: AppTheme.amber900,
           backgroundColor: AppColors.chipFill(context),
           side: BorderSide(
-            color: isSelected ? AppTheme.amber900 : AppTheme.grey300,
+            color: isSelected ? AppTheme.amber900 : AppColors.border(context),
             width: isSelected ? 0 : 1,
           ),
           shape: RoundedRectangleBorder(
@@ -1191,7 +1186,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
           checkmarkColor: AppTheme.white,
           backgroundColor: AppColors.chipFill(context),
           side: BorderSide(
-            color: isSelected ? AppTheme.purple : AppTheme.grey300,
+            color: isSelected ? AppTheme.purple : AppColors.border(context),
             width: isSelected ? 0 : 1,
           ),
           shape: RoundedRectangleBorder(
@@ -1257,7 +1252,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
           selectedColor: AppTheme.pink,
           backgroundColor: AppColors.chipFill(context),
           side: BorderSide(
-            color: isSelected ? AppTheme.pink : AppTheme.grey300,
+            color: isSelected ? AppTheme.pink : AppColors.border(context),
             width: isSelected ? 0 : 1,
           ),
           shape: RoundedRectangleBorder(
@@ -1374,7 +1369,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 12,
-                      color: AppTheme.grey600,
+                      color: AppColors.mutedText(context),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1439,7 +1434,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                           ? _localizations.addPackContainerHint
                           : _localizations.addCustomUnitHint,
                       hintStyle: TextStyle(
-                        color: AppTheme.grey400,
+                        color: AppColors.mutedText(context),
                         fontFamily: 'Poppins',
                       ),
                       filled: true,
@@ -1524,7 +1519,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                         hintText: _localizations.subunitRequiredHint,
                         labelStyle: const TextStyle(fontFamily: 'Poppins'),
                         hintStyle: TextStyle(
-                          color: AppTheme.grey400,
+                          color: AppColors.mutedText(context),
                           fontFamily: 'Poppins',
                         ),
                         filled: true,
@@ -1549,7 +1544,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
-                        color: AppTheme.grey600,
+                        color: AppColors.mutedText(context),
                       ),
                     ),
                   ],
@@ -1562,7 +1557,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                 child: Text(
                   _localizations.cancel,
                   style: TextStyle(
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                     fontFamily: 'Poppins',
                   ),
                 ),
@@ -1782,12 +1777,12 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
           decoration: InputDecoration(
             hintText: 'Enter warranty in months',
             hintStyle: TextStyle(
-              color: AppTheme.grey400,
+              color: AppColors.mutedText(context),
               fontFamily: 'Poppins',
             ),
             suffixText: 'months',
             suffixStyle: TextStyle(
-              color: AppTheme.grey600,
+              color: AppColors.mutedText(context),
               fontFamily: 'Poppins',
             ),
             filled: true,
@@ -1811,7 +1806,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
             onPressed: () => Navigator.pop(context),
             child: Text(
               'Cancel',
-              style: TextStyle(color: AppTheme.grey600, fontFamily: 'Poppins'),
+              style: TextStyle(color: AppColors.mutedText(context), fontFamily: 'Poppins'),
             ),
           ),
           ElevatedButton(

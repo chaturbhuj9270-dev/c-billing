@@ -528,7 +528,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w800,
                   fontSize: 16,
-                  color: action,
+                  color: AppColors.actionBright(context),
                 ),
               ),
             ),
@@ -622,7 +622,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                     child: Icon(
                       Icons.shopping_cart_outlined,
                       size: 34,
-                      color: action,
+                      color: AppColors.actionBright(context),
                     ),
                   ),
                   Positioned(
@@ -706,7 +706,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w800,
                 fontSize: 13,
-                color: action,
+                color: AppColors.actionBright(context),
               ),
             ),
           ),
@@ -814,7 +814,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                   child: Icon(
                     Icons.add_rounded,
                     size: 30,
-                    color: isDark ? AppTheme.white : action,
+                    color: isDark ? AppTheme.white : AppColors.actionBright(context),
                   ),
                 ),
               ),
@@ -1284,7 +1284,7 @@ class _PaymentMethodTile extends StatelessWidget {
               Icon(
                 icon,
                 size: 22,
-                color: selected ? action : AppColors.mutedText(context),
+                color: selected ? AppColors.actionBright(context) : AppColors.mutedText(context),
               ),
               const SizedBox(height: 6),
               Text(
@@ -1297,7 +1297,7 @@ class _PaymentMethodTile extends StatelessWidget {
                   fontSize: 12,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: selected
-                      ? action
+                      ? AppColors.actionBright(context)
                       : AppColors.primaryText(context),
                 ),
               ),

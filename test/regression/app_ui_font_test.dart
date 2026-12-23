@@ -78,8 +78,17 @@ void main() {
 
     const system = TextScaler.linear(1.25);
     final scaled = AppTheme.uiTextScaler(system);
-    expect(scaled.scale(20), closeTo(20 * 1.25 * AppTheme.uiTextScale, 0.001));
-    expect(scaled.scale(10), closeTo(10 * 1.25 * AppTheme.uiTextScale, 0.001));
+    expect(scaled.scale(14), closeTo(14 * 1.25 * AppTheme.uiTextScale, 0.001));
+    // Headings shrink more than body text; small labels never drop below 10.
+    expect(scaled.scale(20), closeTo((12.6 + 6 * 0.7) * 1.25, 0.001));
+    expect(scaled.scale(11), closeTo(10 * 1.25, 0.001));
+    expect(scaled.scale(8), closeTo(8 * 1.25, 0.001));
+    for (var size = 6.0; size < 48; size++) {
+      expect(
+        AppTheme.uiFontSize(size + 1),
+        greaterThanOrEqualTo(AppTheme.uiFontSize(size)),
+      );
+    }
 
     final preview = AppTheme.printPreviewTextScaler(scaled);
     expect(preview.scale(20), closeTo(20 * 1.25, 0.001));

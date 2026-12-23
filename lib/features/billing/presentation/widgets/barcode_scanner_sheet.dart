@@ -812,7 +812,7 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet>
                       color: isRemoved
                           ? AppTheme.grey
                           : item.success
-                          ? AppColors.action(context)
+                          ? AppColors.actionBright(context)
                           : AppTheme.red,
                       size: 16,
                     ),
@@ -1301,7 +1301,7 @@ class _HardwareBarcodeReaderDialogState
                   ),
                   prefixIcon: Icon(
                     Icons.barcode_reader,
-                    color: action,
+                    color: AppColors.actionBright(context),
                   ),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -1322,7 +1322,7 @@ class _HardwareBarcodeReaderDialogState
                     fontWeight: FontWeight.w600,
                     color: _statusIsError
                         ? AppTheme.toneRose
-                        : AppColors.action(context),
+                        : AppColors.actionBright(context),
                   ),
                 ),
               ],
@@ -1336,7 +1336,7 @@ class _HardwareBarcodeReaderDialogState
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       fontWeight: FontWeight.w700,
-                      color: action,
+                      color: AppColors.actionBright(context),
                     ),
                   ),
                 ),

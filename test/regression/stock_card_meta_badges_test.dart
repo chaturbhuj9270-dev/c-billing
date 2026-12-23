@@ -26,14 +26,14 @@ void main() {
       );
     }
 
-    test('productCodeBadge prefers #indexNo over barcode', () {
+    test('productCodeBadge prefers indexNo over barcode', () {
       final group = GroupedProduct(
         productName: 'Nike Shoes',
         subEntries: [
           entry(indexNo: 101, barcode: '890123'),
         ],
       );
-      expect(group.productCodeBadge, '#101');
+      expect(group.productCodeBadge, '101');
       expect(group.indexNo, 101);
       expect(group.barcode, '890123');
     });
@@ -100,7 +100,7 @@ void main() {
       );
       expect(group.lowStockThreshold(), 5);
       expect(group.isLowStock(), isFalse);
-      expect(group.productCodeBadge, '#9');
+      expect(group.productCodeBadge, '9');
       expect(group.storageLocationBadge, 'R1');
     });
   });
@@ -200,7 +200,7 @@ void main() {
 
       expect(groups, hasLength(1));
       expect(groups.first.storageLocationBadge, 'AB1');
-      expect(groups.first.productCodeBadge, '#42');
+      expect(groups.first.productCodeBadge, '42');
       expect(groups.first.totalStock, 5);
     });
 

@@ -439,7 +439,7 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
                                       child: Text(
                                         _localizations.orDivider,
                                         style: TextStyle(
-                                          color: AppTheme.grey600,
+                                          color: AppColors.mutedText(context),
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
                                           letterSpacing: 1,
@@ -463,7 +463,7 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
                                     Text(
                                       _localizations.alreadyHaveAccount,
                                       style: TextStyle(
-                                        color: AppTheme.grey600,
+                                        color: AppColors.mutedText(context),
                                         fontSize: 14,
                                         fontFamily: 'Poppins',
                                       ),
@@ -473,7 +473,7 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
                                       child: Text(
                                         _localizations.signIn,
                                         style: TextStyle(
-                                          color: AppColors.action(context),
+                                          color: AppColors.actionBright(context),
                                           fontSize: 14,
                                           fontWeight: FontWeight.w600,
                                           fontFamily: 'Poppins',

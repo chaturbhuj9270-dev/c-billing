@@ -351,7 +351,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
             ),
             child: Icon(
               isPdf ? Icons.picture_as_pdf_outlined : Icons.table_chart_outlined,
-              color: AppColors.action(context),
+              color: AppColors.actionBright(context),
               size: 22,
             ),
           ),

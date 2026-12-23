@@ -8753,7 +8753,9 @@
       "invariants": [
         "The in-app UI typeface is Poppins. pubspec.yaml registers family Poppins with the bundled Thin through Black roman and italic files under assets/fonts/poppins/poppins/, and ThemeData.fontFamily is Poppins.",
         "Explicit TextStyle fontFamily values in lib/ and test/ use Poppins instead of Literata. Splash and login slogans stay TwinklingSlogan in Poppins italic w400 so the tagline treatment is unchanged.",
-        "Every in-app screen uses AppTheme.uiTextScale (0.90) through MaterialApp MediaQuery textScaler so Poppins stays optically consistent. System accessibility text size still multiplies on top.",
+        "Every in-app screen uses AppTheme.uiFontSize through MaterialApp MediaQuery textScaler: body text at uiTextScale (0.90), sizes above 14 shrink more, small labels never scale below 10. System accessibility text size still multiplies on top.",
+        "Green text and icons use AppColors.actionBright (same as action in light, brighter in dark); AppColors.action is for fills behind white labels. Switch colors come from switchTheme, not per-screen overrides. Exceptions: event/sales order mode switch and the bills-list returns switch.",
+        "GlassyBottomNavBar fill stays dark in dark theme so unselected labels are readable, and the bar is capped at 600 wide on tablets.",
         "Printed bill PDFs keep Helvetica plus Indic PNG rasterization. Barcode sticker preview/print keeps Roboto, and the sticker preview drops uiTextScale so it stays print-accurate. GST Tally PDF rupee amounts embed Poppins Regular, which includes U+20B9.",
         "Font swap and UI text scale are display-only: billing, ledger, FIFO, GST math, print column layout, and localization strings stay unchanged."
       ],

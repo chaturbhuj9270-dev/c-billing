@@ -291,9 +291,9 @@ class GroupedProduct {
     return null;
   }
 
-  /// Compact stock-card product-code badge: `#indexNo`, else barcode, else null.
+  /// Compact stock-card product-code value: catalog index, else barcode, else null.
   String? get productCodeBadge {
-    if (indexNo > 0) return '#$indexNo';
+    if (indexNo > 0) return '$indexNo';
     return barcode;
   }
 

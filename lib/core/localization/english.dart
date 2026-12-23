@@ -480,6 +480,9 @@ class EnglishLocalization {
   static const String totalAvailable = 'Total Available';
   static const String searchBatches = 'Search by company, price...';
   static const String productCode = 'Product Code';
+  static const String stockPackLabel = 'Pack';
+  static const String stockRackLabel = 'Rack';
+  static const String stockCodeLabel = 'Code';
   static const String noBatchesFound = 'No batches match your search';
 
   // ═══════════════════════════════════════════════════ Bill Details Dialog (Bills History) ═══════════════════════════════════════════════════

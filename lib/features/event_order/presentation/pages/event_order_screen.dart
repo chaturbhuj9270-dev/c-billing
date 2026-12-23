@@ -781,14 +781,14 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       color: isDark ? AppTheme.darkElevated : AppTheme.white,
       borderRadius: BorderRadius.circular(24),
       border: Border.all(
-        color: isDark ? AppTheme.darkBorder : AppTheme.grey200,
+        color: isDark ? AppTheme.darkBorder : AppColors.border(context),
       ),
     );
   }
 
   Widget _sectionHeading(IconData icon, String title, {Color? color}) {
     final isDark = AppColors.isDark(context);
-    final accent = color ?? AppColors.action(context);
+    final accent = color ?? AppColors.actionBright(context);
     return Row(
       children: [
         Container(
@@ -877,10 +877,14 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             children: [
               const Icon(Icons.celebration_rounded, size: 18),
               const SizedBox(width: 8),
-              Text(
+              Flexible(
+                child: Text(
                 AppLocalizations.of(
                   LanguageService.instance.currentLanguage,
                 ).eventBooking,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
@@ -892,10 +896,14 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             children: [
               const Icon(Icons.shopping_bag_rounded, size: 18),
               const SizedBox(width: 8),
-              Text(
+              Flexible(
+                child: Text(
                 AppLocalizations.of(
                   LanguageService.instance.currentLanguage,
                 ).salesOrder,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
@@ -1128,7 +1136,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                           hasValue ? Icons.check_circle_rounded : icon,
                           size: 20,
                           color: hasValue
-                              ? AppColors.action(context)
+                              ? AppColors.actionBright(context)
                               : AppColors.mutedText(context),
                         ),
                         const SizedBox(width: 10),
@@ -1193,7 +1201,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                   height: 48,
                   child: Icon(
                     Icons.add,
-                    color: AppColors.action(context),
+                    color: AppColors.actionBright(context),
                     size: 22,
                   ),
                 ),
@@ -1444,7 +1452,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
           child: SizedBox(
             width: 40,
             height: 40,
-            child: Icon(Icons.add, color: AppColors.action(context), size: 22),
+            child: Icon(Icons.add, color: AppColors.actionBright(context), size: 22),
           ),
         ),
       ),
@@ -1491,7 +1499,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                     l10n.tapToAddSubEvents,
                     style: TextStyle(
                       fontFamily: 'Poppins',
-                      color: AppTheme.grey400,
+                      color: AppColors.mutedText(context),
                       fontSize: 12,
                     ),
                   ),
@@ -1633,7 +1641,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                 Icon(
                                   Icons.calendar_today_rounded,
                                   size: 11,
-                                  color: AppTheme.grey,
+                                  color: AppColors.mutedText(context),
                                 ),
                                 const SizedBox(width: 4),
                                 Flexible(
@@ -1645,7 +1653,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontFamily: 'Poppins',
-                                      color: AppTheme.grey600,
+                                      color: AppColors.mutedText(context),
                                       fontSize: 11,
                                     ),
                                   ),
@@ -1654,7 +1662,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                 Icon(
                                   Icons.access_time_rounded,
                                   size: 11,
-                                  color: AppTheme.grey,
+                                  color: AppColors.mutedText(context),
                                 ),
                                 const SizedBox(width: 4),
                                 Flexible(
@@ -1666,7 +1674,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontFamily: 'Poppins',
-                                      color: AppTheme.grey600,
+                                      color: AppColors.mutedText(context),
                                       fontSize: 11,
                                     ),
                                   ),
@@ -1800,7 +1808,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                               subEvent.notes!,
                               style: TextStyle(
                                 fontFamily: 'Poppins',
-                                color: AppTheme.grey600,
+                                color: AppColors.mutedText(context),
                                 fontSize: 11,
                               ),
                               maxLines: 1,
@@ -1914,7 +1922,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                   fontFamily: 'Poppins',
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.action(context),
+                  color: AppColors.actionBright(context),
                 ),
               ),
             ],
@@ -2211,7 +2219,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                         hasItems
                             ? Icons.shopping_bag_rounded
                             : Icons.inventory_2_outlined,
-                        color: accent,
+                        color: AppColors.actionBright(context),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -2269,7 +2277,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             child: SizedBox(
               width: 48,
               height: 48,
-              child: Icon(Icons.add, color: accent, size: 22),
+              child: Icon(Icons.add, color: AppColors.actionBright(context), size: 22),
             ),
           ),
         ),
@@ -2400,9 +2408,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                             fontFamily: 'Poppins',
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.action(
-                              context,
-                            ).withValues(alpha: 0.8),
+                            color: AppColors.actionBright(context).withValues(alpha: 0.8),
                           ),
                         ),
                         Icon(
@@ -2453,7 +2459,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                 fontSize: 9,
                                 color: item.gstApplied
                                     ? AppTheme.orange700
-                                    : AppTheme.grey600,
+                                    : AppColors.mutedText(context),
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -2658,7 +2664,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               Icon(
                 Icons.handyman_outlined,
                 size: 18,
-                color: AppColors.action(context),
+                color: AppColors.actionBright(context),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -2677,7 +2683,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                 icon: const Icon(Icons.add, size: 18),
                 label: Text(l10n.add),
                 style: TextButton.styleFrom(
-                  foregroundColor: AppColors.action(context),
+                  foregroundColor: AppColors.actionBright(context),
                 ),
               ),
             ],
@@ -2888,7 +2894,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               ? DateFormat('dd/MM/yyyy').format(selectedDate)
               : 'Select Date',
           style: TextStyle(
-            color: selectedDate != null ? AppTheme.black : AppTheme.grey,
+            color: selectedDate != null ? AppTheme.black : AppColors.mutedText(context),
           ),
         ),
       ),
@@ -2931,7 +2937,6 @@ class _EventOrderScreenState extends State<EventOrderScreen>
           _customFieldValues[column.id] = newValue;
         });
       },
-      activeThumbColor: AppColors.action(context),
       contentPadding: EdgeInsets.zero,
     );
   }
@@ -2981,7 +2986,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
           color: isSelected ? null : AppColors.scaffold(context),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? AppTheme.transparent : AppTheme.grey300,
+            color: isSelected ? AppTheme.transparent : AppColors.border(context),
           ),
         ),
         child: Row(
@@ -3405,12 +3410,12 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                       labelText: 'Event Name *',
                       labelStyle: TextStyle(
                         fontFamily: 'Poppins',
-                        color: AppTheme.grey600,
+                        color: AppColors.mutedText(context),
                       ),
                       hintText: 'e.g., Haldi, Sangeet, Reception',
                       hintStyle: TextStyle(
                         fontFamily: 'Poppins',
-                        color: AppTheme.grey400,
+                        color: AppColors.mutedText(context),
                       ),
                       filled: true,
                       fillColor: AppColors.scaffold(context),
@@ -3432,12 +3437,12 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                       labelText: 'Charges *',
                       labelStyle: TextStyle(
                         fontFamily: 'Poppins',
-                        color: AppTheme.grey600,
+                        color: AppColors.mutedText(context),
                       ),
                       prefixText: '₹ ',
                       prefixStyle: TextStyle(
                         fontFamily: 'Poppins',
-                        color: AppTheme.grey600,
+                        color: AppColors.mutedText(context),
                       ),
                       filled: true,
                       fillColor: AppColors.scaffold(context),
@@ -3491,7 +3496,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                               children: [
                                 Icon(
                                   Icons.calendar_today,
-                                  color: AppTheme.grey600,
+                                  color: AppColors.mutedText(context),
                                   size: 18,
                                 ),
                                 const SizedBox(width: 8),
@@ -3542,7 +3547,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                               children: [
                                 Icon(
                                   Icons.access_time,
-                                  color: AppTheme.grey600,
+                                  color: AppColors.mutedText(context),
                                   size: 18,
                                 ),
                                 const SizedBox(width: 8),
@@ -3573,7 +3578,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                       labelText: 'Notes (Optional)',
                       labelStyle: TextStyle(
                         fontFamily: 'Poppins',
-                        color: AppTheme.grey600,
+                        color: AppColors.mutedText(context),
                       ),
                       filled: true,
                       fillColor: AppColors.scaffold(context),
@@ -3626,7 +3631,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                   'Cancel',
                   style: TextStyle(
                     fontFamily: 'Poppins',
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
               ),
@@ -3738,7 +3743,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             labelText: column.isRequired ? '${column.name} *' : column.name,
             labelStyle: TextStyle(
               fontFamily: 'Poppins',
-              color: AppTheme.grey600,
+              color: AppColors.mutedText(context),
             ),
             filled: true,
             fillColor: AppColors.scaffold(context),
@@ -3757,7 +3762,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             labelText: column.isRequired ? '${column.name} *' : column.name,
             labelStyle: TextStyle(
               fontFamily: 'Poppins',
-              color: AppTheme.grey600,
+              color: AppColors.mutedText(context),
             ),
             filled: true,
             fillColor: AppColors.scaffold(context),
@@ -3776,7 +3781,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             labelText: column.isRequired ? '${column.name} *' : column.name,
             labelStyle: TextStyle(
               fontFamily: 'Poppins',
-              color: AppTheme.grey600,
+              color: AppColors.mutedText(context),
             ),
             filled: true,
             fillColor: AppColors.scaffold(context),
@@ -3816,7 +3821,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             ),
             child: Row(
               children: [
-                Icon(Icons.calendar_today, color: AppTheme.grey600, size: 18),
+                Icon(Icons.calendar_today, color: AppColors.mutedText(context), size: 18),
                 const SizedBox(width: 12),
                 Text(
                   selectedDate != null
@@ -3826,7 +3831,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                     fontFamily: 'Poppins',
                     color: selectedDate != null
                         ? AppColors.primaryText(context)
-                        : AppTheme.grey600,
+                        : AppColors.mutedText(context),
                   ),
                 ),
               ],
@@ -3842,7 +3847,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             labelText: column.name,
             labelStyle: TextStyle(
               fontFamily: 'Poppins',
-              color: AppTheme.grey600,
+              color: AppColors.mutedText(context),
             ),
             filled: true,
             fillColor: AppColors.scaffold(context),
@@ -3878,7 +3883,6 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               fieldValues[column.id] = newValue;
             });
           },
-          activeThumbColor: AppColors.action(context),
           contentPadding: EdgeInsets.zero,
         );
     }
@@ -3910,7 +3914,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             onPressed: () => Navigator.pop(context),
             child: Text(
               'Cancel',
-              style: TextStyle(fontFamily: 'Poppins', color: AppTheme.grey600),
+              style: TextStyle(fontFamily: 'Poppins', color: AppColors.mutedText(context)),
             ),
           ),
           ElevatedButton(
@@ -4176,11 +4180,11 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                           labelText: 'Search Product',
                           labelStyle: TextStyle(
                             fontFamily: 'Poppins',
-                            color: AppTheme.grey600,
+                            color: AppColors.mutedText(context),
                           ),
                           prefixIcon: Icon(
                             Icons.search,
-                            color: AppTheme.grey600,
+                            color: AppColors.mutedText(context),
                           ),
                           filled: true,
                           fillColor: AppColors.scaffold(context),
@@ -4219,7 +4223,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                 style: TextStyle(
                                   fontFamily: 'Poppins',
                                   color: isSelected
-                                      ? AppColors.action(context)
+                                      ? AppColors.actionBright(context)
                                       : AppColors.primaryText(context),
                                   fontWeight: isSelected
                                       ? FontWeight.w600
@@ -4230,7 +4234,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                 '${MoneyFormat.amount(product.salesPrice)} | Stock: ${product.currentStock}',
                                 style: TextStyle(
                                   fontFamily: 'Poppins',
-                                  color: AppTheme.grey600,
+                                  color: AppColors.mutedText(context),
                                   fontSize: 12,
                                 ),
                               ),
@@ -4288,7 +4292,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                         labelText: 'Quantity *',
                         labelStyle: TextStyle(
                           fontFamily: 'Poppins',
-                          color: AppTheme.grey600,
+                          color: AppColors.mutedText(context),
                         ),
                         filled: true,
                         fillColor: AppColors.scaffold(context),
@@ -4311,12 +4315,12 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                         labelText: 'Rate *',
                         labelStyle: TextStyle(
                           fontFamily: 'Poppins',
-                          color: AppTheme.grey600,
+                          color: AppColors.mutedText(context),
                         ),
                         prefixText: '₹ ',
                         prefixStyle: TextStyle(
                           fontFamily: 'Poppins',
-                          color: AppTheme.grey600,
+                          color: AppColors.mutedText(context),
                         ),
                         filled: true,
                         fillColor: AppColors.scaffold(context),
@@ -4339,12 +4343,12 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                         labelText: 'Discount %',
                         labelStyle: TextStyle(
                           fontFamily: 'Poppins',
-                          color: AppTheme.grey600,
+                          color: AppColors.mutedText(context),
                         ),
                         suffixText: '%',
                         suffixStyle: TextStyle(
                           fontFamily: 'Poppins',
-                          color: AppTheme.grey600,
+                          color: AppColors.mutedText(context),
                         ),
                         filled: true,
                         fillColor: AppColors.scaffold(context),
@@ -4365,7 +4369,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                   'Cancel',
                   style: TextStyle(
                     fontFamily: 'Poppins',
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
               ),
@@ -4462,7 +4466,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             onPressed: () => Navigator.pop(context),
             child: Text(
               'Cancel',
-              style: TextStyle(fontFamily: 'Poppins', color: AppTheme.grey600),
+              style: TextStyle(fontFamily: 'Poppins', color: AppColors.mutedText(context)),
             ),
           ),
           ElevatedButton(
@@ -4760,7 +4764,7 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
                                           ? customer.name[0].toUpperCase()
                                           : '?',
                                       style: TextStyle(
-                                        color: accent,
+                                        color: AppColors.actionBright(context),
                                         fontWeight: FontWeight.w700,
                                         fontSize: 20,
                                       ),
@@ -4804,7 +4808,7 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
                                 if (selected)
                                   Icon(
                                     Icons.check_circle,
-                                    color: accent,
+                                    color: AppColors.actionBright(context),
                                     size: 22,
                                   ),
                               ],
@@ -5015,7 +5019,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                       decoration: InputDecoration(
                         hintText: 'Enter product code',
                         hintStyle: TextStyle(
-                          color: AppTheme.grey,
+                          color: AppColors.mutedText(context),
                           fontWeight: FontWeight.w400,
                           fontSize: 13,
                         ),
@@ -5139,7 +5143,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                           _l.noProductsFound,
                           style: TextStyle(
                             fontFamily: 'Poppins',
-                            color: AppTheme.grey600,
+                            color: AppColors.mutedText(context),
                           ),
                         ),
                       ],
@@ -5237,7 +5241,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                                               style: TextStyle(
                                                 fontFamily: 'Poppins',
                                                 fontSize: 11,
-                                                color: AppTheme.grey600,
+                                                color: AppColors.mutedText(context),
                                               ),
                                             ),
                                           ],
@@ -5323,7 +5327,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                           style: TextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 12,
-                            color: AppTheme.grey600,
+                            color: AppColors.mutedText(context),
                           ),
                         ),
                       ],
@@ -5350,7 +5354,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                       labelText: 'Qty',
                       labelStyle: TextStyle(
                         fontFamily: 'Poppins',
-                        color: AppTheme.grey600,
+                        color: AppColors.mutedText(context),
                         fontSize: 12,
                       ),
                       filled: true,
@@ -5377,7 +5381,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                       labelText: 'Rate',
                       labelStyle: TextStyle(
                         fontFamily: 'Poppins',
-                        color: AppTheme.grey600,
+                        color: AppColors.mutedText(context),
                         fontSize: 12,
                       ),
                       prefixText: '₹ ',
@@ -5404,7 +5408,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                       labelText: 'Disc%',
                       labelStyle: TextStyle(
                         fontFamily: 'Poppins',
-                        color: AppTheme.grey600,
+                        color: AppColors.mutedText(context),
                         fontSize: 12,
                       ),
                       filled: true,

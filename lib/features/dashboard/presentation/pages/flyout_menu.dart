@@ -906,10 +906,6 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
           Switch(
             value: _biometricLockEnabled,
             onChanged: _toggleBiometricLock,
-            activeThumbColor: AppTheme.white,
-            activeTrackColor: AppColors.action(context),
-            inactiveThumbColor: AppColors.mutedText(context),
-            inactiveTrackColor: AppColors.chipFill(context),
           ),
         ],
       ),
@@ -1406,7 +1402,7 @@ class _ThemeDialogState extends State<_ThemeDialog> {
           color: isCustom && !selected ? AppTheme.grey200 : color,
           shape: BoxShape.circle,
           border: Border.all(
-            color: selected ? color : AppTheme.grey300,
+            color: selected ? color : AppColors.border(context),
             width: selected ? 2.5 : 1,
           ),
           boxShadow: selected
@@ -1628,7 +1624,7 @@ class _LanguageDialog extends StatelessWidget {
                     nativeName,
                     style: TextStyle(
                       fontSize: 13,
-                      color: AppTheme.grey600,
+                      color: AppColors.mutedText(context),
                       fontFamily: 'Poppins',
                     ),
                   ),
@@ -1724,7 +1720,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                           ),
                           child: Icon(
                             Icons.settings_rounded,
-                            color: AppColors.action(context),
+                            color: AppColors.actionBright(context),
                             size: 24,
                           ),
                         ),
@@ -1763,7 +1759,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                             child: Icon(
                               Icons.fingerprint,
                               color: widget.canUseBiometrics
-                                  ? AppColors.action(context)
+                                  ? AppColors.actionBright(context)
                                   : AppColors.mutedText(context),
                               size: 24,
                             ),
@@ -1811,8 +1807,6 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                                     });
                                   }
                                 : null,
-                            activeThumbColor: AppTheme.white,
-                            activeTrackColor: AppColors.action(context),
                           ),
                         ],
                       ),
@@ -1824,7 +1818,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                         child: Text(
                           loc.close,
                           style: TextStyle(
-                            color: AppColors.action(context),
+                            color: AppColors.actionBright(context),
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.w600,
                           ),

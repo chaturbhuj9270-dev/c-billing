@@ -595,7 +595,6 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
   Widget _buildConfigBody() {
     final kind = _selected;
     final muted = AppColors.mutedText(context);
-    final action = AppColors.action(context);
 
     if (kind == null) {
       return Padding(
@@ -695,7 +694,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.calendar_month_rounded, size: 18, color: action),
+                  Icon(Icons.calendar_month_rounded, size: 18, color: AppColors.actionBright(context)),
                   const SizedBox(width: 8),
                   Text(
                     _rangeLabel,
@@ -821,7 +820,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
     final previewBtn = OutlinedButton.icon(
       onPressed: canRun ? _generate : null,
       style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.action(context),
+        foregroundColor: AppColors.actionBright(context),
         side: BorderSide(color: AppColors.border(context)),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -1051,7 +1050,7 @@ class _FormatCard extends StatelessWidget {
             children: [
               Icon(
                 format.icon,
-                color: selected ? action : AppColors.mutedText(context),
+                color: selected ? AppColors.actionBright(context) : AppColors.mutedText(context),
               ),
               const SizedBox(width: 8),
               Text(
@@ -1066,7 +1065,7 @@ class _FormatCard extends StatelessWidget {
               ),
               if (selected) ...[
                 const Spacer(),
-                Icon(Icons.check_circle_rounded, color: action, size: 18),
+                Icon(Icons.check_circle_rounded, color: AppColors.actionBright(context), size: 18),
               ],
             ],
           ),

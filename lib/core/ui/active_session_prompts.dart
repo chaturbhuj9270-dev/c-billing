@@ -305,7 +305,7 @@ class _DeviceChoiceCard extends StatelessWidget {
                     color: action.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(icon, color: action),
+                  child: Icon(icon, color: AppColors.actionBright(context)),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -341,7 +341,7 @@ class _DeviceChoiceCard extends StatelessWidget {
                         ? Icons.radio_button_checked_rounded
                         : Icons.radio_button_off_rounded,
                     size: 24,
-                    color: selected ? action : AppColors.mutedText(context),
+                    color: selected ? AppColors.actionBright(context) : AppColors.mutedText(context),
                   ),
                 ],
               ],

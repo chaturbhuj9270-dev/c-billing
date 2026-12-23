@@ -296,7 +296,7 @@ class _SupplierCard extends StatelessWidget {
     final showsPendingPanel = pendingPayable > 0.009 && onPayTap != null;
     final initial = fullName.isNotEmpty ? fullName[0].toUpperCase() : 'S';
 
-    final accent = Theme.of(context).primaryColor;
+    final accent = AppColors.actionBright(context);
     final isDark = AppColors.isDark(context);
 
     return Container(
@@ -476,7 +476,7 @@ class _SupplierCard extends StatelessWidget {
                                   fontWeight: FontWeight.w700,
                                   color: isSynced
                                       ? (isDark
-                                          ? AppColors.action(context)
+                                          ? AppColors.actionBright(context)
                                           : AppTheme.primaryLight)
                                       : AppTheme.toneAmber,
                                 ),
@@ -577,7 +577,7 @@ class _SupplierCard extends StatelessWidget {
                                   vertical: 10,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: accent,
+                                  color: AppColors.action(context),
                                   borderRadius: BorderRadius.circular(12),
                                   boxShadow: [
                                     BoxShadow(

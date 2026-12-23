@@ -1064,7 +1064,7 @@ class _BillingPageState extends State<BillingPage> {
                     '${_localizations.customerNotFoundFor} $phoneNumber',
                     style: TextStyle(
                       fontSize: 13,
-                      color: AppTheme.grey600,
+                      color: AppColors.mutedText(context),
                       fontFamily: 'Poppins',
                     ),
                   ),
@@ -1154,7 +1154,7 @@ class _BillingPageState extends State<BillingPage> {
             },
             child: Text(
               _localizations.cancel,
-              style: TextStyle(color: AppTheme.grey600, fontFamily: 'Poppins'),
+              style: TextStyle(color: AppColors.mutedText(context), fontFamily: 'Poppins'),
             ),
           ),
           TextButton(
@@ -2342,7 +2342,7 @@ class _BillingPageState extends State<BillingPage> {
                                     style: TextStyle(
                                       fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w800,
-                                      color: AppColors.action(context),
+                                      color: AppColors.actionBright(context),
                                     ),
                                   ),
                                 ],
@@ -2566,17 +2566,17 @@ class _BillingPageState extends State<BillingPage> {
           Expanded(
             child: OutlinedButton.icon(
               onPressed: _showHeldBillsSheet,
-              icon: Icon(Icons.inbox_outlined, size: 18, color: action),
+              icon: Icon(Icons.inbox_outlined, size: 18, color: AppColors.actionBright(context)),
               label: Text(
                 'Held ($_heldBillCount)',
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
-                  color: action,
+                  color: AppColors.actionBright(context),
                 ),
               ),
               style: OutlinedButton.styleFrom(
-                foregroundColor: action,
+                foregroundColor: AppColors.actionBright(context),
                 side: BorderSide(color: action.withValues(alpha: 0.45)),
                 padding: EdgeInsets.symmetric(vertical: compact ? 12 : 14),
                 shape: RoundedRectangleBorder(
@@ -3220,7 +3220,7 @@ class _BillingPageState extends State<BillingPage> {
                 child: OutlinedButton.icon(
                   onPressed: _billItems.isEmpty ? null : _showPrePrintPaymentQr,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: action,
+                    foregroundColor: AppColors.actionBright(context),
                     disabledForegroundColor: action.withValues(alpha: 0.4),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     side: BorderSide(
@@ -3303,7 +3303,7 @@ class _BillingPageState extends State<BillingPage> {
             fontSize: 12,
             fontWeight: FontWeight.w700,
             color: selected
-                ? (dark ? AppTheme.white : AppColors.action(context))
+                ? (dark ? AppTheme.white : AppColors.actionBright(context))
                 : AppColors.secondaryText(context),
           ),
         ),
@@ -3549,7 +3549,7 @@ class _BillingPageState extends State<BillingPage> {
             childrenPadding: const EdgeInsets.fromLTRB(0, 0, 0, 8),
             leading: Icon(
               Icons.tune_rounded,
-              color: AppColors.action(context),
+              color: AppColors.actionBright(context),
               size: 22,
             ),
             title: Text(
@@ -3629,7 +3629,7 @@ class _BillingPageState extends State<BillingPage> {
                 Icon(
                   Icons.handyman_outlined,
                   size: 18,
-                  color: AppColors.action(context),
+                  color: AppColors.actionBright(context),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -3776,7 +3776,7 @@ class _BillingPageState extends State<BillingPage> {
             childrenPadding: EdgeInsets.zero,
             leading: Icon(
               Icons.person_outline_rounded,
-              color: AppColors.action(context),
+              color: AppColors.actionBright(context),
               size: 22,
             ),
             title: Text(
@@ -4026,7 +4026,7 @@ class _BillingPageState extends State<BillingPage> {
                       children: [
                         Icon(
                           Icons.add,
-                          color: AppColors.action(context),
+                          color: AppColors.actionBright(context),
                           size: 18,
                         ),
                         SizedBox(width: 2),
@@ -4036,7 +4036,7 @@ class _BillingPageState extends State<BillingPage> {
                             fontFamily: 'Poppins',
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            color: AppColors.action(context),
+                            color: AppColors.actionBright(context),
                           ),
                         ),
                       ],
@@ -4121,7 +4121,7 @@ class _BillingPageState extends State<BillingPage> {
                                   Icon(
                                     Icons.phone_rounded,
                                     size: 12,
-                                    color: AppTheme.grey,
+                                    color: AppColors.mutedText(context),
                                   ),
                                   const SizedBox(width: 3),
                                   Text(
@@ -4129,7 +4129,7 @@ class _BillingPageState extends State<BillingPage> {
                                     style: TextStyle(
                                       fontFamily: 'Poppins',
                                       fontSize: 12,
-                                      color: AppTheme.grey600,
+                                      color: AppColors.mutedText(context),
                                     ),
                                   ),
                                 ],
@@ -5347,7 +5347,7 @@ class _BillingPageState extends State<BillingPage> {
                                           fontFamily: 'Poppins',
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
-                                          color: AppColors.action(context),
+                                          color: AppColors.actionBright(context),
                                         ),
                                       ),
                                       const SizedBox(width: 4),
@@ -5613,7 +5613,7 @@ class _BillingPageState extends State<BillingPage> {
               Icon(
                 Icons.confirmation_number_outlined,
                 size: 16,
-                color: AppColors.action(context),
+                color: AppColors.actionBright(context),
               ),
               const SizedBox(width: 6),
               Text(
@@ -5794,7 +5794,7 @@ class _BillingPageState extends State<BillingPage> {
                 : Border.all(
                     color: enabled
                         ? AppColors.action(context).withValues(alpha: 0.2)
-                        : AppTheme.grey300,
+                        : AppColors.border(context),
                   ),
           ),
           child: Text(
@@ -5806,8 +5806,8 @@ class _BillingPageState extends State<BillingPage> {
               color: selected
                   ? AppTheme.white
                   : enabled
-                  ? AppColors.action(context)
-                  : AppTheme.grey,
+                  ? AppColors.actionBright(context)
+                  : AppColors.mutedText(context),
             ),
           ),
         ),
@@ -5986,7 +5986,7 @@ class _BillingPageState extends State<BillingPage> {
                     border: Border.all(
                       color: isCustomValue
                           ? AppTheme.paletteFF7B68EE
-                          : AppTheme.grey300,
+                          : AppColors.border(context),
                     ),
                   ),
                   child: Row(
@@ -5997,7 +5997,7 @@ class _BillingPageState extends State<BillingPage> {
                         size: 10,
                         color: isCustomValue
                             ? AppTheme.white
-                            : AppTheme.grey600,
+                            : AppColors.mutedText(context),
                       ),
                       const SizedBox(width: 3),
                       Text(
@@ -6008,7 +6008,7 @@ class _BillingPageState extends State<BillingPage> {
                           fontWeight: FontWeight.w600,
                           color: isCustomValue
                               ? AppTheme.white
-                              : AppTheme.grey600,
+                              : AppColors.mutedText(context),
                         ),
                       ),
                     ],
@@ -6109,7 +6109,7 @@ class _BillingPageState extends State<BillingPage> {
                     suffixStyle: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 14,
-                      color: AppTheme.grey600,
+                      color: AppColors.mutedText(context),
                     ),
                     filled: true,
                     fillColor: AppColors.scaffold(context),
@@ -6135,7 +6135,7 @@ class _BillingPageState extends State<BillingPage> {
                       fontFamily: 'Poppins',
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.action(context),
+                      color: AppColors.actionBright(context),
                     ),
                   ),
                 ),
@@ -6145,7 +6145,7 @@ class _BillingPageState extends State<BillingPage> {
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 11,
-                    color: AppTheme.grey,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
               ],
@@ -6157,7 +6157,7 @@ class _BillingPageState extends State<BillingPage> {
                   _localizations.cancel,
                   style: TextStyle(
                     fontFamily: 'Poppins',
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
               ),
@@ -6325,7 +6325,7 @@ class _BillingPageState extends State<BillingPage> {
                         style: TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12,
-                          color: AppTheme.grey600,
+                          color: AppColors.mutedText(context),
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -6359,7 +6359,7 @@ class _BillingPageState extends State<BillingPage> {
                             style: TextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 11,
-                              color: AppTheme.grey,
+                              color: AppColors.mutedText(context),
                             ),
                           ),
                           Text(
@@ -6386,7 +6386,7 @@ class _BillingPageState extends State<BillingPage> {
                             style: TextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 11,
-                              color: AppTheme.grey,
+                              color: AppColors.mutedText(context),
                             ),
                           ),
                           Text(
@@ -6442,7 +6442,7 @@ class _BillingPageState extends State<BillingPage> {
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(color: AppTheme.grey300),
+                      borderSide: BorderSide(color: AppColors.border(context)),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -6508,7 +6508,7 @@ class _BillingPageState extends State<BillingPage> {
                   _localizations.cancel,
                   style: TextStyle(
                     fontFamily: 'Poppins',
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -6582,7 +6582,6 @@ class _BillingPageState extends State<BillingPage> {
   }
 
   Widget _buildExtraChargesSection({bool compact = false}) {
-    final action = AppColors.action(context);
     return Container(
       margin: compact
           ? const EdgeInsets.fromLTRB(0, 0, 0, 12)
@@ -6651,20 +6650,6 @@ class _BillingPageState extends State<BillingPage> {
                       }
                     });
                   },
-                  activeThumbColor: AppTheme.white,
-                  activeTrackColor: action,
-                  inactiveThumbColor: AppColors.isDark(context)
-                      ? AppTheme.grey
-                      : AppTheme.white,
-                  inactiveTrackColor: AppColors.isDark(context)
-                      ? AppTheme.white24
-                      : AppTheme.grey300,
-                  trackOutlineColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.selected)) {
-                      return AppTheme.transparent;
-                    }
-                    return AppColors.border(context);
-                  }),
                 ),
               ],
             ),
@@ -6786,13 +6771,13 @@ class _BillingPageState extends State<BillingPage> {
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
                       onPressed: _addExtraChargeRow,
-                      icon: Icon(Icons.add_rounded, size: 18, color: action),
+                      icon: Icon(Icons.add_rounded, size: 18, color: AppColors.actionBright(context)),
                       label: Text(
                         'Add charge',
                         style: TextStyle(
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
-                          color: action,
+                          color: AppColors.actionBright(context),
                         ),
                       ),
                     ),
@@ -6881,7 +6866,7 @@ class _BillingPageState extends State<BillingPage> {
                     style: TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 14,
-                      color: AppColors.action(context),
+                      color: AppColors.actionBright(context),
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -6954,7 +6939,7 @@ class _BillingPageState extends State<BillingPage> {
                                 ? _localizations.enterPercent
                                 : _localizations.enterAmount,
                             hintStyle: TextStyle(
-                              color: AppTheme.grey400,
+                              color: AppColors.mutedText(context),
                               fontSize: 12,
                             ),
                             contentPadding: const EdgeInsets.symmetric(
@@ -6967,7 +6952,7 @@ class _BillingPageState extends State<BillingPage> {
                                     icon: Icon(
                                       Icons.clear_rounded,
                                       size: 16,
-                                      color: AppTheme.grey,
+                                      color: AppColors.mutedText(context),
                                     ),
                                     onPressed: () {
                                       _discountController.clear();
@@ -7055,7 +7040,7 @@ class _BillingPageState extends State<BillingPage> {
                     fontFamily: 'Poppins',
                     fontSize: 11,
                     fontStyle: FontStyle.italic,
-                    color: AppTheme.grey600,
+                    color: AppColors.mutedText(context),
                   ),
                 ),
               ),
@@ -7325,7 +7310,7 @@ class _BillingPageState extends State<BillingPage> {
                             style: TextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 12,
-                              color: AppTheme.grey600,
+                              color: AppColors.mutedText(context),
                             ),
                           ),
                         ],
@@ -7415,7 +7400,7 @@ class _BillingPageState extends State<BillingPage> {
           color: isSelected ? null : AppColors.scaffold(context),
           borderRadius: BorderRadius.circular(25),
           border: Border.all(
-            color: isSelected ? AppTheme.transparent : AppTheme.grey300,
+            color: isSelected ? AppTheme.transparent : AppColors.border(context),
             width: 1,
           ),
           boxShadow: isSelected
@@ -7443,7 +7428,7 @@ class _BillingPageState extends State<BillingPage> {
               child: Icon(
                 icon,
                 size: 14,
-                color: isSelected ? AppTheme.white : AppTheme.grey600,
+                color: isSelected ? AppTheme.white : AppColors.mutedText(context),
               ),
             ),
             const SizedBox(width: 8),
@@ -7538,7 +7523,7 @@ class _BillingPageState extends State<BillingPage> {
                         style: TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 11,
-                          color: AppTheme.grey600,
+                          color: AppColors.mutedText(context),
                         ),
                       ),
                     ],
@@ -7705,12 +7690,12 @@ class _BillingPageState extends State<BillingPage> {
                                     fontFamily: 'Poppins',
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
-                                    color: AppTheme.grey,
+                                    color: AppColors.mutedText(context),
                                   ),
                                   hintText: '0.00',
                                   hintStyle: TextStyle(
                                     fontFamily: 'Poppins',
-                                    color: AppTheme.grey400,
+                                    color: AppColors.mutedText(context),
                                   ),
                                   errorText: _receivedExceedsTotal
                                       ? 'Cannot exceed ${MoneyFormat.rupee(_finalAmount)}'
@@ -7973,7 +7958,7 @@ class _BillingPageState extends State<BillingPage> {
             Icon(
               icon,
               size: 14,
-              color: isSelected ? AppTheme.white : AppTheme.grey600,
+              color: isSelected ? AppTheme.white : AppColors.mutedText(context),
             ),
             const SizedBox(width: 4),
             Text(
@@ -7982,7 +7967,7 @@ class _BillingPageState extends State<BillingPage> {
                 fontFamily: 'Poppins',
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: isSelected ? AppTheme.white : AppTheme.grey600,
+                color: isSelected ? AppTheme.white : AppColors.mutedText(context),
               ),
             ),
           ],
@@ -8012,7 +7997,7 @@ class _BillingPageState extends State<BillingPage> {
               : AppColors.chipFill(context),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? AppColors.action(context) : AppTheme.grey300,
+            color: isSelected ? AppColors.action(context) : AppColors.border(context),
           ),
         ),
         child: Text(
@@ -8586,7 +8571,7 @@ class _BillingPageState extends State<BillingPage> {
           decoration: BoxDecoration(
             color: AppColors.chipFill(context),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.grey200),
+            border: Border.all(color: AppColors.border(context)),
           ),
           child: Center(
             child: Container(
@@ -8651,7 +8636,7 @@ class _BillingPageState extends State<BillingPage> {
                       fontFamily: 'Poppins',
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
-                      color: AppColors.action(context),
+                      color: AppColors.actionBright(context),
                     ),
                   ),
                 ),
@@ -8746,7 +8731,7 @@ class _BillingPageState extends State<BillingPage> {
                         Icon(
                           Icons.qr_code_2_rounded,
                           size: 18,
-                          color: AppColors.action(context),
+                          color: AppColors.actionBright(context),
                         ),
                         const SizedBox(width: 6),
                         Text(
@@ -9057,7 +9042,7 @@ class _CustomerPickerBottomSheetState
                             widget.localizations.noCustomersFound,
                             style: TextStyle(
                               fontFamily: 'Poppins',
-                              color: AppTheme.grey600,
+                              color: AppColors.mutedText(context),
                             ),
                           ),
                           if (widget.onAddNew != null) ...[
@@ -9141,7 +9126,7 @@ class _CustomerPickerBottomSheetState
                                             customer['contact'] ?? '-',
                                             style: TextStyle(
                                               fontFamily: 'Poppins',
-                                              color: AppTheme.grey600,
+                                              color: AppColors.mutedText(context),
                                               fontSize: 12,
                                             ),
                                           ),

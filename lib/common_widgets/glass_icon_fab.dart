@@ -73,7 +73,7 @@ class GlassIconFab extends StatelessWidget {
                       child: Icon(
                         Icons.add_rounded,
                         size: 30,
-                        color: isDark ? AppTheme.white : AppColors.action(context),
+                        color: isDark ? AppTheme.white : AppColors.actionBright(context),
                       ),
                     ),
                   ),

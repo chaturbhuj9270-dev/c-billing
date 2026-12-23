@@ -658,7 +658,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                 signatureController.dispose();
                 Navigator.of(context).pop(false);
               },
-              child: Text('Cancel', style: TextStyle(color: AppTheme.grey600)),
+              child: Text('Cancel', style: TextStyle(color: AppColors.mutedText(context))),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -978,7 +978,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
               SizedBox(height: 12),
               Text(
                 _localizations.uploadingQrCode,
-                style: TextStyle(color: AppTheme.grey600, fontSize: 14),
+                style: TextStyle(color: AppColors.mutedText(context), fontSize: 14),
               ),
             ],
           ),
@@ -1016,7 +1016,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                         const SizedBox(height: 8),
                         Text(
                           'Failed to load QR code',
-                          style: TextStyle(color: AppTheme.grey600),
+                          style: TextStyle(color: AppColors.mutedText(context)),
                         ),
                       ],
                     ),
@@ -1073,7 +1073,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
           color: AppColors.chipFill(context),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: AppTheme.grey300,
+            color: AppColors.border(context),
             style: BorderStyle.solid,
           ),
         ),
@@ -1094,7 +1094,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
               SizedBox(height: 4),
               Text(
                 'Tap to select image',
-                style: TextStyle(color: AppTheme.grey, fontSize: 12),
+                style: TextStyle(color: AppColors.mutedText(context), fontSize: 12),
               ),
             ],
           ),
@@ -1120,7 +1120,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
               SizedBox(height: 12),
               Text(
                 _localizations.uploadingLogo,
-                style: TextStyle(color: AppTheme.grey600, fontSize: 14),
+                style: TextStyle(color: AppColors.mutedText(context), fontSize: 14),
               ),
             ],
           ),
@@ -1158,7 +1158,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                         const SizedBox(height: 8),
                         Text(
                           'Failed to load logo',
-                          style: TextStyle(color: AppTheme.grey600),
+                          style: TextStyle(color: AppColors.mutedText(context)),
                         ),
                       ],
                     ),
@@ -1233,7 +1233,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
               SizedBox(height: 4),
               Text(
                 'Tap to select image',
-                style: TextStyle(color: AppTheme.grey, fontSize: 12),
+                style: TextStyle(color: AppColors.mutedText(context), fontSize: 12),
               ),
             ],
           ),
@@ -1259,7 +1259,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
               SizedBox(height: 12),
               Text(
                 _localizations.uploadingSignature,
-                style: TextStyle(color: AppTheme.grey600, fontSize: 14),
+                style: TextStyle(color: AppColors.mutedText(context), fontSize: 14),
               ),
             ],
           ),
@@ -1296,7 +1296,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                         const SizedBox(height: 8),
                         Text(
                           'Failed to load signature',
-                          style: TextStyle(color: AppTheme.grey600),
+                          style: TextStyle(color: AppColors.mutedText(context)),
                         ),
                       ],
                     ),
