@@ -136,7 +136,7 @@ class _PurchaseCompanyPickBodyState extends State<_PurchaseCompanyPickBody> {
                         : l.noCompaniesFound,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: AppColors.mutedText(context),
                     ),
                   ),
@@ -197,7 +197,7 @@ class _PurchaseCompanyPickBodyState extends State<_PurchaseCompanyPickBody> {
                                     ? name.substring(0, 1).toUpperCase()
                                     : 'C',
                                 style: TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   fontWeight: FontWeight.w800,
                                   fontSize: 18,
                                   color: action,
@@ -210,7 +210,7 @@ class _PurchaseCompanyPickBodyState extends State<_PurchaseCompanyPickBody> {
                             child: Text(
                               name,
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w700,
                                 fontSize: 15,
                                 color: AppColors.primaryText(context),

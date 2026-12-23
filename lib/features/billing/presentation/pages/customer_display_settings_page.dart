@@ -92,7 +92,7 @@ class _CustomerDisplaySettingsPageState extends State<CustomerDisplaySettingsPag
                         status,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
                           color: AppColors.primaryText(context),
                         ),
@@ -102,7 +102,7 @@ class _CustomerDisplaySettingsPageState extends State<CustomerDisplaySettingsPag
                         _loc.remoteQrScanHint,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 13,
                           color: AppColors.mutedText(context),
                         ),

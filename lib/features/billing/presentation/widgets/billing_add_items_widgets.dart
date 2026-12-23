@@ -427,7 +427,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                       Text(
                         productName,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                           color: AppColors.primaryText(context),
@@ -439,7 +439,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                         Text(
                           companyName,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 12,
                             color: AppTheme.grey600,
                           ),
@@ -465,7 +465,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                       Text(
                         'Price: ${MoneyFormat.rupee(displayPrice)}/$selectedSellUnit',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w600,
                           color: AppColors.accent(context),
                         ),
@@ -473,7 +473,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                       Text(
                         '${widget.localizations.stock}: $maxStock ${unit ?? ''}',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 13,
                           color: AppTheme.grey600,
                         ),
@@ -509,7 +509,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                 child: Text(
                                   (unit ?? 'PCS').toUpperCase(),
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontWeight: FontWeight.w600,
                                     color: selectedSellUnit == unit
                                         ? AppTheme.white
@@ -539,7 +539,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                   child: Text(
                                     innerUnit.toUpperCase(),
                                     style: TextStyle(
-                                      fontFamily: 'Literata',
+                                      fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w600,
                                       color: selectedSellUnit == innerUnit
                                           ? AppTheme.white
@@ -567,7 +567,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                   child: Text(
                                     packUnit.toUpperCase(),
                                     style: TextStyle(
-                                      fontFamily: 'Literata',
+                                      fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w600,
                                       color: selectedSellUnit == packUnit
                                           ? AppTheme.white
@@ -595,7 +595,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                   child: Text(
                                     subUnit.toUpperCase(),
                                     style: TextStyle(
-                                      fontFamily: 'Literata',
+                                      fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w600,
                                       color: selectedSellUnit == subUnit
                                           ? AppTheme.white
@@ -667,7 +667,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                         },
                         onChanged: (_) => validateQty(),
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                         ),
@@ -753,7 +753,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                           Text(
                             'Line total',
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: AppColors.mutedText(context),
@@ -762,7 +762,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                           Text(
                             MoneyFormat.rupee(lineTotal),
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
                               color: AppColors.action(context),
@@ -798,7 +798,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                 label: Text(
                   widget.localizations.delete,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     color: AppTheme.red700,
                   ),
                 ),
@@ -810,7 +810,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                 child: Text(
                   widget.localizations.cancel,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     color: AppTheme.grey600,
                   ),
                 ),
@@ -874,7 +874,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                       ? widget.localizations.update
                       : widget.localizations.addToBill,
                   style: const TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -1064,7 +1064,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                     child: Text(
                       '$_totalItems ${widget.localizations.items.toLowerCase()}',
                       style: const TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 12,
                         color: AppTheme.white,
                         fontWeight: FontWeight.w700,
@@ -1080,7 +1080,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
               controller: _searchController,
               onChanged: _filterProducts,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 14,
                 color: AppColors.primaryText(context),
               ),
@@ -1142,7 +1142,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                           Text(
                             widget.localizations.noProductsFound,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               color: AppTheme.grey600,
                             ),
                           ),
@@ -1201,7 +1201,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                             color: AppColors.action(context),
                                             fontWeight: FontWeight.w700,
                                             fontSize: 14,
-                                            fontFamily: 'Literata',
+                                            fontFamily: 'Poppins',
                                           ),
                                         ),
                                       ),
@@ -1216,7 +1216,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                           Text(
                                             group.productName,
                                             style: TextStyle(
-                                              fontFamily: 'Literata',
+                                              fontFamily: 'Poppins',
                                               fontWeight: FontWeight.w600,
                                               fontSize: 14,
                                               color: AppColors.primaryText(
@@ -1246,7 +1246,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                                   child: Text(
                                                     '${widget.localizations.medicineLocationLabel}: ${group.storageLocation!.trim()}',
                                                     style: TextStyle(
-                                                      fontFamily: 'Literata',
+                                                      fontFamily: 'Poppins',
                                                       fontSize: 12,
                                                       fontWeight:
                                                           FontWeight.w600,
@@ -1270,7 +1270,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                             Text(
                                               group.allCompanyNames.join(', '),
                                               style: TextStyle(
-                                                fontFamily: 'Literata',
+                                                fontFamily: 'Poppins',
                                                 fontSize: 11,
                                                 color: AppColors.mutedText(
                                                   context,
@@ -1287,7 +1287,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                               Text(
                                                 group.priceRangeDisplay,
                                                 style: TextStyle(
-                                                  fontFamily: 'Literata',
+                                                  fontFamily: 'Poppins',
                                                   fontWeight: FontWeight.w700,
                                                   fontSize: 13,
                                                   color: AppColors.action(context),
@@ -1313,7 +1313,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                                   child: Text(
                                                     '${group.batches.length} ${widget.localizations.variants}',
                                                     style: TextStyle(
-                                                      fontFamily: 'Literata',
+                                                      fontFamily: 'Poppins',
                                                       fontSize: 9,
                                                       fontWeight:
                                                           FontWeight.w700,
@@ -1350,7 +1350,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                                 child: Text(
                                                   '${group.totalStock} left',
                                                   style: TextStyle(
-                                                    fontFamily: 'Literata',
+                                                    fontFamily: 'Poppins',
                                                     fontSize: 10,
                                                     fontWeight: FontWeight.w600,
                                                     color: group.totalStock > 10
@@ -1415,7 +1415,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                             Text(
                                               '$qtyInBill',
                                               style: const TextStyle(
-                                                fontFamily: 'Literata',
+                                                fontFamily: 'Poppins',
                                                 color: AppTheme.white,
                                                 fontWeight: FontWeight.w700,
                                                 fontSize: 13,
@@ -1460,7 +1460,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
             leading: Text(
               '$_totalItems ${widget.localizations.items.toLowerCase()}',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 color: AppColors.mutedText(context),
               ),
@@ -1862,7 +1862,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                       Text(
                         batch.productName,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                           color: AppColors.primaryText(context),
@@ -1874,7 +1874,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                         Text(
                           batch.companyName,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 12,
                             color: AppTheme.grey600,
                           ),
@@ -1900,7 +1900,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                       Text(
                         'Price: ${MoneyFormat.rupee(_displaySellPrice(batch))}/$_selectedSellUnit',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w600,
                           color: AppColors.accent(context),
                         ),
@@ -1908,7 +1908,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                       Text(
                         '${widget.localizations.stock}: $maxStock',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 13,
                           color: AppTheme.grey600,
                         ),
@@ -1960,7 +1960,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                         textAlign: TextAlign.center,
                         onChanged: (_) => validateQty(),
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                         ),
@@ -2041,7 +2041,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                 label: Text(
                   widget.localizations.delete,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     color: AppTheme.red700,
                   ),
                 ),
@@ -2053,7 +2053,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                 child: Text(
                   widget.localizations.cancel,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     color: AppTheme.grey600,
                   ),
                 ),
@@ -2105,7 +2105,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                 child: Text(
                   widget.localizations.update,
                   style: const TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -2149,7 +2149,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                     child: Text(
                       '#${widget.productCode}',
                       style: const TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.white,
@@ -2188,7 +2188,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                           '${widget.localizations.medicineLocationLabel}: ${widget.storageLocation!.trim()}',
                           key: const Key('batch_sheet_storage_location'),
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: AppColors.accent(context),
@@ -2232,7 +2232,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                   controller: _batchSearchController,
                   onChanged: _filterBatches,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 14,
                     color: AppColors.primaryText(context),
                   ),
@@ -2281,7 +2281,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                   Text(
                     widget.localizations.availableEntries,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: AppColors.secondaryText(context),
@@ -2299,7 +2299,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                     child: Text(
                       '${_filteredBatches.length}',
                       style: const TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
                         color: AppTheme.white,
@@ -2316,7 +2316,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                       child: Text(
                         widget.localizations.noBatchesFound,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           color: AppColors.mutedText(context),
                         ),
                       ),
@@ -2381,7 +2381,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
             child: Text(
               unit.toUpperCase(),
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
                 color: selected
@@ -2439,7 +2439,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                       child: Text(
                         initial,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w800,
                           fontSize: 16,
                           color: AppColors.action(context),
@@ -2456,7 +2456,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                                 ? batch.companyName
                                 : '-',
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontWeight: FontWeight.w700,
                               fontSize: 15,
                               color: AppColors.primaryText(context),
@@ -2467,7 +2467,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                           Text(
                             '${widget.localizations.purchasedOn} ${DateFormat('dd MMM yyyy').format(batch.purchaseDate)}',
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 12,
                               color: AppColors.mutedText(context),
                             ),
@@ -2482,7 +2482,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                   Text(
                     '✓ $existingQty in bill',
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: AppColors.action(context),
@@ -2565,7 +2565,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                     Text(
                       widget.localizations.quantity,
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
                         color: AppColors.primaryText(context),
@@ -2575,7 +2575,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                     Text(
                       'Max ${Qty.formatDisplay(maxDisplay)} $_selectedSellUnit',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 12,
                         height: 1.2,
                         color: AppColors.mutedText(context),
@@ -2623,7 +2623,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                         },
                         onChanged: (_) => _validateQuantity(),
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                           color: AppColors.primaryText(context),
@@ -2640,7 +2640,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                       child: Text(
                         _selectedSellUnit,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: AppColors.mutedText(context),
@@ -2664,7 +2664,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
               child: Text(
                 _qtyError!,
                 style: const TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 11,
                   color: AppTheme.error,
                 ),
@@ -2743,7 +2743,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 10,
                 color: AppColors.mutedText(context),
               ),
@@ -2754,7 +2754,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w800,
                 fontSize: 14,
                 color: valueColor,

@@ -136,7 +136,7 @@ class ProductSummaryWidget extends StatelessWidget {
           Text(
             value,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w800,
               fontSize: 15,
               color: valueColor ?? AppTheme.white,
@@ -146,7 +146,7 @@ class ProductSummaryWidget extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w400,
               fontSize: 10,
               color: AppTheme.white.withValues(alpha: 0.7),

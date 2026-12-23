@@ -235,7 +235,7 @@ class BillItemsLineList extends StatelessWidget {
                       child: Text(
                         '${index + 1}',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
                           color: AppTheme.grey600,
@@ -252,7 +252,7 @@ class BillItemsLineList extends StatelessWidget {
                         Text(
                           item.productName,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w600,
                             fontSize: 12,
                             color: AppColors.primaryText(context),
@@ -299,7 +299,7 @@ class BillItemsLineList extends StatelessWidget {
                                   return MoneyFormat.rupee(p);
                                 }(),
                                 style: TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.action(
@@ -332,7 +332,7 @@ class BillItemsLineList extends StatelessWidget {
                                         ? '${(item.cgstPercent + item.sgstPercent).toStringAsFixed(0)}%'
                                         : localizations.lineGstOffHint,
                                     style: TextStyle(
-                                      fontFamily: 'Literata',
+                                      fontFamily: 'Poppins',
                                       fontSize: 9,
                                       color: item.gstApplied
                                           ? AppTheme.orange700
@@ -528,7 +528,7 @@ class BillItemsLineList extends StatelessWidget {
                       MoneyFormat.rupee(item.subtotal),
                       textAlign: TextAlign.right,
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
                         color: AppColors.accent(context),
@@ -655,7 +655,7 @@ void showEditBillItemSellPriceDialog({
                     Text(
                       '${localizations.edit} ${localizations.price}',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primaryText(context),
@@ -664,7 +664,7 @@ void showEditBillItemSellPriceDialog({
                     Text(
                       item.productName,
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 12,
                         color: AppTheme.grey600,
                       ),
@@ -697,7 +697,7 @@ void showEditBillItemSellPriceDialog({
                         Text(
                           localizations.quantity,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 11,
                             color: AppTheme.grey,
                           ),
@@ -705,7 +705,7 @@ void showEditBillItemSellPriceDialog({
                         Text(
                           item.displayQuantity,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
                             fontSize: 16,
                             color: AppColors.accent(context),
@@ -724,7 +724,7 @@ void showEditBillItemSellPriceDialog({
                         Text(
                           localizations.subtotal,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 11,
                             color: AppTheme.grey,
                           ),
@@ -739,7 +739,7 @@ void showEditBillItemSellPriceDialog({
                             return MoneyFormat.rupee(line);
                           }(),
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
                             fontSize: 16,
                             color: AppTheme.blue700,
@@ -758,7 +758,7 @@ void showEditBillItemSellPriceDialog({
                 autofocus: true,
                 onChanged: (_) => validatePrice(),
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
                   color: AppColors.accent(context),
@@ -766,7 +766,7 @@ void showEditBillItemSellPriceDialog({
                 decoration: InputDecoration(
                   prefixText: '₹ ',
                   prefixStyle: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
                     color: AppColors.accent(context),
@@ -831,7 +831,7 @@ void showEditBillItemSellPriceDialog({
               label: Text(
                 localizations.reset,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   color: AppTheme.orange700,
                   fontWeight: FontWeight.w600,
                 ),
@@ -843,7 +843,7 @@ void showEditBillItemSellPriceDialog({
               child: Text(
                 localizations.cancel,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   color: AppTheme.grey600,
                   fontWeight: FontWeight.w500,
                 ),
@@ -881,7 +881,7 @@ void showEditBillItemSellPriceDialog({
               child: Text(
                 localizations.update,
                 style: const TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1065,7 +1065,7 @@ class _InlineBillQuantityFieldState extends State<InlineBillQuantityField> {
               ],
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 11,
                 color: AppColors.accent(context),
@@ -1088,7 +1088,7 @@ class _InlineBillQuantityFieldState extends State<InlineBillQuantityField> {
             Text(
               ' $unitSuffix',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
                 fontSize: 9,
                 color: AppColors.accent(context),

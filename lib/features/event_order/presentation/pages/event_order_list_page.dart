@@ -255,7 +255,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             label: Text(
               '$_unsyncedCount',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
                 fontSize: 12,
                 color: AppTheme.toneAmber,
@@ -521,7 +521,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 color: isActive
                     ? AppTheme.white
                     : AppColors.primaryText(context),
@@ -535,7 +535,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                 color: isActive
                     ? AppTheme.white.withValues(alpha: 0.85)
                     : AppColors.secondaryText(context),
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
               ),
               textAlign: TextAlign.center,
@@ -575,7 +575,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                         );
                       },
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 14,
                         color: AppColors.primaryText(context),
                       ),
@@ -585,7 +585,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                         ).searchEventsOrOrders,
                         hintStyle: TextStyle(
                           color: AppColors.mutedText(context),
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                         prefixIcon: Icon(
                           Icons.search_rounded,
@@ -657,7 +657,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: _primaryColor,
                       ),
                     ),
@@ -677,7 +677,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                 icon: const Icon(Icons.filter_alt_off_rounded, size: 16),
                 label: const Text(
                   'Clear status',
-                  style: TextStyle(fontFamily: 'Literata', fontSize: 12),
+                  style: TextStyle(fontFamily: 'Poppins', fontSize: 12),
                 ),
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.secondaryText(context),
@@ -774,7 +774,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               color: AppColors.primaryText(context),
             ),
           ),
@@ -785,7 +785,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             ).tapToCreateFirstOrder,
             style: TextStyle(
               fontSize: 13,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               color: AppColors.mutedText(context),
             ),
           ),
@@ -820,7 +820,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               color: AppColors.primaryText(context),
             ),
           ),
@@ -831,7 +831,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             ).pleaseTryAgain,
             style: TextStyle(
               fontSize: 13,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               color: AppTheme.grey,
             ),
           ),
@@ -932,7 +932,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               color: AppColors.primaryText(context),
                             ),
                             maxLines: 1,
@@ -943,7 +943,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                             order.customerName,
                             style: TextStyle(
                               fontSize: 13,
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               color: AppColors.secondaryText(context),
                             ),
                             maxLines: 1,
@@ -972,7 +972,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               color: statusInfo['color'] as Color,
                             ),
                           ),
@@ -996,7 +996,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                   metaParts.join('  ·  '),
                   style: TextStyle(
                     fontSize: 12,
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     color: AppColors.mutedText(context),
                   ),
                   maxLines: 1,
@@ -1115,7 +1115,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                     '${AppLocalizations.of(LanguageService.instance.currentLanguage).cancellationReasonLabel}: ${order.cancellationReason}',
                     style: TextStyle(
                       fontSize: 12,
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: AppColors.mutedText(context),
                     ),
                     maxLines: 2,
@@ -1159,7 +1159,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
           style: TextStyle(
             fontSize: 10,
             fontWeight: FontWeight.w500,
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             color: AppColors.mutedText(context),
           ),
         ),
@@ -1169,7 +1169,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w800,
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             color: color,
           ),
         ),
@@ -1189,7 +1189,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
           label: const Text(
             'New Order',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w600,
               color: AppTheme.white,
             ),
@@ -1326,7 +1326,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 color: isSelected
                     ? AppTheme.white
                     : AppColors.primaryText(context),
@@ -1595,7 +1595,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
               const Expanded(
                 child: Text(
                   'Generating invoice...',
-                  style: TextStyle(fontFamily: 'Literata'),
+                  style: TextStyle(fontFamily: 'Poppins'),
                 ),
               ),
             ],
@@ -1886,7 +1886,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
           title: Text(
             l10n.cancelOrderTitle,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.bold,
               color: AppColors.primaryText(context),
             ),
@@ -1899,7 +1899,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                 Text(
                   '"${order.orderName}"',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                     color: AppColors.secondaryText(context),
                   ),
@@ -1908,7 +1908,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                 Text(
                   l10n.cancelOrderReasonLabel,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 13,
                     color: AppColors.secondaryText(context),
                   ),
@@ -1941,7 +1941,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                     title: Text(
                       '${l10n.returnAdvanceToCustomer} (${MoneyFormat.rupee(refundable)})',
                       style: const TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1949,7 +1949,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                     subtitle: Text(
                       l10n.returnAdvanceHelp,
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 11,
                         color: AppTheme.grey600,
                       ),
@@ -1966,7 +1966,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
               child: Text(
                 l10n.cancel,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   color: AppTheme.grey600,
                 ),
               ),
@@ -2015,7 +2015,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
               child: Text(
                 l10n.cancelOrderConfirm,
                 style: const TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -2035,21 +2035,21 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         title: Text(
           'Delete Order?',
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.bold,
             color: AppColors.primaryText(context),
           ),
         ),
         content: Text(
           'Are you sure you want to delete "${order.orderName}"? This action cannot be undone.',
-          style: TextStyle(fontFamily: 'Literata', color: AppColors.secondaryText(context)),
+          style: TextStyle(fontFamily: 'Poppins', color: AppColors.secondaryText(context)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text(
               'Cancel',
-              style: TextStyle(fontFamily: 'Literata', color: AppTheme.grey600),
+              style: TextStyle(fontFamily: 'Poppins', color: AppTheme.grey600),
             ),
           ),
           ElevatedButton(
@@ -2080,7 +2080,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             child: const Text(
               'Delete',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -2134,7 +2134,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                             ? 'Generate Order Report'
                             : 'Generate Report',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                           color: AppColors.primaryText(context),
@@ -2143,7 +2143,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                       Text(
                         'Export as PDF',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 12,
                           color: AppTheme.grey600,
                         ),
@@ -2175,7 +2175,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                       Text(
                         'Filter: ${_getDateFilterLabel()}',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: AppColors.primaryText(context),
@@ -2188,7 +2188,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                             ? 'sales orders'
                             : 'orders'} will be included',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 12,
                           color: AppTheme.grey600,
                         ),
@@ -2262,7 +2262,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                     Text(
                       'Preview & Generate PDF',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                         color: AppTheme.white,
@@ -2284,7 +2284,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         Text(
           label,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 10,
             color: AppTheme.grey600,
           ),
@@ -2293,7 +2293,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         Text(
           value,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 14,
             fontWeight: FontWeight.w700,
             color: color,

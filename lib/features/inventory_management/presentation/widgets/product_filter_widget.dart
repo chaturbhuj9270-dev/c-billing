@@ -165,14 +165,14 @@ class _ProductFilterWidgetState extends State<ProductFilterWidget> {
         controller: _searchController,
         style: TextStyle(
           fontSize: 14,
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           color: AppColors.fieldText(context),
         ),
         decoration: InputDecoration(
           hintText: widget.searchHint,
           hintStyle: TextStyle(
             color: AppColors.fieldHint(context),
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 13,
           ),
           prefixIcon: Icon(
@@ -292,7 +292,7 @@ class _ProductFilterWidgetState extends State<ProductFilterWidget> {
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
                 color: isSelected
@@ -342,7 +342,7 @@ class _ProductFilterWidgetState extends State<ProductFilterWidget> {
               child: Text(
                 hasSelection ? widget.selectedCategory! : 'Category',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                   color: hasSelection
@@ -384,7 +384,7 @@ class _ProductFilterWidgetState extends State<ProductFilterWidget> {
               child: Text(
                 'Select Category',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
                   fontSize: 16,
                   color: AppColors.accent(context),
@@ -403,7 +403,7 @@ class _ProductFilterWidgetState extends State<ProductFilterWidget> {
               title: Text(
                 'All Categories',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: widget.selectedCategory == null
                       ? FontWeight.w700
                       : FontWeight.w500,
@@ -438,7 +438,7 @@ class _ProductFilterWidgetState extends State<ProductFilterWidget> {
                     title: Text(
                       category,
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontWeight: isSelected
                             ? FontWeight.w700
                             : FontWeight.w500,

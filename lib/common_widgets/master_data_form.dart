@@ -24,7 +24,7 @@ class FormSectionTitle extends StatelessWidget {
       child: Text(
         text.toUpperCase(),
         style: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontSize: 11,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.8,
@@ -48,11 +48,11 @@ InputDecoration masterFieldDecoration(
     hintText: labelText,
     hintStyle: TextStyle(
       color: AppColors.fieldHint(context),
-      fontFamily: 'Literata',
+      fontFamily: 'Poppins',
     ),
     labelStyle: TextStyle(
       color: AppColors.secondaryText(context),
-      fontFamily: 'Literata',
+      fontFamily: 'Poppins',
     ),
     prefixText: prefixText,
     prefixIcon: icon == null
@@ -98,7 +98,7 @@ class CardInfoLine extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               color: AppColors.secondaryText(context),
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

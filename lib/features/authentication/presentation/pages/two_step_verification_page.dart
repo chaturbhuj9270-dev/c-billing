@@ -182,7 +182,7 @@ class _TwoStepVerificationPageState extends State<TwoStepVerificationPage> {
                         style: TextStyle(
                           height: 1.4,
                           color: AppColors.secondaryText(context),
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                     ),
@@ -207,14 +207,14 @@ class _TwoStepVerificationPageState extends State<TwoStepVerificationPage> {
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       color: AppColors.primaryText(context),
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                     ),
                   ),
                   subtitle: Text(
                     email,
                     style: TextStyle(
                       color: AppColors.secondaryText(context),
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 13,
                     ),
                   ),
@@ -229,7 +229,7 @@ class _TwoStepVerificationPageState extends State<TwoStepVerificationPage> {
                   style: TextStyle(
                     color: AppColors.primaryText(context),
                     fontWeight: FontWeight.w600,
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -243,7 +243,7 @@ class _TwoStepVerificationPageState extends State<TwoStepVerificationPage> {
                     fontSize: 24,
                     letterSpacing: 8,
                     fontWeight: FontWeight.w700,
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                   ),
                   decoration: InputDecoration(
                     counterText: '',
@@ -281,7 +281,7 @@ class _TwoStepVerificationPageState extends State<TwoStepVerificationPage> {
                             _localizations.confirmAndEnable,
                             style: const TextStyle(
                               fontWeight: FontWeight.w600,
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                             ),
                           ),
                   ),
@@ -292,7 +292,7 @@ class _TwoStepVerificationPageState extends State<TwoStepVerificationPage> {
                     _localizations.resendVerificationEmail,
                     style: TextStyle(
                       color: AppColors.actionBright(context),
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                     ),
                   ),
                 ),

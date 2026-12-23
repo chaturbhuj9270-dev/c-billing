@@ -77,7 +77,7 @@ void main() {
     test('buildTallyShopSummaryPdf renders with bundled rupee font', () async {
       final font = pw.Font.ttf(
         File(
-          'assets/fonts/Literata-Regular.ttf',
+          'assets/fonts/poppins/poppins/Poppins-Regular.ttf',
         ).readAsBytesSync().buffer.asByteData(),
       );
       final bytes = await GstExportService.buildTallyShopSummaryPdf(

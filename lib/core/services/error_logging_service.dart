@@ -211,7 +211,7 @@ class ErrorLoggingService {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                 ),
               ),
             ),

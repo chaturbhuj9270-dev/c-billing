@@ -393,7 +393,7 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet>
                 const Text(
                   'Scan Barcode',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.white,
@@ -402,7 +402,7 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet>
                 Text(
                   'Point camera at product barcode',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 12,
                     color: AppTheme.grey400,
                   ),
@@ -649,7 +649,7 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet>
                   Text(
                     label,
                     style: const TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: AppTheme.white,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -687,7 +687,7 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet>
                 const Text(
                   'Manual Entry',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     color: AppTheme.white,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -700,14 +700,14 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet>
                       child: TextField(
                         controller: _manualBarcodeController,
                         style: const TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           color: AppTheme.white,
                           fontSize: 14,
                         ),
                         decoration: InputDecoration(
                           hintText: 'Enter barcode number',
                           hintStyle: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             color: AppTheme.grey,
                             fontSize: 13,
                           ),
@@ -823,7 +823,7 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet>
                             ? '${item.productName} (Removed)'
                             : item.productName,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: isRemoved
@@ -862,7 +862,7 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet>
                 Text(
                   item.barcode,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 10,
                     color: AppTheme.grey400,
                   ),
@@ -872,7 +872,7 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet>
                 Text(
                   _formatTime(item.timestamp),
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 9,
                     color: AppTheme.grey,
                   ),
@@ -946,7 +946,7 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet>
                     Text(
                       '${_scannedItems.where((i) => i.success).length} items',
                       style: const TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: AppTheme.white,
                         fontWeight: FontWeight.w600,
                         fontSize: 13,
@@ -999,7 +999,7 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet>
                       Text(
                         'Done',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           color: AppTheme.white,
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
@@ -1229,7 +1229,7 @@ class _HardwareBarcodeReaderDialogState
                         Text(
                           'Barcode reader',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
                             color: AppColors.primaryText(context),
@@ -1238,7 +1238,7 @@ class _HardwareBarcodeReaderDialogState
                         Text(
                           'Use USB / Bluetooth barcode scanner',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 12,
                             color: AppColors.mutedText(context),
                           ),
@@ -1259,7 +1259,7 @@ class _HardwareBarcodeReaderDialogState
               Text(
                 'Scan manufacturer barcodes or your printed labels. Keep this field focused - the reader types the code automatically.',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 13,
                   color: AppColors.secondaryText(context),
                   height: 1.35,
@@ -1272,7 +1272,7 @@ class _HardwareBarcodeReaderDialogState
                 autofocus: true,
                 enabled: !_isProcessing,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.6,
@@ -1281,7 +1281,7 @@ class _HardwareBarcodeReaderDialogState
                 decoration: InputDecoration(
                   hintText: 'Waiting for scan…',
                   hintStyle: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w500,
                     color: AppColors.mutedText(context),
                   ),
@@ -1317,7 +1317,7 @@ class _HardwareBarcodeReaderDialogState
                 Text(
                   _statusMessage!,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: _statusIsError
@@ -1334,7 +1334,7 @@ class _HardwareBarcodeReaderDialogState
                   child: Text(
                     'Done',
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontWeight: FontWeight.w700,
                       color: action,
                     ),

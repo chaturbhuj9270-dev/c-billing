@@ -663,7 +663,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
           Text(
             _localizations.searchBill,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 18,
               fontWeight: FontWeight.w700,
               color: AppColors.primaryText(context),
@@ -674,7 +674,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
             _localizations.enterBillOrMobile,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 13,
               color: muted,
             ),
@@ -703,7 +703,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
               child: Text(
                 label,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 13,
                   color: muted,
                 ),
@@ -712,7 +712,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
             Text(
               value,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: valueColor ?? AppColors.primaryText(context),
@@ -736,7 +736,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
           Text(
             _localizations.returnBill,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 16,
               fontWeight: FontWeight.w800,
               color: AppColors.accent(context),
@@ -746,7 +746,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
           Text(
             bill?.billNumber ?? _localizations.processBillReturns,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 12,
               color: muted,
             ),
@@ -799,7 +799,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                     child: const Text(
                       'All',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -820,7 +820,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                     child: const Text(
                       'Clear',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -879,7 +879,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
             Text(
               _localizations.searchBill,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: AppColors.accent(context),
@@ -889,7 +889,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
             Text(
               _localizations.enterBillOrMobile,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 12,
                 color: AppTheme.grey600,
               ),
@@ -900,7 +900,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
               decoration: InputDecoration(
                 hintText: _localizations.billOrMobileHint,
                 hintStyle: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 13,
                   color: AppTheme.grey400,
                 ),
@@ -931,7 +931,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                   borderSide: const BorderSide(color: AppTheme.red, width: 1.5),
                 ),
               ),
-              style: const TextStyle(fontFamily: 'Literata', fontSize: 14),
+              style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
                   return _localizations.pleaseEnterBillOrMobile;
@@ -973,7 +973,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                           Text(
                             _localizations.searchAndValidate,
                             style: const TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                             ),
@@ -1005,7 +1005,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
             child: Text(
               _errorMessage!,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 color: AppTheme.red700,
               ),
@@ -1037,7 +1037,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
             child: Text(
               _successMessage!,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 color: AppTheme.green700,
               ),
@@ -1079,7 +1079,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                     Text(
                       'Bill Details',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: AppColors.accent(context),
@@ -1089,7 +1089,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                     Text(
                       bill.billNumber,
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 12,
                         color: AppTheme.grey600,
                       ),
@@ -1118,7 +1118,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                       ? _localizations.returnedLabel
                       : _localizations.active,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: bill.returnStatus
@@ -1169,7 +1169,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
               Text(
                 _localizations.selectItemsToReturn,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: AppColors.accent(context),
@@ -1192,7 +1192,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                         child: Text(
                           _localizations.selectAll,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: AppColors.accent(context),
@@ -1215,7 +1215,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                         child: Text(
                           _localizations.clear,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: AppColors.secondaryText(context),
@@ -1256,7 +1256,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                       Text(
                         '${_localizations.itemsToReturn}:',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 13,
                           color: AppTheme.orange800,
                         ),
@@ -1264,7 +1264,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                       Text(
                         '$_totalReturnQuantity ${_localizations.quantity}',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: AppTheme.orange800,
@@ -1280,7 +1280,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                         child: Text(
                           '${_localizations.refundPaidToCustomer}:',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                             color: AppTheme.orange800,
@@ -1290,7 +1290,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                       Text(
                         '₹${_settlement.cashRefund.toStringAsFixed(2)}',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                           color: AppTheme.orange800,
@@ -1307,7 +1307,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                           child: Text(
                             '${_localizations.returnClearedFromPending}:',
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 13,
                               color: AppTheme.orange800,
                             ),
@@ -1316,7 +1316,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                         Text(
                           '₹${_settlement.clearedPending.toStringAsFixed(2)}',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                             color: AppTheme.orange800,
@@ -1338,7 +1338,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
               Text(
                 '${_localizations.originalQuantity}:',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 13,
                   color: AppTheme.grey600,
                 ),
@@ -1346,7 +1346,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
               Text(
                 '${bill.totalQuantity} items',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1361,14 +1361,14 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                 Text(
                   'Subtotal:',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 13,
                     color: AppTheme.grey600,
                   ),
                 ),
                 Text(
                   '₹${bill.totalAmount.toStringAsFixed(2)}',
-                  style: const TextStyle(fontFamily: 'Literata', fontSize: 13),
+                  style: const TextStyle(fontFamily: 'Poppins', fontSize: 13),
                 ),
               ],
             ),
@@ -1379,7 +1379,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                 Text(
                   'Discount (${bill.discountPercent.toStringAsFixed(1)}%):',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 13,
                     color: AppTheme.green700,
                   ),
@@ -1387,7 +1387,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                 Text(
                   '-₹${bill.discountAmount.toStringAsFixed(2)}',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: AppTheme.green700,
@@ -1409,7 +1409,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                 Text(
                   'Final Amount:',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: AppColors.accent(context),
@@ -1418,7 +1418,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                 Text(
                   '₹${bill.finalAmount.toStringAsFixed(2)}',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: AppColors.accent(context),
@@ -1453,7 +1453,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                         Text(
                           _localizations.returnedOn,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 11,
                             color: AppTheme.orange700,
                           ),
@@ -1461,7 +1461,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                         Text(
                           dateFormat.format(bill.returnDate!),
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                             color: AppTheme.orange800,
@@ -1487,7 +1487,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
         Text(
           '$label: ',
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 13,
             color: AppTheme.grey600,
           ),
@@ -1496,7 +1496,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
           child: Text(
             value,
             style: const TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 13,
               fontWeight: FontWeight.w500,
             ),
@@ -1541,7 +1541,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                           child: Text(
                             item.productName,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: isFullyReturned
@@ -1566,7 +1566,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                             child: Text(
                               _localizations.returnedLabel,
                               style: const TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 9,
                                 fontWeight: FontWeight.w600,
                                 color: AppTheme.white,
@@ -1586,7 +1586,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                             child: Text(
                               '${item.returnedQuantity} ${_localizations.returnedLabel}',
                               style: const TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 9,
                                 fontWeight: FontWeight.w600,
                                 color: AppTheme.white,
@@ -1602,7 +1602,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                         Text(
                           '₹${item.sellingPrice.toStringAsFixed(2)} × ${item.quantity} sold',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 11,
                             color: AppTheme.grey600,
                           ),
@@ -1611,7 +1611,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                           Text(
                             ' • ',
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 11,
                               color: AppTheme.grey400,
                             ),
@@ -1619,7 +1619,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                           Text(
                             '${item.returnedQuantity} returned',
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 11,
                               color: AppTheme.orange600,
                             ),
@@ -1628,7 +1628,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                         Text(
                           ' • ',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 11,
                             color: AppTheme.grey400,
                           ),
@@ -1636,7 +1636,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                         Text(
                           '$remainingQty returnable',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: remainingQty > 0
@@ -1652,7 +1652,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
               Text(
                 '₹${item.subtotal.toStringAsFixed(2)}',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: isFullyReturned
@@ -1669,7 +1669,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                 Text(
                   'Return Qty:',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 12,
                     color: AppColors.secondaryText(context),
                   ),
@@ -1705,7 +1705,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                   child: Text(
                     '$returnQty',
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       color: returnQty > 0
@@ -1754,7 +1754,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                       child: Text(
                         'All ($remainingQty)',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                           color: AppTheme.orange700,
@@ -1769,7 +1769,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
               Text(
                 '${_localizations.refund}: ₹${(item.sellingPrice * returnQty).toStringAsFixed(2)}',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppTheme.orange700,
@@ -1801,7 +1801,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
             Text(
               _localizations.allItemsReturned,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 14,
                 color: AppTheme.grey600,
               ),
@@ -1827,7 +1827,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
             Text(
               _localizations.selectItemsToReturn,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 14,
                 color: AppTheme.grey600,
               ),
@@ -1866,7 +1866,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                   Text(
                     _localizations.processingReturn,
                     style: const TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
@@ -1881,7 +1881,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                   Text(
                     _localizations.processReturn,
                     style: const TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
@@ -1954,7 +1954,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
             child: Text(
               _localizations.confirmReturn,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 color: AppColors.accent(context),
                 fontSize: 18,
@@ -1976,7 +1976,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
               Text(
                 _localizations.confirmReturnMessage,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 14,
                   color: AppColors.secondaryText(context),
                 ),
@@ -1998,7 +1998,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
                           child: Text(
                             '${_localizations.billNo}:',
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 12,
                               color: AppTheme.grey600,
                             ),
@@ -2008,7 +2008,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
                           child: Text(
                             bill.billNumber,
                             style: const TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
@@ -2032,7 +2032,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
                               child: Text(
                                 item.productName,
                                 style: const TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   fontSize: 11,
                                 ),
                                 overflow: TextOverflow.ellipsis,
@@ -2043,7 +2043,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
                             Text(
                               '×$qty',
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: AppTheme.orange700,
@@ -2053,7 +2053,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
                             Text(
                               '₹${(item.sellingPrice * qty).toStringAsFixed(2)}',
                               style: const TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -2072,7 +2072,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
                           child: Text(
                             '${_localizations.itemsToReturn}:',
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 12,
                               color: AppTheme.grey600,
                             ),
@@ -2082,7 +2082,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
                           child: Text(
                             '${_itemsToReturn.length} items ($_totalReturnQuantity qty)',
                             style: const TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                             ),
@@ -2099,7 +2099,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
                           child: Text(
                             '${_localizations.refundPaidToCustomer}:',
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: AppTheme.orange700,
@@ -2110,7 +2110,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
                           child: Text(
                             '₹${_settlement.cashRefund.toStringAsFixed(2)}',
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
                               color: AppTheme.orange700,
@@ -2129,7 +2129,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
                             child: Text(
                               '${_localizations.returnClearedFromPending}:',
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 12,
                                 color: AppTheme.grey600,
                               ),
@@ -2139,7 +2139,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
                             child: Text(
                               '₹${_settlement.clearedPending.toStringAsFixed(2)}',
                               style: const TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -2168,7 +2168,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
                       child: Text(
                         _localizations.restoreToInventory,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 11,
                           color: AppTheme.blue700,
                         ),
@@ -2186,7 +2186,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
           onPressed: () => Navigator.pop(context, false),
           child: Text(
             _localizations.cancel,
-            style: TextStyle(fontFamily: 'Literata', color: AppTheme.grey600),
+            style: TextStyle(fontFamily: 'Poppins', color: AppTheme.grey600),
           ),
         ),
         ElevatedButton(
@@ -2201,7 +2201,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
           child: Text(
             _localizations.confirmReturn,
             style: const TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w600,
             ),
           ),

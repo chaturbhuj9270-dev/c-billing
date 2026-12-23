@@ -11401,6 +11401,72 @@ class AppLocalizations {
     }
   }
 
+  String get customerCredit {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.customerCredit;
+      case 'Marathi':
+        return MarathiLocalization.customerCredit;
+      default:
+        return EnglishLocalization.customerCredit;
+    }
+  }
+
+  String get customerWallet {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.customerWallet;
+      case 'Marathi':
+        return MarathiLocalization.customerWallet;
+      default:
+        return EnglishLocalization.customerWallet;
+    }
+  }
+
+  String get customerHistory {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.customerHistory;
+      case 'Marathi':
+        return MarathiLocalization.customerHistory;
+      default:
+        return EnglishLocalization.customerHistory;
+    }
+  }
+
+  String get financeTotalOrders {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.financeTotalOrders;
+      case 'Marathi':
+        return MarathiLocalization.financeTotalOrders;
+      default:
+        return EnglishLocalization.financeTotalOrders;
+    }
+  }
+
+  String get financeAdvance {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.financeAdvance;
+      case 'Marathi':
+        return MarathiLocalization.financeAdvance;
+      default:
+        return EnglishLocalization.financeAdvance;
+    }
+  }
+
+  String get financeRemaining {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.financeRemaining;
+      case 'Marathi':
+        return MarathiLocalization.financeRemaining;
+      default:
+        return EnglishLocalization.financeRemaining;
+    }
+  }
+
   // Events & Orders Extended
   String get orderUpdated {
     switch (languageCode) {

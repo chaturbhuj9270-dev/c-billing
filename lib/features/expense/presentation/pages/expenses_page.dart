@@ -271,14 +271,14 @@ class _ExpensesPageState extends State<ExpensesPage>
         style: TextStyle(
           color: AppColors.primaryText(context),
           fontSize: 14,
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
         ),
         decoration: InputDecoration(
           hintText: 'Search expenses...',
           hintStyle: TextStyle(
             color: AppColors.mutedText(context),
             fontSize: 14,
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
           ),
           prefixIcon: Icon(
             Icons.search_rounded,
@@ -313,7 +313,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                 const SizedBox(width: 10),
                 Text(
                   format.label,
-                  style: const TextStyle(fontFamily: 'Literata'),
+                  style: const TextStyle(fontFamily: 'Poppins'),
                 ),
               ],
             ),
@@ -486,7 +486,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                             style: TextStyle(
                               fontSize: 13,
                               color: AppColors.card(context),
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                             ),
                           ),
                           Text(
@@ -494,7 +494,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                             style: TextStyle(
                               fontSize: 11,
                               color: AppTheme.white.withValues(alpha: 0.6),
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                             ),
                           ),
                         ],
@@ -508,7 +508,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                       fontSize: 32,
                       fontWeight: FontWeight.w700,
                       color: AppTheme.white,
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -517,7 +517,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                     style: TextStyle(
                       fontSize: 12,
                       color: AppTheme.white.withValues(alpha: 0.7),
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                     ),
                   ),
                 ],
@@ -549,7 +549,7 @@ class _ExpensesPageState extends State<ExpensesPage>
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: AppColors.secondaryText(context),
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
             ),
           ),
           const SizedBox(height: 8),
@@ -582,7 +582,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                         style: TextStyle(
                           fontSize: 12,
                           color: AppColors.secondaryText(context),
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -592,7 +592,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: AppColors.accent(context),
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                     ],
@@ -700,7 +700,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                             fontSize: percentFontSize,
                             fontWeight: FontWeight.w600,
                             color: AppColors.accent(context),
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                           ),
                         ),
                       ),
@@ -717,7 +717,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                             fontSize: labelFontSize,
                             fontWeight: FontWeight.w600,
                             color: AppColors.secondaryText(context),
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -728,7 +728,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                             fontSize: amountFontSize,
                             fontWeight: FontWeight.w700,
                             color: AppColors.accent(context),
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                           ),
                         ),
                       ],
@@ -943,7 +943,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: AppTheme.grey600,
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                       ),
                     ),
                     Container(
@@ -961,7 +961,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: AppColors.accent(context),
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                     ),
@@ -1011,7 +1011,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
                 color: AppColors.accent(context),
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
               ),
             ),
             const SizedBox(height: 8),
@@ -1020,7 +1020,7 @@ class _ExpensesPageState extends State<ExpensesPage>
               style: TextStyle(
                 fontSize: 14,
                 color: AppTheme.grey600,
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 height: 1.4,
               ),
               textAlign: TextAlign.center,
@@ -1045,7 +1045,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                 ),
               ),
             ),
@@ -1066,7 +1066,7 @@ class _ExpensesPageState extends State<ExpensesPage>
         style: TextStyle(
           color: AppTheme.white,
           fontWeight: FontWeight.w600,
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
         ),
       ),
     );
@@ -1298,7 +1298,7 @@ class _DateFilterChip extends StatelessWidget {
             color: isSelected
                 ? AppColors.selectedOnFill(context)
                 : AppColors.secondaryText(context),
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
           ),
         ),
       ),
@@ -1350,7 +1350,7 @@ class _CategoryFilterChip extends StatelessWidget {
                 color: isSelected
                     ? AppColors.action(context)
                     : AppTheme.grey600,
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
               ),
             ),
           ],
@@ -1443,7 +1443,7 @@ class _ExpenseCard extends StatelessWidget {
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.accent(context),
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -1474,7 +1474,7 @@ class _ExpenseCard extends StatelessWidget {
                                 fontSize: 10,
                                 fontWeight: FontWeight.w500,
                                 color: AppTheme.grey600,
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                               ),
                             ),
                           ),
@@ -1487,7 +1487,7 @@ class _ExpenseCard extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 11,
                                   color: AppTheme.grey,
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -1510,7 +1510,7 @@ class _ExpenseCard extends StatelessWidget {
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.red,
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                       ),
                     ),
                     if (expense.paymentMethod != null &&
@@ -1520,7 +1520,7 @@ class _ExpenseCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 10,
                           color: AppTheme.grey,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                   ],
@@ -1737,7 +1737,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: AppColors.secondaryText(context),
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
             ),
           ),
           TextFormField(
@@ -1747,7 +1747,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
               fontSize: 34,
               fontWeight: FontWeight.w800,
               color: AppColors.accent(context),
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
             ),
             decoration: InputDecoration(
               hintText: '0',
@@ -1755,14 +1755,14 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                 fontSize: 34,
                 fontWeight: FontWeight.w800,
                 color: AppColors.mutedText(context),
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
               ),
               prefixText: '₹ ',
               prefixStyle: TextStyle(
                 fontSize: 34,
                 fontWeight: FontWeight.w800,
                 color: AppColors.accent(context),
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
               ),
               border: InputBorder.none,
               enabledBorder: InputBorder.none,
@@ -1858,7 +1858,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                         color: selected
                             ? AppColors.action(context)
                             : AppColors.secondaryText(context),
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                       ),
                     ),
                   ],
@@ -1923,7 +1923,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
           style: TextStyle(
             fontSize: 11,
             color: AppColors.mutedText(context),
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
           ),
         ),
         const SizedBox(height: 6),
@@ -1989,7 +1989,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                   color: selected
                       ? AppTheme.white
                       : AppColors.secondaryText(context),
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                 ),
               ),
             ),
@@ -2039,7 +2039,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: AppColors.accent(context),
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                   ),
                 ),
               ],
@@ -2080,7 +2080,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: AppColors.accent(context),
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                       ),
                     ),
                     Text(
@@ -2088,7 +2088,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                       style: TextStyle(
                         fontSize: 11,
                         color: AppColors.secondaryText(context),
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                       ),
                     ),
                   ],
@@ -2160,7 +2160,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: AppColors.secondaryText(context),
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
         ),
       ),
     );
@@ -2171,7 +2171,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
       hintText: hint,
       hintStyle: TextStyle(
         color: AppColors.mutedText(context),
-        fontFamily: 'Literata',
+        fontFamily: 'Poppins',
       ),
       filled: true,
       fillColor: AppColors.inputFill(context),
@@ -2317,7 +2317,7 @@ class _ExpenseDetailsSheet extends StatelessWidget {
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: AppColors.accent(context),
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -2326,7 +2326,7 @@ class _ExpenseDetailsSheet extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         color: AppColors.secondaryText(context),
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                       ),
                     ),
                   ],
@@ -2338,7 +2338,7 @@ class _ExpenseDetailsSheet extends StatelessWidget {
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
                   color: AppTheme.red,
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                 ),
               ),
             ],
@@ -2420,7 +2420,7 @@ class _ExpenseDetailsSheet extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13,
                 color: AppColors.secondaryText(context),
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
               ),
             ),
           ),
@@ -2431,7 +2431,7 @@ class _ExpenseDetailsSheet extends StatelessWidget {
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppColors.accent(context),
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
               ),
             ),
           ),

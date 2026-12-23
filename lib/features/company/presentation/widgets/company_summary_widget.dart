@@ -126,7 +126,7 @@ class CompanySummaryWidget extends StatelessWidget {
           Text(
             value,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w800,
               fontSize: 16,
               color: valueColor ?? AppTheme.white,
@@ -136,7 +136,7 @@ class CompanySummaryWidget extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w400,
               fontSize: 11,
               color: AppTheme.white.withValues(alpha: 0.7),

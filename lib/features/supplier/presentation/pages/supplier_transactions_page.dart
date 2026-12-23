@@ -161,7 +161,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                         Text(
                           _localizations.addSupplierPayable,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
                             fontSize: 18,
                             color: AppColors.accent(ctx),
@@ -171,7 +171,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                         Text(
                           _localizations.supplierLedgerEmptyHint,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 13,
                             color: AppColors.secondaryText(ctx),
                           ),
@@ -281,7 +281,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                             label: Text(
                               _localizations.addSupplierPayable,
                               style: const TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -343,7 +343,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                         Text(
                           _localizations.recordSupplierPayment,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
                             fontSize: 18,
                             color: AppColors.accent(ctx),
@@ -354,7 +354,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                           '${_localizations.pendingPayable}: '
                           '${MoneyFormat.rupee(_pendingPayable)}',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 13,
                             color: AppColors.secondaryText(ctx),
                           ),
@@ -414,7 +414,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                         Text(
                           _localizations.supplierPaymentMethod,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w600,
                             fontSize: 13,
                             color: AppColors.secondaryText(ctx),
@@ -520,7 +520,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                             label: Text(
                               _localizations.recordSupplierPayment,
                               style: const TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -579,7 +579,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                               child: Text(
                                 _localizations.supplierLedger,
                                 style: TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13,
                                   letterSpacing: 0.4,
@@ -666,7 +666,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                           color: AppTheme.white,
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                     ),
@@ -682,7 +682,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                             color: AppTheme.white,
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -702,7 +702,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                                 style: TextStyle(
                                   color: AppColors.card(context),
                                   fontSize: 12,
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                 ),
                               ),
                             ],
@@ -745,7 +745,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
               _localizations.noSupplierTransactionsYet,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
                 fontSize: 18,
                 color: AppColors.accent(context),
@@ -756,7 +756,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
               _localizations.supplierLedgerEmptyHint,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 14,
                 color: AppTheme.grey600,
               ),
@@ -771,7 +771,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                 label: Text(
                   _localizations.addSupplierPayable,
                   style: const TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -794,7 +794,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                 label: Text(
                   _localizations.recordSupplierPayment,
                   style: const TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -836,7 +836,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                     label: Text(
                       _localizations.addSupplierPayable,
                       style: const TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -860,7 +860,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                     label: Text(
                       _localizations.recordSupplierPayment,
                       style: const TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -980,7 +980,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                   Text(
                     title,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontWeight: FontWeight.w700,
                       fontSize: 14,
                       color: AppColors.primaryText(context),
@@ -992,7 +992,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                   Text(
                     subtitleParts.join(' · '),
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 12,
                       color: AppColors.mutedText(context),
                     ),
@@ -1011,7 +1011,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                       child: Text(
                         tx.paymentMethod!,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: AppColors.action(context),
@@ -1028,7 +1028,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                 Text(
                   '$amountPrefix${MoneyFormat.rupee(tx.amount)}',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
                     color: amountColor,
@@ -1039,7 +1039,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                   '${_localizations.payable}: '
                   '${MoneyFormat.rupee(tx.balanceAfter)}',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 11,
                     color: AppColors.mutedText(context),
                   ),
@@ -1105,7 +1105,7 @@ class _SummaryCard extends StatelessWidget {
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: color,
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -1116,7 +1116,7 @@ class _SummaryCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     color: AppTheme.grey600,
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -1162,7 +1162,7 @@ class _PaymentMethodChip extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.w600,
             fontSize: 13,
             color: selected

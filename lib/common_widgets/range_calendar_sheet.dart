@@ -428,7 +428,7 @@ class _AppRangeCalendarPageState extends State<AppRangeCalendarPage> {
                 child: Text(
                   _copy('Select range', 'रेंज चुनें', 'श्रेणी निवडा'),
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: muted,
@@ -442,7 +442,7 @@ class _AppRangeCalendarPageState extends State<AppRangeCalendarPage> {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 26,
                     height: 1.15,
                     fontWeight: FontWeight.w800,
@@ -528,7 +528,7 @@ class _AppRangeCalendarPageState extends State<AppRangeCalendarPage> {
                           child: Text(
                             label,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: muted,
@@ -585,7 +585,7 @@ class _AppRangeCalendarPageState extends State<AppRangeCalendarPage> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
                           color: muted,
@@ -600,7 +600,7 @@ class _AppRangeCalendarPageState extends State<AppRangeCalendarPage> {
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.end,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: titleColor,
@@ -787,7 +787,7 @@ class _PresetChip extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: isDark ? AppTheme.paletteFFE6ECE8 : AppTheme.paletteFF1C2420,
@@ -819,7 +819,7 @@ class _DateField extends StatelessWidget {
       controller: controller,
       onSubmitted: onSubmitted,
       style: TextStyle(
-        fontFamily: 'Literata',
+        fontFamily: 'Poppins',
         fontSize: 13,
         fontWeight: FontWeight.w600,
         color: isDark ? AppTheme.white : AppTheme.paletteFF121816,
@@ -831,7 +831,7 @@ class _DateField extends StatelessWidget {
         fillColor: isDark ? AppTheme.paletteFF171918 : AppTheme.white,
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         hintStyle: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           color: isDark ? AppTheme.paletteFF6E7872 : AppTheme.paletteFF9AA39D,
         ),
         border: OutlineInputBorder(
@@ -900,7 +900,7 @@ class _ApplyButton extends StatelessWidget {
                 child: Text(
                   label,
                   style: const TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.white,
@@ -976,7 +976,7 @@ class _MonthBlock extends StatelessWidget {
             child: Text(
               DateFormat('MMMM yyyy').format(month),
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: titleColor,
@@ -1117,7 +1117,7 @@ class _WeekRow extends StatelessWidget {
           child: Text(
             '${day.day}',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 14,
               fontWeight: endpoint ? FontWeight.w700 : FontWeight.w500,
               color: !isEnabled

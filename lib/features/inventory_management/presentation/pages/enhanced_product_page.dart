@@ -452,7 +452,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               label: Text(
                 _localizations.addProduct,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w600,
                   color: AppTheme.white,
                 ),
@@ -479,7 +479,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               label: Text(
                 '$_unsyncedCount',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w600,
                   fontSize: 12,
                   color: AppTheme.toneAmber,
@@ -537,7 +537,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   Text(
                     'Flat View',
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
                       color: !_isGroupedView
@@ -581,7 +581,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   Text(
                     'Grouped View',
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
                       color: _isGroupedView ? AppTheme.white : AppTheme.grey600,
@@ -691,7 +691,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   ? _localizations.noResultsFound
                   : _localizations.noProductsFound,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 18,
                 color: AppColors.secondaryText(context),
@@ -754,7 +754,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -779,7 +779,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: isLow ? AppTheme.red : AppTheme.green700,
                     ),
                   ),
@@ -800,7 +800,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: AppTheme.blue700,
                       ),
                     ),
@@ -862,7 +862,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         entry.companyName.isNotEmpty ? entry.companyName : '-',
                         style: const TextStyle(
                           fontSize: 12,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w500,
                         ),
                         maxLines: 1,
@@ -875,7 +875,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         MoneyFormat.rupee(entry.purchasePrice),
                         style: const TextStyle(
                           fontSize: 12,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w500,
                         ),
                         textAlign: TextAlign.center,
@@ -887,7 +887,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         MoneyFormat.rupee(entry.salesPrice),
                         style: TextStyle(
                           fontSize: 12,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w600,
                           color: AppTheme.green700,
                         ),
@@ -900,7 +900,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         '${entry.stockQuantity}',
                         style: TextStyle(
                           fontSize: 12,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
                           color: entry.stockQuantity <= 5
                               ? AppTheme.red
@@ -931,7 +931,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             Text(
               value,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
                 fontSize: 12,
                 color: AppColors.accent(context),
@@ -942,7 +942,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
         Text(
           label,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 10,
             color: AppTheme.grey600,
           ),
@@ -1020,7 +1020,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                             color: AppTheme.white,
                             fontSize: 24,
                             fontWeight: FontWeight.w700,
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                           ),
                         ),
                       ),
@@ -1034,7 +1034,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           Text(
                             product.name,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontWeight: FontWeight.w700,
                               fontSize: 20,
                               color: AppColors.accent(context),
@@ -1169,7 +1169,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         Text(
                           _localizations.description,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
                             color: AppTheme.grey600,
@@ -1186,7 +1186,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           child: Text(
                             product.description!,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 14,
                               color: AppColors.primaryText(context),
                               height: 1.5,
@@ -1270,7 +1270,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           Text(
             message,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w600,
               fontSize: 14,
               color: color,
@@ -1307,7 +1307,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 Text(
                   label,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 12,
                     color: AppTheme.grey,
                   ),
@@ -1315,7 +1315,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 Text(
                   value,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                     fontSize: 15,
                     color: AppColors.primaryText(context),
@@ -1346,7 +1346,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           Text(
             label,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 12,
               color: AppTheme.grey600,
             ),
@@ -1355,7 +1355,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           Text(
             value,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
               fontSize: 18,
               color: color,
@@ -1395,7 +1395,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 child: Text(
                   product.name,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
                     color: AppColors.accent(context),
@@ -1412,7 +1412,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 ),
                 title: Text(
                   'View Details',
-                  style: TextStyle(fontFamily: 'Literata'),
+                  style: TextStyle(fontFamily: 'Poppins'),
                 ),
                 onTap: () {
                   Navigator.pop(context);
@@ -1426,7 +1426,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 ),
                 title: Text(
                   _localizations.edit,
-                  style: const TextStyle(fontFamily: 'Literata'),
+                  style: const TextStyle(fontFamily: 'Poppins'),
                 ),
                 onTap: () {
                   Navigator.pop(context);
@@ -1441,7 +1441,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 title: Text(
                   _localizations.delete,
                   style: const TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     color: AppTheme.red,
                   ),
                 ),
@@ -1468,14 +1468,14 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
         title: Text(
           _localizations.deleteProduct,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.w700,
             color: AppColors.accent(context),
           ),
         ),
         content: Text(
           '${_localizations.deleteConfirmation} "${product.name}"?\n\n${_localizations.actionCannotBeUndone}',
-          style: const TextStyle(fontFamily: 'Literata'),
+          style: const TextStyle(fontFamily: 'Poppins'),
         ),
         actions: [
           TextButton(
@@ -1483,7 +1483,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             child: Text(
               _localizations.cancel,
               style: const TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 color: AppTheme.grey,
               ),
             ),
@@ -1497,7 +1497,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             child: Text(
               _localizations.delete,
               style: const TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 color: AppTheme.white,
               ),
             ),
@@ -1812,7 +1812,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   child: Text(
                     _localizations.productPricesGstSetOnPurchaseHint,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 13,
                       color: AppColors.mutedText(context),
                     ),
@@ -1899,7 +1899,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   Text(
                     'Custom Fields',
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontWeight: FontWeight.w600,
                       fontSize: 14,
                       color: AppColors.accent(context),
@@ -1947,7 +1947,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           borderRadius: BorderRadius.circular(desktop ? 28 : 12),
         ),
         textStyle: const TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontSize: 15,
           fontWeight: FontWeight.w700,
         ),
@@ -2008,7 +2008,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 Text(
                   _localizations.applyGst,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: AppColors.primaryText(context),
@@ -2017,7 +2017,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 Text(
                   _localizations.applyGstHint,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 12,
                     color: AppColors.mutedText(context),
                   ),
@@ -2471,7 +2471,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                     Text(
                       _localizations.editProduct,
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
                         fontSize: 18,
                         color: AppColors.accent(context),
@@ -2704,7 +2704,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                                   Text(
                                     _localizations.currentStock,
                                     style: TextStyle(
-                                      fontFamily: 'Literata',
+                                      fontFamily: 'Poppins',
                                       fontSize: 12,
                                       color: AppTheme.grey600,
                                     ),
@@ -2712,7 +2712,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                                   Text(
                                     '${PackUnitConversion.formatStockLabel(baseStock: product.currentStock, baseUnit: selectedBaseUnit, packUnit: selectedPackUnit, unitsPerPack: int.tryParse(unitsPerPackController.text.trim()) ?? product.unitsPerPack)} (Read Only)',
                                     style: TextStyle(
-                                      fontFamily: 'Literata',
+                                      fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w600,
                                       fontSize: 15,
                                     ),
@@ -2738,7 +2738,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         Text(
                           'Custom Fields',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
                             color: AppColors.accent(context),
@@ -3224,7 +3224,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               title: Text(
                 _localizations.nestedPackToggle,
                 style: const TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w600,
                   fontSize: 14,
                 ),
@@ -3232,7 +3232,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               subtitle: Text(
                 _localizations.nestedPackToggleHint,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 12,
                   color: AppTheme.grey600,
                 ),
@@ -3266,7 +3266,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             Text(
               _localizations.bottleSizeLabel,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppColors.secondaryText(context),
@@ -3366,7 +3366,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                       innerUnit: _localizations.innerUnitBottle,
                     ),
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 12,
                 color: AppTheme.grey600,
               ),
@@ -3418,7 +3418,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                       packLabel: packLabel,
                     ),
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 12,
                 color: AppTheme.grey600,
               ),
@@ -3480,7 +3480,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 unitCost: enteredPrice,
               ),
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 12,
                 color: AppTheme.grey600,
               ),
@@ -3505,7 +3505,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 unitLabel: unitLabel,
               ),
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 12,
                 color: AppTheme.grey600,
               ),
@@ -3519,7 +3519,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               color: AppColors.secondaryText(context),
             ),
           ),
@@ -3527,7 +3527,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           Text(
             _localizations.otherUnitsConversionHint(unitLabel),
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 12,
               color: AppTheme.grey600,
             ),
@@ -3544,7 +3544,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                     child: Text(
                       '1 ${row.unit} = ${row.factorToStock} $unitLabel',
                       style: const TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 13,
                       ),
                     ),
@@ -3578,7 +3578,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               icon: const Icon(Icons.add_rounded, size: 18),
               label: Text(
                 _localizations.addAlternateUnit,
-                style: const TextStyle(fontFamily: 'Literata'),
+                style: const TextStyle(fontFamily: 'Poppins'),
               ),
             ),
           ),
@@ -3671,7 +3671,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
         builder: (ctx, setLocal) => AlertDialog(
           title: Text(
             _localizations.addAlternateUnit,
-            style: const TextStyle(fontFamily: 'Literata'),
+            style: const TextStyle(fontFamily: 'Poppins'),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -3684,7 +3684,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         value: u,
                         child: Text(
                           u,
-                          style: const TextStyle(fontFamily: 'Literata'),
+                          style: const TextStyle(fontFamily: 'Poppins'),
                         ),
                       ),
                     )
@@ -3694,7 +3694,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 },
                 decoration: InputDecoration(
                   labelText: _localizations.unit,
-                  labelStyle: const TextStyle(fontFamily: 'Literata'),
+                  labelStyle: const TextStyle(fontFamily: 'Poppins'),
                 ),
               ),
               const SizedBox(height: 12),
@@ -3703,10 +3703,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                style: const TextStyle(fontFamily: 'Literata'),
+                style: const TextStyle(fontFamily: 'Poppins'),
                 decoration: InputDecoration(
                   labelText: _localizations.factorToStockLabel(stockUnit),
-                  labelStyle: const TextStyle(fontFamily: 'Literata'),
+                  labelStyle: const TextStyle(fontFamily: 'Poppins'),
                   helperText: _localizations.factorToStockHelper(
                     selected,
                     stockUnit,
@@ -3762,7 +3762,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             color: AppColors.secondaryText(context),
           ),
         ),
@@ -3807,7 +3807,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             color: isSelected
                                 ? AppTheme.white
                                 : AppColors.primaryText(context),
@@ -3841,7 +3841,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
         Text(
           label,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 12,
             fontWeight: FontWeight.w600,
             color: AppColors.secondaryText(context),
@@ -3857,7 +3857,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               label: Text(
                 opt.$2,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 12,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                 ),
@@ -3894,7 +3894,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
         labelText: label,
         hintText: label,
         hintStyle: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           color: AppColors.fieldHint(context),
         ),
         helperText: helperText,
@@ -3915,7 +3915,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
         ),
       ),
       style: TextStyle(
-        fontFamily: 'Literata',
+        fontFamily: 'Poppins',
         color: AppColors.fieldText(context),
       ),
     );
@@ -3953,7 +3953,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               child: Text(
                 hasValue ? value : label,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   color: hasValue ? AppColors.primaryText(context) : AppTheme.grey600,
                   fontSize: 14,
                 ),
@@ -4021,7 +4021,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       title: Text(
         label,
         style: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontWeight: FontWeight.w700,
           color: AppColors.action(context),
         ),
@@ -4049,7 +4049,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             labelText: column.name,
             hintText: column.name,
             hintStyle: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               color: AppColors.fieldHint(context),
             ),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -4062,7 +4062,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             ),
           ),
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             color: AppColors.fieldText(context),
           ),
         );
@@ -4075,7 +4075,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             labelText: column.name,
             hintText: column.name,
             hintStyle: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               color: AppColors.fieldHint(context),
             ),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -4088,7 +4088,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             ),
           ),
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             color: AppColors.fieldText(context),
           ),
         );
@@ -4101,7 +4101,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             labelText: column.name,
             hintText: column.name,
             hintStyle: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               color: AppColors.fieldHint(context),
             ),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -4114,7 +4114,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             ),
           ),
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             color: AppColors.fieldText(context),
           ),
         );
@@ -4126,7 +4126,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               child: Text(
                 column.name,
                 style: const TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -4148,7 +4148,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             labelText: column.name,
             hintText: column.name,
             hintStyle: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               color: AppColors.fieldHint(context),
             ),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -4191,7 +4191,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               labelText: column.name,
               hintText: column.name,
               hintStyle: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 color: AppColors.fieldHint(context),
               ),
               border: OutlineInputBorder(
@@ -4201,7 +4201,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             child: Text(
               fieldValues[column.id] ?? 'Select Date',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 color: fieldValues[column.id] != null
                     ? AppColors.primaryText(context)
                     : AppTheme.grey600,
@@ -4244,7 +4244,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 child: Text(
                   _localizations.selectCompany,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
                     color: AppColors.accent(context),
@@ -4265,7 +4265,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           child: Text(
                             'No companies found',
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               color: AppTheme.grey600,
                             ),
                           ),
@@ -4283,7 +4283,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                             ),
                             title: Text(
                               company['companyName'] ?? '',
-                              style: const TextStyle(fontFamily: 'Literata'),
+                              style: const TextStyle(fontFamily: 'Poppins'),
                             ),
                             onTap: () => Navigator.pop(context, company),
                           );
@@ -4328,7 +4328,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 child: Text(
                   _localizations.selectSupplier,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
                     color: AppColors.accent(context),
@@ -4349,7 +4349,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           child: Text(
                             'No suppliers found',
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               color: AppTheme.grey600,
                             ),
                           ),
@@ -4367,7 +4367,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                             ),
                             title: Text(
                               supplier['fullName'] ?? '',
-                              style: const TextStyle(fontFamily: 'Literata'),
+                              style: const TextStyle(fontFamily: 'Poppins'),
                             ),
                             onTap: () => Navigator.pop(context, supplier),
                           );

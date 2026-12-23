@@ -1048,7 +1048,7 @@ class _BillingPageState extends State<BillingPage> {
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
                 color: AppColors.accent(context),
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
               ),
             ),
           ],
@@ -1065,7 +1065,7 @@ class _BillingPageState extends State<BillingPage> {
                     style: TextStyle(
                       fontSize: 13,
                       color: AppTheme.grey600,
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                     ),
                   ),
                 if (phoneNumber.isNotEmpty) const SizedBox(height: 20),
@@ -1154,7 +1154,7 @@ class _BillingPageState extends State<BillingPage> {
             },
             child: Text(
               _localizations.cancel,
-              style: TextStyle(color: AppTheme.grey600, fontFamily: 'Literata'),
+              style: TextStyle(color: AppTheme.grey600, fontFamily: 'Poppins'),
             ),
           ),
           TextButton(
@@ -1170,7 +1170,7 @@ class _BillingPageState extends State<BillingPage> {
               _localizations.skip,
               style: TextStyle(
                 color: AppColors.accent(context),
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -1204,7 +1204,7 @@ class _BillingPageState extends State<BillingPage> {
               _localizations.saveAndAttach,
               style: const TextStyle(
                 color: AppTheme.white,
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -2081,9 +2081,9 @@ class _BillingPageState extends State<BillingPage> {
           try {
             await InventoryIntegrationService.instance
                 .rollbackBillAfterFailedLedger(
-              bill: billEntity,
-              consumedBatches: integrationResult.consumedBatches,
-            );
+                  bill: billEntity,
+                  consumedBatches: integrationResult.consumedBatches,
+                );
           } catch (rollbackError) {
             debugPrint(
               '[Billing] Rollback after ledger failure also failed: '
@@ -2330,7 +2330,7 @@ class _BillingPageState extends State<BillingPage> {
                                     child: Text(
                                       d.displayTitle,
                                       style: TextStyle(
-                                        fontFamily: 'Literata',
+                                        fontFamily: 'Poppins',
                                         fontWeight: FontWeight.w700,
                                         fontSize: 15,
                                         color: AppColors.primaryText(context),
@@ -2340,7 +2340,7 @@ class _BillingPageState extends State<BillingPage> {
                                   Text(
                                     '₹${d.itemsTotal.toStringAsFixed(2)}',
                                     style: TextStyle(
-                                      fontFamily: 'Literata',
+                                      fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w800,
                                       color: AppColors.action(context),
                                     ),
@@ -2351,7 +2351,7 @@ class _BillingPageState extends State<BillingPage> {
                               Text(
                                 '${d.items.length} items · $when',
                                 style: TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   fontSize: 12,
                                   color: AppColors.mutedText(context),
                                 ),
@@ -2547,7 +2547,7 @@ class _BillingPageState extends State<BillingPage> {
               label: Text(
                 compact ? 'Hold' : 'Hold bill',
                 style: const TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -2570,7 +2570,7 @@ class _BillingPageState extends State<BillingPage> {
               label: Text(
                 'Held ($_heldBillCount)',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
                   color: action,
                 ),
@@ -2702,6 +2702,7 @@ class _BillingPageState extends State<BillingPage> {
                 : 'Walk-in customer',
             itemsQty: '${bill.items.length} · ${bill.totalQuantity}',
             amount: '₹${bill.finalAmount.toStringAsFixed(2)}',
+            extras: billPreviewPaymentExtras(_localizations, bill),
           ),
         );
         return;
@@ -2766,6 +2767,7 @@ class _BillingPageState extends State<BillingPage> {
               : 'Walk-in customer',
           itemsQty: '${bill.items.length} · ${bill.totalQuantity}',
           amount: '₹${bill.finalAmount.toStringAsFixed(2)}',
+          extras: billPreviewPaymentExtras(_localizations, bill),
         ),
       );
       debugPrint('[BillingPage] Returned from FilePreviewPage');
@@ -2855,7 +2857,7 @@ class _BillingPageState extends State<BillingPage> {
                           style: TextStyle(
                             color: AppTopBar.onBar(context),
                             fontWeight: FontWeight.w700,
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                           ),
                         ),
                       ),
@@ -2882,7 +2884,7 @@ class _BillingPageState extends State<BillingPage> {
                               style: TextStyle(
                                 color: AppTopBar.onBar(context),
                                 fontWeight: FontWeight.w700,
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 12,
                               ),
                             ),
@@ -3046,7 +3048,7 @@ class _BillingPageState extends State<BillingPage> {
               child: Text(
                 label,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 13,
                   color: muted,
                 ),
@@ -3055,7 +3057,7 @@ class _BillingPageState extends State<BillingPage> {
             Text(
               value,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: valueColor ?? AppColors.primaryText(context),
@@ -3079,7 +3081,7 @@ class _BillingPageState extends State<BillingPage> {
           Text(
             'Bill summary',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 16,
               fontWeight: FontWeight.w800,
               color: AppColors.primaryText(context),
@@ -3132,7 +3134,7 @@ class _BillingPageState extends State<BillingPage> {
               Text(
                 'Total',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 14,
                   color: muted,
                 ),
@@ -3141,7 +3143,7 @@ class _BillingPageState extends State<BillingPage> {
               Text(
                 '₹${_finalAmount.toStringAsFixed(2)}',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
                   color: AppColors.primaryText(context),
@@ -3155,7 +3157,7 @@ class _BillingPageState extends State<BillingPage> {
               Text(
                 _localizations.payment,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
                   color: AppColors.primaryText(context),
                 ),
@@ -3180,7 +3182,7 @@ class _BillingPageState extends State<BillingPage> {
             child: Text(
               'Paid via',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: muted,
@@ -3234,7 +3236,7 @@ class _BillingPageState extends State<BillingPage> {
                   label: Text(
                     _localizations.paymentQr,
                     style: const TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                     ),
@@ -3261,7 +3263,7 @@ class _BillingPageState extends State<BillingPage> {
                   label: Text(
                     _localizations.printBill,
                     style: const TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                     ),
@@ -3297,7 +3299,7 @@ class _BillingPageState extends State<BillingPage> {
         child: Text(
           label,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 12,
             fontWeight: FontWeight.w700,
             color: selected
@@ -3329,12 +3331,12 @@ class _BillingPageState extends State<BillingPage> {
       labelText: label,
       hintText: label,
       hintStyle: TextStyle(
-        fontFamily: 'Literata',
+        fontFamily: 'Poppins',
         fontSize: 13,
         color: AppColors.fieldHint(context),
       ),
       labelStyle: TextStyle(
-        fontFamily: 'Literata',
+        fontFamily: 'Poppins',
         fontSize: 13,
         color: AppColors.secondaryText(context),
       ),
@@ -3366,7 +3368,7 @@ class _BillingPageState extends State<BillingPage> {
             Text(
               _localizations.prescriptionDetails,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primaryText(context),
@@ -3377,7 +3379,7 @@ class _BillingPageState extends State<BillingPage> {
               controller: _patientNameController,
               decoration: deco(_localizations.patientName),
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 color: AppColors.primaryText(context),
               ),
             ),
@@ -3386,7 +3388,7 @@ class _BillingPageState extends State<BillingPage> {
               controller: _doctorNameController,
               decoration: deco(_localizations.doctorName),
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 color: AppColors.primaryText(context),
               ),
             ),
@@ -3395,7 +3397,7 @@ class _BillingPageState extends State<BillingPage> {
               controller: _rxNumberController,
               decoration: deco(_localizations.rxNumber),
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 color: AppColors.primaryText(context),
               ),
             ),
@@ -3423,7 +3425,7 @@ class _BillingPageState extends State<BillingPage> {
             Text(
               _localizations.payment,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primaryText(context),
@@ -3481,7 +3483,7 @@ class _BillingPageState extends State<BillingPage> {
               Text(
                 _localizations.openBillOptionsForReceived,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 11,
                   color: AppColors.secondaryText(context),
                 ),
@@ -3553,7 +3555,7 @@ class _BillingPageState extends State<BillingPage> {
             title: Text(
               _localizations.billOptionsTitle,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 14,
                 color: AppColors.primaryText(context),
@@ -3562,7 +3564,7 @@ class _BillingPageState extends State<BillingPage> {
             subtitle: Text(
               _localizations.billOptionsSubtitle(optionsCount),
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 11,
                 color: AppColors.secondaryText(context),
               ),
@@ -3634,7 +3636,7 @@ class _BillingPageState extends State<BillingPage> {
                   child: Text(
                     'Other Service Charges',
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: AppColors.primaryText(context),
@@ -3657,7 +3659,7 @@ class _BillingPageState extends State<BillingPage> {
                 child: Text(
                   'Optional — labour, delivery, installation, etc.',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 12,
                     color: AppColors.secondaryText(context),
                   ),
@@ -3674,7 +3676,7 @@ class _BillingPageState extends State<BillingPage> {
                         child: Text(
                           _serviceCharges[i].description,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: AppColors.primaryText(context),
@@ -3684,7 +3686,7 @@ class _BillingPageState extends State<BillingPage> {
                       Text(
                         '₹${_serviceCharges[i].amount.toStringAsFixed(2)}',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: AppColors.accent(context),
@@ -3713,7 +3715,7 @@ class _BillingPageState extends State<BillingPage> {
                 child: Text(
                   'Services total  ₹${_serviceChargesTotal.toStringAsFixed(2)}',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: AppColors.secondaryText(context),
@@ -3780,7 +3782,7 @@ class _BillingPageState extends State<BillingPage> {
             title: Text(
               _localizations.customer,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 14,
                 color: AppColors.primaryText(context),
@@ -3791,7 +3793,7 @@ class _BillingPageState extends State<BillingPage> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 11,
                 color: AppColors.secondaryText(context),
               ),
@@ -3845,7 +3847,7 @@ class _BillingPageState extends State<BillingPage> {
                 'Your bill is empty',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w800,
                   fontSize: 16,
                   color: AppColors.primaryText(context),
@@ -3858,7 +3860,7 @@ class _BillingPageState extends State<BillingPage> {
                   'Scan a barcode or type a product code to add the first item.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 13,
                     height: 1.4,
                     color: muted,
@@ -3899,7 +3901,7 @@ class _BillingPageState extends State<BillingPage> {
           Text(
             'Your bill is empty',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w800,
               fontSize: 16,
               color: AppColors.primaryText(context),
@@ -3910,7 +3912,7 @@ class _BillingPageState extends State<BillingPage> {
             'Scan a barcode or type a product code to add the first item.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 13,
               height: 1.4,
               color: muted,
@@ -3986,7 +3988,7 @@ class _BillingPageState extends State<BillingPage> {
                               ? '${_localizations.customerOptional.replaceAll('(Optional)', '')}(Required)'
                               : 'Customer',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
                             color:
@@ -4005,7 +4007,7 @@ class _BillingPageState extends State<BillingPage> {
                             ? ''
                             : 'Optional',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 13,
                           color: AppColors.mutedText(context),
                         ),
@@ -4031,7 +4033,7 @@ class _BillingPageState extends State<BillingPage> {
                         Text(
                           'Add',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: AppColors.action(context),
@@ -4094,7 +4096,7 @@ class _BillingPageState extends State<BillingPage> {
                                 color: AppTheme.white,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 16,
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                               ),
                             ),
                           ),
@@ -4107,7 +4109,7 @@ class _BillingPageState extends State<BillingPage> {
                               Text(
                                 _selectedCustomer!['fullName'] ?? '-',
                                 style: TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   fontWeight: FontWeight.w700,
                                   fontSize: 14,
                                   color: AppColors.accent(context),
@@ -4125,7 +4127,7 @@ class _BillingPageState extends State<BillingPage> {
                                   Text(
                                     _selectedCustomer!['contact'] ?? '-',
                                     style: TextStyle(
-                                      fontFamily: 'Literata',
+                                      fontFamily: 'Poppins',
                                       fontSize: 12,
                                       color: AppTheme.grey600,
                                     ),
@@ -4162,7 +4164,7 @@ class _BillingPageState extends State<BillingPage> {
                                       Text(
                                         'Due: ₹${(_selectedCustomer!['pendingBalance'] as num).toDouble().toStringAsFixed(2)}',
                                         style: TextStyle(
-                                          fontFamily: 'Literata',
+                                          fontFamily: 'Poppins',
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
                                           color: AppTheme.orange700,
@@ -4232,7 +4234,7 @@ class _BillingPageState extends State<BillingPage> {
               FilteringTextInputFormatter.digitsOnly,
               LengthLimitingTextInputFormatter(10),
             ],
-            style: TextStyle(fontFamily: 'Literata', fontSize: 12),
+            style: TextStyle(fontFamily: 'Poppins', fontSize: 12),
             decoration: InputDecoration(
               labelText: '${_localizations.enterPhoneNumber} *',
               hintText: '10 digit number',
@@ -4327,7 +4329,7 @@ class _BillingPageState extends State<BillingPage> {
                 style: const TextStyle(
                   fontSize: 12,
                   color: AppTheme.green,
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w600,
                 ),
                 overflow: TextOverflow.ellipsis,
@@ -4369,7 +4371,7 @@ class _BillingPageState extends State<BillingPage> {
                 style: TextStyle(
                   fontSize: 12,
                   color: AppTheme.orange700,
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -4411,7 +4413,7 @@ class _BillingPageState extends State<BillingPage> {
                   child: Text(
                     _localizations.searchExistingCustomer,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: AppColors.mutedText(context),
                       fontSize: 14,
                     ),
@@ -4494,7 +4496,7 @@ class _BillingPageState extends State<BillingPage> {
                               style: const TextStyle(
                                 fontSize: 11,
                                 color: AppTheme.green,
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w600,
                               ),
                               overflow: TextOverflow.ellipsis,
@@ -4524,7 +4526,7 @@ class _BillingPageState extends State<BillingPage> {
                               style: TextStyle(
                                 fontSize: 11,
                                 color: AppTheme.orange700,
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w600,
                                 decoration: TextDecoration.underline,
                               ),
@@ -4572,7 +4574,7 @@ class _BillingPageState extends State<BillingPage> {
               ]
             : null,
         style: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontSize: 14,
           color: AppColors.primaryText(context),
           height: 1.2,
@@ -4950,7 +4952,7 @@ class _BillingPageState extends State<BillingPage> {
                       Text(
                         _localizations.addItems,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
                           fontSize: 15,
                           color: AppColors.primaryText(context),
@@ -4959,7 +4961,7 @@ class _BillingPageState extends State<BillingPage> {
                       Text(
                         _localizations.quickAddByCodeOrSearch,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 12,
                           color: AppColors.mutedText(context),
                         ),
@@ -5022,7 +5024,7 @@ class _BillingPageState extends State<BillingPage> {
                               cursorColor: accent,
                               mouseCursor: SystemMouseCursors.text,
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.primaryText(context),
@@ -5123,7 +5125,7 @@ class _BillingPageState extends State<BillingPage> {
                         Text(
                           _localizations.billItems,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
                             color: AppColors.primaryText(context),
@@ -5132,7 +5134,7 @@ class _BillingPageState extends State<BillingPage> {
                         Text(
                           '${_billItems.length} ${_localizations.items.toLowerCase()} · edit qty & price in table',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 12,
                             color: AppColors.mutedText(context),
                           ),
@@ -5210,7 +5212,7 @@ class _BillingPageState extends State<BillingPage> {
                       Text(
                         _localizations.billItems,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
                           fontSize: 15,
                           color: AppColors.primaryText(context),
@@ -5219,7 +5221,7 @@ class _BillingPageState extends State<BillingPage> {
                       Text(
                         '${_billItems.length} ${_localizations.items.toLowerCase()} added',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 12,
                           color: AppColors.mutedText(context),
                         ),
@@ -5299,7 +5301,7 @@ class _BillingPageState extends State<BillingPage> {
                             child: Text(
                               '${index + 1}',
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.secondaryText(context),
@@ -5315,7 +5317,7 @@ class _BillingPageState extends State<BillingPage> {
                                 Text(
                                   item.productName,
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontWeight: FontWeight.w700,
                                     fontSize: 15,
                                     color: AppColors.primaryText(context),
@@ -5342,7 +5344,7 @@ class _BillingPageState extends State<BillingPage> {
                                           return '${MoneyFormat.rupee(p)} / $unitLabel';
                                         }(),
                                         style: TextStyle(
-                                          fontFamily: 'Literata',
+                                          fontFamily: 'Poppins',
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
                                           color: AppColors.action(context),
@@ -5360,7 +5362,7 @@ class _BillingPageState extends State<BillingPage> {
                                         Text(
                                           '${(item.cgstPercent + item.sgstPercent).toStringAsFixed(0)}%',
                                           style: const TextStyle(
-                                            fontFamily: 'Literata',
+                                            fontFamily: 'Poppins',
                                             fontSize: 11,
                                             color: AppTheme.toneAmber,
                                             fontWeight: FontWeight.w700,
@@ -5376,7 +5378,7 @@ class _BillingPageState extends State<BillingPage> {
                           Text(
                             MoneyFormat.rupee(item.subtotal),
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontWeight: FontWeight.w800,
                               fontSize: 16,
                               color: AppColors.primaryText(context),
@@ -5563,7 +5565,7 @@ class _BillingPageState extends State<BillingPage> {
                 Text(
                   '$_totalQuantity ${_localizations.items.toLowerCase()}',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 13,
                     color: AppColors.secondaryText(context),
                     fontWeight: FontWeight.w500,
@@ -5573,7 +5575,7 @@ class _BillingPageState extends State<BillingPage> {
                 Text(
                   '${_localizations.subtotal}  ${MoneyFormat.rupee(_totalAmount)}',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primaryText(context),
@@ -5617,7 +5619,7 @@ class _BillingPageState extends State<BillingPage> {
               Text(
                 'Emp token',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: AppColors.primaryText(context),
@@ -5627,7 +5629,7 @@ class _BillingPageState extends State<BillingPage> {
               Text(
                 '+$linePts pts',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: AppColors.mutedText(context),
@@ -5670,7 +5672,7 @@ class _BillingPageState extends State<BillingPage> {
             Text(
               name,
               style: const TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: AppTheme.green,
@@ -5798,7 +5800,7 @@ class _BillingPageState extends State<BillingPage> {
           child: Text(
             label,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 10,
               fontWeight: FontWeight.w600,
               color: selected
@@ -6001,7 +6003,7 @@ class _BillingPageState extends State<BillingPage> {
                       Text(
                         isCustomValue ? '$currentInSubUnit$subUnit' : subUnit,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
                           color: isCustomValue
@@ -6067,7 +6069,7 @@ class _BillingPageState extends State<BillingPage> {
             title: Text(
               'Enter $subUnit',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primaryText(context),
@@ -6095,7 +6097,7 @@ class _BillingPageState extends State<BillingPage> {
                   },
                   onChanged: (_) => validate(),
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
                     color: AppColors.accent(context),
@@ -6105,7 +6107,7 @@ class _BillingPageState extends State<BillingPage> {
                     hintText: 'e.g. 7.250',
                     suffixText: subUnit,
                     suffixStyle: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 14,
                       color: AppTheme.grey600,
                     ),
@@ -6130,7 +6132,7 @@ class _BillingPageState extends State<BillingPage> {
                   child: Text(
                     'Amount: ${MoneyFormat.rupee(liveTotal)}',
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                       color: AppColors.action(context),
@@ -6141,7 +6143,7 @@ class _BillingPageState extends State<BillingPage> {
                 Text(
                   'Max: ${Qty.formatDisplay(maxInSubUnit)}$subUnit (${Qty.formatDisplay(maxStock)}${isKg ? 'kg' : 'ltr'})',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 11,
                     color: AppTheme.grey,
                   ),
@@ -6154,7 +6156,7 @@ class _BillingPageState extends State<BillingPage> {
                 child: Text(
                   _localizations.cancel,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     color: AppTheme.grey600,
                   ),
                 ),
@@ -6196,7 +6198,7 @@ class _BillingPageState extends State<BillingPage> {
                 child: Text(
                   _localizations.done,
                   style: const TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     color: AppTheme.white,
                   ),
                 ),
@@ -6312,7 +6314,7 @@ class _BillingPageState extends State<BillingPage> {
                       Text(
                         '${_localizations.edit} ${_localizations.price}',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                           color: AppColors.primaryText(context),
@@ -6321,7 +6323,7 @@ class _BillingPageState extends State<BillingPage> {
                       Text(
                         item.productName,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 12,
                           color: AppTheme.grey600,
                         ),
@@ -6355,7 +6357,7 @@ class _BillingPageState extends State<BillingPage> {
                           Text(
                             _localizations.quantity,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 11,
                               color: AppTheme.grey,
                             ),
@@ -6363,7 +6365,7 @@ class _BillingPageState extends State<BillingPage> {
                           Text(
                             item.displayQuantity,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontWeight: FontWeight.w700,
                               fontSize: 16,
                               color: AppColors.accent(context),
@@ -6382,7 +6384,7 @@ class _BillingPageState extends State<BillingPage> {
                           Text(
                             _localizations.subtotal,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 11,
                               color: AppTheme.grey,
                             ),
@@ -6397,7 +6399,7 @@ class _BillingPageState extends State<BillingPage> {
                               return MoneyFormat.rupee(line);
                             }(),
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontWeight: FontWeight.w700,
                               fontSize: 16,
                               color: AppTheme.blue700,
@@ -6417,7 +6419,7 @@ class _BillingPageState extends State<BillingPage> {
                   autofocus: true,
                   onChanged: (_) => validatePrice(),
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
                     color: AppColors.accent(context),
@@ -6425,7 +6427,7 @@ class _BillingPageState extends State<BillingPage> {
                   decoration: InputDecoration(
                     prefixText: '₹ ',
                     prefixStyle: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
                       color: AppColors.accent(context),
@@ -6492,7 +6494,7 @@ class _BillingPageState extends State<BillingPage> {
                 label: Text(
                   _localizations.reset,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     color: AppTheme.orange700,
                     fontWeight: FontWeight.w600,
                   ),
@@ -6505,7 +6507,7 @@ class _BillingPageState extends State<BillingPage> {
                 child: Text(
                   _localizations.cancel,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     color: AppTheme.grey600,
                     fontWeight: FontWeight.w500,
                   ),
@@ -6567,7 +6569,7 @@ class _BillingPageState extends State<BillingPage> {
                 child: Text(
                   _localizations.update,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -6619,7 +6621,7 @@ class _BillingPageState extends State<BillingPage> {
                       Text(
                         'Other charges',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
                           fontSize: 15,
                           color: AppColors.primaryText(context),
@@ -6628,7 +6630,7 @@ class _BillingPageState extends State<BillingPage> {
                       Text(
                         'Labour, loading, service…',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 12,
                           color: AppColors.mutedText(context),
                         ),
@@ -6681,7 +6683,7 @@ class _BillingPageState extends State<BillingPage> {
                           child: TextField(
                             controller: draft.labelController,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: AppColors.primaryText(context),
@@ -6689,7 +6691,7 @@ class _BillingPageState extends State<BillingPage> {
                             decoration: InputDecoration(
                               hintText: 'Charge name',
                               hintStyle: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 12,
                                 color: AppColors.mutedText(context),
                               ),
@@ -6730,7 +6732,7 @@ class _BillingPageState extends State<BillingPage> {
                               ),
                             ],
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
                               color: AppColors.primaryText(context),
@@ -6739,7 +6741,7 @@ class _BillingPageState extends State<BillingPage> {
                               hintText: '0.00',
                               prefixText: '₹ ',
                               hintStyle: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 12,
                                 color: AppColors.mutedText(context),
                               ),
@@ -6788,7 +6790,7 @@ class _BillingPageState extends State<BillingPage> {
                       label: Text(
                         'Add charge',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
                           color: action,
                         ),
@@ -6801,7 +6803,7 @@ class _BillingPageState extends State<BillingPage> {
                       child: Text(
                         'Other charges: ₹${_extraChargesTotal.toStringAsFixed(2)}',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w800,
                           fontSize: 13,
                           color: AppColors.primaryText(context),
@@ -6856,7 +6858,7 @@ class _BillingPageState extends State<BillingPage> {
                       Text(
                         _localizations.discount,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
                           fontSize: 15,
                           color: AppColors.primaryText(context),
@@ -6865,7 +6867,7 @@ class _BillingPageState extends State<BillingPage> {
                       Text(
                         _localizations.applyDiscountToBill,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 12,
                           color: AppColors.mutedText(context),
                         ),
@@ -6877,7 +6879,7 @@ class _BillingPageState extends State<BillingPage> {
                   Text(
                     '-₹${_discountAmount.toStringAsFixed(2)}',
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 14,
                       color: AppColors.action(context),
                       fontWeight: FontWeight.w800,
@@ -6941,7 +6943,7 @@ class _BillingPageState extends State<BillingPage> {
                             decimal: true,
                           ),
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: AppColors.primaryText(context),
@@ -7050,7 +7052,7 @@ class _BillingPageState extends State<BillingPage> {
                 child: Text(
                   _localizations.pricesInclusiveOfGst,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 11,
                     fontStyle: FontStyle.italic,
                     color: AppTheme.grey600,
@@ -7099,7 +7101,7 @@ class _BillingPageState extends State<BillingPage> {
                 child: Text(
                   _localizations.gstExtra,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 11,
                     fontStyle: FontStyle.italic,
                     color: AppTheme.orange700,
@@ -7126,7 +7128,7 @@ class _BillingPageState extends State<BillingPage> {
               Text(
                 _localizations.finalTotal,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   color: AppColors.accent(context),
@@ -7146,7 +7148,7 @@ class _BillingPageState extends State<BillingPage> {
                 child: Text(
                   '₹${_finalAmount.toStringAsFixed(2)}',
                   style: const TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.white,
@@ -7168,7 +7170,7 @@ class _BillingPageState extends State<BillingPage> {
         Text(
           label,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 13,
             color: AppColors.secondaryText(context),
           ),
@@ -7176,7 +7178,7 @@ class _BillingPageState extends State<BillingPage> {
         Text(
           value,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 14,
             fontWeight: FontWeight.w600,
             color: valueColor ?? AppColors.primaryText(context),
@@ -7196,7 +7198,7 @@ class _BillingPageState extends State<BillingPage> {
           Text(
             label,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 13,
               fontWeight: isBold ? FontWeight.w600 : FontWeight.normal,
               color: AppTheme.orange800,
@@ -7205,7 +7207,7 @@ class _BillingPageState extends State<BillingPage> {
           Text(
             '₹${amount.toStringAsFixed(2)}',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 13,
               fontWeight: isBold ? FontWeight.w600 : FontWeight.normal,
               color: AppTheme.orange800,
@@ -7238,7 +7240,7 @@ class _BillingPageState extends State<BillingPage> {
                   child: Text(
                     _localizations.compositionBillingNoGst,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 12,
                       color: AppTheme.orange800,
                     ),
@@ -7311,7 +7313,7 @@ class _BillingPageState extends State<BillingPage> {
                           Text(
                             _localizations.gstCalculationMode,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontWeight: FontWeight.w700,
                               fontSize: 16,
                               color: AppColors.accent(context),
@@ -7321,7 +7323,7 @@ class _BillingPageState extends State<BillingPage> {
                           Text(
                             _localizations.selectTaxMethod,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 12,
                               color: AppTheme.grey600,
                             ),
@@ -7347,7 +7349,7 @@ class _BillingPageState extends State<BillingPage> {
                             ? _localizations.incl
                             : _localizations.excl,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 11,
                           color: AppTheme.orange800,
                           fontWeight: FontWeight.w600,
@@ -7448,7 +7450,7 @@ class _BillingPageState extends State<BillingPage> {
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 color: isSelected ? AppTheme.white : AppTheme.grey700,
@@ -7525,7 +7527,7 @@ class _BillingPageState extends State<BillingPage> {
                       Text(
                         _localizations.payment,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
                           color: AppColors.accent(context),
@@ -7534,7 +7536,7 @@ class _BillingPageState extends State<BillingPage> {
                       Text(
                         _localizations.selectPaymentMethod,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 11,
                           color: AppTheme.grey600,
                         ),
@@ -7577,7 +7579,7 @@ class _BillingPageState extends State<BillingPage> {
                             ? _localizations.full
                             : _localizations.partial,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 10,
                           color: _isFullPayment
                               ? AppTheme.green700
@@ -7632,7 +7634,7 @@ class _BillingPageState extends State<BillingPage> {
                   child: Text(
                     'Paid via',
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: AppColors.secondaryText(context),
@@ -7671,7 +7673,7 @@ class _BillingPageState extends State<BillingPage> {
                             Text(
                               _localizations.receivedAmount,
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.secondaryText(context),
@@ -7692,7 +7694,7 @@ class _BillingPageState extends State<BillingPage> {
                                   decimal: true,
                                 ),
                                 style: TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.accent(context),
@@ -7700,14 +7702,14 @@ class _BillingPageState extends State<BillingPage> {
                                 decoration: InputDecoration(
                                   prefixText: '₹ ',
                                   prefixStyle: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
                                     color: AppTheme.grey,
                                   ),
                                   hintText: '0.00',
                                   hintStyle: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     color: AppTheme.grey400,
                                   ),
                                   errorText: _receivedExceedsTotal
@@ -7728,8 +7730,8 @@ class _BillingPageState extends State<BillingPage> {
                                   );
                                   if (result.exceeded &&
                                       result.cappedDisplayText != null) {
-                                    _receivedAmountController.value =
-                                        TextEditingValue(
+                                    _receivedAmountController
+                                        .value = TextEditingValue(
                                       text: result.cappedDisplayText!,
                                       selection: TextSelection.collapsed(
                                         offset:
@@ -7755,7 +7757,7 @@ class _BillingPageState extends State<BillingPage> {
                             Text(
                               _localizations.pendingAmount,
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.secondaryText(context),
@@ -7794,7 +7796,7 @@ class _BillingPageState extends State<BillingPage> {
                               child: Text(
                                 '₹ ${_pendingAmount.toStringAsFixed(2)}',
                                 style: TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                   color: _pendingAmount > 0
@@ -7868,7 +7870,7 @@ class _BillingPageState extends State<BillingPage> {
                             child: Text(
                               'Customer details required for partial payment. Tap to select.',
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                                 color: AppTheme.red800,
@@ -7977,7 +7979,7 @@ class _BillingPageState extends State<BillingPage> {
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: isSelected ? AppTheme.white : AppTheme.grey600,
@@ -8016,7 +8018,7 @@ class _BillingPageState extends State<BillingPage> {
         child: Text(
           label,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 11,
             fontWeight: FontWeight.w500,
             color: isSelected ? AppTheme.white : AppTheme.grey700,
@@ -8038,7 +8040,7 @@ class _BillingPageState extends State<BillingPage> {
         Text(
           label,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 12,
             fontWeight: isBold ? FontWeight.w700 : FontWeight.normal,
             color: AppColors.secondaryText(context),
@@ -8047,7 +8049,7 @@ class _BillingPageState extends State<BillingPage> {
         Text(
           value,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: isBold ? 13 : 12,
             fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
             color: color ?? AppColors.primaryText(context),
@@ -8075,7 +8077,7 @@ class _BillingPageState extends State<BillingPage> {
         child: Text(
           label,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 14,
             fontWeight: FontWeight.w800,
             color: isSelected
@@ -8112,7 +8114,7 @@ class _BillingPageState extends State<BillingPage> {
         child: Text(
           label,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 13,
             fontWeight: FontWeight.w700,
             color: isSelected
@@ -8320,7 +8322,7 @@ class _BillingPageState extends State<BillingPage> {
           child: Text(
             _localizations.quickActions,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w800,
               fontSize: 16,
               color: AppColors.accent(context),
@@ -8554,7 +8556,7 @@ class _BillingPageState extends State<BillingPage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 9,
                       fontWeight: FontWeight.w700,
                       color: stat.color,
@@ -8646,7 +8648,7 @@ class _BillingPageState extends State<BillingPage> {
                   child: Text(
                     'Held $_heldBillCount',
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
                       color: AppColors.action(context),
@@ -8666,7 +8668,7 @@ class _BillingPageState extends State<BillingPage> {
                     Text(
                       '$_totalQuantity ${_localizations.items.toLowerCase()}',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 12,
                         color: AppColors.mutedText(context),
                       ),
@@ -8674,7 +8676,7 @@ class _BillingPageState extends State<BillingPage> {
                     Text(
                       '₹${_finalAmount.toStringAsFixed(2)}',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
                         color: AppColors.primaryText(context),
@@ -8711,7 +8713,7 @@ class _BillingPageState extends State<BillingPage> {
                           Text(
                             'Hold',
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontWeight: FontWeight.w700,
                               color: AppColors.primaryText(context),
                             ),
@@ -8750,7 +8752,7 @@ class _BillingPageState extends State<BillingPage> {
                         Text(
                           _localizations.paymentQr,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
                             color: AppColors.primaryText(context),
                           ),
@@ -8783,18 +8785,13 @@ class _BillingPageState extends State<BillingPage> {
       );
       return;
     }
-    final actualPaid = _isFullPayment
-        ? _finalAmount
-        : _receivedAmount.clamp(0.0, _finalAmount).toDouble();
-    final pending = (_finalAmount - actualPaid).clamp(0.0, _finalAmount);
-    final PaymentStatus status;
-    if (pending <= 0.009) {
-      status = PaymentStatus.paid;
-    } else if (actualPaid > 0.009) {
-      status = PaymentStatus.partiallyPaid;
-    } else {
-      status = PaymentStatus.pending;
-    }
+    // Full/Partial is only the post-print intent. Nothing is collected yet, so
+    // the pre-print QR must still ask for the unpaid bill total.
+    final qrAmounts = prePrintPaymentQrAmounts(
+      isFullPayment: _isFullPayment,
+      finalAmount: _finalAmount,
+      receivedAmount: _receivedAmount,
+    );
     final draft = buildDraftBillForPaymentQr(
       finalAmount: _finalAmount,
       totalAmount: _totalAmount,
@@ -8806,11 +8803,11 @@ class _BillingPageState extends State<BillingPage> {
       customerContact: _customerContactController.text.trim().isNotEmpty
           ? _customerContactController.text.trim()
           : _selectedCustomer?['contact'] as String?,
-      paidAmount: actualPaid,
-      pendingAmount: pending,
+      paidAmount: qrAmounts.paidAmount,
+      pendingAmount: qrAmounts.pendingAmount,
       discountAmount: _discountAmount,
       discountPercent: _discountPercent,
-      paymentStatus: status,
+      paymentStatus: qrAmounts.paymentStatus,
       paymentMode: _billPaymentMode.value,
     );
     showBillPaymentQrSheet(
@@ -8969,7 +8966,7 @@ class _CustomerPickerBottomSheetState
                 controller: _searchController,
                 onChanged: _filterCustomers,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 14,
                   color: AppColors.fieldText(context),
                 ),
@@ -9031,7 +9028,7 @@ class _CustomerPickerBottomSheetState
                         Text(
                           'Add New Customer',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             color: AppColors.accent(context),
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
@@ -9059,7 +9056,7 @@ class _CustomerPickerBottomSheetState
                           Text(
                             widget.localizations.noCustomersFound,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               color: AppTheme.grey600,
                             ),
                           ),
@@ -9070,7 +9067,7 @@ class _CustomerPickerBottomSheetState
                               icon: const Icon(Icons.person_add, size: 18),
                               label: const Text(
                                 'Add New Customer',
-                                style: TextStyle(fontFamily: 'Literata'),
+                                style: TextStyle(fontFamily: 'Poppins'),
                               ),
                               style: TextButton.styleFrom(
                                 foregroundColor: AppColors.action(context),
@@ -9132,7 +9129,7 @@ class _CustomerPickerBottomSheetState
                                           Text(
                                             customer['fullName'] ?? '',
                                             style: const TextStyle(
-                                              fontFamily: 'Literata',
+                                              fontFamily: 'Poppins',
                                               fontWeight: FontWeight.w700,
                                               fontSize: 15,
                                             ),
@@ -9143,7 +9140,7 @@ class _CustomerPickerBottomSheetState
                                           Text(
                                             customer['contact'] ?? '-',
                                             style: TextStyle(
-                                              fontFamily: 'Literata',
+                                              fontFamily: 'Poppins',
                                               color: AppTheme.grey600,
                                               fontSize: 12,
                                             ),
@@ -9176,7 +9173,7 @@ class _CustomerPickerBottomSheetState
                                                 .toDouble(),
                                           ),
                                           style: TextStyle(
-                                            fontFamily: 'Literata',
+                                            fontFamily: 'Poppins',
                                             color: AppTheme.red700,
                                             fontSize: 11,
                                             fontWeight: FontWeight.w700,
@@ -9417,7 +9414,7 @@ class _InlineQuantityFieldState extends State<_InlineQuantityField> {
               ],
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 15,
                 color: AppColors.primaryText(context),
@@ -9440,7 +9437,7 @@ class _InlineQuantityFieldState extends State<_InlineQuantityField> {
             Text(
               unitSuffix,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
                 color: AppColors.secondaryText(context),
@@ -9547,7 +9544,7 @@ class _AddServiceChargePageState extends State<_AddServiceChargePage> {
                     Text(
                       'Add a service description and its charge. It will appear on the bill and customer ledger.',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 14,
                         height: 1.4,
                         color: AppColors.secondaryText(context),

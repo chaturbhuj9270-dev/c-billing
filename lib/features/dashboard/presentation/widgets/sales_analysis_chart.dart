@@ -376,7 +376,7 @@ class _SalesAnalysisChartState extends State<SalesAnalysisChart>
                         color: AppColors.primaryText(context),
                         fontSize: widget.compact ? 15 : 16,
                         fontWeight: FontWeight.w700,
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         letterSpacing: -0.2,
                       ),
                     ),
@@ -388,7 +388,7 @@ class _SalesAnalysisChartState extends State<SalesAnalysisChart>
                       style: TextStyle(
                         color: AppColors.mutedText(context),
                         fontSize: 12,
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                       ),
                     ),
                   ],
@@ -586,7 +586,7 @@ class _MetricChip extends StatelessWidget {
                   : AppColors.secondaryText(context),
               fontSize: compact ? 11.5 : 12.5,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
             ),
           ),
         ),
@@ -647,7 +647,7 @@ class _PeriodSegment extends StatelessWidget {
                       fontWeight: period == item.$1
                           ? FontWeight.w700
                           : FontWeight.w600,
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                     ),
                   ),
                 ),
@@ -699,7 +699,7 @@ class _ValueChip extends StatelessWidget {
                 color: AppColors.primaryText(context),
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
               ),
               overflow: TextOverflow.ellipsis,
             ),
@@ -710,7 +710,7 @@ class _ValueChip extends StatelessWidget {
               color: accent,
               fontSize: 13,
               fontWeight: FontWeight.w800,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
             ),
           ),
         ],
@@ -741,7 +741,7 @@ class _EmptyChart extends StatelessWidget {
             style: TextStyle(
               color: color,
               fontSize: 12.5,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
             ),
             textAlign: TextAlign.center,
           ),
@@ -816,7 +816,7 @@ class _AreaChartPainter extends CustomPainter {
         style: TextStyle(
           color: labelColor,
           fontSize: 10,
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
         ),
       );
       labelTp.layout(maxWidth: _leftPad - 4);
@@ -897,7 +897,7 @@ class _AreaChartPainter extends CustomPainter {
         style: TextStyle(
           color: labelColor,
           fontSize: 10.5,
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontWeight: FontWeight.w600,
         ),
       );

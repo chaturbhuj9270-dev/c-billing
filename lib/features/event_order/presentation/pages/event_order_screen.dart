@@ -768,7 +768,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       style: TextStyle(
         fontSize: 11,
         fontWeight: FontWeight.w700,
-        fontFamily: 'Literata',
+        fontFamily: 'Poppins',
         letterSpacing: 0.8,
         color: AppColors.mutedText(context),
       ),
@@ -810,7 +810,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               color: AppColors.primaryText(context),
             ),
           ),
@@ -825,7 +825,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w600,
-        fontFamily: 'Literata',
+        fontFamily: 'Poppins',
         color: AppColors.secondaryText(context),
       ),
     );
@@ -926,7 +926,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             l10n.customerPickerHint,
             style: TextStyle(
               fontSize: 12,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               color: AppColors.mutedText(context),
             ),
           ),
@@ -959,7 +959,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                     ? l10n.hideCustomerDetails
                     : l10n.enterCustomerManually,
                 style: const TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1049,7 +1049,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                           ? customer.name[0].toUpperCase()
                           : '?',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: AppColors.accent(context),
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
@@ -1059,7 +1059,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                   title: Text(
                     customer.name,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: AppColors.primaryText(context),
                       fontWeight: FontWeight.w600,
                     ),
@@ -1072,7 +1072,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: AppColors.secondaryText(context),
                       fontSize: 12,
                     ),
@@ -1141,7 +1141,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   fontSize: 14,
                                   fontWeight: hasValue
                                       ? FontWeight.w700
@@ -1157,7 +1157,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontSize: 11,
                                     color: AppColors.mutedText(context),
                                   ),
@@ -1342,7 +1342,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: AppColors.primaryText(context),
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
@@ -1408,7 +1408,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: AppColors.primaryText(context),
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
@@ -1480,7 +1480,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                   Text(
                     l10n.noSubEventsAdded,
                     style: const TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: AppTheme.paletteFF4A5568,
                       fontWeight: FontWeight.w600,
                       fontSize: 14,
@@ -1490,7 +1490,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                   Text(
                     l10n.tapToAddSubEvents,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: AppTheme.grey400,
                       fontSize: 12,
                     ),
@@ -1621,7 +1621,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                             Text(
                               subEvent.name,
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 color: AppColors.primaryText(context),
                                 fontWeight: FontWeight.w700,
                                 fontSize: 14,
@@ -1644,7 +1644,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontFamily: 'Literata',
+                                      fontFamily: 'Poppins',
                                       color: AppTheme.grey600,
                                       fontSize: 11,
                                     ),
@@ -1665,7 +1665,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontFamily: 'Literata',
+                                      fontFamily: 'Poppins',
                                       color: AppTheme.grey600,
                                       fontSize: 11,
                                     ),
@@ -1703,7 +1703,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                 MoneyFormat.rupee(subEvent.charges),
                                 maxLines: 1,
                                 style: TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   color: AppTheme.green800,
                                   fontWeight: FontWeight.w800,
                                   fontSize: 14,
@@ -1745,7 +1745,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                 Text(
                                   'Edit',
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     color: AppColors.primaryText(context),
                                   ),
                                 ),
@@ -1765,7 +1765,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                 Text(
                                   'Delete',
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     color: AppTheme.red,
                                   ),
                                 ),
@@ -1799,7 +1799,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                             child: Text(
                               subEvent.notes!,
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 color: AppTheme.grey600,
                                 fontSize: 11,
                               ),
@@ -1902,7 +1902,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               Text(
                 'Grand Total',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
                   color: AppColors.primaryText(context),
@@ -1911,7 +1911,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               Text(
                 MoneyFormat.rupee(_totalAmount),
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
                   color: AppColors.action(context),
@@ -1940,7 +1940,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 14,
                 color: color,
               ),
@@ -1950,7 +1950,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         Text(
           MoneyFormat.rupee(amount),
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 15,
             fontWeight: FontWeight.w700,
             color: AppColors.primaryText(context),
@@ -1991,7 +1991,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                 LanguageService.instance.currentLanguage,
               ).productPickerHint,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 12,
                 color: AppColors.mutedText(context),
               ),
@@ -2031,7 +2031,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                           keyboardType: TextInputType.text,
                           textInputAction: TextInputAction.go,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
                             color: AppColors.primaryText(context),
@@ -2119,7 +2119,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                     Text(
                       emptyHint,
                       style: const TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: AppTheme.paletteFF4A5568,
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
@@ -2163,7 +2163,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                       child: Text(
                         'Stock deducted when converted to bill',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           color: AppTheme.blue700,
                           fontSize: 11,
                         ),
@@ -2230,7 +2230,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                               fontWeight: hasItems
                                   ? FontWeight.w700
                                   : FontWeight.w600,
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               color: hasItems
                                   ? AppColors.primaryText(context)
                                   : AppColors.mutedText(context),
@@ -2240,7 +2240,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                             '${_products.length} ${l10n.productsAvailableSuffix}',
                             style: TextStyle(
                               fontSize: 11,
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               color: AppColors.mutedText(context),
                             ),
                           ),
@@ -2359,7 +2359,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                 child: Text(
                   '${index + 1}',
                   style: const TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.white,
@@ -2377,7 +2377,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                   Text(
                     item.productName,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
                       color: AppColors.primaryText(context),
@@ -2397,7 +2397,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                         Text(
                           MoneyFormat.rupee(item.rate),
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: AppColors.action(
@@ -2423,7 +2423,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                             child: Text(
                               '${item.discountPercent.toStringAsFixed(0)}%',
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 9,
                                 color: AppTheme.orange700,
                                 fontWeight: FontWeight.w600,
@@ -2449,7 +2449,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                       LanguageService.instance.currentLanguage,
                                     ).lineGstOffHint,
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 9,
                                 color: item.gstApplied
                                     ? AppTheme.orange700
@@ -2538,7 +2538,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                     child: Text(
                       '${item.quantity}',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primaryText(context),
@@ -2588,7 +2588,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                     textAlign: TextAlign.right,
                     maxLines: 1,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
                       color: AppColors.accent(context),
@@ -2665,7 +2665,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                 child: Text(
                   l10n.otherServiceCharges,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primaryText(context),
@@ -2688,7 +2688,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               child: Text(
                 l10n.optionalServiceChargesHint,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 12,
                   color: AppColors.secondaryText(context),
                 ),
@@ -2705,7 +2705,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                       child: Text(
                         _serviceCharges[i].description,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: AppColors.primaryText(context),
@@ -2715,7 +2715,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                     Text(
                       '₹${_serviceCharges[i].amount.toStringAsFixed(2)}',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: AppColors.accent(context),
@@ -2737,7 +2737,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               child: Text(
                 '${l10n.servicesTotal}  ₹${_serviceChargesTotal.toStringAsFixed(2)}',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppColors.secondaryText(context),
@@ -2924,7 +2924,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     final value = _customFieldValues[column.id] as bool? ?? false;
 
     return SwitchListTile(
-      title: Text(column.name, style: const TextStyle(fontFamily: 'Literata')),
+      title: Text(column.name, style: const TextStyle(fontFamily: 'Poppins')),
       value: value,
       onChanged: (newValue) {
         setState(() {
@@ -2996,7 +2996,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: isSelected
@@ -3032,7 +3032,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontSize: 11,
           fontWeight: FontWeight.w500,
           color: AppColors.mutedText(context),
@@ -3140,7 +3140,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                             Text(
                               _isEditing ? 'Update Order' : 'Save Order',
                               style: const TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w700,
                                 fontSize: 16,
                                 color: AppTheme.white,
@@ -3184,7 +3184,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: AppColors.mutedText(context),
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -3199,7 +3199,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 color: color,
                 fontWeight: FontWeight.w800,
                 fontSize: 14,
@@ -3267,7 +3267,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                   : null),
           onChanged: onChanged,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             color: AppColors.primaryText(context),
             fontSize: 14,
             fontWeight: FontWeight.w500,
@@ -3275,7 +3275,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
           decoration: InputDecoration(
             hintText: label,
             hintStyle: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               color: AppColors.mutedText(context),
               fontWeight: FontWeight.w500,
             ),
@@ -3386,7 +3386,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             title: Text(
               editIndex != null ? 'Edit Sub-Event' : 'Add Sub-Event',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 color: AppColors.primaryText(context),
                 fontWeight: FontWeight.bold,
               ),
@@ -3398,18 +3398,18 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                   TextField(
                     controller: nameController,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: AppColors.primaryText(context),
                     ),
                     decoration: InputDecoration(
                       labelText: 'Event Name *',
                       labelStyle: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: AppTheme.grey600,
                       ),
                       hintText: 'e.g., Haldi, Sangeet, Reception',
                       hintStyle: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: AppTheme.grey400,
                       ),
                       filled: true,
@@ -3425,18 +3425,18 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                     controller: chargesController,
                     keyboardType: TextInputType.number,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: AppColors.primaryText(context),
                     ),
                     decoration: InputDecoration(
                       labelText: 'Charges *',
                       labelStyle: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: AppTheme.grey600,
                       ),
                       prefixText: '₹ ',
                       prefixStyle: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: AppTheme.grey600,
                       ),
                       filled: true,
@@ -3500,7 +3500,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                     'dd MMM yyyy',
                                   ).format(selectedDate),
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     color: AppColors.primaryText(context),
                                     fontSize: 13,
                                   ),
@@ -3549,7 +3549,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                                 Text(
                                   selectedTime.format(context),
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     color: AppColors.primaryText(context),
                                     fontSize: 13,
                                   ),
@@ -3566,13 +3566,13 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                     controller: notesController,
                     maxLines: 2,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: AppColors.primaryText(context),
                     ),
                     decoration: InputDecoration(
                       labelText: 'Notes (Optional)',
                       labelStyle: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: AppTheme.grey600,
                       ),
                       filled: true,
@@ -3592,7 +3592,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                       child: Text(
                         'Custom Fields',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           color: AppColors.secondaryText(context),
                           fontWeight: FontWeight.w600,
                         ),
@@ -3625,7 +3625,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                 child: Text(
                   'Cancel',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     color: AppTheme.grey600,
                   ),
                 ),
@@ -3710,7 +3710,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                 child: Text(
                   editIndex != null ? 'Update' : 'Add',
                   style: const TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -3733,11 +3733,11 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       case EventCustomColumnType.text:
         return TextField(
           controller: textControllers[column.id],
-          style: TextStyle(fontFamily: 'Literata', color: AppColors.primaryText(context)),
+          style: TextStyle(fontFamily: 'Poppins', color: AppColors.primaryText(context)),
           decoration: InputDecoration(
             labelText: column.isRequired ? '${column.name} *' : column.name,
             labelStyle: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               color: AppTheme.grey600,
             ),
             filled: true,
@@ -3752,11 +3752,11 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         return TextField(
           controller: textControllers[column.id],
           keyboardType: TextInputType.number,
-          style: TextStyle(fontFamily: 'Literata', color: AppColors.primaryText(context)),
+          style: TextStyle(fontFamily: 'Poppins', color: AppColors.primaryText(context)),
           decoration: InputDecoration(
             labelText: column.isRequired ? '${column.name} *' : column.name,
             labelStyle: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               color: AppTheme.grey600,
             ),
             filled: true,
@@ -3771,11 +3771,11 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         return TextField(
           controller: textControllers[column.id],
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          style: TextStyle(fontFamily: 'Literata', color: AppColors.primaryText(context)),
+          style: TextStyle(fontFamily: 'Poppins', color: AppColors.primaryText(context)),
           decoration: InputDecoration(
             labelText: column.isRequired ? '${column.name} *' : column.name,
             labelStyle: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               color: AppTheme.grey600,
             ),
             filled: true,
@@ -3823,7 +3823,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                       ? DateFormat('dd/MM/yyyy').format(selectedDate)
                       : column.name,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     color: selectedDate != null
                         ? AppColors.primaryText(context)
                         : AppTheme.grey600,
@@ -3841,7 +3841,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
           decoration: InputDecoration(
             labelText: column.name,
             labelStyle: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               color: AppTheme.grey600,
             ),
             filled: true,
@@ -3857,7 +3857,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                   value: option,
                   child: Text(
                     option,
-                    style: const TextStyle(fontFamily: 'Literata'),
+                    style: const TextStyle(fontFamily: 'Poppins'),
                   ),
                 ),
               )
@@ -3871,7 +3871,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       case EventCustomColumnType.boolean:
         final value = fieldValues[column.id] as bool? ?? false;
         return SwitchListTile(
-          title: Text(column.name, style: TextStyle(fontFamily: 'Literata')),
+          title: Text(column.name, style: TextStyle(fontFamily: 'Poppins')),
           value: value,
           onChanged: (newValue) {
             setDialogState(() {
@@ -3893,7 +3893,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         title: Text(
           'Delete Sub-Event?',
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             color: AppColors.primaryText(context),
             fontWeight: FontWeight.bold,
           ),
@@ -3901,7 +3901,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         content: Text(
           'Are you sure you want to delete "${_subEvents[index].name}"?',
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             color: AppColors.secondaryText(context),
           ),
         ),
@@ -3910,7 +3910,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             onPressed: () => Navigator.pop(context),
             child: Text(
               'Cancel',
-              style: TextStyle(fontFamily: 'Literata', color: AppTheme.grey600),
+              style: TextStyle(fontFamily: 'Poppins', color: AppTheme.grey600),
             ),
           ),
           ElevatedButton(
@@ -3929,7 +3929,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             child: const Text(
               'Delete',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -4151,7 +4151,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             title: Text(
               editIndex != null ? 'Edit Product' : 'Add Product',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 color: AppColors.primaryText(context),
                 fontWeight: FontWeight.bold,
               ),
@@ -4169,13 +4169,13 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                           setDialogState(() => searchQuery = value);
                         },
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           color: AppColors.primaryText(context),
                         ),
                         decoration: InputDecoration(
                           labelText: 'Search Product',
                           labelStyle: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             color: AppTheme.grey600,
                           ),
                           prefixIcon: Icon(
@@ -4217,7 +4217,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                               title: Text(
                                 product.name,
                                 style: TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   color: isSelected
                                       ? AppColors.action(context)
                                       : AppColors.primaryText(context),
@@ -4229,7 +4229,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                               subtitle: Text(
                                 '${MoneyFormat.amount(product.salesPrice)} | Stock: ${product.currentStock}',
                                 style: TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   color: AppTheme.grey600,
                                   fontSize: 12,
                                 ),
@@ -4266,7 +4266,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                               child: Text(
                                 item.productName,
                                 style: TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   color: AppColors.primaryText(context),
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -4281,13 +4281,13 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                       controller: quantityController,
                       keyboardType: TextInputType.number,
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: AppColors.primaryText(context),
                       ),
                       decoration: InputDecoration(
                         labelText: 'Quantity *',
                         labelStyle: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           color: AppTheme.grey600,
                         ),
                         filled: true,
@@ -4304,18 +4304,18 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                       controller: rateController,
                       keyboardType: TextInputType.number,
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: AppColors.primaryText(context),
                       ),
                       decoration: InputDecoration(
                         labelText: 'Rate *',
                         labelStyle: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           color: AppTheme.grey600,
                         ),
                         prefixText: '₹ ',
                         prefixStyle: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           color: AppTheme.grey600,
                         ),
                         filled: true,
@@ -4332,18 +4332,18 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                       controller: discountController,
                       keyboardType: TextInputType.number,
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: AppColors.primaryText(context),
                       ),
                       decoration: InputDecoration(
                         labelText: 'Discount %',
                         labelStyle: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           color: AppTheme.grey600,
                         ),
                         suffixText: '%',
                         suffixStyle: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           color: AppTheme.grey600,
                         ),
                         filled: true,
@@ -4364,7 +4364,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                 child: Text(
                   'Cancel',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     color: AppTheme.grey600,
                   ),
                 ),
@@ -4424,7 +4424,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                 child: Text(
                   editIndex != null ? 'Update' : 'Add',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -4445,7 +4445,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         title: Text(
           'Delete Product?',
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             color: AppColors.primaryText(context),
             fontWeight: FontWeight.bold,
           ),
@@ -4453,7 +4453,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         content: Text(
           'Are you sure you want to remove "${_orderItems[index].productName}"?',
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             color: AppColors.secondaryText(context),
           ),
         ),
@@ -4462,7 +4462,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             onPressed: () => Navigator.pop(context),
             child: Text(
               'Cancel',
-              style: TextStyle(fontFamily: 'Literata', color: AppTheme.grey600),
+              style: TextStyle(fontFamily: 'Poppins', color: AppTheme.grey600),
             ),
           ),
           ElevatedButton(
@@ -4481,7 +4481,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             child: const Text(
               'Delete',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -4643,7 +4643,7 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
                 controller: _searchController,
                 onChanged: _filterCustomers,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 14,
                   color: AppColors.primaryText(context),
                 ),
@@ -4651,7 +4651,7 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
                   hintText: _l.searchCustomerHint,
                   hintStyle: TextStyle(
                     color: AppColors.mutedText(context),
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                   ),
                   prefixIcon: Icon(
                     Icons.search_rounded,
@@ -4694,7 +4694,7 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
                         child: Text(
                           _l.noCustomersFound,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             color: AppColors.secondaryText(context),
                           ),
                         ),
@@ -4707,7 +4707,7 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
                           label: Text(
                             _l.addNewCustomer,
                             style: const TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -4778,7 +4778,7 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
-                                          fontFamily: 'Literata',
+                                          fontFamily: 'Poppins',
                                           fontWeight: FontWeight.w600,
                                           fontSize: 15,
                                           color: AppColors.primaryText(context),
@@ -4793,7 +4793,7 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
-                                          fontFamily: 'Literata',
+                                          fontFamily: 'Poppins',
                                           fontSize: 12,
                                           color: AppColors.mutedText(context),
                                         ),
@@ -5008,7 +5008,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                       focusNode: _codeFocusNode,
                       keyboardType: TextInputType.number,
                       style: const TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),
@@ -5089,7 +5089,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                 controller: _searchController,
                 onChanged: (value) => setState(() => _searchQuery = value),
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 14,
                   color: AppColors.primaryText(context),
                 ),
@@ -5097,7 +5097,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                   hintText: _l.searchByProduct,
                   hintStyle: TextStyle(
                     color: AppColors.mutedText(context),
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                   ),
                   prefixIcon: Icon(
                     Icons.search_rounded,
@@ -5138,7 +5138,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                         Text(
                           _l.noProductsFound,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             color: AppTheme.grey600,
                           ),
                         ),
@@ -5195,7 +5195,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                                           color: AppTheme.white,
                                           fontWeight: FontWeight.w700,
                                           fontSize: 14,
-                                          fontFamily: 'Literata',
+                                          fontFamily: 'Poppins',
                                         ),
                                       ),
                                     ),
@@ -5210,7 +5210,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                                         Text(
                                           product.name,
                                           style: const TextStyle(
-                                            fontFamily: 'Literata',
+                                            fontFamily: 'Poppins',
                                             fontWeight: FontWeight.w600,
                                             fontSize: 14,
                                           ),
@@ -5223,7 +5223,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                                             Text(
                                               MoneyFormat.rupee(product.salesPrice),
                                               style: TextStyle(
-                                                fontFamily: 'Literata',
+                                                fontFamily: 'Poppins',
                                                 fontWeight: FontWeight.w700,
                                                 fontSize: 13,
                                                 color: AppColors.accent(
@@ -5235,7 +5235,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                                             Text(
                                               'Stock: ${product.currentStock}',
                                               style: TextStyle(
-                                                fontFamily: 'Literata',
+                                                fontFamily: 'Poppins',
                                                 fontSize: 11,
                                                 color: AppTheme.grey600,
                                               ),
@@ -5310,7 +5310,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                         Text(
                           _selectedProduct!.name,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w600,
                             color: AppColors.primaryText(context),
                           ),
@@ -5321,7 +5321,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                                 _selectedProduct!.salesPrice,
                           ),
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 12,
                             color: AppTheme.grey600,
                           ),
@@ -5345,11 +5345,11 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                   child: TextField(
                     controller: _quantityController,
                     keyboardType: TextInputType.number,
-                    style: TextStyle(fontFamily: 'Literata'),
+                    style: TextStyle(fontFamily: 'Poppins'),
                     decoration: InputDecoration(
                       labelText: 'Qty',
                       labelStyle: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: AppTheme.grey600,
                         fontSize: 12,
                       ),
@@ -5372,11 +5372,11 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                   child: TextField(
                     controller: _rateController,
                     keyboardType: TextInputType.number,
-                    style: TextStyle(fontFamily: 'Literata'),
+                    style: TextStyle(fontFamily: 'Poppins'),
                     decoration: InputDecoration(
                       labelText: 'Rate',
                       labelStyle: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: AppTheme.grey600,
                         fontSize: 12,
                       ),
@@ -5399,11 +5399,11 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                   child: TextField(
                     controller: _discountController,
                     keyboardType: TextInputType.number,
-                    style: TextStyle(fontFamily: 'Literata'),
+                    style: TextStyle(fontFamily: 'Poppins'),
                     decoration: InputDecoration(
                       labelText: 'Disc%',
                       labelStyle: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: AppTheme.grey600,
                         fontSize: 12,
                       ),
@@ -5432,7 +5432,7 @@ class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
                 label: Text(
                   _l.addToOrder,
                   style: const TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -5527,7 +5527,7 @@ class _AddEventServiceChargePageState extends State<_AddEventServiceChargePage> 
                     Text(
                       _l10n.addServiceChargeHelp,
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 14,
                         height: 1.4,
                         color: AppColors.secondaryText(context),

@@ -222,7 +222,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                     label: Text(
                                       _localizations.excludingGst,
                                       style: TextStyle(
-                                        fontFamily: 'Literata',
+                                        fontFamily: 'Poppins',
                                         fontWeight: !_defaultPurchaseTaxInclusive
                                             ? FontWeight.w600
                                             : FontWeight.w500,
@@ -244,7 +244,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                     label: Text(
                                       _localizations.includingGst,
                                       style: TextStyle(
-                                        fontFamily: 'Literata',
+                                        fontFamily: 'Poppins',
                                         fontWeight: _defaultPurchaseTaxInclusive
                                             ? FontWeight.w600
                                             : FontWeight.w500,
@@ -268,7 +268,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                     ? _localizations.includingGstPurchaseHint
                                     : _localizations.excludingGstPurchaseHint,
                                 style: TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   fontSize: 12,
                                   color: AppTheme.grey600,
                                 ),
@@ -309,7 +309,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                 Text(
                                   _localizations.defaultGstRateTitle,
                                   style: const TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -318,7 +318,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                 Text(
                                   _localizations.defaultGstRateHint,
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontSize: 12,
                                     color: AppTheme.grey600,
                                   ),
@@ -391,7 +391,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: AppTheme.grey,
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                 ),
                               ),
                               const SizedBox(height: 16),
@@ -407,7 +407,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: AppTheme.grey,
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                 ),
                               ),
                               const SizedBox(height: 12),
@@ -430,7 +430,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: AppTheme.grey,
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                 ),
                               ),
                               const SizedBox(height: 12),
@@ -459,7 +459,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: AppTheme.grey,
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                 ),
                               ),
                               const SizedBox(height: 12),
@@ -528,7 +528,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: AppTheme.grey,
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                   ),
                                 ),
                                 const SizedBox(height: 12),
@@ -585,7 +585,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                         style: TextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w700,
-                                          fontFamily: 'Literata',
+                                          fontFamily: 'Poppins',
                                           color: AppColors.accent(context),
                                         ),
                                       ),
@@ -595,7 +595,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                         style: TextStyle(
                                           fontSize: 12,
                                           color: AppTheme.grey600,
-                                          fontFamily: 'Literata',
+                                          fontFamily: 'Poppins',
                                           height: 1.4,
                                         ),
                                       ),
@@ -689,7 +689,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           color: AppColors.accent(context),
                         ),
                       ),
@@ -699,7 +699,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                         style: TextStyle(
                           fontSize: 13,
                           color: AppTheme.grey,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                     ],
@@ -751,7 +751,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   color: AppColors.accent(context),
                 ),
               ),
@@ -761,7 +761,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                 style: TextStyle(
                   fontSize: 12,
                   color: AppTheme.grey,
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                 ),
               ),
             ],
@@ -798,7 +798,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             color: color,
           ),
         ),
@@ -854,7 +854,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
         style: TextStyle(
           fontSize: 13,
           color: AppTheme.grey600,
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
         ),
       );
     }
@@ -881,7 +881,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
         style: TextStyle(
           fontSize: 13,
           color: AppTheme.grey600,
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
         ),
       );
     }
@@ -922,7 +922,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
               displayLabel ?? unit,
               style: TextStyle(
                 color: isSelected ? AppTheme.white : AppTheme.grey700,
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: isDefault ? FontWeight.w700 : FontWeight.w500,
                 fontSize: 13,
               ),
@@ -1056,7 +1056,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
             const Text(
               'Remove Unit',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
               ),
@@ -1065,14 +1065,14 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
         ),
         content: Text(
           'Are you sure you want to remove "$unit"?',
-          style: const TextStyle(fontFamily: 'Literata', fontSize: 15),
+          style: const TextStyle(fontFamily: 'Poppins', fontSize: 15),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
             child: Text(
               'Cancel',
-              style: TextStyle(color: AppTheme.grey600, fontFamily: 'Literata'),
+              style: TextStyle(color: AppTheme.grey600, fontFamily: 'Poppins'),
             ),
           ),
           ElevatedButton(
@@ -1086,7 +1086,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
             ),
             child: const Text(
               'Remove',
-              style: TextStyle(fontFamily: 'Literata'),
+              style: TextStyle(fontFamily: 'Poppins'),
             ),
           ),
         ],
@@ -1118,7 +1118,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
             unit,
             style: TextStyle(
               color: isSelected ? AppTheme.white : AppTheme.grey700,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
               fontSize: 13,
             ),
@@ -1169,7 +1169,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                 PurchaseSettingsService.instance.getWarrantyLabel(months),
                 style: TextStyle(
                   color: isSelected ? AppTheme.white : AppTheme.grey700,
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: isDefault ? FontWeight.w700 : FontWeight.w500,
                   fontSize: 13,
                 ),
@@ -1242,7 +1242,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
             PurchaseSettingsService.instance.getWarrantyLabel(months),
             style: TextStyle(
               color: isSelected ? AppTheme.white : AppTheme.grey700,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
               fontSize: 13,
             ),
@@ -1281,7 +1281,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
       label: Text(
         label,
         style: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontWeight: FontWeight.w600,
           color: color,
         ),
@@ -1356,7 +1356,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                   child: Text(
                     _localizations.addCustomUnitTitle,
                     style: const TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                     ),
@@ -1372,7 +1372,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                   Text(
                     _localizations.addCustomUnitTypeHint,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 12,
                       color: AppTheme.grey600,
                     ),
@@ -1381,7 +1381,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                   Text(
                     _localizations.unitKindPickerLabel,
                     style: const TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -1395,7 +1395,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                         label: Text(
                           _localizations.masterUnitsTitle,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 13,
                             color: asPackContainer
                                 ? AppTheme.white
@@ -1412,7 +1412,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                         label: Text(
                           _localizations.subunitsTitle,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 13,
                             color: !asPackContainer
                                 ? AppTheme.white
@@ -1432,7 +1432,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                     controller: controller,
                     autofocus: true,
                     textCapitalization: TextCapitalization.words,
-                    style: const TextStyle(fontFamily: 'Literata'),
+                    style: const TextStyle(fontFamily: 'Poppins'),
                     onChanged: (_) => setDialogState(() {}),
                     decoration: InputDecoration(
                       hintText: asPackContainer
@@ -1440,7 +1440,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                           : _localizations.addCustomUnitHint,
                       hintStyle: TextStyle(
                         color: AppTheme.grey400,
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                       ),
                       filled: true,
                       fillColor: AppColors.scaffold(context),
@@ -1463,7 +1463,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                     Text(
                       _localizations.pickSubunitFromEnabled,
                       style: const TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1473,7 +1473,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                       Text(
                         _localizations.enableBaseUnitBeforePack,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 12,
                           color: AppTheme.coral,
                         ),
@@ -1492,7 +1492,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                             label: Text(
                               u,
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 13,
                                 color: selected
                                     ? AppTheme.white
@@ -1515,17 +1515,17 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                     TextField(
                       controller: subUnitController,
                       textCapitalization: TextCapitalization.words,
-                      style: const TextStyle(fontFamily: 'Literata'),
+                      style: const TextStyle(fontFamily: 'Poppins'),
                       onChanged: (v) => setDialogState(
                         () => selectedSubunit = v.trim().isEmpty ? null : v,
                       ),
                       decoration: InputDecoration(
                         labelText: _localizations.subunitRequiredLabel,
                         hintText: _localizations.subunitRequiredHint,
-                        labelStyle: const TextStyle(fontFamily: 'Literata'),
+                        labelStyle: const TextStyle(fontFamily: 'Poppins'),
                         hintStyle: TextStyle(
                           color: AppTheme.grey400,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                         filled: true,
                         fillColor: AppColors.scaffold(context),
@@ -1547,7 +1547,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                     Text(
                       _localizations.subunitRequiredHelp,
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 12,
                         color: AppTheme.grey600,
                       ),
@@ -1563,7 +1563,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                   _localizations.cancel,
                   style: TextStyle(
                     color: AppTheme.grey600,
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                   ),
                 ),
               ),
@@ -1725,7 +1725,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                 child: Text(
                   _localizations.add,
                   style: const TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -1767,7 +1767,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
             const Text(
               'Add Custom Warranty',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
               ),
@@ -1778,17 +1778,17 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
           controller: controller,
           autofocus: true,
           keyboardType: TextInputType.number,
-          style: TextStyle(fontFamily: 'Literata'),
+          style: TextStyle(fontFamily: 'Poppins'),
           decoration: InputDecoration(
             hintText: 'Enter warranty in months',
             hintStyle: TextStyle(
               color: AppTheme.grey400,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
             ),
             suffixText: 'months',
             suffixStyle: TextStyle(
               color: AppTheme.grey600,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
             ),
             filled: true,
             fillColor: AppColors.scaffold(context),
@@ -1811,7 +1811,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
             onPressed: () => Navigator.pop(context),
             child: Text(
               'Cancel',
-              style: TextStyle(color: AppTheme.grey600, fontFamily: 'Literata'),
+              style: TextStyle(color: AppTheme.grey600, fontFamily: 'Poppins'),
             ),
           ),
           ElevatedButton(
@@ -1860,7 +1860,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
             child: const Text(
               'Add',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
               ),
             ),

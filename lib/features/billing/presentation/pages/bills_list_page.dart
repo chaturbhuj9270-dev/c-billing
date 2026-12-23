@@ -270,6 +270,7 @@ class _BillsListPageState extends State<BillsListPage>
                 : 'Walk-in customer',
             itemsQty: '${bill.items.length} · ${bill.totalQuantity}',
             amount: '₹${bill.finalAmount.toStringAsFixed(2)}',
+            extras: billPreviewPaymentExtras(_localizations, bill),
           ),
         );
         return;
@@ -321,6 +322,7 @@ class _BillsListPageState extends State<BillsListPage>
               : 'Walk-in customer',
           itemsQty: '${bill.items.length} · ${bill.totalQuantity}',
           amount: '₹${bill.finalAmount.toStringAsFixed(2)}',
+          extras: billPreviewPaymentExtras(_localizations, bill),
         ),
       );
       debugPrint('[BillsListPage] Returned from FilePreviewPage');
@@ -914,7 +916,7 @@ class _BillsListPageState extends State<BillsListPage>
                             Text(
                               '${_localizations.preparingPdf}...',
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.accent(context),
@@ -993,7 +995,7 @@ class _BillsListPageState extends State<BillsListPage>
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 16,
               fontWeight: FontWeight.w800,
               color: valueColor,
@@ -1007,7 +1009,7 @@ class _BillsListPageState extends State<BillsListPage>
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 11,
               fontWeight: FontWeight.w500,
               color: AppColors.mutedText(context),
@@ -1094,7 +1096,7 @@ class _BillsListPageState extends State<BillsListPage>
               controller: _searchController,
               onChanged: _filterBills,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
                 color: AppColors.primaryText(context),
@@ -1102,7 +1104,7 @@ class _BillsListPageState extends State<BillsListPage>
               decoration: InputDecoration(
                 hintText: _localizations.searchBills,
                 hintStyle: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 14,
                   color: AppColors.mutedText(context),
                 ),
@@ -1135,8 +1137,8 @@ class _BillsListPageState extends State<BillsListPage>
           ),
           const SizedBox(height: 12),
           AppHorizontalChipStrip(
-              child: Row(
-                children: [
+            child: Row(
+              children: [
                 _buildFilterChip(
                   label: _localizations.today,
                   isActive: _dateFilter == _BillDateFilter.today,
@@ -1226,7 +1228,7 @@ class _BillsListPageState extends State<BillsListPage>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: brand,
@@ -1248,7 +1250,7 @@ class _BillsListPageState extends State<BillsListPage>
                   child: Text(
                     _localizations.clearFilters,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: brand,
@@ -1303,7 +1305,7 @@ class _BillsListPageState extends State<BillsListPage>
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: isActive
@@ -1361,7 +1363,7 @@ class _BillsListPageState extends State<BillsListPage>
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 12,
                 fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
                 color: isActive ? brand : AppColors.secondaryText(context),
@@ -1398,7 +1400,7 @@ class _BillsListPageState extends State<BillsListPage>
                 Text(
                   _localizations.noBillsFound,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 16,
                     color: AppColors.secondaryText(context),
                   ),
@@ -1412,7 +1414,7 @@ class _BillsListPageState extends State<BillsListPage>
                     child: Text(
                       _localizations.clearFilters,
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: _brandColor(context),
                       ),
                     ),
@@ -1490,7 +1492,7 @@ class _BillsListPageState extends State<BillsListPage>
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: 0.2,
@@ -1506,7 +1508,7 @@ class _BillsListPageState extends State<BillsListPage>
                                       ? _localizations.returnedLabel
                                       : _localizations.partialReturn,
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
                                     color: isFullyReturned
@@ -1528,7 +1530,7 @@ class _BillsListPageState extends State<BillsListPage>
                         Text(
                           dateFormat.format(bill.billDate),
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
                             color: AppColors.mutedText(context),
@@ -1622,7 +1624,7 @@ class _BillsListPageState extends State<BillsListPage>
                                 ? Text(
                                     initial,
                                     style: TextStyle(
-                                      fontFamily: 'Literata',
+                                      fontFamily: 'Poppins',
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
                                       color: brand,
@@ -1644,7 +1646,7 @@ class _BillsListPageState extends State<BillsListPage>
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
                                     color: AppColors.primaryText(context),
@@ -1657,7 +1659,7 @@ class _BillsListPageState extends State<BillsListPage>
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontFamily: 'Literata',
+                                      fontFamily: 'Poppins',
                                       fontSize: 12,
                                       color: AppColors.mutedText(context),
                                     ),
@@ -1692,7 +1694,7 @@ class _BillsListPageState extends State<BillsListPage>
                           Text(
                             '-${bill.discountPercent.toStringAsFixed(0)}%',
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: brand,
@@ -1703,7 +1705,7 @@ class _BillsListPageState extends State<BillsListPage>
                         Text(
                           '₹${bill.finalAmount.toStringAsFixed(2)}',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
                             color: accent,
@@ -1737,7 +1739,7 @@ class _BillsListPageState extends State<BillsListPage>
           Text(
             label,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 11,
               fontWeight: FontWeight.w500,
               color: AppColors.secondaryText(context),
@@ -2040,7 +2042,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                     color: AppColors.primaryText(context),
@@ -2052,7 +2054,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 12,
                     color: AppColors.mutedText(context),
                   ),
@@ -2132,7 +2134,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 11,
                 color: AppColors.mutedText(context),
               ),
@@ -2140,7 +2142,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
             Text(
               value,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primaryText(context),
@@ -2255,7 +2257,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
         Text(
           title,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 16,
             fontWeight: FontWeight.w700,
             color: AppColors.accent(context),
@@ -2271,7 +2273,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
             child: Text(
               subtitle,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: AppColors.accentSoft(context, 0.8),
@@ -2322,7 +2324,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                 Text(
                   title,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                     color: AppTheme.grey,
@@ -2332,7 +2334,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                 Text(
                   value,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: AppColors.primaryText(context),
@@ -2386,7 +2388,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                   child: Text(
                     _localizations.product,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: AppTheme.grey600,
@@ -2399,7 +2401,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                     _localizations.quantity,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: AppTheme.grey600,
@@ -2412,7 +2414,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                     _localizations.rate,
                     textAlign: TextAlign.right,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: AppTheme.grey600,
@@ -2425,7 +2427,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                     _localizations.amount,
                     textAlign: TextAlign.right,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: AppTheme.grey600,
@@ -2485,7 +2487,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
             child: Text(
               _bill.notes!,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 color: AppColors.secondaryText(context),
                 height: 1.4,
@@ -2586,7 +2588,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                             Text(
                               _localizations.finalPayable,
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
                                 color: _isFullyReturned
@@ -2599,7 +2601,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                                   ? '₹0.00'
                                   : '₹${_finalPayable.toStringAsFixed(2)}',
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
                                 color: _isFullyReturned
@@ -2633,7 +2635,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                                 Text(
                                   _localizations.statusFullyReturned,
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
                                     color: AppTheme.red700,
@@ -2698,7 +2700,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                   Text(
                     _localizations.finalAmount,
                     style: const TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: AppTheme.white,
@@ -2707,7 +2709,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                   Text(
                     '₹${_bill.finalAmount.toStringAsFixed(2)}',
                     style: const TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
                       color: AppTheme.white,
@@ -2734,7 +2736,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
         Text(
           label,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 13,
             fontWeight: isBold ? FontWeight.w600 : FontWeight.w500,
             color: AppTheme.grey600,
@@ -2743,7 +2745,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
         Text(
           value,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: valueSize,
             fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
             color: valueColor ?? AppTheme.paletteFF2D3436,
@@ -2787,7 +2789,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
             child: Text(
               _localizations.includeReturnedItemsInPrint,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppColors.secondaryText(context),
@@ -2894,6 +2896,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                 : 'Walk-in customer',
             itemsQty: '${_bill.items.length} · ${_bill.totalQuantity}',
             amount: '₹${_bill.finalAmount.toStringAsFixed(2)}',
+            extras: billPreviewPaymentExtras(_localizations, _bill),
           ),
         );
         return;
@@ -2960,6 +2963,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
               : 'Walk-in customer',
           itemsQty: '${_bill.items.length} · ${_bill.totalQuantity}',
           amount: '₹${_bill.finalAmount.toStringAsFixed(2)}',
+          extras: billPreviewPaymentExtras(_localizations, _bill),
         ),
       );
       debugPrint('[BillDetailsDialog] Returned from FilePreviewPage');
@@ -3065,7 +3069,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: isPrimary ? AppTheme.white : AppColors.action(context),
@@ -3104,7 +3108,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                     Text(
                       item.productName,
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: isFullReturn
@@ -3131,7 +3135,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                             Text(
                               '${item.returnedQuantity} ${_localizations.returnedCount}',
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 10,
                                 fontWeight: FontWeight.w500,
                                 color: AppTheme.orange600,
@@ -3149,7 +3153,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                   item.displayQuantity,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: isFullReturn ? AppTheme.grey400 : AppTheme.grey700,
@@ -3165,7 +3169,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                   MoneyFormat.rupee(displayUnitSellPrice(item)),
                   textAlign: TextAlign.right,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 12,
                     color: AppTheme.grey,
                   ),
@@ -3177,7 +3181,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                   '₹${item.subtotal.toStringAsFixed(2)}',
                   textAlign: TextAlign.right,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: isFullReturn
@@ -3237,7 +3241,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
             Text(
               _localizations.returnThisBill,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
                 color: AppTheme.orange700,
@@ -3293,7 +3297,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                 Text(
                   _localizations.billReturned,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.orange700,
@@ -3304,7 +3308,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                   Text(
                     dateFormat.format(_bill.returnDate!),
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 12,
                       color: AppTheme.grey,
                     ),

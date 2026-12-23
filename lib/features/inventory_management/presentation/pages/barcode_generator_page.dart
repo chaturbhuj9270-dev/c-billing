@@ -373,7 +373,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
           Text(
             message,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 10,
               color: isError ? AppTheme.toneRose : _mutedText,
             ),
@@ -839,11 +839,11 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
             child: TextField(
               controller: _searchController,
               onChanged: _filterProducts,
-              style: const TextStyle(fontFamily: 'Literata', fontSize: 14),
+              style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
               decoration: InputDecoration(
                 hintText: 'Search products...',
                 hintStyle: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   color: _mutedText,
                   fontSize: 13,
                 ),
@@ -964,7 +964,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                       Text(
                         _l.labelPreviewTitle,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
                           fontSize: 16,
                           color: _primaryColor,
@@ -1041,7 +1041,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
               Text(
                 'Options',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
                   fontSize: 15,
                   color: _primaryColor,
@@ -1055,7 +1055,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
           Text(
             'Barcode Format',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w600,
               fontSize: 13,
               color: _primaryColor,
@@ -1095,7 +1095,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                   child: Text(
                     format.code,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: isSelected ? AppTheme.white : _secondaryText,
@@ -1113,7 +1113,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
             Text(
               'Select Batch',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
                 color: _primaryColor,
@@ -1133,7 +1133,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                   isExpanded: true,
                   hint: const Text(
                     'Select batch',
-                    style: TextStyle(fontFamily: 'Literata', fontSize: 13),
+                    style: TextStyle(fontFamily: 'Poppins', fontSize: 13),
                   ),
                   items: _productBatches.map((batch) {
                     return DropdownMenuItem(
@@ -1141,7 +1141,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                       child: Text(
                         'Batch #${batch.id} - ${MoneyFormat.amount(batch.sellingPrice)}',
                         style: const TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 13,
                         ),
                       ),
@@ -1193,7 +1193,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                     Text(
                       'Print Quantity',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontWeight: FontWeight.w600,
                         fontSize: 13,
                         color: _primaryColor,
@@ -1202,7 +1202,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                     Text(
                       'Number of labels',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 11,
                         color: _mutedText,
                       ),
@@ -1241,7 +1241,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                         textAlign: TextAlign.center,
                         keyboardType: TextInputType.number,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
                           color: AppColors.fieldText(context),
@@ -1281,7 +1281,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
             Text(
               'Custom Barcode',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
                 color: _primaryColor,
@@ -1294,14 +1294,14 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                   child: TextField(
                     controller: _customBarcodeController,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 14,
                       letterSpacing: 1,
                     ),
                     decoration: InputDecoration(
                       hintText: 'Enter barcode...',
                       hintStyle: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: _mutedText,
                         fontSize: 13,
                       ),
@@ -1343,7 +1343,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                   child: const Text(
                     'Go',
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontWeight: FontWeight.w600,
                       color: AppTheme.white,
                     ),
@@ -1377,7 +1377,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
           Text(
             'Loading Products...',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 16,
               fontWeight: FontWeight.w500,
               color: _secondaryText,
@@ -1415,7 +1415,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                 Text(
                   '${_products.length} Products',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                     fontSize: 14,
                     color: AppTopBar.onBar(context),
@@ -1467,7 +1467,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                     Text(
                       'Select Product',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
                         color: _primaryColor,
@@ -1479,11 +1479,11 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                 TextField(
                   controller: _searchController,
                   onChanged: _filterProducts,
-                  style: const TextStyle(fontFamily: 'Literata', fontSize: 14),
+                  style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
                   decoration: InputDecoration(
                     hintText: 'Search by name, company or code...',
                     hintStyle: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: _mutedText,
                       fontSize: 13,
                     ),
@@ -1569,7 +1569,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                 ? 'No products found'
                 : 'No products available',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w600,
               fontSize: 16,
               color: _secondaryText,
@@ -1581,7 +1581,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                 ? 'Try a different search term'
                 : 'Add products to generate barcodes',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 13,
               color: _mutedText,
             ),
@@ -1640,7 +1640,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                     child: Text(
                       product.indexNo.toString(),
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
                         color: isSelected ? AppTheme.white : _secondaryText,
@@ -1657,7 +1657,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                       Text(
                         product.name,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
                           color: isSelected ? _primaryColor : _primaryText,
@@ -1670,7 +1670,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                         Text(
                           company,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 12,
                             color: _mutedText,
                           ),
@@ -1684,7 +1684,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                 Text(
                   priceLabel,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
                     color: isSelected ? _primaryColor : _accentColor,
@@ -1780,7 +1780,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                       Text(
                         _l.labelPreviewTitle,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
                           fontSize: 16,
                           color: _primaryColor,
@@ -1860,7 +1860,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
         Text(
           'Select a Product',
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.w700,
             fontSize: 18,
             color: _primaryColor,
@@ -1870,7 +1870,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
         Text(
           'Choose a product from the list to generate barcode',
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 14,
             color: _mutedText,
           ),
@@ -1899,7 +1899,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
         Text(
           'Ready to Generate',
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.w700,
             fontSize: 18,
             color: _primaryColor,
@@ -1909,7 +1909,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
         Text(
           'Configure options and click generate',
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 14,
             color: _mutedText,
           ),
@@ -1933,7 +1933,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
           label: const Text(
             'Generate Barcode',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w600,
               fontSize: 14,
               color: AppTheme.white,
@@ -1983,7 +1983,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: color,
@@ -2064,7 +2064,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
           l.stickerSizeHint,
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 11,
             color: _mutedText,
           ),
@@ -2082,7 +2082,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                       ? l.sizeCustomLabel
                       : presetName(l, id),
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color:
@@ -2132,7 +2132,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
             Text(
               l.barcodeViewProductSummary,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: _mutedText,
@@ -2144,7 +2144,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 15,
                 color: _primaryText,
@@ -2157,7 +2157,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 12,
                   color: _secondaryText,
                 ),
@@ -2207,7 +2207,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                 child: Text(
                   _l.barcodeLabelPriceUnit,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                     fontSize: 12,
                     color: _primaryColor,
@@ -2217,7 +2217,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
               Text(
                 '${MoneyFormat.rupee(resolved.price)} / ${resolved.unitName}',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                   color: _accentColor,
@@ -2265,7 +2265,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                           Text(
                             choice.unitName,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: resolved.kind == choice.kind
@@ -2276,7 +2276,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                           Text(
                             _labelUnitKindCaption(choice.kind),
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 10,
                               color: resolved.kind == choice.kind
                                   ? AppTheme.white.withValues(alpha: 0.85)
@@ -2315,7 +2315,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
           Text(
             _l.barcodeViewPrintActions,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
               fontSize: 15,
               color: _primaryColor,
@@ -2368,7 +2368,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                 Text(
                   l.printingOn,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 11,
                     color: _secondaryText,
                   ),
@@ -2379,7 +2379,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: _primaryText,
@@ -2434,7 +2434,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                 Text(
                   'Barcode Options',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
                     color: _primaryColor,
@@ -2448,7 +2448,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
             Text(
               'Barcode Format',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
                 color: _primaryColor,
@@ -2498,7 +2498,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                         child: Text(
                           format.code,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: isSelected ? AppTheme.white : _secondaryText,
@@ -2518,7 +2518,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
               Text(
                 'Select Batch',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                   color: _primaryColor,
@@ -2538,7 +2538,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                     isExpanded: true,
                     hint: const Text(
                       'Select batch',
-                      style: TextStyle(fontFamily: 'Literata', fontSize: 13),
+                      style: TextStyle(fontFamily: 'Poppins', fontSize: 13),
                     ),
                     items: _productBatches.map((batch) {
                       return DropdownMenuItem(
@@ -2546,7 +2546,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                         child: Text(
                           'Batch #${batch.id} - ${MoneyFormat.amount(batch.sellingPrice)}',
                           style: const TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 13,
                           ),
                         ),
@@ -2598,7 +2598,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                       Text(
                         'Print Quantity',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
                           color: _primaryColor,
@@ -2608,7 +2608,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                       Text(
                         'Number of labels to print',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 11,
                           color: _mutedText,
                         ),
@@ -2646,7 +2646,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                           textAlign: TextAlign.center,
                           keyboardType: TextInputType.number,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
                             color: AppColors.fieldText(context),
@@ -2686,7 +2686,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
               Text(
                 'Custom Barcode',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                   color: _primaryColor,
@@ -2699,14 +2699,14 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                     child: TextField(
                       controller: _customBarcodeController,
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 14,
                         letterSpacing: 1,
                       ),
                       decoration: InputDecoration(
                         hintText: 'Enter custom barcode...',
                         hintStyle: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           color: _mutedText,
                           fontSize: 13,
                         ),
@@ -2748,7 +2748,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                     child: const Text(
                       'Generate',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontWeight: FontWeight.w600,
                         color: AppTheme.white,
                       ),
@@ -2762,7 +2762,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
               Text(
                 _l.barcodeViewPrintActions,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
                   fontSize: 15,
                   color: _primaryColor,
@@ -2809,7 +2809,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                 Text(
                   title,
                   style: const TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w500,
                     fontSize: 13,
                     color: AppTheme.paletteFF333333,
@@ -2818,7 +2818,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                 Text(
                   subtitle,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 11,
                     color: _mutedText,
                   ),
@@ -2883,7 +2883,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                     fontSize: 14,
                     color: isPrimary ? AppTheme.white : _primaryColor,
@@ -2927,7 +2927,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w600,
                   fontSize: 14,
                   color: AppTheme.white,
@@ -2984,7 +2984,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                         Text(
                           'Barcode Preview',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
                             fontSize: 18,
                             color: _primaryColor,
@@ -2993,7 +2993,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                         Text(
                           'Qty: $quantity label${quantity > 1 ? 's' : ''}',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 13,
                             color: _secondaryText,
                           ),
@@ -3163,7 +3163,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                           child: Text(
                             label,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontWeight: FontWeight.w700,
                               fontSize: 15,
                               color: color,
@@ -3184,7 +3184,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                             child: Text(
                               badge,
                               style: const TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 10,
                                 fontWeight: FontWeight.w700,
                                 color: AppTheme.white,
@@ -3197,7 +3197,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                     Text(
                       subtitle,
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 12,
                         color: _secondaryText,
                       ),

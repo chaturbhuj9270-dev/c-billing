@@ -854,7 +854,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontFamily: 'Literata',
+                                      fontFamily: 'Poppins',
                                       fontSize: 13,
                                       fontWeight: FontWeight.w500,
                                       color: muted,
@@ -864,7 +864,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                                 Text(
                                   _localizations.version,
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontSize: 13,
                                     fontWeight: FontWeight.w500,
                                     color: muted,
@@ -951,7 +951,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                             color: titleColor,
                             fontSize: 40,
                             fontWeight: FontWeight.w800,
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             letterSpacing: -0.4,
                             height: 1,
                           ),
@@ -1022,7 +1022,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                                   color: muted,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   letterSpacing: 1.3,
                                 ),
                               ),
@@ -1035,7 +1035,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                                 color: muted,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                               ),
                             ),
                           ],
@@ -1080,7 +1080,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
               style: TextStyle(
                 color: muted,
                 fontSize: 13,
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -1124,7 +1124,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                           color: AppTheme.white,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                     ] else ...[
@@ -1140,7 +1140,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                           color: AppTheme.white,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                     ],
@@ -1155,7 +1155,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
               child: Text(
                 _localizations.signIn,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
                   color: themeColor,
                 ),
@@ -1275,7 +1275,7 @@ class _DesktopBrandLockup extends StatelessWidget {
             Text(
               title,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 48,
                 fontWeight: FontWeight.w800,
                 color: titleColor,
@@ -1345,7 +1345,7 @@ class _CompactSplashRingsPainter extends CustomPainter {
       oldDelegate.color != color || oldDelegate.progress != progress;
 }
 
-// Same slogan treatment as the login screen (TwinklingSlogan, Literata italic).
+// Same slogan treatment as the login screen (TwinklingSlogan, Poppins italic).
 Widget _buildSplashTagline(
   String text, {
   TextAlign textAlign = TextAlign.center,
@@ -1355,7 +1355,7 @@ Widget _buildSplashTagline(
     text: text,
     textAlign: textAlign,
     style: TextStyle(
-      fontFamily: 'Literata',
+      fontFamily: 'Poppins',
       fontSize: fontSize,
       fontWeight: FontWeight.w400,
       fontStyle: FontStyle.italic,

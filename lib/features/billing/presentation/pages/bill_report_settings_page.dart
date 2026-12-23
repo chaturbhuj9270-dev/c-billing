@@ -102,14 +102,14 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
           title: Text(
             _localizations.billPrintMaxColumnsTitle,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
               color: AppColors.accent(context),
             ),
           ),
           content: Text(
             _localizations.billPrintMaxColumnsMessage,
-            style: const TextStyle(fontFamily: 'Literata'),
+            style: const TextStyle(fontFamily: 'Poppins'),
           ),
           actions: [
             ElevatedButton(
@@ -123,7 +123,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
               child: Text(
                 _localizations.close,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   color: AppTheme.white,
                 ),
               ),
@@ -178,14 +178,14 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
         title: Text(
           _localizations.resetToDefaults,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.w700,
             color: AppColors.accent(context),
           ),
         ),
         content: Text(
           _localizations.resetColumnVisibilityConfirm,
-          style: const TextStyle(fontFamily: 'Literata'),
+          style: const TextStyle(fontFamily: 'Poppins'),
         ),
         actions: [
           TextButton(
@@ -193,7 +193,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
             child: Text(
               _localizations.cancel,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 color: AppColors.secondaryText(context),
               ),
             ),
@@ -209,7 +209,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
             child: Text(
               _localizations.resetButton,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 color: AppTheme.white,
               ),
             ),
@@ -299,7 +299,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
             child: Text(
               _localizations.billPrintDragHint,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 color: AppColors.accent(context),
               ),
@@ -360,7 +360,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
                 Text(
                   '$visibleCount / $maxVisible ${_localizations.columnsVisible}',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 17,
                     color: AppColors.accent(context),
@@ -370,7 +370,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
                 Text(
                   _localizations.toggleColumnsDescription,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w400,
                     fontSize: 13,
                     color: AppColors.secondaryText(context),
@@ -459,7 +459,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
         title: Text(
           column.name,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.w600,
             fontSize: 15,
             color: effectiveVisible
@@ -472,7 +472,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
               ? _localizations.billPrintRequiredColumn
               : _getColumnDescription(column.id),
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 12,
             color: AppColors.mutedText(context),
           ),
@@ -532,7 +532,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     color: AppTheme.blue700,
                   ),
                 ),
@@ -542,7 +542,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
                   style: TextStyle(
                     fontSize: 12,
                     color: AppColors.secondaryText(context),
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     height: 1.4,
                   ),
                 ),

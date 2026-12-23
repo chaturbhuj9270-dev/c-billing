@@ -893,10 +893,10 @@ class PdfBillService {
                                   AppTheme.green800.toARGB32(),
                                 ),
                               ),
-                              if (billData.hasPendingAmount)
+                              if (billData.showPendingAmount)
                                 _buildSummaryRow(
                                   _billLabels.balanceDueTitle,
-                                  billData.pendingAmount!,
+                                  billData.pendingAmount ?? 0,
                                   bold: true,
                                   color: PdfColor.fromInt(
                                     AppTheme.red700.toARGB32(),
@@ -2279,29 +2279,28 @@ class PdfBillService {
             decoration: pw.BoxDecoration(border: pw.Border.all(width: 0.8)),
             child: pw.Column(
               children: [
-                if (billData.paidAmount != null)
-                  pw.Row(
-                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                    children: [
-                      _t(
-                        _billLabels.paid,
-                        style: pw.TextStyle(
-                          fontSize: 9,
-                          fontWeight: pw.FontWeight.bold,
-                          color: PdfColor.fromInt(AppTheme.green800.toARGB32()),
-                        ),
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    _t(
+                      _billLabels.paid,
+                      style: pw.TextStyle(
+                        fontSize: 9,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColor.fromInt(AppTheme.green800.toARGB32()),
                       ),
-                      pw.Text(
-                        'Rs.${billData.paidAmount!.toStringAsFixed(2)}',
-                        style: pw.TextStyle(
-                          fontSize: 9,
-                          fontWeight: pw.FontWeight.bold,
-                          color: PdfColor.fromInt(AppTheme.green800.toARGB32()),
-                        ),
+                    ),
+                    pw.Text(
+                      'Rs.${(billData.paidAmount ?? 0).toStringAsFixed(2)}',
+                      style: pw.TextStyle(
+                        fontSize: 9,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColor.fromInt(AppTheme.green800.toARGB32()),
                       ),
-                    ],
-                  ),
-                if (billData.hasPendingAmount) ...[
+                    ),
+                  ],
+                ),
+                if (billData.showPendingAmount) ...[
                   pw.SizedBox(height: 3),
                   pw.Row(
                     mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
@@ -2315,7 +2314,7 @@ class PdfBillService {
                         ),
                       ),
                       pw.Text(
-                        'Rs.${billData.pendingAmount!.toStringAsFixed(2)}',
+                        'Rs.${(billData.pendingAmount ?? 0).toStringAsFixed(2)}',
                         style: pw.TextStyle(
                           fontSize: 9,
                           fontWeight: pw.FontWeight.bold,

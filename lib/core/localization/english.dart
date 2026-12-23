@@ -1196,6 +1196,12 @@ class EnglishLocalization {
   static const String noEventsYet = 'No Events/Orders Yet';
   static const String eventsWillAppearHere =
       'Events and orders for this customer will appear here';
+  static const String customerCredit = 'Credit';
+  static const String customerWallet = 'Wallet';
+  static const String customerHistory = 'History';
+  static const String financeTotalOrders = 'Total Orders';
+  static const String financeAdvance = 'Advance';
+  static const String financeRemaining = 'Remaining';
 
   // Events & Orders Extended
   static const String orderUpdated = 'Order updated';

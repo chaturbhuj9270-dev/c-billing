@@ -337,7 +337,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
                       'Delete',
                       style: TextStyle(
                         color: AppTheme.red,
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -474,7 +474,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
       readOnly: isReadOnly,
       style: TextStyle(
         color: AppColors.fieldText(context),
-        fontFamily: 'Literata',
+        fontFamily: 'Poppins',
       ),
       decoration: masterFieldDecoration(
         context,
@@ -693,7 +693,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
             child: Text(
               fullName.isNotEmpty ? fullName : _localizations.suppliers,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 16,
                 color: AppColors.accent(context),
@@ -781,7 +781,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w500,
                 fontSize: 15,
                 color: isDestructive

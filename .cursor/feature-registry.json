@@ -178,7 +178,7 @@
         "batchBelongsToProduct and getBatchesByProductId ignore a local_<id> hit when both product names are present and differ, then match the batch by name and company. A recycled Drift id must not attach another product's batch, selling price, or remaining stock (PLIER must not inherit Wood Cutter's Rs. 3500 batch).",
         "Bill flow: Add Items first; items + Full/Partial strip + Adjustments on mobile (_billExtras); collapsible customer (_buildCollapsibleCustomerSection) is last in _billExtras. Desktop left column also places _buildCustomerSection after add-items/items/charges. Empty cart uses _buildMobileBillBody so the empty hint is vertically centered under Add Items. Full/Partial + Paid via stay reachable via strip and bottom-bar chips (_setFullPayment / _setPartialPayment).",
         "Payment type changes go only through _setFullPayment / _setPartialPayment so received amount, customer expand, and picker prompts stay consistent across strip, options panel, desktop rail, and bottom bar.",
-        "Pre-print payment QR sits beside Print on the mobile bottom bar and desktop summary rail (_showPrePrintPaymentQr \u2192 buildDraftBillForPaymentQr \u2192 showBillPaymentQrSheet). Draft bills use id draft (isDraftBillForPaymentQr); the sheet shows Done (not Payment Received) so no ledger write and no receipt preview before Print/save. Post-save PDF preview still uses Payment Received + showBillPaymentQrSheet on the saved bill.",
+        "Pre-print payment QR sits beside Print on the mobile bottom bar and desktop summary rail (_showPrePrintPaymentQr \u2192 prePrintPaymentQrAmounts \u2192 buildDraftBillForPaymentQr \u2192 showBillPaymentQrSheet). Full Payment is only a post-print intent, so the pre-print QR still asks for the unpaid bill total; Partial QRs the remainder after received cash. Draft bills use id draft (isDraftBillForPaymentQr); the sheet shows Done (not Payment Received) so no ledger write and no receipt preview before Print/save. Post-save PDF preview still uses Payment Received + showBillPaymentQrSheet on the saved bill.",
         "Product stock helpers (_decrementProductStock / _incrementProductStock / purchase local-id path / validateStockForBill) resolve local_<id> via parseLocalProductId (strip local_ then int.parse) \u2014 never int.tryParse('local_N') alone, which is always null.",
         "HeldBillDraft persists serviceCharges; hold saves _serviceCharges, resume clears then loads them, and _clearBill clears _serviceCharges so replace-cart cannot leak prior charges.",
         "addProduct with currentStock > 0 calls PurchaseBatchOfflineController.ensureOpeningStockBatchForProduct so opening stock gets an [opening-stock] FIFO batch without a new Firestore collection.",
@@ -187,6 +187,7 @@
         "If addBillTransaction fails after processBill, billing rolls back FIFO stock via rollbackBillAfterFailedLedger, deletes the local bill, and surfaces the error — never keeps a silent bill with stock cut and no AR debit.",
         "Post-print payment apply treats the sheet amount as a credit against remaining pending (paymentCredit + absolutePaidAfterCredit), so a later payment cannot overwrite prior paid totals or double-credit the ledger.",
         "billAmountToPay prefers Bill.pendingAmount when > 0 so pre-print and payment QR embed the amount still owed on partial payments, not the full finalAmount. Printed POS/Normal/thermal Scan to Pay uses the same billQrAmountToPay amount, so a partly paid bill QRs the balance due on both the receipt and View QR.",
+        "A pre-print draft QR never treats cart Full Payment as money already collected: if the draft pending is 0, billAmountToPay still asks for the unpaid bill total. Bill preview details list Paid Amount and Pending Amount beside the grand total.",
         "BillTaxSettings SharedPreferences keys are owner-scoped via TenantContext.dataOwnerIdOrNull (scopedPrefsKey) with legacy unscoped fallback on load; LocalUserDataGuard.clearAllUserData also calls BillTaxSettings.clearAllPrefs so logout cannot leak tax toggles across accounts.",
         "Composition dealer shops (shop.isCompositionDealer): billing _taxBreakdown returns null and GST mode stays noGst (banner compositionBillingNoGst). No full CMP-08/GSTR engine is invented on the billing screen.",
         "Billing customer maps from _publishBillingCustomers include legacy 'gstin' from CustomerEntity when present so interstate / place-of-supply works for old data; customer add/edit UI still does not collect GSTIN.",
@@ -322,6 +323,22 @@
           "contains": "buildDraftBillForPaymentQr("
         },
         {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "prePrintPaymentQrAmounts("
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart",
+          "contains": "PrePrintPaymentQrAmounts prePrintPaymentQrAmounts("
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart",
+          "contains": "billPreviewPaymentExtras("
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart",
+          "contains": "isDraftBillForPaymentQr(bill)"
+        },
+        {
           "file": "lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart",
           "contains": "Bill buildDraftBillForPaymentQr("
         },
@@ -415,6 +432,11 @@
           "file": "lib/features/billing/presentation/pages/billing_page.dart",
           "contains": "recordBillGenerated(",
           "why": "double-writes the ledger"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "final actualPaid = _isFullPayment",
+          "why": "pre-print QR treated Full Payment as already collected and showed no amount to pay"
         },
         {
           "file": "lib/features/billing/presentation/pages/return_bill_page.dart",
@@ -1323,6 +1345,7 @@
         "Plain bills and quotations must print exactly as before; new document kinds opt in through PrintBillData fields (formatOverride, documentTitle, numberLabelText, qrAmountOverride) instead of editing bill-only branches.",
         "The payment QR amount for non-bill documents is qrAmountOverride (e.g. balance due).",
         "Printed bill Scan to Pay (POS PDF, Normal A4, ESC/POS) uses billQrAmountToPay: remaining pendingAmount after a partial payment, matching View QR / billAmountToPay. It must not encode grandTotal when the bill still has a balance due. A fully paid bill (paid > 0 and pending ~ 0) prints no payment QR.",
+        "Printed POS, Normal A4 and ESC/POS bills always show Paid and Balance Due, including Rs.0.00. PrintBillData.fromBill reads paid/pending as num and, for a non-return bill stored as 0/0, prints the unpaid grand total as pending. This is print-only and never rewrites the saved bill or ledger.",
         "Printed Subtotal = products + service-charge lines + extra-charge lines (computeBillPrintTotals), so Subtotal - Discount + exclusive tax + Round off == Grand Total. Never print bill.totalAmount alone as Subtotal.",
         "Customer 'TOTAL DUE (till date)' comes from CustomerDueResolver (local customer.currentPendingAmount, read-only, no Firestore reads, no ledger writes). Walk-ins / lookup failures fall back to the bill's own pending.",
         "A long shop name must always print in full: POS PDF shrinks the font (posShopNameFontSize) with no maxLines cap; thermal falls back from double-size to full-width normal text (layoutThermalShopName).",
@@ -1352,6 +1375,18 @@
         {
           "file": "lib/core/printing/models/print_bill_data.dart",
           "contains": "printedTotalQuantity"
+        },
+        {
+          "file": "lib/core/printing/models/print_bill_data.dart",
+          "contains": "showPendingAmount"
+        },
+        {
+          "file": "lib/core/printing/models/print_bill_data.dart",
+          "contains": "_readBillMoney"
+        },
+        {
+          "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "contains": "billData.showPendingAmount"
         },
         {
           "file": "lib/core/printing/models/print_bill_data.dart",
@@ -1502,6 +1537,7 @@
         "test/regression/print_bill_data_test.dart",
         "test/regression/bill_qr_amount_parity_test.dart",
         "test/regression/bill_print_totals_test.dart",
+        "test/regression/bill_print_paid_pending_test.dart",
         "test/regression/indic_pdf_text_test.dart",
         "test/regression/indic_pdf_table_test.dart",
         "test/regression/bill_print_custom_columns_test.dart",
@@ -2036,7 +2072,7 @@
         "lib/common_widgets/twinkling_slogan.dart"
       ],
       "invariants": [
-        "The splash tagline uses the same style as the login screen: TwinklingSlogan (magenta-pink fill, gold outline, twinkle) in Literata italic w400 with the backboneOfBusiness text ('Premium Business Solution' in English, with Hindi and Marathi translations), via _buildSplashTagline. It is display-only and must not change layout of the logo, title or footer.",
+        "The splash tagline uses the same style as the login screen: TwinklingSlogan (magenta-pink fill, gold outline, twinkle) in Poppins italic w400 with the backboneOfBusiness text ('Premium Business Solution' in English, with Hindi and Marathi translations), via _buildSplashTagline. It is display-only and must not change layout of the logo, title or footer.",
         "The splash footer shows 'PREMIUM BUSINESS SOLUTIONS' and only the phone number (no location text).",
         "The splash animations (logo, name, tagline fade) and the auto-navigation after startup are unchanged."
       ],
@@ -4321,25 +4357,29 @@
         "LocalUserDataGuard.clearAllUserData also calls BillTaxSettings.clearAllPrefs so bill tax toggles (legacy + owner-scoped) do not leak across accounts on logout.",
         "gateLogin and claimReplacingOtherDevice write session/active inside a Firestore transaction (atomic read-modify-write) so two third-device logins cannot both succeed.",
         "When twoStepVerificationEnabled, gateLogin(claimIfAllowed: true) requires recent users/{uid}/security/loginVerified (15 min) or in-session OTP success; verifyLoginOtp Cloud Function writes that stamp via Admin SDK.",
-        "Blocked third-device prompt (ActiveSessionPrompts.showBlockedDialog) is a bottom sheet via showAppBottomSheet / GlassFixedSheet with a grab handle, device cards, select-to-sign-out, and Cancel. It is not a plain opaque AlertDialog.",
+        "Blocked third-device prompt (ActiveSessionPrompts.showBlockedDialog) is a form drawer via showAppFormSheet / AppFormSheetScaffold / AppFormSheetHeader / AppFormSheetFooter with theme colors, device cards, select-to-sign-out, and Cancel. It is not a plain opaque AlertDialog, GlassSheetHandle grab-handle sheet, or one-off brown/peach chrome.",
         "Session writes store a concrete Timestamp on each devices[] slot via ActiveSessionPolicy.slotLoggedInAt. FieldValue.serverTimestamp() is allowed only on the top-level loggedInAt field, because Firestore rejects transforms inside arrays and would fail login closed."
       ],
       "anchors": [
         {
           "file": "lib/core/ui/active_session_prompts.dart",
-          "contains": "showAppBottomSheet"
+          "contains": "showAppFormSheet"
         },
         {
           "file": "lib/core/ui/active_session_prompts.dart",
-          "contains": "GlassFixedSheet"
+          "contains": "AppFormSheetScaffold"
         },
         {
           "file": "lib/core/ui/active_session_prompts.dart",
-          "contains": "GlassSheetHandle"
+          "contains": "AppFormSheetFooter"
         },
         {
           "file": "lib/core/ui/active_session_prompts.dart",
           "contains": "_SessionLimitSheet"
+        },
+        {
+          "file": "lib/core/ui/active_session_prompts.dart",
+          "contains": "claimReplacingOtherDevice"
         },
         {
           "file": "lib/core/services/active_session_policy.dart",
@@ -4498,7 +4538,22 @@
         {
           "file": "lib/core/ui/active_session_prompts.dart",
           "contains": "AlertDialog(",
-          "why": "blocked session prompt must stay a bottom sheet, not a plain Material AlertDialog"
+          "why": "blocked session prompt must stay a drawer, not a plain Material AlertDialog"
+        },
+        {
+          "file": "lib/core/ui/active_session_prompts.dart",
+          "contains": "GlassSheetHandle",
+          "why": "blocked sign-in drawer must use shared AppFormSheet header chrome, not a grab handle"
+        },
+        {
+          "file": "lib/core/ui/active_session_prompts.dart",
+          "contains": "GlassFixedSheet",
+          "why": "blocked sign-in drawer must match other drawers via showAppFormSheet"
+        },
+        {
+          "file": "lib/core/ui/active_session_prompts.dart",
+          "contains": "0xFFB85A28",
+          "why": "blocked sign-in drawer must follow AppColors.action theme, not one-off brown chrome"
         },
         {
           "file": "lib/core/services/active_session_service.dart",
@@ -4508,6 +4563,7 @@
       ],
       "tests": [
         "test/regression/active_session_policy_test.dart",
+        "test/regression/active_session_sheet_chrome_test.dart",
         "test/regression/local_user_data_guard_keys_test.dart",
         "test/regression/p2_billing_tenant_guards_test.dart",
         "test/regression/audit_deferred_bugs_test.dart"
@@ -6566,7 +6622,8 @@
         "lib/features/employee/presentation/pages/employees_page.dart",
         "lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart",
         "lib/features/event_order/presentation/widgets/event_order_payment_qr_sheet.dart",
-        "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart"
+        "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+        "lib/core/ui/active_session_prompts.dart"
       ],
       "invariants": [
         "Form drawers share chrome via AppFormSheetHeader / AppFormSheetFooter / AppFormSectionCard / AppFormSheetScaffold / showAppFormSheet \u2014 do not restyle each sheet with a one-off green header.",
@@ -6579,7 +6636,8 @@
         "Payment QR sheets keep GlassDraggableSheet body but use AppFormSheetHeader for title + close.",
         "Billing drawers (Add Items, batch select, customer picker, held bills) use AppFormSheetHeader / AppFormSheetFooter chrome like Add Product \u2014 not the old light header + GlassSheetHandle title row.",
         "Event/sales-order customer and product picker sheets use AppFormSheetHeader (green chrome) like billing Add Items \u2014 not GlassSheetHandle + light title row.",
-        "Quick Actions sheet uses AppFormSheetHeader (green chrome) without AppFormSheetFooter \u2014 navigation-only; see quick-actions-sheet."
+        "Quick Actions sheet uses AppFormSheetHeader (green chrome) without AppFormSheetFooter \u2014 navigation-only; see quick-actions-sheet.",
+        "Blocked third-device sign-in drawer uses showAppFormSheet + AppFormSheetScaffold / AppFormSheetHeader / AppFormSheetFooter like other drawers \u2014 not GlassSheetHandle or one-off brown/peach chrome."
       ],
       "anchors": [
         {
@@ -6649,6 +6707,14 @@
         {
           "file": "lib/common_widgets/glass_bottom_sheet.dart",
           "contains": "Future<T?> showAppBottomSheet"
+        },
+        {
+          "file": "lib/core/ui/active_session_prompts.dart",
+          "contains": "showAppFormSheet"
+        },
+        {
+          "file": "lib/core/ui/active_session_prompts.dart",
+          "contains": "AppFormSheetScaffold"
         }
       ],
       "forbidden": [
@@ -8616,6 +8682,118 @@
       "tests": [
         "test/regression/app_responsiveness_test.dart",
         "test/regression/report_read_perf_test.dart"
+      ]
+    },
+    {
+      "id": "customer-finance-wallet",
+      "name": "Customer wallet / finance history",
+      "files": [
+        "lib/features/customer/presentation/pages/customer_finance_page.dart",
+        "lib/features/customer/presentation/pages/enhanced_customer_page.dart",
+        "lib/features/customer/presentation/widgets/customer_list_widget.dart",
+        "lib/features/customer/domain/customer_finance_load_policy.dart"
+      ],
+      "invariants": [
+        "The customer card wallet icon and the View Balance menu open CustomerFinancePage. Transactions, Collect, call, SMS, WhatsApp, and the card details sheet keep their own actions.",
+        "Opening finance or an explicit refresh may call CustomerTransactionOfflineController.repairAndRecomputePending once. Silent reloads after DashboardRefreshService must not repair: recompute notifies customer listeners, and repairing again freezes the wallet screen. Ledger formulas, FIFO, and pending writes stay only in CustomerTransactionOfflineController.",
+        "Finance pending display is live ledger pending plus open event remaining. A negative balance is shown as customer credit; overview Pending Amount still ignores credits. Finance reads bills/events by customer id aliases and does not scan every event order.",
+        "Wallet, credit, and finance labels live in English, Hindi, and Marathi."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/customer/domain/customer_finance_load_policy.dart",
+          "contains": "customerFinanceShouldRepairLedger"
+        },
+        {
+          "file": "lib/features/customer/presentation/pages/customer_finance_page.dart",
+          "contains": "customerFinanceShouldRepairLedger(silent: silent)"
+        },
+        {
+          "file": "lib/features/customer/presentation/pages/customer_finance_page.dart",
+          "contains": "_loadData(silent: true)"
+        },
+        {
+          "file": "lib/features/customer/presentation/pages/enhanced_customer_page.dart",
+          "contains": "onFinanceTap: _openCustomerFinance"
+        },
+        {
+          "file": "lib/features/customer/presentation/widgets/customer_list_widget.dart",
+          "contains": "Icons.account_balance_wallet_rounded"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "customerWallet"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/customer/presentation/pages/customer_finance_page.dart",
+          "contains": "getAllEventOrders",
+          "why": "wallet open must not scan every event order on the UI isolate"
+        }
+      ],
+      "tests": [
+        "test/regression/customer_finance_wallet_test.dart"
+      ]
+    },
+    {
+      "id": "app-ui-font",
+      "name": "App UI typeface (Poppins)",
+      "files": [
+        "pubspec.yaml",
+        "assets/fonts/poppins/",
+        "lib/core/theme/app_theme.dart",
+        "lib/core/ui/splash_page.dart",
+        "lib/features/authentication/presentation/pages/login.dart",
+        "lib/features/gst/presentation/gst_export_actions.dart"
+      ],
+      "invariants": [
+        "The in-app UI typeface is Poppins. pubspec.yaml registers family Poppins with the bundled Thin through Black roman and italic files under assets/fonts/poppins/poppins/, and ThemeData.fontFamily is Poppins.",
+        "Explicit TextStyle fontFamily values in lib/ and test/ use Poppins instead of Literata. Splash and login slogans stay TwinklingSlogan in Poppins italic w400 so the tagline treatment is unchanged.",
+        "Printed bill PDFs keep Helvetica plus Indic PNG rasterization. Barcode sticker preview/print keeps Roboto. GST Tally PDF rupee amounts embed Poppins Regular, which includes U+20B9.",
+        "Font swap is display-only: billing, ledger, FIFO, GST math, print column layout, and localization strings stay unchanged."
+      ],
+      "anchors": [
+        {
+          "file": "pubspec.yaml",
+          "contains": "family: Poppins"
+        },
+        {
+          "file": "pubspec.yaml",
+          "contains": "assets/fonts/poppins/poppins/Poppins-Regular.ttf"
+        },
+        {
+          "file": "pubspec.yaml",
+          "contains": "assets/fonts/poppins/poppins/Poppins-Italic.ttf"
+        },
+        {
+          "file": "lib/core/theme/app_theme.dart",
+          "contains": "fontFamily: 'Poppins'"
+        },
+        {
+          "file": "lib/core/ui/splash_page.dart",
+          "contains": "fontFamily: 'Poppins'"
+        },
+        {
+          "file": "lib/features/gst/presentation/gst_export_actions.dart",
+          "contains": "assets/fonts/poppins/poppins/Poppins-Regular.ttf"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "pubspec.yaml",
+          "contains": "family: Literata",
+          "why": "the app UI typeface was replaced with Poppins"
+        },
+        {
+          "file": "lib/core/theme/app_theme.dart",
+          "contains": "fontFamily: 'Literata'",
+          "why": "theme default must stay Poppins"
+        }
+      ],
+      "tests": [
+        "test/regression/app_ui_font_test.dart",
+        "test/regression/splash_tagline_test.dart"
       ]
     }
   ]

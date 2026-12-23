@@ -24,7 +24,8 @@ class GstExportActions {
   GstExportActions._();
 
   /// Bundled font that contains the rupee glyph (U+20B9) for PDF amounts.
-  static const String _rupeeFontAsset = 'assets/fonts/Literata-Regular.ttf';
+  static const String _rupeeFontAsset =
+      'assets/fonts/poppins/poppins/Poppins-Regular.ttf';
 
   /// When [tallyReport] is provided, the PDF option exports the
   /// "GST Report - Shop Summary"; otherwise the summary-based PDF is used.

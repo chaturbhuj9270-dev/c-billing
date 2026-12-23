@@ -6,7 +6,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 /// Renders Hindi / Marathi (Devanagari) for [package:pdf].
 ///
-/// The PDF library's built-in Helvetica / Literata fonts have no Devanagari
+/// The PDF library's built-in Helvetica / Poppins fonts have no Devanagari
 /// glyphs (Gboard Marathi names print as □□□). Complex-script shaping is also
 /// missing, so we draw the string with Flutter's text engine and embed a PNG.
 class IndicPdfText {

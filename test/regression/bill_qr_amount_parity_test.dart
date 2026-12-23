@@ -34,11 +34,7 @@ void main() {
   test('partial bill QR asks for balance due, not grand total', () {
     // BILL-20261217-1: grand total 250, paid 200, balance due 50.
     expect(
-      billQrAmountToPay(
-        pendingAmount: 50,
-        paidAmount: 200,
-        grandTotal: 250,
-      ),
+      billQrAmountToPay(pendingAmount: 50, paidAmount: 200, grandTotal: 250),
       50,
     );
     expect(
@@ -51,11 +47,7 @@ void main() {
 
   test('unpaid bill QR still asks for the net grand total', () {
     expect(
-      billQrAmountToPay(
-        pendingAmount: 250,
-        paidAmount: 0,
-        grandTotal: 250,
-      ),
+      billQrAmountToPay(pendingAmount: 250, paidAmount: 0, grandTotal: 250),
       250,
     );
     expect(
@@ -64,13 +56,26 @@ void main() {
     );
   });
 
+  test('pre-print draft never treats Full Payment as already collected', () {
+    final draft = Bill(
+      id: 'draft',
+      items: const [],
+      totalQuantity: 1,
+      totalAmount: 250,
+      finalAmount: 250,
+      billDate: DateTime(2026, 12, 17, 22, 12),
+      createdAt: DateTime(2026, 12, 17, 22, 12),
+      updatedAt: DateTime(2026, 12, 17, 22, 12),
+      paidAmount: 250,
+      pendingAmount: 0,
+      paymentStatus: PaymentStatus.paid,
+    );
+    expect(billAmountToPay(draft), 250);
+  });
+
   test('fully paid bill QR asks for nothing', () {
     expect(
-      billQrAmountToPay(
-        pendingAmount: 0,
-        paidAmount: 250,
-        grandTotal: 250,
-      ),
+      billQrAmountToPay(pendingAmount: 0, paidAmount: 250, grandTotal: 250),
       0,
     );
     expect(

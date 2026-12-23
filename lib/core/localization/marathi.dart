@@ -1205,6 +1205,12 @@ class MarathiLocalization {
   static const String noEventsYet = 'अजून कोणतेही कार्यक्रम/ऑर्डर नाही';
   static const String eventsWillAppearHere =
       'या ग्राहकासाठी कार्यक्रम आणि ऑर्डर येथे दिसतील';
+  static const String customerCredit = 'क्रेडिट';
+  static const String customerWallet = 'वॉलेट';
+  static const String customerHistory = 'इतिहास';
+  static const String financeTotalOrders = 'एकूण ऑर्डर';
+  static const String financeAdvance = 'अॅडव्हान्स';
+  static const String financeRemaining = 'शिल्लक';
 
   // Events & Orders Extended
   static const String orderUpdated = 'ऑर्डर अपडेट झाला';

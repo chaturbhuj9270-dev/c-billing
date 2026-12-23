@@ -1205,6 +1205,12 @@ class HindiLocalization {
   static const String noEventsYet = 'अभी तक कोई कार्यक्रम/ऑर्डर नहीं';
   static const String eventsWillAppearHere =
       'इस ग्राहक के लिए कार्यक्रम और ऑर्डर यहां दिखाई देंगे';
+  static const String customerCredit = 'क्रेडिट';
+  static const String customerWallet = 'वॉलेट';
+  static const String customerHistory = 'इतिहास';
+  static const String financeTotalOrders = 'कुल ऑर्डर';
+  static const String financeAdvance = 'एडवांस';
+  static const String financeRemaining = 'शेष';
 
   // Events & Orders Extended
   static const String orderUpdated = 'ऑर्डर अपडेट किया गया';

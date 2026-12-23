@@ -51,7 +51,7 @@ class CompanyFilterWidget extends StatelessWidget {
               hintText: 'Search companies...',
               hintStyle: TextStyle(
                 color: AppColors.fieldHint(context),
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w400,
               ),
               prefixIcon: Icon(
@@ -74,7 +74,7 @@ class CompanyFilterWidget extends StatelessWidget {
               ),
             ),
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w500,
               fontSize: 14,
               color: AppColors.fieldText(context),
@@ -190,7 +190,7 @@ class CompanyFilterWidget extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
                 fontSize: 12,
                 color: isSelected ? onSelected : AppColors.secondaryText(context),

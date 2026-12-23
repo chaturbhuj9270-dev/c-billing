@@ -254,7 +254,7 @@ class _TrailChip extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 13,
               fontWeight: FontWeight.w700,
               color: enabled
@@ -375,7 +375,7 @@ class _DayGrid extends StatelessWidget {
                   name,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: AppColors.secondaryText(context),
@@ -456,7 +456,7 @@ class _PickCell extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: compact ? 13 : 14,
                 fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                 color: fg,

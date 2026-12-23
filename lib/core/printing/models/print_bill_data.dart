@@ -542,9 +542,10 @@ class PrintBillData {
     double? totalDueAmount,
     int? employeeToken,
   }) {
-    // Extract payment info from bill if available
-    final double? paidAmount = bill.paidAmount as double?;
-    final double? pendingAmount = bill.pendingAmount as double?;
+    // Extract payment info from bill if available. Accept int/num so a
+    // loosely typed bill cannot drop Paid / Pending on the printed receipt.
+    double? paidAmount = _readBillMoney(bill, paid: true);
+    double? pendingAmount = _readBillMoney(bill, paid: false);
 
     final extras = _extraChargesFrom(bill);
     final extrasTotal = extras.fold<double>(0.0, (t, c) => t + c.amount);
@@ -585,6 +586,20 @@ class PrintBillData {
       rx = bill.rxNumber as String?;
     } catch (_) {}
 
+    // Print-only fallback: unpaid bills that stored 0/0 still show the
+    // unpaid total as pending. Never rewrite the saved bill or ledger.
+    final payable = (bill.finalAmount as num).toDouble();
+    if (!isReturn &&
+        (paidAmount ?? 0) <= 0.009 &&
+        (pendingAmount ?? 0) <= 0.009 &&
+        payable > 0.009) {
+      paidAmount = 0;
+      pendingAmount = payable;
+    } else {
+      paidAmount ??= 0;
+      pendingAmount ??= 0;
+    }
+
     return PrintBillData(
       billNumber: bill.billNumber as String,
       dateTime: bill.billDate as DateTime,
@@ -606,7 +621,7 @@ class PrintBillData {
         final t = c + s + i;
         return t > 0 ? t : null;
       }(),
-      grandTotal: bill.finalAmount as double,
+      grandTotal: (bill.finalAmount as num).toDouble(),
       notes: bill.notes as String?,
       paymentMethod: _paymentModeLabel(bill),
       isReturnBill: isReturn,
@@ -659,6 +674,17 @@ class PrintBillData {
       }
     } catch (_) {}
     return const [];
+  }
+
+  static double? _readBillMoney(dynamic bill, {required bool paid}) {
+    try {
+      final raw = paid ? bill.paidAmount : bill.pendingAmount;
+      if (raw == null) return null;
+      if (raw is num) return raw.toDouble();
+      return double.tryParse(raw.toString());
+    } catch (_) {
+      return null;
+    }
   }
 
   static String? _paymentModeLabel(dynamic bill) {
@@ -722,8 +748,11 @@ class PrintBillData {
   bool get hasPaymentInfo =>
       !isQuotation && (paidAmount != null || pendingAmount != null);
 
-  // Check if there's pending amount
+  // Check if there's pending amount still owed
   bool get hasPendingAmount => pendingAmount != null && pendingAmount! > 0;
+
+  /// Printed bills always show Paid and Balance Due, including Rs.0.00.
+  bool get showPendingAmount => !isQuotation && pendingAmount != null;
 
   // Whether GST breakdown should be displayed
   bool get hasGst =>

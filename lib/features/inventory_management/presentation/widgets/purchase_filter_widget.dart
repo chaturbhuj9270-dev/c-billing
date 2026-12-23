@@ -206,7 +206,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
         child: Text(
           label,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.w700,
             fontSize: 13,
             color: isSelected
@@ -268,7 +268,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
               child: Text(
                 displayText,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                   color: widget.selectedSupplierId != null
@@ -300,7 +300,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
           Text(
             '${_localizations.activeLabel}: ',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w500,
               fontSize: 11,
               color: AppTheme.grey600,
@@ -373,7 +373,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
           Text(
             label,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w500,
               fontSize: 11,
               color: AppColors.accent(context),
@@ -460,7 +460,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                       Text(
                         _localizations.selectSupplier,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
                           fontSize: 18,
                           color: AppColors.accent(context),
@@ -475,7 +475,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                           child: Text(
                             _localizations.clearText,
                             style: const TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontWeight: FontWeight.w600,
                               fontSize: 14,
                               color: AppTheme.red,
@@ -493,7 +493,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                     controller: _supplierSearchController,
                     onChanged: (_) => setSheetState(() {}),
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: AppColors.fieldText(context),
                     ),
                     decoration: InputDecoration(
@@ -539,7 +539,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                                   Text(
                                     _localizations.noSuppliersFound,
                                     style: TextStyle(
-                                      fontFamily: 'Literata',
+                                      fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w500,
                                       fontSize: 14,
                                       color: AppTheme.grey600,
@@ -616,7 +616,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                                                 : _localizations
                                                       .unknownSupplier,
                                             style: TextStyle(
-                                              fontFamily: 'Literata',
+                                              fontFamily: 'Poppins',
                                               fontWeight: isSelected
                                                   ? FontWeight.w700
                                                   : FontWeight.w600,
@@ -631,7 +631,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                                             Text(
                                               supplier['contact'],
                                               style: TextStyle(
-                                                fontFamily: 'Literata',
+                                                fontFamily: 'Poppins',
                                                 fontWeight: FontWeight.w400,
                                                 fontSize: 12,
                                                 color: AppTheme.grey600,

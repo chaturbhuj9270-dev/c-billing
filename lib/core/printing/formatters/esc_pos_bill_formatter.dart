@@ -543,14 +543,12 @@ class EscPosBillFormatter {
 
     // Payment breakdown
     if (d.hasPaymentInfo) {
-      if (d.paidAmount != null) {
+      b.addAll(EscPosCommands.boldOn);
+      b.addAll(_kv('PAID', 'Rs.${_fmt(d.paidAmount ?? 0)}'));
+      b.addAll(EscPosCommands.boldOff);
+      if (d.showPendingAmount) {
         b.addAll(EscPosCommands.boldOn);
-        b.addAll(_kv('PAID', 'Rs.${_fmt(d.paidAmount!)}'));
-        b.addAll(EscPosCommands.boldOff);
-      }
-      if (d.hasPendingAmount) {
-        b.addAll(EscPosCommands.boldOn);
-        b.addAll(_kv('BALANCE DUE', 'Rs.${_fmt(d.pendingAmount!)}'));
+        b.addAll(_kv('BALANCE DUE', 'Rs.${_fmt(d.pendingAmount ?? 0)}'));
         b.addAll(EscPosCommands.boldOff);
       }
     }

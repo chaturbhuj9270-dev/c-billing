@@ -256,7 +256,7 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primaryText(context),
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -265,7 +265,7 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: AppColors.secondaryText(context),
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -275,7 +275,7 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
                         color: AppColors.actionBright(context),
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                       ),
                     ),
                     const SizedBox(height: 28),
@@ -292,7 +292,7 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
                         fontSize: 28,
                         letterSpacing: 10,
                         fontWeight: FontWeight.w700,
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                       ),
                       decoration: InputDecoration(
                         counterText: '',
@@ -334,7 +334,7 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
                                 style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                 ),
                               ),
                       ),
@@ -350,7 +350,7 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
                             : _localizations.resendCode,
                         style: TextStyle(
                           color: AppColors.actionBright(context),
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                     ),
@@ -360,7 +360,7 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
                         _localizations.backToLogin,
                         style: TextStyle(
                           color: AppColors.secondaryText(context),
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                     ),

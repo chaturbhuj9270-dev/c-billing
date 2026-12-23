@@ -130,7 +130,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                               LanguageService.instance.currentLanguage,
                             ).displayMode,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: AppTheme.grey600,
@@ -198,7 +198,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                                                   .currentLanguage,
                                             ).showEvents,
                                             style: TextStyle(
-                                              fontFamily: 'Literata',
+                                              fontFamily: 'Poppins',
                                               fontSize: 16,
                                               fontWeight: FontWeight.w600,
                                               color: AppColors.primaryText(context),
@@ -218,7 +218,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                                                         .currentLanguage,
                                                   ).orderModeActive,
                                             style: TextStyle(
-                                              fontFamily: 'Literata',
+                                              fontFamily: 'Poppins',
                                               fontSize: 12,
                                               color: AppTheme.grey600,
                                             ),
@@ -316,7 +316,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                                             .currentLanguage,
                                       ).howItWorks,
                                       style: TextStyle(
-                                        fontFamily: 'Literata',
+                                        fontFamily: 'Poppins',
                                         fontSize: 14,
                                         fontWeight: FontWeight.w600,
                                         color: AppColors.primaryText(context),
@@ -330,7 +330,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                                             .currentLanguage,
                                       ).settingsDescription,
                                       style: TextStyle(
-                                        fontFamily: 'Literata',
+                                        fontFamily: 'Poppins',
                                         fontSize: 12,
                                         color: AppColors.secondaryText(context),
                                         height: 1.5,
@@ -354,7 +354,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                               LanguageService.instance.currentLanguage,
                             ).customFields,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: AppTheme.grey600,
@@ -410,7 +410,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                                               .currentLanguage,
                                         ).customFields,
                                         style: TextStyle(
-                                          fontFamily: 'Literata',
+                                          fontFamily: 'Poppins',
                                           fontSize: 16,
                                           fontWeight: FontWeight.w600,
                                           color: AppColors.primaryText(context),
@@ -424,7 +424,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                                               .currentLanguage,
                                         ).addCustomFieldsDesc,
                                         style: TextStyle(
-                                          fontFamily: 'Literata',
+                                          fontFamily: 'Poppins',
                                           fontSize: 12,
                                           color: AppTheme.grey600,
                                         ),
@@ -460,7 +460,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
           child: Text(
             l10n.billType,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: AppTheme.grey600,
@@ -540,7 +540,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
               title,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
                 color: isSelected
@@ -553,7 +553,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
               subtitle,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 11,
                 color: AppTheme.grey600,
               ),
@@ -597,7 +597,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                 Text(
                   title,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: isActive ? color : AppTheme.grey600,
@@ -606,7 +606,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                 Text(
                   description,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 11,
                     color: AppTheme.grey,
                   ),

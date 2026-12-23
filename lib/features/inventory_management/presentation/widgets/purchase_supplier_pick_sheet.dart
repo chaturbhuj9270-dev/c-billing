@@ -205,7 +205,7 @@ class _PurchaseSupplierPickBodyState extends State<_PurchaseSupplierPickBody> {
                         : l.noSuppliersFound,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontWeight: FontWeight.w600,
                       fontSize: 15,
                       color: AppColors.primaryText(context),
@@ -271,7 +271,7 @@ class _PurchaseSupplierPickBodyState extends State<_PurchaseSupplierPickBody> {
                                 Text(
                                   pick.fullName,
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontWeight: FontWeight.w700,
                                     fontSize: 15,
                                     color: AppColors.primaryText(context),
@@ -281,7 +281,7 @@ class _PurchaseSupplierPickBodyState extends State<_PurchaseSupplierPickBody> {
                                 Text(
                                   '${l.pendingPayable}: ${MoneyFormat.rupee(pick.pendingPayable)}',
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontSize: 12,
                                     color: AppColors.mutedText(context),
                                   ),

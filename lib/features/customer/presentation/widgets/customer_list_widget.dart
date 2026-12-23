@@ -3,6 +3,8 @@ import '../../../../core/services/communication_service.dart';
 import 'customer_filter_widget.dart';
 import '../../domain/customer_birthday.dart';
 import '../../offline/entities/customer_entity.dart' show birthDateFromValue;
+import 'package:c_billing/core/localization/app_localizations.dart';
+import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
@@ -264,7 +266,7 @@ class CustomerListWidget extends StatelessWidget {
     List<Map<String, dynamic>> filtered,
   ) {
     final headerStyle = TextStyle(
-      fontFamily: 'Literata',
+      fontFamily: 'Poppins',
       fontSize: 11,
       fontWeight: FontWeight.w700,
       letterSpacing: 0.6,
@@ -322,7 +324,7 @@ class CustomerListWidget extends StatelessWidget {
               child: Text(
                 'Showing ${filtered.length} of ${customers.length} customers',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 12,
                   color: AppColors.mutedText(context),
                 ),
@@ -344,7 +346,7 @@ class CustomerListWidget extends StatelessWidget {
     final hasPending = pending > 0;
     final synced = customer['isSynced'] == true;
     final cell = TextStyle(
-      fontFamily: 'Literata',
+      fontFamily: 'Poppins',
       fontSize: 13,
       color: AppColors.secondaryText(context),
     );
@@ -367,7 +369,7 @@ class CustomerListWidget extends StatelessWidget {
                     child: Text(
                       (fullName.isEmpty ? '?' : fullName[0]).toUpperCase(),
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: AppColors.action(context),
@@ -381,7 +383,7 @@ class CustomerListWidget extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primaryText(context),
@@ -424,7 +426,7 @@ class CustomerListWidget extends StatelessWidget {
                         ? MoneyFormat.rupee(pending)
                         : 'No pending',
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: hasPending
@@ -453,7 +455,7 @@ class CustomerListWidget extends StatelessWidget {
                   child: Text(
                     synced ? 'Synced' : pendingLabel,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: synced
@@ -507,6 +509,9 @@ class CustomerListWidget extends StatelessWidget {
                         context,
                         icon: Icons.account_balance_wallet_outlined,
                         color: AppColors.action(context),
+                        tooltip: AppLocalizations.of(
+                          LanguageService.instance.currentLanguage,
+                        ).customerWallet,
                         onTap: () => onFinanceTap!(customer),
                       ),
                     ],
@@ -516,6 +521,9 @@ class CustomerListWidget extends StatelessWidget {
                         context,
                         icon: Icons.swap_horiz_rounded,
                         color: AppTheme.toneAmber,
+                        tooltip: AppLocalizations.of(
+                          LanguageService.instance.currentLanguage,
+                        ).customerHistory,
                         onTap: () => onTransactionsTap!(customer),
                       ),
                     ],
@@ -534,20 +542,27 @@ class CustomerListWidget extends StatelessWidget {
     required IconData icon,
     required Color color,
     required VoidCallback onTap,
+    String? tooltip,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 30,
-        height: 30,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.14),
-          shape: BoxShape.circle,
+    final button = Material(
+      color: AppTheme.transparent,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const CircleBorder(),
+        child: Container(
+          width: 30,
+          height: 30,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.14),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon, size: 15, color: color),
         ),
-        child: Icon(icon, size: 15, color: color),
       ),
     );
+    if (tooltip == null || tooltip.isEmpty) return button;
+    return Tooltip(message: tooltip, child: button);
   }
 
   Widget _desktopCollectButton(
@@ -575,7 +590,7 @@ class CustomerListWidget extends StatelessWidget {
               Text(
                 'Collect',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
                   fontSize: 12,
                   color: AppTheme.white,
@@ -628,7 +643,7 @@ class CustomerListWidget extends StatelessWidget {
             Text(
               title,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 18,
                 color: AppColors.secondaryText(context),
@@ -639,7 +654,7 @@ class CustomerListWidget extends StatelessWidget {
             Text(
               subtitle,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w400,
                 fontSize: 14,
                 color: AppColors.mutedText(context),
@@ -750,7 +765,7 @@ class _CustomerCard extends StatelessWidget {
                           child: Text(
                             initial,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontWeight: FontWeight.w800,
                               fontSize: 18,
                               color: accent,
@@ -766,7 +781,7 @@ class _CustomerCard extends StatelessWidget {
                             Text(
                               fullName.isNotEmpty ? fullName : '—',
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w700,
                                 fontSize: 16,
                                 color: AppColors.primaryText(context),
@@ -787,7 +802,7 @@ class _CustomerCard extends StatelessWidget {
                                   child: Text(
                                     contact.isNotEmpty ? contact : '—',
                                     style: TextStyle(
-                                      fontFamily: 'Literata',
+                                      fontFamily: 'Poppins',
                                       fontSize: 12,
                                       color: AppColors.mutedText(context),
                                     ),
@@ -807,7 +822,7 @@ class _CustomerCard extends StatelessWidget {
                             Text(
                               MoneyFormat.rupee(pendingAmount),
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w800,
                                 fontSize: 16,
                                 color: AppTheme.toneRose,
@@ -823,7 +838,7 @@ class _CustomerCard extends StatelessWidget {
                           Text(
                             isSynced ? 'Synced' : pendingLabel,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: isSynced
@@ -851,7 +866,7 @@ class _CustomerCard extends StatelessWidget {
                           child: Text(
                             email,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 12,
                               color: AppColors.mutedText(context),
                             ),
@@ -885,7 +900,7 @@ class _CustomerCard extends StatelessWidget {
                           Text(
                             birthdayTodayLabel,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               color: AppTheme.toneAmber,
@@ -909,7 +924,7 @@ class _CustomerCard extends StatelessWidget {
                           child: Text(
                             address,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 12,
                               color: AppColors.mutedText(context),
                             ),
@@ -940,7 +955,7 @@ class _CustomerCard extends StatelessWidget {
                                 Text(
                                   'Pending amount',
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontSize: 11,
                                     fontWeight: FontWeight.w500,
                                     color: AppTheme.toneRose.withValues(
@@ -952,7 +967,7 @@ class _CustomerCard extends StatelessWidget {
                                 Text(
                                   '₹${_formatPending(pendingAmount)}',
                                   style: const TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontSize: 20,
                                     fontWeight: FontWeight.w800,
                                     color: AppTheme.toneRose,
@@ -995,7 +1010,7 @@ class _CustomerCard extends StatelessWidget {
                                     Text(
                                       'Collect',
                                       style: TextStyle(
-                                        fontFamily: 'Literata',
+                                        fontFamily: 'Poppins',
                                         fontWeight: FontWeight.w700,
                                         fontSize: 13,
                                         color: AppTheme.white,
@@ -1043,43 +1058,27 @@ class _CustomerCard extends StatelessWidget {
                           const SizedBox(width: 8),
                         ],
                         if (onTransactionsTap != null)
-                          GestureDetector(
-                            onTap: onTransactionsTap,
-                            child: Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                color: AppTheme.toneAmber.withValues(
-                                  alpha: 0.16,
-                                ),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Icon(
-                                Icons.swap_horiz_rounded,
-                                size: 16,
-                                color: AppTheme.toneAmber,
-                              ),
-                            ),
+                          _cardActionButton(
+                            tooltip: AppLocalizations.of(
+                              LanguageService.instance.currentLanguage,
+                            ).customerHistory,
+                            onTap: onTransactionsTap!,
+                            color: AppTheme.toneAmber,
+                            icon: Icons.swap_horiz_rounded,
+                            iconColor: AppTheme.toneAmber,
                           ),
                         if (onTransactionsTap != null &&
                             (onFinanceTap != null || contact.isNotEmpty))
                           const SizedBox(width: 8),
                         if (onFinanceTap != null)
-                          GestureDetector(
-                            onTap: onFinanceTap,
-                            child: Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                color: accent.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Icon(
-                                Icons.account_balance_wallet_rounded,
-                                size: 16,
-                                color: accent,
-                              ),
-                            ),
+                          _cardActionButton(
+                            tooltip: AppLocalizations.of(
+                              LanguageService.instance.currentLanguage,
+                            ).customerWallet,
+                            onTap: onFinanceTap!,
+                            color: accent,
+                            icon: Icons.account_balance_wallet_rounded,
+                            iconColor: accent,
                           ),
                         if (onFinanceTap != null && contact.isNotEmpty)
                           const SizedBox(width: 8),
@@ -1096,6 +1095,34 @@ class _CustomerCard extends StatelessWidget {
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _cardActionButton({
+    required String tooltip,
+    required VoidCallback onTap,
+    required Color color,
+    required IconData icon,
+    required Color iconColor,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppTheme.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: Ink(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 16, color: iconColor),
           ),
         ),
       ),

@@ -227,7 +227,7 @@ class _CollapsedOverviewBar extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontWeight: FontWeight.w600,
                               fontSize: 10,
                               letterSpacing: 0.7,
@@ -240,7 +240,7 @@ class _CollapsedOverviewBar extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontWeight: FontWeight.w800,
                               fontSize: 18,
                               color: AppTheme.white,

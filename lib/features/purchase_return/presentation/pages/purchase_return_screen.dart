@@ -176,7 +176,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
               _localizations.startPurchaseReturn,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: AppColors.primaryText(context),
@@ -187,7 +187,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
               _localizations.selectSupplierToReturn,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 height: 1.35,
                 color: AppColors.mutedText(context),
@@ -234,7 +234,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     color: AppColors.secondaryText(context),
                   ),
                 ),
@@ -243,7 +243,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                   _localizations.processFirstReturn,
                   style: TextStyle(
                     fontSize: 13,
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     color: AppTheme.grey,
                   ),
                 ),
@@ -310,7 +310,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 14,
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: AppColors.accent(context),
                       ),
                     ),
@@ -319,7 +319,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                       style: TextStyle(
                         fontSize: 11,
                         color: AppTheme.grey600,
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                       ),
                     ),
                   ],
@@ -333,7 +333,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: AppColors.accent(context),
                     ),
                   ),
@@ -367,7 +367,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                       ret.reason,
                       style: TextStyle(
                         fontSize: 12,
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: AppColors.secondaryText(context),
                       ),
                       maxLines: 2,
@@ -391,7 +391,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                           '• ${item.productName}',
                           style: TextStyle(
                             fontSize: 12,
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             color: AppColors.secondaryText(context),
                           ),
                         ),
@@ -400,7 +400,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                           '${item.quantity} × ${MoneyFormat.rupee(item.rate)}',
                           style: TextStyle(
                             fontSize: 11,
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             color: AppTheme.grey600,
                           ),
                         ),
@@ -413,7 +413,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
                 '+${ret.items.length - 3} more items',
                 style: TextStyle(
                   fontSize: 11,
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   color: AppTheme.grey,
                   fontStyle: FontStyle.italic,
                 ),
@@ -436,7 +436,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           color: fg,
         ),
       ),

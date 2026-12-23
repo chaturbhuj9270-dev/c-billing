@@ -54,14 +54,14 @@ class _PurchaseReportSettingsPageState
         title: Text(
           'Reset to Defaults',
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.w700,
             color: AppColors.accent(context),
           ),
         ),
         content: const Text(
           'This will reset all column visibility settings to their default values. Continue?',
-          style: TextStyle(fontFamily: 'Literata'),
+          style: TextStyle(fontFamily: 'Poppins'),
         ),
         actions: [
           TextButton(
@@ -69,7 +69,7 @@ class _PurchaseReportSettingsPageState
             child: Text(
               'Cancel',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 color: AppColors.mutedText(context),
               ),
             ),
@@ -81,7 +81,7 @@ class _PurchaseReportSettingsPageState
             ),
             child: const Text(
               'Reset',
-              style: TextStyle(fontFamily: 'Literata', color: AppTheme.white),
+              style: TextStyle(fontFamily: 'Poppins', color: AppTheme.white),
             ),
           ),
         ],
@@ -176,7 +176,7 @@ class _PurchaseReportSettingsPageState
                       Text(
                         '$visibleCount of ${_columns.length} columns visible',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
                           fontSize: 16,
                           color: AppColors.accent(context),
@@ -185,7 +185,7 @@ class _PurchaseReportSettingsPageState
                       Text(
                         'Toggle columns to show/hide in report',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w400,
                           fontSize: 12,
                           color: AppColors.secondaryText(context),
@@ -236,7 +236,7 @@ class _PurchaseReportSettingsPageState
                     child: Text(
                       'No custom columns defined. Add custom columns from Product Settings to include them in reports.',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 13,
                         color: AppColors.secondaryText(context),
                       ),
@@ -261,7 +261,7 @@ class _PurchaseReportSettingsPageState
         Text(
           title,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.w700,
             fontSize: 16,
             color: AppColors.accent(context),
@@ -315,7 +315,7 @@ class _PurchaseReportSettingsPageState
         title: Text(
           column.name,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.w600,
             fontSize: 14,
             color: column.isVisible
@@ -326,7 +326,7 @@ class _PurchaseReportSettingsPageState
         subtitle: Text(
           column.isDefault ? 'Default column' : 'Custom column',
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 11,
             color: AppColors.mutedText(context),
           ),

@@ -154,7 +154,7 @@ class _GlassSummaryCardState extends State<GlassSummaryCard> {
                           child: Text(
                             widget.title.toUpperCase(),
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontWeight: FontWeight.w600,
                               fontSize: 11,
                               letterSpacing: 0.8,
@@ -193,7 +193,7 @@ class _GlassSummaryCardState extends State<GlassSummaryCard> {
                               child: const Text(
                                 '₹',
                                 style: TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   fontWeight: FontWeight.w800,
                                   fontSize: 15,
                                   color: AppTheme.white,
@@ -206,7 +206,7 @@ class _GlassSummaryCardState extends State<GlassSummaryCard> {
                     Text(
                       widget.amount,
                       style: const TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontWeight: FontWeight.w800,
                         fontSize: 30,
                         color: AppTheme.white,
@@ -232,7 +232,7 @@ class _GlassSummaryCardState extends State<GlassSummaryCard> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontFamily: 'Literata',
+                                      fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w800,
                                       fontSize: 16,
                                       color: AppTheme.white,
@@ -244,7 +244,7 @@ class _GlassSummaryCardState extends State<GlassSummaryCard> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontFamily: 'Literata',
+                                      fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w500,
                                       fontSize: 11,
                                       color: AppTheme.white.withValues(

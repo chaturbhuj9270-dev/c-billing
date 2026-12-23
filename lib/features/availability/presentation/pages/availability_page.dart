@@ -293,7 +293,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                         Text(
                           _localizations.generateReport,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                             color: AppColors.accent(context),
@@ -302,7 +302,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                         Text(
                           _localizations.exportInventory,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 12,
                             color: AppTheme.grey,
                           ),
@@ -338,7 +338,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                         Text(
                           '${_localizations.exporting} ${_getFilterLabel()}',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: AppColors.accent(context),
@@ -347,7 +347,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                         Text(
                           '${_filteredGroupedProducts.length} ${_localizations.productsWillBeIncluded}',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 12,
                             color: AppTheme.grey600,
                           ),
@@ -368,7 +368,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                   Text(
                     _localizations.exportFormat,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: AppColors.accent(context),
@@ -437,7 +437,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                       Text(
                         _localizations.previewAndGenerate,
                         style: const TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                           color: AppTheme.white,
@@ -485,7 +485,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                 color: isSelected ? color : AppColors.primaryText(context),
@@ -729,7 +729,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                 style: TextStyle(
                   fontSize: 18,
                   color: AppTheme.grey600,
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -741,7 +741,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                 style: TextStyle(
                   fontSize: 13,
                   color: AppTheme.grey400,
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                 ),
               ),
             ],
@@ -841,7 +841,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w800,
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   color: AppColors.primaryText(context),
                   height: 1.2,
                 ),
@@ -864,7 +864,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                         style: TextStyle(
                           fontSize: 12,
                           color: AppColors.mutedText(context),
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -979,7 +979,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               color: AppColors.primaryText(context),
                             ),
                             maxLines: 1,
@@ -991,7 +991,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                               [?batchLocation, ?batchCode].join(' · '),
                               style: TextStyle(
                                 fontSize: 11,
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 color: AppColors.mutedText(context),
                               ),
                               maxLines: 1,
@@ -1007,7 +1007,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: qtyColor,
                       ),
                     ),
@@ -1078,7 +1078,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
           Text(
             qtyText,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w800,
               fontSize: 18,
               height: 1.05,
@@ -1090,7 +1090,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
           Text(
             unit.toUpperCase(),
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
               fontSize: 9,
               height: 1.1,
@@ -1129,7 +1129,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
           child: Text(
             label,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
               fontSize: 13,
               color: color,
@@ -1165,7 +1165,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
               fontSize: 10,
               fontWeight: FontWeight.w700,
               color: color,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
             ),
           ),
         ],
@@ -1424,7 +1424,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
             Text(
               '$label  $count',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: selected
@@ -1448,7 +1448,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
               controller: _searchController,
               onChanged: _onSearchChanged,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 14,
                 color: AppColors.primaryText(context),
               ),
@@ -1456,7 +1456,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                 hintText: _localizations.searchProducts,
                 hintStyle: TextStyle(
                   color: AppColors.mutedText(context),
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                 ),
                 prefixIcon: Icon(
                   Icons.search_rounded,

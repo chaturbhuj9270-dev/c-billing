@@ -30,7 +30,7 @@ void main() {
                   text: EnglishLocalization.backboneOfBusiness,
                   textAlign: align,
                   style: const TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 14,
                     fontStyle: FontStyle.italic,
                   ),

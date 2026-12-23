@@ -151,7 +151,7 @@ class BillItemsDesktopTable extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontSize: header ? 11 : 13,
           fontWeight: FontWeight.w700,
           letterSpacing: header ? 0.3 : 0,
@@ -180,7 +180,7 @@ class BillItemsDesktopTable extends StatelessWidget {
         child: Text(
           '${index + 1}',
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 12,
             fontWeight: FontWeight.w700,
             color: AppColors.mutedText(context),
@@ -198,7 +198,7 @@ class BillItemsDesktopTable extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primaryText(context),
@@ -210,7 +210,7 @@ class BillItemsDesktopTable extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 11,
                   color: AppColors.mutedText(context),
                 ),
@@ -265,7 +265,7 @@ class BillItemsDesktopTable extends StatelessWidget {
             ? Text(
                 '—',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: AppColors.mutedText(context),
@@ -278,7 +278,7 @@ class BillItemsDesktopTable extends StatelessWidget {
                   Text(
                     item.gstApplied ? '${gst.toStringAsFixed(0)}%' : 'Off',
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: item.gstApplied
@@ -320,7 +320,7 @@ class BillItemsDesktopTable extends StatelessWidget {
         child: Text(
           MoneyFormat.rupee(item.subtotal),
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 14,
             fontWeight: FontWeight.w800,
             color: AppColors.primaryText(context),
@@ -558,7 +558,7 @@ class _QtyEditorState extends State<_QtyEditor> {
                 FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,3}')),
               ],
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: AppColors.primaryText(context),
@@ -567,7 +567,7 @@ class _QtyEditorState extends State<_QtyEditor> {
                 isDense: true,
                 suffixText: widget.unitLabel,
                 suffixStyle: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
                   color: AppColors.mutedText(context),
@@ -713,7 +713,7 @@ class _PriceEditorState extends State<_PriceEditor> {
           FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
         ],
         style: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontSize: 13,
           fontWeight: FontWeight.w700,
           color: AppColors.action(context),
@@ -722,7 +722,7 @@ class _PriceEditorState extends State<_PriceEditor> {
           isDense: true,
           prefixText: '₹',
           prefixStyle: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 12,
             color: AppColors.mutedText(context),
           ),
@@ -814,7 +814,7 @@ class _TokenEditorState extends State<_TokenEditor> {
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         style: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontSize: 12,
           fontWeight: FontWeight.w700,
           color: AppColors.primaryText(context),

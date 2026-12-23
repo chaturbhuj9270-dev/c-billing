@@ -202,7 +202,7 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
           Text(
             group.label,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w800,
               fontSize: 13,
               color: AppColors.primaryText(context),
@@ -212,7 +212,7 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
           Text(
             '$countLabel · ₹$amount',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w500,
               fontSize: 12,
               color: AppColors.mutedText(context),
@@ -306,7 +306,7 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
                       ? _localizations.noMatchingPurchases
                       : widget.emptyTitle,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 20,
                     color: AppColors.accent(context),
@@ -328,7 +328,7 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
                       ? _localizations.tryAdjustingFilters
                       : widget.emptySubtitle,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w400,
                     fontSize: 14,
                     color: AppTheme.grey600,
@@ -368,7 +368,7 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
                         Text(
                           _localizations.tapToAddFirstPurchase,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w500,
                             fontSize: 13,
                             color: AppColors.action(

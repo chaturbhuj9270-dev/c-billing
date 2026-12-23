@@ -475,7 +475,7 @@ class _GlassyNavItemButton extends StatelessWidget {
                       fontSize: 10,
                       letterSpacing: 0.3,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                     ),
                   ),
                 ),

@@ -459,7 +459,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w800,
                     fontSize: 20,
                     color: AppTheme.white,
@@ -476,7 +476,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                 child: Text(
                   _l.cartItemsBadge(_lines.length),
                   style: const TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 12,
                     color: AppTheme.white,
@@ -525,7 +525,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
               child: Text(
                 _supplierInitials(),
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w800,
                   fontSize: 16,
                   color: action,
@@ -542,7 +542,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontWeight: FontWeight.w800,
                       fontSize: 16,
                       color: AppColors.primaryText(context),
@@ -552,7 +552,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                   Text(
                     _l.supplier,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 12,
                       color: AppColors.mutedText(context),
                     ),
@@ -566,7 +566,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                 Text(
                   _l.pendingPayable,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 11,
                     color: AppColors.mutedText(context),
                   ),
@@ -575,7 +575,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                 Text(
                   MoneyFormat.rupee(widget.supplier.pendingPayable),
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
                     color: pending,
@@ -654,7 +654,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
               _l.yourCartIsEmpty,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: AppColors.primaryText(context),
@@ -665,7 +665,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
               _l.cartEmptyForSupplier(_supplierDisplayName()),
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 height: 1.35,
                 color: AppColors.mutedText(context),
@@ -703,7 +703,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
             child: Text(
               '${index + 1}',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w800,
                 fontSize: 13,
                 color: action,
@@ -720,7 +720,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontWeight: FontWeight.w700,
                       fontSize: 14,
                       color: AppColors.primaryText(context),
@@ -730,7 +730,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                 Text(
                   '  ·  $qtyLabel',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 12,
                     color: AppColors.mutedText(context),
                   ),
@@ -742,7 +742,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
           Text(
             MoneyFormat.rupee(line.lineTotal),
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w800,
               fontSize: 14,
               color: AppColors.primaryText(context),
@@ -874,7 +874,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                       Text(
                         _l.amountDue,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
                           color: AppColors.primaryText(context),
@@ -885,7 +885,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                         Text(
                           _l.amountDueBreakdown,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 11,
                             color: AppColors.mutedText(context),
                           ),
@@ -897,7 +897,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
                 Text(
                   MoneyFormat.rupee(_due),
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
                     color: empty
@@ -959,7 +959,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
           child: Text(
             label,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 13,
               fontWeight: FontWeight.w500,
               color: AppColors.mutedText(context),
@@ -969,7 +969,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
         Text(
           MoneyFormat.rupee(amount),
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 14,
             fontWeight: FontWeight.w800,
             color: amountColor ?? AppColors.primaryText(context),
@@ -1015,7 +1015,7 @@ class _OutlinedCreditButton extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.w800,
             fontSize: 14,
             color: enabled ? color : AppColors.mutedText(context),
@@ -1198,7 +1198,7 @@ class _PurchaseCartPaymentBodyState extends State<_PurchaseCartPaymentBody> {
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 style: const TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
                   fontSize: 18,
                 ),
@@ -1293,7 +1293,7 @@ class _PaymentMethodTile extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 12,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: selected

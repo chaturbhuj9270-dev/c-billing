@@ -225,7 +225,7 @@ class _QuickAddPartyBodyState extends State<_QuickAddPartyBody> {
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: AppColors.secondaryText(context),
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                 ),
               ),
               if (required)
@@ -241,7 +241,7 @@ class _QuickAddPartyBodyState extends State<_QuickAddPartyBody> {
             textCapitalization: capitalization,
             onChanged: (_) => setState(() {}),
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               color: AppColors.primaryText(context),
             ),
             decoration: InputDecoration(
@@ -249,7 +249,7 @@ class _QuickAddPartyBodyState extends State<_QuickAddPartyBody> {
               counterText: '',
               hintStyle: TextStyle(
                 color: AppColors.mutedText(context),
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
               ),
               prefixIcon: Icon(icon, color: AppColors.action(context), size: 20),
               filled: true,

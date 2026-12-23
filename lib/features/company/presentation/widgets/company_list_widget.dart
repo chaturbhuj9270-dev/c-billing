@@ -211,7 +211,7 @@ class CompanyListWidget extends StatelessWidget {
             Text(
               title,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 18,
                 color: AppColors.secondaryText(context),
@@ -222,7 +222,7 @@ class CompanyListWidget extends StatelessWidget {
             Text(
               subtitle,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w400,
                 fontSize: 14,
                 color: AppColors.mutedText(context),
@@ -325,7 +325,7 @@ class _CompanyCard extends StatelessWidget {
                           color: AppTheme.white,
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                     ),
@@ -345,7 +345,7 @@ class _CompanyCard extends StatelessWidget {
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.accent(context),
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -371,7 +371,7 @@ class _CompanyCard extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 13,
                                     color: AppColors.secondaryText(context),
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -384,7 +384,7 @@ class _CompanyCard extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 13,
                                     color: AppTheme.grey400,
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontStyle: FontStyle.italic,
                                   ),
                                 ),
@@ -407,7 +407,7 @@ class _CompanyCard extends StatelessWidget {
                                     fontSize: 10,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.accent(context),
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                   ),
                                 ),
                               ),
@@ -439,7 +439,7 @@ class _CompanyCard extends StatelessWidget {
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: AppColors.secondaryText(context),
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                     )
@@ -486,7 +486,7 @@ class _CompanyCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             color: AppColors.secondaryText(context),
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,

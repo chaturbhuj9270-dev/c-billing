@@ -204,7 +204,7 @@ class _QuickAddBodyState extends State<_QuickAddBody> {
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: AppColors.secondaryText(context),
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                 ),
               ),
               if (required)
@@ -220,7 +220,7 @@ class _QuickAddBodyState extends State<_QuickAddBody> {
             textCapitalization: capitalization,
             onChanged: (_) => setState(() {}),
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               color: AppColors.primaryText(context),
             ),
             decoration: InputDecoration(
@@ -229,7 +229,7 @@ class _QuickAddBodyState extends State<_QuickAddBody> {
               prefixText: prefixText,
               hintStyle: TextStyle(
                 color: AppColors.mutedText(context),
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
               ),
               prefixIcon: Icon(icon, color: AppColors.action(context), size: 20),
               filled: true,
@@ -319,7 +319,7 @@ class _QuickAddBodyState extends State<_QuickAddBody> {
                     child: Text(
                       _l.enterValid10DigitPhone,
                       style: const TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 12,
                         color: AppTheme.error,
                       ),

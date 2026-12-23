@@ -362,7 +362,7 @@ class _GlassyToastWidgetState extends State<_GlassyToastWidget>
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
-                                            fontFamily: 'Literata',
+                                            fontFamily: 'Poppins',
                                             fontSize: 15,
                                             fontWeight: FontWeight.w800,
                                             height: 1.2,
@@ -380,7 +380,7 @@ class _GlassyToastWidgetState extends State<_GlassyToastWidget>
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
-                                              fontFamily: 'Literata',
+                                              fontFamily: 'Poppins',
                                               fontSize: 12.5,
                                               fontWeight: FontWeight.w500,
                                               height: 1.25,

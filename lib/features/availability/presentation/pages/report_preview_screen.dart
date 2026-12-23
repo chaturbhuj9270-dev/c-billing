@@ -368,7 +368,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                     color: AppColors.primaryText(context),
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     height: 1.15,
                   ),
                 ),
@@ -380,7 +380,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                   style: TextStyle(
                     color: AppColors.mutedText(context),
                     fontSize: 13,
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                   ),
                 ),
               ],
@@ -399,7 +399,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                 color: AppColors.primaryText(context),
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
               ),
             ),
           ),
@@ -437,7 +437,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
               color: AppTopBar.onBar(context),
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
             ),
           ),
         ),
@@ -503,7 +503,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                       ? _localizations.allSelected
                       : _localizations.selectAll,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
                     color: AppColors.accent(context),
@@ -512,7 +512,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                 Text(
                   _localizations.tapItemsToIncludeExclude,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 11,
                     color: AppColors.accentSoft(context, 0.6),
                   ),
@@ -530,7 +530,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
             child: Text(
               '$_selectedCount / ${_editableItems.length}',
               style: const TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
                 color: AppTheme.white,
@@ -567,7 +567,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
             style: TextStyle(
               fontSize: 16,
               color: AppTheme.grey600,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -577,7 +577,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
             style: TextStyle(
               fontSize: 13,
               color: AppTheme.grey400,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
             ),
           ),
         ],
@@ -712,7 +712,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                         child: Text(
                           '#${index + 1}',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
                             fontSize: 12,
                             color: AppColors.accent(context),
@@ -730,7 +730,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                             Text(
                               product.name.isEmpty ? '-' : product.name,
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w700,
                                 fontSize: 15,
                                 color: AppColors.accent(context),
@@ -743,7 +743,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                             Text(
                               product.companyName,
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 12,
                                 color: AppTheme.grey600,
                               ),
@@ -783,7 +783,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                             Text(
                               '${item.availableQuantity}',
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w700,
                                 fontSize: 14,
                                 color: _getStockColor(item.availableQuantity),
@@ -924,7 +924,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
           Text(
             '$label: ',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 11,
               color: AppTheme.grey,
             ),
@@ -932,7 +932,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
           Text(
             value,
             style: const TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: AppTheme.paletteFF333333,
@@ -966,7 +966,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
           Text(
             status,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 11,
               fontWeight: FontWeight.w700,
               color: color,
@@ -990,7 +990,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
           Text(
             '$label: ',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 11,
               color: color.withValues(alpha: 0.7),
             ),
@@ -998,7 +998,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
           Text(
             value,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: color,
@@ -1046,7 +1046,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                 Text(
                   _localizations.orderQuantity,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
                     color: AppColors.accent(context),
@@ -1056,7 +1056,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                 Text(
                   _localizations.enterQuantityToOrder,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 10,
                     color: AppTheme.grey,
                   ),
@@ -1076,7 +1076,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 16,
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 color: AppColors.accent(context),
               ),
@@ -1111,7 +1111,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                 hintText: '-',
                 hintStyle: TextStyle(
                   color: AppTheme.grey400,
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w400,
                 ),
               ),
@@ -1171,7 +1171,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                         Text(
                           _localizations.cancel,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w600,
                             fontSize: 15,
                             color: AppColors.accent(context),
@@ -1242,7 +1242,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                               ? _localizations.generating
                               : '${_localizations.generate} ($_selectedCount)',
                           style: const TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
                             color: AppTheme.white,

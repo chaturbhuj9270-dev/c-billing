@@ -3,7 +3,7 @@ description: "C-Billing — offline-first billing, stock, and purchase managemen
 
 publish_to: 'none' 
 
-version: 1.0.0+8
+version: 1.0.0+10
  
 environment:
   sdk: ^3.10.1
@@ -92,7 +92,50 @@ flutter:
     - assets/images/google.png
     - assets/images/payment_qr.png
   fonts:
-    - family: Literata
+    - family: Poppins
       fonts:
-        - asset: assets/fonts/Literata-Regular.ttf
-        - asset: assets/fonts/Literata-Bold.ttf
+        - asset: assets/fonts/poppins/poppins/Poppins-Thin.ttf
+          weight: 100
+        - asset: assets/fonts/poppins/poppins/Poppins-ThinItalic.ttf
+          weight: 100
+          style: italic
+        - asset: assets/fonts/poppins/poppins/Poppins-ExtraLight.ttf
+          weight: 200
+        - asset: assets/fonts/poppins/poppins/Poppins-ExtraLightItalic.ttf
+          weight: 200
+          style: italic
+        - asset: assets/fonts/poppins/poppins/Poppins-Light.ttf
+          weight: 300
+        - asset: assets/fonts/poppins/poppins/Poppins-LightItalic.ttf
+          weight: 300
+          style: italic
+        - asset: assets/fonts/poppins/poppins/Poppins-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/poppins/poppins/Poppins-Italic.ttf
+          weight: 400
+          style: italic
+        - asset: assets/fonts/poppins/poppins/Poppins-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/poppins/poppins/Poppins-MediumItalic.ttf
+          weight: 500
+          style: italic
+        - asset: assets/fonts/poppins/poppins/Poppins-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/poppins/poppins/Poppins-SemiBoldItalic.ttf
+          weight: 600
+          style: italic
+        - asset: assets/fonts/poppins/poppins/Poppins-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/poppins/poppins/Poppins-BoldItalic.ttf
+          weight: 700
+          style: italic
+        - asset: assets/fonts/poppins/poppins/Poppins-ExtraBold.ttf
+          weight: 800
+        - asset: assets/fonts/poppins/poppins/Poppins-ExtraBoldItalic.ttf
+          weight: 800
+          style: italic
+        - asset: assets/fonts/poppins/poppins/Poppins-Black.ttf
+          weight: 900
+        - asset: assets/fonts/poppins/poppins/Poppins-BlackItalic.ttf
+          weight: 900
+          style: italic

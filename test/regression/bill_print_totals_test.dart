@@ -16,7 +16,7 @@ class _FakeItem {
   final double subtotal;
   final double quantity;
   _FakeItem(this.productId, this.productName, this.sellingPrice, this.quantity)
-      : subtotal = sellingPrice * quantity;
+    : subtotal = sellingPrice * quantity;
   String? get companyName => null;
   double get returnedQuantity => 0;
   double? get cgstPercent => 0;
@@ -67,19 +67,22 @@ void main() {
       expect(t.roundOff, 0);
     });
 
-    test('service + extra charges are inside subtotal; rounding is explicit', () {
-      final t = computeBillPrintTotals(
-        productsTotal: 100.40,
-        serviceChargesTotal: 20,
-        extraChargesTotal: 10,
-        discountAmount: 5,
-        finalAmount: 125, // 100.40+20+10-5 = 125.40 -> 125
-      );
-      expect(t.subtotal, closeTo(130.40, 1e-9));
-      expect(t.roundOff, closeTo(-0.40, 1e-9));
-      // The receipt reconciles.
-      expect(130.40 - 5 + t.roundOff, closeTo(125, 1e-9));
-    });
+    test(
+      'service + extra charges are inside subtotal; rounding is explicit',
+      () {
+        final t = computeBillPrintTotals(
+          productsTotal: 100.40,
+          serviceChargesTotal: 20,
+          extraChargesTotal: 10,
+          discountAmount: 5,
+          finalAmount: 125, // 100.40+20+10-5 = 125.40 -> 125
+        );
+        expect(t.subtotal, closeTo(130.40, 1e-9));
+        expect(t.roundOff, closeTo(-0.40, 1e-9));
+        // The receipt reconciles.
+        expect(130.40 - 5 + t.roundOff, closeTo(125, 1e-9));
+      },
+    );
 
     test('exclusive tax is added; inclusive tax is not', () {
       final excl = computeBillPrintTotals(
@@ -129,25 +132,32 @@ void main() {
   });
 
   group('PrintBillData.fromBill', () {
-    test('subtotal includes service charge lines; round off + customer key', () {
-      final bill = _FakeBill(
-        items: [
-          _FakeItem('p1', 'Rice', 50.2, 2), // 100.4
-          _FakeItem(BillServiceCharge.sentinelProductId, 'Delivery', 20, 1),
-        ],
-        totalAmount: 100.4,
-        finalAmount: 120, // 100.4 + 20 = 120.4 -> 120
-        paidAmount: 100,
-        pendingAmount: 20,
-        customerId: 'abc123',
-      );
-      final d = PrintBillData.fromBill(bill);
-      expect(d.subtotal, closeTo(120.4, 1e-9));
-      expect(d.roundOff, closeTo(-0.4, 1e-9));
-      expect(d.hasRoundOff, isTrue);
-      expect(d.customerId, 'abc123');
-      expect(d.grandTotal, 120);
-    });
+    test(
+      'subtotal includes service charge lines; round off + customer key',
+      () {
+        final bill = _FakeBill(
+          items: [
+            _FakeItem('p1', 'Rice', 50.2, 2), // 100.4
+            _FakeItem(BillServiceCharge.sentinelProductId, 'Delivery', 20, 1),
+          ],
+          totalAmount: 100.4,
+          finalAmount: 120, // 100.4 + 20 = 120.4 -> 120
+          paidAmount: 100,
+          pendingAmount: 20,
+          customerId: 'abc123',
+        );
+        final d = PrintBillData.fromBill(bill);
+        expect(d.subtotal, closeTo(120.4, 1e-9));
+        expect(d.roundOff, closeTo(-0.4, 1e-9));
+        expect(d.hasRoundOff, isTrue);
+        expect(d.customerId, 'abc123');
+        expect(d.grandTotal, 120);
+        expect(d.paidAmount, 100);
+        expect(d.pendingAmount, 20);
+        expect(d.hasPaymentInfo, isTrue);
+        expect(d.showPendingAmount, isTrue);
+      },
+    );
 
     test('plain bill prints exactly as before', () {
       final bill = _FakeBill(
@@ -250,14 +260,17 @@ void main() {
       expect(l.lines, ['RAHUL STORES']);
     });
 
-    test('very long name falls back to full-width normal text, all visible', () {
-      const name =
-          'SHRI SWAMI SAMARTH KRUSHI SEVA KENDRA AND AGRO INPUTS TRADERS';
-      final l = layoutThermalShopName(name, 32);
-      expect(l.large, isFalse);
-      expect(l.lines.every((x) => x.length <= 32), isTrue);
-      expect(l.lines.join(' '), name);
-    });
+    test(
+      'very long name falls back to full-width normal text, all visible',
+      () {
+        const name =
+            'SHRI SWAMI SAMARTH KRUSHI SEVA KENDRA AND AGRO INPUTS TRADERS';
+        final l = layoutThermalShopName(name, 32);
+        expect(l.large, isFalse);
+        expect(l.lines.every((x) => x.length <= 32), isTrue);
+        expect(l.lines.join(' '), name);
+      },
+    );
 
     test('POS PDF font shrinks with length but stays readable', () {
       expect(posShopNameFontSize('SHORT'), 11);
@@ -271,9 +284,6 @@ void main() {
       'lib/core/printing/services/pdf_bill_service.dart',
     ).readAsStringSync();
     expect(src.contains('-billData.discountAmount!'), isFalse);
-    expect(
-      src.contains('billData.discountAmount!,'),
-      isTrue,
-    );
+    expect(src.contains('billData.discountAmount!,'), isTrue);
   });
 }

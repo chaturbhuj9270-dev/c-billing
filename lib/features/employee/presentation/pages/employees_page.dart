@@ -299,7 +299,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                     Text(
                       'Manage staff and their access.',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: AppColors.mutedText(context),
                         fontSize: 13,
                       ),
@@ -357,7 +357,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
             Text(
               searching ? 'No matching employees' : 'No employees yet',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 color: AppColors.primaryText(context),
@@ -462,7 +462,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                 Text(
                   spec.value,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: AppColors.primaryText(context),
@@ -471,7 +471,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                 Text(
                   spec.label,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 12,
                     color: AppColors.mutedText(context),
                   ),
@@ -499,14 +499,14 @@ class _EmployeesPageState extends State<EmployeesPage> {
             controller: _searchCtrl,
             onChanged: (_) => setState(() {}),
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 14,
               color: AppColors.primaryText(context),
             ),
             decoration: InputDecoration(
               hintText: 'Search employees',
               hintStyle: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 color: AppColors.mutedText(context),
               ),
               prefixIcon: Icon(
@@ -568,7 +568,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
           child: Text(
             label,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: selected
@@ -625,7 +625,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
 
   Widget _buildTableHeader() {
     final style = TextStyle(
-      fontFamily: 'Literata',
+      fontFamily: 'Poppins',
       fontSize: 11,
       fontWeight: FontWeight.w700,
       letterSpacing: 0.6,
@@ -696,7 +696,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontWeight: FontWeight.w700,
                               fontSize: 14,
                               color: AppColors.primaryText(context),
@@ -707,7 +707,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 12,
                               color: AppColors.mutedText(context),
                             ),
@@ -723,7 +723,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                 child: Text(
                   '${e.tokenNumber}',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: AppColors.primaryText(context),
@@ -741,7 +741,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 12,
                     color: AppColors.secondaryText(context),
                   ),
@@ -761,7 +761,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                     Text(
                       _pointsLabel(e.points),
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
                         color: AppColors.primaryText(context),
@@ -783,7 +783,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                     Text(
                       e.active ? 'Active' : 'Inactive',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: e.active
@@ -878,7 +878,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                         Text(
                           e.displayName,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
                             color: AppColors.primaryText(context),
@@ -887,7 +887,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                         Text(
                           e.email,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 12,
                             color: AppColors.mutedText(context),
                           ),
@@ -935,7 +935,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
           Text(
             label,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: AppColors.secondaryText(context),
@@ -977,7 +977,7 @@ class _Avatar extends StatelessWidget {
       child: Text(
         initials,
         style: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontWeight: FontWeight.w800,
           color: active ? AppColors.action(context) : AppTheme.grey600,
         ),
@@ -1005,7 +1005,7 @@ class _RoleBadge extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontSize: 11,
           fontWeight: FontWeight.w700,
           color: color,

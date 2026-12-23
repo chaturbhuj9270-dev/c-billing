@@ -147,7 +147,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
         label: Text(
           _l10n.newQuotation,
           style: const TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             color: AppTheme.white,
             fontWeight: FontWeight.w600,
           ),
@@ -208,7 +208,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                   child: Text(
                     _l10n.quotationOfflineOnlyHint,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 12,
                       color: AppColors.secondaryText(context),
                     ),
@@ -246,7 +246,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                   Text(
                     _l10n.noQuotationsFound,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                       color: AppColors.secondaryText(context),
@@ -288,7 +288,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                                 child: Text(
                                   domain.title,
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontWeight: FontWeight.w700,
                                     fontSize: 16,
                                     color: _primary,
@@ -309,7 +309,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                                 child: Text(
                                   _typeLabel(item.quotationType),
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
                                     color: _typeColor(item.quotationType),
@@ -322,7 +322,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                           Text(
                             domain.customerName,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 13,
                               color: AppTheme.grey600,
                             ),
@@ -333,7 +333,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                               Text(
                                 domain.quotationNumber,
                                 style: TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   fontSize: 12,
                                   color: AppTheme.grey,
                                 ),
@@ -342,7 +342,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                               Text(
                                 MoneyFormat.rupee(domain.totalAmount),
                                 style: TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   fontWeight: FontWeight.w800,
                                   fontSize: 16,
                                   color: _primary,
@@ -354,7 +354,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                           Text(
                             '${_l10n.eventOrderDate}: ${dateFormat.format(domain.referenceDate)}',
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 11,
                               color: AppTheme.grey,
                             ),

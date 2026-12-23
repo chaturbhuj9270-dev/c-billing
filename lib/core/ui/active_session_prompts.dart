@@ -1,4 +1,4 @@
-import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
@@ -102,19 +102,19 @@ abstract final class ActiveSessionPrompts {
               platform: '',
             ),
           ];
-    final result = await showAppBottomSheet<bool>(
+    final result = await showAppFormSheet<bool>(
       context: context,
-      isScrollControlled: true,
       isDismissible: false,
       enableDrag: false,
       useRootNavigator: true,
-      builder: (sheetContext) => GlassFixedSheet(
-        heightFactor: listed.length > 1 ? 0.78 : 0.68,
-        child: _SessionLimitSheet(
-          localizations: localizations,
-          devices: listed,
-          uid: uid,
-        ),
+      initialChildSize: listed.length > 1 ? 0.78 : 0.68,
+      minChildSize: 0.5,
+      maxChildSize: 0.95,
+      builder: (sheetContext, controller) => _SessionLimitSheet(
+        scrollController: controller,
+        localizations: localizations,
+        devices: listed,
+        uid: uid,
       ),
     );
     return result == true;
@@ -122,11 +122,13 @@ abstract final class ActiveSessionPrompts {
 }
 
 class _SessionLimitSheet extends StatefulWidget {
+  final ScrollController scrollController;
   final AppLocalizations localizations;
   final List<ActiveSessionSnapshot> devices;
   final String uid;
 
   const _SessionLimitSheet({
+    required this.scrollController,
     required this.localizations,
     required this.devices,
     required this.uid,
@@ -137,10 +139,6 @@ class _SessionLimitSheet extends StatefulWidget {
 }
 
 class _SessionLimitSheetState extends State<_SessionLimitSheet> {
-  static const Color _brown = Color(0xFFB85A28);
-  static const Color _peach = Color(0xFFF6E4D4);
-  static const Color _eyebrow = Color(0xFFB07A4A);
-
   String? _selectedDeviceId;
   bool _claiming = false;
 
@@ -150,6 +148,11 @@ class _SessionLimitSheetState extends State<_SessionLimitSheet> {
     if (widget.devices.length == 1 && widget.devices.first.hasDeviceId) {
       _selectedDeviceId = widget.devices.first.deviceId.trim();
     }
+  }
+
+  void _cancel() {
+    if (_claiming) return;
+    Navigator.of(context).pop(false);
   }
 
   Future<void> _claimAndContinue() async {
@@ -180,166 +183,62 @@ class _SessionLimitSheetState extends State<_SessionLimitSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = AppColors.isDark(context);
-    final titleColor = isDark ? AppTheme.darkTextPrimary : AppColors.primaryText(context);
-    final mutedColor =
-        isDark ? AppTheme.darkTextMuted : AppTheme.black.withValues(alpha: 0.58);
-    final sheetBg = isDark ? AppTheme.darkCard : AppTheme.white;
     final canContinue =
         !_claiming && (_selectedDeviceId?.trim().isNotEmpty ?? false);
 
-    return Material(
-      color: sheetBg,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(22, 0, 22, 18),
+    return AppFormSheetScaffold(
+      scrollController: widget.scrollController,
+      icon: Icons.phonelink_lock_rounded,
+      title: widget.localizations.alreadyLoggedInTitle,
+      subtitle: widget.localizations.twoDevicesAtATimeEyebrow,
+      onClose: _cancel,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const GlassSheetHandle(),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? _brown.withValues(alpha: 0.28)
-                      : _peach,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Icon(
-                      Icons.smartphone_rounded,
-                      color: isDark ? AppTheme.amber200 : _brown,
-                      size: 26,
-                    ),
-                    Positioned(
-                      right: 8,
-                      bottom: 8,
-                      child: Icon(
-                        Icons.check_circle_rounded,
-                        color: isDark ? AppTheme.amber200 : _brown,
-                        size: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  widget.localizations.twoDevicesAtATimeEyebrow,
-                  style: const TextStyle(
-                    fontFamily: 'Literata',
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                    color: _eyebrow,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            widget.localizations.alreadyLoggedInTitle,
-            style: TextStyle(
-              fontFamily: 'Literata',
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-              height: 1.2,
-              color: titleColor,
-            ),
-          ),
-          const SizedBox(height: 10),
           Text(
             widget.localizations.signedInOnTwoDevicesBody,
             style: TextStyle(
-              fontFamily: 'Literata',
-              fontSize: 14.5,
+              fontFamily: 'Poppins',
+              fontSize: 14,
               fontWeight: FontWeight.w500,
               height: 1.4,
-              color: mutedColor,
+              color: AppColors.secondaryText(context),
             ),
           ),
-          const SizedBox(height: 18),
-          for (final device in widget.devices) ...[
-            _DeviceChoiceCard(
-              name: ActiveSessionPolicy.displayDeviceName(device),
-              subtitle: widget.localizations.signedInToThisAccount,
-              activeLabel: widget.localizations.deviceActiveLabel,
-              selected: _selectedDeviceId == device.deviceId.trim() &&
-                  device.hasDeviceId,
-              selectable: device.hasDeviceId,
-              isDark: isDark,
-              onTap: !device.hasDeviceId || _claiming
-                  ? null
-                  : () => setState(
-                        () => _selectedDeviceId = device.deviceId.trim(),
-                      ),
-            ),
-            const SizedBox(height: 10),
-          ],
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 52,
-            child: ElevatedButton(
-              onPressed: canContinue ? _claimAndContinue : null,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _brown,
-                disabledBackgroundColor: _brown.withValues(alpha: 0.45),
-                foregroundColor: AppTheme.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              child: _claiming
-                  ? const SizedBox(
-                      height: 22,
-                      width: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        color: AppTheme.white,
-                      ),
-                    )
-                  : Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.logout_rounded, size: 20),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            widget.localizations.signOutOtherDeviceAndContinue,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontFamily: 'Literata',
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+          const SizedBox(height: 16),
+          AppFormSectionCard(
+            children: [
+              for (var i = 0; i < widget.devices.length; i++) ...[
+                if (i > 0) const SizedBox(height: 10),
+                _DeviceChoiceCard(
+                  name: ActiveSessionPolicy.displayDeviceName(
+                    widget.devices[i],
+                  ),
+                  subtitle: widget.localizations.signedInToThisAccount,
+                  activeLabel: widget.localizations.deviceActiveLabel,
+                  selected:
+                      _selectedDeviceId == widget.devices[i].deviceId.trim() &&
+                      widget.devices[i].hasDeviceId,
+                  selectable: widget.devices[i].hasDeviceId,
+                  onTap: !widget.devices[i].hasDeviceId || _claiming
+                      ? null
+                      : () => setState(
+                          () => _selectedDeviceId = widget.devices[i].deviceId
+                              .trim(),
                         ),
-                      ],
-                    ),
-            ),
-          ),
-          const SizedBox(height: 6),
-          TextButton(
-            onPressed:
-                _claiming ? null : () => Navigator.of(context).pop(false),
-            child: Text(
-              widget.localizations.cancel,
-              style: TextStyle(
-                fontFamily: 'Literata',
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: _brown,
-              ),
-            ),
+                ),
+              ],
+            ],
           ),
         ],
+      ),
+      footer: AppFormSheetFooter(
+        cancelLabel: widget.localizations.cancel,
+        onCancel: _cancel,
+        primaryLabel: widget.localizations.signOutOtherDeviceAndContinue,
+        primaryIcon: Icons.logout_rounded,
+        primaryLoading: _claiming,
+        onPrimary: canContinue ? _claimAndContinue : null,
       ),
     );
   }
@@ -351,7 +250,6 @@ class _DeviceChoiceCard extends StatelessWidget {
   final String activeLabel;
   final bool selected;
   final bool selectable;
-  final bool isDark;
   final VoidCallback? onTap;
 
   const _DeviceChoiceCard({
@@ -360,121 +258,119 @@ class _DeviceChoiceCard extends StatelessWidget {
     required this.activeLabel,
     required this.selected,
     required this.selectable,
-    required this.isDark,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final border = selected
-        ? const Color(0xFFB85A28)
-        : (isDark
-            ? AppTheme.white.withValues(alpha: 0.12)
-            : AppTheme.black.withValues(alpha: 0.08));
+    final action = AppColors.action(context);
     return Material(
-      color: isDark ? AppTheme.darkElevated : AppTheme.white,
-      borderRadius: BorderRadius.circular(16),
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+        borderRadius: BorderRadius.circular(14),
+        child: Ink(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: border, width: selected ? 1.6 : 1),
+            color: selected
+                ? action.withValues(alpha: 0.12)
+                : AppColors.inputFill(context),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected ? action : AppColors.border(context),
+              width: selected ? 1.6 : 1,
+            ),
           ),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? AppTheme.white.withValues(alpha: 0.08)
-                      : const Color(0xFFF4EFEA),
-                  borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: action.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    Icons.smartphone_outlined,
+                    color: action,
+                  ),
                 ),
-                child: Icon(
-                  Icons.smartphone_outlined,
-                  color: isDark ? AppTheme.darkTextPrimary : AppColors.primaryText(context),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: TextStyle(
-                        fontFamily: 'Literata',
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w700,
-                        color: isDark
-                            ? AppTheme.darkTextPrimary
-                            : AppColors.primaryText(context),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primaryText(context),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontFamily: 'Literata',
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w500,
-                        color: isDark
-                            ? AppTheme.darkTextMuted
-                            : AppTheme.black.withValues(alpha: 0.5),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.mutedText(context),
+                        ),
                       ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.action(context).withValues(
+                      alpha: AppColors.isDark(context) ? 0.22 : 0.12,
                     ),
-                  ],
-                ),
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE5F6EB),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF2E9B57),
-                        shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: AppColors.action(context),
+                          shape: BoxShape.circle,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      activeLabel,
-                      style: const TextStyle(
-                        fontFamily: 'Literata',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF2E9B57),
+                      const SizedBox(width: 6),
+                      Text(
+                        activeLabel,
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.action(context),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              if (selectable) ...[
-                const SizedBox(width: 8),
-                Icon(
-                  selected
-                      ? Icons.radio_button_checked_rounded
-                      : Icons.radio_button_off_rounded,
-                  size: 20,
-                  color: selected
-                      ? const Color(0xFFB85A28)
-                      : AppTheme.black.withValues(alpha: 0.28),
-                ),
+                if (selectable) ...[
+                  const SizedBox(width: 8),
+                  Icon(
+                    selected
+                        ? Icons.radio_button_checked_rounded
+                        : Icons.radio_button_off_rounded,
+                    size: 20,
+                    color: selected ? action : AppColors.mutedText(context),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

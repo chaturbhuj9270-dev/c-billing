@@ -357,7 +357,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
           Text(
             'Business reports',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w800,
               fontSize: compact ? 22 : 26,
               color: AppColors.primaryText(context),
@@ -367,7 +367,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
           Text(
             'PDF and Excel for every module.',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 13,
               color: AppColors.mutedText(context),
             ),
@@ -388,7 +388,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
             child: Text(
               'Choose report',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w800,
                 fontSize: 16,
                 color: AppColors.primaryText(context),
@@ -401,7 +401,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
             child: Text(
               'Choose report',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w800,
                 fontSize: 16,
                 color: AppColors.primaryText(context),
@@ -426,7 +426,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
                   ? 'No report modules available for this account.'
                   : 'No reports match your search.',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 color: AppColors.mutedText(context),
               ),
             ),
@@ -461,14 +461,14 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
     return TextField(
       controller: _searchController,
       style: TextStyle(
-        fontFamily: 'Literata',
+        fontFamily: 'Poppins',
         fontSize: 14,
         color: AppColors.primaryText(context),
       ),
       decoration: InputDecoration(
         hintText: 'Search reports',
         hintStyle: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           color: AppColors.mutedText(context),
         ),
         prefixIcon: Icon(
@@ -543,7 +543,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
           child: Text(
             _categoryLabel(cat),
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.6,
@@ -603,7 +603,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
         child: Center(
           child: Text(
             'Select a report from the left to configure export.',
-            style: TextStyle(fontFamily: 'Literata', color: muted),
+            style: TextStyle(fontFamily: 'Poppins', color: muted),
           ),
         ),
       );
@@ -631,7 +631,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
                   Text(
                     kind.title,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontWeight: FontWeight.w800,
                       fontSize: 18,
                       color: AppColors.primaryText(context),
@@ -641,7 +641,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
                   Text(
                     kind.subtitle,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 12,
                       color: muted,
                     ),
@@ -655,7 +655,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
         Text(
           'Period',
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.w800,
             fontSize: 14,
             color: AppColors.primaryText(context),
@@ -700,7 +700,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
                   Text(
                     _rangeLabel,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: AppColors.primaryText(context),
@@ -714,7 +714,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
           Text(
             'Snapshot report — date range not required.',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 13,
               color: muted,
             ),
@@ -723,7 +723,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
         Text(
           'Format',
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.w800,
             fontSize: 14,
             color: AppColors.primaryText(context),
@@ -750,7 +750,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
         Text(
           'Report includes',
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.w800,
             fontSize: 14,
             color: AppColors.primaryText(context),
@@ -774,7 +774,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
                 child: Text(
                   label,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: AppColors.secondaryText(context),
@@ -802,7 +802,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 12,
                 color: AppColors.mutedText(context),
               ),
@@ -830,7 +830,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
       label: const Text(
         'Preview',
         style: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -856,7 +856,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
       label: Text(
         _generating ? 'Generating…' : 'Generate ${_format.label}',
         style: const TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -917,7 +917,7 @@ class _FilterChip extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: selected
@@ -985,7 +985,7 @@ class _ReportListTile extends StatelessWidget {
                       Text(
                         kind.title,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
                           color: AppColors.primaryText(context),
@@ -997,7 +997,7 @@ class _ReportListTile extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 11,
                           color: AppColors.mutedText(context),
                         ),
@@ -1057,7 +1057,7 @@ class _FormatCard extends StatelessWidget {
               Text(
                 format.label,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
                   color: selected
                       ? AppColors.primaryText(context)

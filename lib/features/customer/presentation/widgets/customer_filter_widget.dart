@@ -348,14 +348,14 @@ class _CustomerFilterWidgetState extends State<CustomerFilterWidget> {
         controller: _searchController,
         style: TextStyle(
           fontSize: 14,
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           color: AppColors.primaryText(context),
         ),
         decoration: InputDecoration(
           hintText: widget.searchHint,
           hintStyle: TextStyle(
             color: AppColors.mutedText(context),
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 13,
           ),
           prefixIcon: Icon(
@@ -449,7 +449,7 @@ class _CustomerFilterWidgetState extends State<CustomerFilterWidget> {
         child: Text(
           label,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.w600,
             fontSize: 13,
             color: isSelected ? accent : AppColors.secondaryText(context),
@@ -484,7 +484,7 @@ class _CustomerFilterWidgetState extends State<CustomerFilterWidget> {
         child: Text(
           label,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.w600,
             fontSize: 12,
             color: selected

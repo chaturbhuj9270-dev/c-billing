@@ -12,9 +12,13 @@ import 'package:intl/intl.dart';
 import 'package:c_billing/common_widgets/app_tab_bar.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
+import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
+import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
+import 'package:c_billing/core/utils/money_format.dart';
+import 'package:c_billing/features/customer/domain/customer_finance_load_policy.dart';
 
 // Premium Customer Finance/History Page Shows all bills and events/orders for a specific customer
 class CustomerFinancePage extends StatefulWidget {
@@ -55,7 +59,11 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
   double _shownPending = 0;
   int _totalBillCount = 0;
   int _totalEventCount = 0;
+  int _loadSerial = 0;
   final List<StreamSubscription<void>> _refreshSubscriptions = [];
+
+  AppLocalizations get _localizations =>
+      AppLocalizations.of(LanguageService.instance.currentLanguage);
 
   @override
   void initState() {
@@ -91,7 +99,8 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
   }
 
   Future<void> _loadData({bool silent = false}) async {
-    if (!silent) setState(() => _isLoading = true);
+    final serial = ++_loadSerial;
+    if (!silent && mounted) setState(() => _isLoading = true);
 
     try {
       debugPrint(
@@ -107,11 +116,14 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
           widget.customerLocalId!,
       };
 
-      // Heal bill paid/pending from customer ledger before showing finance.
+      // Heal bill paid/pending from customer ledger on open / explicit refresh
+      // only. Silent reloads must not repair: recompute notifies customer
+      // listeners, and repairing again freezes the wallet screen.
       final repairKey = widget.customerId.isNotEmpty
           ? widget.customerId
           : (widget.customerLocalId ?? '');
-      if (repairKey.isNotEmpty) {
+      if (repairKey.isNotEmpty &&
+          customerFinanceShouldRepairLedger(silent: silent)) {
         try {
           await CustomerTransactionOfflineController.instance
               .repairAndRecomputePending(repairKey);
@@ -131,20 +143,6 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
       debugPrint(
         '[CustomerFinance] Events found for $customerKeys: ${eventOrders.length}',
       );
-
-      // Debug: Get all event orders to see what customer IDs exist
-      if (eventOrders.isEmpty) {
-        final allOrders = await EventOrderOfflineController.instance
-            .getAllEventOrders();
-        debugPrint(
-          '[CustomerFinance] Total event orders in DB: ${allOrders.length}',
-        );
-        for (final o in allOrders) {
-          debugPrint(
-            '[CustomerFinance] Order customerId: "${o.customerId}" vs looking for: "${widget.customerId}" or "${widget.customerLocalId}"',
-          );
-        }
-      }
 
       // Sort events: upcoming first (latest on top), then passed events (latest on top)
       final now = DateTime.now();
@@ -213,6 +211,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
           )
           .fold<double>(0, (total, order) => total + order.remainingAmount);
 
+      if (!mounted || serial != _loadSerial) return;
       setState(() {
         _bills = bills;
         _eventOrders = sortedEventOrders;
@@ -229,6 +228,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
       });
     } catch (e) {
       debugPrint('Error loading customer finance data: $e');
+      if (!mounted || serial != _loadSerial) return;
       setState(() => _isLoading = false);
     }
   }
@@ -281,7 +281,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
     return Column(
       children: [
         AppTopBar(
-          title: 'Finance History',
+          title: _localizations.financeHistory,
           subtitle: widget.customerName,
           actions: [
             AppTopBar.action(
@@ -338,7 +338,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
                             color: AppTheme.white,
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                           ),
                         ),
                       ),
@@ -356,7 +356,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
                             color: AppTheme.white,
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -373,9 +373,9 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
                             Text(
                               widget.customerContact,
                               style: TextStyle(
-                                color: AppColors.card(context),
+                                color: AppTheme.white.withValues(alpha: 0.78),
                                 fontSize: 13,
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                               ),
                             ),
                           ],
@@ -383,7 +383,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
                       ],
                     ),
                   ),
-                  // Pending Amount Badge
+                  // Pending / credit badge. Display only — does not write ledger.
                   if (_shownPending > 0)
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -402,21 +402,59 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            '₹${_shownPending.toStringAsFixed(0)}',
+                            MoneyFormat.rupee(_shownPending),
                             style: const TextStyle(
                               color: AppTheme.white,
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                             ),
                           ),
                           Text(
-                            'pending',
+                            _localizations.pending,
                             style: TextStyle(
                               color: AppTheme.white.withValues(alpha: 0.7),
                               fontSize: 10,
                               fontWeight: FontWeight.w500,
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (_shownPending < 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.green.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: AppTheme.green.withValues(alpha: 0.3),
+                          width: 1,
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            MoneyFormat.rupee(_shownPending.abs()),
+                            style: const TextStyle(
+                              color: AppTheme.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              fontFamily: 'Poppins',
+                            ),
+                          ),
+                          Text(
+                            _localizations.customerCredit,
+                            style: TextStyle(
+                              color: AppTheme.white.withValues(alpha: 0.7),
+                              fontSize: 10,
+                              fontWeight: FontWeight.w500,
+                              fontFamily: 'Poppins',
                             ),
                           ),
                         ],
@@ -446,12 +484,12 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            'Clear',
+                            _localizations.clearBalance,
                             style: TextStyle(
                               color: AppTheme.green200,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                             ),
                           ),
                         ],
@@ -477,7 +515,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
               children: [
                 const Icon(Icons.receipt_long_rounded, size: 16),
                 const SizedBox(width: 6),
-                Text('Bills ($_totalBillCount)'),
+                Text('${_localizations.bills} ($_totalBillCount)'),
               ],
             ),
           ),
@@ -487,7 +525,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
               children: [
                 const Icon(Icons.event_rounded, size: 16),
                 const SizedBox(width: 6),
-                Text('Events ($_totalEventCount)'),
+                Text('${_localizations.events} ($_totalEventCount)'),
               ],
             ),
           ),
@@ -506,9 +544,12 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
               icon: isEventTab
                   ? Icons.event_rounded
                   : Icons.receipt_long_rounded,
-              label: isEventTab ? 'Total Orders' : 'Total Billed',
-              value:
-                  '₹${_formatAmount(isEventTab ? _totalEventAmount : _totalBillAmount)}',
+              label: isEventTab
+                  ? _localizations.financeTotalOrders
+                  : _localizations.totalBilled,
+              value: MoneyFormat.rupee(
+                isEventTab ? _totalEventAmount : _totalBillAmount,
+              ),
               color: AppColors.accent(context),
             ),
           ),
@@ -516,9 +557,12 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
           Expanded(
             child: _StatCard(
               icon: Icons.check_circle_rounded,
-              label: isEventTab ? 'Advance' : 'Received',
-              value:
-                  '₹${_formatAmount(isEventTab ? _totalAdvanceAmount : _totalPaidAmount)}',
+              label: isEventTab
+                  ? _localizations.financeAdvance
+                  : _localizations.received,
+              value: MoneyFormat.rupee(
+                isEventTab ? _totalAdvanceAmount : _totalPaidAmount,
+              ),
               color: AppTheme.green,
             ),
           ),
@@ -526,19 +570,18 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
           Expanded(
             child: _StatCard(
               icon: Icons.schedule_rounded,
-              label: isEventTab ? 'Remaining' : 'Pending',
-              value:
-                  '₹${_formatAmount(isEventTab ? _totalEventPending : _totalPendingAmount)}',
+              label: isEventTab
+                  ? _localizations.financeRemaining
+                  : _localizations.pending,
+              value: MoneyFormat.rupee(
+                isEventTab ? _totalEventPending : _totalPendingAmount,
+              ),
               color: AppTheme.red,
             ),
           ),
         ],
       ),
     );
-  }
-
-  String _formatAmount(double amount) {
-    return amount.toStringAsFixed(0);
   }
 
   Future<void> _onPullRefresh() => PullToRefresh.syncAndReload(
@@ -558,8 +601,8 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
         child: PullToRefresh.scrollableEmpty(
           child: _buildEmptyState(
             icon: Icons.receipt_long_rounded,
-            title: 'No Bills Yet',
-            subtitle: 'Bills created for this customer will appear here',
+            title: _localizations.noBillsYet,
+            subtitle: _localizations.billsWillAppearHere,
           ),
         ),
       );
@@ -586,8 +629,8 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
         child: PullToRefresh.scrollableEmpty(
           child: _buildEmptyState(
             icon: Icons.event_rounded,
-            title: 'No Events/Orders Yet',
-            subtitle: 'Events and orders for this customer will appear here',
+            title: _localizations.noEventsYet,
+            subtitle: _localizations.eventsWillAppearHere,
           ),
         ),
       );
@@ -638,7 +681,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 color: AppColors.accent(context),
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
               ),
             ),
             const SizedBox(height: 8),
@@ -647,7 +690,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
               style: TextStyle(
                 fontSize: 14,
                 color: AppTheme.grey600,
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
               ),
               textAlign: TextAlign.center,
             ),
@@ -705,7 +748,7 @@ class _StatCard extends StatelessWidget {
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: color,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
             ),
           ),
           const SizedBox(height: 2),
@@ -714,7 +757,7 @@ class _StatCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 11,
               color: AppTheme.grey600,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
             ),
           ),
         ],
@@ -797,7 +840,7 @@ class _BillCard extends StatelessWidget {
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: AppColors.accent(context),
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -806,7 +849,7 @@ class _BillCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           color: AppTheme.grey600,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                     ],
@@ -833,7 +876,7 @@ class _BillCard extends StatelessWidget {
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: statusColor,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                     ],
@@ -881,7 +924,7 @@ class _BillCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11,
                       color: AppColors.secondaryText(context),
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                     ),
                   ),
                 ),
@@ -916,7 +959,7 @@ class _AmountDetail extends StatelessWidget {
           style: TextStyle(
             fontSize: 10,
             color: AppTheme.grey,
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
           ),
         ),
         const SizedBox(height: 2),
@@ -926,7 +969,7 @@ class _AmountDetail extends StatelessWidget {
             fontSize: 14,
             fontWeight: FontWeight.w700,
             color: color,
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
           ),
         ),
       ],
@@ -1020,7 +1063,7 @@ class _EventOrderCard extends StatelessWidget {
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: AppColors.accent(context),
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -1039,7 +1082,7 @@ class _EventOrderCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 12,
                               color: AppTheme.grey600,
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                             ),
                           ),
                         ],
@@ -1065,7 +1108,7 @@ class _EventOrderCard extends StatelessWidget {
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: isEvent ? AppTheme.purple : AppTheme.blue,
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                     ),
                   ),
                 ),
@@ -1094,7 +1137,7 @@ class _EventOrderCard extends StatelessWidget {
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: statusColor,
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                     ),
                   ),
                 ),
@@ -1109,7 +1152,7 @@ class _EventOrderCard extends StatelessWidget {
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: AppColors.accent(context),
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                       ),
                     ),
                     if (order.advanceAmount > 0)
@@ -1118,7 +1161,7 @@ class _EventOrderCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11,
                           color: AppTheme.green600,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                   ],
@@ -1143,7 +1186,7 @@ class _EventOrderCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12,
                         color: AppTheme.grey600,
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

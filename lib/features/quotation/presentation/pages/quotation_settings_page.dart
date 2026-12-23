@@ -116,7 +116,7 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
                       title: Text(
                         _l10n.showCustomerDetailsOnBill,
                         style: const TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
                         ),
@@ -124,7 +124,7 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
                       subtitle: Text(
                         _l10n.displayCustomerOnQuotation,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 12,
                           color: AppTheme.grey600,
                         ),
@@ -187,7 +187,7 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
                     Text(
                       title,
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
                         color: AppColors.primaryText(context),
@@ -196,7 +196,7 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
                     Text(
                       subtitle,
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 12,
                         color: AppTheme.grey600,
                       ),
@@ -252,7 +252,7 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
               title,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
                 color: isSelected ? _primary : AppColors.primaryText(context),
@@ -263,7 +263,7 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
               subtitle,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 11,
                 color: AppTheme.grey600,
               ),

@@ -160,7 +160,7 @@ class ActionMenu extends StatelessWidget {
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.primaryText(context),
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                   ),
                                 ),
                               ),

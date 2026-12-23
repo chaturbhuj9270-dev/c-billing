@@ -572,7 +572,7 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
                           color: AppTheme.white,
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                     ),
@@ -588,7 +588,7 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
                             color: AppTheme.white,
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -607,7 +607,7 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
                               style: TextStyle(
                                 color: AppColors.card(context),
                                 fontSize: 12,
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                               ),
                             ),
                           ],
@@ -765,7 +765,7 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
               style: TextStyle(
                 fontSize: 12,
                 color: AppColors.accent(context),
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
               ),
             ),
           ),
@@ -869,7 +869,7 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 color: AppColors.accent(context),
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
               ),
             ),
             const SizedBox(height: 8),
@@ -878,7 +878,7 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
               style: TextStyle(
                 fontSize: 14,
                 color: AppTheme.grey600,
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
               ),
               textAlign: TextAlign.center,
             ),
@@ -901,7 +901,7 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
             'Receive Payment',
             style: TextStyle(
               fontWeight: FontWeight.w600,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
             ),
           ),
           style: FilledButton.styleFrom(
@@ -1198,7 +1198,7 @@ class _SummaryCard extends StatelessWidget {
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                     color: color,
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -1207,7 +1207,7 @@ class _SummaryCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     color: AppTheme.grey600,
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                   ),
                 ),
               ],
@@ -1269,7 +1269,7 @@ class _FilterChip extends StatelessWidget {
             color: isSelected
                 ? AppColors.selectedOnFill(context)
                 : AppColors.secondaryText(context),
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
           ),
         ),
       ),
@@ -1395,7 +1395,7 @@ class _TransactionCard extends StatelessWidget {
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: AppColors.accent(context),
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                             ),
                           ),
                         ),
@@ -1405,7 +1405,7 @@ class _TransactionCard extends StatelessWidget {
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                             color: isCredit ? AppTheme.green : AppTheme.orange,
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                           ),
                         ),
                       ],
@@ -1434,7 +1434,7 @@ class _TransactionCard extends StatelessWidget {
                                     fontSize: 10,
                                     fontWeight: FontWeight.w600,
                                     color: color,
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                   ),
                                 ),
                               ),
@@ -1447,7 +1447,7 @@ class _TransactionCard extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: AppTheme.grey600,
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -1470,7 +1470,7 @@ class _TransactionCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 11,
                             color: AppTheme.grey,
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                           ),
                         ),
                         const Spacer(),
@@ -1482,7 +1482,7 @@ class _TransactionCard extends StatelessWidget {
                             color: runningBalance > 0
                                 ? AppTheme.error
                                 : AppTheme.green400,
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                           ),
                         ),
                       ],
@@ -1595,7 +1595,7 @@ class _BillHistoryCard extends StatelessWidget {
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: AppColors.primaryText(context),
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -1604,7 +1604,7 @@ class _BillHistoryCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 11,
                             color: AppTheme.grey,
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                           ),
                         ),
                       ],
@@ -1619,7 +1619,7 @@ class _BillHistoryCard extends StatelessWidget {
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
                           color: AppColors.accent(context),
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -1638,7 +1638,7 @@ class _BillHistoryCard extends StatelessWidget {
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             color: statusColor,
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                           ),
                         ),
                       ),
@@ -1664,7 +1664,7 @@ class _BillHistoryCard extends StatelessWidget {
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                           color: AppColors.secondaryText(context),
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -1675,7 +1675,7 @@ class _BillHistoryCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           color: AppColors.primaryText(context),
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           height: 1.35,
                         ),
                         maxLines: 2,
@@ -1694,7 +1694,7 @@ class _BillHistoryCard extends StatelessWidget {
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: AppColors.accent(context),
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -1712,7 +1712,7 @@ class _BillHistoryCard extends StatelessWidget {
                       color: runningBalance > 0
                           ? AppTheme.error
                           : AppTheme.green400,
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                     ),
                   ),
                 ],
@@ -1748,7 +1748,7 @@ class _BillAmountsStrip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 10,
                 color: AppTheme.grey,
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
               ),
             ),
             const SizedBox(height: 2),
@@ -1758,7 +1758,7 @@ class _BillAmountsStrip extends StatelessWidget {
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: color,
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
               ),
             ),
           ],
@@ -1867,7 +1867,7 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: AppColors.accent(context),
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                 ),
               ),
               const SizedBox(height: 4),
@@ -1876,7 +1876,7 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
                 style: TextStyle(
                   fontSize: 14,
                   color: AppTheme.grey600,
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                 ),
               ),
               const SizedBox(height: 8),
@@ -1906,7 +1906,7 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: AppTheme.red700,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                     ],
@@ -1925,7 +1925,7 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
                   color: AppColors.accent(context),
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                 ),
                 decoration: InputDecoration(
                   labelText: 'Amount',
@@ -1934,18 +1934,18 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
                     color: AppColors.accent(context),
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                   ),
                   labelStyle: TextStyle(
                     color: AppTheme.grey600,
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                   ),
                   helperText: _amountExceeded
                       ? 'Cannot exceed pending ${MoneyFormat.rupee(widget.pendingAmount)}'
                       : null,
                   helperStyle: TextStyle(
                     color: AppTheme.grey600,
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 12,
                   ),
                   filled: true,
@@ -1988,7 +1988,7 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: AppColors.secondaryText(context),
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                 ),
               ),
               const SizedBox(height: 10),
@@ -2023,7 +2023,7 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                           color: isSelected ? AppTheme.white : AppTheme.grey700,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                         ),
                       ),
                     ),
@@ -2039,7 +2039,7 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
                   labelText: 'Notes (Optional)',
                   labelStyle: TextStyle(
                     color: AppTheme.grey600,
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                   ),
                   filled: true,
                   fillColor: AppColors.scaffold(context),
@@ -2069,7 +2069,7 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                     ),
                   ),
                 ),
@@ -2181,7 +2181,7 @@ class _EventOrderCard extends StatelessWidget {
                             child: Text(
                               isEvent ? 'Event' : 'Order',
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: isEvent ? AppTheme.purple : AppTheme.blue,
@@ -2202,7 +2202,7 @@ class _EventOrderCard extends StatelessWidget {
                               statusName[0].toUpperCase() +
                                   statusName.substring(1),
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
                                 color: statusColor,
@@ -2215,7 +2215,7 @@ class _EventOrderCard extends StatelessWidget {
                       Text(
                         eventOrder.orderName,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                           color: AppColors.accent(context),
@@ -2268,7 +2268,7 @@ class _EventOrderCard extends StatelessWidget {
                 Text(
                   dateFormat.format(eventOrder.eventDate),
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 12,
                     color: AppTheme.grey600,
                   ),
@@ -2277,7 +2277,7 @@ class _EventOrderCard extends StatelessWidget {
                 Text(
                   'Bal: ₹${NumberFormat('#,##,##0', 'en_IN').format(runningBalance.round())}',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: runningBalance > 0
@@ -2299,7 +2299,7 @@ class _EventOrderCard extends StatelessWidget {
         Text(
           label,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 11,
             color: AppTheme.grey600,
           ),
@@ -2308,7 +2308,7 @@ class _EventOrderCard extends StatelessWidget {
         Text(
           MoneyFormat.rupee(amount),
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 14,
             fontWeight: FontWeight.w600,
             color: color,

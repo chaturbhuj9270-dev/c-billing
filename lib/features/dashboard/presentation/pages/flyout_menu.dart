@@ -607,7 +607,7 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
       child: Text(
         text.toUpperCase(),
         style: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontSize: 10.5,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.35,
@@ -681,7 +681,7 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
                     color: AppTheme.white,
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     decoration: TextDecoration.none,
                   ),
                 ),
@@ -698,7 +698,7 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
                         color: AppTheme.white,
                         fontSize: 17.5,
                         fontWeight: FontWeight.w800,
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         height: 1.15,
                         decoration: TextDecoration.none,
                       ),
@@ -713,7 +713,7 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
                           color: AppTheme.white.withValues(alpha: 0.72),
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           decoration: TextDecoration.none,
                         ),
                         maxLines: 1,
@@ -783,7 +783,7 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
           color: AppTheme.white,
           fontSize: 11,
           fontWeight: FontWeight.w700,
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           decoration: TextDecoration.none,
         ),
       ),
@@ -815,7 +815,7 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
               color: AppTheme.white.withValues(alpha: 0.95),
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               decoration: TextDecoration.none,
             ),
           ),
@@ -851,7 +851,7 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
                       color: AppColors.primaryText(context),
                       fontSize: 15.5,
                       fontWeight: FontWeight.w600,
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       decoration: TextDecoration.none,
                     ),
                   ),
@@ -863,7 +863,7 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
                       color: AppColors.mutedText(context),
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       decoration: TextDecoration.none,
                     ),
                   ),
@@ -898,7 +898,7 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
                 color: AppColors.primaryText(context),
                 fontSize: 15.5,
                 fontWeight: FontWeight.w600,
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 decoration: TextDecoration.none,
               ),
             ),
@@ -958,7 +958,7 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
                           color: logoutColor,
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           decoration: TextDecoration.none,
                         ),
                       ),
@@ -975,7 +975,7 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
                 fontSize: 11.5,
                 fontWeight: FontWeight.w500,
                 letterSpacing: 0.2,
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 decoration: TextDecoration.none,
               ),
             ),
@@ -1096,7 +1096,7 @@ class _ThemeDialogState extends State<_ThemeDialog> {
           title: const Text(
             'Custom accent',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -1125,7 +1125,7 @@ class _ThemeDialogState extends State<_ThemeDialog> {
                   Text(
                     'Hue',
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 12,
                       color: AppColors.secondaryText(context),
                     ),
@@ -1142,7 +1142,7 @@ class _ThemeDialogState extends State<_ThemeDialog> {
                   Text(
                     'Saturation',
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 12,
                       color: AppColors.secondaryText(context),
                     ),
@@ -1158,7 +1158,7 @@ class _ThemeDialogState extends State<_ThemeDialog> {
                   Text(
                     'Lightness',
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 12,
                       color: AppColors.secondaryText(context),
                     ),
@@ -1184,7 +1184,7 @@ class _ThemeDialogState extends State<_ThemeDialog> {
                 'Cancel',
                 style: TextStyle(
                   color: AppColors.secondaryText(ctx),
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                 ),
               ),
             ),
@@ -1196,7 +1196,7 @@ class _ThemeDialogState extends State<_ThemeDialog> {
               ),
               child: const Text(
                 'Use colour',
-                style: TextStyle(fontFamily: 'Literata'),
+                style: TextStyle(fontFamily: 'Poppins'),
               ),
             ),
           ],
@@ -1234,7 +1234,7 @@ class _ThemeDialogState extends State<_ThemeDialog> {
       title: Text(
         'Theme',
         style: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontWeight: FontWeight.w700,
           fontSize: 22,
           color: AppColors.primaryText(context),
@@ -1253,7 +1253,7 @@ class _ThemeDialogState extends State<_ThemeDialog> {
                 Text(
                   'Light accent colour',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
                     color: AppColors.primaryText(context),
@@ -1275,7 +1275,7 @@ class _ThemeDialogState extends State<_ThemeDialog> {
             locs.cancel,
             style: TextStyle(
               color: AppColors.secondaryText(context),
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -1293,7 +1293,7 @@ class _ThemeDialogState extends State<_ThemeDialog> {
           child: const Text(
             'Apply',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -1353,7 +1353,7 @@ class _ThemeDialogState extends State<_ThemeDialog> {
                     entry.$2,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontWeight: FontWeight.w700,
                       fontSize: 14,
                       color: _draftMode == entry.$1
@@ -1435,7 +1435,7 @@ class _ThemeDialogState extends State<_ThemeDialog> {
         Text(
           'PREVIEW',
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.w700,
             fontSize: 11,
             letterSpacing: 0.8,
@@ -1469,7 +1469,7 @@ class _ThemeDialogState extends State<_ThemeDialog> {
                 child: const Text(
                   'Save bill',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     color: AppTheme.white,
                     fontSize: 14,
@@ -1489,7 +1489,7 @@ class _ThemeDialogState extends State<_ThemeDialog> {
                 child: Text(
                   'Add',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     color: colors.primary,
                     fontSize: 14,
@@ -1503,7 +1503,7 @@ class _ThemeDialogState extends State<_ThemeDialog> {
         Text(
           _draftAccent.label,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontWeight: FontWeight.w700,
             fontSize: 15,
             color: colors.primary,
@@ -1549,7 +1549,7 @@ class _LanguageDialog extends StatelessWidget {
             style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w600,
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
             ),
           ),
         ],
@@ -1569,7 +1569,7 @@ class _LanguageDialog extends StatelessWidget {
           onPressed: () => Navigator.of(context).pop(),
           child: Text(
             AppLocalizations(LanguageService.instance.currentLanguage).cancel,
-            style: const TextStyle(color: AppTheme.grey, fontFamily: 'Literata'),
+            style: const TextStyle(color: AppTheme.grey, fontFamily: 'Poppins'),
           ),
         ),
       ],
@@ -1618,7 +1618,7 @@ class _LanguageDialog extends StatelessWidget {
                       fontWeight: isSelected
                           ? FontWeight.w600
                           : FontWeight.w500,
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: isSelected
                           ? AppTheme.amber900
                           : AppColors.primaryText(context),
@@ -1629,7 +1629,7 @@ class _LanguageDialog extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13,
                       color: AppTheme.grey600,
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                     ),
                   ),
                 ],
@@ -1735,7 +1735,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                             style: TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w600,
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               color: AppColors.primaryText(context),
                             ),
                           ),
@@ -1778,7 +1778,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     color: widget.canUseBiometrics
                                         ? AppColors.primaryText(context)
                                         : AppColors.mutedText(context),
@@ -1792,7 +1792,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: AppColors.secondaryText(context),
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                   ),
                                 ),
                               ],
@@ -1825,7 +1825,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                           loc.close,
                           style: TextStyle(
                             color: AppColors.action(context),
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontWeight: FontWeight.w600,
                           ),
                         ),

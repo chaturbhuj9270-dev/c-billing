@@ -95,13 +95,13 @@ class _PurchaseUnitPickBodyState extends State<_PurchaseUnitPickBody> {
           TextField(
             controller: _searchCtrl,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               color: AppColors.fieldText(context),
             ),
             decoration: InputDecoration(
               hintText: l.searchUnits,
               hintStyle: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 color: AppColors.fieldHint(context),
               ),
               prefixIcon: Icon(
@@ -139,7 +139,7 @@ class _PurchaseUnitPickBodyState extends State<_PurchaseUnitPickBody> {
                         : l.noUnitsFound,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: AppColors.mutedText(context),
                     ),
                   ),
@@ -188,7 +188,7 @@ class _PurchaseUnitPickBodyState extends State<_PurchaseUnitPickBody> {
                               child: Text(
                                 unit,
                                 style: TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.primaryText(context),

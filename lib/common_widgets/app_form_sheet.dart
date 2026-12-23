@@ -11,7 +11,7 @@ Color appFormSheetHeaderColor(BuildContext context) {
       : AppColors.action(context);
 }
 
-/// Forest-green branded header: icon tile, Literata title + subtitle, circular X.
+/// Forest-green branded header: icon tile, Poppins title + subtitle, circular X.
 ///
 /// Canonical chrome extracted from the purchase-screen Add New Product sheet.
 class AppFormSheetHeader extends StatelessWidget {
@@ -69,7 +69,7 @@ class AppFormSheetHeader extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       color: AppTheme.white,
                     ),
                   ),
@@ -79,7 +79,7 @@ class AppFormSheetHeader extends StatelessWidget {
                       subtitle!,
                       style: TextStyle(
                         fontSize: 13,
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         color: AppTheme.white.withValues(alpha: 0.78),
                       ),
                     ),
@@ -159,7 +159,7 @@ class AppFormSheetFooter extends StatelessWidget {
           cancelLabel,
           style: const TextStyle(
             fontWeight: FontWeight.w700,
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
           ),
         ),
       ),
@@ -203,7 +203,7 @@ class AppFormSheetFooter extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 15,
                       ),
                     ),
@@ -294,7 +294,7 @@ class AppFormSectionCard extends StatelessWidget {
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.8,
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 color: AppColors.action(context),
               ),
             ),
@@ -375,6 +375,7 @@ Future<T?> showAppFormSheet<T>({
   double minChildSize = 0.4,
   double maxChildSize = 0.95,
   bool isDismissible = true,
+  bool enableDrag = true,
   bool useRootNavigator = false,
 }) {
   return showAppBottomSheet<T>(
@@ -382,6 +383,7 @@ Future<T?> showAppFormSheet<T>({
     isScrollControlled: true,
     backgroundColor: AppTheme.transparent,
     isDismissible: isDismissible,
+    enableDrag: enableDrag,
     useRootNavigator: useRootNavigator,
     builder: (sheetContext) => GlassDraggableSheet(
       initialChildSize: initialChildSize,

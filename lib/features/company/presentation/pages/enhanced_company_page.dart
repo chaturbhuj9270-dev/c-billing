@@ -325,7 +325,7 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
                       'Delete',
                       style: TextStyle(
                         color: AppTheme.red,
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -436,7 +436,7 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
       readOnly: isReadOnly,
       style: TextStyle(
         color: AppColors.fieldText(context),
-        fontFamily: 'Literata',
+        fontFamily: 'Poppins',
       ),
       decoration: masterFieldDecoration(
         context,
@@ -670,7 +670,7 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
       title: Text(
         label,
         style: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontWeight: FontWeight.w600,
           color: color ?? AppColors.primaryText(context),
         ),

@@ -482,7 +482,7 @@ class _QuotationProductsPanelState extends State<QuotationProductsPanel> {
                 child: Text(
                   l10n.noProductsFound,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     color: AppTheme.grey600,
                   ),
                 ),
@@ -531,7 +531,7 @@ class _QuotationProductsPanelState extends State<QuotationProductsPanel> {
                     focusNode: _indexNoFocusNode,
                     keyboardType: TextInputType.text,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                       color: AppColors.primaryText(context),

@@ -1046,7 +1046,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                     color: AppColors.primaryText(context),
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     height: 1.15,
                   ),
                 ),
@@ -1058,7 +1058,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                   style: TextStyle(
                     color: AppColors.mutedText(context),
                     fontSize: 12,
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                   ),
                 ),
               ],
@@ -1179,7 +1179,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                 Text(
                   pageChipLabel,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: text,
@@ -1208,7 +1208,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                   child: Text(
                     '${(_zoomLevel * 100).round()}%',
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       color: text,
@@ -1306,7 +1306,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                   Text(
                     details.amount!,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
                       color: AppColors.primaryText(context),
@@ -1318,7 +1318,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                 Text(
                   sizeLabel.isEmpty ? typeLabel : '$typeLabel · $sizeLabel',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: AppColors.mutedText(context),
@@ -1345,7 +1345,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               label: const Text(
                 'Print',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w800,
                   fontSize: 15,
                 ),
@@ -1379,7 +1379,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                     ? 'Download PDF'
                     : 'Download CSV',
                 style: const TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
                 ),
@@ -1404,7 +1404,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                 label: const Text(
                   'Scan QR',
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
                   ),
@@ -1434,7 +1434,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                 'WhatsApp',
                 style: TextStyle(
                   color: AppTheme.paletteFF25D366,
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1452,7 +1452,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
         Text(
           label,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 11,
             fontWeight: FontWeight.w600,
             color: AppColors.mutedText(context),
@@ -1462,7 +1462,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
         Text(
           value,
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 14,
             fontWeight: FontWeight.w700,
             color: AppColors.primaryText(context),
@@ -1517,7 +1517,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                 Text(
                   pageChipLabel,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: text,
@@ -1555,7 +1555,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                     child: Text(
                       '${(_zoomLevel * 100).round()}%',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         color: text,
@@ -1669,7 +1669,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
           Text(
             'Loading document...',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: AppColors.secondaryText(context),
@@ -1679,7 +1679,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
           Text(
             'Please wait',
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 12,
               color: AppTheme.grey,
             ),
@@ -1708,7 +1708,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             Text(
               'Unable to load preview',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
                 color: AppColors.accent(context),
@@ -1718,7 +1718,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             Text(
               _errorMessage ?? 'An unknown error occurred',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 color: AppTheme.grey600,
               ),
@@ -1783,7 +1783,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             Text(
               'PDF not rendered yet',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
                 color: AppColors.secondaryText(context),
@@ -1793,7 +1793,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             Text(
               'Tap to retry rendering',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 13,
                 color: AppTheme.grey,
               ),
@@ -1920,7 +1920,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                     Text(
                       '$_totalPages ${_totalPages == 1 ? 'page' : 'pages'}',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                         color: AppColors.accent(context),
@@ -1930,7 +1930,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                     Text(
                       '·  pinch to zoom',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
                         color: AppColors.mutedText(context),
@@ -2013,7 +2013,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                         ? 'Page $_pagesRendered of $_totalPages'
                         : _renderingStatus,
                     style: TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                       color: AppTheme.grey600,
@@ -2026,7 +2026,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             Text(
               'Rendering PDF...',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 11,
                 color: AppTheme.grey,
               ),
@@ -2053,7 +2053,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             Text(
               'Failed to load page $pageNumber',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 12,
                 color: AppTheme.grey,
               ),
@@ -2125,7 +2125,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               Text(
                 'Page $pageNumber of $_totalPages',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 11,
                   color: AppColors.secondaryText(context),
                   fontWeight: FontWeight.w500,
@@ -2157,7 +2157,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               child: Text(
                 'Page $pageNumber of $_totalPages',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 11,
                   color: AppColors.secondaryText(context),
                   fontWeight: FontWeight.w500,
@@ -2197,7 +2197,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             Text(
               'Loading page $pageNumber...',
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontSize: 12,
                 color: AppTheme.grey,
               ),
@@ -2214,7 +2214,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
         child: Text(
           'No data to display',
           style: TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 14,
             color: AppTheme.grey600,
           ),
@@ -2276,7 +2276,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                         Text(
                           widget.fileName,
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                             color: AppTheme.white,
@@ -2287,7 +2287,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                         Text(
                           '${dataRows.length} rows × $columnCount columns',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 11,
                             color: AppColors.card(context),
                           ),
@@ -2314,7 +2314,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                         Text(
                           'Sheet1',
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: AppTheme.paletteFF217346,
@@ -2390,7 +2390,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                         child: Text(
                           _getColumnLetter(index),
                           style: TextStyle(
-                            fontFamily: 'Literata',
+                            fontFamily: 'Poppins',
                             fontSize: headerFontSize,
                             fontWeight: FontWeight.w600,
                             color: AppTheme.paletteFF444444,
@@ -2429,7 +2429,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                       child: Text(
                         '${rowIndex + 1}',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: fontSize,
                           fontWeight: FontWeight.w500,
                           color: AppTheme.paletteFF444444,
@@ -2504,7 +2504,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                                     child: Text(
                                       cellData,
                                       style: TextStyle(
-                                        fontFamily: 'Literata',
+                                        fontFamily: 'Poppins',
                                         fontSize: fontSize,
                                         fontWeight: isHeader
                                             ? FontWeight.w600
@@ -2548,7 +2548,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               Text(
                 'Ready',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 11,
                   color: AppTheme.grey600,
                 ),
@@ -2557,7 +2557,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               Text(
                 'Σ Sum: ${dataRows.length} rows',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 11,
                   color: AppTheme.grey600,
                 ),
@@ -2687,7 +2687,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: fg,

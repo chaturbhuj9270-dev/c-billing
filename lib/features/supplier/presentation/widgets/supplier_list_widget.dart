@@ -234,7 +234,7 @@ class SupplierListWidget extends StatelessWidget {
             Text(
               title,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 18,
                 color: AppColors.secondaryText(context),
@@ -245,7 +245,7 @@ class SupplierListWidget extends StatelessWidget {
             Text(
               subtitle,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w400,
                 fontSize: 14,
                 color: AppColors.mutedText(context),
@@ -341,7 +341,7 @@ class _SupplierCard extends StatelessWidget {
                           child: Text(
                             initial,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontWeight: FontWeight.w800,
                               fontSize: 18,
                               color: accent,
@@ -360,7 +360,7 @@ class _SupplierCard extends StatelessWidget {
                                   child: Text(
                                     fullName.isNotEmpty ? fullName : '—',
                                     style: TextStyle(
-                                      fontFamily: 'Literata',
+                                      fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w700,
                                       fontSize: 16,
                                       color: AppColors.primaryText(context),
@@ -386,7 +386,7 @@ class _SupplierCard extends StatelessWidget {
                                         fontSize: 10,
                                         fontWeight: FontWeight.w600,
                                         color: AppColors.accent(context),
-                                        fontFamily: 'Literata',
+                                        fontFamily: 'Poppins',
                                       ),
                                     ),
                                   ),
@@ -406,7 +406,7 @@ class _SupplierCard extends StatelessWidget {
                                   child: Text(
                                     contact.isNotEmpty ? contact : '—',
                                     style: TextStyle(
-                                      fontFamily: 'Literata',
+                                      fontFamily: 'Poppins',
                                       fontSize: 12,
                                       color: AppColors.mutedText(context),
                                     ),
@@ -426,7 +426,7 @@ class _SupplierCard extends StatelessWidget {
                             Text(
                               MoneyFormat.rupee(pendingPayable),
                               style: const TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w800,
                                 fontSize: 16,
                                 color: AppTheme.toneRose,
@@ -448,7 +448,7 @@ class _SupplierCard extends StatelessWidget {
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.secondaryText(context),
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                 ),
                               ),
                             )
@@ -471,7 +471,7 @@ class _SupplierCard extends StatelessWidget {
                               Text(
                                 isSynced ? 'Synced' : pendingLabel,
                                 style: TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   color: isSynced
@@ -513,7 +513,7 @@ class _SupplierCard extends StatelessWidget {
                           child: Text(
                             address,
                             style: TextStyle(
-                              fontFamily: 'Literata',
+                              fontFamily: 'Poppins',
                               fontSize: 12,
                               color: AppColors.mutedText(context),
                             ),
@@ -544,7 +544,7 @@ class _SupplierCard extends StatelessWidget {
                                 Text(
                                   pendingPayableLabel ?? 'Pending payable',
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontSize: 11,
                                     fontWeight: FontWeight.w500,
                                     color: AppTheme.toneRose.withValues(
@@ -556,7 +556,7 @@ class _SupplierCard extends StatelessWidget {
                                 Text(
                                   MoneyFormat.rupee(pendingPayable),
                                   style: const TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontSize: 20,
                                     fontWeight: FontWeight.w800,
                                     color: AppTheme.toneRose,
@@ -599,7 +599,7 @@ class _SupplierCard extends StatelessWidget {
                                     Text(
                                       'Pay',
                                       style: TextStyle(
-                                        fontFamily: 'Literata',
+                                        fontFamily: 'Poppins',
                                         fontWeight: FontWeight.w700,
                                         fontSize: 13,
                                         color: AppTheme.white,

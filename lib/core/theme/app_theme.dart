@@ -342,7 +342,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
-      fontFamily: 'Literata',
+      fontFamily: 'Poppins',
       colorScheme: scheme,
       scaffoldBackgroundColor: scaffold,
       canvasColor: scaffold,
@@ -359,7 +359,7 @@ class AppTheme {
         foregroundColor: AppTheme.white,
         systemOverlayStyle: overlayStyle,
         titleTextStyle: const TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontSize: 18,
           fontWeight: FontWeight.w700,
           color: AppTheme.white,
@@ -392,7 +392,7 @@ class AppTheme {
       snackBarTheme: SnackBarThemeData(
         backgroundColor: isDark ? darkCard : brandPrimary,
         contentTextStyle: const TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           color: AppTheme.white,
         ),
         behavior: SnackBarBehavior.floating,
@@ -415,7 +415,7 @@ class AppTheme {
             borderRadius: BorderRadius.circular(28),
           ),
           textStyle: const TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 15,
             fontWeight: FontWeight.w800,
           ),
@@ -431,7 +431,7 @@ class AppTheme {
             borderRadius: BorderRadius.circular(28),
           ),
           textStyle: const TextStyle(
-            fontFamily: 'Literata',
+            fontFamily: 'Poppins',
             fontSize: 15,
             fontWeight: FontWeight.w800,
           ),
@@ -440,7 +440,7 @@ class AppTheme {
       popupMenuTheme: PopupMenuThemeData(
         color: isDark ? darkCard : card,
         textStyle: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           color: isDark ? darkTextPrimary : AppTheme.lightText,
         ),
       ),
@@ -467,17 +467,17 @@ class AppTheme {
         filled: true,
         fillColor: isDark ? darkScaffold : AppTheme.white,
         hintStyle: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontSize: 14,
           fontWeight: FontWeight.w400,
           color: isDark ? darkTextSecondary : AppTheme.grey600,
         ),
         labelStyle: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           color: isDark ? darkTextSecondary : AppTheme.grey700,
         ),
         floatingLabelStyle: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           color: isDark ? darkActionBright : brandPrimary,
         ),
         prefixIconColor: isDark ? darkTextSecondary : AppTheme.grey700,
@@ -535,21 +535,21 @@ class AppTheme {
     final secondaryText = isDark ? darkTextSecondary : AppTheme.grey700;
 
     return TextTheme(
-      bodyLarge: TextStyle(color: primaryText, fontFamily: 'Literata'),
-      bodyMedium: TextStyle(color: primaryText, fontFamily: 'Literata'),
-      bodySmall: TextStyle(color: secondaryText, fontFamily: 'Literata'),
+      bodyLarge: TextStyle(color: primaryText, fontFamily: 'Poppins'),
+      bodyMedium: TextStyle(color: primaryText, fontFamily: 'Poppins'),
+      bodySmall: TextStyle(color: secondaryText, fontFamily: 'Poppins'),
       titleLarge: TextStyle(
         color: primaryText,
-        fontFamily: 'Literata',
+        fontFamily: 'Poppins',
         fontWeight: FontWeight.w700,
       ),
       titleMedium: TextStyle(
         color: primaryText,
-        fontFamily: 'Literata',
+        fontFamily: 'Poppins',
         fontWeight: FontWeight.w600,
       ),
-      titleSmall: TextStyle(color: secondaryText, fontFamily: 'Literata'),
-      labelLarge: TextStyle(color: primaryText, fontFamily: 'Literata'),
+      titleSmall: TextStyle(color: secondaryText, fontFamily: 'Poppins'),
+      labelLarge: TextStyle(color: primaryText, fontFamily: 'Poppins'),
     );
   }
 }

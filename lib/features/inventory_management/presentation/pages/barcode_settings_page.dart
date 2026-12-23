@@ -151,7 +151,7 @@ class _BarcodeSettingsPageState extends State<BarcodeSettingsPage> {
                 child: Text(
                   title,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: AppColors.primaryText(context),

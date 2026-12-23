@@ -157,7 +157,7 @@ class _ReturnableProductPickBodyState extends State<_ReturnableProductPickBody> 
                 l.noReturnableProducts,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   color: AppColors.mutedText(context),
                 ),
               ),
@@ -198,7 +198,7 @@ class _ReturnableProductPickBodyState extends State<_ReturnableProductPickBody> 
                                 Text(
                                   p.productName,
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontWeight: FontWeight.w700,
                                     fontSize: 15,
                                     color: AppColors.primaryText(context),
@@ -208,7 +208,7 @@ class _ReturnableProductPickBodyState extends State<_ReturnableProductPickBody> 
                                 Text(
                                   '${l.availableToReturn}: ${Qty.formatDisplay(p.quantityRemaining)} · ${MoneyFormat.rupee(p.purchasePrice)}',
                                   style: TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontSize: 12,
                                     color: AppColors.mutedText(context),
                                   ),
@@ -345,7 +345,7 @@ class _ReturnQtySheetState extends State<_ReturnQtySheet> {
             MoneyFormat.rupee(previewAmount),
             textAlign: TextAlign.end,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w800,
               fontSize: 18,
               color: AppColors.primaryText(context),

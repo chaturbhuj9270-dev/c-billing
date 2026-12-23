@@ -391,7 +391,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
             child: Text(
               purchase.productName,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 16,
                 color: AppColors.accent(context),
@@ -453,7 +453,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
             Text(
               label,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w500,
                 fontSize: 15,
                 color: isDestructive
@@ -960,7 +960,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                         '${_localizations.masterUnitPurchaseLabel}: $packUnitLabel  ·  '
                         '${_localizations.subunitPurchaseLabel(packUnitLabel)}: $stockUnitLabel',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 12,
                           color: AppTheme.grey600,
                         ),
@@ -1046,7 +1046,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                       Text(
                         _localizations.packSalePricesEnterHint,
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 12,
                           color: AppTheme.grey600,
                         ),
@@ -1220,7 +1220,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                                 selectedSupplierName ??
                                     _localizations.selectSupplier,
                                 style: TextStyle(
-                                  fontFamily: 'Literata',
+                                  fontFamily: 'Poppins',
                                   fontSize: 14,
                                   color: selectedSupplierName != null
                                       ? AppColors.primaryText(context)
@@ -1393,11 +1393,11 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
       maxLines: maxLines,
       onChanged: onChanged,
       readOnly: readOnly,
-      style: TextStyle(fontFamily: 'Literata', fontSize: 14),
+      style: TextStyle(fontFamily: 'Poppins', fontSize: 14),
       decoration: InputDecoration(
         labelText: label,
         labelStyle: TextStyle(
-          fontFamily: 'Literata',
+          fontFamily: 'Poppins',
           fontSize: 13,
           color: AppTheme.grey600,
         ),
@@ -1447,7 +1447,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                 Text(
                   label,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 10,
                     color: AppTheme.grey600,
                   ),
@@ -1457,7 +1457,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                       ? dateFormat.format(date)
                       : _localizations.notSet,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: date != null ? AppColors.primaryText(context) : AppTheme.grey400,
@@ -1560,7 +1560,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
           decoration: InputDecoration(
             labelText: label,
             labelStyle: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 13,
               color: AppTheme.grey600,
             ),
@@ -1590,7 +1590,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
           hint: Text(
             hint,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontSize: 14,
               color: AppTheme.grey400,
             ),
@@ -1598,7 +1598,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
           items: (column.dropdownOptions ?? []).map((option) {
             return DropdownMenuItem<String>(
               value: option,
-              child: Text(option, style: const TextStyle(fontFamily: 'Literata')),
+              child: Text(option, style: const TextStyle(fontFamily: 'Poppins')),
             );
           }).toList(),
           onChanged: (value) {
@@ -1620,7 +1620,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
               Expanded(
                 child: Text(
                   label,
-                  style: const TextStyle(fontFamily: 'Literata', fontSize: 14),
+                  style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
                 ),
               ),
               Switch(
@@ -1653,7 +1653,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
             title: Text(
               _localizations.selectSupplier,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 color: AppColors.accent(context),
                 fontSize: 16,
@@ -1668,7 +1668,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                     decoration: InputDecoration(
                       hintText: 'Search supplier...',
                       hintStyle: const TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 13,
                       ),
                       prefixIcon: const Icon(Icons.search, size: 20),
@@ -1678,7 +1678,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                       isDense: true,
                     ),
                     style: const TextStyle(
-                      fontFamily: 'Literata',
+                      fontFamily: 'Poppins',
                       fontSize: 13,
                     ),
                     onChanged: (q) {
@@ -1700,7 +1700,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                             child: Text(
                               _localizations.noSuppliersFound,
                               style: TextStyle(
-                                fontFamily: 'Literata',
+                                fontFamily: 'Poppins',
                                 color: AppTheme.grey,
                                 fontSize: 13,
                               ),
@@ -1715,7 +1715,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                                 title: Text(
                                   supplier['fullName'] as String,
                                   style: const TextStyle(
-                                    fontFamily: 'Literata',
+                                    fontFamily: 'Poppins',
                                     fontSize: 14,
                                   ),
                                 ),
@@ -1723,7 +1723,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                                     ? Text(
                                         supplier['contact'] as String,
                                         style: TextStyle(
-                                          fontFamily: 'Literata',
+                                          fontFamily: 'Poppins',
                                           fontSize: 12,
                                           color: AppTheme.grey,
                                         ),
@@ -1778,7 +1778,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
           title: Text(
             _localizations.deletePurchase,
             style: const TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
               color: AppTheme.red,
               fontSize: 16,
@@ -1791,7 +1791,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
               Text(
                 _localizations.confirmDeletePurchase,
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 14,
                   color: AppColors.secondaryText(context),
                 ),
@@ -1812,7 +1812,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                     Text(
                       purchase.productName,
                       style: const TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
                         fontSize: 14,
                       ),
@@ -1821,7 +1821,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                     Text(
                       'Qty: ${Qty.formatDisplay(purchase.quantityPurchased)} ${purchase.unit} • ${MoneyFormat.rupee(purchase.purchasePrice)}/unit',
                       style: TextStyle(
-                        fontFamily: 'Literata',
+                        fontFamily: 'Poppins',
                         fontSize: 12,
                         color: AppTheme.grey600,
                       ),
@@ -1832,7 +1832,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                       Text(
                         '⚠ ${_deleteBatchConsumptionWarning(purchase)}',
                         style: const TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontSize: 11,
                           color: AppTheme.orange,
                           fontWeight: FontWeight.w600,
@@ -1846,7 +1846,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
               Text(
                 'This action cannot be undone. Stock will be adjusted accordingly.',
                 style: TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   fontSize: 12,
                   color: AppTheme.grey,
                   fontStyle: FontStyle.italic,
@@ -1860,7 +1860,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
               child: Text(
                 _localizations.cancel,
                 style: const TextStyle(
-                  fontFamily: 'Literata',
+                  fontFamily: 'Poppins',
                   color: AppTheme.grey,
                 ),
               ),
@@ -1906,7 +1906,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
               ),
               child: const Text(
                 'Delete',
-                style: TextStyle(fontFamily: 'Literata', color: AppTheme.white),
+                style: TextStyle(fontFamily: 'Poppins', color: AppTheme.white),
               ),
             ),
           ],
@@ -2235,7 +2235,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                       const Text(
                         'Purchase Settings',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -2255,7 +2255,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                       const Text(
                         'Report Settings',
                         style: TextStyle(
-                          fontFamily: 'Literata',
+                          fontFamily: 'Poppins',
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -2411,7 +2411,7 @@ class _PurchaseDetailsBodyState extends State<_PurchaseDetailsBody> {
                 child: Text(
                   purchase.notes!,
                   style: TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w400,
                     fontSize: 13,
                     color: AppColors.secondaryText(context),
@@ -2495,7 +2495,7 @@ class _PurchaseDetailsBodyState extends State<_PurchaseDetailsBody> {
           Text(
             label,
             style: TextStyle(
-              fontFamily: 'Literata',
+              fontFamily: 'Poppins',
               fontWeight: FontWeight.w500,
               fontSize: 14,
               color: AppTheme.grey600,
@@ -2506,7 +2506,7 @@ class _PurchaseDetailsBodyState extends State<_PurchaseDetailsBody> {
               value,
               textAlign: TextAlign.end,
               style: TextStyle(
-                fontFamily: 'Literata',
+                fontFamily: 'Poppins',
                 fontWeight: highlight ? FontWeight.w800 : FontWeight.w600,
                 fontSize: highlight ? 16 : 14,
                 color: highlight
@@ -2558,7 +2558,7 @@ class _PurchaseDetailsFooter extends StatelessWidget {
                 label: Text(
                   editLabel,
                   style: const TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -2583,7 +2583,7 @@ class _PurchaseDetailsFooter extends StatelessWidget {
                 label: Text(
                   deleteLabel,
                   style: const TextStyle(
-                    fontFamily: 'Literata',
+                    fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                   ),
                 ),
