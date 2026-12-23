@@ -24,6 +24,7 @@ import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 
 // Lets the dashboard download button open the stock report.
@@ -1325,8 +1326,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
         .where((group) => group.hasExpiredStock)
         .length;
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return AppHorizontalChipStrip(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Row(
         children: [

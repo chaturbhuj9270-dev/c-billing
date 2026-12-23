@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../common_widgets/app_horizontal_chip_strip.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../billing/offline/controllers/bill_offline_controller.dart';
 import '../../../billing/offline/entities/bill_entity.dart';
@@ -524,8 +525,7 @@ class _MetricTabs extends StatelessWidget {
       (SalesChartMetric.returnOrder, 'Return Order'),
     ];
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return AppHorizontalChipStrip(
       child: Row(
         children: [
           for (var i = 0; i < items.length; i++) ...[

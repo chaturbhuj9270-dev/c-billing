@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
+import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
@@ -419,13 +420,15 @@ class _EmployeesPageState extends State<EmployeesPage> {
 
     return SizedBox(
       height: 92,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: cards.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (_, i) => SizedBox(
-          width: 148,
-          child: _buildStatCard(cards[i]),
+      child: AppHorizontalChipStrip(
+        framed: false,
+        child: Row(
+          children: [
+            for (var i = 0; i < cards.length; i++) ...[
+              if (i > 0) const SizedBox(width: 10),
+              SizedBox(width: 148, child: _buildStatCard(cards[i])),
+            ],
+          ],
         ),
       ),
     );

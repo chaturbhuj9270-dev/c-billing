@@ -103,6 +103,8 @@ class MarathiLocalization {
   static const String addCustomer = 'ग्राहक जोडा';
   static const String update = 'अपडेट';
   static const String cancel = 'रद्द करा';
+  static const String scrollTabsLeft = 'मागील दाखवा';
+  static const String scrollTabsRight = 'आणखी दाखवा';
   static const String deleteCustomer = 'ग्राहक हटवा';
   static const String delete = 'हटवा';
   static const String noCustomersYet = 'अद्याप कोणतेही ग्राहक नाहीत';
@@ -1365,6 +1367,35 @@ class MarathiLocalization {
       'PDF चॅटमध्ये गेला आहे. त्याच चॅटमध्ये स्मरणसंदेश जोडण्यासाठी "संदेश पाठवा" दाबा.';
   static const String customerReportSendMessage = 'संदेश पाठवा';
   static const String customerBirthDate = 'जन्मतारीख';
+  static const String birthDateSelectYear = 'वर्ष निवडा';
+  static const String birthDateSelectMonth = 'महिना निवडा';
+  static const String birthDateSelectDay = 'दिवस निवडा';
+  static const String birthDateYearStep = 'वर्ष';
+  static const String birthDateMonthStep = 'महिना';
+  static const String birthDateDayStep = 'दिवस';
+  static const List<String> birthDateMonthNames = [
+    'जानेवारी',
+    'फेब्रुवारी',
+    'मार्च',
+    'एप्रिल',
+    'मे',
+    'जून',
+    'जुलै',
+    'ऑगस्ट',
+    'सप्टेंबर',
+    'ऑक्टोबर',
+    'नोव्हेंबर',
+    'डिसेंबर',
+  ];
+  static const List<String> birthDateWeekdayShortNames = [
+    'रवि',
+    'सोम',
+    'मंगळ',
+    'बुध',
+    'गुरु',
+    'शुक्र',
+    'शनि',
+  ];
   static const String customerInvalidEmail = 'वैध ईमेल पत्ता प्रविष्ट करा';
   static const String customerBasicDetails = 'मूलभूत माहिती';
   static const String customerContactDetails = 'संपर्क माहिती';

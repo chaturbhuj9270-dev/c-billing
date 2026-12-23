@@ -16,6 +16,7 @@ import 'package:c_billing/common_widgets/range_calendar_sheet.dart';
 import 'package:c_billing/core/services/overview_collapse_prefs.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/ui/sync_status_icon.dart';
+import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/app_pill_button.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
@@ -625,14 +626,19 @@ class _ExpensesPageState extends State<ExpensesPage>
     final labelFontSize = isSmallScreen ? 10.0 : 11.0;
     final amountFontSize = isSmallScreen ? 12.0 : 13.0;
 
+    final visibleCategories = sortedCategories.take(5).toList();
+
     return SizedBox(
       height: cardHeight,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: sortedCategories.length.clamp(0, 5),
-        separatorBuilder: (_, _) => const SizedBox(width: 10),
-        itemBuilder: (context, index) {
-          final entry = sortedCategories[index];
+      child: AppHorizontalChipStrip(
+        framed: false,
+        child: Row(
+          children: [
+            for (var index = 0; index < visibleCategories.length; index++) ...[
+              if (index > 0) const SizedBox(width: 10),
+              Builder(
+                builder: (context) {
+          final entry = visibleCategories[index];
           final category = entry.key;
           final amount = entry.value;
           final percentage = _totalExpenses > 0
@@ -732,7 +738,11 @@ class _ExpensesPageState extends State<ExpensesPage>
               ),
             ),
           );
-        },
+                },
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -741,8 +751,7 @@ class _ExpensesPageState extends State<ExpensesPage>
     return Column(
       children: [
         // Date filter chips
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        AppHorizontalChipStrip(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
@@ -798,8 +807,7 @@ class _ExpensesPageState extends State<ExpensesPage>
         ),
         const SizedBox(height: 8),
         // Category filter chips
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        AppHorizontalChipStrip(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [

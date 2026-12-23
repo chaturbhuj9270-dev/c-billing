@@ -80,7 +80,7 @@ void main() {
     expect(tax.contains("badge: r.isTaxInclusive ? 'INCL' : 'EXCL'"), isTrue);
     expect(tax.contains('loc.gstNoB2b'), isTrue);
     expect(tax.contains('loc.gstYouCollected'), isTrue);
-    expect(tax.contains('SingleChildScrollView'), isTrue);
+    expect(tax.contains('AppHorizontalChipStrip'), isTrue);
     expect(tax.contains('report.outputTotals.cgst'), isTrue);
     expect(tax.contains('report.netPayable.totalPayable'), isTrue);
 

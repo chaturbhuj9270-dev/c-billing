@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/common_widgets/range_calendar_sheet.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
@@ -246,8 +247,7 @@ class _CustomerFilterWidgetState extends State<CustomerFilterWidget> {
           ],
         ),
         const SizedBox(height: 12),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        AppHorizontalChipStrip(
           child: Row(
             children: [
               _buildSortChip(
@@ -282,8 +282,7 @@ class _CustomerFilterWidgetState extends State<CustomerFilterWidget> {
   }
 
   Widget _buildDateFilterRow() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return AppHorizontalChipStrip(
       child: Row(
         children: [
           Icon(

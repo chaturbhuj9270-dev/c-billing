@@ -1,5 +1,11 @@
+import 'dart:io';
+
 import 'package:c_billing/core/database/app_database.dart';
 import 'package:c_billing/core/database/local_store.dart';
+import 'package:c_billing/core/localization/english.dart';
+import 'package:c_billing/core/localization/hindi.dart';
+import 'package:c_billing/core/localization/marathi.dart';
+import 'package:c_billing/features/customer/domain/birth_date_picker_flow.dart';
 import 'package:c_billing/features/customer/domain/customer_birthday.dart';
 import 'package:c_billing/features/customer/offline/entities/customer_entity.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -157,6 +163,93 @@ void main() {
       final again = (await db.loadCustomers()).single;
       expect(again.birthDate, DateTime(1980, 1, 2));
       expect(again.currentPendingAmount, 300);
+    });
+  });
+
+  group('birth date picker order', () {
+    BirthDatePickerFlow flow({DateTime? initial}) => BirthDatePickerFlow(
+      firstDate: DateTime(birthDateFirstYear),
+      lastDate: DateTime(2026, 12, 23),
+      initialDate: initial,
+    );
+
+    test('starts on years, then months, then days', () {
+      final picker = flow();
+      expect(picker.step, BirthDatePickerStep.year);
+      picker.chooseYear(2001);
+      expect(picker.step, BirthDatePickerStep.month);
+      expect(picker.selectedYear, 2001);
+      picker.chooseMonth(12);
+      expect(picker.step, BirthDatePickerStep.day);
+      expect(picker.chooseDay(22), DateTime(2001, 12, 22));
+      expect(picker.confirmedDate, DateTime(2001, 12, 22));
+    });
+
+    test('does not open on the current month', () {
+      final picker = flow();
+      expect(picker.step, isNot(BirthDatePickerStep.day));
+      expect(picker.step, isNot(BirthDatePickerStep.month));
+    });
+
+    test('years run from 1950 through today', () {
+      final picker = flow();
+      expect(birthDateFirstYear, 1950);
+      expect(picker.years.first, 1950);
+      expect(picker.years.last, 2026);
+      expect(picker.isYearEnabled(1949), isFalse);
+      expect(picker.isYearEnabled(1950), isTrue);
+    });
+
+    test('future days in the current month stay disabled', () {
+      final picker = flow();
+      picker.chooseYear(2026);
+      picker.chooseMonth(12);
+      expect(picker.isDayEnabled(23), isTrue);
+      expect(picker.isDayEnabled(24), isFalse);
+      expect(picker.chooseDay(24), isNull);
+    });
+
+    test('29 February is available only in a leap year', () {
+      final leap = flow();
+      leap.chooseYear(2000);
+      leap.chooseMonth(2);
+      expect(leap.isDayEnabled(29), isTrue);
+
+      final plain = flow();
+      plain.chooseYear(2001);
+      plain.chooseMonth(2);
+      expect(plain.isDayEnabled(29), isFalse);
+    });
+
+    test('editing keeps the saved date until a new day is chosen', () {
+      final picker = flow(initial: DateTime(1991, 7, 9));
+      expect(picker.step, BirthDatePickerStep.year);
+      expect(picker.confirmedDate, DateTime(1991, 7, 9));
+      picker.chooseYear(1991);
+      picker.chooseMonth(7);
+      expect(picker.chooseDay(9), DateTime(1991, 7, 9));
+    });
+
+    test('customer form uses the year-first birth date drawer', () {
+      final page = File(
+        'lib/features/customer/presentation/pages/enhanced_customer_page.dart',
+      ).readAsStringSync();
+      expect(page.contains('BirthDatePickSheet.show'), isTrue);
+      expect(page.contains('birthDateFirstYear'), isTrue);
+      expect(page.contains('showDatePicker'), isFalse);
+      expect(page.contains('clearBirthDate: birthDate == null'), isTrue);
+    });
+
+    test('picker copy exists in English, Hindi, and Marathi', () {
+      expect(EnglishLocalization.birthDateSelectYear, 'Select year');
+      expect(HindiLocalization.birthDateSelectYear, isNotEmpty);
+      expect(MarathiLocalization.birthDateSelectYear, isNotEmpty);
+      expect(EnglishLocalization.birthDateMonthNames, hasLength(12));
+      expect(HindiLocalization.birthDateMonthNames, hasLength(12));
+      expect(MarathiLocalization.birthDateMonthNames, hasLength(12));
+      expect(EnglishLocalization.birthDateWeekdayShortNames, hasLength(7));
+      expect(HindiLocalization.birthDateWeekdayShortNames, hasLength(7));
+      expect(MarathiLocalization.birthDateWeekdayShortNames, hasLength(7));
     });
   });
 

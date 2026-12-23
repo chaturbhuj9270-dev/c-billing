@@ -29,6 +29,7 @@ import 'event_order_settings_page.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/range_calendar_sheet.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/common_widgets/desktop_stat_bar.dart';
@@ -449,8 +450,8 @@ class _EventOrderListPageState extends State<EventOrderListPage>
 
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          child: AppHorizontalChipStrip(
+            framed: false,
             child: Row(
               children: [
                 for (var i = 0; i < cards.length; i++) ...[
@@ -1226,8 +1227,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
 
   // Build date filter chips row
   Widget _buildDateFilterChips() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return AppHorizontalChipStrip(
       child: Row(
         children: [
           _buildDateFilterChip(

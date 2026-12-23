@@ -12,6 +12,7 @@ import '../../domain/models/report_filter_model.dart';
 import '../../domain/models/report_result_model.dart';
 import 'package:c_billing/common_widgets/range_calendar_sheet.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
+import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/file_preview_page.dart';
@@ -433,8 +434,7 @@ class _ReportPageState extends State<ReportPage>
             ],
           ),
           const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          AppHorizontalChipStrip(
             child: Row(
               children: List.generate(labels.length, (i) {
                 final selected = _selectedPreset == i;

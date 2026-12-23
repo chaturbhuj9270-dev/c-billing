@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/file_preview_page.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
@@ -503,8 +504,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
       (UnifiedReportCategory.inventory, 'Inventory'),
       (UnifiedReportCategory.accounts, 'Accounts'),
     ];
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return AppHorizontalChipStrip(
       child: Row(
         children: [
           for (final item in items) ...[

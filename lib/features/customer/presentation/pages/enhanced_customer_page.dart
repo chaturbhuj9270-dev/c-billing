@@ -36,6 +36,8 @@ import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/common_widgets/glass_icon_fab.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
+import 'package:c_billing/features/customer/domain/birth_date_picker_flow.dart';
+import 'package:c_billing/features/customer/presentation/widgets/birth_date_pick_sheet.dart';
 
 // Lets the desktop shell header open the add-customer sheet.
 class CustomerScreenActions {
@@ -1345,8 +1347,9 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
   }
 }
 
-/// Read-only birth date field that opens a date picker; tap the clear icon to
-/// remove the date. Optional: an empty value is saved as "no birth date".
+/// Read-only birth date field that opens year, then month, then day.
+/// Tap the clear icon to remove the date. Optional: an empty value is saved
+/// as "no birth date".
 class _BirthDateField extends StatelessWidget {
   final ValueNotifier<DateTime?> value;
   final String pickerHelp;
@@ -1361,15 +1364,13 @@ class _BirthDateField extends StatelessWidget {
   Future<void> _pick(BuildContext context) async {
     final now = DateTime.now();
     final current = value.value;
-    final initial = (current != null && !current.isAfter(now))
-        ? current
-        : DateTime(now.year - 25, now.month, now.day);
-    final picked = await showDatePicker(
-      context: context,
+    final initial = (current != null && !current.isAfter(now)) ? current : null;
+    final picked = await BirthDatePickSheet.show(
+      context,
+      title: pickerHelp,
       initialDate: initial,
-      firstDate: DateTime(1900),
+      firstDate: DateTime(birthDateFirstYear),
       lastDate: now,
-      helpText: pickerHelp,
     );
     if (picked != null) {
       value.value = DateTime(picked.year, picked.month, picked.day);

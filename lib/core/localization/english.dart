@@ -103,6 +103,8 @@ class EnglishLocalization {
   static const String addCustomer = 'Add Customer';
   static const String update = 'Update';
   static const String cancel = 'Cancel';
+  static const String scrollTabsLeft = 'Show previous';
+  static const String scrollTabsRight = 'Show more';
   static const String deleteCustomer = 'Delete Customer';
   static const String delete = 'Delete';
   static const String noCustomersYet = 'No customers yet';
@@ -1357,6 +1359,35 @@ class EnglishLocalization {
       'The PDF is in the chat. Tap "Send message" to add the reminder message to the same chat.';
   static const String customerReportSendMessage = 'Send message';
   static const String customerBirthDate = 'Birth date';
+  static const String birthDateSelectYear = 'Select year';
+  static const String birthDateSelectMonth = 'Select month';
+  static const String birthDateSelectDay = 'Select day';
+  static const String birthDateYearStep = 'Year';
+  static const String birthDateMonthStep = 'Month';
+  static const String birthDateDayStep = 'Day';
+  static const List<String> birthDateMonthNames = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+  static const List<String> birthDateWeekdayShortNames = [
+    'Sun',
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+  ];
   static const String customerInvalidEmail = 'Enter a valid email address';
   static const String customerBasicDetails = 'Basic details';
   static const String customerContactDetails = 'Contact details';

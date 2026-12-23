@@ -24,6 +24,7 @@ import '../../../event_order/data/services/event_order_sync_service.dart';
 import '../../domain/receive_payment_split.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/range_calendar_sheet.dart';
+import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/core/services/live_sync_service.dart';
@@ -661,8 +662,7 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
   }
 
   Widget _buildFilterChips() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return AppHorizontalChipStrip(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [

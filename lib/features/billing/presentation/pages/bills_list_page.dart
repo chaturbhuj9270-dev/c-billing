@@ -30,6 +30,7 @@ import 'package:c_billing/features/billing/presentation/pages/bill_report_settin
 import 'package:c_billing/features/billing/presentation/pages/schedule_h1_register_page.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/ui/sync_status_icon.dart';
+import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/collapsible_overview_card.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
@@ -1142,11 +1143,9 @@ class _BillsListPageState extends State<BillsListPage>
             ),
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            height: 36,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
+          AppHorizontalChipStrip(
+              child: Row(
+                children: [
                 _buildFilterChip(
                   label: _localizations.today,
                   isActive: _dateFilter == _BillDateFilter.today,
@@ -1286,8 +1285,12 @@ class _BillsListPageState extends State<BillsListPage>
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: EdgeInsets.only(left: icon == null ? 14 : 10, right: 12),
-        alignment: Alignment.center,
+        padding: EdgeInsets.only(
+          left: icon == null ? 14 : 10,
+          right: 12,
+          top: 8,
+          bottom: 8,
+        ),
         decoration: BoxDecoration(
           color: isActive ? brand : AppColors.chipFill(context),
           borderRadius: BorderRadius.circular(20),
@@ -1346,8 +1349,7 @@ class _BillsListPageState extends State<BillsListPage>
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: AppColors.chipFill(context),
           borderRadius: BorderRadius.circular(20),

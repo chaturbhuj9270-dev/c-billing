@@ -2537,6 +2537,8 @@
         "lib/features/customer/offline/entities/customer_entity.dart",
         "lib/features/customer/offline/controllers/customer_offline_controller.dart",
         "lib/features/customer/domain/customer_birthday.dart",
+        "lib/features/customer/domain/birth_date_picker_flow.dart",
+        "lib/features/customer/presentation/widgets/birth_date_pick_sheet.dart",
         "lib/core/database/app_database.dart",
         "lib/core/database/entity_mappers.dart"
       ],
@@ -2545,6 +2547,7 @@
         "Customer GST number (gstin) is NOT collected in the customer add/edit UI (typical B2C). The optional Drift/Firestore gstin field remains for sync of any legacy value; forms must not require or clear it on save.",
         "The form never writes currentPendingAmount / totalPurchases: add and edit go through CustomerOfflineController.addCustomer/updateCustomer and ledger changes stay in CustomerTransactionOfflineController.",
         "Birth date is stored as date-only text 'yyyy-MM-dd' (customers.birth_date, DB v16) and synced as 'birthDate'; no timezone conversion.",
+        "Birth date selection opens on years first, then months after a year is chosen, then days. Range is 1950 through today. Other screens keep the normal day calendar. Picker UI does not write the ledger.",
         "The v16 migration is a guarded plain ADD COLUMN (_addColumnIfMissing). Never alterTable / recreate the customers table.",
         "copyWith keeps existing values; a birth date can only be removed with clearBirthDate: true.",
         "Existing middle names are kept (name string); the form no longer has a middle name field.",
@@ -2576,11 +2579,28 @@
           "contains": "_BirthDateField"
         },
         {
+          "file": "lib/features/customer/presentation/pages/enhanced_customer_page.dart",
+          "contains": "BirthDatePickSheet.show"
+        },
+        {
+          "file": "lib/features/customer/domain/birth_date_picker_flow.dart",
+          "contains": "BirthDatePickerStep.year"
+        },
+        {
+          "file": "lib/features/customer/domain/birth_date_picker_flow.dart",
+          "contains": "const int birthDateFirstYear = 1950"
+        },
+        {
           "file": "lib/features/customer/presentation/widgets/customer_list_widget.dart",
           "contains": "isBirthdayOn"
         }
       ],
       "forbidden": [
+        {
+          "file": "lib/features/customer/presentation/pages/enhanced_customer_page.dart",
+          "contains": "showDatePicker",
+          "why": "Customer birth date must open years first, then months, then days — not the day-calendar date picker."
+        },
         {
           "file": "lib/core/database/app_database.dart",
           "contains": "alterTable(customerRecords",
@@ -8443,6 +8463,72 @@
       ],
       "tests": [
         "test/regression/action_menu_drawer_test.dart"
+      ]
+    },
+    {
+      "id": "horizontal-tab-scroll-hints",
+      "name": "Page tab and filter chip rows scroll with left/right arrows",
+      "files": [
+        "lib/common_widgets/app_horizontal_chip_strip.dart",
+        "lib/features/availability/presentation/pages/availability_page.dart",
+        "lib/features/customer/presentation/widgets/customer_filter_widget.dart",
+        "lib/features/supplier/presentation/widgets/supplier_filter_widget.dart",
+        "lib/features/company/presentation/widgets/company_filter_widget.dart",
+        "lib/features/inventory_management/presentation/widgets/product_filter_widget.dart",
+        "lib/features/inventory_management/presentation/widgets/purchase_filter_widget.dart",
+        "lib/features/billing/presentation/pages/bills_list_page.dart",
+        "lib/features/event_order/presentation/pages/event_order_list_page.dart",
+        "lib/features/expense/presentation/pages/expenses_page.dart",
+        "lib/features/gst/presentation/pages/gst_module_page.dart",
+        "lib/features/gst/presentation/pages/gst_tax_details_page.dart",
+        "lib/features/reports/presentation/pages/unified_reports_page.dart",
+        "lib/features/reports/presentation/pages/report_page.dart",
+        "lib/features/customer/presentation/pages/customer_transactions_page.dart",
+        "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+        "lib/features/dashboard/presentation/widgets/sales_analysis_chart.dart",
+        "lib/features/employee/presentation/pages/employees_page.dart"
+      ],
+      "invariants": [
+        "Page-level tab and filter chip rows sit in a rounded bar. When they overflow, circular left and right arrows sit inside the bar and do not cover the chips. Tapping an arrow scrolls the row. Chip taps still apply the same filters and sorts.",
+        "Stock chips stay All / In Stock / Low Stock / Out of Stock / Expired and still call _onStockFilterChanged. Stock card ExpansionTile subtitle rule is unchanged.",
+        "Customer date-filter chips, list ordering chips, and default Today date filters keep the same behaviour. Ledger writes stay in CustomerTransactionOfflineController.",
+        "Arrow tooltips exist in English, Hindi and Marathi. No Timer.periodic and no collection .snapshots()."
+      ],
+      "anchors": [
+        {
+          "file": "lib/common_widgets/app_horizontal_chip_strip.dart",
+          "contains": "app-horizontal-chip-strip-bar"
+        },
+        {
+          "file": "lib/common_widgets/app_horizontal_chip_strip.dart",
+          "contains": "Icons.chevron_left_rounded"
+        },
+        {
+          "file": "lib/common_widgets/app_horizontal_chip_strip.dart",
+          "contains": "Icons.chevron_right_rounded"
+        },
+        {
+          "file": "lib/features/availability/presentation/pages/availability_page.dart",
+          "contains": "AppHorizontalChipStrip"
+        },
+        {
+          "file": "lib/features/availability/presentation/pages/availability_page.dart",
+          "contains": "_onStockFilterChanged('low_stock')"
+        },
+        {
+          "file": "lib/core/localization/english.dart",
+          "contains": "scrollTabsRight"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/common_widgets/app_horizontal_chip_strip.dart",
+          "contains": "CustomerTransactionOfflineController",
+          "why": "chip-strip arrows are display-only and must not write the customer ledger"
+        }
+      ],
+      "tests": [
+        "test/regression/horizontal_tab_scroll_test.dart"
       ]
     }
   ]

@@ -38,6 +38,7 @@ import '../cubit/optimized_dashboard_cubit.dart';
 import '../cubit/optimized_dashboard_state.dart';
 import '../widgets/sales_analysis_chart.dart';
 import '../widgets/shimmer_widgets.dart';
+import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/common_widgets/app_pill_button.dart';
 import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
@@ -2321,8 +2322,8 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         Expanded(
           child: Align(
             alignment: Alignment.centerLeft,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+            child: AppHorizontalChipStrip(
+              framed: false,
               physics: AppScrollPhysics.platform(),
               child: Container(
                 padding: const EdgeInsets.all(4),
@@ -3145,8 +3146,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
           ],
         ),
         const SizedBox(height: 12),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        AppHorizontalChipStrip(
           physics: AppScrollPhysics.platform(),
           child: Row(
             children: [

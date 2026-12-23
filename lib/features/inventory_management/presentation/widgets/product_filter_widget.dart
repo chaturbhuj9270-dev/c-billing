@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 
 // Sort options for product list
@@ -106,8 +107,8 @@ class _ProductFilterWidgetState extends State<ProductFilterWidget> {
           ),
           const SizedBox(height: 12),
           // Sort chips row
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          AppHorizontalChipStrip(
+            framed: false,
             child: Row(
               children: [
                 _buildSortChip(

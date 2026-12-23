@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 
 // Sort field options for suppliers
@@ -89,8 +90,7 @@ class SupplierFilterWidget extends StatelessWidget {
           children: [
             // Sort field chips
             Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
+              child: AppHorizontalChipStrip(
                 child: Row(
                   children: [
                     _buildSortChip(

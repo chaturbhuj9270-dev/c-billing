@@ -1190,6 +1190,28 @@ class AppLocalizations {
     }
   }
 
+  String get scrollTabsLeft {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scrollTabsLeft;
+      case 'Marathi':
+        return MarathiLocalization.scrollTabsLeft;
+      default:
+        return EnglishLocalization.scrollTabsLeft;
+    }
+  }
+
+  String get scrollTabsRight {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scrollTabsRight;
+      case 'Marathi':
+        return MarathiLocalization.scrollTabsRight;
+      default:
+        return EnglishLocalization.scrollTabsRight;
+    }
+  }
+
   String get deleteCustomer {
     switch (languageCode) {
       case 'Hindi':
@@ -12662,6 +12684,94 @@ class AppLocalizations {
         return MarathiLocalization.customerBirthDate;
       default:
         return EnglishLocalization.customerBirthDate;
+    }
+  }
+
+  String get birthDateSelectYear {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.birthDateSelectYear;
+      case 'Marathi':
+        return MarathiLocalization.birthDateSelectYear;
+      default:
+        return EnglishLocalization.birthDateSelectYear;
+    }
+  }
+
+  String get birthDateSelectMonth {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.birthDateSelectMonth;
+      case 'Marathi':
+        return MarathiLocalization.birthDateSelectMonth;
+      default:
+        return EnglishLocalization.birthDateSelectMonth;
+    }
+  }
+
+  String get birthDateSelectDay {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.birthDateSelectDay;
+      case 'Marathi':
+        return MarathiLocalization.birthDateSelectDay;
+      default:
+        return EnglishLocalization.birthDateSelectDay;
+    }
+  }
+
+  String get birthDateYearStep {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.birthDateYearStep;
+      case 'Marathi':
+        return MarathiLocalization.birthDateYearStep;
+      default:
+        return EnglishLocalization.birthDateYearStep;
+    }
+  }
+
+  String get birthDateMonthStep {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.birthDateMonthStep;
+      case 'Marathi':
+        return MarathiLocalization.birthDateMonthStep;
+      default:
+        return EnglishLocalization.birthDateMonthStep;
+    }
+  }
+
+  String get birthDateDayStep {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.birthDateDayStep;
+      case 'Marathi':
+        return MarathiLocalization.birthDateDayStep;
+      default:
+        return EnglishLocalization.birthDateDayStep;
+    }
+  }
+
+  List<String> get birthDateMonthNames {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.birthDateMonthNames;
+      case 'Marathi':
+        return MarathiLocalization.birthDateMonthNames;
+      default:
+        return EnglishLocalization.birthDateMonthNames;
+    }
+  }
+
+  List<String> get birthDateWeekdayShortNames {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.birthDateWeekdayShortNames;
+      case 'Marathi':
+        return MarathiLocalization.birthDateWeekdayShortNames;
+      default:
+        return EnglishLocalization.birthDateWeekdayShortNames;
     }
   }
 

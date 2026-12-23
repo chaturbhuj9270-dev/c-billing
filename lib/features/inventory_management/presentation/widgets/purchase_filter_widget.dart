@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/common_widgets/range_calendar_sheet.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/services/language_service.dart';
@@ -88,8 +89,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
         Row(
           children: [
             Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
+              child: AppHorizontalChipStrip(
                 child: Row(
                   children: [
                     _buildFilterChip(
@@ -294,8 +294,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
   }
 
   Widget _buildActiveFiltersRow() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return AppHorizontalChipStrip(
       child: Row(
         children: [
           Text(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../common_widgets/app_horizontal_chip_strip.dart';
 import '../../../../common_widgets/app_top_bar.dart';
 import '../../../../common_widgets/glass_bottom_sheet.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -331,8 +332,8 @@ class _GstModulePageState extends State<GstModulePage>
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.border(context)),
       ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
+      child: AppHorizontalChipStrip(
+        framed: false,
         child: Row(
           children: [
             _periodPill(GstPeriodPreset.thisMonth, loc.gstThisMonth),

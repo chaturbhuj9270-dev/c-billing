@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../common_widgets/app_horizontal_chip_strip.dart';
 import '../../../../common_widgets/app_top_bar.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/language_service.dart';
@@ -125,8 +126,8 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: AppColors.border(context)),
               ),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
+              child: AppHorizontalChipStrip(
+                framed: false,
                 child: Row(
                   children: [
                     _tabPill(0, loc.gstTabSummary, Icons.dashboard_outlined),
@@ -504,8 +505,7 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          child: AppHorizontalChipStrip(
             child: Row(
               children: [
                 _filterChip(0, 'B2B (${report.b2bRows.length})'),
