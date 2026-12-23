@@ -66,80 +66,6 @@ import '../../../../core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 
-/// Dashboard scroll that only moves with the finger.
-///
-/// The dashboard overflow on a phone is often only ~500–600 px. Android's
-/// default fling travels farther than that, so a normal flick lands on Quick
-/// Insights. This physics:
-/// - accepts drag even when content fits (pull-to-refresh still works)
-/// - keeps the offset stable when insight rows load
-/// - cancels ballistic coast so the page stops when the finger lifts
-class _DashboardScrollPhysics extends ScrollPhysics {
-  const _DashboardScrollPhysics();
-
-  @override
-  _DashboardScrollPhysics applyTo(ScrollPhysics? ancestor) {
-    return const _DashboardScrollPhysics();
-  }
-
-  @override
-  bool shouldAcceptUserOffset(ScrollMetrics position) => true;
-
-  @override
-  double adjustPositionForNewDimensions({
-    required ScrollMetrics oldPosition,
-    required ScrollMetrics newPosition,
-    required bool isScrolling,
-    required double velocity,
-  }) {
-    final double next = oldPosition.pixels;
-    if (!next.isFinite) return newPosition.minScrollExtent;
-    return next
-        .clamp(newPosition.minScrollExtent, newPosition.maxScrollExtent)
-        .toDouble();
-  }
-
-  @override
-  double applyBoundaryConditions(ScrollMetrics position, double value) {
-    if (value < position.pixels && position.pixels <= position.minScrollExtent) {
-      return value - position.pixels;
-    }
-    if (position.maxScrollExtent <= position.pixels && position.pixels < value) {
-      return value - position.pixels;
-    }
-    if (value < position.minScrollExtent &&
-        position.minScrollExtent < position.pixels) {
-      return value - position.minScrollExtent;
-    }
-    if (position.pixels < position.maxScrollExtent &&
-        position.maxScrollExtent < value) {
-      return value - position.maxScrollExtent;
-    }
-    return 0.0;
-  }
-
-  @override
-  Simulation? createBallisticSimulation(
-    ScrollMetrics position,
-    double velocity,
-  ) {
-    final Tolerance tolerance = toleranceFor(position);
-    if (position.outOfRange) {
-      final double end = position.pixels > position.maxScrollExtent
-          ? position.maxScrollExtent
-          : position.minScrollExtent;
-      return ScrollSpringSimulation(
-        spring,
-        position.pixels,
-        end,
-        velocity < 0.0 ? velocity : 0.0,
-        tolerance: tolerance,
-      );
-    }
-    return null;
-  }
-}
-
 // High-performance dashboard page with cache-first loading Renders instantly with cached data, updates smoothly when fresh data arrives
 class OptimizedDashboardPage extends StatelessWidget {
   const OptimizedDashboardPage({super.key});
@@ -1708,9 +1634,12 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       child: SingleChildScrollView(
       controller: _dashboardScrollController,
       primary: false,
-      physics: const _DashboardScrollPhysics(),
+      physics: const DashboardScrollPhysics(),
       padding: const EdgeInsets.all(20.0),
-      child: Align(
+      // Scrolling only moves this layer; without it every card, shadow and
+      // chart is painted again on each scroll frame.
+      child: RepaintBoundary(
+        child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: BoxConstraints(
@@ -1917,6 +1846,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         ),
       ),
       ),
+      ),
     );
   }
 
@@ -1936,14 +1866,15 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         final mainColumn = SingleChildScrollView(
           controller: _dashboardScrollController,
           primary: false,
-          physics: const _DashboardScrollPhysics(),
+          physics: const DashboardScrollPhysics(),
           padding: EdgeInsets.fromLTRB(
             24,
             20,
             showInsights ? 16 : 24,
             28,
           ),
-          child: Column(
+          child: RepaintBoundary(
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildWebFilterRow(state, showInsightsToggle: wide),
@@ -2005,6 +1936,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                 _buildErrorBanner(state),
               ],
             ],
+          ),
           ),
         );
 
@@ -3498,9 +3430,8 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: CustomPaint(
+      // The fill is rounded itself, so no per-card clip layer is needed.
+      child: CustomPaint(
             foregroundPainter: GlassBevelBorderPainter(
               isDark: isDark,
               themeColor: themeColor,
@@ -3508,6 +3439,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             ),
             child: DecoratedBox(
               decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(radius),
                 color: color,
                 gradient: fill ??
                     (color == null
@@ -3528,7 +3460,6 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
               child: child,
             ),
           ),
-        ),
     );
   }
 
@@ -3640,6 +3571,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Column(
@@ -3706,21 +3638,19 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                   ],
                 ),
               ),
+              // Same icon tile as the metric cards above.
               Container(
-                width: 80,
-                height: 80,
+                padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: AppTheme.white.withValues(alpha: 0.28),
-                  shape: BoxShape.circle,
+                  color: AppTheme.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                child: Center(
-                  child: Icon(
-                    isProfitable
-                        ? Icons.thumb_up_rounded
-                        : Icons.thumb_down_rounded,
-                    color: AppTheme.white,
-                    size: 36,
-                  ),
+                child: Icon(
+                  isProfitable
+                      ? Icons.thumb_up_rounded
+                      : Icons.thumb_down_rounded,
+                  color: AppTheme.white,
+                  size: 16,
                 ),
               ),
             ],

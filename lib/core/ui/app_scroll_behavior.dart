@@ -69,3 +69,34 @@ abstract final class AppScrollPhysics {
     return AlwaysScrollableScrollPhysics(parent: platform());
   }
 }
+
+/// Home dashboard scrolling: the normal Android glide after a flick, plus
+/// - accepts a drag even when content fits (pull-to-refresh still works)
+/// - keeps the offset stable when insight rows load
+class DashboardScrollPhysics extends ClampingScrollPhysics {
+  const DashboardScrollPhysics();
+
+  @override
+  DashboardScrollPhysics applyTo(ScrollPhysics? ancestor) {
+    return const DashboardScrollPhysics();
+  }
+
+  @override
+  bool shouldAcceptUserOffset(ScrollMetrics position) => true;
+
+  @override
+  double adjustPositionForNewDimensions({
+    required ScrollMetrics oldPosition,
+    required ScrollMetrics newPosition,
+    required bool isScrolling,
+    required double velocity,
+  }) {
+    // Not oldPosition.pixels: that is the offset at the last size change, so
+    // using it made the page jump back when a card or the chart resized.
+    final double next = newPosition.pixels;
+    if (!next.isFinite) return newPosition.minScrollExtent;
+    return next
+        .clamp(newPosition.minScrollExtent, newPosition.maxScrollExtent)
+        .toDouble();
+  }
+}

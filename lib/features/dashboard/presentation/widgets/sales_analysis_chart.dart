@@ -423,7 +423,9 @@ class _SalesAnalysisChartState extends State<SalesAnalysisChart>
           const SizedBox(height: 12),
           SizedBox(
             height: chartHeight,
-            child: _loading
+            // Its grow animation and spinner repaint only the chart.
+            child: RepaintBoundary(
+              child: _loading
                 ? Center(
                     child: SizedBox(
                       width: 22,
@@ -485,6 +487,7 @@ class _SalesAnalysisChartState extends State<SalesAnalysisChart>
                           );
                         },
                       ),
+            ),
           ),
         ],
       ),

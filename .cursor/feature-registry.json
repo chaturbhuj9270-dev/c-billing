@@ -8813,6 +8813,37 @@
         "test/regression/app_ui_font_test.dart",
         "test/regression/splash_tagline_test.dart"
       ]
+    },
+    {
+      "id": "dashboard-smooth-scroll",
+      "name": "Home dashboard scrolls smoothly",
+      "files": [
+        "lib/core/ui/app_scroll_behavior.dart",
+        "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+        "lib/features/dashboard/presentation/widgets/sales_analysis_chart.dart"
+      ],
+      "invariants": [
+        "Dashboard uses DashboardScrollPhysics: a flick keeps gliding after the finger lifts (never cancel the ballistic simulation), the offset stays put when insight rows load, and pull-to-refresh works on short pages.",
+        "The dashboard scroll content sits in a RepaintBoundary, and the Sales Analysis chart has its own, so scrolling does not repaint cards, shadows or the chart on every frame."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "physics: const DashboardScrollPhysics()"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "child: RepaintBoundary("
+        },
+        {
+          "file": "lib/features/dashboard/presentation/widgets/sales_analysis_chart.dart",
+          "contains": "child: RepaintBoundary("
+        }
+      ],
+      "forbidden": [],
+      "tests": [
+        "test/regression/dashboard_scroll_test.dart"
+      ]
     }
   ]
 }
