@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
+import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -39,6 +41,35 @@ class FilePreviewDetails {
   });
 }
 
+/// A PDF that is built while its preview is already open.
+abstract interface class PdfPreviewSource {
+  /// The first copy. It must not wait for the network when it can be avoided.
+  Future<Uint8List> load();
+
+  /// A corrected copy, or null when the first one is still right. Printing and
+  /// sharing wait for this.
+  Future<Uint8List?> refreshed();
+
+  /// Paper size of the document, known once [load] has finished.
+  PdfPageFormat? get pageFormat;
+
+  /// The document for the paper chosen in the print dialog.
+  Future<Uint8List> bytesFor(PdfPageFormat format);
+
+  /// Saves the document so another app can be given the file.
+  Future<File> writeFile(Uint8List bytes);
+}
+
+/// One drawn page: an image straight from the PDF, or a PNG for the later pages
+/// of a long document because that needs far less memory.
+class _PreviewPage {
+  _PreviewPage.image(ui.Image this.image) : png = null;
+  _PreviewPage.png(Uint8List this.png) : image = null;
+
+  final ui.Image? image;
+  final Uint8List? png;
+}
+
 /// Sharpness of the on-screen preview (never of the PDF itself).
 ///
 /// With a known paper width the page is drawn 1.5x the screen's own pixels,
@@ -69,6 +100,9 @@ class FilePreviewPage extends StatefulWidget {
 
   // Document bytes. Required on web, where there is no local file to read.
   final Uint8List? bytes;
+
+  /// Builds the PDF after this page is on screen, instead of [file] / [bytes].
+  final PdfPreviewSource? source;
   final String fileName;
   final FilePreviewType fileType;
   final String? subtitle;
@@ -110,6 +144,7 @@ class FilePreviewPage extends StatefulWidget {
     super.key,
     this.file,
     this.bytes,
+    this.source,
     required this.fileName,
     required this.fileType,
     this.subtitle,
@@ -124,7 +159,7 @@ class FilePreviewPage extends StatefulWidget {
     this.printPageFormat,
     this.rebuildPdfForPrint,
   }) : assert(
-         file != null || bytes != null,
+         file != null || bytes != null || source != null,
          'Provide a file or document bytes',
        );
 
@@ -133,6 +168,7 @@ class FilePreviewPage extends StatefulWidget {
     BuildContext context, {
     File? file,
     Uint8List? bytes,
+    PdfPreviewSource? source,
     required String fileName,
     required FilePreviewType fileType,
     String? subtitle,
@@ -150,6 +186,7 @@ class FilePreviewPage extends StatefulWidget {
     final page = FilePreviewPage(
       file: file,
       bytes: bytes,
+      source: source,
       fileName: fileName,
       fileType: fileType,
       subtitle: subtitle,
@@ -221,7 +258,12 @@ class _FilePreviewPageState extends State<FilePreviewPage>
   Uint8List? _pdfBytes; // Pre-loaded PDF bytes
 
   // PDF page rendering state
-  List<Uint8List?> _renderedPages = [];
+  List<_PreviewPage> _renderedPages = [];
+  static const int _directImagePages = 2;
+
+  /// The PDF that may be printed or shared (see [PdfPreviewSource.refreshed]).
+  Future<Uint8List>? _finalBytes;
+  ({Uint8List bytes, File file})? _writtenFile;
   int _totalPages = 0;
   int _pagesRendered = 0;
   bool _isRenderingPdf = false;
@@ -283,7 +325,78 @@ class _FilePreviewPageState extends State<FilePreviewPage>
     _transformationController.removeListener(_onTransformationChanged);
     _transformationController.dispose();
     _pdfScrollController.dispose();
+    _disposePages(_renderedPages);
     super.dispose();
+  }
+
+  static void _disposePages(List<_PreviewPage> pages) {
+    for (final page in pages) {
+      page.image?.dispose();
+    }
+  }
+
+  /// Shows [pages] and frees the images they replace.
+  void _showPages(List<_PreviewPage> pages) {
+    if (!mounted) {
+      // Pages already shown were freed by dispose.
+      _disposePages([
+        for (final page in pages)
+          if (!_renderedPages.contains(page)) page,
+      ]);
+      return;
+    }
+    final old = [
+      for (final page in _renderedPages)
+        if (!pages.contains(page)) page,
+    ];
+    setState(() {
+      _renderedPages = List.of(pages);
+      _totalPages = pages.length;
+      _pagesRendered = pages.length;
+    });
+    _disposePages(old);
+  }
+
+  Future<void> _loadFromSource(PdfPreviewSource source) async {
+    final first = source.load().timeout(const Duration(seconds: 90));
+    final checked = first.then(
+      (bytes) async => await source.refreshed() ?? bytes,
+    );
+    // Reported below, or by the print / share that waits for it.
+    checked.ignore();
+    _finalBytes = checked;
+
+    final shown = await first;
+    if (!mounted) return;
+    await _loadFromBytes(shown);
+    final latest = await checked;
+    if (mounted && !identical(latest, shown)) await _loadFromBytes(latest);
+  }
+
+  /// The PDF for print / share. Waits until it is final.
+  Future<Uint8List> _outputBytes() async {
+    if (widget.source != null) {
+      final pending = _finalBytes;
+      if (pending == null) throw Exception('Document is not ready');
+      return pending;
+    }
+    return _pdfBytes ?? widget.bytes ?? await widget.file!.readAsBytes();
+  }
+
+  /// The document as a file, or null on web and when only bytes were given.
+  Future<File?> _outputFile() async {
+    final source = widget.source;
+    if (source == null || kIsWeb) return widget.file;
+    final bytes = await _outputBytes();
+    final written = _writtenFile;
+    if (written != null &&
+        identical(written.bytes, bytes) &&
+        written.file.existsSync()) {
+      return written.file;
+    }
+    final file = await source.writeFile(bytes);
+    _writtenFile = (bytes: bytes, file: file);
+    return file;
   }
 
   void _zoomIn() {
@@ -318,6 +431,11 @@ class _FilePreviewPageState extends State<FilePreviewPage>
 
   Future<void> _loadFile() async {
     try {
+      final source = widget.source;
+      if (source != null) {
+        await _loadFromSource(source);
+        return;
+      }
       if (widget.bytes != null) {
         await _loadFromBytes(widget.bytes!);
         return;
@@ -398,10 +516,14 @@ class _FilePreviewPageState extends State<FilePreviewPage>
     } catch (e, stack) {
       debugPrint('[FilePreviewPage] Error loading file: $e');
       debugPrint('[FilePreviewPage] Stack: $stack');
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
         _isRenderingPdf = false;
-        _errorMessage = 'Error loading file: $e';
+        _errorMessage = widget.source == null
+            ? 'Error loading file: $e'
+            : '${AppLocalizations(LanguageService.instance.currentLanguage).failedToGeneratePdf}: '
+                  '${GlassyToastStyle.userFacingMessage(e)}';
       });
     }
   }
@@ -464,11 +586,12 @@ class _FilePreviewPageState extends State<FilePreviewPage>
           pdfPreviewDpi(
             screenWidth: media?.size.width ?? 1024.0,
             devicePixelRatio: media?.devicePixelRatio ?? 1.0,
-            pageWidth: widget.printPageFormat?.width,
+            pageWidth:
+                (widget.printPageFormat ?? widget.source?.pageFormat)?.width,
           );
 
       // Collect all pages first to know total count
-      final pages = <Uint8List>[];
+      final pages = <_PreviewPage>[];
       int pageCount = 0;
       bool timedOut = false;
 
@@ -491,21 +614,18 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                 sink.close();
               },
             )) {
-          // Convert raster page to PNG bytes
-          final pngBytes = await page.toPng();
-          pages.add(pngBytes);
+          // Turning a page into PNG and back is slower than drawing it.
+          pages.add(
+            pageCount < _directImagePages
+                ? _PreviewPage.image(await page.toImage())
+                : _PreviewPage.png(await page.toPng()),
+          );
           pageCount++;
 
           debugPrint('[FilePreviewPage] Rendered page $pageCount');
 
-          if (mounted) {
-            setState(() {
-              _totalPages = pageCount;
-              _pagesRendered = pageCount;
-              _renderingStatus = 'Rendered page $pageCount';
-              _renderedPages = List<Uint8List?>.from(pages);
-            });
-          }
+          _showPages(pages);
+          if (!mounted) return;
         }
       } catch (e) {
         debugPrint('[FilePreviewPage] PDF rendering error: $e');
@@ -527,7 +647,6 @@ class _FilePreviewPageState extends State<FilePreviewPage>
           _isRenderingPdf = false;
           _totalPages = pageCount;
           _currentPage = pageCount > 0 ? 1 : 0;
-          _renderedPages = pages.cast<Uint8List?>();
         });
       }
     } catch (e, stack) {
@@ -578,7 +697,9 @@ class _FilePreviewPageState extends State<FilePreviewPage>
   }
 
   Future<void> _shareBytes() async {
-    final data = _pdfBytes ?? widget.bytes;
+    final data = widget.source != null
+        ? await _outputBytes()
+        : _pdfBytes ?? widget.bytes;
     if (data == null) {
       throw Exception('Document is not ready');
     }
@@ -594,12 +715,13 @@ class _FilePreviewPageState extends State<FilePreviewPage>
 
     setState(() => _isSharing = true);
     try {
-      if (widget.file == null) {
+      final file = await _outputFile();
+      if (file == null) {
         await _shareBytes();
         return;
       }
       await Share.shareXFiles([
-        XFile(widget.file!.path),
+        XFile(file.path),
       ], subject: widget.fileName);
     } catch (e) {
       if (mounted) {
@@ -629,12 +751,13 @@ class _FilePreviewPageState extends State<FilePreviewPage>
         await _sendToCustomerChat(customerPhone, message);
         return;
       }
-      if (widget.file == null) {
+      final file = await _outputFile();
+      if (file == null) {
         await _shareBytes();
         return;
       }
       // Check if file exists
-      if (!await widget.file!.exists()) {
+      if (!await file.exists()) {
         _showSnackBar('File not found', kind: GlassyToastKind.warning);
         return;
       }
@@ -646,7 +769,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
 
       // Share file directly - this opens share sheet with file attached User selects WhatsApp from sheet, then picks the contact
       await Share.shareXFiles(
-        [XFile(widget.file!.path)],
+        [XFile(file.path)],
         subject: widget.fileName,
         text: customerPhone != null && customerPhone.isNotEmpty
             ? 'Invoice for $customerPhone'
@@ -719,7 +842,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
   // iPhone: share sheet with the PDF and message. Web / desktop: save the PDF
   // and open the chat with the message.
   Future<void> _sendToCustomerChat(String phone, String message) async {
-    final file = widget.file;
+    final file = await _outputFile();
     if (file != null && await file.exists()) {
       if (WhatsAppShareService.supportsDirectChat) {
         if (_hasPendingMessage(phone)) {
@@ -799,9 +922,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
     setState(() => _isPrinting = true);
     try {
       final Uint8List bytes = widget.fileType == FilePreviewType.pdf
-          ? (_pdfBytes ??
-                widget.bytes ??
-                await widget.file!.readAsBytes())
+          ? await _outputBytes()
           : await _generateCsvPdfForPrint();
 
       // Stop the spinner before opening system print UI.
@@ -815,14 +936,18 @@ class _FilePreviewPageState extends State<FilePreviewPage>
       } else if (widget.fileType == FilePreviewType.pdf) {
         await Printing.layoutPdf(
           onLayout: (format) async {
-            final rebuild = widget.rebuildPdfForPrint;
+            final rebuild =
+                widget.source?.bytesFor ?? widget.rebuildPdfForPrint;
             if (rebuild != null) {
               return rebuild(format);
             }
             return bytes;
           },
           name: widget.fileName,
-          format: widget.printPageFormat ?? PdfPageFormat.standard,
+          format:
+              widget.source?.pageFormat ??
+              widget.printPageFormat ??
+              PdfPageFormat.standard,
         );
       } else {
         await Printing.layoutPdf(
@@ -1667,7 +1792,10 @@ class _FilePreviewPageState extends State<FilePreviewPage>
 
   String _getFileSizeString() {
     try {
-      final bytes = widget.file?.lengthSync() ?? widget.bytes?.length ?? 0;
+      final bytes = widget.file?.lengthSync() ??
+          widget.bytes?.length ??
+          _pdfBytes?.length ??
+          0;
       if (bytes < 1024) return '$bytes B';
       if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
       return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
@@ -1676,7 +1804,22 @@ class _FilePreviewPageState extends State<FilePreviewPage>
     }
   }
 
+  /// Quiet placeholder for the moment a bill is being built.
+  Widget _buildBlankPaper() => ColoredBox(
+    color: _pdfCanvasColor,
+    child: Center(
+      child: SizedBox.square(
+        dimension: 26,
+        child: CircularProgressIndicator(
+          strokeWidth: 2.5,
+          color: AppColors.action(context),
+        ),
+      ),
+    ),
+  );
+
   Widget _buildLoadingState() {
+    if (widget.source != null) return _buildBlankPaper();
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -1785,8 +1928,11 @@ class _FilePreviewPageState extends State<FilePreviewPage>
       return buildWebPdfView(_pdfBytes!);
     }
 
-    if (_isRenderingPdf) {
-      return _buildPdfRenderingProgress();
+    // The first page is shown while later ones are still being drawn.
+    if (_isRenderingPdf && _renderedPages.isEmpty) {
+      return widget.source != null
+          ? _buildBlankPaper()
+          : _buildPdfRenderingProgress();
     }
 
     if (_renderedPages.isEmpty) {
@@ -1830,7 +1976,6 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               onPressed: () {
                 setState(() {
                   _isRenderingPdf = true;
-                  _renderedPages.clear();
                   _pagesRendered = 0;
                 });
                 _renderPdfPages();
@@ -1861,14 +2006,11 @@ class _FilePreviewPageState extends State<FilePreviewPage>
       builder: (context, constraints) {
         final pageChildren = <Widget>[
           for (var i = 0; i < _renderedPages.length; i++)
-            if (_renderedPages[i] == null)
-              _buildPagePlaceholder(i + 1)
-            else
-              _buildPdfPage(
-                _renderedPages[i]!,
-                i + 1,
-                viewportWidth: constraints.maxWidth,
-              ),
+            _buildPdfPage(
+              _renderedPages[i],
+              i + 1,
+              viewportWidth: constraints.maxWidth,
+            ),
         ];
 
         final fittedChildren = widget.fitPage
@@ -2092,7 +2234,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
   }
 
   Widget _buildPdfPage(
-    Uint8List pageBytes,
+    _PreviewPage page,
     int pageNumber, {
     double? viewportWidth,
   }) {
@@ -2113,15 +2255,23 @@ class _FilePreviewPageState extends State<FilePreviewPage>
           borderRadius: BorderRadius.circular(8),
           child: ColoredBox(
             color: _pdfPaperColor,
-            child: Image.memory(
-              pageBytes,
-              fit: fit,
-              width: width,
-              height: height,
-              gaplessPlayback: true,
-              errorBuilder: (context, error, stackTrace) =>
-                  _pdfPageError(pageNumber),
-            ),
+            child: page.image != null
+                ? RawImage(
+                    image: page.image,
+                    fit: fit,
+                    width: width,
+                    height: height,
+                    filterQuality: FilterQuality.medium,
+                  )
+                : Image.memory(
+                    page.png!,
+                    fit: fit,
+                    width: width,
+                    height: height,
+                    gaplessPlayback: true,
+                    errorBuilder: (context, error, stackTrace) =>
+                        _pdfPageError(pageNumber),
+                  ),
           ),
         ),
       );
@@ -2193,44 +2343,6 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildPagePlaceholder(int pageNumber) {
-    return Container(
-      margin: EdgeInsets.only(bottom: 12),
-      height: 400,
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.05),
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CircularProgressIndicator(
-              color: AppColors.accent(context),
-              strokeWidth: 2,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Loading page $pageNumber...',
-              style: AppTextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 12,
-                color: AppColors.mutedText(context),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -147,6 +147,8 @@ As a shop owner or employee, I want my shop's name, address and payment QR on th
 Acceptance criteria:
 - Success: Given a good connection, when I print, then the newest shop details from the server are used.
 - Success (slow or no connection): Given the server does not answer within 800 milliseconds, when I print, then the shop details already on the device are used.
+- Success (preview first): Given the app already has the shop details in memory, when I open a bill or quotation preview, then the bill is shown with them while the server is asked. If something changed, such as the UPI ID, QR or address, the bill is drawn again.
+- Success (print waits): Given the preview is open and the check is still running, when I tap Print, Share or WhatsApp, then that waits for the check and uses the corrected bill.
 - Success (picture): Given a logo, signature or QR picture that cannot be read, when I print, then the bill is printed without that picture.
 - Validation: None in code.
 - Errors: Given the server gives an error, when I print, then the shop details on the device are used.
@@ -156,11 +158,14 @@ Acceptance criteria:
 Business rules:
 - Order: server for 800 milliseconds, details in memory, copy saved on the device (up to 2 seconds), server for up to 10 more seconds, empty shop.
 - Used for the preview from Billing, Invoices, bill details and quotations, for sharing and Bluetooth printing from Return Bill, for the receipt after a QR payment of a bill, on the page of one event or order for share and print, and in the list of events and orders for preview, share, print and the report.
+- Showing the bill first and checking after applies to the previews from Billing, Invoices, bill details and quotations and to the receipt after a QR payment. The other prints wait for the check first.
+- Any difference in the saved shop details, except the save time, makes the bill be drawn again.
+- An answer that comes later than 800 milliseconds is used for the next bill, not for this one.
 - For printing, a logo or signature is reduced to at most 400 pixels and a QR picture to at most 800. The saved shop pictures do not change.
 
-Source: `lib/features/shop/data/repositories/shop_repository.dart` (`ShopRepository.getShopDetailsForPrint`, `resolveForPrint`), `lib/core/printing/shop_print_images.dart` (`ShopPrintImages.prepare`), `lib/features/shop/domain/entities/shop.dart` (`Shop.empty`)
+Source: `lib/features/shop/data/repositories/shop_repository.dart` (`ShopRepository.getShopDetailsForPrint`, `getShopDetailsForPreview`, `printsSame`, `resolveForPrint`), `lib/core/printing/bill_pdf_source.dart` (`BillPdfSource.refreshed`), `lib/common_widgets/file_preview_page.dart` (`FilePreviewPage`), `lib/core/printing/shop_print_images.dart` (`ShopPrintImages.prepare`), `lib/features/shop/domain/entities/shop.dart` (`Shop.empty`)
 
-Inventory IDs: INV-PRNT-018, INV-PRNT-019
+Inventory IDs: INV-PRNT-018, INV-PRNT-019, INV-PRNT-023, INV-PRNT-024
 
 ### US-PRNT-007: Open the bill PDF without a long wait
 Status: Implemented
@@ -168,19 +173,26 @@ Status: Implemented
 As a shop owner or employee, I want the bill PDF to open quickly and to be able to try again, so that the customer does not have to wait.
 
 Acceptance criteria:
-- Success: Given a saved bill, when I tap print, then the preview opens as soon as the PDF is ready.
-- Success (again): Given an earlier try is still running, when I try again for the same bill, then a new PDF is made.
-- Validation: None in code.
-- Errors: Given the PDF takes longer than 90 seconds, when the time is over, then an error message is shown. This applies to Billing, Invoices, bill details and quotations.
+- Success: Given a saved bill or a quotation, when I tap print or preview, then the preview page opens at once with a small progress circle, and the bill appears as soon as it is made.
+- Success (new bill): Given a new bill on the billing page, when I tap Print, then the bill and its payment are saved first and then the preview opens at once.
+- Success (long bill): Given a bill of several pages, when the first page is drawn, then it is shown while the others are still being drawn.
+- Success (again): Given I closed the preview, when I open the same bill again, then a new PDF is made.
+- Validation: Given the preview is already opening, when I tap print again, then the second tap is ignored.
+- Errors: Given the PDF cannot be made or takes longer than 90 seconds, when that happens, then the preview shows the heading "Unable to load preview", below it "Failed to generate PDF" in the app language with a short reason, and a Retry button. The heading and the button are always in English (see Q-041).
+- Errors: Given the shop details changed and the corrected bill cannot be made, when that happens, then the same error replaces the bill, so the old one cannot be printed.
 - Empty states: Given the column settings are not on the device yet, when I print, then the app waits at most 2 seconds for them and then continues.
 - Permissions: None in code.
 
 Business rules:
-- In the list of events and orders, making the PDF may take 30 seconds and finishing it 15 seconds.
+- This applies to Billing, Invoices, bill details, quotations and the receipt after a QR payment.
+- When Billing or Invoices opens, the fonts, app logo and shop pictures are made ready, so that the first bill is also quick.
+- The bill is made only once for the preview and for printing, unless the shop details changed or a POS receipt is printed on other paper.
+- A PDF file is saved in the app's folder only when the bill is shared or sent by WhatsApp. On a computer, printing makes a temporary file. In a web browser no file is saved this way.
+- Events and orders are not part of this: their preview opens when the PDF is ready. In their list, making the PDF may take 30 seconds and finishing it 15 seconds.
 - The preview of a bill on the screen is drawn to suit the screen, between 150 and 300 dots per inch. The PDF itself is not affected.
 - The app logo at the bottom of a PDF is stored small, so an A4 bill file stays small.
 - Each saved PDF gets its own file name.
 
-Source: `lib/core/printing/services/pdf_bill_service.dart` (`PdfBillService.savePdfToFile`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._showBillPdfPreview`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`_BillsListPageState._printBill`), `lib/features/quotation/data/services/quotation_print_service.dart` (`QuotationPrintService.showQuotationPdfPreview`), `lib/features/event_order/presentation/pages/event_order_list_page.dart` (`EventOrderListPage`), `lib/core/printing/services/print_bill_custom_fields_enricher.dart` (`PrintBillCustomFieldsEnricher.apply`), `lib/common_widgets/file_preview_page.dart` (`pdfPreviewDpi`), `lib/core/printing/report_branding_footer.dart` (`ReportBrandingFooter.ensureLogoLoaded`)
+Source: `lib/core/printing/bill_pdf_source.dart` (`BillPdfSource`), `lib/features/billing/presentation/bill_pdf_preview.dart` (`openBillPdfPreview`), `lib/core/printing/services/pdf_bill_service.dart` (`PdfBillService.writePdfFile`, `posPageFormat`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._showBillPdfPreview`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`_BillsListPageState._printBill`, `_BillDetailsDialogState._showPdfPreview`), `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`_openPaymentReceiptPreview`), `lib/features/quotation/data/services/quotation_print_service.dart` (`QuotationPrintService.showQuotationPdfPreview`), `lib/features/event_order/presentation/pages/event_order_list_page.dart` (`EventOrderListPage`), `lib/core/printing/services/print_bill_custom_fields_enricher.dart` (`PrintBillCustomFieldsEnricher.apply`), `lib/common_widgets/file_preview_page.dart` (`FilePreviewPage`, `PdfPreviewSource`, `pdfPreviewDpi`), `lib/core/printing/report_branding_footer.dart` (`ReportBrandingFooter.ensureLogoLoaded`)
 
-Inventory IDs: INV-PRNT-020, INV-PRNT-021, INV-PRNT-022
+Inventory IDs: INV-PRNT-020, INV-PRNT-021, INV-PRNT-022, INV-PRNT-025, INV-PRNT-026, INV-PRNT-027

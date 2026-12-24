@@ -710,6 +710,18 @@ class HindiLocalization {
   static const String themeSampleTotal = 'कुल योग';
   static const String receivedQrAlreadyRecorded =
       'यह राशि पहले ही दर्ज है। कोई नई भुगतान प्रविष्टि नहीं होगी।';
+  static const String scanToPay =
+      'स्कैन करके भुगतान करें';
+  static const String scanAnyUpiAmountFilled =
+      'किसी भी UPI ऐप से स्कैन करें · राशि पहले से भरी है';
+  static const String copyLabel =
+      'कॉपी करें';
+  static const String shareQr =
+      'QR साझा करें';
+  static const String markAmountReceivedTemplate =
+      '{amount} प्राप्त दर्ज करें';
+  static const String shareQrFailed =
+      'QR साझा नहीं हो सका';
   static const String scanQrToPayBillAmount =
       'यह QR स्कैन करें — भुगतान राशि पहले से भरी हुई है';
   static const String scanShopQrAndPayAmount =

@@ -23,6 +23,8 @@ import 'package:c_billing/features/customer/offline/controllers/customer_transac
 import 'package:c_billing/features/billing/data/services/bill_sync_service.dart';
 import 'package:c_billing/features/billing/data/services/bill_report_pdf_generator.dart';
 import 'package:c_billing/common_widgets/file_preview_page.dart';
+import 'package:c_billing/core/printing/bill_pdf_source.dart';
+import 'package:c_billing/features/billing/presentation/bill_pdf_preview.dart';
 import 'package:c_billing/features/billing/presentation/widgets/bill_payment_qr_sheet.dart';
 import 'package:c_billing/features/billing/presentation/widgets/billing_line_item_widgets.dart';
 import 'package:c_billing/features/billing/presentation/pages/bill_report_settings_page.dart';
@@ -63,10 +65,7 @@ class _BillsListPageState extends State<BillsListPage>
   late AppLocalizations _localizations;
 
   final _printerService = PosPrinterService();
-  final _pdfService = PdfBillService();
   late ShopRepository _shopRepository;
-  String? _printingBillId;
-  bool _isProcessingPdf = false;
   bool _isGeneratingReport = false;
   bool _isPharmacy = false;
 
@@ -149,6 +148,7 @@ class _BillsListPageState extends State<BillsListPage>
   Future<void> _loadPharmacyFlag() async {
     try {
       final shop = await _shopRepository.getShopDetails();
+      unawaited(BillPdfSource.warmUp(shop));
       if (!mounted) return;
       setState(() => _isPharmacy = shop.isPharmacy);
     } catch (_) {}
@@ -190,149 +190,26 @@ class _BillsListPageState extends State<BillsListPage>
     return PrintBillData.fromBill(bill, totalDueAmount: totalDueAmount);
   }
 
+  bool _previewOpen = false;
+
   Future<void> _printBill(Bill bill) async {
-    // Prevent multiple simultaneous print operations
-    if (_printingBillId != null || _isProcessingPdf) return;
-
-    // Set the printing bill ID to show loading indicator on that specific card
-    setState(() {
-      _printingBillId = bill.id;
-      _isProcessingPdf = true;
-    });
-
+    if (_previewOpen) return;
+    _previewOpen = true;
     try {
-      debugPrint(
-        '[BillsListPage] Starting PDF preview for bill: ${bill.billNumber}',
-      );
-      final printData = _createPrintBillData(bill);
-
-      debugPrint('[BillsListPage] Fetching shop details...');
-      // Current shop QR / UPI without waiting on a slow connection.
-      final shop = await _shopRepository.getShopDetailsForPrint();
-      debugPrint(
-        '[BillsListPage] Got shop: ${shop.shopName}, '
-        'qr=${shop.qrCodeBase64?.isNotEmpty == true}, '
-        'upi=${shop.upiId?.isNotEmpty == true}',
-      );
-
-      debugPrint('[BillsListPage] Generating PDF file...');
-      final printPageFormat = await _pdfService.resolvePrintPageFormat(
-        printData,
-      );
-      if (kIsWeb) {
-        final bytes = await _pdfService
-            .buildPdfBytes(billData: printData, shopDetails: shop)
-            .timeout(
-              const Duration(seconds: 90),
-              onTimeout: () => throw Exception('PDF generation timed out'),
-            );
-        if (!mounted) return;
-        setState(() {
-          _printingBillId = null;
-          _isProcessingPdf = false;
-        });
-        await FilePreviewPage.open(
-          context,
-          bytes: bytes,
-          fileName: '${_localizations.bills} - ${bill.billNumber}',
-          fileType: FilePreviewType.pdf,
-          subtitle: DateFormat('dd MMM yyyy, hh:mm a').format(bill.billDate),
-          customerPhone: bill.customerContact,
-          onViewPaymentQr: () => showBillPaymentQrSheet(
-            context: context,
-            bill: bill,
-            shopRepository: _shopRepository,
-          ),
-          printPageFormat: printPageFormat,
-          rebuildPdfForPrint: (format) =>
-              _pdfService.buildPdfBytesForPageFormat(
-                billData: printData,
-                shopDetails: shop,
-                pageFormat: format,
-              ),
-          details: FilePreviewDetails(
-            title: 'Bill preview',
-            documentNo: bill.billNumber,
-            dateLabel: DateFormat('dd MMM yyyy, hh:mm a').format(bill.billDate),
-            customer: (bill.customerName?.trim().isNotEmpty ?? false)
-                ? bill.customerName!.trim()
-                : 'Walk-in customer',
-            itemsQty: '${bill.items.length} · ${bill.totalQuantity}',
-            amount: '₹${bill.finalAmount.toStringAsFixed(2)}',
-            extras: billPreviewPaymentExtras(_localizations, bill),
-          ),
-        );
-        return;
-      }
-      final file = await _pdfService
-          .savePdfToFile(billData: printData, shopDetails: shop)
-          .timeout(
-            const Duration(seconds: 90),
-            onTimeout: () => throw Exception('PDF generation timed out'),
-          );
-      debugPrint('[BillsListPage] PDF saved to: ${file.path}');
-
-      if (!mounted) {
-        debugPrint('[BillsListPage] Widget not mounted, returning');
-        return;
-      }
-
-      // Hide loading before navigation
-      setState(() {
-        _printingBillId = null;
-        _isProcessingPdf = false;
-      });
-
-      debugPrint('[BillsListPage] Navigating to FilePreviewPage...');
-      await FilePreviewPage.open(
-        context,
-        file: file,
-        fileName: '${_localizations.bills} - ${bill.billNumber}',
-        fileType: FilePreviewType.pdf,
-        subtitle: DateFormat('dd MMM yyyy, hh:mm a').format(bill.billDate),
-        customerPhone: bill.customerContact,
+      await openBillPdfPreview(
+        context: context,
+        bill: bill,
+        printData: _createPrintBillData(bill),
+        shopRepository: _shopRepository,
+        localizations: _localizations,
         onViewPaymentQr: () => showBillPaymentQrSheet(
           context: context,
           bill: bill,
           shopRepository: _shopRepository,
         ),
-        printPageFormat: printPageFormat,
-        rebuildPdfForPrint: (format) => _pdfService.buildPdfBytesForPageFormat(
-          billData: printData,
-          shopDetails: shop,
-          pageFormat: format,
-        ),
-        details: FilePreviewDetails(
-          title: 'Bill preview',
-          documentNo: bill.billNumber,
-          dateLabel: DateFormat('dd MMM yyyy, hh:mm a').format(bill.billDate),
-          customer: (bill.customerName?.trim().isNotEmpty ?? false)
-              ? bill.customerName!.trim()
-              : 'Walk-in customer',
-          itemsQty: '${bill.items.length} · ${bill.totalQuantity}',
-          amount: '₹${bill.finalAmount.toStringAsFixed(2)}',
-          extras: billPreviewPaymentExtras(_localizations, bill),
-        ),
       );
-      debugPrint('[BillsListPage] Returned from FilePreviewPage');
-    } catch (e, stack) {
-      debugPrint('[BillsListPage] ERROR generating PDF preview: $e');
-      debugPrint('[BillsListPage] Stack trace: $stack');
-      if (mounted) {
-        GlassyToast.show(
-          context,
-          '${_localizations.errorGeneratingPdf}: ${GlassyToastStyle.userFacingMessage(e)}',
-          isError: true,
-        );
-      }
     } finally {
-      debugPrint('[BillsListPage] Finally block - resetting state');
-      if (mounted) {
-        setState(() {
-          _printingBillId = null;
-          _isProcessingPdf = false;
-        });
-      }
+      _previewOpen = false;
     }
   }
 
@@ -867,55 +744,6 @@ class _BillsListPageState extends State<BillsListPage>
                           ),
                         ),
                       ),
-                // Loading overlay for PDF operations
-                if (_isProcessingPdf)
-                  Container(
-                    color: AppTheme.black.withValues(alpha: 0.3),
-                    child: Center(
-                      child: Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 32,
-                          vertical: 24,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.card(context),
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppTheme.black.withValues(alpha: 0.15),
-                              blurRadius: 20,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SizedBox(
-                              width: 40,
-                              height: 40,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 3,
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  AppColors.action(context),
-                                ),
-                              ),
-                            ),
-                            SizedBox(height: 16),
-                            Text(
-                              '${_localizations.preparingPdf}...',
-                              style: AppTextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.accent(context),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
               ],
             ),
           ),
@@ -1526,24 +1354,7 @@ class _BillsListPageState extends State<BillsListPage>
                           ),
                         ),
                         const SizedBox(width: 8),
-                        _printingBillId == bill.id
-                            ? SizedBox(
-                                width: 34,
-                                height: 34,
-                                child: Center(
-                                  child: SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                        AppColors.action(context),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              )
-                            : GestureDetector(
+                        GestureDetector(
                                 onTap: () => _printBill(bill),
                                 child: Container(
                                   width: 34,
@@ -1823,12 +1634,10 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
   // Paid money already handed back for returns on this bill (from the ledger).
   double _cashRefund = 0;
   bool _includeReturnsInPrint = true;
-  bool _isGeneratingPdf = false;
   late AppLocalizations _localizations;
   late AnimationController _animController;
   late Animation<double> _fadeAnimation;
   late Animation<Offset> _slideAnimation;
-  final _pdfService = PdfBillService();
   final _shopRepository = ShopRepository();
 
   @override
@@ -2801,166 +2610,26 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
     );
   }
 
-  static bool _globalPdfGenerationInProgress = false;
+  bool _previewOpen = false;
 
   Future<void> _showPdfPreview() async {
-    // Prevent multiple simultaneous PDF generations globally
-    if (_globalPdfGenerationInProgress || _isGeneratingPdf) {
-      debugPrint(
-        '[BillDetailsDialog] PDF generation already in progress, ignoring request',
-      );
-      return;
-    }
-
-    debugPrint(
-      '[BillDetailsDialog] Starting PDF preview for bill: ${_bill.billNumber}',
-    );
-    _globalPdfGenerationInProgress = true;
-    setState(() => _isGeneratingPdf = true);
-
+    if (_previewOpen) return;
+    _previewOpen = true;
     try {
-      debugPrint('[BillDetailsDialog] Creating print data...');
-      final printData = _createPrintData();
-
-      debugPrint('[BillDetailsDialog] Fetching shop details...');
-      // Current shop QR / UPI without waiting on a slow connection.
-      final shop = await _shopRepository.getShopDetailsForPrint();
-      debugPrint(
-        '[BillDetailsDialog] Got shop: ${shop.shopName}, '
-        'qr=${shop.qrCodeBase64?.isNotEmpty == true}, '
-        'upi=${shop.upiId?.isNotEmpty == true}',
-      );
-
-      debugPrint('[BillDetailsDialog] Generating PDF file...');
-      final printPageFormat = await _pdfService.resolvePrintPageFormat(
-        printData,
-      );
-      if (kIsWeb) {
-        final bytes = await _pdfService
-            .buildPdfBytes(billData: printData, shopDetails: shop)
-            .timeout(
-              const Duration(seconds: 90),
-              onTimeout: () =>
-                  throw Exception('PDF generation timed out after 90 seconds'),
-            );
-        if (!mounted) return;
-        setState(() => _isGeneratingPdf = false);
-        await FilePreviewPage.open(
-          context,
-          bytes: bytes,
-          fileName: '${_localizations.bills} - ${_bill.billNumber}',
-          fileType: FilePreviewType.pdf,
-          subtitle: DateFormat('dd MMM yyyy, hh:mm a').format(_bill.billDate),
-          customerPhone: _bill.customerContact,
-          onViewPaymentQr: () => showBillPaymentQrSheet(
-            context: context,
-            bill: _bill,
-            shopRepository: _shopRepository,
-          ),
-          printPageFormat: printPageFormat,
-          rebuildPdfForPrint: (format) =>
-              _pdfService.buildPdfBytesForPageFormat(
-                billData: printData,
-                shopDetails: shop,
-                pageFormat: format,
-              ),
-          details: FilePreviewDetails(
-            title: 'Bill preview',
-            documentNo: _bill.billNumber,
-            dateLabel: DateFormat(
-              'dd MMM yyyy, hh:mm a',
-            ).format(_bill.billDate),
-            customer: (_bill.customerName?.trim().isNotEmpty ?? false)
-                ? _bill.customerName!.trim()
-                : 'Walk-in customer',
-            itemsQty: '${_bill.items.length} · ${_bill.totalQuantity}',
-            amount: '₹${_bill.finalAmount.toStringAsFixed(2)}',
-            extras: billPreviewPaymentExtras(_localizations, _bill),
-          ),
-        );
-        return;
-      }
-      final file = await _pdfService
-          .savePdfToFile(billData: printData, shopDetails: shop)
-          .timeout(
-            const Duration(seconds: 90),
-            onTimeout: () =>
-                throw Exception('PDF generation timed out after 90 seconds'),
-          );
-
-      // Validate file creation
-      if (!file.existsSync()) {
-        throw Exception('PDF file was not created successfully');
-      }
-
-      final fileSize = file.lengthSync();
-      if (fileSize == 0) {
-        throw Exception('PDF file is empty');
-      }
-
-      debugPrint('[BillDetailsDialog] PDF saved to: ${file.path}');
-      debugPrint('[BillDetailsDialog] File size: $fileSize bytes');
-
-      if (!mounted) {
-        debugPrint('[BillDetailsDialog] Widget not mounted, returning');
-        return;
-      }
-
-      // Reset state before navigation
-      setState(() => _isGeneratingPdf = false);
-
-      // Small delay to ensure state is updated
-      await Future.delayed(const Duration(milliseconds: 100));
-
-      if (!mounted) return;
-
-      debugPrint('[BillDetailsDialog] Navigating to FilePreviewPage...');
-      await FilePreviewPage.open(
-        context,
-        file: file,
-        fileName: '${_localizations.bills} - ${_bill.billNumber}',
-        fileType: FilePreviewType.pdf,
-        subtitle: DateFormat('dd MMM yyyy, hh:mm a').format(_bill.billDate),
-        customerPhone: _bill.customerContact,
+      await openBillPdfPreview(
+        context: context,
+        bill: _bill,
+        printData: _createPrintData(),
+        shopRepository: _shopRepository,
+        localizations: _localizations,
         onViewPaymentQr: () => showBillPaymentQrSheet(
           context: context,
           bill: _bill,
           shopRepository: _shopRepository,
         ),
-        printPageFormat: printPageFormat,
-        rebuildPdfForPrint: (format) => _pdfService.buildPdfBytesForPageFormat(
-          billData: printData,
-          shopDetails: shop,
-          pageFormat: format,
-        ),
-        details: FilePreviewDetails(
-          title: 'Bill preview',
-          documentNo: _bill.billNumber,
-          dateLabel: DateFormat('dd MMM yyyy, hh:mm a').format(_bill.billDate),
-          customer: (_bill.customerName?.trim().isNotEmpty ?? false)
-              ? _bill.customerName!.trim()
-              : 'Walk-in customer',
-          itemsQty: '${_bill.items.length} · ${_bill.totalQuantity}',
-          amount: '₹${_bill.finalAmount.toStringAsFixed(2)}',
-          extras: billPreviewPaymentExtras(_localizations, _bill),
-        ),
       );
-      debugPrint('[BillDetailsDialog] Returned from FilePreviewPage');
-    } catch (e, stack) {
-      debugPrint('[BillDetailsDialog] ERROR generating PDF: $e');
-      debugPrint('[BillDetailsDialog] Stack trace: $stack');
-
-      if (mounted) {
-        GlassyToast.show(
-          context,
-          '${_localizations.failedToGeneratePdf}: ${GlassyToastStyle.userFacingMessage(e)}',
-          isError: true,
-        );
-      }
     } finally {
-      debugPrint('[BillDetailsDialog] Finally block - resetting state');
-      _globalPdfGenerationInProgress = false;
-      if (mounted) setState(() => _isGeneratingPdf = false);
+      _previewOpen = false;
     }
   }
 
@@ -2977,14 +2646,10 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
           SizedBox(height: compact ? 8 : 10),
         ],
         _buildPremiumButton(
-          icon: _isGeneratingPdf
-              ? Icons.hourglass_empty_rounded
-              : Icons.preview_rounded,
-          label: _isGeneratingPdf
-              ? _localizations.generatingLabel
-              : _localizations.previewBill,
+          icon: Icons.preview_rounded,
+          label: _localizations.previewBill,
           isPrimary: true,
-          onTap: _isGeneratingPdf ? () {} : _showPdfPreview,
+          onTap: _showPdfPreview,
         ),
         SizedBox(height: compact ? 8 : 10),
         _buildPremiumButton(

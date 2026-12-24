@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:drift/drift.dart';
@@ -126,14 +128,19 @@ class EmployeeRepository {
       throw StateError('No active employee for token $tokenNumber');
     }
 
-    try {
-      await _employeesCol.doc(emp.id).set({
-        'points': FieldValue.increment(points),
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-    } catch (e) {
-      debugPrint('[EmployeeRepository] addSalesPoints remote failed: $e');
-    }
+    // Queued on this phone and sent by Firestore when online. Its future only
+    // ends when the server answers, which offline is never.
+    unawaited(
+      _employeesCol
+          .doc(emp.id)
+          .set({
+            'points': FieldValue.increment(points),
+            'updatedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true))
+          .catchError((Object e) {
+            debugPrint('[EmployeeRepository] addSalesPoints remote failed: $e');
+          }),
+    );
 
     final updated = emp.copyWith(
       points: emp.points + points,

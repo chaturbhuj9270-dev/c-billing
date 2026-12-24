@@ -80,6 +80,29 @@ class ShopRepository {
     );
   }
 
+  /// For a preview that opens at once: [first] is the copy already on this
+  /// phone, [current] the same server check as [getShopDetailsForPrint]. Wait
+  /// for [current] before anything is printed or shared.
+  ({Future<Shop> first, Future<Shop> current}) getShopDetailsForPreview() {
+    final cached = _cachedShop;
+    final current = getShopDetailsForPrint();
+    return (
+      first: cached == null || identical(cached, Shop.empty)
+          ? current
+          : Future.value(cached),
+      current: current,
+    );
+  }
+
+  /// True when both copies give the same printed document.
+  static bool printsSame(Shop a, Shop b) {
+    if (identical(a, b)) return true;
+    Map<String, dynamic> printed(Shop s) => s.toJson()
+      ..remove('id')
+      ..remove('updatedAt');
+    return mapEquals(printed(a), printed(b));
+  }
+
   @visibleForTesting
   static Future<Shop> resolveForPrint({
     required Future<Shop> server,

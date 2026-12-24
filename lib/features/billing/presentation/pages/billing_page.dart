@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:ui';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -61,7 +60,8 @@ import 'package:c_billing/features/company/presentation/pages/enhanced_company_p
 import 'package:c_billing/features/purchase_return/presentation/pages/purchase_return_screen.dart';
 import 'package:c_billing/features/event_order/presentation/pages/event_order_list_page.dart';
 import 'package:c_billing/features/dashboard/data/models/dashboard_data.dart';
-import 'package:c_billing/common_widgets/file_preview_page.dart';
+import 'package:c_billing/core/printing/bill_pdf_source.dart';
+import 'package:c_billing/features/billing/presentation/bill_pdf_preview.dart';
 import 'package:c_billing/features/billing/presentation/widgets/bill_payment_qr_sheet.dart';
 import 'package:c_billing/features/billing/offline/controllers/bill_offline_controller.dart';
 import 'package:c_billing/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart';
@@ -115,7 +115,6 @@ class _BillingPageState extends State<BillingPage> {
 
   // Printing services
   final _printerService = PosPrinterService();
-  final _pdfService = PdfBillService();
 
   final _customerNameController = TextEditingController();
   final _customerContactController = TextEditingController();
@@ -361,6 +360,7 @@ class _BillingPageState extends State<BillingPage> {
     );
     try {
       final shop = await _shopRepository.getShopDetails();
+      unawaited(BillPdfSource.warmUp(shop));
       _shopGstin = shop.gstNumber;
       _isCompositionDealer = shop.isCompositionDealer;
       _isPharmacy = shop.isPharmacy;
@@ -2210,20 +2210,7 @@ class _BillingPageState extends State<BillingPage> {
           pointsByToken[token] =
               (pointsByToken[token] ?? 0) + (item.sellingPrice * item.quantity);
         }
-        for (final entry in pointsByToken.entries) {
-          try {
-            await _employeeRepo.addSalesPoints(
-              tokenNumber: entry.key,
-              salesAmount: entry.value,
-              amount: _employeeTokenAmount,
-              tokenQty: _employeeTokenQty,
-            );
-          } catch (e) {
-            debugPrint(
-              '[Billing] Points for token ${entry.key} failed (non-blocking): $e',
-            );
-          }
-        }
+        _awardTokenPoints(pointsByToken);
       }
 
       // 5. Trigger background sync
@@ -2689,187 +2676,54 @@ class _BillingPageState extends State<BillingPage> {
     );
   }
 
+  /// Points are added after the bill, one bill at a time. They read the
+  /// employee from the server, so the printed bill never waits for them.
+  static Future<void> _pointsQueue = Future.value();
+
+  void _awardTokenPoints(Map<int, double> salesByToken) {
+    final repo = _employeeRepo;
+    final amount = _employeeTokenAmount;
+    final tokenQty = _employeeTokenQty;
+    _pointsQueue = _pointsQueue.then((_) async {
+      for (final entry in salesByToken.entries) {
+        try {
+          await repo.addSalesPoints(
+            tokenNumber: entry.key,
+            salesAmount: entry.value,
+            amount: amount,
+            tokenQty: tokenQty,
+          );
+        } catch (e) {
+          debugPrint(
+            '[Billing] Points for token ${entry.key} failed (non-blocking): $e',
+          );
+        }
+      }
+    });
+  }
+
   // Show bill PDF preview with share/print options (like purchase report)
-  static bool _pdfGenerationInProgress = false;
+  static bool _previewOpen = false;
 
   Future<void> _showBillPdfPreview(Bill bill) async {
-    // Prevent multiple simultaneous PDF generations globally
-    if (_pdfGenerationInProgress) {
-      debugPrint(
-        '[BillingPage] PDF generation already in progress globally, ignoring request',
-      );
-      return;
-    }
-
+    if (_previewOpen) return;
+    _previewOpen = true;
     try {
-      debugPrint(
-        '[BillingPage] Starting PDF preview for bill: ${bill.billNumber}',
-      );
-      _pdfGenerationInProgress = true;
-
-      // Show loading toast (non-blocking like purchase page)
-      if (mounted) {
-        GlassyToast.show(
-          context,
-          _localizations.preparingPdf,
-          icon: Icons.hourglass_top_rounded,
-        );
-      }
-
-      debugPrint('[BillingPage] Creating print data...');
-      final printData = _createPrintBillData(bill);
-      debugPrint(
-        '[BillingPage] Print data created: ${printData.items.length} items',
-      );
-
-      debugPrint('[BillingPage] Getting shop details...');
-      // Current shop QR / UPI without waiting on a slow connection.
-      final shop = await _shopRepository.getShopDetailsForPrint();
-      debugPrint(
-        '[BillingPage] Shop: ${shop.shopName}, '
-        'qr=${shop.qrCodeBase64?.isNotEmpty == true}, '
-        'upi=${shop.upiId?.isNotEmpty == true}',
-      );
-
-      debugPrint('[BillingPage] Generating PDF file...');
-      final printPageFormat = await _pdfService.resolvePrintPageFormat(
-        printData,
-      );
-      if (kIsWeb) {
-        final bytes = await _pdfService
-            .buildPdfBytes(billData: printData, shopDetails: shop)
-            .timeout(
-              const Duration(seconds: 90),
-              onTimeout: () =>
-                  throw Exception('PDF generation timed out after 90 seconds'),
-            );
-        if (mounted) GlassyToast.dismiss();
-        if (!mounted) return;
-        await FilePreviewPage.open(
-          context,
-          bytes: bytes,
-          fileName: '${_localizations.bills} - ${bill.billNumber}',
-          fileType: FilePreviewType.pdf,
-          subtitle: DateFormat('dd MMM yyyy, hh:mm a').format(bill.billDate),
-          customerPhone: bill.customerContact,
-          onViewPaymentQr: () => showBillPaymentQrSheet(
-            context: context,
-            bill: bill,
-            shopRepository: _shopRepository,
-            showReceived: true,
-          ),
-          printPageFormat: printPageFormat,
-          rebuildPdfForPrint: (format) =>
-              _pdfService.buildPdfBytesForPageFormat(
-                billData: printData,
-                shopDetails: shop,
-                pageFormat: format,
-              ),
-          details: FilePreviewDetails(
-            title: 'Bill preview',
-            documentNo: bill.billNumber,
-            dateLabel: DateFormat('dd MMM yyyy, hh:mm a').format(bill.billDate),
-            customer: (bill.customerName?.trim().isNotEmpty ?? false)
-                ? bill.customerName!.trim()
-                : 'Walk-in customer',
-            itemsQty: '${bill.items.length} · ${bill.totalQuantity}',
-            amount: '₹${bill.finalAmount.toStringAsFixed(2)}',
-            extras: billPreviewPaymentExtras(_localizations, bill),
-          ),
-        );
-        return;
-      }
-      final file = await _pdfService
-          .savePdfToFile(billData: printData, shopDetails: shop)
-          .timeout(
-            const Duration(seconds: 90),
-            onTimeout: () =>
-                throw Exception('PDF generation timed out after 90 seconds'),
-          );
-
-      // Validate file creation
-      if (!file.existsSync()) {
-        throw Exception('PDF file was not created successfully');
-      }
-
-      final fileSize = file.lengthSync();
-      if (fileSize == 0) {
-        throw Exception('PDF file is empty');
-      }
-
-      debugPrint('[BillingPage] PDF saved to: ${file.path}');
-      debugPrint('[BillingPage] File size: $fileSize bytes');
-
-      // Hide loading snackbar
-      if (mounted) {
-        GlassyToast.dismiss();
-      }
-
-      if (!mounted) {
-        debugPrint('[BillingPage] Widget not mounted, aborting');
-        return;
-      }
-
-      // Navigate to PDF preview
-      debugPrint('[BillingPage] Navigating to FilePreviewPage...');
-      await FilePreviewPage.open(
-        context,
-        file: file,
-        fileName: '${_localizations.bills} - ${bill.billNumber}',
-        fileType: FilePreviewType.pdf,
-        subtitle: DateFormat('dd MMM yyyy, hh:mm a').format(bill.billDate),
-        customerPhone: bill.customerContact,
+      await openBillPdfPreview(
+        context: context,
+        bill: bill,
+        printData: _createPrintBillData(bill),
+        shopRepository: _shopRepository,
+        localizations: _localizations,
         onViewPaymentQr: () => showBillPaymentQrSheet(
           context: context,
           bill: bill,
           shopRepository: _shopRepository,
           showReceived: true,
         ),
-        printPageFormat: printPageFormat,
-        rebuildPdfForPrint: (format) => _pdfService.buildPdfBytesForPageFormat(
-          billData: printData,
-          shopDetails: shop,
-          pageFormat: format,
-        ),
-        details: FilePreviewDetails(
-          title: 'Bill preview',
-          documentNo: bill.billNumber,
-          dateLabel: DateFormat('dd MMM yyyy, hh:mm a').format(bill.billDate),
-          customer: (bill.customerName?.trim().isNotEmpty ?? false)
-              ? bill.customerName!.trim()
-              : 'Walk-in customer',
-          itemsQty: '${bill.items.length} · ${bill.totalQuantity}',
-          amount: '₹${bill.finalAmount.toStringAsFixed(2)}',
-          extras: billPreviewPaymentExtras(_localizations, bill),
-        ),
       );
-      debugPrint('[BillingPage] Returned from FilePreviewPage');
-    } catch (e, stack) {
-      debugPrint('[BillingPage] ERROR generating PDF preview: $e');
-      debugPrint('[BillingPage] Stack trace: $stack');
-
-      // Hide loading snackbar
-      if (mounted) {
-        GlassyToast.dismiss();
-      }
-
-      // Small delay before showing error
-      await Future.delayed(const Duration(milliseconds: 300));
-
-      if (mounted) {
-        _showSnackbar(
-          '${_localizations.failedToGeneratePdf}: ${GlassyToastStyle.userFacingMessage(e)}',
-          isError: true,
-          action: SnackBarAction(
-            label: _localizations.retry,
-            textColor: AppTheme.white,
-            onPressed: () => _showBillPdfPreview(bill),
-          ),
-        );
-      }
     } finally {
-      debugPrint('[BillingPage] Resetting PDF generation state');
-      _pdfGenerationInProgress = false;
+      _previewOpen = false;
     }
   }
 

@@ -187,7 +187,7 @@
         "If addBillTransaction fails after processBill, billing rolls back FIFO stock via rollbackBillAfterFailedLedger, deletes the local bill, and surfaces the error — never keeps a silent bill with stock cut and no AR debit.",
         "Post-print payment apply treats the sheet amount as a credit against remaining pending (paymentCredit + absolutePaidAfterCredit), so a later payment cannot overwrite prior paid totals or double-credit the ledger.",
         "billAmountToPay prefers Bill.pendingAmount when > 0, so a SAVED partly paid bill QRs the balance due (never money already received), not the full finalAmount. Printed POS/Normal/thermal Scan to Pay uses billQrAmountToPay, the same amount as the pending view of View QR.",
-        "View QR amounts come from billQrAmountOptions: the billing screen preview (showReceived: true) opens on the received amount, Invoices opens on the pending amount, and a partly paid bill has a switch for both. The received amount is already recorded, so its view only offers Done; only the pending view has Payment Received. The printed QR stays on the balance due.",
+        "View QR amounts come from billQrAmountOptions: the billing screen preview (showReceived: true) opens on the received amount, Invoices opens on the pending amount, and a partly paid bill has a switch for both. The received amount is already recorded, so its view only offers Done; only the pending view has 'Mark ₹X as received' (_onPaymentReceived). Share QR and Print bill on the sheet record nothing, and an unsaved draft has no Print bill. The printed QR stays on the balance due.",
         "A pre-print draft QR never treats cart Full Payment as money already collected: if the draft pending is 0, billAmountToPay still asks for the unpaid bill total. Bill preview details list Paid Amount and Pending Amount beside the grand total.",
         "BillTaxSettings SharedPreferences keys are owner-scoped via TenantContext.dataOwnerIdOrNull (scopedPrefsKey) with legacy unscoped fallback on load; LocalUserDataGuard.clearAllUserData also calls BillTaxSettings.clearAllPrefs so logout cannot leak tax toggles across accounts.",
         "Composition dealer shops (shop.isCompositionDealer): billing _taxBreakdown returns null and GST mode stays noGst (banner compositionBillingNoGst). No full CMP-08/GSTR engine is invented on the billing screen.",
@@ -1351,6 +1351,7 @@
       "invariants": [
         "A Normal A4 bill, the event order A4 invoice and a POS receipt on A4 paper that do not fit one page continue on more pages (A4InvoicePages; item header row repeated). Never put variable-length content in a single fixed-height pw.Page: package:pdf then paints a blank page. A bill that fits keeps its one-page layout.",
         "Print / PDF taps use ShopRepository.getShopDetailsForPrint: server first for 800 ms so QR / UPI stay current, then the copy on the phone, and Shop.empty only when the shop was never loaded. Never wait on the network longer than that when a saved copy exists.",
+        "Bill, receipt and quotation previews open on the tap (FilePreviewPage.source = BillPdfSource) and build the PDF while on screen, first with the shop copy in memory (getShopDetailsForPreview). Printing, sharing and WhatsApp use FilePreviewPage._outputBytes, which waits for the server check of at most 800 ms and for the rebuilt copy when ShopRepository.printsSame is false. Never print or share the unchecked first copy.",
         "Shop logo / signature / QR go through ShopPrintImages.prepare before a bill PDF, so an unreadable image is skipped instead of failing the bill. The branding logo is reduced once in ReportBrandingFooter.ensureLogoLoaded.",
         "PdfBillService.resolvePdfFormat order: formatOverride, then quotation_type for quotations, then bill_type. Default 'pos'.",
         "The POS receipt (PdfBillService._buildBillContent and EscPosBillFormatter) has one layout for every document: shop name, address, Prop / Ph, GSTIN / D.L. No, black title bar (PrintBillData.receiptTitle: TAX INVOICE only when GST was charged), number + date, customer + phone, Item/Qty/Rate/Amount, one small line per item (receiptItemDetails: unit, batch, expiry, GST; company, HSN and MRP only when their Bill Print Settings column is on), Items / Qty / Subtotal, TOTAL, amount in words, Paid / Balance due (this bill) / Total due till date, Taxable and tax split (receiptTaxParts), QR + bank, terms, thank you. It is print only: every amount is read from the stored bill and PrintBillData.taxableAmount is derived from the stored tax. The A4 invoice keeps its own look and labels. New document kinds opt in through PrintBillData fields (formatOverride, documentTitle, numberLabelText, qrAmountOverride) instead of editing bill-only branches.",
@@ -1472,6 +1473,14 @@
           "contains": "IndicPdfTextProbe"
         },
         {
+          "file": "lib/core/printing/bill_pdf_source.dart",
+          "contains": "ShopRepository.printsSame(_shop, shop)"
+        },
+        {
+          "file": "lib/common_widgets/file_preview_page.dart",
+          "contains": "await source.refreshed() ?? bytes"
+        },
+        {
           "file": "lib/core/printing/services/pdf_bill_service.dart",
           "contains": "formatOverride"
         },
@@ -1554,6 +1563,7 @@
       ],
       "tests": [
         "test/regression/bill_pdf_speed_and_pages_test.dart",
+        "test/regression/bill_instant_preview_test.dart",
         "test/regression/pos_receipt_layout_test.dart",        "test/regression/print_bill_data_test.dart",
         "test/regression/bill_qr_amount_parity_test.dart",
         "test/regression/bill_print_totals_test.dart",
@@ -8292,7 +8302,8 @@
         "Bill Settings stores the sale amount and token qty. Missing values default to amount 1000 and token qty 1, matching the earlier fixed rule.",
         "Points = (line sale amount / configured amount) * token qty. A 3000 sale at amount 1000 and token qty 1 adds 3 points to that employee.",
         "Awarded points are stored on the employee and shown on the Employees page.",
-        "Token point awards run after the bill is saved and never write the customer ledger or change FIFO stock math."
+        "Token point awards run after the bill is saved and never write the customer ledger or change FIFO stock math.",
+        "The printed bill never waits for point awards (billing _pointsQueue, one bill at a time), and addSalesPoints never awaits the Firestore write: offline its future does not finish."
       ],
       "anchors": [
         {

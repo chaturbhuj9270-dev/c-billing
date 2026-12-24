@@ -23,6 +23,9 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-BILL-010 | Sell a product in any of its units | Implemented | [billing.md](billing.md) |
 | US-BILL-011 | Change the quantity of a bill line in sensible steps | Implemented | [billing.md](billing.md) |
 | US-BILL-012 | Keep the selling price within the MRP | Implemented | [billing.md](billing.md) |
+| US-BILL-013 | Add employee token points after a sale | Implemented | [billing.md](billing.md) |
+| US-BILL-014 | Send the payment QR to the customer | Implemented | [billing.md](billing.md) |
+| US-BILL-015 | Print the bill from the payment QR | Implemented | [billing.md](billing.md) |
 | US-PRNT-001 | Print Balance Due only when money is owed | Implemented | [printing.md](printing.md) |
 | US-PRNT-002 | Print a bill as a POS receipt | Implemented | [printing.md](printing.md) |
 | US-PRNT-003 | Print a bill in Marathi or Hindi | Implemented | [printing.md](printing.md) |
@@ -129,6 +132,11 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-BILL-045 | US-BILL-012 |
 | INV-BILL-046 | US-BILL-012 |
 | INV-BILL-047 | US-BILL-010 |
+| INV-BILL-048 | US-BILL-013 |
+| INV-BILL-049 | US-BILL-013 |
+| INV-BILL-050 | US-BILL-014 |
+| INV-BILL-051 | US-BILL-014 |
+| INV-BILL-052 | US-BILL-015 |
 | INV-PRNT-001 | US-PRNT-001 |
 | INV-PRNT-002 | US-PRNT-001 |
 | INV-PRNT-003 | US-PRNT-001 |
@@ -151,6 +159,11 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-PRNT-020 | US-PRNT-007 |
 | INV-PRNT-021 | US-PRNT-007 |
 | INV-PRNT-022 | US-PRNT-007 |
+| INV-PRNT-023 | US-PRNT-006 |
+| INV-PRNT-024 | US-PRNT-006 |
+| INV-PRNT-025 | US-PRNT-007 |
+| INV-PRNT-026 | US-PRNT-007 |
+| INV-PRNT-027 | US-PRNT-007 |
 | INV-CORE-001 | US-CORE-001 |
 | INV-CORE-002 | US-CORE-001 |
 | INV-CORE-003 | US-CORE-001 |
@@ -244,7 +257,7 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 | AUTH | Partly written: only email and password sign-in is covered. Needs GENERATE. |
 | SUB | Partly written: only the check during sign-in is covered. Needs GENERATE. |
 | DASH | Not generated yet. |
-| BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps and the MRP check are covered. Needs GENERATE. |
+| BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check and adding employee token points are covered. Needs GENERATE. |
 | CUST | Not generated yet. |
 | SUPP | Not generated yet. |
 | COMP | Not generated yet. |

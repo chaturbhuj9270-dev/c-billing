@@ -7,7 +7,7 @@
 | AUTH | `authentication.md` | Partial | Everything except email and password sign-in | 2026-12-23 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in | 2026-12-23 |
 | DASH | `dashboard.md` | Not started | Everything |  |
-| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps and the MRP check | 2026-12-24 |
+| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check and adding employee token points | 2026-12-24 |
 | CUST | `customer.md` | Not started | Everything |  |
 | SUPP | `supplier.md` | Not started | Everything |  |
 | COMP | `company.md` | Not started | Everything |  |
@@ -91,7 +91,7 @@
 | INV-BILL-024 | Dialog | Payment QR sheet | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-005 |
 | INV-BILL-025 | Validation | Shop needs a valid UPI ID | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-005 |
 | INV-BILL-026 | Calculation | QR amount for a saved bill | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-006 |
-| INV-BILL-027 | Button | Payment Received | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-006 |
+| INV-BILL-027 | Button | Mark ₹... as received (before: Payment Received) | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-006 |
 | INV-BILL-028 | Export | Bill Report PDF | `lib/features/billing/data/services/bill_report_pdf_generator.dart` | US-BILL-007 |
 | INV-BILL-029 | Business rule | Bill Total, Paid and Pending columns | `lib/features/billing/domain/utils/bill_report_table_columns.dart` | US-BILL-007 |
 | INV-BILL-030 | Calculation | Paid and Pending totals in the footer | `lib/features/billing/data/services/bill_report_pdf_generator.dart` | US-BILL-007 |
@@ -112,6 +112,11 @@
 | INV-BILL-045 | Validation | Price above the MRP when adding from Add Items | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-012 |
 | INV-BILL-046 | Validation | Price above the MRP when saving the bill | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-012 |
 | INV-BILL-047 | Button | Reset in the price window of a bill line | `lib/features/billing/presentation/widgets/billing_line_item_widgets.dart` | US-BILL-010 |
+| INV-BILL-048 | Background job | Employee token points added after the bill, one bill at a time | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-013 |
+| INV-BILL-049 | Service method | EmployeeRepository.addSalesPoints | `lib/features/employee/data/repositories/employee_repository.dart` | US-BILL-013 |
+| INV-BILL-050 | Button | Share QR in the payment QR sheet | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-014 |
+| INV-BILL-051 | Button | Copy the UPI ID in the payment QR sheet | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-014 |
+| INV-BILL-052 | Button | Print Bill in the payment QR sheet | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-015 |
 
 ## PRNT
 
@@ -136,9 +141,14 @@
 | INV-PRNT-017 | Business rule | Long POS receipt on A4 paper continues on more pages | `lib/core/printing/services/pdf_bill_service.dart` | US-PRNT-005 |
 | INV-PRNT-018 | Service method | ShopRepository.getShopDetailsForPrint | `lib/features/shop/data/repositories/shop_repository.dart` | US-PRNT-006 |
 | INV-PRNT-019 | Business rule | Logo, signature and QR picture made ready for printing | `lib/core/printing/shop_print_images.dart` | US-PRNT-006 |
-| INV-PRNT-020 | Service method | PdfBillService.savePdfToFile, also for a second try | `lib/core/printing/services/pdf_bill_service.dart` | US-PRNT-007 |
+| INV-PRNT-020 | Service method | PdfBillService.writePdfFile, only when a bill is shared | `lib/core/printing/services/pdf_bill_service.dart` | US-PRNT-007 |
 | INV-PRNT-021 | Business rule | Longest wait for the column settings before printing | `lib/core/printing/services/print_bill_custom_fields_enricher.dart` | US-PRNT-007 |
 | INV-PRNT-022 | Business rule | Sharpness of the PDF preview on the screen | `lib/common_widgets/file_preview_page.dart` | US-PRNT-007 |
+| INV-PRNT-023 | Service method | ShopRepository.getShopDetailsForPreview | `lib/features/shop/data/repositories/shop_repository.dart` | US-PRNT-006 |
+| INV-PRNT-024 | Business rule | Bill drawn again when shop details changed; print and share wait for the check | `lib/core/printing/bill_pdf_source.dart` | US-PRNT-006 |
+| INV-PRNT-025 | Loading state | Preview page opens before the bill is made | `lib/common_widgets/file_preview_page.dart` | US-PRNT-007 |
+| INV-PRNT-026 | Error state | Unable to load preview, with Retry | `lib/common_widgets/file_preview_page.dart` | US-PRNT-007 |
+| INV-PRNT-027 | Business rule | Fonts, logo and pictures made ready when a billing screen opens | `lib/core/printing/bill_pdf_source.dart` | US-PRNT-007 |
 
 ## CORE
 

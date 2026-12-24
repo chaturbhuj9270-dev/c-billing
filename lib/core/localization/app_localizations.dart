@@ -7045,6 +7045,76 @@ class AppLocalizations {
     }
   }
 
+  String get scanToPay {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanToPay;
+      case 'Marathi':
+        return MarathiLocalization.scanToPay;
+      default:
+        return EnglishLocalization.scanToPay;
+    }
+  }
+
+  String get scanAnyUpiAmountFilled {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scanAnyUpiAmountFilled;
+      case 'Marathi':
+        return MarathiLocalization.scanAnyUpiAmountFilled;
+      default:
+        return EnglishLocalization.scanAnyUpiAmountFilled;
+    }
+  }
+
+  String get copyLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.copyLabel;
+      case 'Marathi':
+        return MarathiLocalization.copyLabel;
+      default:
+        return EnglishLocalization.copyLabel;
+    }
+  }
+
+  String get shareQr {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.shareQr;
+      case 'Marathi':
+        return MarathiLocalization.shareQr;
+      default:
+        return EnglishLocalization.shareQr;
+    }
+  }
+
+  String get markAmountReceivedTemplate {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.markAmountReceivedTemplate;
+      case 'Marathi':
+        return MarathiLocalization.markAmountReceivedTemplate;
+      default:
+        return EnglishLocalization.markAmountReceivedTemplate;
+    }
+  }
+
+  String get shareQrFailed {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.shareQrFailed;
+      case 'Marathi':
+        return MarathiLocalization.shareQrFailed;
+      default:
+        return EnglishLocalization.shareQrFailed;
+    }
+  }
+
+  /// [amount] already carries the rupee sign.
+  String markAmountReceived(String amount) =>
+      markAmountReceivedTemplate.replaceAll('{amount}', amount);
+
   String get scanQrToPayBillAmount {
     switch (languageCode) {
       case 'Hindi':

@@ -707,6 +707,18 @@ class EnglishLocalization {
   static const String themeSampleTotal = 'Grand total';
   static const String receivedQrAlreadyRecorded =
       'This amount is already recorded. No new payment entry is made.';
+  static const String scanToPay =
+      'Scan to pay';
+  static const String scanAnyUpiAmountFilled =
+      'Scan with any UPI app · amount pre-filled';
+  static const String copyLabel =
+      'Copy';
+  static const String shareQr =
+      'Share QR';
+  static const String markAmountReceivedTemplate =
+      'Mark {amount} as received';
+  static const String shareQrFailed =
+      'Could not share the QR';
   static const String scanQrToPayBillAmount =
       'Scan this QR — amount is already filled for payment';
   static const String scanShopQrAndPayAmount =

@@ -145,6 +145,14 @@ class PdfBillService {
     return generateBillPdf(billData: billData, shopDetails: shopDetails);
   }
 
+  /// Page a POS receipt is drawn on for the chosen paper. Keeps roll height for
+  /// long receipts even when printing on A4 width.
+  static PdfPageFormat posPageFormat(PdfPageFormat format) => PdfPageFormat(
+    format.width,
+    format.height < PdfPageFormat.a4.height ? double.infinity : format.height,
+    marginAll: 0,
+  );
+
   // Generate a PDF document from bill data (POS receipt format).
   // [pageFormat] lets system print use the selected paper (e.g. A4) while
   // keeping the same POS layout stretched to that width. Default is 80mm roll.
@@ -166,17 +174,7 @@ class PdfBillService {
     final generateViaContact =
         prefs.getBool('bill_generate_via_contact') ?? false;
 
-    final format = pageFormat ?? PdfPageFormat.roll80;
-    // Keep roll height for long receipts even when printing on A4 width.
-    final resolvedFormat = PdfPageFormat(
-      format.width,
-      format.height == double.infinity
-          ? double.infinity
-          : (format.height < PdfPageFormat.a4.height
-                ? double.infinity
-                : format.height),
-      marginAll: 0,
-    );
+    final resolvedFormat = posPageFormat(pageFormat ?? PdfPageFormat.roll80);
 
     // package:pdf builds pages lazily in Document.save(). Keep the cache via
     // a local capture — clearing _indic in finally here caused Marathi □□□
@@ -2071,75 +2069,22 @@ class PdfBillService {
     return bytes;
   }
 
-  // Save PDF to file and return the file path
-  Future<File> savePdfToFile({
-    required PrintBillData billData,
-    required Shop shopDetails,
-  }) async {
-    final billId = billData.billNumber;
-
-    try {
-      debugPrint('[PdfBillService] savePdfToFile started for bill: $billId');
-
-      final format = await resolvePdfFormat(billData);
-      debugPrint('[PdfBillService] Document format: $format');
-
-      debugPrint('[PdfBillService] Generating PDF document...');
-      final pdf = await buildPdfDocument(
-        billData: billData,
-        shopDetails: shopDetails,
-      );
-      debugPrint('[PdfBillService] PDF document generated successfully');
-
-      debugPrint('[PdfBillService] Saving PDF bytes...');
-      final bytes = await pdf.save();
-      debugPrint('[PdfBillService] PDF bytes saved: ${bytes.length} bytes');
-
-      if (bytes.isEmpty) {
-        throw Exception('PDF generation failed: empty bytes');
-      }
-
-      debugPrint('[PdfBillService] Getting application documents directory...');
-      final dir = await getApplicationDocumentsDirectory();
-      debugPrint('[PdfBillService] Directory: ${dir.path}');
-
-      // Unique per call: a retry may overlap a job that is still running.
-      final timestamp =
-          '${DateTime.now().millisecondsSinceEpoch}_${_fileCounter++}';
-      final prefix = billData.isQuotation ? 'quotation' : 'bill';
-      final fileName =
-          '${prefix}_${billData.billNumber.replaceAll('/', '_')}_$timestamp.pdf';
-      final file = File('${dir.path}/$fileName');
-
-      debugPrint('[PdfBillService] Writing file to: ${file.path}');
-      await file.writeAsBytes(bytes, flush: true);
-
-      // Verify file was written successfully
-      if (!file.existsSync()) {
-        throw Exception('Failed to write PDF file to storage');
-      }
-
-      final actualSize = file.lengthSync();
-      if (actualSize == 0) {
-        throw Exception('PDF file was written but is empty');
-      }
-
-      if (actualSize != bytes.length) {
-        debugPrint(
-          '[PdfBillService] WARNING: File size mismatch. Expected: ${bytes.length}, Actual: $actualSize',
-        );
-      }
-
-      debugPrint(
-        '[PdfBillService] File written successfully: $actualSize bytes',
-      );
-
-      return file;
-    } catch (e, stack) {
-      debugPrint('[PdfBillService] ERROR in savePdfToFile: $e');
-      debugPrint('[PdfBillService] Stack trace: $stack');
-      rethrow;
+  /// Writes an already built PDF where other apps can be given it.
+  Future<File> writePdfFile(PrintBillData billData, Uint8List bytes) async {
+    final dir = await getApplicationDocumentsDirectory();
+    // Unique per call: a retry may overlap a job that is still running.
+    final timestamp =
+        '${DateTime.now().millisecondsSinceEpoch}_${_fileCounter++}';
+    final prefix = billData.isQuotation ? 'quotation' : 'bill';
+    final file = File(
+      '${dir.path}/${prefix}_'
+      '${billData.billNumber.replaceAll('/', '_')}_$timestamp.pdf',
+    );
+    await file.writeAsBytes(bytes, flush: true);
+    if (file.lengthSync() != bytes.length) {
+      throw Exception('PDF file was not written completely');
     }
+    return file;
   }
 
   // Share the bill as PDF via the system share sheet

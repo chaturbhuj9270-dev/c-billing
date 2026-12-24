@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-12-24 (UPDATE, payment QR of a bill)
+
+- Reason: the payment QR wasted space. It now has a larger QR and new buttons to share the QR and print the bill. Copying the UPI ID was already possible and is now written down. "Payment Received" is now "Mark ₹... as received".
+- Added: US-BILL-014, US-BILL-015
+- Updated: US-BILL-005, US-BILL-006, US-BILL-009
+- Removed: none
+- Questions: Q-042 added, Q-016 extended
+
+## 2026-12-24 (UPDATE, error message in the bill preview)
+
+- Reason: the message shown when a bill cannot be made is in the app language again, and unused code was removed.
+- Added: none
+- Updated: US-BILL-003, US-PRNT-007
+- Removed: none
+- Questions: Q-041 partly resolved
+
+## 2026-12-24 (UPDATE, bill preview opens at once)
+
+- Reason: after a tap on Print or Preview the app waited for the server, for a saved file and for employee token points. Now the preview opens first, and the bill is corrected if the shop details changed.
+- Added: US-BILL-013
+- Updated: US-BILL-003, US-PRNT-006, US-PRNT-007
+- Removed: none
+- Questions added: Q-040, Q-041
+
 ## 2026-12-24 (UPDATE, GST report and My GST)
 
 - Reason: a shop with sales saw "No sales in this period", because bills saved without GST were left out. My GST and the GST report now count every bill and contain workings for the returns. More prints use the quick loading of shop details, and the drug licence label is readable in Marathi and Hindi.

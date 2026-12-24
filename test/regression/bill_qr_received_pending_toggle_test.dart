@@ -145,12 +145,12 @@ void main() {
     await open(tester, Bill.fromBillEntity(entity), true);
 
     expect(qr(tester), contains('am=800.00'));
-    expect(find.text('Payment Received'), findsNothing);
+    expect(find.textContaining('as received'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey(pending)));
     await tester.pump();
     expect(qr(tester), contains('am=200.00'));
-    expect(find.text('Payment Received'), findsOneWidget);
+    expect(find.text('Mark ₹200 as received'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey(received)));
     await tester.pump();
@@ -185,6 +185,40 @@ void main() {
     await open(tester, stale, true);
     expect(find.byKey(const ValueKey(pending)), findsNothing);
     expect(qr(tester), contains('am=1000.00'));
-    expect(find.text('Payment Received'), findsNothing);
+    expect(find.textContaining('as received'), findsNothing);
+  });
+
+  testWidgets('header names the bill; a draft offers no Print bill', (
+    tester,
+  ) async {
+    final entity = (await tester.runAsync(savedBill))!;
+    final bill = Bill.fromBillEntity(entity);
+    await open(tester, bill, false);
+    expect(find.text('Scan to pay'), findsOneWidget);
+    expect(
+      find.text('${bill.billNumber} · Asha · Total ₹1000.00'),
+      findsOneWidget,
+    );
+    expect(find.text('Share QR'), findsOneWidget);
+    expect(find.text('Print Bill'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+
+    await open(
+      tester,
+      buildDraftBillForPaymentQr(
+        finalAmount: 1000,
+        totalAmount: 1000,
+        totalQuantity: 1,
+        pendingAmount: 1000,
+      ),
+      false,
+    );
+    expect(find.text('Total ₹1000.00'), findsOneWidget);
+    expect(find.text('Share QR'), findsOneWidget);
+    expect(find.text('Print Bill'), findsNothing);
+    expect(find.text('Done'), findsOneWidget);
   });
 }

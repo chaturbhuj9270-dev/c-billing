@@ -221,16 +221,23 @@ void main() {
     expect(dpi(null), 300); // other reports unchanged
   });
 
-  test('print flows use the quick shop lookup and no 15 s cut-off', () {
+  test('bill print flows open the preview first and build the bill in it', () {
     for (final path in [
       'lib/features/billing/presentation/pages/billing_page.dart',
       'lib/features/billing/presentation/pages/bills_list_page.dart',
-      'lib/features/quotation/data/services/quotation_print_service.dart',
+      'lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart',
     ]) {
       final source = File(path).readAsStringSync();
-      expect(source, contains('getShopDetailsForPrint()'), reason: path);
+      expect(source, contains('openBillPdfPreview('), reason: path);
+      expect(source, isNot(contains('savePdfToFile(')), reason: path);
       expect(source, isNot(contains('return Shop.empty')), reason: path);
     }
+    expect(
+      File(
+        'lib/features/quotation/data/services/quotation_print_service.dart',
+      ).readAsStringSync(),
+      contains('BillPdfSource('),
+    );
     expect(
       File(
         'lib/core/printing/services/pdf_bill_service.dart',

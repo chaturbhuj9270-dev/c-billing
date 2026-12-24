@@ -1,6 +1,6 @@
 # Billing (BILL)
 
-Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product and the MRP check are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, employee tokens, the bill list, bill details, returns, settings and the customer display are not written yet.
+Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check and adding employee token points after a sale are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the bill list, bill details, returns, settings and the customer display are not written yet.
 
 ### US-BILL-001: Record the payment before a bill is printed
 Status: Implemented
@@ -66,12 +66,12 @@ Acceptance criteria:
 - Validation: None in code. The checks before saving are in US-BILL-001 and US-BILL-002.
 - Errors: Given the ledger entry for the bill fails, when the bill is being saved, then the bill is deleted, its stock is put back, an error starting "Could not record the customer ledger for this bill" is shown and the cart stays.
 - Errors: Given the payment entry in the ledger fails, when the payment is recorded, then the bill goes back to its earlier paid amount, status and payment method, and US-BILL-004 applies.
-- Errors: Given the preview cannot be created, when the bill is already saved, then "Failed to generate PDF" with a Retry button appears and the bill stays saved.
+- Errors: Given the PDF cannot be made, when the bill is already saved, then the preview shows "Failed to generate PDF" with the reason and a Retry button, and the bill stays saved (US-PRNT-007).
 - Empty states: None in code.
 - Permissions: None in code beyond access to Billing.
 
 Business rules:
-- Order: save the bill as unpaid and take the stock, add the bill entry to the ledger, record the payment, add employee token points if used, clear the cart, open the preview.
+- Order: save the bill as unpaid and take the stock, add the bill entry to the ledger, record the payment, clear the cart, open the preview. Employee token points are added in the background and do not delay the preview (US-BILL-013).
 - Status: Paid when no more than 0.009 is pending; Partially paid when more than 0.009 is paid and more than 0.009 is pending; otherwise Pending.
 - A payment is never more than what is still pending on the bill, so recording a full payment twice adds one ledger entry.
 - With Pay later there is no payment entry.
@@ -123,10 +123,13 @@ Business rules:
 - Partial payment with no amount typed on the billing page asks for the whole total.
 - In the payment sheet the button is hidden while "Receiving now" is 0.009 or less.
 - The amount is part of the QR, with 2 decimals, in INR.
+- The sheet has the title "Scan to pay". Below it are the customer's name, if there is one, and the bill total. An unsaved bill has no bill number there.
+- The QR is as large as the phone allows, between 180 and 330 points, on a white card in every theme.
+- For an unsaved bill the buttons are "Share QR" (US-BILL-014) and Done. There is no "Print Bill".
 - While open, the same QR is shown on a paired customer display.
 - Showing the QR does not check that the money arrived.
 
-Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._showPrePrintPaymentQr`), `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`prePrintPaymentQrAmounts`, `buildDraftBillForPaymentQr`, `billAmountToPay`, `showBillPaymentQrSheet`), `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` (`_BillPostPrintPaymentSheetState.build`), `lib/core/printing/upi_payment_uri.dart` (`buildUpiPaymentUri`, `looksLikeUpiId`)
+Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._showPrePrintPaymentQr`), `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`prePrintPaymentQrAmounts`, `buildDraftBillForPaymentQr`, `billAmountToPay`, `showBillPaymentQrSheet`), `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` (`_BillPostPrintPaymentSheetState.build`), `lib/common_widgets/app_form_sheet.dart` (`AppFormSheetHeader`), `lib/core/printing/upi_payment_uri.dart` (`buildUpiPaymentUri`, `looksLikeUpiId`)
 
 Inventory IDs: INV-BILL-021, INV-BILL-022, INV-BILL-023, INV-BILL-024, INV-BILL-025
 
@@ -139,16 +142,18 @@ Acceptance criteria:
 - Success: Given a saved bill of 1000 with 800 paid, when I open its QR from Invoices (the bill list, the bill details or a preview opened from there), then the QR opens on Pending Amount and asks for 200.
 - Success (after billing): Given the preview that opens after saving that bill on the billing page, when I open its QR and switch to Pending Amount, then the QR asks for 200. It opens on the received amount first (US-BILL-009).
 - Success (unpaid): Given a saved bill with nothing paid, when I open its QR from either place, then it asks for the whole amount due and there is no switch.
-- Success (received): Given the QR for the pending amount, when I tap "Payment Received", then the bill becomes fully paid by UPI, the customer's ledger gets a payment for the amount due and a receipt preview opens.
+- Success (received): Given the QR for the pending amount, when I tap the button "Mark ₹200 as received", then the bill becomes fully paid by UPI, the customer's ledger gets a payment for the amount due and a receipt preview opens.
 - Validation: Given a fully paid bill, when I ask for its QR from Invoices, then "No amount to collect for this bill" appears.
 - Validation: Given the shop has no valid UPI ID, when I ask for the QR, then the message to add it in Shop Details appears.
-- Errors: Given the ledger entry fails, when I tap "Payment Received", then the bill goes back to its earlier payment, an error is shown and the QR stays open.
+- Errors: Given the ledger entry fails, when I tap "Mark ₹200 as received", then the bill goes back to its earlier payment, an error is shown and the QR stays open.
 - Empty states: None in code.
 - Permissions: Given I am an employee without access to Invoices, when I try to open the bill list from the menu, then it is not available to me.
 
 Business rules:
 - The amounts are read again from the saved bill each time the QR is opened, so money already collected is not asked for again. If the saved bill cannot be read, the amounts on the screen are used.
-- "Payment Received" is only offered for the pending amount. It always records the whole amount due; a smaller amount cannot be entered here.
+- "Mark ₹... as received" is only offered for the pending amount. It always records the whole amount due; a smaller amount cannot be entered here. The button shows the amount, without decimals when it is a whole number.
+- Below the title "Scan to pay" are the bill number, the customer's name, if there is one, and the bill total.
+- While the payment is being recorded, the switch, "Share QR" and "Print Bill" cannot be used.
 - The payment QR printed on the bill is separate and asks for the balance due.
 - The app does not check with the bank that the money arrived.
 - A bill without a customer gets no ledger entry.
@@ -222,7 +227,7 @@ Acceptance criteria:
 - Success (from Invoices): Given a partly paid bill opened from Invoices, when I open its QR, then it opens on Pending Amount and I can switch to Received Amount.
 - Success (fully paid): Given a fully paid bill in the preview after billing, when I open its QR, then it asks for the received amount and there is no switch.
 - Success (closing): Given the QR for the received amount, when I tap Done, then it closes and the bill and the customer's ledger stay the same.
-- Validation: Given the received amount is selected, when I look at the QR, then "This amount is already recorded. No new payment entry is made." is shown and there is no "Payment Received" button.
+- Validation: Given the received amount is selected, when I look at the QR, then "This amount is already recorded. No new payment entry is made." is shown and the main button is Done, not "Mark ₹... as received".
 - Validation: Given the shop has no valid UPI ID, when I ask for the QR, then the message to add it in Shop Details appears.
 - Errors: Given the QR image cannot be drawn, when the QR sheet opens, then a message is shown in its place.
 - Empty states: Given nothing was received, when I open the QR, then only the pending amount is offered (US-BILL-006).
@@ -231,7 +236,7 @@ Acceptance criteria:
 Business rules:
 - Received amount = everything recorded as paid on the bill, including later payments. An amount up to 0.009 counts as nothing.
 - The received amount is offered whatever the payment method of the bill is, also for cash (see Q-016).
-- Switching also changes the QR on a paired customer display. The switch is locked while "Payment Received" is being recorded.
+- Switching also changes the QR on a paired customer display. The switch is as wide as the sheet and is locked while a payment is being recorded.
 - The two QR codes of one bill have different payment references: the one for the received amount ends in "R".
 - The QR of an unsaved bill has one amount and no switch (US-BILL-005).
 
@@ -312,3 +317,73 @@ Business rules:
 Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._showAddItemsPopup`, `_saveBill`), `lib/features/billing/domain/utils/pharmacy_stock_policy.dart` (`PharmacyStockPolicy.exceedsMrp`, `clampToMrp`, `maxPricePerBase`)
 
 Inventory IDs: INV-BILL-045, INV-BILL-046
+
+### US-BILL-013: Add employee token points after a sale
+Status: Implemented
+
+As a shop owner, I want points to be added to the employee whose token is on a bill line, without holding up the bill, so that sales are credited and the customer does not wait.
+
+Acceptance criteria:
+- Success: Given employee tokens are on and a line of 3000 has token 5, when the bill is saved, then the active employee with token 5 gets 3 points at the default rate.
+- Success (no waiting): Given the server is slow or cannot be reached, when I save the bill, then the preview opens without waiting for the points.
+- Success (several bills): Given I save bills quickly one after the other, when the points are added, then this is done one bill at a time, in order.
+- Validation: Given a line has no token, when the bill is saved, then no points are added for it.
+- Errors: Given there is no active employee with that token or adding fails, when the bill is saved, then the bill stays saved, the points of the other tokens are still added and no message is shown (see Q-040).
+- Empty states: None in code.
+- Permissions: Same as the billing page.
+
+Business rules:
+- Points = sales of that token / sale amount x points per amount, rounded to 4 decimals. The defaults are 1000 and 1.
+- The sales of a token are selling price x quantity of its lines. The bill discount and extra charges are not used.
+- The employee is looked up on the server first, then on the device.
+- The new points are saved on the device at once and sent to the server when it can be reached.
+
+Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._saveBill`, `_awardTokenPoints`), `lib/features/employee/data/repositories/employee_repository.dart` (`EmployeeRepository.addSalesPoints`, `findByToken`), `lib/features/billing/domain/entities/employee_token_settings.dart` (`EmployeeTokenSettings`)
+
+Inventory IDs: INV-BILL-048, INV-BILL-049
+
+### US-BILL-014: Send the payment QR to the customer
+Status: Implemented
+
+As a shop owner or employee with access to invoices or billing, I want to send the QR or the UPI ID, so that a customer who is not at the counter can pay.
+
+Acceptance criteria:
+- Success: Given the payment QR is open, when I tap "Share QR", then the share window of the device opens with a picture of the amount and the QR.
+- Success (switch): Given a partly paid bill, when I choose Received Amount or Pending Amount and tap "Share QR", then the picture has the amount I chose.
+- Success (UPI ID): Given the payment QR is open, when I tap the UPI ID with "Copy", then the UPI ID is copied and "UPI ID copied" appears.
+- Validation: Given a picture is already being made, when I tap "Share QR" again, then nothing happens.
+- Errors: Given the picture cannot be made or shared, when I tap "Share QR", then "Could not share the QR" appears and the QR stays open.
+- Empty states: None in code.
+- Permissions: Same as US-BILL-005 for an unsaved bill and US-BILL-006 for a saved bill.
+
+Business rules:
+- Sharing and copying record no payment and change no bill or ledger entry.
+- The picture has the name of the amount, the amount, the QR and "Scan with any UPI app · amount pre-filled". It does not show the shop, the bill number or the UPI ID.
+- The note that a received amount is already recorded is not in the picture (see Q-016).
+- "Share QR" is offered for saved and unsaved bills. In a web browser it probably does not work (see Q-042).
+
+Source: `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`_BillPaymentQrSheetState._shareQr`, `_copyUpiId`, `_buildQrCard`)
+
+Inventory IDs: INV-BILL-050, INV-BILL-051
+
+### US-BILL-015: Print the bill from the payment QR
+Status: Implemented
+
+As a shop owner or employee with access to invoices or billing, I want to print the bill while its QR is open, so that I do not have to look for the bill again.
+
+Acceptance criteria:
+- Success: Given the QR of a saved bill, when I tap "Print Bill", then the bill preview opens above the QR (US-PRNT-007).
+- Success (going back): Given that preview, when I close it, then the QR is still open.
+- Validation: Given the QR of an unsaved bill, when I look at the buttons, then there is no "Print Bill".
+- Errors: Same as US-PRNT-007.
+- Empty states: None in code.
+- Permissions: Same as US-BILL-006.
+
+Business rules:
+- Printing here records no payment. The bill shows the paid and pending amounts it had when the QR was opened.
+- Returned items are always included, also when printing without returns was chosen in the bill details.
+- This preview has no button to open the QR again.
+
+Source: `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`_BillPaymentQrSheetState._printBill`, `_openBillPreview`), `lib/features/billing/presentation/bill_pdf_preview.dart` (`openBillPdfPreview`)
+
+Inventory IDs: INV-BILL-052

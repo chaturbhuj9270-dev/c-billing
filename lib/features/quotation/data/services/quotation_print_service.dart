@@ -1,12 +1,10 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../common_widgets/file_preview_page.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/printing/bill_pdf_source.dart';
 import '../../../../core/printing/models/print_bill_data.dart';
-import '../../../../core/printing/services/pdf_bill_service.dart';
-import '../../../../core/ui/glassy_toast.dart';
 import '../../../shop/data/repositories/shop_repository.dart';
 import '../../domain/entities/quotation.dart';
 
@@ -15,8 +13,7 @@ class QuotationPrintService {
   QuotationPrintService._();
   static final QuotationPrintService instance = QuotationPrintService._();
 
-  static bool _pdfGenerationInProgress = false;
-  final _pdfService = PdfBillService();
+  static bool _previewOpen = false;
   final _shopRepository = ShopRepository();
 
   PrintBillData createPrintData(Quotation quotation) {
@@ -88,113 +85,31 @@ class QuotationPrintService {
     required Quotation quotation,
     required AppLocalizations localizations,
   }) async {
-    if (_pdfGenerationInProgress) return;
-
-    _pdfGenerationInProgress = true;
+    if (_previewOpen) return;
+    _previewOpen = true;
     try {
-      if (context.mounted) {
-        GlassyToast.show(
-          context,
-          localizations.preparingPdf,
-          icon: Icons.hourglass_top_rounded,
-        );
-      }
-
-      final printData = createPrintData(quotation);
-      final shop = await _shopRepository.getShopDetailsForPrint();
-      final printPageFormat =
-          await _pdfService.resolvePrintPageFormat(printData);
-
-      if (kIsWeb) {
-        final bytes = await _pdfService
-            .buildPdfBytes(billData: printData, shopDetails: shop)
-            .timeout(
-              const Duration(seconds: 90),
-              onTimeout: () =>
-                  throw Exception('PDF generation timed out after 90 seconds'),
-            );
-        if (context.mounted) GlassyToast.dismiss();
-        if (!context.mounted) return;
-        await FilePreviewPage.open(
-          context,
-          bytes: bytes,
-          fileName:
-              '${localizations.quotation} - ${quotation.quotationNumber}',
-          fileType: FilePreviewType.pdf,
-          subtitle: DateFormat('dd MMM yyyy').format(quotation.referenceDate),
-          customerPhone: quotation.customerContact,
-          printPageFormat: printPageFormat,
-          rebuildPdfForPrint: (format) => _pdfService.buildPdfBytesForPageFormat(
-            billData: printData,
-            shopDetails: shop,
-            pageFormat: format,
-          ),
-          details: FilePreviewDetails(
-            title: 'Quotation preview',
-            documentNo: quotation.quotationNumber,
-            dateLabel:
-                DateFormat('dd MMM yyyy').format(quotation.referenceDate),
-            customer: quotation.customerName.trim().isNotEmpty
-                ? quotation.customerName.trim()
-                : 'Walk-in customer',
-            amount: '₹${quotation.totalAmount.toStringAsFixed(2)}',
-          ),
-        );
-        return;
-      }
-
-      final file = await _pdfService
-          .savePdfToFile(billData: printData, shopDetails: shop)
-          .timeout(
-            const Duration(seconds: 90),
-            onTimeout: () =>
-                throw Exception('PDF generation timed out after 90 seconds'),
-          );
-
-      if (!file.existsSync() || file.lengthSync() == 0) {
-        throw Exception('PDF file was not created successfully');
-      }
-
-      if (context.mounted) {
-        GlassyToast.dismiss();
-      }
-
-      if (!context.mounted) return;
-
+      final date = DateFormat('dd MMM yyyy').format(quotation.referenceDate);
+      final customer = quotation.customerName.trim();
       await FilePreviewPage.open(
         context,
-        file: file,
+        source: BillPdfSource(
+          billData: createPrintData(quotation),
+          shopRepository: _shopRepository,
+        ),
         fileName: '${localizations.quotation} - ${quotation.quotationNumber}',
         fileType: FilePreviewType.pdf,
-        subtitle: DateFormat('dd MMM yyyy').format(quotation.referenceDate),
+        subtitle: date,
         customerPhone: quotation.customerContact,
-        printPageFormat: printPageFormat,
-        rebuildPdfForPrint: (format) => _pdfService.buildPdfBytesForPageFormat(
-          billData: printData,
-          shopDetails: shop,
-          pageFormat: format,
-        ),
         details: FilePreviewDetails(
           title: 'Quotation preview',
           documentNo: quotation.quotationNumber,
-          dateLabel: DateFormat('dd MMM yyyy').format(quotation.referenceDate),
-          customer: quotation.customerName.trim().isNotEmpty
-              ? quotation.customerName.trim()
-              : 'Walk-in customer',
+          dateLabel: date,
+          customer: customer.isNotEmpty ? customer : 'Walk-in customer',
           amount: '₹${quotation.totalAmount.toStringAsFixed(2)}',
         ),
       );
-    } catch (e) {
-      if (context.mounted) {
-        GlassyToast.dismiss();
-        GlassyToast.show(
-          context,
-          '${localizations.failedToGeneratePdf}: $e',
-          isError: true,
-        );
-      }
     } finally {
-      _pdfGenerationInProgress = false;
+      _previewOpen = false;
     }
   }
 }

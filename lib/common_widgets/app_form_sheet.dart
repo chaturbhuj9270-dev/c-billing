@@ -15,7 +15,8 @@ Color appFormSheetHeaderColor(BuildContext context) {
 ///
 /// Canonical chrome extracted from the purchase-screen Add New Product sheet.
 class AppFormSheetHeader extends StatelessWidget {
-  final IconData icon;
+  /// Null hides the icon tile and uses the compact title bar.
+  final IconData? icon;
   final String title;
   final String? subtitle;
   final VoidCallback? onClose;
@@ -25,7 +26,7 @@ class AppFormSheetHeader extends StatelessWidget {
 
   const AppFormSheetHeader({
     super.key,
-    required this.icon,
+    this.icon,
     required this.title,
     this.subtitle,
     this.onClose,
@@ -38,10 +39,13 @@ class AppFormSheetHeader extends StatelessWidget {
     final closeVisible =
         showClose && !DesktopCanvas.isDesktopPlatform;
     final headerGreen = appFormSheetHeaderColor(context);
+    final compact = icon == null;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 14, 12, 18),
+      padding: compact
+          ? const EdgeInsets.fromLTRB(18, 10, 10, 10)
+          : const EdgeInsets.fromLTRB(18, 14, 12, 18),
       decoration: BoxDecoration(
         color: headerGreen,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
@@ -50,16 +54,18 @@ class AppFormSheetHeader extends StatelessWidget {
         bottom: false,
         child: Row(
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppTheme.white.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(12),
+            if (!compact) ...[
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppTheme.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: AppTheme.white, size: 22),
               ),
-              child: Icon(icon, color: AppTheme.white, size: 22),
-            ),
-            const SizedBox(width: 12),
+              const SizedBox(width: 12),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,15 +101,17 @@ class AppFormSheetHeader extends StatelessWidget {
               IconButton(
                 onPressed: onClose ?? () => Navigator.of(context).maybePop(),
                 icon: Container(
-                  padding: const EdgeInsets.all(6),
+                  padding: EdgeInsets.all(compact ? 9 : 6),
                   decoration: BoxDecoration(
-                    color: AppTheme.white.withValues(alpha: 0.16),
+                    color: compact
+                        ? AppTheme.white
+                        : AppTheme.white.withValues(alpha: 0.16),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.close_rounded,
                     size: 18,
-                    color: AppTheme.white,
+                    color: compact ? headerGreen : AppTheme.white,
                   ),
                 ),
               ),

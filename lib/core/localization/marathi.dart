@@ -713,6 +713,18 @@ class MarathiLocalization {
   static const String themeSampleTotal = 'एकूण रक्कम';
   static const String receivedQrAlreadyRecorded =
       'ही रक्कम आधीच नोंदवली आहे. नवीन पेमेंट नोंद होणार नाही.';
+  static const String scanToPay =
+      'स्कॅन करून पैसे द्या';
+  static const String scanAnyUpiAmountFilled =
+      'कोणत्याही UPI ने स्कॅन करा · रक्कम भरलेली आहे';
+  static const String copyLabel =
+      'कॉपी करा';
+  static const String shareQr =
+      'QR शेअर करा';
+  static const String markAmountReceivedTemplate =
+      '{amount} मिळाले म्हणून नोंदवा';
+  static const String shareQrFailed =
+      'QR शेअर करता आला नाही';
   static const String scanQrToPayBillAmount =
       'हा QR स्कॅन करा — पेमेंट रक्कम आधीच भरलेली आहे';
   static const String scanShopQrAndPayAmount =

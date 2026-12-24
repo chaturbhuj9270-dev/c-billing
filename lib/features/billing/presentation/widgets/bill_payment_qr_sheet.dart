@@ -1,12 +1,15 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:barcode_widget/barcode_widget.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
-import 'package:c_billing/common_widgets/file_preview_page.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/customer_display/customer_display_link.dart';
@@ -15,12 +18,12 @@ import 'package:c_billing/core/printing/printing.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
-import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/features/billing/data/services/bill_sync_service.dart';
 import 'package:c_billing/features/billing/domain/entities/bill.dart';
 import 'package:c_billing/features/billing/offline/controllers/bill_offline_controller.dart';
 import 'package:c_billing/features/billing/offline/entities/bill_entity.dart';
+import 'package:c_billing/features/billing/presentation/bill_pdf_preview.dart';
 import 'package:c_billing/features/customer/data/services/customer_transaction_sync_service.dart';
 import 'package:c_billing/features/customer/offline/controllers/customer_transaction_offline_controller.dart';
 import 'package:c_billing/features/shop/data/repositories/shop_repository.dart';
@@ -247,17 +250,19 @@ Future<void> showBillPaymentQrSheet({
         options: options,
         upiId: upiId,
         payeeName: payeeName,
+        shopRepository: repo,
         localizations: localizations,
       );
     },
   );
 
   if (paidBill == null || !context.mounted) return;
-  await _openPaymentReceiptPreview(
+  await _openBillPreview(
     context: context,
     bill: paidBill,
     shopRepository: repo,
     localizations: localizations,
+    title: localizations.paymentReceipt,
   );
 }
 
@@ -282,112 +287,30 @@ Future<Bill> _latestSavedBill(Bill bill) async {
   }
 }
 
-Future<void> _openPaymentReceiptPreview({
+Future<void> _openBillPreview({
   required BuildContext context,
   required Bill bill,
   required ShopRepository shopRepository,
   required AppLocalizations localizations,
-}) async {
-  try {
-    GlassyToast.show(
-      context,
-      localizations.preparingPdf,
-      kind: GlassyToastKind.primary,
-      icon: Icons.receipt_long_rounded,
-    );
-
-    final printData = PrintBillData.fromBill(
-      bill,
-      totalDueAmount: bill.pendingAmount > 0 ? bill.pendingAmount : null,
-    );
-    final shop = await shopRepository.getShopDetailsForPrint();
-    final pdfService = PdfBillService();
-    final printPageFormat = await pdfService.resolvePrintPageFormat(printData);
-
-    if (kIsWeb) {
-      final bytes = await pdfService.buildPdfBytes(
-        billData: printData,
-        shopDetails: shop,
-      );
-      if (!context.mounted) return;
-      GlassyToast.dismiss();
-      await FilePreviewPage.open(
-        context,
-        bytes: bytes,
-        fileName: '${localizations.bills} - ${bill.billNumber}',
-        fileType: FilePreviewType.pdf,
-        subtitle: DateFormat('dd MMM yyyy, hh:mm a').format(bill.billDate),
-        customerPhone: bill.customerContact,
-        printPageFormat: printPageFormat,
-        rebuildPdfForPrint: (format) => pdfService.buildPdfBytesForPageFormat(
-          billData: printData,
-          shopDetails: shop,
-          pageFormat: format,
-        ),
-        details: FilePreviewDetails(
-          title: localizations.paymentReceipt,
-          documentNo: bill.billNumber,
-          dateLabel: DateFormat('dd MMM yyyy, hh:mm a').format(bill.billDate),
-          customer: (bill.customerName?.trim().isNotEmpty ?? false)
-              ? bill.customerName!.trim()
-              : 'Walk-in customer',
-          itemsQty: '${bill.items.length} · ${bill.totalQuantity}',
-          amount: '₹${bill.finalAmount.toStringAsFixed(2)}',
-          extras: billPreviewPaymentExtras(localizations, bill),
-        ),
-      );
-      return;
-    }
-
-    final file = await pdfService.savePdfToFile(
-      billData: printData,
-      shopDetails: shop,
-    );
-    if (!context.mounted) return;
-    GlassyToast.dismiss();
-    await FilePreviewPage.open(
-      context,
-      file: file,
-      fileName: '${localizations.bills} - ${bill.billNumber}',
-      fileType: FilePreviewType.pdf,
-      subtitle: DateFormat('dd MMM yyyy, hh:mm a').format(bill.billDate),
-      customerPhone: bill.customerContact,
-      printPageFormat: printPageFormat,
-      rebuildPdfForPrint: (format) => pdfService.buildPdfBytesForPageFormat(
-        billData: printData,
-        shopDetails: shop,
-        pageFormat: format,
-      ),
-      details: FilePreviewDetails(
-        title: localizations.paymentReceipt,
-        documentNo: bill.billNumber,
-        dateLabel: DateFormat('dd MMM yyyy, hh:mm a').format(bill.billDate),
-        customer: (bill.customerName?.trim().isNotEmpty ?? false)
-            ? bill.customerName!.trim()
-            : 'Walk-in customer',
-        itemsQty: '${bill.items.length} · ${bill.totalQuantity}',
-        amount: '₹${bill.finalAmount.toStringAsFixed(2)}',
-        extras: billPreviewPaymentExtras(localizations, bill),
-      ),
-    );
-  } catch (e) {
-    debugPrint('[BillPaymentQr] Receipt preview failed: $e');
-    if (context.mounted) {
-      GlassyToast.dismiss();
-      GlassyToast.show(
-        context,
-        '${localizations.failedToGeneratePdf}: $e',
-        isError: true,
-      );
-    }
-  }
-}
+  required String title,
+}) => openBillPdfPreview(
+  context: context,
+  bill: bill,
+  printData: PrintBillData.fromBill(
+    bill,
+    totalDueAmount: bill.pendingAmount > 0 ? bill.pendingAmount : null,
+  ),
+  shopRepository: shopRepository,
+  localizations: localizations,
+  title: title,
+);
 
 class _BillPaymentQrSheet extends StatefulWidget {
   final Bill bill;
   final List<BillQrAmountOption> options;
   final String upiId;
   final String payeeName;
+  final ShopRepository shopRepository;
   final AppLocalizations localizations;
 
   const _BillPaymentQrSheet({
@@ -395,6 +318,7 @@ class _BillPaymentQrSheet extends StatefulWidget {
     required this.options,
     required this.upiId,
     required this.payeeName,
+    required this.shopRepository,
     required this.localizations,
   });
 
@@ -404,6 +328,11 @@ class _BillPaymentQrSheet extends StatefulWidget {
 
 class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
   bool _isProcessing = false;
+  bool _isSharing = false;
+  bool _isPrinting = false;
+
+  /// White card area that [_shareQr] sends as a picture.
+  final _qrCardKey = GlobalKey();
 
   late BillQrAmountOption _selected = widget.options.first;
 
@@ -549,10 +478,76 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
     }
   }
 
+  Future<void> _copyUpiId() async {
+    await Clipboard.setData(ClipboardData(text: widget.upiId));
+    if (mounted) GlassyToast.show(context, widget.localizations.upiIdCopied);
+  }
+
+  /// Sends the amount and QR as a picture. Nothing is recorded.
+  Future<void> _shareQr(BuildContext buttonContext) async {
+    if (_isSharing || _isProcessing) return;
+    setState(() => _isSharing = true);
+    try {
+      final button = buttonContext.findRenderObject()! as RenderBox;
+      final origin = button.localToGlobal(Offset.zero) & button.size;
+      final card =
+          _qrCardKey.currentContext!.findRenderObject()!
+              as RenderRepaintBoundary;
+      final image = await card.toImage(pixelRatio: 3);
+      final png = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      final dir = await getTemporaryDirectory();
+      final file = File(
+        '${dir.path}/payment_qr_${DateTime.now().millisecondsSinceEpoch}.png',
+      );
+      await file.writeAsBytes(png!.buffer.asUint8List());
+      await Share.shareXFiles([
+        XFile(file.path, mimeType: 'image/png'),
+      ], sharePositionOrigin: origin);
+    } catch (e) {
+      debugPrint('[BillPaymentQr] Share QR failed: $e');
+      if (mounted) {
+        GlassyToast.show(
+          context,
+          widget.localizations.shareQrFailed,
+          isError: true,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSharing = false);
+    }
+  }
+
+  /// Opens the normal print preview above this sheet. Nothing is recorded.
+  Future<void> _printBill() async {
+    if (_isPrinting || _isProcessing) return;
+    _isPrinting = true;
+    try {
+      await _openBillPreview(
+        context: context,
+        bill: widget.bill,
+        shopRepository: widget.shopRepository,
+        localizations: widget.localizations,
+        title: widget.localizations.printBill,
+      );
+    } finally {
+      _isPrinting = false;
+    }
+  }
+
+  String get _subtitle {
+    final customer = widget.bill.customerName?.trim() ?? '';
+    return [
+      if (!_isDraft) widget.bill.billNumber,
+      if (customer.isNotEmpty) customer,
+      '${widget.localizations.total} '
+          '₹${widget.bill.finalAmount.toStringAsFixed(2)}',
+    ].join(' · ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = widget.localizations;
-    final side = DesktopCanvas.isDesktopPlatform;
 
     return GlassDraggableSheet(
       // Tall enough to show the whole QR above the button on small phones.
@@ -562,225 +557,282 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
       builder: (_, scrollController) {
         return Column(
           children: [
-            AppFormSheetHeader(
-              icon: Icons.qr_code_2_rounded,
-              title: l10n.viewQr,
-              subtitle: '${l10n.bills} ${widget.bill.billNumber}',
-            ),
+            AppFormSheetHeader(title: l10n.scanToPay, subtitle: _subtitle),
             Expanded(
-              child: ListView(
-                controller: scrollController,
-                padding: EdgeInsets.fromLTRB(20, side ? 12 : 16, 20, 28),
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final hasSwitch = widget.options.length > 1;
+                  // The QR takes the space the rest of the sheet leaves free.
+                  final freeHeight =
+                      constraints.maxHeight -
+                      (hasSwitch ? 280 : 210) -
+                      (_isReceived ? 46 : 0);
+                  final qrSize = math
+                      .min(constraints.maxWidth - 72, freeHeight)
+                      .clamp(180.0, 330.0);
+                  return ListView(
+                    controller: scrollController,
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                     children: [
-                      if (widget.options.length > 1) ...[
-                        Expanded(
-                          child: _QrAmountSwitch(
-                            options: widget.options,
-                            selected: _selected,
-                            labelFor: _labelFor,
-                            onChanged: _isProcessing
-                                ? null
-                                : (option) {
-                                    setState(() => _selected = option);
-                                    _pushDisplayQr();
-                                  },
-                          ),
+                      if (hasSwitch) ...[
+                        _QrAmountSwitch(
+                          options: widget.options,
+                          selected: _selected,
+                          labelFor: _labelFor,
+                          onChanged: _isProcessing
+                              ? null
+                              : (option) {
+                                  setState(() => _selected = option);
+                                  _pushDisplayQr();
+                                },
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(height: 12),
                       ],
-                      Image.asset(
-                        'assets/images/app_logo.png',
-                        height: 36,
-                        width: 36,
-                        fit: BoxFit.contain,
-                        filterQuality: FilterQuality.medium,
-                      ),
+                      _buildQrCard(qrSize),
                     ],
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 10,
-                      horizontal: 16,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: AppColors.headerGradient(context),
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          widget.options.length > 1 || _isReceived
-                              ? _labelFor(_selected.kind)
-                              : l10n.amountToPay,
-                          style: AppTextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.white.withValues(alpha: 0.85),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '₹${_selected.amount.toStringAsFixed(2)}',
-                          style: const AppTextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 32,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.white,
-                            height: 1.1,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Center(
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: AppTheme.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppColors.border(context)),
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppTheme.black.withValues(alpha: 0.06),
-                            blurRadius: 16,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      child: SizedBox(
-                        width: 220,
-                        height: 220,
-                        child: BarcodeWidget(
-                          barcode: Barcode.qrCode(
-                            errorCorrectLevel: BarcodeQRCorrectionLevel.medium,
-                          ),
-                          data: _upiData,
-                          drawText: false,
-                          color: AppTheme.black,
-                          backgroundColor: AppTheme.white,
-                          errorBuilder: (context, error) =>
-                              _QrPlaceholder(message: l10n.failedToGenerateQr),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    _isReceived
-                        ? l10n.receivedQrAlreadyRecorded
-                        : l10n.scanQrToPayBillAmount,
-                    textAlign: TextAlign.center,
-                    style: AppTextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.secondaryText(context),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.payViaAnyUPIApp,
-                    textAlign: TextAlign.center,
-                    style: AppTextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 12,
-                      color: AppColors.mutedText(context),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Center(
-                    child: TextButton.icon(
-                      onPressed: () async {
-                        await Clipboard.setData(
-                          ClipboardData(text: widget.upiId),
-                        );
-                        if (context.mounted) {
-                          GlassyToast.show(context, l10n.upiIdCopied);
-                        }
-                      },
-                      icon: Icon(
-                        Icons.copy_rounded,
-                        size: 16,
-                        color: AppColors.actionBright(context),
-                      ),
-                      label: Text(
-                        widget.upiId,
-                        style: AppTextStyle(
-                          fontFamily: 'Poppins',
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.actionBright(context),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                  );
+                },
               ),
             ),
             // Always visible, however small the screen.
             SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: FilledButton.icon(
-                    onPressed: _isViewOnly
-                        ? _onDraftDone
-                        : (_isProcessing ? null : _onPaymentReceived),
-                    icon: _isProcessing
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: AppTheme.white,
-                            ),
-                          )
-                        : Icon(
-                            _isViewOnly
-                                ? Icons.done_rounded
-                                : Icons.check_circle_rounded,
-                            size: 20,
-                          ),
-                    label: Text(
-                      _isViewOnly
-                          ? l10n.done
-                          : (_isProcessing
-                                ? l10n.generatingLabel
-                                : l10n.paymentReceived),
-                      style: const AppTextStyle(
-                        fontFamily: 'Poppins',
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                      ),
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.action(context),
-                      foregroundColor: AppTheme.white,
-                      disabledBackgroundColor: AppColors.action(
-                        context,
-                      ).withValues(alpha: 0.55),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                  ),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                child: Column(
+                  children: [
+                    _buildShareAndPrint(),
+                    const SizedBox(height: 10),
+                    _buildMainButton(),
+                  ],
                 ),
               ),
             ),
           ],
         );
       },
+    );
+  }
+
+  /// White in every theme, so the QR scans well and the shared picture is
+  /// readable.
+  Widget _buildQrCard(double qrSize) {
+    final l10n = widget.localizations;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppTheme.white,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        children: [
+          RepaintBoundary(
+            key: _qrCardKey,
+            child: Container(
+              width: double.infinity,
+              color: AppTheme.white,
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+              child: Column(
+                children: [
+                  Text(
+                    widget.options.length > 1 || _isReceived
+                        ? _labelFor(_selected.kind)
+                        : l10n.amountToPay,
+                    style: const AppTextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: AppTheme.grey700,
+                    ),
+                  ),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '₹${_selected.amount.toStringAsFixed(2)}',
+                      style: const AppTextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 34,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.black,
+                        height: 1.2,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox.square(
+                    dimension: qrSize,
+                    child: BarcodeWidget(
+                      barcode: Barcode.qrCode(
+                        errorCorrectLevel: BarcodeQRCorrectionLevel.medium,
+                      ),
+                      data: _upiData,
+                      drawText: false,
+                      color: AppTheme.black,
+                      backgroundColor: AppTheme.white,
+                      errorBuilder: (context, error) =>
+                          _QrPlaceholder(message: l10n.failedToGenerateQr),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.scanAnyUpiAmountFilled,
+                    textAlign: TextAlign.center,
+                    style: const AppTextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.black,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // Kept out of the shared picture: this note is for the cashier.
+          if (_isReceived)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                l10n.receivedQrAlreadyRecorded,
+                textAlign: TextAlign.center,
+                style: const AppTextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 12,
+                  color: AppTheme.grey700,
+                ),
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+            child: TextButton(
+              onPressed: _copyUpiId,
+              style: TextButton.styleFrom(
+                backgroundColor: AppColors.action(
+                  context,
+                ).withValues(alpha: 0.1),
+                foregroundColor: AppColors.action(context),
+                minimumSize: const Size(0, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                shape: const StadiumBorder(),
+              ),
+              child: Text(
+                '${widget.upiId} · ${l10n.copyLabel}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const AppTextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// An unsaved draft has no bill to print yet, so it only offers Share QR.
+  Widget _buildShareAndPrint() {
+    final l10n = widget.localizations;
+    return Row(
+      children: [
+        Expanded(
+          child: Builder(
+            builder: (buttonContext) => _secondaryButton(
+              l10n.shareQr,
+              _isSharing || _isProcessing
+                  ? null
+                  : () => _shareQr(buttonContext),
+            ),
+          ),
+        ),
+        if (!_isDraft) ...[
+          const SizedBox(width: 12),
+          Expanded(
+            child: _secondaryButton(
+              l10n.printBill,
+              _isProcessing ? null : _printBill,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _secondaryButton(String label, VoidCallback? onPressed) {
+    return OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.actionBright(context),
+        backgroundColor: AppColors.card(context),
+        side: BorderSide(color: AppColors.border(context)),
+        minimumSize: const Size.fromHeight(46),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          style: const AppTextStyle(
+            fontFamily: 'Poppins',
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMainButton() {
+    final l10n = widget.localizations;
+    // ₹60 reads better than ₹60.00 on a button; paise stay when there are any.
+    final amount =
+        '₹${_selected.amount.toStringAsFixed(2).replaceFirst('.00', '')}';
+    return SizedBox(
+      width: double.infinity,
+      height: 50,
+      child: FilledButton.icon(
+        onPressed: _isViewOnly
+            ? _onDraftDone
+            : (_isProcessing ? null : _onPaymentReceived),
+        icon: _isProcessing
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppTheme.white,
+                ),
+              )
+            : const Icon(Icons.check_rounded, size: 20),
+        label: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            _isViewOnly
+                ? l10n.done
+                : (_isProcessing
+                      ? l10n.generatingLabel
+                      : l10n.markAmountReceived(amount)),
+            style: const AppTextStyle(
+              fontFamily: 'Poppins',
+              fontWeight: FontWeight.w800,
+              fontSize: 15,
+            ),
+          ),
+        ),
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.action(context),
+          foregroundColor: AppTheme.white,
+          disabledBackgroundColor: AppColors.action(
+            context,
+          ).withValues(alpha: 0.55),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
     );
   }
 }
