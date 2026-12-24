@@ -81,15 +81,15 @@ void main() {
       expect(billAmountToPay(draft), 250);
     });
 
-    test('partial payment QRs only the remainder after received cash', () {
+    test('partial payment QRs the received amount, not the pending amount', () {
       final amounts = prePrintPaymentQrAmounts(
         isFullPayment: false,
         finalAmount: 250,
         receivedAmount: 200,
       );
-      expect(amounts.paidAmount, 200);
-      expect(amounts.pendingAmount, 50);
-      expect(amounts.paymentStatus, PaymentStatus.partiallyPaid);
+      expect(amounts.paidAmount, 0);
+      expect(amounts.pendingAmount, 200);
+      expect(amounts.paymentStatus, PaymentStatus.pending);
 
       final draft = buildDraftBillForPaymentQr(
         finalAmount: 250,
@@ -99,7 +99,7 @@ void main() {
         pendingAmount: amounts.pendingAmount,
         paymentStatus: amounts.paymentStatus,
       );
-      expect(billAmountToPay(draft), 50);
+      expect(billAmountToPay(draft), 200);
     });
 
     test('partial with nothing received QRs the full unpaid total', () {

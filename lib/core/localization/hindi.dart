@@ -689,6 +689,14 @@ class HindiLocalization {
   static const String upiIdHelper =
       'बिल पेमेंट QR के लिए आवश्यक। ग्राहक के UPI ऐप (PhonePe, GPay आदि) में राशि अपने आप भर जाएगी।';
   static const String viewQr = 'QR स्कैन करें';
+  static const String recordPaymentBeforePrintHint =
+      'ग्राहक ने कैसे भुगतान किया, यह दर्ज करें। बिल इसी भुगतान के साथ सेव और प्रिंट होगा। बिल बदलने के लिए वापस जाएं।';
+  static const String billSavedRecordPaymentHint =
+      'बिल सेव हो गया है, लेकिन भुगतान दर्ज नहीं हुआ। बिल बंद करने के लिए यहां भुगतान दर्ज करें।';
+  static const String enterReceivedAmountOrPayLater =
+      'प्राप्त राशि दर्ज करें, या Pay later चुनें';
+  static const String confirmAndPrint =
+      'पुष्टि करें और प्रिंट करें';
   /// Compact pre-print QR button on the bill page (beside Print).
   static const String paymentQr = 'QR';
   static const String preparingPaymentQr = 'पेमेंट QR तैयार हो रहा है...';

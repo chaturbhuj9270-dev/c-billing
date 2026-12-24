@@ -65,9 +65,10 @@ List<MapEntry<String, String>> billPreviewPaymentExtras(
 
 /// Amounts for the billing-page QR shown before Print.
 ///
-/// Full / Partial on the cart is only an intent for the post-print sheet.
-/// The bill is still unpaid at that point, so Full Payment must QR the whole
-/// total. Partial QRs the remainder after any received amount already typed.
+/// The QR asks for what the customer is paying now: the whole total for Full
+/// Payment, or the received amount for Partial. Partial with no amount typed
+/// yet asks for the total. Nothing is collected at this point, so
+/// [paidAmount] is always 0 and [pendingAmount] is the amount to collect.
 class PrePrintPaymentQrAmounts {
   final double paidAmount;
   final double pendingAmount;
@@ -85,22 +86,11 @@ PrePrintPaymentQrAmounts prePrintPaymentQrAmounts({
   required double finalAmount,
   required double receivedAmount,
 }) {
-  final paid = isFullPayment
-      ? 0.0
-      : receivedAmount.clamp(0.0, finalAmount).toDouble();
-  final pending = (finalAmount - paid).clamp(0.0, finalAmount).toDouble();
-  final PaymentStatus status;
-  if (pending <= 0.009) {
-    status = PaymentStatus.paid;
-  } else if (paid > 0.009) {
-    status = PaymentStatus.partiallyPaid;
-  } else {
-    status = PaymentStatus.pending;
-  }
+  final received = receivedAmount.clamp(0.0, finalAmount).toDouble();
   return PrePrintPaymentQrAmounts(
-    paidAmount: paid,
-    pendingAmount: pending,
-    paymentStatus: status,
+    paidAmount: 0,
+    pendingAmount: isFullPayment || received <= 0.009 ? finalAmount : received,
+    paymentStatus: PaymentStatus.pending,
   );
 }
 

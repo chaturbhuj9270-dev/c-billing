@@ -7,7 +7,7 @@
 | AUTH | `authentication.md` | Partial | Everything except email and password sign-in | 2026-12-23 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in | 2026-12-23 |
 | DASH | `dashboard.md` | Not started | Everything |  |
-| BILL | `billing.md` | Not started | Everything |  |
+| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR and the Bill Report PDF | 2026-12-23 |
 | CUST | `customer.md` | Not started | Everything |  |
 | SUPP | `supplier.md` | Not started | Everything |  |
 | COMP | `company.md` | Not started | Everything |  |
@@ -23,7 +23,7 @@
 | REPT | `reports.md` | Not started | Everything |  |
 | SHOP | `shop.md` | Not started | Everything |  |
 | SYNC | `sync.md` | Not started | Everything |  |
-| PRNT | `printing.md` | Not started | Everything |  |
+| PRNT | `printing.md` | Partial | Everything except the Paid and Balance Due lines | 2026-12-23 |
 | CORE | `core.md` | Not started | Everything |  |
 | ADMN | `admin-and-website.md` | Not started | Everything |  |
 
@@ -60,6 +60,53 @@
 | INV-SUB-002 | Service method | SubscriptionService.isValidFromPendingAccess | `lib/core/services/subscription_service.dart` | US-SUB-001 |
 | INV-SUB-003 | Business rule | When access counts as paid | `functions/index.js` | US-SUB-001 |
 | INV-SUB-004 | Offline behaviour | Last known paid period | `lib/core/services/subscription_service.dart` | US-SUB-001 |
+
+## BILL
+
+| ID | Type | Name | File | Story |
+|---|---|---|---|---|
+| INV-BILL-001 | Button | Print (phone) and Print Bill (desktop) | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-001 |
+| INV-BILL-002 | Dialog | Record payment sheet | `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` | US-BILL-001 |
+| INV-BILL-003 | Form field | Payment type: Full or Partial | `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` | US-BILL-001 |
+| INV-BILL-004 | Form field | Paid via | `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` | US-BILL-001 |
+| INV-BILL-005 | Form field | Amount received | `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` | US-BILL-001 |
+| INV-BILL-006 | Validation | Partial payment needs an amount | `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` | US-BILL-001 |
+| INV-BILL-007 | Validation | Amount received cannot exceed the total | `lib/core/utils/payment_amount_input.dart` | US-BILL-001 |
+| INV-BILL-008 | Button | Confirm & print | `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` | US-BILL-001 |
+| INV-BILL-009 | Button | Full cash (no customer) | `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` | US-BILL-001 |
+| INV-BILL-010 | Button | Pay later | `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` | US-BILL-002 |
+| INV-BILL-011 | Business rule | Unpaid or partly paid bills need a customer | `lib/features/billing/domain/utils/bill_post_print_payment.dart` | US-BILL-002 |
+| INV-BILL-012 | Service method | Find or create the typed customer | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-002 |
+| INV-BILL-013 | Business rule | Order of saving, ledger, payment and print | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-003 |
+| INV-BILL-014 | Service method | InventoryIntegrationService.processBill | `lib/core/services/inventory_integration_service.dart` | US-BILL-003 |
+| INV-BILL-015 | Service method | applyBillPostPrintPayment | `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` | US-BILL-003 |
+| INV-BILL-016 | Service method | InventoryIntegrationService.rollbackBillAfterFailedLedger | `lib/core/services/inventory_integration_service.dart` | US-BILL-003 |
+| INV-BILL-017 | Status change | Paid, Partially paid, Pending | `lib/features/billing/domain/utils/bill_post_print_payment.dart` | US-BILL-003 |
+| INV-BILL-018 | Screen | Bill preview after saving | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-003 |
+| INV-BILL-019 | Offline and sync behaviour | Bill, customer and ledger sync after saving | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-003 |
+| INV-BILL-020 | Dialog | Record payment sheet for a saved bill (cannot be closed) | `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` | US-BILL-004 |
+| INV-BILL-021 | Button | QR on the billing page | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-005 |
+| INV-BILL-022 | Button | Scan QR in the Record payment sheet | `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` | US-BILL-005 |
+| INV-BILL-023 | Calculation | QR amount before saving | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-005 |
+| INV-BILL-024 | Dialog | Payment QR sheet | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-005 |
+| INV-BILL-025 | Validation | Shop needs a valid UPI ID | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-005 |
+| INV-BILL-026 | Calculation | QR amount for a saved bill | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-006 |
+| INV-BILL-027 | Button | Payment Received | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-006 |
+| INV-BILL-028 | Export | Bill Report PDF | `lib/features/billing/data/services/bill_report_pdf_generator.dart` | US-BILL-007 |
+| INV-BILL-029 | Business rule | Bill Total, Paid and Pending columns | `lib/features/billing/domain/utils/bill_report_table_columns.dart` | US-BILL-007 |
+| INV-BILL-030 | Calculation | Paid and Pending totals in the footer | `lib/features/billing/data/services/bill_report_pdf_generator.dart` | US-BILL-007 |
+| INV-BILL-031 | Button | Document icon on the bill list | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-007 |
+| INV-BILL-032 | Empty state | No bills for the report | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-007 |
+
+## PRNT
+
+| ID | Type | Name | File | Story |
+|---|---|---|---|---|
+| INV-PRNT-001 | Business rule | When Balance Due is printed | `lib/core/printing/models/print_bill_data.dart` | US-PRNT-001 |
+| INV-PRNT-002 | Business rule | Bill without saved paid and pending amounts | `lib/core/printing/models/print_bill_data.dart` | US-PRNT-001 |
+| INV-PRNT-003 | Export | Paid and Balance Due in the POS and Normal bill PDF | `lib/core/printing/services/pdf_bill_service.dart` | US-PRNT-001 |
+| INV-PRNT-004 | Integration | Paid and Balance Due on a thermal printer | `lib/core/printing/formatters/esc_pos_bill_formatter.dart` | US-PRNT-001 |
+| INV-PRNT-005 | Export | Paid and Balance Due on the POS event and order receipt | `lib/features/event_order/data/services/event_order_pdf_service.dart` | US-PRNT-001 |
 
 ## PURC
 

@@ -389,6 +389,7 @@ Future<T?> showAppFormSheet<T>({
       initialChildSize: initialChildSize,
       minChildSize: minChildSize,
       maxChildSize: maxChildSize,
+      closeOnMinExtent: isDismissible,
       builder: builder,
     ),
   );

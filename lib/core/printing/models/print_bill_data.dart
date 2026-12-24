@@ -751,8 +751,8 @@ class PrintBillData {
   // Check if there's pending amount still owed
   bool get hasPendingAmount => pendingAmount != null && pendingAmount! > 0;
 
-  /// Printed bills always show Paid and Balance Due, including Rs.0.00.
-  bool get showPendingAmount => !isQuotation && pendingAmount != null;
+  /// Balance Due prints only while money is still owed; Paid always prints.
+  bool get showPendingAmount => !isQuotation && (pendingAmount ?? 0) > 0.009;
 
   // Whether GST breakdown should be displayed
   bool get hasGst =>

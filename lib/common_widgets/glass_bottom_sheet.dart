@@ -142,6 +142,9 @@ class GlassDraggableSheet extends StatefulWidget {
   final bool showClose;
   final VoidCallback? onClose;
 
+  /// False keeps the sheet open when it is dragged down to [minChildSize].
+  final bool closeOnMinExtent;
+
   const GlassDraggableSheet({
     super.key,
     required this.builder,
@@ -150,6 +153,7 @@ class GlassDraggableSheet extends StatefulWidget {
     this.maxChildSize = 0.92,
     this.showClose = false,
     this.onClose,
+    this.closeOnMinExtent = true,
   });
 
   @override
@@ -185,6 +189,7 @@ class _GlassDraggableSheetState extends State<GlassDraggableSheet> {
       initialChildSize: widget.initialChildSize,
       minChildSize: widget.minChildSize,
       maxChildSize: widget.maxChildSize,
+      shouldCloseOnMinExtent: widget.closeOnMinExtent,
       builder: (context, controller) {
         return GlassSheetCard(
           showClose: widget.showClose,

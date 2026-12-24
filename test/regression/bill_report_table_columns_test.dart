@@ -61,7 +61,11 @@ void main() {
       expect(headers.contains('Discount'), isTrue);
       expect(headers.contains('Batch'), isTrue);
       expect(headers.contains('Hidden'), isFalse);
-      expect(headers.last, 'Bill Total');
+      expect(headers.sublist(headers.length - 3), [
+        'Bill Total',
+        'Paid',
+        'Pending',
+      ]);
 
       expect(
         BillReportTableColumns.headersContainAllEnabled(
@@ -105,6 +109,8 @@ void main() {
         'Rate',
         'Amount',
         'Bill Total',
+        'Paid',
+        'Pending',
       ]);
     });
   });

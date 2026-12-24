@@ -1,4 +1,4 @@
-// Printed bills always carry Paid and Balance Due. Feature: print-formats.
+// Printed bills always carry Paid, and Balance Due only while money is owed. Feature: print-formats.
 import 'dart:io';
 
 import 'package:c_billing/core/printing/models/print_bill_data.dart';
@@ -104,11 +104,12 @@ void main() {
     expect(d.pendingAmount, 50);
   });
 
-  test('fromBill still shows Balance Due 0 on a fully paid bill', () {
+  test('fromBill hides Balance Due on a fully paid bill', () {
     final d = PrintBillData.fromBill(_savedBill(paid: 250, pending: 0));
     expect(d.paidAmount, 250);
     expect(d.pendingAmount, 0);
-    expect(d.showPendingAmount, isTrue);
+    expect(d.hasPaymentInfo, isTrue);
+    expect(d.showPendingAmount, isFalse);
     expect(d.hasPendingAmount, isFalse);
   });
 

@@ -6869,6 +6869,50 @@ class AppLocalizations {
     }
   }
 
+  String get recordPaymentBeforePrintHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.recordPaymentBeforePrintHint;
+      case 'Marathi':
+        return MarathiLocalization.recordPaymentBeforePrintHint;
+      default:
+        return EnglishLocalization.recordPaymentBeforePrintHint;
+    }
+  }
+
+  String get billSavedRecordPaymentHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.billSavedRecordPaymentHint;
+      case 'Marathi':
+        return MarathiLocalization.billSavedRecordPaymentHint;
+      default:
+        return EnglishLocalization.billSavedRecordPaymentHint;
+    }
+  }
+
+  String get enterReceivedAmountOrPayLater {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.enterReceivedAmountOrPayLater;
+      case 'Marathi':
+        return MarathiLocalization.enterReceivedAmountOrPayLater;
+      default:
+        return EnglishLocalization.enterReceivedAmountOrPayLater;
+    }
+  }
+
+  String get confirmAndPrint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.confirmAndPrint;
+      case 'Marathi':
+        return MarathiLocalization.confirmAndPrint;
+      default:
+        return EnglishLocalization.confirmAndPrint;
+    }
+  }
+
   String get viewQr {
     switch (languageCode) {
       case 'Hindi':

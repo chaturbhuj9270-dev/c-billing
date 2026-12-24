@@ -77,6 +77,8 @@ class BillReportPdfGenerator {
       double totalDiscount = 0;
       double totalTax = 0;
       double totalFinal = 0;
+      double totalPaid = 0;
+      double totalPending = 0;
 
       for (final bill in bills) {
         totalItems += bill.items.length;
@@ -85,6 +87,8 @@ class BillReportPdfGenerator {
         totalDiscount += bill.discountAmount;
         totalTax += bill.totalTaxAmount;
         totalFinal += bill.finalAmount;
+        totalPaid += bill.paidAmount;
+        totalPending += bill.pendingAmount;
       }
 
       debugPrint('[BillReport] Totals calculated');
@@ -112,7 +116,7 @@ class BillReportPdfGenerator {
           for (final _ in itemColumns) {
             row.add('-');
           }
-          row.add('Rs.${bill.finalAmount.toStringAsFixed(2)}');
+          row.addAll(_billMoneyCells(bill));
           data.add(row);
           continue;
         }
@@ -150,12 +154,10 @@ class BillReportPdfGenerator {
             );
           }
 
-          // Bill total (only show on first item)
-          if (itemIdx == 0) {
-            row.add('Rs.${bill.finalAmount.toStringAsFixed(2)}');
-          } else {
-            row.add('');
-          }
+          // Bill total, paid and pending (only show on first item)
+          row.addAll(
+            itemIdx == 0 ? _billMoneyCells(bill) : const ['', '', ''],
+          );
 
           data.add(row);
         }
@@ -301,6 +303,18 @@ class BillReportPdfGenerator {
                     ),
                   ],
                 ),
+                pw.SizedBox(height: 3),
+                pw.Align(
+                  alignment: pw.Alignment.centerRight,
+                  child: pw.Text(
+                    'Paid: Rs ${totalPaid.toStringAsFixed(2)}    '
+                    'Pending: Rs ${totalPending.toStringAsFixed(2)}',
+                    style: pw.TextStyle(
+                      fontSize: 8,
+                      fontWeight: pw.FontWeight.bold,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -335,6 +349,12 @@ class BillReportPdfGenerator {
       rethrow;
     }
   }
+
+  // Bill-level money cells: total, paid, pending (same order as the headers).
+  static List<String> _billMoneyCells(Bill bill) => [
+    for (final amount in [bill.finalAmount, bill.paidAmount, bill.pendingAmount])
+      'Rs.${amount.toStringAsFixed(2)}',
+  ];
 
   // Truncate string to max length
   static String _truncate(String text, int maxLength) {
@@ -541,8 +561,10 @@ class BillReportPdfGenerator {
       colIdx++;
     }
 
-    // Last column: Bill Total
-    widths[colIdx] = const pw.FlexColumnWidth(1.2);
+    // Last columns: Bill Total, Paid, Pending
+    for (var i = 0; i < 3; i++) {
+      widths[colIdx + i] = const pw.FlexColumnWidth(1.2);
+    }
 
     return widths;
   }

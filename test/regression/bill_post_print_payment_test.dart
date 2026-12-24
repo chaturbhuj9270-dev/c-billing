@@ -141,6 +141,27 @@ void main() {
       expect(rollback.contains('CustomerTransactionOfflineController'), isFalse);
     });
 
+    test('payment is chosen before save and recorded before print', () {
+      final page = File(
+        'lib/features/billing/presentation/pages/billing_page.dart',
+      ).readAsStringSync();
+      final save = page.substring(
+        page.indexOf('Future<void> _saveBill() async'),
+        page.indexOf('void _updateLocalStock('),
+      );
+      final order = [
+        'showBillPostPrintPaymentSheet(',
+        'if (payment == null || !mounted) return;',
+        '.processBill(',
+        'addBillTransaction(',
+        'applyBillPostPrintPayment(',
+        '_clearBill();',
+        '_showBillPdfPreview(createdBill)',
+      ].map(save.indexOf).toList();
+      expect(order.contains(-1), isFalse);
+      expect(order, [...order]..sort());
+    });
+
     test('post-print apply reverts bill when ledger write fails', () {
       final src = File(
         'lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart',
@@ -152,7 +173,9 @@ void main() {
         src.contains('Ledger failed after updatePayment — reverting'),
         isTrue,
       );
-      expect(src.contains('isDismissible: false'), isTrue);
+      // A saved bill cannot be closed without a payment status.
+      expect(src.contains('isDismissible: billLocalId == null'), isTrue);
+      expect(src.contains('enableDrag: billLocalId == null'), isTrue);
     });
   });
 }

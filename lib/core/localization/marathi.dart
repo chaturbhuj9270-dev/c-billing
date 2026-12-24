@@ -692,6 +692,14 @@ class MarathiLocalization {
   static const String upiIdHelper =
       'बिल पेमेंट QR साठी आवश्यक. ग्राहकाच्या UPI अॅपमध्ये (PhonePe, GPay इ.) रक्कम आपोआप भरेल.';
   static const String viewQr = 'QR स्कॅन करा';
+  static const String recordPaymentBeforePrintHint =
+      'ग्राहकाने पैसे कसे दिले ते नोंदवा. बिल याच पेमेंटसह सेव्ह आणि प्रिंट होईल. बिल बदलण्यासाठी मागे जा.';
+  static const String billSavedRecordPaymentHint =
+      'बिल सेव्ह झाले आहे, पण पेमेंट नोंदले गेले नाही. बिल बंद करण्यासाठी येथे पेमेंट नोंदवा.';
+  static const String enterReceivedAmountOrPayLater =
+      'मिळालेली रक्कम टाका, किंवा Pay later निवडा';
+  static const String confirmAndPrint =
+      'पुष्टी करा आणि प्रिंट करा';
   /// Compact pre-print QR button on the bill page (beside Print).
   static const String paymentQr = 'QR';
   static const String preparingPaymentQr = 'पेमेंट QR तयार होत आहे...';

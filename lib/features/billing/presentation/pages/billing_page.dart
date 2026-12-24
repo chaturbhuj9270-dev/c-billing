@@ -63,6 +63,7 @@ import 'package:c_billing/features/event_order/presentation/pages/event_order_li
 import 'package:c_billing/features/dashboard/data/models/dashboard_data.dart';
 import 'package:c_billing/common_widgets/file_preview_page.dart';
 import 'package:c_billing/features/billing/presentation/widgets/bill_payment_qr_sheet.dart';
+import 'package:c_billing/features/billing/offline/controllers/bill_offline_controller.dart';
 import 'package:c_billing/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart';
 import 'package:c_billing/features/inventory_management/presentation/pages/barcode_generator_page.dart';
 import 'package:c_billing/features/customer/presentation/pages/enhanced_customer_page.dart';
@@ -1934,17 +1935,33 @@ class _BillingPageState extends State<BillingPage> {
     setState(() => _isSavingBill = true);
 
     try {
-      // Pre-print Full/Partial is only an *intent* for the post-print sheet.
-      // Credit / unpaid settlement still needs a customer before save when the
-      // cashier already chose Partial (or will leave pending after print).
-      final intentPaid = _isFullPayment
-          ? _finalAmount
-          : _receivedAmount.clamp(0.0, _finalAmount).toDouble();
-      final intentPending = _finalAmount - intentPaid;
-      if (intentPending > 0.009 && _selectedCustomer == null) {
+      if (!mounted) return;
+      // Payment status comes first: no bill, ledger row or print exists until
+      // the cashier picks Full, Partial or Pay later. Going back keeps the cart.
+      final hasCustomer =
+          _selectedCustomer != null ||
+          (_customerNameController.text.trim().isNotEmpty &&
+              _customerContactController.text.trim().length >= 10);
+      final payment = await showBillPostPrintPaymentSheet(
+        context: context,
+        bill: buildDraftBillForPaymentQr(
+          finalAmount: _finalAmount,
+          totalAmount: _totalAmount,
+          totalQuantity: _totalQuantity,
+          pendingAmount: _finalAmount,
+        ),
+        hasCustomer: hasCustomer,
+        onShowQr: (amount) => _showPrePrintPaymentQr(collectAmount: amount),
+        initialFullPayment: _isFullPayment,
+        initialMode: _billPaymentMode,
+        initialReceivedAmount: _receivedAmount,
+      );
+      if (payment == null || !mounted) return;
+
+      // Credit / unpaid settlement needs a customer before save.
+      if (payment.pendingAmount > 0.009 && _selectedCustomer == null) {
         final linked = await _ensureCustomerForCreditBill();
         if (!linked) {
-          if (mounted) setState(() => _isSavingBill = false);
           _showSnackbar(
             'Select or create a customer for unpaid bills so the ledger updates',
             kind: GlassyToastKind.warning,
@@ -1954,8 +1971,8 @@ class _BillingPageState extends State<BillingPage> {
       }
 
       // === INTEGRATED OFFLINE-FIRST APPROACH (FIFO) ===
-      // Save bill as unpaid first. Customer pays after receiving the receipt;
-      // payment status is recorded in the post-print sheet, then cart clears.
+      // Save as unpaid, debit the ledger, then credit the payment chosen above
+      // so every bill has the same ledger trail.
       final processableItems = _billItems
           .map(
             (item) => BillProcessableItem.fromCartLine(
@@ -2017,7 +2034,7 @@ class _BillingPageState extends State<BillingPage> {
                 _isInterstateSupply &&
                 (_taxBreakdown != null && _gstMode != GstMode.noGst),
             extraCharges: _validExtraCharges,
-            paymentMode: _billPaymentMode.value,
+            paymentMode: payment.mode.value,
             serviceCharges: List<BillServiceCharge>.from(_serviceCharges),
           );
 
@@ -2032,14 +2049,11 @@ class _BillingPageState extends State<BillingPage> {
       );
 
       final billEntity = integrationResult.billEntity!;
-      final paymentIntentFull = _isFullPayment;
-      final paymentIntentMode = _billPaymentMode;
-      final paymentIntentReceived = _receivedAmount;
       final selectedCustomerSnapshot = _selectedCustomer == null
           ? null
           : Map<String, dynamic>.from(_selectedCustomer!);
 
-      // 3. Ledger: bill debit only at save. Payment credit is post-print.
+      // 3. Ledger: bill debit here; the payment credit follows below.
       if (selectedCustomerSnapshot != null) {
         try {
           final customerId = selectedCustomerSnapshot['id'] as String;
@@ -2098,6 +2112,39 @@ class _BillingPageState extends State<BillingPage> {
         }
       }
 
+      // Record the chosen payment before anything is printed or synced.
+      final payingCustomerId = selectedCustomerSnapshot?['id'] as String?;
+      final payingCustomerName =
+          selectedCustomerSnapshot?['fullName'] as String? ??
+          '${selectedCustomerSnapshot?['firstName'] ?? ''} ${selectedCustomerSnapshot?['lastName'] ?? ''}'
+              .trim();
+      final unpaidBill = Bill.fromBillEntity(billEntity);
+      try {
+        await applyBillPostPrintPayment(
+          billLocalId: billEntity.id,
+          paidAmount: payment.paidAmount,
+          paymentMode: payment.mode,
+          customerId: payingCustomerId,
+          customerName: payingCustomerName.isEmpty ? null : payingCustomerName,
+          billNumber: unpaidBill.billNumber,
+        );
+      } catch (e) {
+        // Bill and ledger debit are saved; keep asking until payment is too.
+        debugPrint('[Billing] Payment not recorded, asking again: $e');
+        if (!mounted) rethrow;
+        await showBillPostPrintPaymentSheet(
+          context: context,
+          bill: unpaidBill,
+          billLocalId: billEntity.id,
+          hasCustomer: payingCustomerId?.trim().isNotEmpty ?? false,
+          customerId: payingCustomerId,
+          customerName: payingCustomerName.isEmpty ? null : payingCustomerName,
+          initialFullPayment: payment.pendingAmount <= 0.009,
+          initialMode: payment.mode,
+          initialReceivedAmount: payment.paidAmount,
+        );
+      }
+
       // 4. Award points per employee token from each product's sale price
       if (_enableEmployeeToken) {
         final pointsByToken = <int, double>{};
@@ -2128,41 +2175,19 @@ class _BillingPageState extends State<BillingPage> {
       unawaited(BillCacheDataSource().clearCache());
 
       final savedItems = List<BillItem>.from(_billItems);
-      final createdBill = Bill.fromBillEntity(billEntity);
+      final paidEntity = await BillOfflineController.instance.getBillById(
+        billEntity.id,
+      );
+      final createdBill = Bill.fromBillEntity(paidEntity ?? billEntity);
 
-      // Stock UI updates now; cart stays until payment status is recorded.
       _updateLocalStock(savedItems);
       _loadProducts(showLoader: false);
       DashboardRefreshService.instance.notifyDataChanged(DataChangeType.bill);
 
-      // Show receipt/PDF first — customer pays after receiving it.
-      if (mounted) {
-        await _showBillPdfPreview(createdBill);
-      }
-
-      // Record Cash/UPI Full/Partial (or Pay later). Do not start a new bill
-      // until this returns.
-      if (mounted) {
-        final customerId = selectedCustomerSnapshot?['id'] as String?;
-        final customerName =
-            selectedCustomerSnapshot?['fullName'] as String? ??
-            '${selectedCustomerSnapshot?['firstName'] ?? ''} ${selectedCustomerSnapshot?['lastName'] ?? ''}'
-                .trim();
-        await showBillPostPrintPaymentSheet(
-          context: context,
-          bill: createdBill,
-          billLocalId: billEntity.id,
-          hasCustomer: customerId != null && customerId.trim().isNotEmpty,
-          customerId: customerId,
-          customerName: customerName.isEmpty ? null : customerName,
-          initialFullPayment: paymentIntentFull,
-          initialMode: paymentIntentMode,
-          initialReceivedAmount: paymentIntentReceived,
-        );
-      }
-
-      // Payment status recorded (or pay-later) → start new bill.
+      // The bill is complete: start a new one, then print what was recorded.
+      if (!mounted) return;
       _clearBill();
+      await _showBillPdfPreview(createdBill);
     } catch (e) {
       _showSnackbar('${_localizations.error}: $e', isError: true);
     } finally {
@@ -8761,8 +8786,9 @@ class _BillingPageState extends State<BillingPage> {
     );
   }
 
-  /// Pre-print UPI QR for the current cart total (does not save or touch ledger).
-  void _showPrePrintPaymentQr() {
+  /// Pre-print UPI QR for the amount being paid now (does not save or touch
+  /// ledger). [collectAmount] is the amount chosen in the payment sheet.
+  void _showPrePrintPaymentQr({double? collectAmount}) {
     if (_billItems.isEmpty) {
       _showSnackbar(
         _localizations.pleaseAddAtLeastOneItem,
@@ -8770,12 +8796,10 @@ class _BillingPageState extends State<BillingPage> {
       );
       return;
     }
-    // Full/Partial is only the post-print intent. Nothing is collected yet, so
-    // the pre-print QR must still ask for the unpaid bill total.
     final qrAmounts = prePrintPaymentQrAmounts(
-      isFullPayment: _isFullPayment,
+      isFullPayment: collectAmount == null && _isFullPayment,
       finalAmount: _finalAmount,
-      receivedAmount: _receivedAmount,
+      receivedAmount: collectAmount ?? _receivedAmount,
     );
     final draft = buildDraftBillForPaymentQr(
       finalAmount: _finalAmount,

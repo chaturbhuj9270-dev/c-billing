@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
+import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
+import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/utils/money_format.dart';
@@ -18,7 +20,7 @@ import 'package:c_billing/features/customer/data/services/customer_transaction_s
 import 'package:c_billing/features/customer/domain/entities/customer_transaction.dart';
 import 'package:c_billing/features/customer/offline/controllers/customer_transaction_offline_controller.dart';
 
-/// Result of the post-print payment sheet (always recorded before new bill).
+/// Payment status chosen (or recorded) in the bill payment sheet.
 class BillPostPrintPaymentSheetResult {
   final BillPaymentStatus paymentStatus;
   final double paidAmount;
@@ -33,25 +35,29 @@ class BillPostPrintPaymentSheetResult {
   });
 }
 
-/// After receipt/PDF: record Cash/UPI Full/Partial (or pay later with customer).
+/// Asks how the bill was paid: Cash/UPI, Full/Partial, or pay later (customer).
 ///
-/// Bill stays open until this sheet completes. Applies payment with the same
-/// updatePayment → addPaymentTransaction → revert-on-ledger-fail pattern as
-/// the UPI QR sheet.
+/// * [billLocalId] null: opens before the bill is saved and printed, and only
+///   returns the choice. Closing it returns null, so nothing is saved.
+/// * [billLocalId] set: the bill is already saved, so the payment is recorded
+///   here with [applyBillPostPrintPayment] and the sheet cannot be closed until
+///   that succeeds.
 Future<BillPostPrintPaymentSheetResult?> showBillPostPrintPaymentSheet({
   required BuildContext context,
   required Bill bill,
-  required int billLocalId,
+  int? billLocalId,
   required bool hasCustomer,
   String? customerId,
   String? customerName,
+  void Function(double amount)? onShowQr,
   bool initialFullPayment = true,
   PaymentMode initialMode = PaymentMode.cash,
   double initialReceivedAmount = 0,
 }) {
   return showAppFormSheet<BillPostPrintPaymentSheetResult>(
     context: context,
-    isDismissible: false,
+    isDismissible: billLocalId == null,
+    enableDrag: billLocalId == null,
     initialChildSize: 0.72,
     minChildSize: 0.55,
     maxChildSize: 0.95,
@@ -62,6 +68,7 @@ Future<BillPostPrintPaymentSheetResult?> showBillPostPrintPaymentSheet({
         hasCustomer: hasCustomer,
         customerId: customerId,
         customerName: customerName,
+        onShowQr: onShowQr,
         initialFullPayment: initialFullPayment,
         initialMode: initialMode,
         initialReceivedAmount: initialReceivedAmount,
@@ -73,10 +80,11 @@ Future<BillPostPrintPaymentSheetResult?> showBillPostPrintPaymentSheet({
 
 class _BillPostPrintPaymentSheet extends StatefulWidget {
   final Bill bill;
-  final int billLocalId;
+  final int? billLocalId;
   final bool hasCustomer;
   final String? customerId;
   final String? customerName;
+  final void Function(double amount)? onShowQr;
   final bool initialFullPayment;
   final PaymentMode initialMode;
   final double initialReceivedAmount;
@@ -88,6 +96,7 @@ class _BillPostPrintPaymentSheet extends StatefulWidget {
     required this.hasCustomer,
     required this.customerId,
     required this.customerName,
+    required this.onShowQr,
     required this.initialFullPayment,
     required this.initialMode,
     required this.initialReceivedAmount,
@@ -105,6 +114,11 @@ class _BillPostPrintPaymentSheetState extends State<_BillPostPrintPaymentSheet> 
   late final TextEditingController _receivedController;
   bool _isSaving = false;
   String? _error;
+
+  final _l10n = AppLocalizations(LanguageService.instance.currentLanguage);
+
+  /// True when the bill is already saved and must not be left without a status.
+  bool get _isSavedBill => widget.billLocalId != null;
 
   double get _chargeable {
     final pending = widget.bill.pendingAmount;
@@ -185,6 +199,11 @@ class _BillPostPrintPaymentSheetState extends State<_BillPostPrintPaymentSheet> 
             receivedAmount: _receivedTyped,
             chargeable: _chargeable,
           );
+    // An empty partial amount would silently leave the whole bill unpaid.
+    if (!payLater && paid <= 0.009 && _chargeable > 0.009) {
+      setState(() => _error = _l10n.enterReceivedAmountOrPayLater);
+      return;
+    }
     final validation = BillPostPrintPayment.validate(
       hasCustomer: widget.hasCustomer,
       paidAmount: paid,
@@ -195,6 +214,25 @@ class _BillPostPrintPaymentSheetState extends State<_BillPostPrintPaymentSheet> 
       return;
     }
 
+    final billLocalId = widget.billLocalId;
+    if (billLocalId == null) {
+      Navigator.of(context).pop(
+        BillPostPrintPaymentSheetResult(
+          paymentStatus: BillPostPrintPayment.statusFor(
+            paidAmount: paid,
+            chargeable: _chargeable,
+          ),
+          paidAmount: paid,
+          pendingAmount: BillPostPrintPayment.pendingFor(
+            paidAmount: paid,
+            chargeable: _chargeable,
+          ),
+          mode: _mode,
+        ),
+      );
+      return;
+    }
+
     setState(() {
       _isSaving = true;
       _error = null;
@@ -202,7 +240,7 @@ class _BillPostPrintPaymentSheetState extends State<_BillPostPrintPaymentSheet> 
 
     try {
       final result = await applyBillPostPrintPayment(
-        billLocalId: widget.billLocalId,
+        billLocalId: billLocalId,
         paidAmount: paid,
         paymentMode: _mode,
         customerId: widget.customerId,
@@ -231,17 +269,21 @@ class _BillPostPrintPaymentSheetState extends State<_BillPostPrintPaymentSheet> 
     final totalLabel = MoneyFormat.rupee(_chargeable);
     final pendingLabel = MoneyFormat.rupee(_pendingPreview);
 
-    return AppFormSheetScaffold(
+    final sheet = AppFormSheetScaffold(
       icon: Icons.payments_rounded,
       title: 'Record payment',
-      subtitle: '${widget.bill.billNumber} · Due $totalLabel',
-      showClose: false,
+      subtitle: _isSavedBill
+          ? '${widget.bill.billNumber} · Due $totalLabel'
+          : '${_l10n.amountToPay} $totalLabel',
+      showClose: !_isSavedBill,
       scrollController: widget.scrollController,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Customer pays after receiving the receipt. Record Full/Partial and Cash/UPI here — this bill stays open until you confirm.',
+            _isSavedBill
+                ? _l10n.billSavedRecordPaymentHint
+                : _l10n.recordPaymentBeforePrintHint,
             style: TextStyle(
               fontSize: 13,
               height: 1.35,
@@ -415,6 +457,19 @@ class _BillPostPrintPaymentSheetState extends State<_BillPostPrintPaymentSheet> 
               ],
             ),
           ),
+          if (widget.onShowQr != null && _paidPreview > 0.009) ...[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () {
+                setState(() => _mode = PaymentMode.upi);
+                widget.onShowQr!(_paidPreview);
+              },
+              icon: const Icon(Icons.qr_code_2_rounded, size: 20),
+              label: Text(
+                '${_l10n.viewQr} · ${MoneyFormat.rupee(_paidPreview)}',
+              ),
+            ),
+          ],
           if (_error != null) ...[
             const SizedBox(height: 12),
             Text(
@@ -430,7 +485,6 @@ class _BillPostPrintPaymentSheetState extends State<_BillPostPrintPaymentSheet> 
       ),
       footer: AppFormSheetFooter(
         cancelLabel: widget.hasCustomer ? 'Pay later' : 'Full cash',
-        // Never maybePop — sheet is non-dismissible until payment status is set.
         onCancel: () {
           if (_isSaving) return;
           if (widget.hasCustomer) {
@@ -440,12 +494,16 @@ class _BillPostPrintPaymentSheetState extends State<_BillPostPrintPaymentSheet> 
             _confirm(payLater: false);
           }
         },
-        primaryLabel: 'Confirm payment',
+        primaryLabel: _isSavedBill
+            ? 'Confirm payment'
+            : _l10n.confirmAndPrint,
         primaryIcon: Icons.check_rounded,
         primaryLoading: _isSaving,
         onPrimary: _isSaving ? null : () => _confirm(payLater: false),
       ),
     );
+    // A saved bill blocks system back until its payment status is recorded.
+    return PopScope(canPop: !_isSavedBill, child: sheet);
   }
 }
 
@@ -487,7 +545,7 @@ class _ChoiceChip extends StatelessWidget {
   }
 }
 
-/// Applies post-print payment to Drift + customer ledger (single local write).
+/// Applies the bill's payment to Drift + customer ledger (single local write).
 ///
 /// On ledger failure after [BillOfflineController.updatePayment], reverts the
 /// bill payment fields so paid status never drifts from the ledger.

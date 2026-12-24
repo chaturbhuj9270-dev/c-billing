@@ -11,6 +11,8 @@ class BillReportTableColumns {
   ];
 
   static const String billTotalHeader = 'Bill Total';
+  static const String paidHeader = 'Paid';
+  static const String pendingHeader = 'Pending';
 
   /// Visible settings columns that become item-level PDF columns.
   /// [sr_no] is skipped — the report already has a leading Sr column.
@@ -32,7 +34,7 @@ class BillReportTableColumns {
     for (final col in itemColumns) {
       headers.add(headerFor != null ? headerFor(col.id, col.name) : col.name);
     }
-    headers.add(billTotalHeader);
+    headers.addAll(const [billTotalHeader, paidHeader, pendingHeader]);
     return headers;
   }
 
