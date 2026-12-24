@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:c_billing/core/customer_display/customer_display_protocol.dart';
@@ -51,6 +52,42 @@ void main() {
     expect(message?.upi, upi);
   });
 
+  test('Bluetooth chunks fit one packet and survive a lost part', () {
+    CustomerDisplayMessage show(double amount) => CustomerDisplayMessage(
+      type: 'show_qr',
+      token: '541f6230-f99d-4b43-88e9-051225a0441b',
+      shop: 'श्री गणेश मेडिकल',
+      amount: amount,
+      upi: 'upi://pay?pa=shop@upi&pn=Shop&am=$amount&cu=INR',
+    );
+    // 20 bytes is the smallest packet, 182 what most phones agree on.
+    for (final packet in [20, 182]) {
+      List<String> chunks(double amount) => CustomerDisplayProtocol.chunk(
+        CustomerDisplayProtocol.encode(show(amount)),
+        maxChars: CustomerDisplayProtocol.chunkSizeFor(packet),
+      );
+      for (final chunk in chunks(101)) {
+        expect(utf8.encode(chunk).length, lessThanOrEqualTo(packet));
+      }
+      final buffer = CustomerDisplayChunkBuffer();
+      // The first message loses its last part; the next must arrive whole.
+      for (final chunk in chunks(101).take(chunks(101).length - 1)) {
+        expect(buffer.add(chunk), isNull);
+      }
+      String? complete;
+      for (final chunk in chunks(202)) {
+        complete = buffer.add(chunk);
+      }
+      final message = CustomerDisplayProtocol.decode(complete!);
+      expect(message?.amount, 202);
+      expect(message?.shop, 'श्री गणेश मेडिकल');
+    }
+    expect(
+      CustomerDisplayProtocol.subnetBroadcast('192.168.43.1'),
+      '192.168.43.255',
+    );
+  });
+
   test('display push does not change billAmountToPay', () {
     final draft = buildDraftBillForPaymentQr(
       finalAmount: 999,
@@ -71,6 +108,10 @@ void main() {
     ).readAsStringSync();
     expect(link.contains('CustomerTransactionOfflineController'), isFalse);
     expect(link.contains('addPaymentTransaction'), isFalse);
+    // A name renames an Android phone and blocks advertising from the second
+    // start on, so another phone could never find this one.
+    expect(link.contains("name: Platform.isAndroid ? null : 'CBQR'"), isTrue);
+    expect(link.contains('socket.pingInterval = _ping'), isTrue);
     expect(link.contains('bill_remote_qr'), isTrue);
     expect(link.contains('setRemoteQrEnabled'), isTrue);
     final remoteToggle = link.substring(

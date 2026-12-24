@@ -359,6 +359,7 @@ class _BillingPageState extends State<BillingPage> {
   }
 
   Future<void> _loadBillSettings() async {
+    unawaited(BillPdfSource.warmUp());
     await GstSettingsService.instance.init();
     final prefs = await SharedPreferences.getInstance();
     final taxSettings = (await BillTaxSettings.load()).copyWith(

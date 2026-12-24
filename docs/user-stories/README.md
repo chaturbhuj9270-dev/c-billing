@@ -31,6 +31,10 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-BILL-018 | Enter a partial payment on the billing page | Implemented | [billing.md](billing.md) |
 | US-BILL-019 | See that a bill is fully paid instead of a QR | Implemented | [billing.md](billing.md) |
 | US-BILL-020 | Follow the payment of a bill on the open QR | Implemented | [billing.md](billing.md) |
+| US-BILL-021 | Pair a second phone as payment QR display | Implemented | [billing.md](billing.md) |
+| US-BILL-022 | Show the payment QR on the paired display | Implemented | [billing.md](billing.md) |
+| US-BILL-023 | Keep the paired display connected | Implemented | [billing.md](billing.md) |
+| US-BILL-024 | Disconnect the payment QR display | Implemented | [billing.md](billing.md) |
 | US-PRNT-001 | Print Balance Due only when money is owed | Implemented | [printing.md](printing.md) |
 | US-PRNT-002 | Print a bill as a POS receipt | Implemented | [printing.md](printing.md) |
 | US-PRNT-003 | Print a bill in Marathi or Hindi | Implemented | [printing.md](printing.md) |
@@ -160,6 +164,17 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-BILL-065 | US-BILL-019 |
 | INV-BILL-066 | US-BILL-020 |
 | INV-BILL-067 | US-BILL-020 |
+| INV-BILL-068 | US-BILL-021 |
+| INV-BILL-069 | US-BILL-021 |
+| INV-BILL-070 | US-BILL-021 |
+| INV-BILL-071 | US-BILL-021 |
+| INV-BILL-072 | US-BILL-021 |
+| INV-BILL-073 | US-BILL-022 |
+| INV-BILL-074 | US-BILL-023 |
+| INV-BILL-075 | US-BILL-023 |
+| INV-BILL-076 | US-BILL-023 |
+| INV-BILL-077 | US-BILL-023 |
+| INV-BILL-078 | US-BILL-024 |
 | INV-PRNT-001 | US-PRNT-001 |
 | INV-PRNT-002 | US-PRNT-001 |
 | INV-PRNT-003 | US-PRNT-001 |
@@ -190,6 +205,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-PRNT-028 | US-PRNT-008 |
 | INV-PRNT-029 | US-PRNT-009 |
 | INV-PRNT-030 | US-PRNT-009 |
+| INV-PRNT-031 | US-PRNT-007 |
 | INV-CORE-001 | US-CORE-001 |
 | INV-CORE-002 | US-CORE-001 |
 | INV-CORE-003 | US-CORE-001 |
@@ -286,7 +302,7 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 | AUTH | Partly written: only email and password sign-in is covered. Needs GENERATE. |
 | SUB | Partly written: only the check during sign-in is covered. Needs GENERATE. |
 | DASH | Not generated yet. |
-| BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, and typing a partial payment on the billing page are covered. The customer display (Remote QR) is not covered. Needs GENERATE. |
+| BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, and the payment QR display (Remote QR) are covered. Needs GENERATE. |
 | CUST | Not generated yet. |
 | SUPP | Not generated yet. |
 | COMP | Not generated yet. |

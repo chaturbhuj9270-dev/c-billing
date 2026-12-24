@@ -285,9 +285,17 @@ class _FilePreviewPageState extends State<FilePreviewPage>
   int _currentPage = 1;
   bool _isPreviewExpanded = false;
 
+  Timer? _spinnerTimer;
+  bool _spinnerDue = false;
+
   @override
   void initState() {
     super.initState();
+    if (widget.source != null) {
+      _spinnerTimer = Timer(const Duration(milliseconds: 600), () {
+        if (mounted) setState(() => _spinnerDue = true);
+      });
+    }
     WidgetsBinding.instance.addObserver(this);
     _pdfScrollController.addListener(_onPdfScroll);
     _transformationController.addListener(_onTransformationChanged);
@@ -321,6 +329,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _spinnerTimer?.cancel();
     _pdfScrollController.removeListener(_onPdfScroll);
     _transformationController.removeListener(_onTransformationChanged);
     _transformationController.dispose();
@@ -1804,17 +1813,20 @@ class _FilePreviewPageState extends State<FilePreviewPage>
     }
   }
 
-  /// Quiet placeholder for the moment a bill is being built.
+  /// Quiet placeholder for the moment a bill is being built. The spinner only
+  /// appears when that takes noticeably long, so a quick bill never shows it.
   Widget _buildBlankPaper() => ColoredBox(
     color: _pdfCanvasColor,
     child: Center(
-      child: SizedBox.square(
-        dimension: 26,
-        child: CircularProgressIndicator(
-          strokeWidth: 2.5,
-          color: AppColors.action(context),
-        ),
-      ),
+      child: _spinnerDue
+          ? SizedBox.square(
+              dimension: 26,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: AppColors.action(context),
+              ),
+            )
+          : null,
     ),
   );
 

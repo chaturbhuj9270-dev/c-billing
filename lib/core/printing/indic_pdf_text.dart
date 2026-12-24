@@ -152,14 +152,15 @@ class IndicPdfTextProbe {
     double maxWidth = 420,
   }) async {
     final cache = IndicPdfTextCache(forThermal: forThermal);
-    for (final MapEntry(:key, value: texts) in _wanted.entries) {
-      await cache.warm(
-        texts,
-        maxWidth: maxWidth,
-        fontSize: key.size,
-        fontWeight: key.bold ? FontWeight.w700 : FontWeight.w400,
-      );
-    }
+    await Future.wait([
+      for (final MapEntry(:key, value: texts) in _wanted.entries)
+        cache.warm(
+          texts,
+          maxWidth: maxWidth,
+          fontSize: key.size,
+          fontWeight: key.bold ? FontWeight.w700 : FontWeight.w400,
+        ),
+    ]);
     return cache;
   }
 }

@@ -11,7 +11,6 @@ import 'models/print_bill_data.dart';
 import 'receipt_font.dart';
 import 'report_branding_footer.dart';
 import 'services/pdf_bill_service.dart';
-import 'shop_print_images.dart';
 
 /// Builds a bill or quotation PDF for a preview that is already open.
 ///
@@ -34,13 +33,26 @@ class BillPdfSource implements PdfPreviewSource {
   }) : _shops = shops,
        _service = PdfBillService();
 
-  /// Reads the fonts, logo and shop pictures once while a billing screen opens,
-  /// so the first bill is as quick as the next ones.
-  static Future<void> warmUp(Shop shop) async {
+  /// Builds an unused sample while a billing screen opens, so the first bill
+  /// finds everything ready: column settings, fonts, logo, shop pictures and
+  /// the Marathi/Hindi shop texts. Pass no [shop] while it is still loading.
+  static Future<void> warmUp([Shop shop = Shop.empty]) async {
     try {
       await ReceiptFont.theme();
       await ReportBrandingFooter.ensureLogoLoaded();
-      await ShopPrintImages.prepare(shop);
+      await PdfBillService().buildPdfBytes(
+        billData: PrintBillData(
+          billNumber: '1',
+          dateTime: DateTime.now(),
+          items: const [
+            PrintBillItem(name: 'A', quantity: 1, rate: 1, amount: 1),
+          ],
+          subtotal: 1,
+          grandTotal: 1,
+          pendingAmount: 1,
+        ),
+        shopDetails: shop,
+      );
     } catch (e) {
       debugPrint('[BillPdfSource] warm up skipped: $e');
     }

@@ -1,6 +1,6 @@
 # Billing (BILL)
 
-Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, the order and search of products in Add Items, and typing a partial payment on the billing page are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the bill list, bill details, returns, settings and the customer display are not written yet.
+Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, the order and search of products in Add Items, typing a partial payment on the billing page, and the payment QR display (Remote QR) are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the bill list, bill details, returns and the other settings are not written yet.
 
 ### US-BILL-001: Record the payment before a bill is printed
 Status: Implemented
@@ -127,7 +127,7 @@ Business rules:
 - The QR is as large as the phone allows, between 170 and 330 points, on a white card in every theme.
 - The QR has a glass border in the main colour of the app that turns slowly, once in 4 seconds. The QR itself does not move. When animations are switched off on the phone, the border stands still.
 - For an unsaved bill the buttons are "Share QR" (US-BILL-014) and Done. There is no "Print Bill" and no payment progress.
-- While open, the same QR is shown on a paired customer display.
+- While open, the same QR is shown on a paired customer display (US-BILL-022).
 - Showing the QR does not check that the money arrived.
 
 Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._showPrePrintPaymentQr`), `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`prePrintPaymentQrAmounts`, `buildDraftBillForPaymentQr`, `billAmountToPay`, `showBillPaymentQrSheet`), `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` (`_BillPostPrintPaymentSheetState.build`), `lib/common_widgets/app_form_sheet.dart` (`AppFormSheetHeader`), `lib/common_widgets/glass_qr_frame.dart` (`GlassQrFrame`), `lib/core/printing/upi_payment_uri.dart` (`buildUpiPaymentUri`, `looksLikeUpiId`)
@@ -529,3 +529,109 @@ Business rules:
 Source: `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`billReceivedShare`, `_BillPaymentQrSheetState._followBill`, `_onBillChanged`, `_buildProgressCard`), `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController.watchBillById`), `lib/core/database/local_store.dart` (`LocalStore.watchBillById`)
 
 Inventory IDs: INV-BILL-066, INV-BILL-067
+
+### US-BILL-021: Pair a second phone as payment QR display
+Status: Implemented
+
+As a shop owner or employee with billing access, I want to pair a phone that runs the QR agent app (CB-Agent), so that customers can scan the payment QR from their side of the counter.
+
+Acceptance criteria:
+- Success (menu): Given I tap Remote QR in the side menu, when the page opens, then Remote QR is switched on and a pairing QR is shown.
+- Success (Bill Settings): Given I switch on "Enable Remote QR", when it is ready, then "Pair QR agent" opens with the pairing QR.
+- Success (pairing): Given the pairing QR, when I scan it with the agent app, then the agent connects, the cashier app shows "QR agent app connected" and the agent shows the shop name and "Paired".
+- Success (help): Given I tap the help icon, when the help opens, then it says to download CB-Agent and has a button that opens the Play Store.
+- Validation: Given another QR is scanned with the agent app, when it is read, then "This is not a C-BILLINGS pairing QR" appears and nothing is paired.
+- Errors: Given the Play Store cannot be opened, when I tap the download button, then "Could not open Play Store" appears.
+- Empty states: Given nothing was paired yet, when I open the pairing QR, then the status is "Not paired yet". Given the cashier device has no network address, then there is no pairing QR; the drawer shows a progress circle and the Remote QR page shows no QR.
+- Permissions: Given I have no access to billing, when I open the side menu, then Remote QR is not in it.
+
+Business rules:
+- The cashier app can run on a phone or a desktop computer. Two phones work as well as a computer and a phone.
+- For the first pairing the cashier device needs a network address, for example from Wi-Fi or its own hotspot, because the address is part of the pairing QR. After that Bluetooth can be used (US-BILL-023).
+- The pairing QR contains the shop name, a pairing code, the network addresses of the cashier device, with Wi-Fi and hotspot before mobile data, and the Bluetooth service.
+- The pairing code stays the same until the agent is disconnected in the cashier app (US-BILL-024), so the same QR can pair more than one agent.
+- Pairing belongs to the device, not to the account: it stays after logout.
+- Pairing changes no bill, stock or ledger.
+- In a web browser the link probably does not work (see Q-050).
+
+Source: `lib/core/customer_display/customer_display_link.dart` (`CustomerDisplayLink.setRemoteQrEnabled`, `startServer`, `pairingUri`), `lib/core/customer_display/customer_display_protocol.dart` (`CustomerDisplayProtocol.pairingUri`, `rankLanHosts`), `lib/features/billing/presentation/pages/customer_display_settings_page.dart` (`CustomerDisplaySettingsPage`), `lib/features/billing/presentation/pages/bill_settings_page.dart` (`_setRemoteQr`, `_openPairingDrawer`), `lib/features/billing/presentation/widgets/remote_qr_pairing_sheet.dart` (`RemoteQrPairingSheet`), `lib/features/dashboard/presentation/pages/flyout_menu.dart`; agent app, in its own project: `../c-billing-qr-display/lib/link/display_link.dart` (`DisplayLink.pairFromQr`), `../c-billing-qr-display/lib/ui/display_home.dart`
+
+Inventory IDs: INV-BILL-068, INV-BILL-069, INV-BILL-070, INV-BILL-071, INV-BILL-072
+
+### US-BILL-022: Show the payment QR on the paired display
+Status: Implemented
+
+As a shop owner or employee with billing access, I want the payment QR to appear on the paired display when I open it, so that the customer can scan it without taking my phone.
+
+Acceptance criteria:
+- Success: Given a connected display, when I open the payment QR of a bill, then the display shows the same QR, the amount and the bill.
+- Success (orders): Given a connected display, when I open the payment QR of an event or sales order, then the display shows it with the name of the order.
+- Success (changed amount): Given the QR is open, when I switch between Received and Pending or the amount changes, then the display changes too.
+- Success (closing): Given the display shows a QR, when I close the QR in the cashier app, then the display goes back to its start screen.
+- Success (late display): Given the QR is already open, when a display connects, then it shows this QR.
+- Validation: Given Remote QR is off and nothing is paired, when I open a payment QR, then nothing is sent.
+- Errors: Given the display cannot be reached, when I open the payment QR, then the QR on the cashier device works as usual and no message is shown.
+- Empty states: Given no QR is open, when I look at the display, then it shows the shop name and "Ask the cashier to show the amount". Given the bill is fully paid, then the display is cleared (US-BILL-019).
+- Permissions: Same as the payment QR that is opened (US-BILL-005, US-BILL-006).
+
+Business rules:
+- Only the shop name, the amount, the UPI QR and the name of the bill or order are sent. The display cannot record a payment.
+- Every connected display gets the same QR.
+- If the link is lost while a QR is shown, the display keeps showing that QR until it is connected again (see Q-049).
+
+Source: `lib/core/customer_display/customer_display_link.dart` (`CustomerDisplayLink.showQr`, `clear`, `_broadcast`), `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`_BillPaymentQrSheetState._pushDisplayQr`), `lib/features/event_order/presentation/widgets/event_order_payment_qr_sheet.dart` (`_pushDisplayQr`); agent app: `../c-billing-qr-display/lib/link/display_link.dart` (`DisplayLink._onPayload`), `../c-billing-qr-display/lib/ui/display_home.dart`
+
+Inventory IDs: INV-BILL-073
+
+### US-BILL-023: Keep the paired display connected
+Status: Implemented
+
+As the system, I want to connect the paired display by Wi-Fi or Bluetooth and to repair a lost link, so that the payment QR arrives without pairing again.
+
+Acceptance criteria:
+- Success (Wi-Fi): Given both devices can reach each other on the network, when both apps are open, then they connect by Wi-Fi.
+- Success (Bluetooth): Given Wi-Fi cannot connect them, for example on a guest network or mobile data, when Bluetooth is on and allowed on both, then they connect by Bluetooth.
+- Success (restart): Given a paired display, when the cashier app is closed and started again, then the display connects again without a new scan, also by Bluetooth.
+- Success (lost Wi-Fi): Given a Wi-Fi link, when one device leaves the network, then this is noticed within about 10 seconds and the display tries again by itself. A QR that is open on the cashier device is shown again after connecting.
+- Validation (other shop): Given a display that was paired with another cashier device, when it finds this one, then it does not connect or show its QR. By Bluetooth it leaves this device alone for 30 seconds before trying again.
+- Errors: Given Bluetooth is off or not allowed and Wi-Fi does not work, when I open the payment QR, then it does not reach the display. The cashier app shows "Waiting for the QR agent app" and the display "Waiting to reconnect".
+- Empty states: Given nothing was paired and Remote QR is off, when the app starts, then no link is started.
+- Permissions: Given an Android phone has not allowed Bluetooth yet, when the link starts, then the phone asks for it. The agent app asks at pairing and at most once after each start.
+
+Business rules:
+- The display tries Wi-Fi first, on every known address of the cashier device, and then looks for it by Bluetooth. It tries again every 4 seconds. While it is connected by Bluetooth it keeps trying Wi-Fi.
+- The cashier app announces its address on the network every 2 seconds, on every Wi-Fi or hotspot network it is in, so the display finds it after the address changed.
+- Both sides check a Wi-Fi link every 5 seconds. The display also checks a Bluetooth link every 5 seconds; there it can take longer than 10 seconds to notice that the link is lost.
+- When Bluetooth is switched on later, the cashier app becomes visible again by itself.
+- By Bluetooth one message is sent at a time, in small parts. If a part is lost, the next message still arrives whole.
+- An Android phone keeps its own Bluetooth name. Before this change the cashier phone could not be found by Bluetooth from the second start of the app on.
+- The Bluetooth link needs the new version of both apps. The cashier app also accepts a display with an older version by Wi-Fi.
+- Tested by the developers on two Android emulators only, not on real phones or an iPhone.
+
+Source: `lib/core/customer_display/customer_display_link.dart` (`CustomerDisplayLink.startIfPaired`, `_onRequest`, `_announceDiscovery`, `_startBle`, `_notifyBle`), `lib/core/customer_display/customer_display_protocol.dart` (`CustomerDisplayProtocol.chunk`, `chunkSizeFor`, `subnetBroadcast`, `CustomerDisplayChunkBuffer.add`), `lib/core/customer_display/lan_multicast.dart` (`LanMulticast`), `android/app/src/main/kotlin/com/cbilling/app/MainActivity.kt` (`acquireMulticastLock`), `lib/main.dart`; agent app: `../c-billing-qr-display/lib/link/display_link.dart` (`DisplayLink.connect`, `_connectBle`, `_attachPeripheral`, `_startHeartbeat`)
+
+Inventory IDs: INV-BILL-074, INV-BILL-075, INV-BILL-076, INV-BILL-077
+
+### US-BILL-024: Disconnect the payment QR display
+Status: Implemented
+
+As a shop owner or employee with billing access, I want to disconnect a display or switch Remote QR off, so that my payment QR is no longer shown on that phone.
+
+Acceptance criteria:
+- Success (disconnect): Given a paired display, when I tap "Disconnect QR agent", then the display is cleared, "QR agent disconnected" appears and a new pairing QR is made.
+- Success (old pairing): Given I disconnected a display, when it tries to connect again by Wi-Fi, then it is refused, forgets the pairing and shows "Pairing expired. Scan the Remote QR from C-BILLINGS Bill Settings again."
+- Success (switch off): Given Remote QR is on, when I switch it off in Bill Settings, then the link stops, also after a restart of the app. When I switch it on again, the same display connects without a new scan.
+- Success (from the display): Given the agent app, when I tap Unpair there, then it forgets the pairing and shows its scan screen.
+- Validation: None in code. There is no question before disconnecting.
+- Errors: None in code.
+- Empty states: Given nothing is paired, when I open Remote QR, then "Disconnect QR agent" is not shown.
+- Permissions: Same as US-BILL-021.
+
+Business rules:
+- "Disconnect QR agent" ends the pairing of all displays, because they share one pairing code.
+- Remote QR can only be switched off in Bill Settings. Opening the Remote QR page in the side menu switches it on.
+- Unpairing in the agent app does not change the cashier app, which keeps waiting for the display.
+
+Source: `lib/core/customer_display/customer_display_link.dart` (`CustomerDisplayLink.unpair`, `setRemoteQrEnabled`, `_stopServer`), `lib/features/billing/presentation/pages/bill_settings_page.dart` (`_setRemoteQr`), `lib/features/billing/presentation/pages/customer_display_settings_page.dart` (`_unpair`), `lib/features/billing/presentation/widgets/remote_qr_pairing_sheet.dart` (`_unpair`); agent app: `../c-billing-qr-display/lib/link/display_link.dart` (`DisplayLink.unpair`, `_dropRejectedPairing`)
+
+Inventory IDs: INV-BILL-078

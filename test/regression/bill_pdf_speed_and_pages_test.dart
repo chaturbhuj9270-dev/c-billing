@@ -213,6 +213,36 @@ void main() {
     );
   });
 
+  test('a preview starts with the saved shop, never waiting for the server', () async {
+    final saved = _shop.copyWith(upiId: 'saved@upi');
+    final fresh = _shop.copyWith(upiId: 'new@upi');
+    final slow = Completer<Shop>();
+    expect(
+      await ShopRepository.firstForPreview(
+        onDevice: Future.value(saved),
+        current: slow.future,
+      ),
+      saved,
+    );
+    final nothingSaved = ShopRepository.firstForPreview(
+      onDevice: Future.value(null),
+      current: slow.future,
+    );
+    slow.complete(fresh);
+    expect(await nothingSaved, fresh);
+  });
+
+  test('opening a billing screen prepares the bill before the shop loads', () {
+    for (final page in ['billing_page', 'bills_list_page']) {
+      expect(
+        File(
+          'lib/features/billing/presentation/pages/$page.dart',
+        ).readAsStringSync(),
+        contains('unawaited(BillPdfSource.warmUp());'),
+      );
+    }
+  });
+
   test('preview draws A4 at screen sharpness, receipts stay at 300 dpi', () {
     double dpi(double? page) =>
         pdfPreviewDpi(screenWidth: 360, devicePixelRatio: 3, pageWidth: page);

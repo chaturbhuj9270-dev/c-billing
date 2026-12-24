@@ -7,7 +7,7 @@
 | AUTH | `authentication.md` | Partial | Everything except email and password sign-in | 2026-12-23 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in | 2026-12-23 |
 | DASH | `dashboard.md` | Not started | Everything |  |
-| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, and typing a partial payment on the billing page | 2026-12-24 |
+| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, and the payment QR display (Remote QR) | 2026-12-24 |
 | CUST | `customer.md` | Not started | Everything |  |
 | SUPP | `supplier.md` | Not started | Everything |  |
 | COMP | `company.md` | Not started | Everything |  |
@@ -132,6 +132,17 @@
 | INV-BILL-065 | Empty state | Fully paid instead of a QR | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-019 |
 | INV-BILL-066 | Calculation | Received percentage and pending amount below the QR | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-020 |
 | INV-BILL-067 | Service method | BillOfflineController.watchBillById | `lib/features/billing/offline/controllers/bill_offline_controller.dart` | US-BILL-020 |
+| INV-BILL-068 | Menu | Remote QR in the side menu | `lib/features/dashboard/presentation/pages/flyout_menu.dart` | US-BILL-021 |
+| INV-BILL-069 | Screen | Remote QR page with the pairing QR | `lib/features/billing/presentation/pages/customer_display_settings_page.dart` | US-BILL-021 |
+| INV-BILL-070 | Setting | Enable Remote QR in Bill Settings | `lib/features/billing/presentation/pages/bill_settings_page.dart` | US-BILL-021 |
+| INV-BILL-071 | Dialog | Pair QR agent, with help and Download CB-Agent | `lib/features/billing/presentation/widgets/remote_qr_pairing_sheet.dart` | US-BILL-021 |
+| INV-BILL-072 | Business rule | Content of the pairing QR and order of the network addresses | `lib/core/customer_display/customer_display_protocol.dart` | US-BILL-021 |
+| INV-BILL-073 | Integration | Payment QR sent to the paired display and cleared | `lib/core/customer_display/customer_display_link.dart` | US-BILL-022 |
+| INV-BILL-074 | Integration | Wi-Fi link to the display, checked every 5 seconds | `lib/core/customer_display/customer_display_link.dart` | US-BILL-023 |
+| INV-BILL-075 | Integration | Bluetooth link to the display | `lib/core/customer_display/customer_display_link.dart` | US-BILL-023 |
+| INV-BILL-076 | Background job | Address announced on the network every 2 seconds | `lib/core/customer_display/customer_display_link.dart` | US-BILL-023 |
+| INV-BILL-077 | Permission | Android receives network broadcasts for the display link | `lib/core/customer_display/lan_multicast.dart` | US-BILL-023 |
+| INV-BILL-078 | Button | Disconnect QR agent | `lib/features/billing/presentation/widgets/remote_qr_pairing_sheet.dart` | US-BILL-024 |
 
 ## PRNT
 
@@ -163,10 +174,11 @@
 | INV-PRNT-024 | Business rule | Bill drawn again when shop details changed; print and share wait for the check | `lib/core/printing/bill_pdf_source.dart` | US-PRNT-006 |
 | INV-PRNT-025 | Loading state | Preview page opens before the bill is made | `lib/common_widgets/file_preview_page.dart` | US-PRNT-007 |
 | INV-PRNT-026 | Error state | Unable to load preview, with Retry | `lib/common_widgets/file_preview_page.dart` | US-PRNT-007 |
-| INV-PRNT-027 | Business rule | Fonts, logo and pictures made ready when a billing screen opens | `lib/core/printing/bill_pdf_source.dart` | US-PRNT-007 |
+| INV-PRNT-027 | Business rule | Column settings, fonts, logo, pictures and Marathi or Hindi shop texts made ready when a billing screen opens | `lib/core/printing/bill_pdf_source.dart` | US-PRNT-007 |
 | INV-PRNT-028 | Business rule | When a printed bill has a payment QR, and whether it has an amount | `lib/core/printing/upi_payment_uri.dart` | US-PRNT-008 |
 | INV-PRNT-029 | Business rule | Drug licence number printed only for a medical shop | `lib/features/shop/domain/entities/shop.dart` | US-PRNT-009 |
 | INV-PRNT-030 | Business rule | Drug licence number in the header of the normal A4 bill | `lib/core/printing/services/pdf_bill_service.dart` | US-PRNT-009 |
+| INV-PRNT-031 | Loading state | Progress circle only after 600 milliseconds | `lib/common_widgets/file_preview_page.dart` | US-PRNT-007 |
 
 ## CORE
 

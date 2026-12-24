@@ -88,11 +88,25 @@ class ShopRepository {
     final current = getShopDetailsForPrint();
     return (
       first: cached == null || identical(cached, Shop.empty)
-          ? current
+          ? firstForPreview(
+              onDevice: _loadOnDeviceShop(TenantContext.dataOwnerIdOrNull),
+              current: current,
+            )
           : Future.value(cached),
       current: current,
     );
   }
+
+  /// The saved copy as soon as it is read, unless [current] is there earlier.
+  /// Without a saved copy only [current] can answer.
+  @visibleForTesting
+  static Future<Shop> firstForPreview({
+    required Future<Shop?> onDevice,
+    required Future<Shop> current,
+  }) => Future.any([
+    current,
+    onDevice.then((saved) => saved ?? current),
+  ]);
 
   /// True when both copies give the same printed document.
   static bool printsSame(Shop a, Shop b) {

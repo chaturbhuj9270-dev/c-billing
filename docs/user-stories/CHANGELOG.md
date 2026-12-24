@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-24 (UPDATE, first bill preview faster)
+
+- Reason: the first bill after opening Billing or Invoices showed a loading preview, because it waited for the column settings, the shop details from the server and the Marathi or Hindi shop texts. These are now prepared in the background, the preview can start with the shop details saved on the device, and the progress circle is shown only after 600 milliseconds.
+- Added: none
+- Updated: US-PRNT-006, US-PRNT-007
+- Removed: none
+
+## 2026-12-24 (UPDATE, payment QR display)
+
+- Reason: with both apps on phones, the payment QR did not reach the display when Wi-Fi could not connect them. The Bluetooth link now works after every start, and a lost link is noticed and repaired. Remote QR had no stories yet, so they were written now.
+- Added: US-BILL-021, US-BILL-022, US-BILL-023, US-BILL-024
+- Updated: US-BILL-005
+- Removed: none
+- Questions added: Q-048, Q-049, Q-050
+
 ## 2026-12-24 (UPDATE, payment QR, first sale unit and partial payment)
 
 - Reason: the open payment QR now follows the bill, asks before a payment is recorded and shows "Fully paid" instead of a QR. A sale starts on the smallest unit instead of the master unit. On a phone the received amount is directly below Partial Payment instead of in Adjustments.

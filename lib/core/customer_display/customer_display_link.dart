@@ -30,6 +30,11 @@ class CustomerDisplayLink extends ChangeNotifier {
   String _host = '';
   List<String> _hosts = const [];
   int _port = 0;
+  /// A phone that left the Wi-Fi is noticed within seconds, so the agent
+  /// reconnects instead of looking paired while no QR can reach it.
+  static const _ping = Duration(seconds: 5);
+  static const _bleReply = Duration(seconds: 4);
+
   bool _bleStarting = false;
   bool _bleAdvertising = false;
   StreamSubscription<BluetoothLowEnergyStateChangedEventArgs>? _bleState;
@@ -41,6 +46,8 @@ class CustomerDisplayLink extends ChangeNotifier {
   PeripheralManager? _ble;
   GATTCharacteristic? _notifyChar;
   final List<Central> _bleCentrals = [];
+  StreamSubscription<CentralConnectionStateChangedEventArgs>? _bleLinks;
+  Future<void> _bleQueue = Future<void>.value();
   StreamSubscription<GATTCharacteristicWriteRequestedEventArgs>? _bleWrites;
   StreamSubscription<GATTCharacteristicNotifyStateChangedEventArgs>? _bleNotify;
   final CustomerDisplayChunkBuffer _bleChunks = CustomerDisplayChunkBuffer();
@@ -211,6 +218,7 @@ class CustomerDisplayLink extends ChangeNotifier {
       return;
     }
     final socket = await WebSocketTransformer.upgrade(request);
+    socket.pingInterval = _ping;
     _sockets.add(socket);
     _displayConnected = true;
     await markPaired();
@@ -230,6 +238,8 @@ class CustomerDisplayLink extends ChangeNotifier {
       },
       onError: (_) {
         _sockets.remove(socket);
+        _displayConnected = _sockets.isNotEmpty || _bleCentrals.isNotEmpty;
+        notifyListeners();
       },
     );
     notifyListeners();
@@ -283,13 +293,20 @@ class CustomerDisplayLink extends ChangeNotifier {
         port: _port,
       ),
     );
-    try {
-      _discovery?.send(
-        packet,
-        InternetAddress('255.255.255.255'),
-        CustomerDisplayProtocol.discoveryPort,
-      );
-    } catch (_) {}
+    // A phone sends 255.255.255.255 over mobile data when that is its main
+    // connection, so each Wi-Fi / hotspot network is addressed as well.
+    for (final target in {
+      '255.255.255.255',
+      for (final lan in _hosts) CustomerDisplayProtocol.subnetBroadcast(lan),
+    }) {
+      try {
+        _discovery?.send(
+          packet,
+          InternetAddress(target),
+          CustomerDisplayProtocol.discoveryPort,
+        );
+      } catch (_) {}
+    }
   }
 
   Future<void> _startBle() async {
@@ -299,8 +316,13 @@ class CustomerDisplayLink extends ChangeNotifier {
       _ble ??= PeripheralManager();
       final ble = _ble!;
       _bleState ??= ble.stateChanged.listen((event) {
-        if (event.state == BluetoothLowEnergyState.poweredOn &&
-            !_bleAdvertising) {
+        if (event.state != BluetoothLowEnergyState.poweredOn) {
+          // Bluetooth was switched off: advertising has to start again later.
+          _bleAdvertising = false;
+          _bleCentrals.clear();
+          _displayConnected = _sockets.isNotEmpty;
+          notifyListeners();
+        } else if (!_bleAdvertising && _server != null) {
           unawaited(_startBle());
         }
       });
@@ -368,6 +390,14 @@ class CustomerDisplayLink extends ChangeNotifier {
         if (!_bleCentrals.contains(event.central)) {
           _bleCentrals.add(event.central);
         }
+        if (message.type == 'ping') {
+          await _notifyBle(
+            CustomerDisplayProtocol.encode(
+              CustomerDisplayMessage(type: 'pong', token: _token ?? ''),
+            ),
+          );
+          return;
+        }
         await markPaired();
         _displayConnected = true;
         notifyListeners();
@@ -389,15 +419,29 @@ class CustomerDisplayLink extends ChangeNotifier {
       });
       await _bleNotify?.cancel();
       _bleNotify = ble.characteristicNotifyStateChanged.listen((event) {
-        if (event.state && !_bleCentrals.contains(event.central)) {
+        if (!event.state) {
+          _dropCentral(event.central);
+        } else if (!_bleCentrals.contains(event.central)) {
           _bleCentrals.add(event.central);
           _displayConnected = true;
           notifyListeners();
         }
       });
+      await _bleLinks?.cancel();
+      // Only Android reports this; elsewhere the getter throws.
+      if (Platform.isAndroid) {
+        _bleLinks = ble.connectionStateChanged.listen((event) {
+          if (event.state != ConnectionState.disconnected) return;
+          _dropCentral(event.central);
+        });
+      }
       await ble.startAdvertising(
         Advertisement(
-          name: 'CBQR',
+          // On Android a name renames the whole phone, and the plugin then waits
+          // for a rename that never comes when the phone already has it: from
+          // the second start on, the agent could not find this phone. The agent
+          // looks for the service id.
+          name: Platform.isAndroid ? null : 'CBQR',
           serviceUUIDs: [
             UUID.fromString(CustomerDisplayProtocol.bleServiceUuid),
           ],
@@ -411,7 +455,17 @@ class CustomerDisplayLink extends ChangeNotifier {
     }
   }
 
-  Future<void> _notifyBle(String payload) async {
+  void _dropCentral(Central central) {
+    if (!_bleCentrals.remove(central)) return;
+    _displayConnected = _sockets.isNotEmpty || _bleCentrals.isNotEmpty;
+    notifyListeners();
+  }
+
+  /// One message at a time: chunks of "clear" and "show_qr" must not mix.
+  Future<void> _notifyBle(String payload) =>
+      _bleQueue = _bleQueue.then((_) => _sendBle(payload));
+
+  Future<void> _sendBle(String payload) async {
     final ble = _ble;
     final characteristic = _notifyChar;
     if (ble == null || characteristic == null || _bleCentrals.isEmpty) return;
@@ -420,14 +474,16 @@ class CustomerDisplayLink extends ChangeNotifier {
         final maxLen = await ble.getMaximumNotifyLength(central);
         final chunks = CustomerDisplayProtocol.chunk(
           payload,
-          maxChars: maxLen > 24 ? maxLen - 8 : 20,
+          maxChars: CustomerDisplayProtocol.chunkSizeFor(maxLen),
         );
         for (final chunk in chunks) {
-          await ble.notifyCharacteristic(
-            central,
-            characteristic,
-            value: Uint8List.fromList(utf8.encode(chunk)),
-          );
+          await ble
+              .notifyCharacteristic(
+                central,
+                characteristic,
+                value: Uint8List.fromList(utf8.encode(chunk)),
+              )
+              .timeout(_bleReply);
         }
       } catch (e) {
         debugPrint('[CustomerDisplay] BLE notify failed: $e');
@@ -483,6 +539,7 @@ class CustomerDisplayLink extends ChangeNotifier {
     _sockets.clear();
     await _server?.close(force: true);
     _server = null;
+    _bleCentrals.clear();
     _bleAdvertising = false;
     try {
       await _ble?.stopAdvertising();

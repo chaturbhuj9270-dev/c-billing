@@ -97,6 +97,10 @@ abstract final class CustomerDisplayProtocol {
     return [for (final item in scored) item.address];
   }
 
+  /// Broadcast address of the usual home, shop and hotspot network (/24).
+  static String subnetBroadcast(String address) =>
+      '${address.substring(0, address.lastIndexOf('.'))}.255';
+
   static int _lanScore(String name, String address) {
     final cellular = name.contains('rmnet') ||
         name.contains('ccmni') ||
@@ -137,8 +141,13 @@ abstract final class CustomerDisplayProtocol {
     return second >= 16 && second <= 31;
   }
 
+  /// Plain ASCII JSON: a Marathi or Hindi shop name must not make a Bluetooth
+  /// chunk longer in bytes than it is in characters, or get cut in half.
   static String encode(CustomerDisplayMessage message) =>
-      jsonEncode(message.toJson());
+      jsonEncode(message.toJson()).replaceAllMapped(
+        RegExp('[^\\x00-\\x7F]'),
+        (m) => '\\u${m[0]!.codeUnitAt(0).toRadixString(16).padLeft(4, '0')}',
+      );
 
   static CustomerDisplayMessage? decode(String raw) {
     try {
@@ -165,10 +174,14 @@ abstract final class CustomerDisplayProtocol {
     return CustomerDisplayDiscovery(token: parts[1], host: parts[2], port: port);
   }
 
+  /// Payload characters per chunk when one Bluetooth packet holds [packet]
+  /// bytes; leaves room for the `i/n:` header.
+  static int chunkSizeFor(int packet) => (packet < 20 ? 20 : packet) - 8;
+
   /// Split a payload into BLE-safe chunks: `i/n:payload`.
   static List<String> chunk(String payload, {int maxChars = 140}) {
     if (payload.isEmpty) return const ['1/1:'];
-    final size = maxChars < 16 ? 16 : maxChars;
+    final size = maxChars < 8 ? 8 : maxChars;
     final total = (payload.length / size).ceil();
     return [
       for (var i = 0; i < total; i++)
@@ -300,7 +313,8 @@ class CustomerDisplayChunkBuffer {
     final index = int.tryParse(header.substring(0, slash));
     final total = int.tryParse(header.substring(slash + 1));
     if (index == null || total == null || index < 1 || total < 1) return chunk;
-    if (_total != total) {
+    // A new message starts here; parts of an unfinished one never mix into it.
+    if (index == 1 || _total != total) {
       _parts.clear();
       _total = total;
     }

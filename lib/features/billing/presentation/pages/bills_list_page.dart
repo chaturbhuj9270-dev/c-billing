@@ -146,6 +146,7 @@ class _BillsListPageState extends State<BillsListPage>
   }
 
   Future<void> _loadPharmacyFlag() async {
+    unawaited(BillPdfSource.warmUp());
     try {
       final shop = await _shopRepository.getShopDetails();
       unawaited(BillPdfSource.warmUp(shop));
