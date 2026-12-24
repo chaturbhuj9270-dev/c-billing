@@ -335,7 +335,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
                         : () => _deleteSupplier(ctx, setSheetState),
                     child: const Text(
                       'Delete',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         color: AppTheme.red,
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
@@ -472,7 +472,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
       minLines: maxLines,
       maxLength: maxLength,
       readOnly: isReadOnly,
-      style: TextStyle(
+      style: AppTextStyle(
         color: AppColors.fieldText(context),
         fontFamily: 'Poppins',
       ),
@@ -692,7 +692,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
             padding: const EdgeInsets.all(16),
             child: Text(
               fullName.isNotEmpty ? fullName : _localizations.suppliers,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 16,
@@ -780,7 +780,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
             const SizedBox(width: 16),
             Text(
               label,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w500,
                 fontSize: 15,

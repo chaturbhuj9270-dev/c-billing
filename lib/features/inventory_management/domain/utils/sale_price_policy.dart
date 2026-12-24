@@ -1,4 +1,6 @@
 import 'package:c_billing/core/services/pack_unit_conversion.dart';
+import 'package:c_billing/core/services/unit_catalog_service.dart'
+    show ProductUomConversion;
 
 /// Sale must be **strictly greater** than purchase/cost (same unit).
 ///
@@ -28,6 +30,16 @@ class SalePricePolicy {
     return isAboveCost(sale: packSale, cost: packPurchase) &&
         isAboveCost(sale: unitSale, cost: unitPurchase);
   }
+
+  /// Every sale price set for a middle unit > that unit's own cost.
+  static bool areLevelSalesAboveCost({
+    required Iterable<ProductUomConversion> levels,
+    required double unitPurchase,
+  }) => levels.every(
+    (l) =>
+        l.salesPrice == null ||
+        isAboveCost(sale: l.salesPrice!, cost: unitPurchase * l.factorToStock),
+  );
 
   /// Flat / alternate buy: sale and purchase already in the same pricing unit.
   static bool isFlatSaleAboveCost({

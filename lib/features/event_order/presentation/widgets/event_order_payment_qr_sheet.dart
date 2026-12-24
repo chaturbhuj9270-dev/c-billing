@@ -250,7 +250,7 @@ class _EventOrderPaymentQrSheetState extends State<_EventOrderPaymentQrSheet> {
             const SizedBox(height: 12),
             Text(
               l10n.selectQrAmount,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -266,7 +266,7 @@ class _EventOrderPaymentQrSheetState extends State<_EventOrderPaymentQrSheet> {
                   ChoiceChip(
                     label: Text(
                       '${_labelFor(option.kind, l10n)} · ${MoneyFormat.amount(option.amount)}',
-                      style: const TextStyle(
+                      style: const AppTextStyle(
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
                         fontSize: 12,
@@ -306,7 +306,7 @@ class _EventOrderPaymentQrSheetState extends State<_EventOrderPaymentQrSheet> {
                 children: [
                   Text(
                     _labelFor(_selected.kind, l10n),
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -316,7 +316,7 @@ class _EventOrderPaymentQrSheetState extends State<_EventOrderPaymentQrSheet> {
                   const SizedBox(height: 6),
                   Text(
                     '₹${_selected.amount.toStringAsFixed(2)}',
-                    style: const TextStyle(
+                    style: const AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 32,
                       fontWeight: FontWeight.w800,
@@ -358,7 +358,7 @@ class _EventOrderPaymentQrSheetState extends State<_EventOrderPaymentQrSheet> {
                       child: Text(
                         l10n.failedToGenerateQr,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: const AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12,
                           color: AppTheme.grey600,
@@ -373,7 +373,7 @@ class _EventOrderPaymentQrSheetState extends State<_EventOrderPaymentQrSheet> {
             Text(
               l10n.scanQrToPayBillAmount,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -384,7 +384,7 @@ class _EventOrderPaymentQrSheetState extends State<_EventOrderPaymentQrSheet> {
             Text(
               l10n.payViaAnyUPIApp,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
                 color: AppColors.mutedText(context),
@@ -406,7 +406,7 @@ class _EventOrderPaymentQrSheetState extends State<_EventOrderPaymentQrSheet> {
                 ),
                 label: Text(
                   widget.upiId,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     color: AppColors.actionBright(context),
@@ -429,7 +429,7 @@ class _EventOrderPaymentQrSheetState extends State<_EventOrderPaymentQrSheet> {
                 ),
                 child: Text(
                   l10n.done,
-                  style: const TextStyle(
+                  style: const AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w800,
                     fontSize: 15,

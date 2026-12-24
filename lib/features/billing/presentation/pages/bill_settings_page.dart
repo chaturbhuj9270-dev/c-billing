@@ -632,7 +632,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                                         ? _localizations.remoteQrConnected
                                         : _localizations.remoteQrWaiting,
                                     textAlign: TextAlign.center,
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w700,
                                       color: AppColors.primaryText(context),
@@ -746,7 +746,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                                         _formatTokenNumber(_tokenAmount),
                                         _formatTokenNumber(_tokenQty),
                                       ),
-                                      style: TextStyle(
+                                      style: AppTextStyle(
                                         fontFamily: 'Poppins',
                                         fontSize: 12,
                                         color: AppColors.mutedText(context),
@@ -812,7 +812,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
               children: [
                 Text(
                   'Pro Tip',
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     fontFamily: 'Poppins',
@@ -822,7 +822,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                 const SizedBox(height: 4),
                 Text(
                   _localizations.contactNumberNote,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontSize: 12,
                     color: AppColors.mutedText(context),
                     fontFamily: 'Poppins',
@@ -888,7 +888,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                 children: [
                   Text(
                     title,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -900,7 +900,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                   const SizedBox(height: 3),
                   Text(
                     subtitle,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 12,
                       color: AppColors.mutedText(context),
@@ -1006,7 +1006,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                     children: [
                       Text(
                         title,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                           fontFamily: 'Poppins',
@@ -1016,7 +1016,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 13,
                           color: AppColors.mutedText(context),
                           fontFamily: 'Poppins',
@@ -1068,7 +1068,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
             children: [
               Text(
                 title,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                   fontFamily: 'Poppins',
@@ -1078,7 +1078,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontSize: 12,
                   color: AppColors.mutedText(context),
                   fontFamily: 'Poppins',
@@ -1128,7 +1128,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                 children: [
                   Text(
                     title,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                       fontFamily: 'Poppins',
@@ -1138,7 +1138,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontSize: 12,
                       color: AppColors.mutedText(context),
                       fontFamily: 'Poppins',
@@ -1270,7 +1270,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
             const SizedBox(height: 14),
             Text(
               title,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
@@ -1282,7 +1282,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
             const SizedBox(height: 4),
             Text(
               subtitle,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 11,
                 color: AppColors.mutedText(context),
@@ -1320,7 +1320,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     isSelected ? _localizations.selected : 'Select',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -1351,7 +1351,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
             flex: 2,
             child: Text(
               label,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
                 color: AppColors.mutedText(context),
@@ -1373,7 +1373,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                   decimal: true,
                 ),
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -1381,7 +1381,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                 ),
                 decoration: InputDecoration(
                   suffixText: '%',
-                  suffixStyle: TextStyle(
+                  suffixStyle: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -1424,14 +1424,14 @@ class _BillSettingsPageState extends State<BillSettingsPage>
       child: TextField(
         controller: controller,
         keyboardType: keyboardType,
-        style: TextStyle(
+        style: AppTextStyle(
           fontFamily: 'Poppins',
           fontSize: 14,
           color: AppColors.fieldText(context),
         ),
         decoration: InputDecoration(
           hintText: label,
-          hintStyle: TextStyle(
+          hintStyle: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 13,
             color: AppColors.fieldHint(context),

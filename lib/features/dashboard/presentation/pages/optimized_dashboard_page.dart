@@ -523,7 +523,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                   _webScreenTitle(),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     color: AppColors.primaryText(context),
                     fontSize: 22,
                     height: 1.15,
@@ -539,7 +539,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         color: AppColors.mutedText(context),
                         fontSize: 13,
                         fontFamily: 'Poppins',
@@ -940,7 +940,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       padding: const EdgeInsets.fromLTRB(22, 14, 12, 4),
       child: Text(
         label,
-        style: TextStyle(
+        style: AppTextStyle(
           color: AppColors.mutedText(context),
           fontSize: 11,
           fontWeight: FontWeight.w700,
@@ -1018,7 +1018,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                           label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             color: isSelected ? selectedColor : idleColor,
                             fontSize: 13,
                             fontWeight: isSelected
@@ -1086,7 +1086,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             SizedBox(width: 12),
             Text(
               _localizations.exitApp,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -1097,7 +1097,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         ),
         content: Text(
           _localizations.exitAppConfirm,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 14,
             color: AppColors.primaryText(context),
@@ -1108,7 +1108,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(
               _localizations.cancel,
-              style: const TextStyle(
+              style: const AppTextStyle(
                 fontFamily: 'Poppins',
                 color: AppTheme.grey,
                 fontWeight: FontWeight.w600,
@@ -1126,7 +1126,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             ),
             child: Text(
               _localizations.exit,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
               ),
@@ -1242,7 +1242,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                     _localizations.appName,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       color: AppColors.primaryText(context),
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -1515,7 +1515,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             const SizedBox(width: 12),
             Text(
               _localizations.selectLanguage,
-              style: const TextStyle(
+              style: const AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 18,
@@ -1580,7 +1580,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                 children: [
                   Text(
                     language,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontSize: 16,
                       fontWeight: isSelected
                           ? FontWeight.w600
@@ -1593,7 +1593,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                   ),
                   Text(
                     nativeName,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontSize: 13,
                       color: AppColors.secondaryText(context),
                       fontFamily: 'Poppins',
@@ -1881,7 +1881,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
               const SizedBox(height: 22),
               Text(
                 _localizations.salesProfitAnalysis,
-                style: TextStyle(
+                style: AppTextStyle(
                   color: AppColors.primaryText(context),
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -1921,7 +1921,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                 const SizedBox(height: 22),
                 Text(
                   _localizations.quickInsights,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     color: AppColors.primaryText(context),
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
@@ -2030,7 +2030,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                 Expanded(
                   child: Text(
                     _localizations.quickInsights,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
@@ -2155,7 +2155,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -2171,7 +2171,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                 ),
                 child: Text(
                   '$count',
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -2282,7 +2282,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         Text(
           _getFilterLabel(state.params),
           textAlign: TextAlign.end,
-          style: TextStyle(
+          style: AppTextStyle(
             color: AppColors.mutedText(context),
             fontSize: 14,
             fontWeight: FontWeight.w500,
@@ -2347,7 +2347,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         ),
         child: Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             color: isSelected
                 ? AppTheme.white
                 : AppColors.secondaryText(context),
@@ -2544,7 +2544,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     color: AppColors.secondaryText(context),
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
@@ -2570,7 +2570,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             opacity: isRefreshing ? 0.55 : 1,
             child: Text(
               amount,
-              style: TextStyle(
+              style: AppTextStyle(
                 color: AppColors.primaryText(context),
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
@@ -2584,7 +2584,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
+            style: AppTextStyle(
               color: AppColors.mutedText(context),
               fontSize: 12,
               fontFamily: 'Poppins',
@@ -2633,7 +2633,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                         data.profit >= 0
                             ? _localizations.netProfit
                             : _localizations.loss,
-                        style: const TextStyle(
+                        style: const AppTextStyle(
                           color: AppTheme.white,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -2646,7 +2646,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                 const SizedBox(height: 18),
                 Text(
                   _formatWebAmount(data.profit.abs()),
-                  style: const TextStyle(
+                  style: const AppTextStyle(
                     color: AppTheme.white,
                     fontSize: 32,
                     fontWeight: FontWeight.w800,
@@ -2657,7 +2657,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                 const SizedBox(height: 6),
                 Text(
                   '${data.profitPercentage.toStringAsFixed(1)}% ${_localizations.profitMargin.toLowerCase()}',
-                  style: TextStyle(
+                  style: AppTextStyle(
                     color: AppTheme.white.withValues(alpha: 0.78),
                     fontSize: 13,
                     fontFamily: 'Poppins',
@@ -2688,7 +2688,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                   children: [
                     Text(
                       '${data.profitPercentage.toStringAsFixed(1)}%',
-                      style: const TextStyle(
+                      style: const AppTextStyle(
                         color: AppTheme.white,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -2697,7 +2697,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                     ),
                     Text(
                       _localizations.margin,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         color: AppTheme.white.withValues(alpha: 0.8),
                         fontSize: 10,
                         fontFamily: 'Poppins',
@@ -2736,7 +2736,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
               Expanded(
                 child: Text(
                   _localizations.stockAndPayments,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     color: AppColors.primaryText(context),
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -2774,7 +2774,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                         const SizedBox(width: 4),
                         Text(
                           '${data.lowStockCount} ${_localizations.lowStock.toLowerCase()}',
-                          style: const TextStyle(
+                          style: const AppTextStyle(
                             color: AppTheme.orange700,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -2841,7 +2841,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         children: [
           Text(
             label,
-            style: TextStyle(
+            style: AppTextStyle(
               color: AppColors.mutedText(context),
               fontSize: 12,
               fontFamily: 'Poppins',
@@ -2850,7 +2850,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
           const SizedBox(height: 6),
           Text(
             amount,
-            style: TextStyle(
+            style: AppTextStyle(
               color: AppColors.primaryText(context),
               fontSize: 20,
               fontWeight: FontWeight.w800,
@@ -2894,7 +2894,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                   children: [
                     Text(
                       _localizations.pendingUpcoming,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         color: AppTheme.orange700,
                         fontSize: compact ? 11 : 12,
                         fontWeight: FontWeight.w700,
@@ -2904,7 +2904,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                     const SizedBox(height: 2),
                     Text(
                       _localizations.pendingUpcomingHint,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         color: AppColors.mutedText(context),
                         fontSize: compact ? 10 : 11,
                         fontFamily: 'Poppins',
@@ -2915,7 +2915,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
               ),
               Text(
                 amountLabel,
-                style: TextStyle(
+                style: AppTextStyle(
                   color: AppTheme.orange700,
                   fontSize: compact ? 16 : 18,
                   fontWeight: FontWeight.w800,
@@ -2972,7 +2972,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
           Expanded(
             child: Text(
               _localizations.unableToRefresh,
-              style: TextStyle(
+              style: AppTextStyle(
                 color: AppTheme.red800,
                 fontSize: 12,
                 fontFamily: 'Poppins',
@@ -3072,7 +3072,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             SizedBox(width: 8),
             Text(
               _localizations.filterByPeriod,
-              style: TextStyle(
+              style: AppTextStyle(
                 color: AppColors.accent(context),
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -3167,7 +3167,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             const SizedBox(width: 6),
             Text(
               label,
-              style: TextStyle(
+              style: AppTextStyle(
                 color: isSelected ? AppTheme.white : unselectedFg,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -3230,7 +3230,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
           children: [
             Text(
               title,
-              style: TextStyle(
+              style: AppTextStyle(
                 color: AppColors.primaryText(context),
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -3239,7 +3239,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             ),
             Text(
               subtitle,
-              style: TextStyle(
+              style: AppTextStyle(
                 color: AppColors.secondaryText(context),
                 fontSize: 13,
                 fontFamily: 'Poppins',
@@ -3497,7 +3497,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         color: AppColors.onAccentMuted(context),
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -3526,7 +3526,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                   child: Text(
                     amount,
                     maxLines: 1,
-                    style: const TextStyle(
+                    style: const AppTextStyle(
                       color: AppTheme.white,
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
@@ -3541,7 +3541,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                 subtitle,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: AppTextStyle(
                   color: AppColors.onAccentMuted(context),
                   fontSize: 10,
                   fontFamily: 'Poppins',
@@ -3601,7 +3601,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                             isProfitable
                                 ? _localizations.netProfit
                                 : _localizations.loss,
-                            style: const TextStyle(
+                            style: const AppTextStyle(
                               color: AppTheme.white,
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -3617,7 +3617,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                       child: Text(
                         _formatAmount(data.profit.abs()),
                         key: ValueKey(data.profit),
-                        style: const TextStyle(
+                        style: const AppTextStyle(
                           color: AppTheme.white,
                           fontSize: 28,
                           fontWeight: FontWeight.w800,
@@ -3629,7 +3629,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                     SizedBox(height: 4),
                     Text(
                       '${data.profitPercentage.toStringAsFixed(1)}% ${_localizations.profitMargin}',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         color: AppColors.onAccentMuted(context),
                         fontSize: 12,
                         fontFamily: 'Poppins',
@@ -3704,7 +3704,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                   children: [
                     Text(
                       _localizations.margin,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         color: isDark
                             ? AppColors.secondaryText(context)
                             : color,
@@ -3719,7 +3719,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                       child: Text(
                         _formatCompactAmount(data.profit),
                         key: ValueKey(data.profit),
-                        style: TextStyle(
+                        style: AppTextStyle(
                           color: AppColors.primaryText(context),
                           fontSize: 22,
                           fontWeight: FontWeight.w800,
@@ -3732,7 +3732,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
               ),
               Text(
                 '${data.profitPercentage.toStringAsFixed(1)}%',
-                style: TextStyle(
+                style: AppTextStyle(
                   color: AppColors.primaryText(context),
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -3758,7 +3758,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             children: [
               Text(
                 _localizations.stockAndPayments,
-                style: TextStyle(
+                style: AppTextStyle(
                   color: AppColors.primaryText(context),
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -3790,7 +3790,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                       const SizedBox(width: 4),
                       Text(
                         '${data.lowStockCount} ${_localizations.lowStock}',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           color: AppColors.isDark(context)
                               ? AppTheme.white
                               : AppTheme.orange,
@@ -3864,7 +3864,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         children: [
           Text(
             label,
-            style: TextStyle(
+            style: AppTextStyle(
               color: AppColors.secondaryText(context),
               fontSize: 11,
               fontFamily: 'Poppins',
@@ -3876,7 +3876,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             child: Text(
               _formatAmount(amount),
               key: ValueKey('$label-$amount'),
-              style: TextStyle(
+              style: AppTextStyle(
                 color: AppColors.primaryText(context),
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -4097,7 +4097,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       ),
       child: Text(
         label,
-        style: const TextStyle(
+        style: const AppTextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w700,
           color: AppTheme.white,
@@ -4154,7 +4154,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                     children: [
                       Text(
                         title,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: AppColors.primaryText(context),
@@ -4165,7 +4165,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                       const SizedBox(height: 3),
                       Text(
                         subtitle,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
                           color: AppColors.mutedText(context),
@@ -4189,7 +4189,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                   ),
                   child: Text(
                     count.toString(),
-                    style: const TextStyle(
+                    style: const AppTextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
                       color: AppTheme.white,
@@ -4338,7 +4338,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                                     children: [
                                       Text(
                                         title,
-                                        style: TextStyle(
+                                        style: AppTextStyle(
                                           fontSize: 17,
                                           fontWeight: FontWeight.w700,
                                           color: tone.title,
@@ -4350,7 +4350,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                                       const SizedBox(height: 2),
                                       Text(
                                         subtitle,
-                                        style: TextStyle(
+                                        style: AppTextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w500,
                                           color: tone.muted,
@@ -4441,7 +4441,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
               children: [
                 Text(
                   title,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: tone.title,
@@ -4467,7 +4467,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
   }
 
   TextStyle _insightMetaStyle(List<Color> colors, {Color? color}) {
-    return TextStyle(
+    return AppTextStyle(
       fontSize: 11,
       fontWeight: FontWeight.w500,
       color: color ?? _insightTone(colors).muted,
@@ -4491,7 +4491,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
           const SizedBox(height: 14),
           Text(
             _localizations.noDataAvailableDashboard,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
               color: tone.muted,
@@ -4658,7 +4658,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         accent: tone.accent,
         child: Text(
           '#$rank',
-          style: const TextStyle(
+          style: const AppTextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w800,
             color: AppTheme.white,

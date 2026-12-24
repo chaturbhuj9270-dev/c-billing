@@ -60,7 +60,7 @@ class _EventOrderCustomColumnsPageState
         icon: const Icon(Icons.add_rounded, color: AppTheme.white),
         label: const Text(
           'Add Column',
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w600,
             color: AppTheme.white,
@@ -170,7 +170,7 @@ class _EventOrderCustomColumnsPageState
           SizedBox(height: 16),
           Text(
             'No ${isEvent ? "Event" : "Sub-Event"} Columns',
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
               fontSize: 18,
@@ -181,7 +181,7 @@ class _EventOrderCustomColumnsPageState
           Text(
             'Add custom columns to capture additional\n${isEvent ? "event" : "sub-event"} information',
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w400,
               fontSize: 14,
@@ -201,7 +201,7 @@ class _EventOrderCustomColumnsPageState
             icon: const Icon(Icons.add_rounded, color: AppTheme.white),
             label: const Text(
               'Add First Column',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
                 color: AppTheme.white,
@@ -273,7 +273,7 @@ class _EventOrderCustomColumnsPageState
                         Flexible(
                           child: Text(
                             column.name,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w700,
                               fontSize: 16,
@@ -295,7 +295,7 @@ class _EventOrderCustomColumnsPageState
                             ),
                             child: const Text(
                               'Required',
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w600,
                                 fontSize: 10,
@@ -309,7 +309,7 @@ class _EventOrderCustomColumnsPageState
                     const SizedBox(height: 4),
                     Text(
                       EventCustomColumn.getTypeDisplayName(column.type),
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.w500,
                         fontSize: 12,
@@ -322,7 +322,7 @@ class _EventOrderCustomColumnsPageState
                       const SizedBox(height: 4),
                       Text(
                         'Options: ${column.dropdownOptions!.join(", ")}',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w400,
                           fontSize: 11,
@@ -455,7 +455,7 @@ class _EventOrderCustomColumnsPageState
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Delete Column?',
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w700,
             color: AppColors.accent(context),
@@ -463,14 +463,14 @@ class _EventOrderCustomColumnsPageState
         ),
         content: Text(
           'Are you sure you want to delete "${column.name}"? This action cannot be undone.',
-          style: const TextStyle(fontFamily: 'Poppins'),
+          style: const AppTextStyle(fontFamily: 'Poppins'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(
               'Cancel',
-              style: TextStyle(fontFamily: 'Poppins', color: AppColors.mutedText(context)),
+              style: AppTextStyle(fontFamily: 'Poppins', color: AppColors.mutedText(context)),
             ),
           ),
           ElevatedButton(
@@ -487,7 +487,7 @@ class _EventOrderCustomColumnsPageState
             ),
             child: const Text(
               'Delete',
-              style: TextStyle(fontFamily: 'Poppins', color: AppTheme.white),
+              style: AppTextStyle(fontFamily: 'Poppins', color: AppTheme.white),
             ),
           ),
         ],
@@ -534,7 +534,7 @@ class _EventOrderCustomColumnsPageState
             ),
             title: Text(
               existingColumn != null ? 'Edit Column' : 'Add Custom Column',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 color: AppColors.accent(context),
@@ -569,7 +569,7 @@ class _EventOrderCustomColumnsPageState
                   if (existingColumn == null) ...[
                     Text(
                       'Column For',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
@@ -604,7 +604,7 @@ class _EventOrderCustomColumnsPageState
                                     EventCustomColumn.getTargetDisplayName(
                                       target,
                                     ),
-                                    style: const TextStyle(
+                                    style: const AppTextStyle(
                                       fontFamily: 'Poppins',
                                     ),
                                   ),
@@ -626,7 +626,7 @@ class _EventOrderCustomColumnsPageState
                   // Data Type Dropdown
                   Text(
                     'Data Type',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontWeight: FontWeight.w600,
                       fontSize: 14,
@@ -657,7 +657,7 @@ class _EventOrderCustomColumnsPageState
                                 const SizedBox(width: 12),
                                 Text(
                                   EventCustomColumn.getTypeDisplayName(type),
-                                  style: const TextStyle(
+                                  style: const AppTextStyle(
                                     fontFamily: 'Poppins',
                                   ),
                                 ),
@@ -751,7 +751,7 @@ class _EventOrderCustomColumnsPageState
                         setDialogState(() => isRequired = value),
                     title: const Text(
                       'Required Field',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
@@ -759,7 +759,7 @@ class _EventOrderCustomColumnsPageState
                     ),
                     subtitle: Text(
                       'User must fill this field when adding ${selectedTarget == EventColumnTarget.event ? "event" : "sub-event"}',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
                         color: AppColors.mutedText(context),
@@ -775,7 +775,7 @@ class _EventOrderCustomColumnsPageState
                 onPressed: () => Navigator.pop(context),
                 child: Text(
                   'Cancel',
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     color: AppColors.mutedText(context),
                   ),
@@ -853,7 +853,7 @@ class _EventOrderCustomColumnsPageState
                 ),
                 child: Text(
                   existingColumn != null ? 'Update' : 'Add',
-                  style: const TextStyle(
+                  style: const AppTextStyle(
                     fontFamily: 'Poppins',
                     color: AppTheme.white,
                   ),

@@ -91,6 +91,14 @@ flutter:
     - assets/images/app_logo.png
     - assets/images/google.png
     - assets/images/payment_qr.png
+    - assets/fonts/ui/Inter/OFL.txt
+    - assets/fonts/ui/DMSans/OFL.txt
+    - assets/fonts/ui/PlusJakartaSans/OFL.txt
+    - assets/fonts/ui/Manrope/OFL.txt
+    - assets/fonts/ui/Figtree/OFL.txt
+    - assets/fonts/ui/NunitoSans/OFL.txt
+    - assets/fonts/ui/Rubik/OFL.txt
+    - assets/fonts/receipt/OFL.txt
   fonts:
     - family: Poppins
       fonts:
@@ -139,3 +147,100 @@ flutter:
         - asset: assets/fonts/poppins/poppins/Poppins-BlackItalic.ttf
           weight: 900
           style: italic
+    # Fonts offered in the Theme dialog (AppFont). Latin letters, digits and ₹.
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/ui/Inter/Inter-400.ttf
+          weight: 400
+        - asset: assets/fonts/ui/Inter/Inter-500.ttf
+          weight: 500
+        - asset: assets/fonts/ui/Inter/Inter-600.ttf
+          weight: 600
+        - asset: assets/fonts/ui/Inter/Inter-700.ttf
+          weight: 700
+        - asset: assets/fonts/ui/Inter/Inter-800.ttf
+          weight: 800
+    - family: DMSans
+      fonts:
+        - asset: assets/fonts/ui/DMSans/DMSans-400.ttf
+          weight: 400
+        - asset: assets/fonts/ui/DMSans/DMSans-500.ttf
+          weight: 500
+        - asset: assets/fonts/ui/DMSans/DMSans-600.ttf
+          weight: 600
+        - asset: assets/fonts/ui/DMSans/DMSans-700.ttf
+          weight: 700
+        - asset: assets/fonts/ui/DMSans/DMSans-800.ttf
+          weight: 800
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/ui/PlusJakartaSans/PlusJakartaSans-400.ttf
+          weight: 400
+        - asset: assets/fonts/ui/PlusJakartaSans/PlusJakartaSans-500.ttf
+          weight: 500
+        - asset: assets/fonts/ui/PlusJakartaSans/PlusJakartaSans-600.ttf
+          weight: 600
+        - asset: assets/fonts/ui/PlusJakartaSans/PlusJakartaSans-700.ttf
+          weight: 700
+        - asset: assets/fonts/ui/PlusJakartaSans/PlusJakartaSans-800.ttf
+          weight: 800
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/ui/Manrope/Manrope-400.ttf
+          weight: 400
+        - asset: assets/fonts/ui/Manrope/Manrope-500.ttf
+          weight: 500
+        - asset: assets/fonts/ui/Manrope/Manrope-600.ttf
+          weight: 600
+        - asset: assets/fonts/ui/Manrope/Manrope-700.ttf
+          weight: 700
+        - asset: assets/fonts/ui/Manrope/Manrope-800.ttf
+          weight: 800
+    - family: Figtree
+      fonts:
+        - asset: assets/fonts/ui/Figtree/Figtree-400.ttf
+          weight: 400
+        - asset: assets/fonts/ui/Figtree/Figtree-500.ttf
+          weight: 500
+        - asset: assets/fonts/ui/Figtree/Figtree-600.ttf
+          weight: 600
+        - asset: assets/fonts/ui/Figtree/Figtree-700.ttf
+          weight: 700
+        - asset: assets/fonts/ui/Figtree/Figtree-800.ttf
+          weight: 800
+    - family: NunitoSans
+      fonts:
+        - asset: assets/fonts/ui/NunitoSans/NunitoSans-400.ttf
+          weight: 400
+        - asset: assets/fonts/ui/NunitoSans/NunitoSans-500.ttf
+          weight: 500
+        - asset: assets/fonts/ui/NunitoSans/NunitoSans-600.ttf
+          weight: 600
+        - asset: assets/fonts/ui/NunitoSans/NunitoSans-700.ttf
+          weight: 700
+        - asset: assets/fonts/ui/NunitoSans/NunitoSans-800.ttf
+          weight: 800
+    - family: Rubik
+      fonts:
+        - asset: assets/fonts/ui/Rubik/Rubik-400.ttf
+          weight: 400
+        - asset: assets/fonts/ui/Rubik/Rubik-500.ttf
+          weight: 500
+        - asset: assets/fonts/ui/Rubik/Rubik-600.ttf
+          weight: 600
+        - asset: assets/fonts/ui/Rubik/Rubik-700.ttf
+          weight: 700
+        - asset: assets/fonts/ui/Rubik/Rubik-800.ttf
+          weight: 800
+    - family: IBMPlexSansCondensed
+      fonts:
+        - asset: assets/fonts/receipt/IBMPlexSansCondensed-Medium.ttf
+          weight: 400
+        - asset: assets/fonts/receipt/IBMPlexSansCondensed-Bold.ttf
+          weight: 700
+    - family: IBMPlexSansDevanagari
+      fonts:
+        - asset: assets/fonts/receipt/IBMPlexSansDevanagari-Medium.ttf
+          weight: 400
+        - asset: assets/fonts/receipt/IBMPlexSansDevanagari-Bold.ttf
+          weight: 700

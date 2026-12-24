@@ -221,7 +221,7 @@ class _QuickAddPartyBodyState extends State<_QuickAddPartyBody> {
             children: [
               Text(
                 label,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: AppColors.secondaryText(context),
@@ -240,14 +240,14 @@ class _QuickAddPartyBodyState extends State<_QuickAddPartyBody> {
             inputFormatters: formatters,
             textCapitalization: capitalization,
             onChanged: (_) => setState(() {}),
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               color: AppColors.primaryText(context),
             ),
             decoration: InputDecoration(
               hintText: hint,
               counterText: '',
-              hintStyle: TextStyle(
+              hintStyle: AppTextStyle(
                 color: AppColors.mutedText(context),
                 fontFamily: 'Poppins',
               ),

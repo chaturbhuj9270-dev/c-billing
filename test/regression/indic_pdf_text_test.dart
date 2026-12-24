@@ -236,11 +236,11 @@ void main() {
         greaterThan(0),
         reason: 'Marathi customer must render via Indic PNG at save()-time build',
       );
-      // Customer row style is fontSize 8 → display height 8 * 1.25.
+      // Customer row uses the receipt body size (8.6) × 1.25.
       expect(
         IndicPdfTextCache.debugLastDisplayHeight,
-        IndicPdfText.displayHeightFor(8),
-        reason: 'POS customer Indic PNG must be height-capped to 8pt line',
+        IndicPdfText.displayHeightFor(8.6),
+        reason: 'POS customer Indic PNG must be height-capped to its text line',
       );
     });
 

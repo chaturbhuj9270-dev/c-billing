@@ -57,7 +57,7 @@ class LegalDocumentPage extends StatelessWidget {
                     ),
                     child: Text(
                       body,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 13.5,
                         height: 1.45,

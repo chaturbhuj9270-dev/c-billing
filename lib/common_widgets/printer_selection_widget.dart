@@ -153,7 +153,7 @@ class _PrinterSelectionWidgetState extends State<PrinterSelectionWidget> {
                   children: [
                     Text(
                       'Select Printer',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -164,7 +164,7 @@ class _PrinterSelectionWidgetState extends State<PrinterSelectionWidget> {
                       _isScanning
                           ? 'Scanning...'
                           : '${_devices.length} printer(s) found',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
                         color: AppColors.mutedText(context),
@@ -212,7 +212,7 @@ class _PrinterSelectionWidgetState extends State<PrinterSelectionWidget> {
                   Expanded(
                     child: Text(
                       _errorMessage!,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
                         color: AppTheme.red700,
@@ -239,7 +239,7 @@ class _PrinterSelectionWidgetState extends State<PrinterSelectionWidget> {
         children: [
           Text(
             'Paper Size:',
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 13,
               color: AppColors.secondaryText(context),
@@ -279,7 +279,7 @@ class _PrinterSelectionWidgetState extends State<PrinterSelectionWidget> {
         ),
         child: Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 13,
             fontWeight: FontWeight.w600,
@@ -304,7 +304,7 @@ class _PrinterSelectionWidgetState extends State<PrinterSelectionWidget> {
             SizedBox(height: 16),
             Text(
               'Scanning for printers...',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 14,
                 color: AppColors.mutedText(context),
@@ -324,7 +324,7 @@ class _PrinterSelectionWidgetState extends State<PrinterSelectionWidget> {
             const SizedBox(height: 16),
             Text(
               'No printers found',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -335,7 +335,7 @@ class _PrinterSelectionWidgetState extends State<PrinterSelectionWidget> {
             Text(
               'Make sure your printer is on and\nBluetooth is enabled',
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
                 color: AppColors.mutedText(context),
@@ -408,7 +408,7 @@ class _PrinterSelectionWidgetState extends State<PrinterSelectionWidget> {
             ),
             title: Text(
               device.name,
-              style: const TextStyle(
+              style: const AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -416,7 +416,7 @@ class _PrinterSelectionWidgetState extends State<PrinterSelectionWidget> {
             ),
             subtitle: Text(
               device.address ?? 'Unknown address',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 11,
                 color: AppColors.mutedText(context),
@@ -445,7 +445,7 @@ class _PrinterSelectionWidgetState extends State<PrinterSelectionWidget> {
                     ),
                     child: Text(
                       'Connected',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 11,
                         fontWeight: FontWeight.w600,

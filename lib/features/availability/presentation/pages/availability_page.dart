@@ -293,7 +293,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                       children: [
                         Text(
                           _localizations.generateReport,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
@@ -302,7 +302,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                         ),
                         Text(
                           _localizations.exportInventory,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 12,
                             color: AppColors.mutedText(context),
@@ -338,7 +338,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                       children: [
                         Text(
                           '${_localizations.exporting} ${_getFilterLabel()}',
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -347,7 +347,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                         ),
                         Text(
                           '${_filteredGroupedProducts.length} ${_localizations.productsWillBeIncluded}',
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 12,
                             color: AppColors.mutedText(context),
@@ -368,7 +368,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                 children: [
                   Text(
                     _localizations.exportFormat,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -437,7 +437,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                       const SizedBox(width: 8),
                       Text(
                         _localizations.previewAndGenerate,
-                        style: const TextStyle(
+                        style: const AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -485,7 +485,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
             const SizedBox(height: 8),
             Text(
               label,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
@@ -730,7 +730,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                 _searchQuery.isEmpty
                     ? _localizations.noProductsFound
                     : _localizations.noProductsMatch,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontSize: 18,
                   color: AppColors.mutedText(context),
                   fontFamily: 'Poppins',
@@ -742,7 +742,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                 _searchQuery.isEmpty
                     ? _localizations.addProductsToSeeInventory
                     : _localizations.tryDifferentSearchTerm,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontSize: 13,
                   color: AppColors.mutedText(context),
                   fontFamily: 'Poppins',
@@ -851,7 +851,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                                 children: [
                                   Text(
                                     group.productName,
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w800,
                                       fontFamily: 'Poppins',
@@ -865,7 +865,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                                     const SizedBox(height: 3),
                                     Text(
                                       company,
-                                      style: TextStyle(
+                                      style: AppTextStyle(
                                         fontSize: 12,
                                         color: AppColors.mutedText(context),
                                         fontFamily: 'Poppins',
@@ -892,7 +892,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                             ),
                             child: Text(
                               statusLabel,
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,
                                 fontFamily: 'Poppins',
@@ -1001,7 +1001,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                           children: [
                             Text(
                               '${_localizations.batch} ${i + 1} · $brand',
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
                                 fontFamily: 'Poppins',
@@ -1014,7 +1014,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                               const SizedBox(height: 2),
                               Text(
                                 [?batchLocation, ?batchCode].join(' · '),
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   fontSize: 11,
                                   fontFamily: 'Poppins',
                                   color: AppColors.mutedText(context),
@@ -1029,7 +1029,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                       const SizedBox(width: 8),
                       Text(
                         '${entry.stockQtyText} ${entry.unitLabel}',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
                           fontFamily: 'Poppins',
@@ -1103,7 +1103,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
         children: [
           Text(
             qtyText,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w800,
               fontSize: 20,
@@ -1115,7 +1115,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
           ),
           Text(
             unit.toLowerCase(),
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
               fontSize: 10,
@@ -1136,7 +1136,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 11,
             color: AppColors.mutedText(context),
@@ -1145,7 +1145,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
         const SizedBox(height: 2),
         Text(
           value,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 13,
             fontWeight: FontWeight.w700,
@@ -1181,7 +1181,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
           ),
           child: Text(
             label,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
               fontSize: 13,
@@ -1422,7 +1422,7 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
             const SizedBox(width: 6),
             Text(
               '$label  $count',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -1446,14 +1446,14 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
             child: TextField(
               controller: _searchController,
               onChanged: _onSearchChanged,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 14,
                 color: AppColors.primaryText(context),
               ),
               decoration: InputDecoration(
                 hintText: _localizations.searchProducts,
-                hintStyle: TextStyle(
+                hintStyle: AppTextStyle(
                   color: AppColors.mutedText(context),
                   fontFamily: 'Poppins',
                 ),

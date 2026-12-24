@@ -43,6 +43,8 @@ Future<void> main() async {
   // Start Firebase without blocking the first frame — splash paints immediately.
   unawaited(ensureFirebaseReady());
 
+  AppFont.registerLicenses();
+
   // Theme preference before first frame so the correct mode is used immediately.
   await _safeInit(() => ThemeService.instance.init(), 'ThemeService');
 

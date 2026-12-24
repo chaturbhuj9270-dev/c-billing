@@ -1,0 +1,190 @@
+// View QR: billing opens on the received amount, Invoices on the pending
+// amount, both with a switch. Feature: billing-checkout.
+import 'dart:io';
+
+import 'package:barcode_widget/barcode_widget.dart';
+import 'package:c_billing/core/services/local_database.dart';
+import 'package:c_billing/features/billing/domain/entities/bill.dart';
+import 'package:c_billing/features/billing/offline/controllers/bill_offline_controller.dart';
+import 'package:c_billing/features/billing/offline/entities/bill_entity.dart';
+import 'package:c_billing/features/billing/presentation/widgets/bill_payment_qr_sheet.dart';
+import 'package:c_billing/features/customer/offline/controllers/customer_transaction_offline_controller.dart';
+import 'package:c_billing/features/shop/data/repositories/shop_repository.dart';
+import 'package:c_billing/features/shop/domain/entities/shop.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _FakeShopRepository implements ShopRepository {
+  @override
+  Future<Shop> getShopDetails({bool forceRefresh = false}) async =>
+      Shop.empty.copyWith(shopName: 'Shop', upiId: 'shop@upi');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Bill _bill({required double paid, required double pending}) {
+  final now = DateTime(2026, 12, 24);
+  return Bill(
+    id: '1',
+    items: const [],
+    totalQuantity: 1,
+    totalAmount: 1000,
+    finalAmount: 1000,
+    billDate: now,
+    createdAt: now,
+    updatedAt: now,
+    paidAmount: paid,
+    pendingAmount: pending,
+    paymentStatus: PaymentStatus.pending,
+  );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Directory dir;
+
+  setUpAll(() async {
+    dir = await Directory.systemTemp.createTemp('bill_qr_toggle');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (_) async => dir.path,
+        );
+    await LocalDatabase.instance.initialize();
+  });
+  tearDownAll(() async {
+    await LocalDatabase.instance.close();
+    await dir.delete(recursive: true);
+  });
+
+  List<(BillQrAmountKind, double)> options(Bill bill, bool showReceived) => [
+    for (final o in billQrAmountOptions(bill, showReceived: showReceived))
+      (o.kind, o.amount),
+  ];
+  const received = BillQrAmountKind.received;
+  const pending = BillQrAmountKind.pending;
+
+  test('1000 bill, 800 paid: billing starts at 800, Invoices at 200', () {
+    final bill = _bill(paid: 800, pending: 200);
+    expect(options(bill, true), [(received, 800.0), (pending, 200.0)]);
+    expect(options(bill, false), [(pending, 200.0), (received, 800.0)]);
+  });
+
+  test('fully paid and unpaid bills offer one amount', () {
+    final paid = _bill(paid: 1000, pending: 0);
+    expect(options(paid, true), [(received, 1000.0)]);
+    expect(options(paid, false), isEmpty);
+    final unpaid = _bill(paid: 0, pending: 1000);
+    expect(options(unpaid, true), [(pending, 1000.0)]);
+    expect(options(unpaid, false), [(pending, 1000.0)]);
+  });
+
+  test('unsaved draft keeps the single amount being paid now', () {
+    final draft = buildDraftBillForPaymentQr(
+      finalAmount: 1000,
+      totalAmount: 1000,
+      totalQuantity: 1,
+      pendingAmount: 800,
+    );
+    expect(options(draft, false), [(pending, 800.0)]);
+  });
+
+  Future<BillEntity> savedBill() => BillOfflineController.instance.addBill(
+    customerId: 'local_1',
+    customerName: 'Asha',
+    items: const [],
+    totalQuantity: 1,
+    totalAmount: 1000,
+    finalAmount: 1000,
+    paymentStatus: BillPaymentStatus.partiallyPaid,
+    paidAmount: 800,
+    pendingAmount: 200,
+  );
+
+  Future<void> open(WidgetTester tester, Bill bill, bool showReceived) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showBillPaymentQrSheet(
+                context: context,
+                bill: bill,
+                shopRepository: _FakeShopRepository(),
+                showReceived: showReceived,
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    for (var i = 0; i < 12; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  // The barcode widget keeps its data as bytes.
+  String qr(WidgetTester tester) => String.fromCharCodes(
+    tester.widget<BarcodeWidget>(find.byType(BarcodeWidget)).data,
+  );
+
+  testWidgets('received view only closes; bill and ledger stay the same', (
+    tester,
+  ) async {
+    final entity = (await tester.runAsync(savedBill))!;
+    await open(tester, Bill.fromBillEntity(entity), true);
+
+    expect(qr(tester), contains('am=800.00'));
+    expect(find.text('Payment Received'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey(pending)));
+    await tester.pump();
+    expect(qr(tester), contains('am=200.00'));
+    expect(find.text('Payment Received'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey(received)));
+    await tester.pump();
+    expect(qr(tester), contains('am=800.00'));
+    await tester.tap(find.text('Done'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.byType(BarcodeWidget), findsNothing);
+
+    await tester.runAsync(() async {
+      final after = await BillOfflineController.instance.getBillById(entity.id);
+      expect(after!.paidAmount, 800);
+      expect(after.pendingAmount, 200);
+      final rows = await CustomerTransactionOfflineController.instance
+          .getTransactionsByCustomerId('local_1');
+      expect(rows, isEmpty);
+    });
+  });
+
+  testWidgets('an older copy of the bill shows the stored amounts', (
+    tester,
+  ) async {
+    final entity = (await tester.runAsync(savedBill))!;
+    final stale = Bill.fromBillEntity(entity);
+    await tester.runAsync(
+      () => BillOfflineController.instance.updatePayment(
+        id: entity.id,
+        paidAmount: 1000,
+        paymentStatus: BillPaymentStatus.paid,
+      ),
+    );
+    await open(tester, stale, true);
+    expect(find.byKey(const ValueKey(pending)), findsNothing);
+    expect(qr(tester), contains('am=1000.00'));
+    expect(find.text('Payment Received'), findsNothing);
+  });
+}

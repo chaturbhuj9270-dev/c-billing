@@ -7,16 +7,16 @@
 | AUTH | `authentication.md` | Partial | Everything except email and password sign-in | 2026-12-23 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in | 2026-12-23 |
 | DASH | `dashboard.md` | Not started | Everything |  |
-| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR and the Bill Report PDF | 2026-12-24 |
+| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps and the MRP check | 2026-12-24 |
 | CUST | `customer.md` | Not started | Everything |  |
 | SUPP | `supplier.md` | Not started | Everything |  |
 | COMP | `company.md` | Not started | Everything |  |
-| PROD | `product.md` | Not started | Everything |  |
-| PURC | `purchase.md` | Partial | Everything except the purchase report download | 2026-12-23 |
+| PROD | `product.md` | Partial | Everything except setting nested units on a product and the unit price on a barcode label | 2026-12-24 |
+| PURC | `purchase.md` | Partial | Everything except the purchase report download, nested units and what a pack purchase changes on the product | 2026-12-24 |
 | PRET | `purchase-return.md` | Not started | Everything |  |
 | STOCK | `availability.md` | Not started | Everything |  |
 | EVNT | `event-order.md` | Not started | Everything |  |
-| QUOT | `quotation.md` | Not started | Everything |  |
+| QUOT | `quotation.md` | Partial | Everything except choosing the unit of a product with nested units | 2026-12-24 |
 | EXPN | `expense.md` | Not started | Everything |  |
 | EMPL | `employee.md` | Not started | Everything |  |
 | GST | `gst.md` | Not started | Everything |  |
@@ -24,7 +24,7 @@
 | SHOP | `shop.md` | Not started | Everything |  |
 | SYNC | `sync.md` | Not started | Everything |  |
 | PRNT | `printing.md` | Partial | Everything except the Paid and Balance Due lines | 2026-12-23 |
-| CORE | `core.md` | Not started | Everything |  |
+| CORE | `core.md` | Partial | Everything except choosing the app font | 2026-12-24 |
 | ADMN | `admin-and-website.md` | Not started | Everything |  |
 
 ## AUTH
@@ -100,6 +100,17 @@
 | INV-BILL-033 | Business rule | Bill without a customer name is paid in full | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-008 |
 | INV-BILL-034 | Form field | Paid via on the billing page | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-008 |
 | INV-BILL-035 | Business rule | Customer search by phone before a bill without a name is saved | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-008 |
+| INV-BILL-036 | Business rule | Which amount the QR of a saved bill opens on | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-009 |
+| INV-BILL-037 | Button | Received Amount and Pending Amount switch in the QR sheet | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-009 |
+| INV-BILL-038 | Button | Done for the received amount | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-009 |
+| INV-BILL-039 | Button | Unit chips in the batch sheet | `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` | US-BILL-010 |
+| INV-BILL-040 | Button | Unit chips on a bill line | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-010 |
+| INV-BILL-041 | Button | Unit choice in the quantity window of Add Items | `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` | US-BILL-010 |
+| INV-BILL-042 | Business rule | Unit a product starts with in the batch sheet, by scan or by code | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-010 |
+| INV-BILL-043 | Calculation | Price of a middle unit and of the master unit | `lib/core/services/unit_chain.dart` | US-BILL-010 |
+| INV-BILL-044 | Business rule | Step of plus, minus and adding again | `lib/features/billing/presentation/widgets/billing_line_item_widgets.dart` | US-BILL-011 |
+| INV-BILL-045 | Validation | Price above the MRP when adding from Add Items | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-012 |
+| INV-BILL-046 | Validation | Price above the MRP when saving the bill | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-012 |
 
 ## PRNT
 
@@ -111,6 +122,16 @@
 | INV-PRNT-004 | Integration | Paid and Balance Due on a thermal printer | `lib/core/printing/formatters/esc_pos_bill_formatter.dart` | US-PRNT-001 |
 | INV-PRNT-005 | Export | Paid and Balance Due on the POS event and order receipt | `lib/features/event_order/data/services/event_order_pdf_service.dart` | US-PRNT-001 |
 
+## CORE
+
+| ID | Type | Name | File | Story |
+|---|---|---|---|---|
+| INV-CORE-001 | Setting | Font in the Theme dialog | `lib/features/dashboard/presentation/pages/flyout_menu.dart` | US-CORE-001 |
+| INV-CORE-002 | Business rule | List of fonts and the default | `lib/core/theme/app_font.dart` | US-CORE-001 |
+| INV-CORE-003 | Service method | ThemeService.setFont | `lib/core/services/theme_service.dart` | US-CORE-001 |
+| INV-CORE-004 | Menu | Font name in the Theme row of the side menu | `lib/core/services/theme_service.dart` | US-CORE-001 |
+| INV-CORE-005 | Business rule | Hindi and Marathi letters stay in Poppins | `lib/core/theme/app_font.dart` | US-CORE-001 |
+
 ## PURC
 
 | ID | Type | Name | File | Story |
@@ -121,3 +142,44 @@
 | INV-PURC-004 | Button | Document icon in the expanded purchase view | `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` | US-PURC-001 |
 | INV-PURC-005 | Empty state | No purchases for the report | `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` | US-PURC-001 |
 | INV-PURC-006 | Button | Download arrow in the filter bar (removed 2026-12-23) | `lib/features/inventory_management/presentation/widgets/purchase_filter_widget.dart` | US-PURC-002 |
+| INV-PURC-007 | Dialog | Add Custom Unit drawer | `lib/features/inventory_management/presentation/widgets/add_custom_unit_sheet.dart` | US-PURC-003 |
+| INV-PURC-008 | Button | Add unit inside a unit, and remove a level | `lib/features/inventory_management/presentation/widgets/add_custom_unit_sheet.dart` | US-PURC-003 |
+| INV-PURC-009 | Form field | Usual quantity per level (removed 2026-12-24) | `lib/features/inventory_management/presentation/pages/purchase_settings_page.dart` | US-PURC-003 |
+| INV-PURC-010 | Validation | Checks on the levels of a master unit, shown in the drawer | `lib/features/inventory_management/presentation/widgets/add_custom_unit_sheet.dart` | US-PURC-003 |
+| INV-PURC-011 | Business rule | Missing units inside a master unit are created | `lib/core/services/unit_catalog_service.dart` | US-PURC-003 |
+| INV-PURC-012 | Offline and sync | Units saved on the device and in the owner's cloud account | `lib/core/services/unit_catalog_service.dart` | US-PURC-003 |
+| INV-PURC-013 | Permission | Only the owner can write product settings in the cloud | `firestore.rules` | US-PURC-003 |
+| INV-PURC-014 | Form field | Quantity per level in Add Purchase | `lib/features/inventory_management/presentation/pages/purchase_page.dart` | US-PURC-004 |
+| INV-PURC-015 | Calculation | Stock and cost in the smallest unit | `lib/core/services/unit_chain.dart` | US-PURC-004 |
+| INV-PURC-016 | Validation | Every quantity is needed for a purchase | `lib/features/inventory_management/presentation/pages/purchase_page.dart` | US-PURC-004 |
+| INV-PURC-017 | Validation | Product with stock in another unit cannot switch | `lib/features/inventory_management/presentation/pages/purchase_page.dart` | US-PURC-004 |
+| INV-PURC-018 | Business rule | Buying by a middle unit | `lib/features/inventory_management/presentation/pages/purchase_page.dart` | US-PURC-005 |
+| INV-PURC-019 | Business rule | A pack purchase keeps the other product details | `lib/features/product/offline/controllers/product_offline_controller.dart` | US-PURC-006 |
+| INV-PURC-020 | Business rule | Levels after editing a purchase | `lib/core/services/unit_chain.dart` | US-PURC-006 |
+| INV-PURC-021 | Business rule | A new level is scrolled into view | `lib/features/inventory_management/presentation/widgets/add_custom_unit_sheet.dart` | US-PURC-003 |
+| INV-PURC-022 | Form field | Bottle fields of older products in Add Purchase | `lib/features/inventory_management/presentation/pages/purchase_page.dart` | US-PURC-004 |
+| INV-PURC-023 | Business rule | Typed quantities stay when the same nested master unit is chosen again | `lib/features/inventory_management/presentation/pages/purchase_page.dart` | US-PURC-004 |
+| INV-PURC-024 | Form field | Sale price of each middle unit in Add Purchase | `lib/features/inventory_management/presentation/pages/purchase_page.dart` | US-PURC-007 |
+| INV-PURC-025 | Form field | Sale price of each middle unit in Edit Purchase | `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` | US-PURC-007 |
+| INV-PURC-026 | Validation | Price of a middle unit must be above its cost | `lib/features/inventory_management/domain/utils/sale_price_policy.dart` | US-PURC-007 |
+
+## PROD
+
+| ID | Type | Name | File | Story |
+|---|---|---|---|---|
+| INV-PROD-001 | Form field | Quantity per level in the product form | `lib/features/inventory_management/presentation/pages/enhanced_product_page.dart` | US-PROD-001 |
+| INV-PROD-002 | Validation | Every quantity is needed for a product | `lib/features/inventory_management/presentation/pages/enhanced_product_page.dart` | US-PROD-001 |
+| INV-PROD-003 | Validation | Product with stock in another unit cannot switch | `lib/features/inventory_management/presentation/pages/enhanced_product_page.dart` | US-PROD-001 |
+| INV-PROD-004 | Form field | Default sales unit offers every level | `lib/features/inventory_management/presentation/pages/enhanced_product_page.dart` | US-PROD-001 |
+| INV-PROD-005 | Business rule | How the levels are stored on a product | `lib/core/services/unit_chain.dart` | US-PROD-001 |
+| INV-PROD-006 | Form field | Bottle fields of older products in the product form | `lib/features/inventory_management/presentation/pages/enhanced_product_page.dart` | US-PROD-001 |
+| INV-PROD-007 | Business rule | Quantities kept or restored when a master unit is tapped | `lib/features/inventory_management/presentation/pages/enhanced_product_page.dart` | US-PROD-001 |
+| INV-PROD-008 | Form field | Sale price of each middle unit in Edit Product | `lib/features/inventory_management/presentation/pages/enhanced_product_page.dart` | US-PROD-001 |
+| INV-PROD-009 | Business rule | Unit and price on a barcode label | `lib/features/inventory_management/domain/utils/barcode_label_unit_price.dart` | US-PROD-002 |
+
+## QUOT
+
+| ID | Type | Name | File | Story |
+|---|---|---|---|---|
+| INV-QUOT-001 | Business rule | Units offered and first selected in a quotation | `lib/features/quotation/presentation/widgets/quotation_products_panel.dart` | US-QUOT-001 |
+| INV-QUOT-002 | Calculation | Price per unit in a quotation | `lib/features/quotation/presentation/widgets/quotation_products_panel.dart` | US-QUOT-001 |

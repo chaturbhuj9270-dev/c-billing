@@ -111,7 +111,7 @@ class AppPillButton extends StatelessWidget {
   /// Expanded pills sit in tight [Expanded] rows — shrink label instead of
   /// overflowing. Intrinsic (non-expanded) pills keep full-width text.
   static Widget _pillLabel(String text, {required bool expanded}) {
-    final style = const TextStyle(
+    final style = const AppTextStyle(
       fontFamily: 'Poppins',
       fontSize: 15,
       fontWeight: FontWeight.w800,

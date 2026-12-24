@@ -74,7 +74,7 @@ class BillItemsDesktopTable extends StatelessWidget {
 
   double _qtyStep(BillItem item) {
     // Step in base units: 1 gm/ml, 1 pack, or 1 base unit.
-    if (item.sellUnit == 'gm' || item.sellUnit == 'ml') return 0.001;
+    if (billItemInSubUnit(item)) return 0.001;
     if (billItemSellingAsPack(item)) return item.unitsPerPack.toDouble();
     return 1.0;
   }
@@ -150,7 +150,7 @@ class BillItemsDesktopTable extends StatelessWidget {
         text,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: TextStyle(
+        style: AppTextStyle(
           fontFamily: 'Poppins',
           fontSize: header ? 11 : 13,
           fontWeight: FontWeight.w700,
@@ -179,7 +179,7 @@ class BillItemsDesktopTable extends StatelessWidget {
       hash: Center(
         child: Text(
           '${index + 1}',
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 12,
             fontWeight: FontWeight.w700,
@@ -197,7 +197,7 @@ class BillItemsDesktopTable extends StatelessWidget {
               item.productName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -209,7 +209,7 @@ class BillItemsDesktopTable extends StatelessWidget {
                 item.companyName!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 11,
                   color: AppColors.mutedText(context),
@@ -264,7 +264,7 @@ class BillItemsDesktopTable extends StatelessWidget {
         child: gst <= 0
             ? Text(
                 '—',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -277,7 +277,7 @@ class BillItemsDesktopTable extends StatelessWidget {
                 children: [
                   Text(
                     item.gstApplied ? '${gst.toStringAsFixed(0)}%' : 'Off',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -319,7 +319,7 @@ class BillItemsDesktopTable extends StatelessWidget {
       amount: Center(
         child: Text(
           MoneyFormat.rupee(item.subtotal),
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 14,
             fontWeight: FontWeight.w800,
@@ -557,7 +557,7 @@ class _QtyEditorState extends State<_QtyEditor> {
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,3}')),
               ],
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -566,7 +566,7 @@ class _QtyEditorState extends State<_QtyEditor> {
               decoration: InputDecoration(
                 isDense: true,
                 suffixText: widget.unitLabel,
-                suffixStyle: TextStyle(
+                suffixStyle: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
@@ -712,7 +712,7 @@ class _PriceEditorState extends State<_PriceEditor> {
         inputFormatters: [
           FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
         ],
-        style: TextStyle(
+        style: AppTextStyle(
           fontFamily: 'Poppins',
           fontSize: 13,
           fontWeight: FontWeight.w700,
@@ -721,7 +721,7 @@ class _PriceEditorState extends State<_PriceEditor> {
         decoration: InputDecoration(
           isDense: true,
           prefixText: '₹',
-          prefixStyle: TextStyle(
+          prefixStyle: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 12,
             color: AppColors.mutedText(context),
@@ -813,7 +813,7 @@ class _TokenEditorState extends State<_TokenEditor> {
         textAlign: TextAlign.center,
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        style: TextStyle(
+        style: AppTextStyle(
           fontFamily: 'Poppins',
           fontSize: 12,
           fontWeight: FontWeight.w700,

@@ -334,7 +334,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
                       child: Center(
                         child: Text(
                           initials,
-                          style: const TextStyle(
+                          style: const AppTextStyle(
                             color: AppTheme.white,
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
@@ -352,7 +352,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
                       children: [
                         Text(
                           widget.customerName,
-                          style: const TextStyle(
+                          style: const AppTextStyle(
                             color: AppTheme.white,
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
@@ -375,7 +375,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
                                 widget.customerContact,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   color: AppTheme.white.withValues(alpha: 0.78),
                                   fontSize: 13,
                                   fontFamily: 'Poppins',
@@ -407,7 +407,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
                         children: [
                           Text(
                             MoneyFormat.rupee(_shownPending),
-                            style: const TextStyle(
+                            style: const AppTextStyle(
                               color: AppTheme.white,
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
@@ -416,7 +416,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
                           ),
                           Text(
                             _localizations.pending,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               color: AppTheme.white.withValues(alpha: 0.7),
                               fontSize: 10,
                               fontWeight: FontWeight.w500,
@@ -445,7 +445,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
                         children: [
                           Text(
                             MoneyFormat.rupee(_shownPending.abs()),
-                            style: const TextStyle(
+                            style: const AppTextStyle(
                               color: AppTheme.white,
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
@@ -454,7 +454,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
                           ),
                           Text(
                             _localizations.customerCredit,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               color: AppTheme.white.withValues(alpha: 0.7),
                               fontSize: 10,
                               fontWeight: FontWeight.w500,
@@ -489,7 +489,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
                           const SizedBox(width: 4),
                           Text(
                             _localizations.clearBalance,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               color: AppTheme.green200,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -681,7 +681,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
             SizedBox(height: 20),
             Text(
               title,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 color: AppColors.accent(context),
@@ -691,7 +691,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
             const SizedBox(height: 8),
             Text(
               subtitle,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 14,
                 color: AppColors.mutedText(context),
                 fontFamily: 'Poppins',
@@ -750,7 +750,7 @@ class _StatCard extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Text(
               value,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: color,
@@ -761,7 +761,7 @@ class _StatCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             label,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 11,
               color: AppColors.mutedText(context),
               fontFamily: 'Poppins',
@@ -843,7 +843,7 @@ class _BillCard extends StatelessWidget {
                     children: [
                       Text(
                         'Bill #${bill.id}',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: AppColors.accent(context),
@@ -853,7 +853,7 @@ class _BillCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         dateFormat.format(bill.billDate),
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 12,
                           color: AppColors.mutedText(context),
                           fontFamily: 'Poppins',
@@ -879,7 +879,7 @@ class _BillCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       Text(
                         statusText,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: statusColor,
@@ -934,7 +934,7 @@ class _BillCard extends StatelessWidget {
                   ),
                   child: Text(
                     '${bill.items.length} items',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontSize: 11,
                       color: AppColors.secondaryText(context),
                       fontFamily: 'Poppins',
@@ -969,7 +969,7 @@ class _AmountDetail extends StatelessWidget {
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 10,
             color: AppColors.mutedText(context),
             fontFamily: 'Poppins',
@@ -980,7 +980,7 @@ class _AmountDetail extends StatelessWidget {
           fit: BoxFit.scaleDown,
           child: Text(
             '₹${amount.toStringAsFixed(0)}',
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
               color: color,
@@ -1075,7 +1075,7 @@ class _EventOrderCard extends StatelessWidget {
                         order.orderName.isNotEmpty
                             ? order.orderName
                             : (isEvent ? 'Event' : 'Sales Order'),
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                           color: AppColors.accent(context),
@@ -1095,7 +1095,7 @@ class _EventOrderCard extends StatelessWidget {
                           const SizedBox(width: 4),
                           Text(
                             dateFormat.format(order.eventDate),
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontSize: 12,
                               color: AppColors.mutedText(context),
                               fontFamily: 'Poppins',
@@ -1120,7 +1120,7 @@ class _EventOrderCard extends StatelessWidget {
                   ),
                   child: Text(
                     isEvent ? 'Event' : 'Order',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: isEvent ? AppTheme.purple : AppTheme.blue,
@@ -1149,7 +1149,7 @@ class _EventOrderCard extends StatelessWidget {
                   ),
                   child: Text(
                     status.displayName,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: statusColor,
@@ -1164,7 +1164,7 @@ class _EventOrderCard extends StatelessWidget {
                   children: [
                     Text(
                       '₹${order.totalAmount.toStringAsFixed(0)}',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: AppColors.accent(context),
@@ -1174,7 +1174,7 @@ class _EventOrderCard extends StatelessWidget {
                     if (order.advanceAmount > 0)
                       Text(
                         'Adv: ₹${order.advanceAmount.toStringAsFixed(0)}',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 11,
                           color: AppTheme.green600,
                           fontFamily: 'Poppins',
@@ -1199,7 +1199,7 @@ class _EventOrderCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       order.eventLocation!,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontSize: 12,
                         color: AppColors.mutedText(context),
                         fontFamily: 'Poppins',

@@ -52,7 +52,7 @@ class SupplierFilterWidget extends StatelessWidget {
             onChanged: onSearchChanged,
             decoration: InputDecoration(
               hintText: searchHint,
-              hintStyle: TextStyle(
+              hintStyle: AppTextStyle(
                 color: AppColors.fieldHint(context),
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w400,
@@ -76,7 +76,7 @@ class SupplierFilterWidget extends StatelessWidget {
                 vertical: 14,
               ),
             ),
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w500,
               fontSize: 14,
@@ -199,7 +199,7 @@ class SupplierFilterWidget extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               label,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
                 fontSize: 12,

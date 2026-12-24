@@ -66,7 +66,7 @@ class AppFormSheetHeader extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
+                    style: const AppTextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
                       fontFamily: 'Poppins',
@@ -77,7 +77,7 @@ class AppFormSheetHeader extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       subtitle!,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontSize: 13,
                         fontFamily: 'Poppins',
                         color: AppTheme.white.withValues(alpha: 0.78),
@@ -157,7 +157,7 @@ class AppFormSheetFooter extends StatelessWidget {
         ),
         child: Text(
           cancelLabel,
-          style: const TextStyle(
+          style: const AppTextStyle(
             fontWeight: FontWeight.w700,
             fontFamily: 'Poppins',
           ),
@@ -201,7 +201,7 @@ class AppFormSheetFooter extends StatelessWidget {
                     child: Text(
                       primaryLabel,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: const AppTextStyle(
                         fontWeight: FontWeight.w800,
                         fontFamily: 'Poppins',
                         fontSize: 15,
@@ -290,7 +290,7 @@ class AppFormSectionCard extends StatelessWidget {
           if (showTitle) ...[
             Text(
               heading.toUpperCase(),
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.8,

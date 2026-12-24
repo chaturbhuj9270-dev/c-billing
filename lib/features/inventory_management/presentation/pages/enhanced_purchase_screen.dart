@@ -1,3 +1,5 @@
+import 'package:c_billing/features/inventory_management/presentation/widgets/unit_chain_fields.dart';
+import 'package:c_billing/core/services/unit_chain.dart';
 import 'package:c_billing/core/services/live_refresh_mixin.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -390,7 +392,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
             padding: EdgeInsets.all(16),
             child: Text(
               purchase.productName,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 16,
@@ -452,7 +454,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
             const SizedBox(width: 16),
             Text(
               label,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w500,
                 fontSize: 15,
@@ -565,6 +567,24 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
           ? MoneyFormat.amount(packSeed.unitSalesPrice)
           : '',
     );
+    // Middle units (Pack of Box → Pack → Ampoule) with their own sale price.
+    final middleUnits = UnitChainForm()
+      ..load(
+        !editingAsPack
+            ? null
+            : UnitChain.fromProduct(
+                stockUnit: editProduct!.unit,
+                packUnit: editProduct.packUnit,
+                unitsPerPack: editProduct.unitsPerPack,
+                innerUnit: editProduct.innerUnit,
+                innerUnitsPerPack: editProduct.innerUnitsPerPack,
+                baseQtyPerInner: editProduct.baseQtyPerInner,
+                uomConversionsJson: editProduct.uomConversionsJson,
+                catalogChildren: UnitCatalogService.instance.childrenOf(
+                  editProduct.packUnit,
+                ),
+              ),
+      );
     final unitsPerPackController = TextEditingController(
       text: editingAsPack && packSeed.unitsPerPack > 1
           ? '${packSeed.unitsPerPack}'
@@ -723,6 +743,10 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                 packPurchase: packPurchase,
                 unitSale: unitSale,
                 unitPurchase: packSave.basePurchasePrice,
+              ) ||
+              !SalePricePolicy.areLevelSalesAboveCost(
+                levels: middleUnits.fields?.allLevels ?? const [],
+                unitPurchase: packSave.basePurchasePrice,
               )) {
             GlassyToast.warning(
               sheetContext,
@@ -875,12 +899,17 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                 packUnit: packSave.packUnit,
                 unitsPerPack: packSave.unitsPerPack,
                 packSalesPrice: packSave.packSalesPrice,
+                levelSalesPrices: {
+                  for (final m in middleUnits.middlePrices)
+                    m.unit: double.tryParse(m.price.text.trim()),
+                },
                 customFieldsJson: collected == null
                     ? null
                     : PurchaseProductCustomFields.encodeJsonForUpdate(
                         collected,
                       ),
                 updateVariantFields: true,
+                packFieldsOnly: true,
               );
             } else if (collected != null) {
               await ProductOfflineController.instance.updateProduct(
@@ -959,7 +988,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                       Text(
                         '${_localizations.masterUnitPurchaseLabel}: $packUnitLabel  ·  '
                         '${_localizations.subunitPurchaseLabel(packUnitLabel)}: $stockUnitLabel',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12,
                           color: AppColors.mutedText(context),
@@ -1011,41 +1040,48 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                         readOnly: true,
                       ),
                       const SizedBox(height: 12),
-                      Row(
+                      PriceFieldGrid(
                         children: [
-                          Expanded(
-                            child: _buildEditField(
-                              controller: sellingPriceController,
-                              label: _localizations.salePricePerPack(
-                                packUnitLabel,
-                              ),
-                              icon: Icons.sell_rounded,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                decimal: true,
-                              ),
+                          _buildEditField(
+                            controller: sellingPriceController,
+                            label: _localizations.salePricePerPack(
+                              packUnitLabel,
+                            ),
+                            icon: Icons.sell_rounded,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
                             ),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _buildEditField(
-                              controller: unitSalesPriceController,
-                              label: _localizations.salePricePerUnitLoose(
-                                stockUnitLabel,
-                              ),
+                          for (final m in middleUnits.middlePrices)
+                            _buildEditField(
+                              controller: m.price,
+                              label: _localizations.salePricePerPack(m.unit),
                               icon: Icons.sell_outlined,
                               keyboardType:
                                   const TextInputType.numberWithOptions(
                                 decimal: true,
                               ),
                             ),
+                          _buildEditField(
+                            controller: unitSalesPriceController,
+                            label: _localizations.salePricePerUnitLoose(
+                              stockUnitLabel,
+                            ),
+                            icon: Icons.sell_outlined,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        _localizations.packSalePricesEnterHint,
-                        style: TextStyle(
+                        middleUnits.isActive
+                            ? _localizations.unitChainSalePriceHint(
+                                stockUnitLabel,
+                              )
+                            : _localizations.packSalePricesEnterHint,
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12,
                           color: AppColors.mutedText(context),
@@ -1219,7 +1255,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                               child: Text(
                                 selectedSupplierName ??
                                     _localizations.selectSupplier,
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 14,
                                   color: selectedSupplierName != null
@@ -1393,10 +1429,10 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
       maxLines: maxLines,
       onChanged: onChanged,
       readOnly: readOnly,
-      style: TextStyle(fontFamily: 'Poppins', fontSize: 14),
+      style: AppTextStyle(fontFamily: 'Poppins', fontSize: 14),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(
+        labelStyle: AppTextStyle(
           fontFamily: 'Poppins',
           fontSize: 13,
           color: AppColors.mutedText(context),
@@ -1446,7 +1482,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
               children: [
                 Text(
                   label,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 10,
                     color: AppColors.mutedText(context),
@@ -1456,7 +1492,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                   date != null
                       ? dateFormat.format(date)
                       : _localizations.notSet,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
@@ -1559,7 +1595,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
               : null,
           decoration: InputDecoration(
             labelText: label,
-            labelStyle: TextStyle(
+            labelStyle: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 13,
               color: AppColors.mutedText(context),
@@ -1589,7 +1625,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
           ),
           hint: Text(
             hint,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 14,
               color: AppColors.mutedText(context),
@@ -1598,7 +1634,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
           items: (column.dropdownOptions ?? []).map((option) {
             return DropdownMenuItem<String>(
               value: option,
-              child: Text(option, style: const TextStyle(fontFamily: 'Poppins')),
+              child: Text(option, style: const AppTextStyle(fontFamily: 'Poppins')),
             );
           }).toList(),
           onChanged: (value) {
@@ -1620,7 +1656,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
               Expanded(
                 child: Text(
                   label,
-                  style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
+                  style: const AppTextStyle(fontFamily: 'Poppins', fontSize: 14),
                 ),
               ),
               Switch(
@@ -1651,7 +1687,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
             ),
             title: Text(
               _localizations.selectSupplier,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 color: AppColors.accent(context),
@@ -1666,7 +1702,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                   TextField(
                     decoration: InputDecoration(
                       hintText: 'Search supplier...',
-                      hintStyle: const TextStyle(
+                      hintStyle: const AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 13,
                       ),
@@ -1676,7 +1712,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                       ),
                       isDense: true,
                     ),
-                    style: const TextStyle(
+                    style: const AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 13,
                     ),
@@ -1698,7 +1734,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                         ? Center(
                             child: Text(
                               _localizations.noSuppliersFound,
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 fontFamily: 'Poppins',
                                 color: AppColors.mutedText(context),
                                 fontSize: 13,
@@ -1713,7 +1749,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                                 dense: true,
                                 title: Text(
                                   supplier['fullName'] as String,
-                                  style: const TextStyle(
+                                  style: const AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontSize: 14,
                                   ),
@@ -1721,7 +1757,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                                 subtitle: supplier['contact'] != null
                                     ? Text(
                                         supplier['contact'] as String,
-                                        style: TextStyle(
+                                        style: AppTextStyle(
                                           fontFamily: 'Poppins',
                                           fontSize: 12,
                                           color: AppColors.mutedText(context),
@@ -1776,7 +1812,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
           ),
           title: Text(
             _localizations.deletePurchase,
-            style: const TextStyle(
+            style: const AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
               color: AppTheme.red,
@@ -1789,7 +1825,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
             children: [
               Text(
                 _localizations.confirmDeletePurchase,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 14,
                   color: AppColors.secondaryText(context),
@@ -1810,7 +1846,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                   children: [
                     Text(
                       purchase.productName,
-                      style: const TextStyle(
+                      style: const AppTextStyle(
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
                         fontSize: 14,
@@ -1819,7 +1855,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                     const SizedBox(height: 4),
                     Text(
                       'Qty: ${Qty.formatDisplay(purchase.quantityPurchased)} ${purchase.unit} • ${MoneyFormat.rupee(purchase.purchasePrice)}/unit',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
                         color: AppColors.mutedText(context),
@@ -1830,7 +1866,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                       const SizedBox(height: 4),
                       Text(
                         '⚠ ${_deleteBatchConsumptionWarning(purchase)}',
-                        style: const TextStyle(
+                        style: const AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 11,
                           color: AppTheme.orange,
@@ -1844,7 +1880,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
               const SizedBox(height: 12),
               Text(
                 'This action cannot be undone. Stock will be adjusted accordingly.',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 12,
                   color: AppColors.mutedText(context),
@@ -1858,7 +1894,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
               onPressed: () => Navigator.pop(context),
               child: Text(
                 _localizations.cancel,
-                style: const TextStyle(
+                style: const AppTextStyle(
                   fontFamily: 'Poppins',
                   color: AppTheme.grey,
                 ),
@@ -1905,7 +1941,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
               ),
               child: const Text(
                 'Delete',
-                style: TextStyle(fontFamily: 'Poppins', color: AppTheme.white),
+                style: AppTextStyle(fontFamily: 'Poppins', color: AppTheme.white),
               ),
             ),
           ],
@@ -2232,7 +2268,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                       const SizedBox(width: 12),
                       const Text(
                         'Purchase Settings',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w500,
                         ),
@@ -2252,7 +2288,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                       const SizedBox(width: 12),
                       const Text(
                         'Report Settings',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w500,
                         ),
@@ -2408,7 +2444,7 @@ class _PurchaseDetailsBodyState extends State<_PurchaseDetailsBody> {
                 ),
                 child: Text(
                   purchase.notes!,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w400,
                     fontSize: 13,
@@ -2492,7 +2528,7 @@ class _PurchaseDetailsBodyState extends State<_PurchaseDetailsBody> {
         children: [
           Text(
             label,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w500,
               fontSize: 14,
@@ -2503,7 +2539,7 @@ class _PurchaseDetailsBodyState extends State<_PurchaseDetailsBody> {
             child: Text(
               value,
               textAlign: TextAlign.end,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: highlight ? FontWeight.w800 : FontWeight.w600,
                 fontSize: highlight ? 16 : 14,
@@ -2555,7 +2591,7 @@ class _PurchaseDetailsFooter extends StatelessWidget {
                 icon: const Icon(Icons.edit_rounded, size: 18),
                 label: Text(
                   editLabel,
-                  style: const TextStyle(
+                  style: const AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                   ),
@@ -2580,7 +2616,7 @@ class _PurchaseDetailsFooter extends StatelessWidget {
                 icon: const Icon(Icons.delete_outline_rounded, size: 18),
                 label: Text(
                   deleteLabel,
-                  style: const TextStyle(
+                  style: const AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                   ),

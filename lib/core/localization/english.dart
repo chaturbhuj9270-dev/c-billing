@@ -697,6 +697,16 @@ class EnglishLocalization {
   /// Compact pre-print QR button on the bill page (beside Print).
   static const String paymentQr = 'QR';
   static const String preparingPaymentQr = 'Preparing payment QR...';
+  static const String fontLabel = 'Font';
+  static const String themeTitle = 'Theme';
+  static const String themeLight = 'Light';
+  static const String themeDark = 'Dark';
+  static const String themeSystem = 'System';
+  static const String themeAccentLabel = 'Accent colour (light mode)';
+  static const String themeApply = 'Apply theme';
+  static const String themeSampleTotal = 'Grand total';
+  static const String receivedQrAlreadyRecorded =
+      'This amount is already recorded. No new payment entry is made.';
   static const String scanQrToPayBillAmount =
       'Scan this QR — amount is already filled for payment';
   static const String scanShopQrAndPayAmount =
@@ -2030,9 +2040,6 @@ class EnglishLocalization {
       '(packs × $unitsPerPack $unitLabel). Prefer Purchase for opening stock with batches.';
 
   // Nested pack (Box → Bottle → Ltr/ml)
-  static const String nestedPackToggle = 'Box has bottles inside';
-  static const String nestedPackToggleHint =
-      'Optional: Box → Bottle → Ltr/ml. Leave off for simple pack (e.g. Strip → Tablet).';
   static String bottlesPerPackLabel(String packLabel) =>
       'Bottles per $packLabel';
   static const String bottleSizeLabel = 'Each bottle size';
@@ -2066,7 +2073,7 @@ class EnglishLocalization {
     required String stockUnit,
     required double factor,
   }) =>
-      'Buying in $purchaseUnit. 1 $purchaseUnit = $factor $stockUnit. '
+      'Buying in $purchaseUnit. 1 $purchaseUnit = ${factor % 1 == 0 ? factor.toInt() : factor} $stockUnit. '
       'Stock and FIFO always use $stockUnit.';
 
   static const String addCustomUnitTitle = 'Add Custom Unit';
@@ -2076,6 +2083,26 @@ class EnglishLocalization {
       'Opens pack↔subunit pricing on product and purchase';
   static const String subunitRequiredLabel = 'Subunit (inside the pack)';
   static const String subunitRequiredHint = 'e.g. Bottle, Tablet, Pcs';
+  static String unitChainAddChild(String parent) =>
+      'Add unit inside $parent';
+  static String unitChainNextUnitLabel(String parent) =>
+      'What is inside 1 $parent?';
+  static String unitChainQtyLabel(String child, String parent) =>
+      'How many $child in 1 $parent';
+  static String unitChainStockHint(String unit) =>
+      'Stock and sale are counted in $unit';
+  static String unitChainSalePriceHint(String unit) =>
+      'Set a price for each unit. If a middle unit is left empty, its price is worked out from the $unit price.';
+  static String unitChainLastIsMaster(String unit) =>
+      '$unit is a master unit. Tap + and add what is inside it.';
+  static String unitChainStockMismatch(String stockUnit, String newUnit) =>
+      'This product still has stock counted in $stockUnit. It can use a unit ending in $newUnit only after that stock is finished.';
+  static const String unitChainQtyAtPurchase =
+      'You will enter the quantities while purchasing, for each product.';
+  static const String unitChainEnterAll =
+      'Enter every quantity (2 or more)';
+  static const String unitChainDuplicate =
+      'Each level must be a different unit';
   static const String subunitRequiredHelp =
       'Required for a master unit. Added to your unit list if it does not exist yet.';
   static const String pleaseEnterUnitName = 'Please enter a unit name';
@@ -2175,6 +2202,24 @@ class EnglishLocalization {
   static const String pdfBillPatientColon = 'Patient: ';
   static const String pdfBillDoctorColon = 'Doctor: ';
   static const String pdfBillRxColon = 'Rx No: ';
+
+  // POS receipt (feature: print-formats)
+  static const String receiptBill = 'Bill:';
+  static const String receiptItems = 'Items';
+  static const String receiptItem = 'Item';
+  static const String receiptQty = 'Qty';
+  static const String receiptRate = 'Rate';
+  static const String receiptTotal = 'TOTAL';
+  static const String receiptPaid = 'Paid';
+  static const String receiptBalanceDue = 'Balance due (this bill)';
+  static const String receiptPreviousDue = 'Previous due';
+  static const String receiptTotalDue = 'Total due till date';
+  static const String receiptTaxable = 'Taxable';
+  static const String receiptPricesIncludeGst = 'Prices include GST';
+  static const String receiptDlNo = 'D.L. No: ';
+  static const String receiptAcPrefix = 'A/c: ';
+  static const String receiptScanToPay = 'Scan to pay';
+  static const String receiptVisitAgain = 'Please visit again';
   static String expiredStockCannotSell(String name) =>
       'Expired stock cannot be sold: $name';
   static String allStockExpired(String name) =>

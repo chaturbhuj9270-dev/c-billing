@@ -200,7 +200,7 @@ class _QuickAddBodyState extends State<_QuickAddBody> {
             children: [
               Text(
                 label,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: AppColors.secondaryText(context),
@@ -219,7 +219,7 @@ class _QuickAddBodyState extends State<_QuickAddBody> {
             inputFormatters: formatters,
             textCapitalization: capitalization,
             onChanged: (_) => setState(() {}),
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               color: AppColors.primaryText(context),
             ),
@@ -227,7 +227,7 @@ class _QuickAddBodyState extends State<_QuickAddBody> {
               hintText: hint,
               counterText: '',
               prefixText: prefixText,
-              hintStyle: TextStyle(
+              hintStyle: AppTextStyle(
                 color: AppColors.mutedText(context),
                 fontFamily: 'Poppins',
               ),
@@ -318,7 +318,7 @@ class _QuickAddBodyState extends State<_QuickAddBody> {
                     padding: const EdgeInsets.only(bottom: 10),
                     child: Text(
                       _l.enterValid10DigitPhone,
-                      style: const TextStyle(
+                      style: const AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
                         color: AppTheme.error,

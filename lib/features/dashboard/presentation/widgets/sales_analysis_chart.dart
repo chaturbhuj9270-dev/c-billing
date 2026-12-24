@@ -372,7 +372,7 @@ class _SalesAnalysisChartState extends State<SalesAnalysisChart>
                   children: [
                     Text(
                       _chartTitle,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         color: AppColors.primaryText(context),
                         fontSize: widget.compact ? 15 : 16,
                         fontWeight: FontWeight.w700,
@@ -385,7 +385,7 @@ class _SalesAnalysisChartState extends State<SalesAnalysisChart>
                       _loading
                           ? 'Loading…'
                           : '$_metricLabel · $_periodCaption · ${_formatValue(_total)} total',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         color: AppColors.mutedText(context),
                         fontSize: 12,
                         fontFamily: 'Poppins',
@@ -583,7 +583,7 @@ class _MetricChip extends StatelessWidget {
           ),
           child: Text(
             label,
-            style: TextStyle(
+            style: AppTextStyle(
               color: selected
                   ? AppTheme.white
                   : AppColors.secondaryText(context),
@@ -642,7 +642,7 @@ class _PeriodSegment extends StatelessWidget {
                   ),
                   child: Text(
                     item.$2,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       color: period == item.$1
                           ? AppTheme.white
                           : AppColors.secondaryText(context),
@@ -698,7 +698,7 @@ class _ValueChip extends StatelessWidget {
           Expanded(
             child: Text(
               '$metricLabel · $dateLabel',
-              style: TextStyle(
+              style: AppTextStyle(
                 color: AppColors.primaryText(context),
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
@@ -709,7 +709,7 @@ class _ValueChip extends StatelessWidget {
           ),
           Text(
             formatValue(point.value),
-            style: TextStyle(
+            style: AppTextStyle(
               color: accent,
               fontSize: 13,
               fontWeight: FontWeight.w800,
@@ -741,7 +741,7 @@ class _EmptyChart extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             'No data for this metric in the selected period',
-            style: TextStyle(
+            style: AppTextStyle(
               color: color,
               fontSize: 12.5,
               fontFamily: 'Poppins',
@@ -816,7 +816,7 @@ class _AreaChartPainter extends CustomPainter {
       final value = maxY * t;
       labelTp.text = TextSpan(
         text: formatAxis(value),
-        style: TextStyle(
+        style: AppTextStyle(
           color: labelColor,
           fontSize: 10,
           fontFamily: 'Poppins',
@@ -897,7 +897,7 @@ class _AreaChartPainter extends CustomPainter {
       };
       labelTp.text = TextSpan(
         text: text,
-        style: TextStyle(
+        style: AppTextStyle(
           color: labelColor,
           fontSize: 10.5,
           fontFamily: 'Poppins',

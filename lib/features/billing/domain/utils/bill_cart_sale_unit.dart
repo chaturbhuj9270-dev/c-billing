@@ -72,7 +72,13 @@ class BillCartSaleUnit {
     final perBase = PackUnitConversion.sellPricePerBaseUnit(
       baseSalesPrice: baseSalesPrice,
       packSalesPrice: packSalesPrice,
-      sellingAsPack: sellingAsPack,
+      // A middle unit (Pack of Box → Pack → Ampoule) comes in as its own pack.
+      sellingAsPack: PackUnitConversion.isSellingAsPack(
+        sellUnit: newSellUnit,
+        baseUnit: baseUnit,
+        packUnit: packUnit,
+        unitsPerPack: unitsPerPack,
+      ),
       unitsPerPack: unitsPerPack,
     );
 
@@ -90,8 +96,9 @@ class BillCartSaleUnit {
       qty = maxStock >= oneInner - Qty.epsilon
           ? oneInner
           : (maxStock > 0 ? maxStock : 0.0);
-    } else if (newSellUnit.toLowerCase() == 'gm' ||
-        newSellUnit.toLowerCase() == 'ml') {
+    } else if (newSellUnit.toLowerCase() != baseUnit?.trim().toLowerCase() &&
+        (newSellUnit.toLowerCase() == 'gm' ||
+            newSellUnit.toLowerCase() == 'ml')) {
       // gm/ml quick chips set absolute qty themselves; preserve if already set.
       qty = currentBaseQty;
       if (qty > maxStock) qty = maxStock;

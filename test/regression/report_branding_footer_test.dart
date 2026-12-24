@@ -15,7 +15,7 @@ void main() {
         ReportBrandingFooter.logoAssetPath,
         'assets/images/app_logo.png',
       );
-      expect(ReportBrandingFooter.thermalVisitLine, ReportBrandingFooter.visitLine);
+      expect(ReportBrandingFooter.thermalVisitLine, 'www.cbillings.com');
     });
 
     test('logo width and height match the small visit-line label', () {

@@ -216,7 +216,7 @@ class ProductListWidget extends StatelessWidget {
             const SizedBox(height: 24),
             Text(
               title,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 18,
@@ -227,7 +227,7 @@ class ProductListWidget extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               subtitle,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w400,
                 fontSize: 14,
@@ -345,7 +345,7 @@ class _ProductCard extends StatelessWidget {
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, _, _) => Text(
                                       initials,
-                                      style: TextStyle(
+                                      style: AppTextStyle(
                                         color: AppTheme.white,
                                         fontSize: 20,
                                         fontWeight: FontWeight.w700,
@@ -356,7 +356,7 @@ class _ProductCard extends StatelessWidget {
                                 )
                               : Text(
                                   initials,
-                                  style: const TextStyle(
+                                  style: const AppTextStyle(
                                     color: AppTheme.white,
                                     fontSize: 20,
                                     fontWeight: FontWeight.w700,
@@ -429,7 +429,7 @@ class _ProductCard extends StatelessWidget {
                               ),
                               child: Text(
                                 '#${product.indexNo}',
-                                style: const TextStyle(
+                                style: const AppTextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
                                   color: AppTheme.white,
@@ -440,7 +440,7 @@ class _ProductCard extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 product.name,
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.accent(context),
@@ -467,7 +467,7 @@ class _ProductCard extends StatelessWidget {
                               Expanded(
                                 child: Text(
                                   product.companyName,
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontSize: 13,
                                     color: AppColors.secondaryText(context),
                                     fontFamily: 'Poppins',
@@ -495,7 +495,7 @@ class _ProductCard extends StatelessWidget {
                             ),
                             child: Text(
                               product.category,
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,
                                 color: AppColors.accent(context),
@@ -593,7 +593,7 @@ class _ProductCard extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               'Out',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
                 color: AppTheme.red700,
@@ -616,7 +616,7 @@ class _ProductCard extends StatelessWidget {
           children: [
             Text(
               '${product.currentStock}',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
                 color: AppTheme.orange700,
@@ -625,7 +625,7 @@ class _ProductCard extends StatelessWidget {
             ),
             Text(
               'low',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 9,
                 fontWeight: FontWeight.w500,
                 color: AppTheme.orange400,
@@ -661,7 +661,7 @@ class _ProductCard extends StatelessWidget {
             const SizedBox(width: 4),
             Text(
               label,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 10,
                 color: AppColors.mutedText(context),
                 fontFamily: 'Poppins',
@@ -672,7 +672,7 @@ class _ProductCard extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           value,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
             color: color,

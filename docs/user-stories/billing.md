@@ -1,6 +1,6 @@
 # Billing (BILL)
 
-Coverage: partial. Only recording the payment while printing a new bill, the payment QR and the Bill Report PDF are described here. The cart, products and batches, discounts, GST, charges, held bills, pharmacy checks, employee tokens, the bill list, bill details, returns, settings and the customer display are not written yet.
+Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product and the MRP check are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, employee tokens, the bill list, bill details, returns, settings and the customer display are not written yet.
 
 ### US-BILL-001: Record the payment before a bill is printed
 Status: Implemented
@@ -136,20 +136,24 @@ Status: Implemented
 As a shop owner or employee with access to invoices or billing, I want a QR for what is still owed on a saved bill, so that the customer can pay the rest.
 
 Acceptance criteria:
-- Success: Given a saved bill of 1000 with 400 paid, when I open its QR from the bill list or the bill preview, then the QR asks for 600.
-- Success (received): Given that QR, when I tap "Payment Received", then the bill becomes fully paid by UPI, the customer's ledger gets a payment for the amount due and a receipt preview opens.
-- Validation: Given a fully paid bill, when I ask for its QR, then "No amount to collect for this bill" appears.
+- Success: Given a saved bill of 1000 with 800 paid, when I open its QR from Invoices (the bill list, the bill details or a preview opened from there), then the QR opens on Pending Amount and asks for 200.
+- Success (after billing): Given the preview that opens after saving that bill on the billing page, when I open its QR and switch to Pending Amount, then the QR asks for 200. It opens on the received amount first (US-BILL-009).
+- Success (unpaid): Given a saved bill with nothing paid, when I open its QR from either place, then it asks for the whole amount due and there is no switch.
+- Success (received): Given the QR for the pending amount, when I tap "Payment Received", then the bill becomes fully paid by UPI, the customer's ledger gets a payment for the amount due and a receipt preview opens.
+- Validation: Given a fully paid bill, when I ask for its QR from Invoices, then "No amount to collect for this bill" appears.
 - Validation: Given the shop has no valid UPI ID, when I ask for the QR, then the message to add it in Shop Details appears.
 - Errors: Given the ledger entry fails, when I tap "Payment Received", then the bill goes back to its earlier payment, an error is shown and the QR stays open.
 - Empty states: None in code.
 - Permissions: Given I am an employee without access to Invoices, when I try to open the bill list from the menu, then it is not available to me.
 
 Business rules:
-- "Payment Received" always records the whole amount due. A smaller amount cannot be entered here.
+- The amounts are read again from the saved bill each time the QR is opened, so money already collected is not asked for again. If the saved bill cannot be read, the amounts on the screen are used.
+- "Payment Received" is only offered for the pending amount. It always records the whole amount due; a smaller amount cannot be entered here.
+- The payment QR printed on the bill is separate and asks for the balance due.
 - The app does not check with the bank that the money arrived.
 - A bill without a customer gets no ledger entry.
 
-Source: `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`billAmountToPay`, `showBillPaymentQrSheet`, `_BillPaymentQrSheetState._onPaymentReceived`), `lib/core/printing/upi_payment_uri.dart` (`billQrAmountToPay`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`BillsListPage`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._showBillPdfPreview`)
+Source: `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`billQrAmountOptions`, `billAmountToPay`, `showBillPaymentQrSheet`, `_latestSavedBill`, `_BillPaymentQrSheetState._onPaymentReceived`), `lib/core/printing/upi_payment_uri.dart` (`billQrAmountToPay`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`BillsListPage`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._showBillPdfPreview`)
 
 Inventory IDs: INV-BILL-026, INV-BILL-027
 
@@ -206,3 +210,104 @@ Business rules:
 Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._saveBill`, `_searchCustomerByPhone`, `_clearBill`), `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` (`BillPostPrintPaymentSheetResult.paidInFull`, `applyBillPostPrintPayment`)
 
 Inventory IDs: INV-BILL-033, INV-BILL-034, INV-BILL-035
+
+### US-BILL-009: Show a QR for the amount received on a saved bill
+Status: Implemented
+
+As a shop owner or employee with access to invoices or billing, I want a QR for the amount taken with the bill, so that the customer can pay that amount after the bill is saved.
+
+Acceptance criteria:
+- Success: Given a bill of 1000 saved on the billing page with 800 received, when I open the QR from the preview that follows, then it opens on Received Amount and asks for 800.
+- Success (switch): Given a partly paid bill, when I tap Received Amount or Pending Amount at the top of the QR, then the QR and the amount change to the one I tapped. The switch shows both amounts.
+- Success (from Invoices): Given a partly paid bill opened from Invoices, when I open its QR, then it opens on Pending Amount and I can switch to Received Amount.
+- Success (fully paid): Given a fully paid bill in the preview after billing, when I open its QR, then it asks for the received amount and there is no switch.
+- Success (closing): Given the QR for the received amount, when I tap Done, then it closes and the bill and the customer's ledger stay the same.
+- Validation: Given the received amount is selected, when I look at the QR, then "This amount is already recorded. No new payment entry is made." is shown and there is no "Payment Received" button.
+- Validation: Given the shop has no valid UPI ID, when I ask for the QR, then the message to add it in Shop Details appears.
+- Errors: Given the QR image cannot be drawn, when the QR sheet opens, then a message is shown in its place.
+- Empty states: Given nothing was received, when I open the QR, then only the pending amount is offered (US-BILL-006).
+- Permissions: Same as US-BILL-006.
+
+Business rules:
+- Received amount = everything recorded as paid on the bill, including later payments. An amount up to 0.009 counts as nothing.
+- The received amount is offered whatever the payment method of the bill is, also for cash (see Q-016).
+- Switching also changes the QR on a paired customer display. The switch is locked while "Payment Received" is being recorded.
+- The two QR codes of one bill have different payment references: the one for the received amount ends in "R".
+- The QR of an unsaved bill has one amount and no switch (US-BILL-005).
+
+Source: `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`billQrAmountOptions`, `BillQrAmountKind`, `showBillPaymentQrSheet`, `_BillPaymentQrSheetState`, `_QrAmountSwitch`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._showBillPdfPreview`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`BillsListPage`)
+
+Inventory IDs: INV-BILL-036, INV-BILL-037, INV-BILL-038
+
+### US-BILL-010: Sell a product in any of its units
+Status: Implemented
+
+As a shop owner or employee with billing access, I want to sell a product by its master unit, a middle unit or its smallest unit, so that the customer can buy the amount they need.
+
+Acceptance criteria:
+- Success: Given a product with 1 Bunch = 10 Box = 120 Bottle = 12000 ml, when I open its batch sheet, then there is a chip for ml, Bottle, Box and Bunch.
+- Success (first choice): Given the batch sheet opens, when I have not tapped a chip, then the product's default sales unit is selected. For nested products this is the smallest unit, unless another default was chosen.
+- Success (scan or code): Given I scan the product or enter its code and it is added directly, when it appears in the bill, then it starts at 1 of its default sales unit.
+- Success (change in the bill): Given the product is in the bill, when I tap another unit chip on its line, then the quantity becomes 1 of that unit and the price changes with it.
+- Success (own price): Given Box > Pack > Ampoule with sale prices of 350, 40 and 10, when I choose Pack, then one Pack costs 40, even if it holds 5 Ampoule.
+- Success (price): Given a sales price of 0.50 per ml, a pack sale price of 5400 and no prices for the middle units, when I choose a unit, then a Bottle of 100 ml costs 50, a Box of 1200 ml costs 600 and a Bunch costs 5400.
+- Validation: Given less stock than one Bottle, when I look at the bill line, then the Bottle chip cannot be tapped. In the batch sheet the quantity is checked against the stock of the batch.
+- Errors: None in code for the unit chips.
+- Empty states: Given a product without batches, when I choose it in Add Items, then the quantity window starts on the smallest unit and offers the same units.
+- Permissions: Same as the billing page. There is no separate permission for units.
+
+Business rules:
+- A middle unit uses its own sale price (US-PURC-007), in the batch sheet, on the bill line, in the quantity window and when added directly by scan or code. Without one, it is the sales price of the smallest unit x number of smallest units inside it.
+- In the window to change the price of a bill line, Reset fills in the price of the master unit also when the line is sold by a middle unit (see Q-024).
+- The master unit uses the product's own pack sale price. Without one, it is the sales price of the smallest unit x the pack size.
+- The bill keeps the quantity in the smallest unit, whichever unit is chosen, so stock is reduced in that unit.
+- Tapping the unit that is already selected on a bill line changes nothing.
+- If the product has no default sales unit, the master unit is selected first.
+
+Source: `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` (`BatchSelectionSheet`, `BatchSelectionSheetState`, `AddItemsBottomSheetState`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._buildInlineUnitSelector`, `_quickAddSellDefaults`, `_addScannedProductToBill`), `lib/features/billing/domain/utils/bill_cart_sale_unit.dart` (`BillCartSaleUnit.apply`), `lib/core/services/unit_chain.dart` (`UnitChain.salePack`, `UnitChain.midLevels`), `lib/features/inventory_management/domain/entities/product.dart` (`Product.midUnitLevels`, `Product.salePackFor`)
+
+Inventory IDs: INV-BILL-039, INV-BILL-040, INV-BILL-041, INV-BILL-042, INV-BILL-043
+
+### US-BILL-011: Change the quantity of a bill line in sensible steps
+Status: Implemented
+
+As a shop owner or employee with billing access, I want plus and minus to follow the unit I am selling in, so that I reach the right quantity quickly.
+
+Acceptance criteria:
+- Success (ml or gm as stock unit): Given a product whose stock is counted in ml or gm, when I tap plus or minus on its bill line, then the quantity changes by 1.
+- Success (gm of kg, ml of ltr): Given a product with stock in kg or ltr that is sold in gm or ml, when I tap plus or minus, then the quantity changes by 1 gm or 1 ml.
+- Success (pack or middle unit): Given a line sold by Box, when I tap plus or minus, then the quantity changes by one Box.
+- Success (added again): Given the product is already in the bill, when I scan it or enter its code again and it is added directly, then the quantity grows by 1 of the unit on the line. For gm of kg and ml of ltr it grows by 100 gm or 100 ml.
+- Validation: Given the next step is more than the available stock, when I tap plus, then the quantity does not change.
+- Errors: None in code.
+- Empty states: None in code.
+- Permissions: Same as the billing page.
+
+Business rules:
+- In the window to change the quantity of a batch, plus and minus change it by 100 for gm of kg and ml of ltr, and by 1 for every other unit.
+- The same steps are used in the bill table on desktop.
+
+Source: `lib/features/billing/presentation/widgets/billing_line_item_widgets.dart` (`billItemInSubUnit`, `billItemSellingAsPack`, `BillItemsLineList`), `lib/features/billing/presentation/widgets/bill_items_desktop_table.dart` (`_qtyStep`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._addScannedProductToBill`), `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` (`BatchSelectionSheetState`)
+
+Inventory IDs: INV-BILL-044
+
+### US-BILL-012: Keep the selling price within the MRP
+Status: Implemented
+
+As a pharmacy owner or employee with billing access, I want the app to check the price against the MRP of the pack, so that no medicine is sold above it, whichever unit is sold.
+
+Acceptance criteria:
+- Success: Given a price at or below the MRP, when I add the product or save the bill, then no MRP message is shown.
+- Validation (adding): Given a price above the MRP, when I add the product from Add Items, then "<product>: selling price cannot exceed MRP ₹<MRP>" is shown and the product is added at the highest allowed price.
+- Validation (saving): Given a line above the MRP, when I save the bill, then the same message is shown and the bill is not saved.
+- Errors: None in code.
+- Empty states: Given a product without an MRP, when it is sold, then this check is skipped.
+- Permissions: Same as the billing page. The check runs only for pharmacy shops.
+
+Business rules:
+- Highest price per smallest unit = MRP / pack size of the product. A difference of up to 0.005 is allowed.
+- The pack size is always the one saved on the product, also when the line is sold by a middle unit such as a strip. Only if the product is not found is the pack size on the bill line used.
+
+Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._showAddItemsPopup`, `_saveBill`), `lib/features/billing/domain/utils/pharmacy_stock_policy.dart` (`PharmacyStockPolicy.exceedsMrp`, `clampToMrp`, `maxPricePerBase`)
+
+Inventory IDs: INV-BILL-045, INV-BILL-046

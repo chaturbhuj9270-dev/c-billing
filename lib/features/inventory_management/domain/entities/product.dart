@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:c_billing/core/services/unit_chain.dart';
 import 'package:c_billing/core/utils/firestore_payload_compact.dart';
 import 'package:c_billing/features/product/offline/entities/product_entity.dart';
 
@@ -111,6 +112,26 @@ class Product {
     final qty = baseQtyPerInner ?? 0;
     return inner != null && inner.isNotEmpty && count > 0 && qty > 0;
   }
+
+  /// Nested levels that can be sold between the master and the stock unit.
+  List<UnitLevel> get midUnitLevels => UnitChain.midLevels(
+        stockUnit: unit,
+        packUnit: packUnit,
+        unitsPerPack: unitsPerPack,
+        innerUnit: innerUnit,
+        innerUnitsPerPack: innerUnitsPerPack,
+        baseQtyPerInner: baseQtyPerInner,
+        uomConversionsJson: uomConversionsJson,
+      );
+
+  /// Pack values for billing one line in [sellUnit].
+  SalePack salePackFor(String? sellUnit) => UnitChain.salePack(
+        sellUnit: sellUnit,
+        mids: midUnitLevels,
+        packUnit: packUnit,
+        unitsPerPack: unitsPerPack,
+        packSalesPrice: packSalesPrice,
+      );
 
   /// Pack list price, or derived from unit price when pack price not set.
   double get effectivePackSalesPrice {

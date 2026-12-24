@@ -101,7 +101,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
           ),
           title: Text(
             _localizations.billPrintMaxColumnsTitle,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
               color: AppColors.accent(context),
@@ -109,7 +109,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
           ),
           content: Text(
             _localizations.billPrintMaxColumnsMessage,
-            style: const TextStyle(fontFamily: 'Poppins'),
+            style: const AppTextStyle(fontFamily: 'Poppins'),
           ),
           actions: [
             ElevatedButton(
@@ -122,7 +122,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
               ),
               child: Text(
                 _localizations.close,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   color: AppTheme.white,
                 ),
@@ -177,7 +177,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           _localizations.resetToDefaults,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w700,
             color: AppColors.accent(context),
@@ -185,14 +185,14 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
         ),
         content: Text(
           _localizations.resetColumnVisibilityConfirm,
-          style: const TextStyle(fontFamily: 'Poppins'),
+          style: const AppTextStyle(fontFamily: 'Poppins'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
             child: Text(
               _localizations.cancel,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 color: AppColors.secondaryText(context),
               ),
@@ -208,7 +208,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
             ),
             child: Text(
               _localizations.resetButton,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 color: AppTheme.white,
               ),
@@ -298,7 +298,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
           Expanded(
             child: Text(
               _localizations.billPrintDragHint,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
                 color: AppColors.accent(context),
@@ -359,7 +359,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
               children: [
                 Text(
                   '$visibleCount / $maxVisible ${_localizations.columnsVisible}',
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 17,
@@ -369,7 +369,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
                 const SizedBox(height: 4),
                 Text(
                   _localizations.toggleColumnsDescription,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w400,
                     fontSize: 13,
@@ -458,7 +458,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
         ),
         title: Text(
           column.name,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w600,
             fontSize: 15,
@@ -471,7 +471,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
           locked
               ? _localizations.billPrintRequiredColumn
               : _getColumnDescription(column.id),
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 12,
             color: AppColors.mutedText(context),
@@ -524,7 +524,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
               children: [
                 Text(
                   _localizations.proTip,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     fontFamily: 'Poppins',
@@ -534,7 +534,7 @@ class _BillReportSettingsPageState extends State<BillReportSettingsPage>
                 const SizedBox(height: 4),
                 Text(
                   _localizations.columnSelectionTip,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontSize: 12,
                     color: AppColors.secondaryText(context),
                     fontFamily: 'Poppins',

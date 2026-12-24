@@ -346,14 +346,14 @@ class _CustomerFilterWidgetState extends State<CustomerFilterWidget> {
       ),
       child: TextField(
         controller: _searchController,
-        style: TextStyle(
+        style: AppTextStyle(
           fontSize: 14,
           fontFamily: 'Poppins',
           color: AppColors.primaryText(context),
         ),
         decoration: InputDecoration(
           hintText: widget.searchHint,
-          hintStyle: TextStyle(
+          hintStyle: AppTextStyle(
             color: AppColors.mutedText(context),
             fontFamily: 'Poppins',
             fontSize: 13,
@@ -448,7 +448,7 @@ class _CustomerFilterWidgetState extends State<CustomerFilterWidget> {
         ),
         child: Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w600,
             fontSize: 13,
@@ -483,7 +483,7 @@ class _CustomerFilterWidgetState extends State<CustomerFilterWidget> {
         ),
         child: Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w600,
             fontSize: 12,

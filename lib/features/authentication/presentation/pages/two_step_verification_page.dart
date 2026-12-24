@@ -179,7 +179,7 @@ class _TwoStepVerificationPageState extends State<TwoStepVerificationPage> {
                     Expanded(
                       child: Text(
                         _localizations.twoStepDescription,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           height: 1.4,
                           color: AppColors.secondaryText(context),
                           fontFamily: 'Poppins',
@@ -204,7 +204,7 @@ class _TwoStepVerificationPageState extends State<TwoStepVerificationPage> {
                   contentPadding: EdgeInsets.zero,
                   title: Text(
                     _localizations.twoStepVerification,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontWeight: FontWeight.w600,
                       color: AppColors.primaryText(context),
                       fontFamily: 'Poppins',
@@ -212,7 +212,7 @@ class _TwoStepVerificationPageState extends State<TwoStepVerificationPage> {
                   ),
                   subtitle: Text(
                     email,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       color: AppColors.secondaryText(context),
                       fontFamily: 'Poppins',
                       fontSize: 13,
@@ -226,7 +226,7 @@ class _TwoStepVerificationPageState extends State<TwoStepVerificationPage> {
                 const SizedBox(height: 24),
                 Text(
                   _localizations.enterCodeSentToEmail,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     color: AppColors.primaryText(context),
                     fontWeight: FontWeight.w600,
                     fontFamily: 'Poppins',
@@ -239,7 +239,7 @@ class _TwoStepVerificationPageState extends State<TwoStepVerificationPage> {
                   maxLength: 6,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: const AppTextStyle(
                     fontSize: 24,
                     letterSpacing: 8,
                     fontWeight: FontWeight.w700,
@@ -279,7 +279,7 @@ class _TwoStepVerificationPageState extends State<TwoStepVerificationPage> {
                           )
                         : Text(
                             _localizations.confirmAndEnable,
-                            style: const TextStyle(
+                            style: const AppTextStyle(
                               fontWeight: FontWeight.w600,
                               fontFamily: 'Poppins',
                             ),
@@ -290,7 +290,7 @@ class _TwoStepVerificationPageState extends State<TwoStepVerificationPage> {
                   onPressed: _busy ? null : _resend,
                   child: Text(
                     _localizations.resendVerificationEmail,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       color: AppColors.actionBright(context),
                       fontFamily: 'Poppins',
                     ),

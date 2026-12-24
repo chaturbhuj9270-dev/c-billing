@@ -2,7 +2,10 @@
 ; Produce it with: powershell -ExecutionPolicy Bypass -File installer\build_windows_installer.ps1
 
 #define MyAppName "C-Billing"
-#define MyAppVersion "1.0.0"
+; The build script passes the version from pubspec.yaml.
+#ifndef MyAppVersion
+  #define MyAppVersion "1.0.0"
+#endif
 #define MyAppPublisher "C-Billing"
 #define MyAppExeName "c_billing.exe"
 #define SourceDir "..\build\windows\x64\runner\Release"
@@ -31,7 +34,7 @@ CloseApplications=yes
 RestartApplications=no
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional icons:"; Flags: checked
+Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional icons:"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

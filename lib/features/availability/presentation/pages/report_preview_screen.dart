@@ -364,7 +364,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                   _localizations.reportPreview,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     color: AppColors.primaryText(context),
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
@@ -377,7 +377,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                   widget.reportTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     color: AppColors.mutedText(context),
                     fontSize: 13,
                     fontFamily: 'Poppins',
@@ -395,7 +395,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
             ),
             child: Text(
               isPdf ? 'PDF' : 'CSV',
-              style: TextStyle(
+              style: AppTextStyle(
                 color: AppColors.primaryText(context),
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
@@ -433,7 +433,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
           ),
           child: Text(
             isPdf ? 'PDF' : 'CSV',
-            style: TextStyle(
+            style: AppTextStyle(
               color: AppTopBar.onBar(context),
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -502,7 +502,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                   _allSelected
                       ? _localizations.allSelected
                       : _localizations.selectAll,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
@@ -511,7 +511,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                 ),
                 Text(
                   _localizations.tapItemsToIncludeExclude,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 11,
                     color: AppColors.accentSoft(context, 0.6),
@@ -529,7 +529,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
             ),
             child: Text(
               '$_selectedCount / ${_editableItems.length}',
-              style: const TextStyle(
+              style: const AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
@@ -564,7 +564,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
           const SizedBox(height: 16),
           Text(
             _localizations.noItemsToDisplay,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 16,
               color: AppTheme.grey600,
               fontFamily: 'Poppins',
@@ -574,7 +574,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
           const SizedBox(height: 8),
           Text(
             _localizations.addProductsToGenerateReport,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 13,
               color: AppTheme.grey400,
               fontFamily: 'Poppins',
@@ -711,7 +711,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                         ),
                         child: Text(
                           '#${index + 1}',
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
                             fontSize: 12,
@@ -729,7 +729,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                           if (_visibleColumnIds.contains('product_name'))
                             Text(
                               product.name.isEmpty ? '-' : product.name,
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w700,
                                 fontSize: 15,
@@ -742,7 +742,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                               product.companyName.isNotEmpty)
                             Text(
                               product.companyName,
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 fontFamily: 'Poppins',
                                 fontSize: 12,
                                 color: AppTheme.grey600,
@@ -782,7 +782,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                             const SizedBox(width: 4),
                             Text(
                               '${item.availableQuantity}',
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w700,
                                 fontSize: 14,
@@ -923,7 +923,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
           const SizedBox(width: 6),
           Text(
             '$label: ',
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 11,
               color: AppTheme.grey,
@@ -931,7 +931,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
           ),
           Text(
             value,
-            style: const TextStyle(
+            style: const AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -965,7 +965,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
           const SizedBox(width: 6),
           Text(
             status,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -989,7 +989,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
         children: [
           Text(
             '$label: ',
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 11,
               color: color.withValues(alpha: 0.7),
@@ -997,7 +997,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
           ),
           Text(
             value,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
               fontWeight: FontWeight.w700,
@@ -1045,7 +1045,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
               children: [
                 Text(
                   _localizations.orderQuantity,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
@@ -1055,7 +1055,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                 const SizedBox(height: 2),
                 Text(
                   _localizations.enterQuantityToOrder,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 10,
                     color: AppTheme.grey,
@@ -1074,7 +1074,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 16,
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
@@ -1109,7 +1109,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                   vertical: 10,
                 ),
                 hintText: '-',
-                hintStyle: TextStyle(
+                hintStyle: AppTextStyle(
                   color: AppTheme.grey400,
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w400,
@@ -1170,7 +1170,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                         SizedBox(width: 8),
                         Text(
                           _localizations.cancel,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.w600,
                             fontSize: 15,
@@ -1241,7 +1241,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen>
                           _isGenerating
                               ? _localizations.generating
                               : '${_localizations.generate} ($_selectedCount)',
-                          style: const TextStyle(
+                          style: const AppTextStyle(
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
                             fontSize: 15,

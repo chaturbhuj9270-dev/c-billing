@@ -552,7 +552,7 @@ class _LoginPageV2State extends State<LoginPageV2>
                                     fit: BoxFit.scaleDown,
                                     child: Text(
                                       _localizations.appName,
-                                      style: TextStyle(
+                                      style: AppTextStyle(
                                         fontFamily: 'Poppins',
                                         fontSize: 48,
                                         fontWeight: FontWeight.w900,
@@ -566,7 +566,7 @@ class _LoginPageV2State extends State<LoginPageV2>
                                     text: _localizations.backboneOfBusiness,
                                     textAlign: TextAlign.center,
                                     glowColor: AppTheme.white,
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontSize: 16,
                                       fontWeight: FontWeight.w400,
@@ -589,7 +589,7 @@ class _LoginPageV2State extends State<LoginPageV2>
                                       ),
                                       child: Text(
                                         text,
-                                        style: TextStyle(
+                                        style: AppTextStyle(
                                           fontFamily: 'Poppins',
                                           fontSize: 14,
                                           color: AppTheme.white.withValues(
@@ -659,7 +659,7 @@ class _LoginPageV2State extends State<LoginPageV2>
                                 ),
                                 Text(
                                   _localizations.appName,
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontSize: 36,
                                     fontWeight: FontWeight.w900,
@@ -672,7 +672,7 @@ class _LoginPageV2State extends State<LoginPageV2>
                                   text: _localizations.backboneOfBusiness,
                                   textAlign: TextAlign.center,
                                   glowColor: AppColors.action(context),
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontSize: 14,
                                     fontWeight: FontWeight.w400,
@@ -700,7 +700,7 @@ class _LoginPageV2State extends State<LoginPageV2>
                                           // Welcome Back Header
                                           Text(
                                             _localizations.welcomeBack,
-                                            style: TextStyle(
+                                            style: AppTextStyle(
                                               fontSize: 28,
                                               fontWeight: FontWeight.w800,
                                               color: AppColors.primaryText(context),
@@ -710,7 +710,7 @@ class _LoginPageV2State extends State<LoginPageV2>
                                           const SizedBox(height: 6),
                                           Text(
                                             _localizations.signInToAccount,
-                                            style: TextStyle(
+                                            style: AppTextStyle(
                                               fontSize: 14,
                                               fontWeight: FontWeight.w400,
                                               color: AppColors.mutedText(context),
@@ -782,7 +782,7 @@ class _LoginPageV2State extends State<LoginPageV2>
                                                     ),
                                                 child: Text(
                                                   _localizations.orDivider,
-                                                  style: TextStyle(
+                                                  style: AppTextStyle(
                                                     color: AppColors.mutedText(context),
                                                     fontSize: 12,
                                                     fontWeight: FontWeight.w600,
@@ -866,7 +866,7 @@ class _LoginPageV2State extends State<LoginPageV2>
                                                   Text(
                                                     _localizations
                                                         .continueWithGoogle,
-                                                    style: TextStyle(
+                                                    style: AppTextStyle(
                                                       color: AppColors.primaryText(context),
                                                       fontSize: 15,
                                                       fontWeight:
@@ -969,7 +969,7 @@ class _LoginPageV2State extends State<LoginPageV2>
                 },
           child: Text(
             _localizations.rememberMe,
-            style: TextStyle(
+            style: AppTextStyle(
               color: AppColors.secondaryText(context),
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -991,7 +991,7 @@ class _LoginPageV2State extends State<LoginPageV2>
           ),
           child: Text(
             _localizations.forgotPasswordQuestion,
-            style: TextStyle(
+            style: AppTextStyle(
               color: forgotColor,
               fontWeight: FontWeight.w600,
               fontSize: 13,
@@ -1012,7 +1012,7 @@ class _LoginPageV2State extends State<LoginPageV2>
         // Welcome Back Header
         Text(
           _localizations.welcomeBack,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 28,
             fontWeight: FontWeight.w800,
             color: AppColors.primaryText(context),
@@ -1022,7 +1022,7 @@ class _LoginPageV2State extends State<LoginPageV2>
         const SizedBox(height: 6),
         Text(
           _localizations.signInToAccount,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w400,
             color: AppColors.secondaryText(context),
@@ -1074,7 +1074,7 @@ class _LoginPageV2State extends State<LoginPageV2>
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Text(
                 _localizations.orDivider,
-                style: TextStyle(
+                style: AppTextStyle(
                   color: AppColors.mutedText(context),
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -1127,7 +1127,7 @@ class _LoginPageV2State extends State<LoginPageV2>
                 const SizedBox(width: 12),
                 Text(
                   _localizations.continueWithGoogle,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     color: AppColors.primaryText(context),
                     fontSize: 15,
                     fontWeight: FontWeight.w500,
@@ -1183,7 +1183,7 @@ class _LoginPageV2State extends State<LoginPageV2>
       children: [
         Text(
           label ?? hintText,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 13,
             fontWeight: FontWeight.w600,
@@ -1202,7 +1202,7 @@ class _LoginPageV2State extends State<LoginPageV2>
             keyboardType: keyboardType,
             decoration: InputDecoration(
               hintText: hintText,
-              hintStyle: TextStyle(
+              hintStyle: AppTextStyle(
                 color: AppColors.mutedText(context),
                 fontSize: 15,
                 fontWeight: FontWeight.w400,
@@ -1219,7 +1219,7 @@ class _LoginPageV2State extends State<LoginPageV2>
                 vertical: 16,
               ),
             ),
-            style: TextStyle(
+            style: AppTextStyle(
               color: AppColors.primaryText(context),
               fontSize: 15,
               fontWeight: FontWeight.w500,
@@ -1237,7 +1237,7 @@ class _LoginPageV2State extends State<LoginPageV2>
       children: [
         Text(
           _localizations.password,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 13,
             fontWeight: FontWeight.w600,
@@ -1256,7 +1256,7 @@ class _LoginPageV2State extends State<LoginPageV2>
             obscureText: _obscure,
             decoration: InputDecoration(
               hintText: _localizations.password,
-              hintStyle: TextStyle(
+              hintStyle: AppTextStyle(
                 color: AppColors.mutedText(context),
                 fontSize: 15,
                 fontWeight: FontWeight.w400,
@@ -1283,7 +1283,7 @@ class _LoginPageV2State extends State<LoginPageV2>
                 vertical: 16,
               ),
             ),
-            style: TextStyle(
+            style: AppTextStyle(
               color: AppColors.primaryText(context),
               fontSize: 15,
               fontWeight: FontWeight.w500,
@@ -1334,7 +1334,7 @@ class _LoginPageV2State extends State<LoginPageV2>
               )
             : Text(
                 _localizations.signIn,
-                style: TextStyle(
+                style: AppTextStyle(
                   color: label,
                   fontSize: 16,
                   fontWeight: FontWeight.w700,

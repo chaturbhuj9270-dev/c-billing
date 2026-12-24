@@ -72,7 +72,7 @@ class _ScheduleH1RegisterPageState extends State<ScheduleH1RegisterPage> {
                     ? Center(
                         child: Text(
                           _localizations.scheduleH1RegisterEmpty,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             color: AppColors.mutedText(context),
                           ),
@@ -101,7 +101,7 @@ class _ScheduleH1RegisterPageState extends State<ScheduleH1RegisterPage> {
                                 children: [
                                   Text(
                                     r.productName,
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w700,
                                       fontSize: 15,
@@ -112,7 +112,7 @@ class _ScheduleH1RegisterPageState extends State<ScheduleH1RegisterPage> {
                                   Text(
                                     '${r.billNumber} · ${dateFmt.format(r.billDate)}'
                                     '${r.drugSchedule != null ? ' · Sch ${r.drugSchedule}' : ''}',
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontSize: 12,
                                       color: AppColors.secondaryText(context),
@@ -135,7 +135,7 @@ class _ScheduleH1RegisterPageState extends State<ScheduleH1RegisterPage> {
                                           r.doctorName!.trim().isNotEmpty)
                                         'Dr ${r.doctorName}',
                                     ].join(' · '),
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontSize: 12,
                                       color: AppColors.mutedText(context),

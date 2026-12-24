@@ -156,7 +156,7 @@ class ActionMenu extends StatelessWidget {
                               Expanded(
                                 child: Text(
                                   entry.label,
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.primaryText(context),

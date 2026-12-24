@@ -6,6 +6,35 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:c_billing/core/access/tenant_context.dart';
 import 'package:c_billing/core/services/purchase_settings_service.dart';
 
+/// One nested level inside a master unit: [qty] of [unit] in its parent.
+/// [qty] is only the shop's usual count; each product can use its own.
+class UnitChainStep {
+  final String unit;
+  final int? qty;
+
+  /// A product's own sale price for one [unit]. Never saved in the shop catalog.
+  final double? salesPrice;
+
+  const UnitChainStep({required this.unit, this.qty, this.salesPrice});
+
+  Map<String, dynamic> toJson() => {
+        'unit': unit.trim(),
+        if (qty != null) 'qty': qty,
+      };
+
+  static List<UnitChainStep> decode(dynamic raw) {
+    if (raw is! List) return const [];
+    return [
+      for (final e in raw)
+        if (e is Map && '${e['unit'] ?? ''}'.trim().isNotEmpty)
+          UnitChainStep(
+            unit: '${e['unit']}'.trim(),
+            qty: e['qty'] is num ? (e['qty'] as num).toInt() : null,
+          ),
+    ];
+  }
+}
+
 /// Shop unit definition (synced like product custom columns).
 class UnitDefinition {
   final String id;
@@ -16,6 +45,9 @@ class UnitDefinition {
   /// Suggested stock/subunit inside this pack (e.g. Carton → Bottle).
   /// Only meaningful when [isPackContainer] is true. Old docs omit it.
   final String? defaultSubUnit;
+  /// Nested levels inside this master, biggest first (Box, Bottle, ml). The
+  /// last one equals [defaultSubUnit]. Old docs omit it.
+  final List<UnitChainStep> children;
   final bool isBuiltIn;
 
   const UnitDefinition({
@@ -24,6 +56,7 @@ class UnitDefinition {
     this.isActive = true,
     this.isPackContainer = false,
     this.defaultSubUnit,
+    this.children = const [],
     this.isBuiltIn = false,
   });
 
@@ -34,6 +67,8 @@ class UnitDefinition {
         'isPackContainer': isPackContainer,
         if (defaultSubUnit != null && defaultSubUnit!.trim().isNotEmpty)
           'defaultSubUnit': defaultSubUnit!.trim(),
+        if (children.isNotEmpty)
+          'children': children.map((c) => c.toJson()).toList(),
         'isBuiltIn': isBuiltIn,
       };
 
@@ -43,6 +78,7 @@ class UnitDefinition {
         isActive: json['isActive'] as bool? ?? true,
         isPackContainer: json['isPackContainer'] as bool? ?? false,
         defaultSubUnit: (json['defaultSubUnit'] as String?)?.trim(),
+        children: UnitChainStep.decode(json['children']),
         isBuiltIn: json['isBuiltIn'] as bool? ?? false,
       );
 
@@ -53,6 +89,7 @@ class UnitDefinition {
     bool? isPackContainer,
     String? defaultSubUnit,
     bool clearDefaultSubUnit = false,
+    List<UnitChainStep>? children,
     bool? isBuiltIn,
   }) =>
       UnitDefinition(
@@ -63,6 +100,7 @@ class UnitDefinition {
         defaultSubUnit: clearDefaultSubUnit
             ? null
             : (defaultSubUnit ?? this.defaultSubUnit),
+        children: children ?? this.children,
         isBuiltIn: isBuiltIn ?? this.isBuiltIn,
       );
 }
@@ -74,12 +112,16 @@ class ProductUomConversion {
   final double factorToStock;
   final double? salesPrice;
   final double? purchasePrice;
+  /// True for a nested pack level (Bottle in Bunch → Box → Bottle → ml),
+  /// false for a free alternate unit. Old rows omit it.
+  final bool isLevel;
 
   const ProductUomConversion({
     required this.unit,
     required this.factorToStock,
     this.salesPrice,
     this.purchasePrice,
+    this.isLevel = false,
   });
 
   Map<String, dynamic> toJson() => {
@@ -87,6 +129,7 @@ class ProductUomConversion {
         'factorToStock': factorToStock,
         if (salesPrice != null) 'salesPrice': salesPrice,
         if (purchasePrice != null) 'purchasePrice': purchasePrice,
+        if (isLevel) 'level': true,
       };
 
   factory ProductUomConversion.fromJson(Map<String, dynamic> json) =>
@@ -95,6 +138,7 @@ class ProductUomConversion {
         factorToStock: (json['factorToStock'] as num?)?.toDouble() ?? 1,
         salesPrice: (json['salesPrice'] as num?)?.toDouble(),
         purchasePrice: (json['purchasePrice'] as num?)?.toDouble(),
+        isLevel: json['level'] == true,
       );
 
   static List<ProductUomConversion> decode(String? json) {
@@ -493,6 +537,47 @@ class UnitCatalogService extends ChangeNotifier {
     return null;
   }
 
+  /// Nested levels configured for a master unit; empty when it has none.
+  List<UnitChainStep> childrenOf(String? packUnit) =>
+      findByName(packUnit ?? '')?.children ?? const [];
+
+  /// Existing spelling wins, so typing "ml" reuses the built-in "Ml".
+  String _canonicalName(String name) =>
+      findByName(name)?.name.trim() ?? name.trim();
+
+  List<UnitChainStep> _canonicalChildren(List<UnitChainStep> children) => [
+        for (final c in children)
+          UnitChainStep(unit: _canonicalName(c.unit), qty: c.qty),
+      ];
+
+  /// Creates missing chain units and makes every level selectable in purchase.
+  Future<void> _ensureChildUnits(List<UnitChainStep> children) async {
+    for (var i = 0; i < children.length; i++) {
+      final name = children[i].unit.trim();
+      if (findByName(name) == null) {
+        _units.add(
+          UnitDefinition(
+            id: 'unit_${DateTime.now().millisecondsSinceEpoch}_c$i',
+            name: name,
+          ),
+        );
+        await PurchaseSettingsService.instance.addCustomUnit(name);
+        continue;
+      }
+      final available = PurchaseSettingsService.instance.availableUnits;
+      if (!PurchaseSettingsService.listHasUnit(available, name)) {
+        await PurchaseSettingsService.instance.setAvailableUnits([
+          ...available,
+          name,
+        ]);
+      }
+      final index = _units.indexWhere(
+        (u) => u.name.trim().toLowerCase() == name.toLowerCase(),
+      );
+      _units[index] = _units[index].copyWith(isActive: true);
+    }
+  }
+
   /// Result of [addCustomUnit] so the UI never treats a silent no-op as success.
   static const String addResultOk = 'ok';
   static const String addResultEmpty = 'empty';
@@ -560,6 +645,7 @@ class UnitCatalogService extends ChangeNotifier {
     String name, {
     bool isPackContainer = false,
     String? defaultSubUnit,
+    List<UnitChainStep> children = const [],
   }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return addResultEmpty;
@@ -574,7 +660,8 @@ class UnitCatalogService extends ChangeNotifier {
       );
       if (existsLocally) return addResultExists;
 
-      final sub = defaultSubUnit?.trim() ?? '';
+      children = _canonicalChildren(children);
+      final sub = _canonicalName(defaultSubUnit ?? '');
       if (isPackContainer) {
         if (sub.isEmpty) return addResultSubunitRequired;
         if (sub.toLowerCase() == trimmed.toLowerCase()) {
@@ -590,10 +677,13 @@ class UnitCatalogService extends ChangeNotifier {
           isActive: true,
           isPackContainer: isPackContainer,
           defaultSubUnit: effectiveSub,
+          children: isPackContainer ? children : const [],
           isBuiltIn: false,
         ),
       );
       await PurchaseSettingsService.instance.addCustomUnit(trimmed);
+
+      if (isPackContainer) await _ensureChildUnits(children);
 
       // Ensure the subunit exists as a stock (non-pack) unit when adding a master.
       if (effectiveSub != null && findByName(effectiveSub) == null) {
@@ -627,6 +717,7 @@ class UnitCatalogService extends ChangeNotifier {
     _units[index] = _units[index].copyWith(
       defaultSubUnit: (sub != null && sub.isNotEmpty) ? sub : null,
       clearDefaultSubUnit: sub == null || sub.isEmpty,
+      children: const [],
     );
     await _persist();
     notifyListeners();
@@ -653,15 +744,19 @@ class UnitCatalogService extends ChangeNotifier {
     String name,
     bool isPack, {
     String? defaultSubUnit,
+    List<UnitChainStep>? children,
   }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return false;
     try {
       await ensureCatalogSeeded();
+      if (children != null) children = _canonicalChildren(children);
       var index = _units.indexWhere(
         (u) => u.name.trim().toLowerCase() == trimmed.toLowerCase(),
       );
-      final subTrim = defaultSubUnit?.trim();
+      final subTrim = children == null || children.isEmpty
+          ? defaultSubUnit?.trim()
+          : children.last.unit;
       final effectiveSub = (subTrim != null && subTrim.isNotEmpty)
           ? subTrim
           : _builtInDefaultSubUnit(trimmed);
@@ -680,6 +775,7 @@ class UnitCatalogService extends ChangeNotifier {
             isActive: true,
             isPackContainer: isPack,
             defaultSubUnit: isPack ? effectiveSub : null,
+            children: isPack ? (children ?? const []) : const [],
             isBuiltIn: builtIn,
           ),
         );
@@ -692,10 +788,12 @@ class UnitCatalogService extends ChangeNotifier {
           defaultSubUnit: isPack
               ? (effectiveSub ?? _units[index].defaultSubUnit)
               : _units[index].defaultSubUnit,
+          children: isPack ? children : null,
         );
       }
 
       if (isPack) {
+        await _ensureChildUnits(children ?? const []);
         final available = List<String>.from(
           PurchaseSettingsService.instance.availableUnits,
         );

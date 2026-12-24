@@ -268,14 +268,14 @@ class _ExpensesPageState extends State<ExpensesPage>
           setState(() => _searchQuery = value);
           _loadExpenses();
         },
-        style: TextStyle(
+        style: AppTextStyle(
           color: AppColors.primaryText(context),
           fontSize: 14,
           fontFamily: 'Poppins',
         ),
         decoration: InputDecoration(
           hintText: 'Search expenses...',
-          hintStyle: TextStyle(
+          hintStyle: AppTextStyle(
             color: AppColors.mutedText(context),
             fontSize: 14,
             fontFamily: 'Poppins',
@@ -313,7 +313,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                 const SizedBox(width: 10),
                 Text(
                   format.label,
-                  style: const TextStyle(fontFamily: 'Poppins'),
+                  style: const AppTextStyle(fontFamily: 'Poppins'),
                 ),
               ],
             ),
@@ -483,7 +483,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                         children: [
                           Text(
                             'Total Expenses',
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontSize: 13,
                               color: AppColors.card(context),
                               fontFamily: 'Poppins',
@@ -491,7 +491,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                           ),
                           Text(
                             _getDateFilterLabel(),
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontSize: 11,
                               color: AppTheme.white.withValues(alpha: 0.6),
                               fontFamily: 'Poppins',
@@ -504,7 +504,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                   const SizedBox(height: 16),
                   Text(
                     '₹${_formatAmount(_totalExpenses)}',
-                    style: const TextStyle(
+                    style: const AppTextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.w700,
                       color: AppTheme.white,
@@ -514,7 +514,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                   const SizedBox(height: 8),
                   Text(
                     '${_expenses.length} transactions',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontSize: 12,
                       color: AppTheme.white.withValues(alpha: 0.7),
                       fontFamily: 'Poppins',
@@ -545,7 +545,7 @@ class _ExpensesPageState extends State<ExpensesPage>
         children: [
           Text(
             _t.expPaidVia,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: AppColors.secondaryText(context),
@@ -579,7 +579,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                       const SizedBox(width: 6),
                       Text(
                         entry.key,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 12,
                           color: AppColors.secondaryText(context),
                           fontFamily: 'Poppins',
@@ -588,7 +588,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                       const SizedBox(width: 8),
                       Text(
                         '₹${_formatAmount(entry.value)}',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: AppColors.accent(context),
@@ -696,7 +696,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                         ),
                         child: Text(
                           '$percentage%',
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontSize: percentFontSize,
                             fontWeight: FontWeight.w600,
                             color: AppColors.accent(context),
@@ -713,7 +713,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                       children: [
                         Text(
                           category.displayName,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontSize: labelFontSize,
                             fontWeight: FontWeight.w600,
                             color: AppColors.secondaryText(context),
@@ -724,7 +724,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                         ),
                         Text(
                           '₹${_formatAmount(amount)}',
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontSize: amountFontSize,
                             fontWeight: FontWeight.w700,
                             color: AppColors.accent(context),
@@ -939,7 +939,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                   children: [
                     Text(
                       dateKey,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: AppColors.mutedText(context),
@@ -957,7 +957,7 @@ class _ExpensesPageState extends State<ExpensesPage>
                       ),
                       child: Text(
                         '₹${_formatAmount(dayTotal)}',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                           color: AppColors.accent(context),
@@ -1007,7 +1007,7 @@ class _ExpensesPageState extends State<ExpensesPage>
             SizedBox(height: 24),
             Text(
               'No Expenses Yet',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
                 color: AppColors.accent(context),
@@ -1017,7 +1017,7 @@ class _ExpensesPageState extends State<ExpensesPage>
             const SizedBox(height: 8),
             Text(
               'Start tracking your business expenses\nby adding your first expense',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 14,
                 color: AppColors.mutedText(context),
                 fontFamily: 'Poppins',
@@ -1042,7 +1042,7 @@ class _ExpensesPageState extends State<ExpensesPage>
               icon: const Icon(Icons.add_rounded, size: 20),
               label: const Text(
                 'Add Expense',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                   fontFamily: 'Poppins',
@@ -1063,7 +1063,7 @@ class _ExpensesPageState extends State<ExpensesPage>
       icon: const Icon(Icons.add_rounded, color: AppTheme.white),
       label: const Text(
         'Add Expense',
-        style: TextStyle(
+        style: AppTextStyle(
           color: AppTheme.white,
           fontWeight: FontWeight.w600,
           fontFamily: 'Poppins',
@@ -1292,7 +1292,7 @@ class _DateFilterChip extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
             color: isSelected
@@ -1344,7 +1344,7 @@ class _CategoryFilterChip extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               label,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
                 color: isSelected
@@ -1439,7 +1439,7 @@ class _ExpenseCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               expense.title,
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.accent(context),
@@ -1470,7 +1470,7 @@ class _ExpenseCard extends StatelessWidget {
                             ),
                             child: Text(
                               expense.category.displayName,
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w500,
                                 color: AppColors.mutedText(context),
@@ -1484,7 +1484,7 @@ class _ExpenseCard extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 expense.vendorName!,
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   fontSize: 11,
                                   color: AppColors.mutedText(context),
                                   fontFamily: 'Poppins',
@@ -1506,7 +1506,7 @@ class _ExpenseCard extends StatelessWidget {
                   children: [
                     Text(
                       MoneyFormat.rupee(expense.amount),
-                      style: const TextStyle(
+                      style: const AppTextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         color: AppTheme.red,
@@ -1517,7 +1517,7 @@ class _ExpenseCard extends StatelessWidget {
                         expense.paymentMethod!.isNotEmpty)
                       Text(
                         expense.paymentMethod!,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 10,
                           color: AppColors.mutedText(context),
                           fontFamily: 'Poppins',
@@ -1733,7 +1733,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
         children: [
           Text(
             '${_t.expAmountLabel} *',
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
               color: AppColors.secondaryText(context),
@@ -1743,7 +1743,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
           TextFormField(
             controller: _amountController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 34,
               fontWeight: FontWeight.w800,
               color: AppColors.accent(context),
@@ -1751,14 +1751,14 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
             ),
             decoration: InputDecoration(
               hintText: '0',
-              hintStyle: TextStyle(
+              hintStyle: AppTextStyle(
                 fontSize: 34,
                 fontWeight: FontWeight.w800,
                 color: AppColors.mutedText(context),
                 fontFamily: 'Poppins',
               ),
               prefixText: '₹ ',
-              prefixStyle: TextStyle(
+              prefixStyle: AppTextStyle(
                 fontSize: 34,
                 fontWeight: FontWeight.w800,
                 color: AppColors.accent(context),
@@ -1852,7 +1852,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                       textAlign: TextAlign.center,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         color: selected
@@ -1920,7 +1920,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 11,
             color: AppColors.mutedText(context),
             fontFamily: 'Poppins',
@@ -1983,7 +1983,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: selected
@@ -2035,7 +2035,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                 const SizedBox(width: 6),
                 Text(
                   _t.expMoreDetails,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: AppColors.accent(context),
@@ -2076,7 +2076,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                   children: [
                     Text(
                       'Recurring Expense',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: AppColors.accent(context),
@@ -2085,7 +2085,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                     ),
                     Text(
                       'Mark if this expense repeats monthly',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontSize: 11,
                         color: AppColors.secondaryText(context),
                         fontFamily: 'Poppins',
@@ -2155,7 +2155,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
         text,
-        style: TextStyle(
+        style: AppTextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
           color: AppColors.secondaryText(context),
@@ -2168,7 +2168,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
   InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: TextStyle(
+      hintStyle: AppTextStyle(
         color: AppColors.mutedText(context),
         fontFamily: 'Poppins',
       ),
@@ -2312,7 +2312,7 @@ class _ExpenseDetailsSheet extends StatelessWidget {
                   children: [
                     Text(
                       expense.title,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: AppColors.accent(context),
@@ -2322,7 +2322,7 @@ class _ExpenseDetailsSheet extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       expense.category.displayName,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontSize: 13,
                         color: AppColors.secondaryText(context),
                         fontFamily: 'Poppins',
@@ -2333,7 +2333,7 @@ class _ExpenseDetailsSheet extends StatelessWidget {
               ),
               Text(
                 MoneyFormat.rupee(expense.amount),
-                style: const TextStyle(
+                style: const AppTextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
                   color: AppTheme.red,
@@ -2416,7 +2416,7 @@ class _ExpenseDetailsSheet extends StatelessWidget {
             width: 120,
             child: Text(
               label,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 13,
                 color: AppColors.secondaryText(context),
                 fontFamily: 'Poppins',
@@ -2426,7 +2426,7 @@ class _ExpenseDetailsSheet extends StatelessWidget {
           Expanded(
             child: Text(
               value,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppColors.accent(context),

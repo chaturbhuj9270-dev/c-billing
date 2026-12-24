@@ -276,7 +276,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             children: [
               Text(
                 _localizations.appName,
-                style: TextStyle(
+                style: AppTextStyle(
                   color: ui.title,
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
@@ -287,7 +287,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               const SizedBox(height: 2),
               Text(
                 _localizations.premiumFinancialSolutions,
-                style: TextStyle(
+                style: AppTextStyle(
                   color: ui.subtitle,
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
@@ -312,7 +312,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         const SizedBox(height: 22),
         Text(
           _localizations.renewToKeepBilling,
-          style: TextStyle(
+          style: AppTextStyle(
             color: ui.title,
             fontSize: 40,
             fontWeight: FontWeight.w700,
@@ -326,7 +326,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           constraints: const BoxConstraints(maxWidth: 460),
           child: Text(
             _localizations.subscriptionEndedRenewBody,
-            style: TextStyle(
+            style: AppTextStyle(
               color: ui.body,
               fontSize: 15,
               height: 1.55,
@@ -378,7 +378,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               children: [
                 Text(
                   _localizations.premiumPlan,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: ui.onPricingMuted,
@@ -399,7 +399,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                         padding: const EdgeInsets.only(bottom: 10),
                         child: Text(
                           _pricing.originalPriceLabel,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
                             color: ui.onPricingFaint,
@@ -413,7 +413,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                     ],
                     Text(
                       '₹ ${_pricing.payableAmountDisplay}',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontSize: 42,
                         fontWeight: FontWeight.w700,
                         color: ui.onPricing,
@@ -426,7 +426,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Text(
                         _localizations.perYear,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w500,
                           color: ui.onPricingMuted,
@@ -440,7 +440,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                 const SizedBox(height: 8),
                 Text(
                   _localizations.justPerMonthAmount(_pricing.monthlyDisplay),
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: ui.onPricingMuted,
@@ -467,7 +467,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                         ),
                         child: Text(
                           _localizations.offerFirst100Users,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                             color: ui.goldOfferText,
@@ -520,7 +520,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         children: [
           Text(
             _localizations.whatsIncluded,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w700,
               color: ui.title,
@@ -530,7 +530,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           const SizedBox(height: 6),
           Text(
             _localizations.everythingIncludedSubtitle,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 13,
               color: ui.body,
               fontFamily: 'Poppins',
@@ -563,7 +563,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           Expanded(
             child: Text(
               label,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: ui.title,
@@ -595,7 +595,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             const SizedBox(width: 8),
             Text(
               _localizations.needHelpContactUs,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 13,
                 color: ui.body,
                 fontFamily: 'Poppins',
@@ -635,7 +635,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                     children: [
                       Text(
                         _localizations.appName,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           color: ui.title,
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
@@ -644,7 +644,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                       ),
                       Text(
                         _localizations.premiumFinancialSolutions,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           color: ui.subtitle,
                           fontSize: 9,
                           fontWeight: FontWeight.w600,
@@ -667,7 +667,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             child: Text(
               _localizations.renewToKeepBilling,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: AppTextStyle(
                 color: ui.title,
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
@@ -682,7 +682,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             child: Text(
               _localizations.subscriptionEndedRenewBody,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: AppTextStyle(
                 color: ui.body,
                 fontSize: 14,
                 height: 1.5,
@@ -725,7 +725,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         children: [
           Text(
             _localizations.whatsIncluded,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: ui.title,
@@ -735,7 +735,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           const SizedBox(height: 4),
           Text(
             _localizations.everythingIncludedSubtitle,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 12,
               color: ui.body,
               fontFamily: 'Poppins',
@@ -770,7 +770,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             size: 18,
             color: ui.languageChipIcon,
           ),
-          style: TextStyle(
+          style: AppTextStyle(
             color: ui.title,
             fontSize: 13,
             fontWeight: FontWeight.w600,
@@ -824,7 +824,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           const SizedBox(width: 8),
           Text(
             _localizations.subscriptionExpired,
-            style: TextStyle(
+            style: AppTextStyle(
               color: ui.expiryText,
               fontSize: compact ? 12 : 13,
               fontWeight: FontWeight.w600,
@@ -871,7 +871,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                   desktopStyle
                       ? _localizations.renewNow
                       : _localizations.subscribeNow,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     color: fg,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
@@ -913,7 +913,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             children: [
               TextSpan(
                 text: _localizations.poweredBy,
-                style: TextStyle(
+                style: AppTextStyle(
                   color: ui.muted,
                   fontSize: 9.5,
                   fontWeight: FontWeight.w400,
@@ -922,7 +922,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               ),
               TextSpan(
                 text: _localizations.chaturbhujSolutions,
-                style: TextStyle(
+                style: AppTextStyle(
                   color: ui.title,
                   fontSize: 9.5,
                   fontWeight: FontWeight.w700,

@@ -1,5 +1,57 @@
 # Changelog
 
+## 2026-12-24 (UPDATE, sale price for every unit)
+
+- Reason: with Box > Pack > Ampoule, Add Purchase asked no sale price for Pack. Every middle unit can now have its own price, used in bills, quotations and barcode labels.
+- Added: US-PURC-007, US-PROD-002
+- Updated: US-PURC-006, US-PROD-001, US-BILL-010, US-QUOT-001
+- Removed: none
+- Questions added: Q-024, Q-025, Q-026
+
+## 2026-12-24 (UPDATE, same master unit chosen again)
+
+- Reason: Add Purchase dropped typed quantities when the same nested master unit was chosen again (Q-023). They now stay.
+- Added: none
+- Updated: US-PURC-004
+- Removed: none
+- Questions resolved: Q-023
+
+## 2026-12-24 (UPDATE, Add Custom Unit drawer)
+
+- Reason: the owner wants quantities to be entered while purchasing, not while adding a unit, and a drawer instead of a popup. Tapping "Add unit inside" seemed to do nothing because the new level opened out of sight. The "Box has bottles inside" switch was not useful and is gone; products already saved that way keep their bottle fields.
+- Added: none
+- Updated: US-PURC-003, US-PURC-004, US-PROD-001
+- Removed: none (inventory item INV-PURC-009 is marked as removed)
+- Questions added: Q-023
+
+## 2026-12-24 (UPDATE, nested custom units)
+
+First stories for PROD and QUOT, written only for behaviour that changed.
+
+- Reason: a master unit can now hold up to three units inside each other, for example Bunch, Box, Bottle and ml, and products can be bought, sold and quoted in them. Also fixed: a pack purchase or its edit no longer clears other product details, products with stock in ml or gm change by 1 in the bill, and the MRP check uses the product's pack size.
+- Added: US-PURC-003, US-PURC-004, US-PURC-005, US-PURC-006, US-PROD-001, US-BILL-010, US-BILL-011, US-BILL-012, US-QUOT-001
+- Updated: none
+- Removed: none
+- Questions added: Q-019, Q-020, Q-021, Q-022
+
+## 2026-12-24 (UPDATE, app font)
+
+First story for CORE, written only for behaviour that changed.
+
+- Reason: the owner wants to choose the font of the app, like the theme. The Theme dialog now offers eight fonts.
+- Added: US-CORE-001
+- Updated: none
+- Removed: none
+- Questions added: Q-017, Q-018
+
+## 2026-12-24 (UPDATE, received and pending amount in View QR)
+
+- Reason: the owner wants the QR after billing to show the amount taken with the bill, and the QR from Invoices to show what is still pending, with a switch between both for partly paid bills.
+- Added: US-BILL-009
+- Updated: US-BILL-006
+- Removed: none
+- Questions added: Q-016
+
 ## 2026-12-24 (UPDATE, late customer search answers)
 
 - Reason: a customer search that took longer than 3 seconds could still select the customer on the bill being saved or on the next bill. Late and outdated answers are now ignored.

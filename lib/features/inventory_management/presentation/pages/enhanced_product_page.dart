@@ -1,3 +1,5 @@
+import 'package:c_billing/core/services/unit_chain.dart';
+import 'package:c_billing/features/inventory_management/presentation/widgets/unit_chain_fields.dart';
 import '../../../../core/services/live_refresh_mixin.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -451,7 +453,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               icon: const Icon(Icons.add_rounded, color: AppTheme.white),
               label: Text(
                 _localizations.addProduct,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w600,
                   color: AppTheme.white,
@@ -478,7 +480,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               ),
               label: Text(
                 '$_unsyncedCount',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w600,
                   fontSize: 12,
@@ -536,7 +538,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   const SizedBox(width: 8),
                   Text(
                     'Flat View',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
@@ -580,7 +582,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   const SizedBox(width: 8),
                   Text(
                     'Grouped View',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
@@ -690,7 +692,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               _searchQuery.isNotEmpty
                   ? _localizations.noResultsFound
                   : _localizations.noProductsFound,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 18,
@@ -751,7 +753,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           ),
           title: Text(
             group.productName,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
               fontFamily: 'Poppins',
@@ -776,7 +778,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   ),
                   child: Text(
                     'Stock: ${group.totalStock}',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       fontFamily: 'Poppins',
@@ -797,7 +799,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                     ),
                     child: Text(
                       '${group.variantCount} batches',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
                         fontFamily: 'Poppins',
@@ -860,7 +862,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                       flex: 3,
                       child: Text(
                         entry.companyName.isNotEmpty ? entry.companyName : '-',
-                        style: const TextStyle(
+                        style: const AppTextStyle(
                           fontSize: 12,
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w500,
@@ -873,7 +875,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                       flex: 2,
                       child: Text(
                         MoneyFormat.rupee(entry.purchasePrice),
-                        style: const TextStyle(
+                        style: const AppTextStyle(
                           fontSize: 12,
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w500,
@@ -885,7 +887,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                       flex: 2,
                       child: Text(
                         MoneyFormat.rupee(entry.salesPrice),
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 12,
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w600,
@@ -898,7 +900,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                       flex: 1,
                       child: Text(
                         '${entry.stockQuantity}',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 12,
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
@@ -930,7 +932,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             SizedBox(width: 4),
             Text(
               value,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
                 fontSize: 12,
@@ -941,7 +943,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
         ),
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 10,
             color: AppColors.mutedText(context),
@@ -1016,7 +1018,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           product.name.isNotEmpty
                               ? product.name[0].toUpperCase()
                               : 'P',
-                          style: TextStyle(
+                          style: AppTextStyle(
                             color: AppTheme.white,
                             fontSize: 24,
                             fontWeight: FontWeight.w700,
@@ -1033,7 +1035,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         children: [
                           Text(
                             product.name,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w700,
                               fontSize: 20,
@@ -1168,7 +1170,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         const SizedBox(height: 16),
                         Text(
                           _localizations.description,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
@@ -1185,7 +1187,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           ),
                           child: Text(
                             product.description!,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 14,
                               color: AppColors.primaryText(context),
@@ -1269,7 +1271,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           const SizedBox(width: 12),
           Text(
             message,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w600,
               fontSize: 14,
@@ -1306,7 +1308,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               children: [
                 Text(
                   label,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
                     color: AppColors.mutedText(context),
@@ -1314,7 +1316,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 ),
                 Text(
                   value,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                     fontSize: 15,
@@ -1345,7 +1347,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
         children: [
           Text(
             label,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
               color: AppColors.mutedText(context),
@@ -1354,7 +1356,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           const SizedBox(height: 4),
           Text(
             value,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
               fontSize: 18,
@@ -1394,7 +1396,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 padding: EdgeInsets.all(16),
                 child: Text(
                   product.name,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
@@ -1412,7 +1414,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 ),
                 title: Text(
                   'View Details',
-                  style: TextStyle(fontFamily: 'Poppins'),
+                  style: AppTextStyle(fontFamily: 'Poppins'),
                 ),
                 onTap: () {
                   Navigator.pop(context);
@@ -1426,7 +1428,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 ),
                 title: Text(
                   _localizations.edit,
-                  style: const TextStyle(fontFamily: 'Poppins'),
+                  style: const AppTextStyle(fontFamily: 'Poppins'),
                 ),
                 onTap: () {
                   Navigator.pop(context);
@@ -1440,7 +1442,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 ),
                 title: Text(
                   _localizations.delete,
-                  style: const TextStyle(
+                  style: const AppTextStyle(
                     fontFamily: 'Poppins',
                     color: AppTheme.red,
                   ),
@@ -1467,7 +1469,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           _localizations.deleteProduct,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w700,
             color: AppColors.accent(context),
@@ -1475,14 +1477,14 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
         ),
         content: Text(
           '${_localizations.deleteConfirmation} "${product.name}"?\n\n${_localizations.actionCannotBeUndone}',
-          style: const TextStyle(fontFamily: 'Poppins'),
+          style: const AppTextStyle(fontFamily: 'Poppins'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(
               _localizations.cancel,
-              style: const TextStyle(
+              style: const AppTextStyle(
                 fontFamily: 'Poppins',
                 color: AppTheme.grey,
               ),
@@ -1496,7 +1498,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             style: ElevatedButton.styleFrom(backgroundColor: AppTheme.red),
             child: Text(
               _localizations.delete,
-              style: const TextStyle(
+              style: const AppTextStyle(
                 fontFamily: 'Poppins',
                 color: AppTheme.white,
               ),
@@ -1563,6 +1565,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     final packSalesPriceController = TextEditingController();
     final innerUnitsPerPackController = TextEditingController();
     final customBottleSizeController = TextEditingController();
+    final chainForm = UnitChainForm();
     var useNestedPack = false;
     var bottleSizeChip = '1ltr';
     var customBottleSizeUnit = 'ml';
@@ -1673,6 +1676,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 unitsPerPackController: unitsPerPackController,
                 packSalesPriceController: packSalesPriceController,
                 useNestedPack: useNestedPack,
+                chainForm: chainForm,
                 innerUnitsPerPackController: innerUnitsPerPackController,
                 bottleSizeChip: bottleSizeChip,
                 customBottleSizeController: customBottleSizeController,
@@ -1811,7 +1815,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   padding: const EdgeInsets.only(bottom: 12),
                   child: Text(
                     _localizations.productPricesGstSetOnPurchaseHint,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 13,
                       color: AppColors.mutedText(context),
@@ -1827,8 +1831,15 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                     unitController.text = u;
                   },
                   onPackUnitChanged: (pack) {
+                    // Tapping the same master again keeps typed quantities.
+                    final changed = pack != selectedPackUnit;
                     selectedPackUnit = pack;
                     packUnitController.text = pack ?? '';
+                    if (changed) {
+                      chainForm.load(
+                        UnitCatalogService.instance.childrenOf(pack),
+                      );
+                    }
                     if (pack == null) {
                       unitsPerPackController.clear();
                       packSalesPriceController.clear();
@@ -1844,7 +1855,16 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         unitsPerPackController.text.trim(),
                       );
                       if (current == null || current <= 1) {
-                        unitsPerPackController.clear();
+                        // Shop's usual count for a one-level master, else empty.
+                        final usual = UnitCatalogService.instance.childrenOf(pack);
+                        unitsPerPackController.text = usual.length == 1
+                            ? '${usual.single.qty ?? ''}'
+                            : '';
+                      }
+                      if (chainForm.isActive) {
+                        useNestedPack = false;
+                        selectedBaseUnit = chainForm.stockUnit!;
+                        unitController.text = selectedBaseUnit;
                       }
                     }
                   },
@@ -1853,7 +1873,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   salesPriceController: salesPriceController,
                   packSalesPriceController: packSalesPriceController,
                   useNestedPack: useNestedPack,
-                  onUseNestedPackChanged: (v) => useNestedPack = v,
+                  chainForm: chainForm,
                   innerUnitsPerPackController: innerUnitsPerPackController,
                   bottleSizeChip: bottleSizeChip,
                   onBottleSizeChipChanged: (v) => bottleSizeChip = v,
@@ -1898,7 +1918,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   SizedBox(height: 16),
                   Text(
                     'Custom Fields',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontWeight: FontWeight.w600,
                       fontSize: 14,
@@ -1946,7 +1966,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(desktop ? 28 : 12),
         ),
-        textStyle: const TextStyle(
+        textStyle: const AppTextStyle(
           fontFamily: 'Poppins',
           fontSize: 15,
           fontWeight: FontWeight.w700,
@@ -2007,7 +2027,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               children: [
                 Text(
                   _localizations.applyGst,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -2016,7 +2036,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 ),
                 Text(
                   _localizations.applyGstHint,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
                     color: AppColors.mutedText(context),
@@ -2051,6 +2071,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     required TextEditingController unitsPerPackController,
     required TextEditingController packSalesPriceController,
     bool useNestedPack = false,
+    required UnitChainForm chainForm,
     TextEditingController? innerUnitsPerPackController,
     String bottleSizeChip = '1ltr',
     TextEditingController? customBottleSizeController,
@@ -2140,7 +2161,21 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       var unitsPerPackVal = PackUnitConversion.normalizeUnitsPerPack(
         int.tryParse(unitsPerPackController.text.trim()),
       );
-      if (useNestedPack) {
+      final chain = packUnitVal.isEmpty ? null : chainForm.fields;
+      if (packUnitVal.isNotEmpty && chainForm.isActive) {
+        if (chain == null) {
+          GlassyToast.show(
+            context,
+            _localizations.unitChainEnterAll,
+            isError: true,
+          );
+          return;
+        }
+        unitsPerPackVal = chain.unitsPerPack;
+        nestedInnerUnit = chain.innerUnit;
+        nestedInnerCount = chain.innerUnitsPerPack;
+        nestedBasePerInner = chain.baseQtyPerInner;
+      } else if (useNestedPack) {
         nestedInnerUnit = _localizations.innerUnitBottle;
         nestedInnerCount =
             int.tryParse(innerUnitsPerPackController?.text.trim() ?? '') ?? 0;
@@ -2190,6 +2225,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       );
       if (packUnitVal.isNotEmpty &&
           !useNestedPack &&
+          chain == null &&
           (unitsPerPackController.text.trim().isEmpty ||
               unitsPerPackVal <= 1)) {
         GlassyToast.show(
@@ -2250,11 +2286,13 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             sellingAsPack && packSalesParsed != null && packSalesParsed > 0
             ? packSalesParsed
             : null,
-        innerUnit: sellingAsPack && useNestedPack ? nestedInnerUnit : null,
-        innerUnitsPerPack: sellingAsPack && useNestedPack
+        innerUnit: sellingAsPack && (useNestedPack || chain != null)
+            ? nestedInnerUnit
+            : null,
+        innerUnitsPerPack: sellingAsPack && (useNestedPack || chain != null)
             ? nestedInnerCount
             : null,
-        baseQtyPerInner: sellingAsPack && useNestedPack
+        baseQtyPerInner: sellingAsPack && (useNestedPack || chain != null)
             ? nestedBasePerInner
             : null,
         defaultPurchaseUnit: defaultPurchaseUnit?.trim().isNotEmpty == true
@@ -2262,8 +2300,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             : null,
         defaultSalesUnit: defaultSalesUnit?.trim().isNotEmpty == true
             ? defaultSalesUnit!.trim()
-            : null,
-        uomConversionsJson: ProductUomConversion.encode(uomConversions),
+            : chain?.stockUnit,
+        uomConversionsJson: ProductUomConversion.encode([
+          ...uomConversions,
+          ...?chain?.levels,
+        ]),
       );
 
       DashboardRefreshService.instance.notifyDataChanged(
@@ -2349,7 +2390,22 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       text: product.hasNestedPack ? '${product.innerUnitsPerPack}' : '',
     );
     final customBottleSizeController = TextEditingController();
-    var useNestedPack = product.hasNestedPack;
+    // Bunch → Box → Bottle → ml products edit each level by name; the older
+    // "bottles in a box" products keep their own fields.
+    final savedChain = UnitChain.fromProduct(
+      stockUnit: product.unit,
+      packUnit: product.packUnit,
+      unitsPerPack: product.unitsPerPack,
+      innerUnit: product.innerUnit,
+      innerUnitsPerPack: product.innerUnitsPerPack,
+      baseQtyPerInner: product.baseQtyPerInner,
+      uomConversionsJson: product.uomConversionsJson,
+      catalogChildren: UnitCatalogService.instance.childrenOf(
+        product.packUnit,
+      ),
+    );
+    final chainForm = UnitChainForm()..load(savedChain);
+    var useNestedPack = product.hasNestedPack && !chainForm.isActive;
     var bottleSizeChip = '1ltr';
     var customBottleSizeUnit = 'ml';
     if (product.hasNestedPack) {
@@ -2376,7 +2432,9 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
         ? product.packUnit?.trim()
         : null;
     final List<ProductUomConversion> uomConversions =
-        ProductUomConversion.decode(product.uomConversionsJson);
+        ProductUomConversion.decode(
+          product.uomConversionsJson,
+        ).where((c) => !chainForm.isActive || !c.isLevel).toList();
     String? defaultPurchaseUnit = product.defaultPurchaseUnit;
     String? defaultSalesUnit = product.defaultSalesUnit;
     var applyGst =
@@ -2470,7 +2528,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   children: [
                     Text(
                       _localizations.editProduct,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
                         fontSize: 18,
@@ -2568,6 +2626,47 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           unitController.text = u;
                         },
                         onPackUnitChanged: (pack) {
+                          // Existing stock must not be re-read in another unit.
+                          final chain = UnitCatalogService.instance.childrenOf(
+                            pack,
+                          );
+                          final stockUnit = product.unit?.trim() ?? '';
+                          if (chain.length > 1 &&
+                              product.currentStock > 0 &&
+                              stockUnit.isNotEmpty &&
+                              !PurchaseSettingsService.unitNamesMatch(
+                                stockUnit,
+                                chain.last.unit,
+                              )) {
+                            GlassyToast.show(
+                              context,
+                              _localizations.unitChainStockMismatch(
+                                stockUnit,
+                                chain.last.unit,
+                              ),
+                              kind: GlassyToastKind.warning,
+                            );
+                            return;
+                          }
+                          // Its own master brings back the product's own
+                          // quantities; tapping it again keeps typed ones.
+                          if (pack != selectedPackUnit) {
+                            final ownPack =
+                                PurchaseSettingsService.unitNamesMatch(
+                                  pack ?? '',
+                                  product.packUnit ?? '',
+                                );
+                            chainForm.load(
+                              ownPack && savedChain != null
+                                  ? savedChain
+                                  : UnitCatalogService.instance.childrenOf(
+                                      pack,
+                                    ),
+                            );
+                            useNestedPack = ownPack &&
+                                product.hasNestedPack &&
+                                !chainForm.isActive;
+                          }
                           selectedPackUnit = pack;
                           packUnitController.text = pack ?? '';
                           if (pack == null) {
@@ -2587,7 +2686,16 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                               unitsPerPackController.text.trim(),
                             );
                             if (current == null || current <= 1) {
-                              unitsPerPackController.clear();
+                              // Shop's usual count for a one-level master, else empty.
+                              final usual = UnitCatalogService.instance.childrenOf(pack);
+                              unitsPerPackController.text = usual.length == 1
+                                  ? '${usual.single.qty ?? ''}'
+                                  : '';
+                            }
+                            if (chainForm.isActive) {
+                              useNestedPack = false;
+                              selectedBaseUnit = chainForm.stockUnit!;
+                              unitController.text = selectedBaseUnit;
                             }
                           }
                         },
@@ -2596,7 +2704,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         salesPriceController: salesPriceController,
                         packSalesPriceController: packSalesPriceController,
                         useNestedPack: useNestedPack,
-                        onUseNestedPackChanged: (v) => useNestedPack = v,
+                        chainForm: chainForm,
                         innerUnitsPerPackController:
                             innerUnitsPerPackController,
                         bottleSizeChip: bottleSizeChip,
@@ -2703,7 +2811,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                                 children: [
                                   Text(
                                     _localizations.currentStock,
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontSize: 12,
                                       color: AppColors.mutedText(context),
@@ -2711,7 +2819,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                                   ),
                                   Text(
                                     '${PackUnitConversion.formatStockLabel(baseStock: product.currentStock, baseUnit: selectedBaseUnit, packUnit: selectedPackUnit, unitsPerPack: int.tryParse(unitsPerPackController.text.trim()) ?? product.unitsPerPack)} (Read Only)',
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w600,
                                       fontSize: 15,
@@ -2737,7 +2845,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         SizedBox(height: 16),
                         Text(
                           'Custom Fields',
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.w600,
                             fontSize: 14,
@@ -2791,6 +2899,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                     unitsPerPackController: unitsPerPackController,
                     packSalesPriceController: packSalesPriceController,
                     useNestedPack: useNestedPack,
+                    chainForm: chainForm,
                     innerUnitsPerPackController: innerUnitsPerPackController,
                     bottleSizeChip: bottleSizeChip,
                     customBottleSizeController: customBottleSizeController,
@@ -2851,6 +2960,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     required TextEditingController unitsPerPackController,
     required TextEditingController packSalesPriceController,
     bool useNestedPack = false,
+    required UnitChainForm chainForm,
     TextEditingController? innerUnitsPerPackController,
     String bottleSizeChip = '1ltr',
     TextEditingController? customBottleSizeController,
@@ -2934,7 +3044,21 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       var unitsPerPackVal = PackUnitConversion.normalizeUnitsPerPack(
         int.tryParse(unitsPerPackController.text.trim()),
       );
-      if (useNestedPack) {
+      final chain = packUnitVal.isEmpty ? null : chainForm.fields;
+      if (packUnitVal.isNotEmpty && chainForm.isActive) {
+        if (chain == null) {
+          GlassyToast.show(
+            context,
+            _localizations.unitChainEnterAll,
+            isError: true,
+          );
+          return;
+        }
+        unitsPerPackVal = chain.unitsPerPack;
+        nestedInnerUnit = chain.innerUnit;
+        nestedInnerCount = chain.innerUnitsPerPack;
+        nestedBasePerInner = chain.baseQtyPerInner;
+      } else if (useNestedPack) {
         nestedInnerUnit = _localizations.innerUnitBottle;
         nestedInnerCount =
             int.tryParse(innerUnitsPerPackController?.text.trim() ?? '') ?? 0;
@@ -2984,6 +3108,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       );
       if (packUnitVal.isNotEmpty &&
           !useNestedPack &&
+          chain == null &&
           (unitsPerPackController.text.trim().isEmpty ||
               unitsPerPackVal <= 1)) {
         GlassyToast.show(
@@ -3037,11 +3162,13 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             sellingAsPack && packSalesParsed != null && packSalesParsed > 0
             ? packSalesParsed
             : null,
-        innerUnit: sellingAsPack && useNestedPack ? nestedInnerUnit : null,
-        innerUnitsPerPack: sellingAsPack && useNestedPack
+        innerUnit: sellingAsPack && (useNestedPack || chain != null)
+            ? nestedInnerUnit
+            : null,
+        innerUnitsPerPack: sellingAsPack && (useNestedPack || chain != null)
             ? nestedInnerCount
             : null,
-        baseQtyPerInner: sellingAsPack && useNestedPack
+        baseQtyPerInner: sellingAsPack && (useNestedPack || chain != null)
             ? nestedBasePerInner
             : null,
         defaultPurchaseUnit: defaultPurchaseUnit?.trim().isNotEmpty == true
@@ -3049,8 +3176,11 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             : null,
         defaultSalesUnit: defaultSalesUnit?.trim().isNotEmpty == true
             ? defaultSalesUnit!.trim()
-            : null,
-        uomConversionsJson: ProductUomConversion.encode(uomConversions),
+            : chain?.stockUnit,
+        uomConversionsJson: ProductUomConversion.encode([
+          ...uomConversions,
+          ...?chain?.levels,
+        ]),
         updateVariantFields: true,
         description: descriptionVal.isEmpty ? null : descriptionVal,
         clearDescription: descriptionVal.isEmpty,
@@ -3100,7 +3230,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     ValueChanged<String?>? onDefaultSalesUnitChanged,
     ValueChanged<List<ProductUomConversion>>? onUomConversionsChanged,
     bool useNestedPack = false,
-    ValueChanged<bool>? onUseNestedPackChanged,
+    required UnitChainForm chainForm,
     TextEditingController? innerUnitsPerPackController,
     String bottleSizeChip = '1ltr',
     ValueChanged<String>? onBottleSizeChipChanged,
@@ -3140,6 +3270,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     }
 
     int resolveEffectiveUnitsPerPack() {
+      if (chainForm.isActive) return chainForm.fields?.unitsPerPack ?? 1;
       if (useNestedPack && innerUnitsPerPackController != null) {
         final count =
             int.tryParse(innerUnitsPerPackController.text.trim()) ?? 0;
@@ -3216,42 +3347,15 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           },
         ),
         if (packSelected) ...[
-          if (onUseNestedPackChanged != null &&
-              innerUnitsPerPackController != null) ...[
-            const SizedBox(height: 8),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                _localizations.nestedPackToggle,
-                style: const TextStyle(
-                  fontFamily: 'Poppins',
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                ),
-              ),
-              subtitle: Text(
-                _localizations.nestedPackToggleHint,
-                style: TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 12,
-                  color: AppColors.mutedText(context),
-                ),
-              ),
-              value: useNestedPack,
-              onChanged: (on) {
-                setDialogState(() {
-                  onUseNestedPackChanged(on);
-                  if (!on) {
-                    innerUnitsPerPackController.clear();
-                    customBottleSizeController?.clear();
-                  } else {
-                    unitsPerPackController.clear();
-                  }
-                });
-              },
+          if (chainForm.isActive) ...[
+            const SizedBox(height: 12),
+            UnitChainFieldsView(
+              master: packLabel,
+              form: chainForm,
+              localizations: _localizations,
+              onChanged: () => setDialogState(() {}),
             ),
-          ],
-          if (useNestedPack && innerUnitsPerPackController != null) ...[
+          ] else if (useNestedPack && innerUnitsPerPackController != null) ...[
             const SizedBox(height: 8),
             _buildTextField(
               controller: innerUnitsPerPackController,
@@ -3265,7 +3369,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             const SizedBox(height: 10),
             Text(
               _localizations.bottleSizeLabel,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -3365,7 +3469,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                       packLabel: packLabel,
                       innerUnit: _localizations.innerUnitBottle,
                     ),
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
                 color: AppColors.mutedText(context),
@@ -3391,7 +3495,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             ),
           ],
           const SizedBox(height: 12),
-          _buildProductUnitChipSelector(
+          if (!chainForm.isActive) _buildProductUnitChipSelector(
             label: _localizations.stockUnitInsidePack(packLabel),
             options: baseOptions,
             selectedValue: selectedBaseUnit,
@@ -3401,7 +3505,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               setDialogState(() => onBaseUnitChanged(unit));
             },
           ),
-          if (!useNestedPack) ...[
+          if (!useNestedPack && !chainForm.isActive) ...[
             const SizedBox(height: 8),
             Text(
               PackUnitConversion.hasPack(
@@ -3417,7 +3521,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                       unitLabel: unitLabel,
                       packLabel: packLabel,
                     ),
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
                 color: AppColors.mutedText(context),
@@ -3461,15 +3565,40 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           ),
           if (buyAsPack) ...[
             const SizedBox(height: 12),
-            _buildTextField(
-              controller: salesPriceController,
-              label: _localizations.salePricePerUnitLoose(unitLabel),
-              icon: Icons.sell_outlined,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              prefix: '₹ ',
+            PriceFieldGrid(
+              children: [
+                for (final m in chainForm.middlePrices)
+                  _buildTextField(
+                    controller: m.price,
+                    label: _localizations.salePricePerPack(m.unit),
+                    icon: Icons.sell_outlined,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    prefix: '₹ ',
+                  ),
+                _buildTextField(
+                  controller: salesPriceController,
+                  label: _localizations.salePricePerUnitLoose(unitLabel),
+                  icon: Icons.sell_outlined,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  prefix: '₹ ',
+                ),
+              ],
             ),
+            if (chainForm.isActive) ...[
+              const SizedBox(height: 8),
+              Text(
+                _localizations.unitChainSalePriceHint(unitLabel),
+                style: AppTextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 12,
+                  color: AppColors.mutedText(context),
+                ),
+              ),
+            ],
             const SizedBox(height: 8),
             Text(
               _localizations.packSaleIndependentHint(
@@ -3479,7 +3608,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 packCost: packCost,
                 unitCost: enteredPrice,
               ),
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
                 color: AppColors.mutedText(context),
@@ -3504,7 +3633,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 unitsPerPack: unitsPerPack,
                 unitLabel: unitLabel,
               ),
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
                 color: AppColors.mutedText(context),
@@ -3516,7 +3645,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           const SizedBox(height: 16),
           Text(
             _localizations.otherUnitsConversionTitle,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
               fontFamily: 'Poppins',
@@ -3526,7 +3655,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           const SizedBox(height: 4),
           Text(
             _localizations.otherUnitsConversionHint(unitLabel),
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
               color: AppColors.mutedText(context),
@@ -3543,7 +3672,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                   Expanded(
                     child: Text(
                       '1 ${row.unit} = ${row.factorToStock} $unitLabel',
-                      style: const TextStyle(
+                      style: const AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 13,
                       ),
@@ -3578,7 +3707,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               icon: const Icon(Icons.add_rounded, size: 18),
               label: Text(
                 _localizations.addAlternateUnit,
-                style: const TextStyle(fontFamily: 'Poppins'),
+                style: const AppTextStyle(fontFamily: 'Poppins'),
               ),
             ),
           ),
@@ -3605,11 +3734,13 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             options: _productAllowedUnits(
               stockUnit: selectedBaseUnit,
               packUnit: selectedPackUnit,
-              conversions: uomConversions,
+              conversions: [...uomConversions, ...?chainForm.fields?.allLevels],
             ),
             selectedValue:
                 defaultSalesUnit ??
-                (buyAsPack ? selectedPackUnit : selectedBaseUnit),
+                (buyAsPack && !chainForm.isActive
+                    ? selectedPackUnit
+                    : selectedBaseUnit),
             icon: Icons.sell_outlined,
             color: AppTheme.toneCyan,
             onSelected: (u) =>
@@ -3671,7 +3802,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
         builder: (ctx, setLocal) => AlertDialog(
           title: Text(
             _localizations.addAlternateUnit,
-            style: const TextStyle(fontFamily: 'Poppins'),
+            style: const AppTextStyle(fontFamily: 'Poppins'),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -3684,7 +3815,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         value: u,
                         child: Text(
                           u,
-                          style: const TextStyle(fontFamily: 'Poppins'),
+                          style: const AppTextStyle(fontFamily: 'Poppins'),
                         ),
                       ),
                     )
@@ -3694,7 +3825,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 },
                 decoration: InputDecoration(
                   labelText: _localizations.unit,
-                  labelStyle: const TextStyle(fontFamily: 'Poppins'),
+                  labelStyle: const AppTextStyle(fontFamily: 'Poppins'),
                 ),
               ),
               const SizedBox(height: 12),
@@ -3703,10 +3834,10 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                style: const TextStyle(fontFamily: 'Poppins'),
+                style: const AppTextStyle(fontFamily: 'Poppins'),
                 decoration: InputDecoration(
                   labelText: _localizations.factorToStockLabel(stockUnit),
-                  labelStyle: const TextStyle(fontFamily: 'Poppins'),
+                  labelStyle: const AppTextStyle(fontFamily: 'Poppins'),
                   helperText: _localizations.factorToStockHelper(
                     selected,
                     stockUnit,
@@ -3759,7 +3890,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
             fontFamily: 'Poppins',
@@ -3804,7 +3935,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         const SizedBox(width: 6),
                         Text(
                           option,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                             fontFamily: 'Poppins',
@@ -3840,7 +3971,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 12,
             fontWeight: FontWeight.w600,
@@ -3856,7 +3987,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             return ChoiceChip(
               label: Text(
                 opt.$2,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 12,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
@@ -3893,7 +4024,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       decoration: InputDecoration(
         labelText: label,
         hintText: label,
-        hintStyle: TextStyle(
+        hintStyle: AppTextStyle(
           fontFamily: 'Poppins',
           color: AppColors.fieldHint(context),
         ),
@@ -3914,7 +4045,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           vertical: 14,
         ),
       ),
-      style: TextStyle(
+      style: AppTextStyle(
         fontFamily: 'Poppins',
         color: AppColors.fieldText(context),
       ),
@@ -3952,7 +4083,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             Expanded(
               child: Text(
                 hasValue ? value : label,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   color: hasValue ? AppColors.primaryText(context) : AppColors.mutedText(context),
                   fontSize: 14,
@@ -4020,7 +4151,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       ),
       title: Text(
         label,
-        style: TextStyle(
+        style: AppTextStyle(
           fontFamily: 'Poppins',
           fontWeight: FontWeight.w700,
           color: AppColors.actionBright(context),
@@ -4048,7 +4179,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           decoration: InputDecoration(
             labelText: column.name,
             hintText: column.name,
-            hintStyle: TextStyle(
+            hintStyle: AppTextStyle(
               fontFamily: 'Poppins',
               color: AppColors.fieldHint(context),
             ),
@@ -4061,7 +4192,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               ),
             ),
           ),
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             color: AppColors.fieldText(context),
           ),
@@ -4074,7 +4205,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           decoration: InputDecoration(
             labelText: column.name,
             hintText: column.name,
-            hintStyle: TextStyle(
+            hintStyle: AppTextStyle(
               fontFamily: 'Poppins',
               color: AppColors.fieldHint(context),
             ),
@@ -4087,7 +4218,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               ),
             ),
           ),
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             color: AppColors.fieldText(context),
           ),
@@ -4100,7 +4231,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           decoration: InputDecoration(
             labelText: column.name,
             hintText: column.name,
-            hintStyle: TextStyle(
+            hintStyle: AppTextStyle(
               fontFamily: 'Poppins',
               color: AppColors.fieldHint(context),
             ),
@@ -4113,7 +4244,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               ),
             ),
           ),
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             color: AppColors.fieldText(context),
           ),
@@ -4125,7 +4256,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             Expanded(
               child: Text(
                 column.name,
-                style: const TextStyle(
+                style: const AppTextStyle(
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w500,
                 ),
@@ -4146,7 +4277,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
           decoration: InputDecoration(
             labelText: column.name,
             hintText: column.name,
-            hintStyle: TextStyle(
+            hintStyle: AppTextStyle(
               fontFamily: 'Poppins',
               color: AppColors.fieldHint(context),
             ),
@@ -4189,7 +4320,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             decoration: InputDecoration(
               labelText: column.name,
               hintText: column.name,
-              hintStyle: TextStyle(
+              hintStyle: AppTextStyle(
                 fontFamily: 'Poppins',
                 color: AppColors.fieldHint(context),
               ),
@@ -4199,7 +4330,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
             ),
             child: Text(
               fieldValues[column.id] ?? 'Select Date',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 color: fieldValues[column.id] != null
                     ? AppColors.primaryText(context)
@@ -4242,7 +4373,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 padding: EdgeInsets.all(16),
                 child: Text(
                   _localizations.selectCompany,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
@@ -4263,7 +4394,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           padding: const EdgeInsets.all(32),
                           child: Text(
                             'No companies found',
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               color: AppColors.mutedText(context),
                             ),
@@ -4282,7 +4413,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                             ),
                             title: Text(
                               company['companyName'] ?? '',
-                              style: const TextStyle(fontFamily: 'Poppins'),
+                              style: const AppTextStyle(fontFamily: 'Poppins'),
                             ),
                             onTap: () => Navigator.pop(context, company),
                           );
@@ -4326,7 +4457,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 padding: EdgeInsets.all(16),
                 child: Text(
                   _localizations.selectSupplier,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
@@ -4347,7 +4478,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           padding: const EdgeInsets.all(32),
                           child: Text(
                             'No suppliers found',
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               color: AppColors.mutedText(context),
                             ),
@@ -4366,7 +4497,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                             ),
                             title: Text(
                               supplier['fullName'] ?? '',
-                              style: const TextStyle(fontFamily: 'Poppins'),
+                              style: const AppTextStyle(fontFamily: 'Poppins'),
                             ),
                             onTap: () => Navigator.pop(context, supplier),
                           );

@@ -156,7 +156,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
       builder: (context) => AlertDialog(
         title: Text(
           'Add Sub Event',
-          style: const TextStyle(fontFamily: 'Poppins'),
+          style: const AppTextStyle(fontFamily: 'Poppins'),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -165,7 +165,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
               controller: nameController,
               decoration: InputDecoration(
                 labelText: 'Sub Event Name',
-                labelStyle: const TextStyle(fontFamily: 'Poppins'),
+                labelStyle: const AppTextStyle(fontFamily: 'Poppins'),
               ),
             ),
             const SizedBox(height: 12),
@@ -174,7 +174,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
               keyboardType: TextInputType.number,
               decoration: InputDecoration(
                 labelText: 'Charges',
-                labelStyle: const TextStyle(fontFamily: 'Poppins'),
+                labelStyle: const AppTextStyle(fontFamily: 'Poppins'),
               ),
             ),
           ],
@@ -278,7 +278,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
       builder: (context) => AlertDialog(
         title: Text(
           _l10n.otherServiceCharges,
-          style: const TextStyle(fontFamily: 'Poppins'),
+          style: const AppTextStyle(fontFamily: 'Poppins'),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -507,7 +507,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                             ),
                           ),
                           textStyle: WidgetStateProperty.all(
-                            const TextStyle(
+                            const AppTextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w600,
                               fontSize: 13,
@@ -559,7 +559,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                                 contentPadding: EdgeInsets.zero,
                                 title: Text(
                                   c.name,
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.primaryText(context),
@@ -567,7 +567,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                                 ),
                                 subtitle: Text(
                                   c.mobile,
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontFamily: 'Poppins',
                                     color: AppColors.mutedText(context),
                                   ),
@@ -652,7 +652,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                                 contentPadding: EdgeInsets.zero,
                                 title: Text(
                                   e.name,
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.primaryText(context),
@@ -660,14 +660,14 @@ class _QuotationScreenState extends State<QuotationScreen> {
                                 ),
                                 subtitle: Text(
                                   dateFormat.format(e.date),
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontFamily: 'Poppins',
                                     color: AppColors.mutedText(context),
                                   ),
                                 ),
                                 trailing: Text(
                                   MoneyFormat.rupee(e.charges),
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontWeight: FontWeight.w800,
                                     color: AppColors.primaryText(context),
@@ -742,7 +742,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                           children: [
                             Text(
                               _l10n.totalAmount,
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w700,
                                 fontSize: 16,
@@ -751,7 +751,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                             ),
                             Text(
                               MoneyFormat.rupee(_totalAmount),
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w800,
                                 fontSize: 20,
@@ -838,7 +838,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                     const SizedBox(width: 10),
                     Text(
                       _l10n.saveQuotation,
-                      style: const TextStyle(
+                      style: const AppTextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         fontFamily: 'Poppins',
@@ -878,7 +878,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
               children: [
                 Text(
                   _l10n.quotationOfflineOnly,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     color: AppColors.primaryText(context),
@@ -887,7 +887,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                 const SizedBox(height: 2),
                 Text(
                   _l10n.quotationOfflineOnlyHint,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
                     height: 1.35,
@@ -906,7 +906,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
     if (_serviceCharges.isEmpty) {
       return Text(
         _l10n.optionalServiceChargesHint,
-        style: TextStyle(
+        style: AppTextStyle(
           fontFamily: 'Poppins',
           fontSize: 12,
           color: AppColors.secondaryText(context),
@@ -923,7 +923,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                 Expanded(
                   child: Text(
                     _serviceCharges[i].description,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontWeight: FontWeight.w600,
                       color: AppColors.primaryText(context),
@@ -932,7 +932,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                 ),
                 Text(
                   MoneyFormat.rupee(_serviceCharges[i].amount),
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     color: AppColors.primaryText(context),
@@ -951,7 +951,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
           alignment: Alignment.centerRight,
           child: Text(
             '${_l10n.servicesTotal}  ${MoneyFormat.rupee(_serviceChargesTotal)}',
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -971,7 +971,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
         children: [
           Text(
             label,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 13,
               color: AppColors.secondaryText(context),
@@ -979,7 +979,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
           ),
           Text(
             MoneyFormat.rupee(amount),
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -1032,7 +1032,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               fontFamily: 'Poppins',
@@ -1094,7 +1094,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
             fontFamily: 'Poppins',
@@ -1107,7 +1107,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
           keyboardType: keyboardType,
           maxLines: maxLines,
           onChanged: onChanged,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w500,
             fontSize: 14,
@@ -1115,7 +1115,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
           ),
           decoration: InputDecoration(
             hintText: label,
-            hintStyle: TextStyle(
+            hintStyle: AppTextStyle(
               color: AppColors.mutedText(context),
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w500,
@@ -1156,7 +1156,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
             fontFamily: 'Poppins',
@@ -1185,7 +1185,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                       value,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 14,
                         fontWeight: FontWeight.w500,

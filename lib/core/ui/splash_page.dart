@@ -853,7 +853,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                                     loading,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontSize: 13,
                                       fontWeight: FontWeight.w500,
@@ -863,7 +863,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                                 ),
                                 Text(
                                   _localizations.version,
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontSize: 13,
                                     fontWeight: FontWeight.w500,
@@ -947,7 +947,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                         child: Text(
                           _appTitle,
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             color: titleColor,
                             fontSize: 40,
                             fontWeight: FontWeight.w800,
@@ -1018,7 +1018,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                               child: Text(
                                 'PREMIUM BUSINESS SOLUTIONS',
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   color: muted,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
@@ -1031,7 +1031,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                             Text(
                               'Version 1.0.0',
                               textAlign: TextAlign.center,
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 color: muted,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
@@ -1077,7 +1077,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
             Text(
               _stepLabels[_activeStep.clamp(0, _stepLabels.length - 1)],
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: AppTextStyle(
                 color: muted,
                 fontSize: 13,
                 fontFamily: 'Poppins',
@@ -1120,7 +1120,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                       const SizedBox(width: 10),
                       Text(
                         _localizations.loadingData,
-                        style: const TextStyle(
+                        style: const AppTextStyle(
                           color: AppTheme.white,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -1136,7 +1136,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                       const SizedBox(width: 8),
                       Text(
                         _localizations.unlockNow,
-                        style: const TextStyle(
+                        style: const AppTextStyle(
                           color: AppTheme.white,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -1154,7 +1154,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
               onPressed: _signInWithPasswordInstead,
               child: Text(
                 _localizations.signIn,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
                   color: themeColor,
@@ -1274,7 +1274,7 @@ class _DesktopBrandLockup extends StatelessWidget {
           children: [
             Text(
               title,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 48,
                 fontWeight: FontWeight.w800,
@@ -1354,7 +1354,7 @@ Widget _buildSplashTagline(
   return TwinklingSlogan(
     text: text,
     textAlign: textAlign,
-    style: TextStyle(
+    style: AppTextStyle(
       fontFamily: 'Poppins',
       fontSize: fontSize,
       fontWeight: FontWeight.w400,

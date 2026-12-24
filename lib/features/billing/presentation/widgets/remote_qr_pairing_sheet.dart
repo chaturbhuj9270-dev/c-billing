@@ -139,7 +139,7 @@ class _RemoteQrPairingSheetState extends State<RemoteQrPairingSheet> {
                   Text(
                     status,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontWeight: FontWeight.w700,
                       color: AppColors.primaryText(context),
@@ -149,7 +149,7 @@ class _RemoteQrPairingSheetState extends State<RemoteQrPairingSheet> {
                   Text(
                     _loc.remoteQrScanHint,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 13,
                       color: AppColors.mutedText(context),
@@ -219,7 +219,7 @@ class _HelpCard extends StatelessWidget {
         children: [
           Text(
             loc.remoteQrHelpTitle,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
               color: AppColors.primaryText(context),
@@ -228,7 +228,7 @@ class _HelpCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             loc.remoteQrHelpMessage,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 14,
               height: 1.35,

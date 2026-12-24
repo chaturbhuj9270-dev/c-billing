@@ -89,7 +89,7 @@ class _BarcodePrintSetupPanelState extends State<BarcodePrintSetupPanel> {
                 padding: const EdgeInsets.only(left: 4, bottom: 10),
                 child: Text(
                   l.stickerSizeHint,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12.5,
                     color: AppColors.secondaryText(context),
@@ -153,7 +153,7 @@ class _BarcodePrintSetupPanelState extends State<BarcodePrintSetupPanel> {
             padding: const EdgeInsets.only(left: 4, bottom: 10),
             child: Text(
               title,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
@@ -211,7 +211,7 @@ class _BarcodePrintSetupPanelState extends State<BarcodePrintSetupPanel> {
                     children: [
                       Text(
                         printerTypeName(l, t),
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -221,7 +221,7 @@ class _BarcodePrintSetupPanelState extends State<BarcodePrintSetupPanel> {
                       const SizedBox(height: 2),
                       Text(
                         printerTypeSubtitle(l, t),
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12.5,
                           color: AppColors.secondaryText(context),
@@ -346,7 +346,7 @@ class _BarcodePrintSetupPanelState extends State<BarcodePrintSetupPanel> {
                 presetName(l, id),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -355,7 +355,7 @@ class _BarcodePrintSetupPanelState extends State<BarcodePrintSetupPanel> {
               ),
               Text(
                 sizeText,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -367,7 +367,7 @@ class _BarcodePrintSetupPanelState extends State<BarcodePrintSetupPanel> {
                 presetUse(l, id),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 11.5,
                   color: AppColors.secondaryText(context),
@@ -472,7 +472,7 @@ class _BarcodePrintSetupPanelState extends State<BarcodePrintSetupPanel> {
                       c == LabelConnection.driver
                           ? l.connViaDriver
                           : l.connViaBluetooth,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 14,
                         color: AppColors.primaryText(context),
@@ -504,7 +504,7 @@ class _BarcodePrintSetupPanelState extends State<BarcodePrintSetupPanel> {
           Expanded(
             child: Text(
               text,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
                 color: AppColors.primaryText(context),
@@ -538,7 +538,7 @@ class _BarcodePrintSetupPanelState extends State<BarcodePrintSetupPanel> {
           dense: true,
           title: Text(
             title,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 14,
               fontWeight: FontWeight.w600,
@@ -549,7 +549,7 @@ class _BarcodePrintSetupPanelState extends State<BarcodePrintSetupPanel> {
               ? null
               : Text(
                   subtitle,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
                     color: AppColors.secondaryText(context),

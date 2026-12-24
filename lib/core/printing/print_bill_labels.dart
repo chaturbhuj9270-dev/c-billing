@@ -98,6 +98,24 @@ class PrintBillLabels {
   String get authorizedSignatory => _l.pdfBillAuthorizedSignatory;
   String get customerSignature => _l.pdfBillCustomerSignature;
 
+  // ── POS receipt (own copy, so the A4 invoice wording is untouched) ─────────
+  String get receiptBill => _l.receiptBill;
+  String get receiptItems => _l.receiptItems;
+  String get receiptItem => _l.receiptItem;
+  String get receiptQty => _l.receiptQty;
+  String get receiptRate => _l.receiptRate;
+  String get receiptTotal => _l.receiptTotal;
+  String get receiptPaid => _l.receiptPaid;
+  String get receiptBalanceDue => _l.receiptBalanceDue;
+  String get receiptPreviousDue => _l.receiptPreviousDue;
+  String get receiptTotalDue => _l.receiptTotalDue;
+  String get receiptTaxable => _l.receiptTaxable;
+  String get receiptPricesIncludeGst => _l.receiptPricesIncludeGst;
+  String get receiptDlNo => _l.receiptDlNo;
+  String get receiptAcPrefix => _l.receiptAcPrefix;
+  String get receiptScanToPay => _l.receiptScanToPay;
+  String get receiptVisitAgain => _l.receiptVisitAgain;
+
   /// All user-facing label strings (for Indic warm when HI/MR).
   List<String> get warmTexts => [
         propPrefix,

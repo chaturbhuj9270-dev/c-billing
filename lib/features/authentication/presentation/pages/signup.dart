@@ -285,7 +285,7 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
                           SizedBox(height: 12),
                           Text(
                             _localizations.appName,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontSize: 32,
                               fontWeight: FontWeight.w900,
                               color: AppColors.primaryText(context),
@@ -296,7 +296,7 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
                           const SizedBox(height: 8),
                           Text(
                             _localizations.createYourAccount,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w400,
                               color: AppColors.mutedText(context),
@@ -438,7 +438,7 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
                                       ),
                                       child: Text(
                                         _localizations.orDivider,
-                                        style: TextStyle(
+                                        style: AppTextStyle(
                                           color: AppColors.mutedText(context),
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
@@ -462,7 +462,7 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
                                   children: [
                                     Text(
                                       _localizations.alreadyHaveAccount,
-                                      style: TextStyle(
+                                      style: AppTextStyle(
                                         color: AppColors.mutedText(context),
                                         fontSize: 14,
                                         fontFamily: 'Poppins',
@@ -472,7 +472,7 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
                                       onTap: () => Navigator.of(context).pop(),
                                       child: Text(
                                         _localizations.signIn,
-                                        style: TextStyle(
+                                        style: AppTextStyle(
                                           color: AppColors.actionBright(context),
                                           fontSize: 14,
                                           fontWeight: FontWeight.w600,
@@ -508,7 +508,7 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 13,
             fontWeight: FontWeight.w600,
@@ -528,7 +528,7 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
             obscureText: obscureText,
             decoration: InputDecoration(
               hintText: label,
-              hintStyle: TextStyle(
+              hintStyle: AppTextStyle(
                 color: AppColors.mutedText(context),
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
@@ -545,7 +545,7 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
                 vertical: 14,
               ),
             ),
-            style: TextStyle(
+            style: AppTextStyle(
               color: AppColors.primaryText(context),
               fontSize: 14,
               fontFamily: 'Poppins',
@@ -562,7 +562,7 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
       children: [
         Text(
           _localizations.password,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 13,
             fontWeight: FontWeight.w600,
@@ -581,7 +581,7 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
             obscureText: _obscure,
             decoration: InputDecoration(
               hintText: _localizations.password,
-              hintStyle: TextStyle(
+              hintStyle: AppTextStyle(
                 color: AppColors.mutedText(context),
                 fontSize: 14,
                 fontWeight: FontWeight.w400,
@@ -608,7 +608,7 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
                 vertical: 14,
               ),
             ),
-            style: TextStyle(
+            style: AppTextStyle(
               color: AppColors.primaryText(context),
               fontSize: 14,
               fontFamily: 'Poppins',
@@ -645,7 +645,7 @@ class _SignupPageState extends State<SignupPage> with TickerProviderStateMixin {
         ),
         child: Text(
           _localizations.createAccount,
-          style: const TextStyle(
+          style: const AppTextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w800,
             fontFamily: 'Poppins',

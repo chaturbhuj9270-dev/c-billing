@@ -298,7 +298,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                   if (!_desktop && !widget.isEmbedded) ...[
                     Text(
                       'Manage staff and their access.',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         color: AppColors.mutedText(context),
                         fontSize: 13,
@@ -356,7 +356,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
             const SizedBox(height: 12),
             Text(
               searching ? 'No matching employees' : 'No employees yet',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
@@ -461,7 +461,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
               children: [
                 Text(
                   spec.value,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
@@ -470,7 +470,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                 ),
                 Text(
                   spec.label,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
                     color: AppColors.mutedText(context),
@@ -498,14 +498,14 @@ class _EmployeesPageState extends State<EmployeesPage> {
           child: TextField(
             controller: _searchCtrl,
             onChanged: (_) => setState(() {}),
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 14,
               color: AppColors.primaryText(context),
             ),
             decoration: InputDecoration(
               hintText: 'Search employees',
-              hintStyle: TextStyle(
+              hintStyle: AppTextStyle(
                 fontFamily: 'Poppins',
                 color: AppColors.mutedText(context),
               ),
@@ -567,7 +567,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
           ),
           child: Text(
             label,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
               fontWeight: FontWeight.w700,
@@ -624,7 +624,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
   }
 
   Widget _buildTableHeader() {
-    final style = TextStyle(
+    final style = AppTextStyle(
       fontFamily: 'Poppins',
       fontSize: 11,
       fontWeight: FontWeight.w700,
@@ -686,7 +686,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                             e.displayName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w700,
                               fontSize: 14,
@@ -697,7 +697,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                             e.email,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 12,
                               color: AppColors.mutedText(context),
@@ -713,7 +713,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                 width: _tokenW,
                 child: Text(
                   '${e.tokenNumber}',
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -731,7 +731,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                   '$modules modules',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
                     color: AppColors.secondaryText(context),
@@ -751,7 +751,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                     const SizedBox(width: 4),
                     Text(
                       _pointsLabel(e.points),
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
@@ -773,7 +773,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                     const SizedBox(width: 4),
                     Text(
                       e.active ? 'Active' : 'Inactive',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -868,7 +868,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                       children: [
                         Text(
                           e.displayName,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
@@ -877,7 +877,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                         ),
                         Text(
                           e.email,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 12,
                             color: AppColors.mutedText(context),
@@ -925,7 +925,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
           const SizedBox(width: 4),
           Text(
             label,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -967,7 +967,7 @@ class _Avatar extends StatelessWidget {
           : AppTheme.grey300,
       child: Text(
         initials,
-        style: TextStyle(
+        style: AppTextStyle(
           fontFamily: 'Poppins',
           fontWeight: FontWeight.w800,
           color: active ? AppColors.actionBright(context) : AppColors.mutedText(context),
@@ -995,7 +995,7 @@ class _RoleBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
+        style: AppTextStyle(
           fontFamily: 'Poppins',
           fontSize: 11,
           fontWeight: FontWeight.w700,

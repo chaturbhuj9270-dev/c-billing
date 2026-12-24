@@ -110,7 +110,7 @@ class PurchaseCardWidget extends StatelessWidget {
                         children: [
                           Text(
                             _qtyText,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w800,
                               fontSize: 15,
@@ -124,7 +124,7 @@ class PurchaseCardWidget extends StatelessWidget {
                           ),
                           Text(
                             _unitText,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w700,
                               fontSize: 9,
@@ -147,7 +147,7 @@ class PurchaseCardWidget extends StatelessWidget {
                         children: [
                           Text(
                             purchase.productName,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w800,
                               fontSize: 16,
@@ -160,7 +160,7 @@ class PurchaseCardWidget extends StatelessWidget {
                             const SizedBox(height: 2),
                             Text(
                               purchase.companyName,
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 fontFamily: 'Poppins',
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -190,7 +190,7 @@ class PurchaseCardWidget extends StatelessWidget {
                       children: [
                         Text(
                           '₹${totalAmount.toStringAsFixed(2)}',
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.w800,
                             fontSize: 16,
@@ -235,7 +235,7 @@ class PurchaseCardWidget extends StatelessWidget {
                           const SizedBox(width: 5),
                           Text(
                             '₹${unitPrice.toStringAsFixed(2)} / $rateUnit',
-                            style: const TextStyle(
+                            style: const AppTextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w700,
                               fontSize: 12,
@@ -257,7 +257,7 @@ class PurchaseCardWidget extends StatelessWidget {
                       Flexible(
                         child: Text(
                           purchase.supplierName!,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 11,
                             color: AppColors.mutedText(context),
@@ -277,7 +277,7 @@ class PurchaseCardWidget extends StatelessWidget {
                     const SizedBox(width: 3),
                     Text(
                       timeFormat.format(purchase.purchaseDate),
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 11,
                         color: AppColors.mutedText(context),
@@ -337,7 +337,7 @@ class _PurchaseReturnBadgeChip extends StatelessWidget {
           ),
           child: Text(
             label,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
               fontSize: 10,
@@ -347,7 +347,7 @@ class _PurchaseReturnBadgeChip extends StatelessWidget {
         ),
         Text(
           detail,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 11,
             fontWeight: FontWeight.w600,
@@ -358,7 +358,7 @@ class _PurchaseReturnBadgeChip extends StatelessWidget {
           Text(
             '· ${localizations.availableToReturn}: '
             '${Qty.formatDisplay(remainingQty)}',
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 11,
               color: AppColors.mutedText(context),

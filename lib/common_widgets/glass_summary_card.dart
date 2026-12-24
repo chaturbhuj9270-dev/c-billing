@@ -153,7 +153,7 @@ class _GlassSummaryCardState extends State<GlassSummaryCard> {
                         Expanded(
                           child: Text(
                             widget.title.toUpperCase(),
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w600,
                               fontSize: 11,
@@ -192,7 +192,7 @@ class _GlassSummaryCardState extends State<GlassSummaryCard> {
                               ),
                               child: const Text(
                                 '₹',
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   fontFamily: 'Poppins',
                                   fontWeight: FontWeight.w800,
                                   fontSize: 15,
@@ -205,7 +205,7 @@ class _GlassSummaryCardState extends State<GlassSummaryCard> {
                     const SizedBox(height: 6),
                     Text(
                       widget.amount,
-                      style: const TextStyle(
+                      style: const AppTextStyle(
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.w800,
                         fontSize: 30,
@@ -231,7 +231,7 @@ class _GlassSummaryCardState extends State<GlassSummaryCard> {
                                     widget.stats[i].value,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: const AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w800,
                                       fontSize: 16,
@@ -243,7 +243,7 @@ class _GlassSummaryCardState extends State<GlassSummaryCard> {
                                     widget.stats[i].label,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w500,
                                       fontSize: 11,

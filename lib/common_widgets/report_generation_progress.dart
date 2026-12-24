@@ -49,7 +49,7 @@ class ReportGenerationProgress {
             ),
             title: Text(
               title,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w800,
                 fontSize: 17,
@@ -66,7 +66,7 @@ class ReportGenerationProgress {
                   children: [
                     Text(
                       state.label,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 13.5,
                         color: AppColors.secondaryText(ctx),
@@ -87,7 +87,7 @@ class ReportGenerationProgress {
                       alignment: Alignment.centerRight,
                       child: Text(
                         '$pct%',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12,
                           fontWeight: FontWeight.w700,

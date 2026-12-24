@@ -69,3 +69,98 @@ double posShopNameFontSize(String name) {
   if (n <= 72) return 8;
   return 7;
 }
+
+/// 210 → "Two Hundred Ten Rupees Only".
+String amountInWords(double amount) {
+  final rupees = amount.floor();
+  final paise = ((amount - rupees) * 100).round();
+
+  if (rupees == 0 && paise == 0) return 'Zero Rupees Only';
+
+  final ones = [
+    '',
+    'One',
+    'Two',
+    'Three',
+    'Four',
+    'Five',
+    'Six',
+    'Seven',
+    'Eight',
+    'Nine',
+    'Ten',
+    'Eleven',
+    'Twelve',
+    'Thirteen',
+    'Fourteen',
+    'Fifteen',
+    'Sixteen',
+    'Seventeen',
+    'Eighteen',
+    'Nineteen',
+  ];
+  final tens = [
+    '',
+    '',
+    'Twenty',
+    'Thirty',
+    'Forty',
+    'Fifty',
+    'Sixty',
+    'Seventy',
+    'Eighty',
+    'Ninety',
+  ];
+
+  String twoDigits(int n) {
+    if (n < 20) return ones[n];
+    return '${tens[n ~/ 10]} ${ones[n % 10]}'.trim();
+  }
+
+  String threeDigits(int n) {
+    if (n < 100) return twoDigits(n);
+    return '${ones[n ~/ 100]} Hundred ${twoDigits(n % 100)}'.trim();
+  }
+
+  String result = '';
+  if (rupees >= 10000000) {
+    result += '${twoDigits(rupees ~/ 10000000)} Crore ';
+    result += threeDigits((rupees % 10000000) ~/ 100000);
+    if ((rupees % 10000000) ~/ 100000 > 0) result += ' Lakh ';
+  } else if (rupees >= 100000) {
+    result += '${twoDigits(rupees ~/ 100000)} Lakh ';
+  }
+  if (rupees >= 1000) {
+    final thousands = (rupees % 100000) ~/ 1000;
+    if (thousands > 0) result += '${twoDigits(thousands)} Thousand ';
+  }
+  final remainder = rupees % 1000;
+  if (remainder > 0) result += threeDigits(remainder);
+
+  result = result.trim();
+  if (result.isEmpty) result = 'Zero';
+
+  String finalResult = '$result Rupees';
+  if (paise > 0) {
+    finalResult += ' and ${twoDigits(paise)} Paise';
+  }
+  return '$finalResult Only';
+}
+
+/// Receipt wording: "Two hundred ten rupees only".
+String receiptAmountInWords(double amount) {
+  final words = amountInWords(amount).toLowerCase();
+  return words[0].toUpperCase() + words.substring(1);
+}
+
+/// Shop terms, one numbered point per line ("1. … 2. …" stored as one
+/// paragraph is split before each number).
+List<String> receiptTermsLines(String raw) => raw
+    .trim()
+    .replaceAll('\r\n', '\n')
+    .replaceAll('\r', '\n')
+    .replaceAllMapped(RegExp(r'\s+(\d+)\.\s*'), (m) => '\n${m[1]}. ')
+    .split('\n')
+    .map((l) => l.trim())
+    .where((l) => l.isNotEmpty)
+    .toList();

@@ -445,7 +445,7 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
                   _l.returnCartTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: const AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w800,
                     fontSize: 20,
@@ -462,7 +462,7 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
                 ),
                 child: Text(
                   _l.cartItemsBadge(_lines.length),
-                  style: const TextStyle(
+                  style: const AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 12,
@@ -511,7 +511,7 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
               ),
               child: Text(
                 _supplierInitials(),
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w800,
                   fontSize: 16,
@@ -528,7 +528,7 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
                     _supplierDisplayName(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontWeight: FontWeight.w800,
                       fontSize: 16,
@@ -538,7 +538,7 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
                   const SizedBox(height: 2),
                   Text(
                     _l.supplier,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 12,
                       color: AppColors.mutedText(context),
@@ -552,7 +552,7 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
               children: [
                 Text(
                   _l.pendingPayable,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 11,
                     color: AppColors.mutedText(context),
@@ -561,7 +561,7 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
                 const SizedBox(height: 2),
                 Text(
                   MoneyFormat.rupee(widget.supplier.pendingPayable),
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
@@ -640,7 +640,7 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
             Text(
               _l.yourReturnCartIsEmpty,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
@@ -651,7 +651,7 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
             Text(
               _l.returnCartEmptyForSupplier(_supplierDisplayName()),
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
                 height: 1.35,
@@ -693,7 +693,7 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
                 ),
                 child: Text(
                   '${index + 1}',
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w800,
                     fontSize: 13,
@@ -710,7 +710,7 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
                         line.productName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
@@ -720,7 +720,7 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
                     ),
                     Text(
                       '  ·  $qtyLabel',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
                         color: AppColors.mutedText(context),
@@ -732,7 +732,7 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
               const SizedBox(width: 8),
               Text(
                 MoneyFormat.rupee(line.amount),
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w800,
                   fontSize: 14,
@@ -906,7 +906,7 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
         Expanded(
           child: Text(
             label,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 13,
               fontWeight: FontWeight.w500,
@@ -916,7 +916,7 @@ class _ReturnCartSessionPageState extends State<ReturnCartSessionPage> {
         ),
         Text(
           MoneyFormat.rupee(amount),
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 14,
             fontWeight: FontWeight.w800,
@@ -962,7 +962,7 @@ class _OutlinedReturnButton extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w800,
             fontSize: 14,
@@ -1119,7 +1119,7 @@ class _EditReturnQtyBodyState extends State<_EditReturnQtyBody> {
             controller: _qtyCtrl,
             keyboardType:
                 const TextInputType.numberWithOptions(decimal: true),
-            style: const TextStyle(
+            style: const AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
               fontSize: 18,
@@ -1217,7 +1217,7 @@ class _LedgerCreditBodyState extends State<_LedgerCreditBody> {
             controller: _amountCtrl,
             keyboardType:
                 const TextInputType.numberWithOptions(decimal: true),
-            style: const TextStyle(
+            style: const AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
               fontSize: 18,

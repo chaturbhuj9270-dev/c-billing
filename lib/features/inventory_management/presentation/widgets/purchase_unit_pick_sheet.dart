@@ -94,13 +94,13 @@ class _PurchaseUnitPickBodyState extends State<_PurchaseUnitPickBody> {
         children: [
           TextField(
             controller: _searchCtrl,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               color: AppColors.fieldText(context),
             ),
             decoration: InputDecoration(
               hintText: l.searchUnits,
-              hintStyle: TextStyle(
+              hintStyle: AppTextStyle(
                 fontFamily: 'Poppins',
                 color: AppColors.fieldHint(context),
               ),
@@ -138,7 +138,7 @@ class _PurchaseUnitPickBodyState extends State<_PurchaseUnitPickBody> {
                         ? l.noUnitsAvailable
                         : l.noUnitsFound,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       color: AppColors.mutedText(context),
                     ),
@@ -187,7 +187,7 @@ class _PurchaseUnitPickBodyState extends State<_PurchaseUnitPickBody> {
                             Expanded(
                               child: Text(
                                 unit,
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,

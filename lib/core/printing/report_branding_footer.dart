@@ -13,6 +13,8 @@ import 'package:pdf/widgets.dart' as pw;
 /// [thermalVisitLine] (text only).
 abstract final class ReportBrandingFooter {
   static const String visitLine = 'Visit www.cbillings.com';
+  /// Website line printed centred at the end of a POS receipt.
+  static const String receiptLine = 'www.cbillings.com';
   static const String logoAssetPath = 'assets/images/app_logo.png';
 
   /// Small visit-line size, 40% below the previous 7pt mark.
@@ -139,6 +141,6 @@ abstract final class ReportBrandingFooter {
     );
   }
 
-  /// Latin-1-safe visit line for ESC/POS thermal receipts (no logo).
-  static String get thermalVisitLine => visitLine;
+  /// Latin-1-safe website line for ESC/POS thermal receipts (no logo).
+  static String get thermalVisitLine => receiptLine;
 }

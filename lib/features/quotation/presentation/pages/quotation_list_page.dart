@@ -146,7 +146,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
         icon: const Icon(Icons.add_rounded, color: AppTheme.white),
         label: Text(
           _l10n.newQuotation,
-          style: const TextStyle(
+          style: const AppTextStyle(
             fontFamily: 'Poppins',
             color: AppTheme.white,
             fontWeight: FontWeight.w600,
@@ -207,7 +207,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     _l10n.quotationOfflineOnlyHint,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 12,
                       color: AppColors.secondaryText(context),
@@ -245,7 +245,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                   const SizedBox(height: 16),
                   Text(
                     _l10n.noQuotationsFound,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
@@ -287,7 +287,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                               Expanded(
                                 child: Text(
                                   domain.title,
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontWeight: FontWeight.w700,
                                     fontSize: 16,
@@ -308,7 +308,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                                 ),
                                 child: Text(
                                   _typeLabel(item.quotationType),
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
@@ -321,7 +321,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                           const SizedBox(height: 6),
                           Text(
                             domain.customerName,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 13,
                               color: AppColors.mutedText(context),
@@ -332,7 +332,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                             children: [
                               Text(
                                 domain.quotationNumber,
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 12,
                                   color: AppColors.mutedText(context),
@@ -341,7 +341,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                               const Spacer(),
                               Text(
                                 MoneyFormat.rupee(domain.totalAmount),
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   fontFamily: 'Poppins',
                                   fontWeight: FontWeight.w800,
                                   fontSize: 16,
@@ -353,7 +353,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
                           const SizedBox(height: 6),
                           Text(
                             '${_l10n.eventOrderDate}: ${dateFormat.format(domain.referenceDate)}',
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 11,
                               color: AppColors.mutedText(context),

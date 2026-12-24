@@ -11,6 +11,39 @@ if ($env:OS -ne 'Windows_NT') {
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 
+# Check every tool first, so a missing one is reported now and not after a
+# long build.
+$missing = @()
+if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) {
+  $missing += 'Flutter (stable): https://docs.flutter.dev/get-started/install/windows'
+}
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+$vs = $null
+if (Test-Path $vswhere) {
+  # ATL is needed by flutter_secure_storage.
+  $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 Microsoft.VisualStudio.Component.VC.ATL -property installationPath
+}
+if (-not $vs) {
+  $missing += 'Visual Studio 2022 with "Desktop development with C++" and "C++ ATL for latest v143 build tools": https://visualstudio.microsoft.com/downloads/'
+}
+$iscc = @(
+  "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+  "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+  "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+) | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $iscc) {
+  $missing += 'Inno Setup 6: https://jrsoftware.org/isdl.php'
+}
+if ($missing.Count -gt 0) {
+  Write-Host 'Install these first, then run this again:' -ForegroundColor Yellow
+  $missing | ForEach-Object { Write-Host "  - $_" }
+  exit 1
+}
+
+$version = '1.0.0'
+$versionLine = Select-String -Path (Join-Path $root 'pubspec.yaml') -Pattern '^version:\s*([0-9.]+)' | Select-Object -First 1
+if ($versionLine) { $version = $versionLine.Matches[0].Groups[1].Value }
+
 flutter pub get
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
@@ -26,7 +59,6 @@ if (-not (Test-Path $exe)) {
 # Ship the Visual C++ runtime beside the app so login and startup do not
 # depend on a machine-wide redistributable install.
 $crtDll = $null
-$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 if (Test-Path $vswhere) {
   $crtDll = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -find 'VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT\vcruntime140.dll' |
     Select-Object -First 1
@@ -51,16 +83,7 @@ if (-not (Test-Path $redist)) {
   Invoke-WebRequest -Uri 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $redist
 }
 
-$iscc = @(
-  "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-  "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
-) | Where-Object { Test-Path $_ } | Select-Object -First 1
-
-if (-not $iscc) {
-  Write-Error 'Inno Setup 6 is not installed. Install it from https://jrsoftware.org/isdl.php and run this script again.'
-}
-
-& $iscc (Join-Path $PSScriptRoot 'c_billing_setup.iss')
+& $iscc "/DMyAppVersion=$version" (Join-Path $PSScriptRoot 'c_billing_setup.iss')
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $setup = Join-Path $root 'build\windows\installer\C-Billing-Setup.exe'

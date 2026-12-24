@@ -57,12 +57,12 @@ class AppTabBar extends StatelessWidget {
               indicatorPadding: const EdgeInsets.symmetric(vertical: 1),
               labelColor: isDark ? AppTheme.white : themeColor,
               unselectedLabelColor: AppColors.mutedText(context),
-              labelStyle: const TextStyle(
+              labelStyle: const AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
               ),
-              unselectedLabelStyle: const TextStyle(
+              unselectedLabelStyle: const AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w500,
                 fontSize: 13,

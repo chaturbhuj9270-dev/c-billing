@@ -6946,6 +6946,105 @@ class AppLocalizations {
     }
   }
 
+  String get themeTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.themeTitle;
+      case 'Marathi':
+        return MarathiLocalization.themeTitle;
+      default:
+        return EnglishLocalization.themeTitle;
+    }
+  }
+
+  String get themeLight {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.themeLight;
+      case 'Marathi':
+        return MarathiLocalization.themeLight;
+      default:
+        return EnglishLocalization.themeLight;
+    }
+  }
+
+  String get themeDark {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.themeDark;
+      case 'Marathi':
+        return MarathiLocalization.themeDark;
+      default:
+        return EnglishLocalization.themeDark;
+    }
+  }
+
+  String get themeSystem {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.themeSystem;
+      case 'Marathi':
+        return MarathiLocalization.themeSystem;
+      default:
+        return EnglishLocalization.themeSystem;
+    }
+  }
+
+  String get themeAccentLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.themeAccentLabel;
+      case 'Marathi':
+        return MarathiLocalization.themeAccentLabel;
+      default:
+        return EnglishLocalization.themeAccentLabel;
+    }
+  }
+
+  String get themeApply {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.themeApply;
+      case 'Marathi':
+        return MarathiLocalization.themeApply;
+      default:
+        return EnglishLocalization.themeApply;
+    }
+  }
+
+  String get themeSampleTotal {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.themeSampleTotal;
+      case 'Marathi':
+        return MarathiLocalization.themeSampleTotal;
+      default:
+        return EnglishLocalization.themeSampleTotal;
+    }
+  }
+
+  String get fontLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.fontLabel;
+      case 'Marathi':
+        return MarathiLocalization.fontLabel;
+      default:
+        return EnglishLocalization.fontLabel;
+    }
+  }
+
+  String get receivedQrAlreadyRecorded {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.receivedQrAlreadyRecorded;
+      case 'Marathi':
+        return MarathiLocalization.receivedQrAlreadyRecorded;
+      default:
+        return EnglishLocalization.receivedQrAlreadyRecorded;
+    }
+  }
+
   String get scanQrToPayBillAmount {
     switch (languageCode) {
       case 'Hindi':
@@ -15810,6 +15909,182 @@ class AppLocalizations {
     }
   }
 
+  String get receiptBill {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.receiptBill;
+      case 'Marathi':
+        return MarathiLocalization.receiptBill;
+      default:
+        return EnglishLocalization.receiptBill;
+    }
+  }
+
+  String get receiptItems {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.receiptItems;
+      case 'Marathi':
+        return MarathiLocalization.receiptItems;
+      default:
+        return EnglishLocalization.receiptItems;
+    }
+  }
+
+  String get receiptItem {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.receiptItem;
+      case 'Marathi':
+        return MarathiLocalization.receiptItem;
+      default:
+        return EnglishLocalization.receiptItem;
+    }
+  }
+
+  String get receiptQty {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.receiptQty;
+      case 'Marathi':
+        return MarathiLocalization.receiptQty;
+      default:
+        return EnglishLocalization.receiptQty;
+    }
+  }
+
+  String get receiptRate {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.receiptRate;
+      case 'Marathi':
+        return MarathiLocalization.receiptRate;
+      default:
+        return EnglishLocalization.receiptRate;
+    }
+  }
+
+  String get receiptTotal {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.receiptTotal;
+      case 'Marathi':
+        return MarathiLocalization.receiptTotal;
+      default:
+        return EnglishLocalization.receiptTotal;
+    }
+  }
+
+  String get receiptPaid {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.receiptPaid;
+      case 'Marathi':
+        return MarathiLocalization.receiptPaid;
+      default:
+        return EnglishLocalization.receiptPaid;
+    }
+  }
+
+  String get receiptBalanceDue {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.receiptBalanceDue;
+      case 'Marathi':
+        return MarathiLocalization.receiptBalanceDue;
+      default:
+        return EnglishLocalization.receiptBalanceDue;
+    }
+  }
+
+  String get receiptPreviousDue {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.receiptPreviousDue;
+      case 'Marathi':
+        return MarathiLocalization.receiptPreviousDue;
+      default:
+        return EnglishLocalization.receiptPreviousDue;
+    }
+  }
+
+  String get receiptTotalDue {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.receiptTotalDue;
+      case 'Marathi':
+        return MarathiLocalization.receiptTotalDue;
+      default:
+        return EnglishLocalization.receiptTotalDue;
+    }
+  }
+
+  String get receiptTaxable {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.receiptTaxable;
+      case 'Marathi':
+        return MarathiLocalization.receiptTaxable;
+      default:
+        return EnglishLocalization.receiptTaxable;
+    }
+  }
+
+  String get receiptPricesIncludeGst {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.receiptPricesIncludeGst;
+      case 'Marathi':
+        return MarathiLocalization.receiptPricesIncludeGst;
+      default:
+        return EnglishLocalization.receiptPricesIncludeGst;
+    }
+  }
+
+  String get receiptDlNo {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.receiptDlNo;
+      case 'Marathi':
+        return MarathiLocalization.receiptDlNo;
+      default:
+        return EnglishLocalization.receiptDlNo;
+    }
+  }
+
+  String get receiptAcPrefix {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.receiptAcPrefix;
+      case 'Marathi':
+        return MarathiLocalization.receiptAcPrefix;
+      default:
+        return EnglishLocalization.receiptAcPrefix;
+    }
+  }
+
+  String get receiptScanToPay {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.receiptScanToPay;
+      case 'Marathi':
+        return MarathiLocalization.receiptScanToPay;
+      default:
+        return EnglishLocalization.receiptScanToPay;
+    }
+  }
+
+  String get receiptVisitAgain {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.receiptVisitAgain;
+      case 'Marathi':
+        return MarathiLocalization.receiptVisitAgain;
+      default:
+        return EnglishLocalization.receiptVisitAgain;
+    }
+  }
+
   String get pdfBillTotalDueTillDate {
     switch (languageCode) {
       case 'Hindi':
@@ -16918,28 +17193,6 @@ class AppLocalizations {
     }
   }
 
-  String get nestedPackToggle {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.nestedPackToggle;
-      case 'Marathi':
-        return MarathiLocalization.nestedPackToggle;
-      default:
-        return EnglishLocalization.nestedPackToggle;
-    }
-  }
-
-  String get nestedPackToggleHint {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.nestedPackToggleHint;
-      case 'Marathi':
-        return MarathiLocalization.nestedPackToggleHint;
-      default:
-        return EnglishLocalization.nestedPackToggleHint;
-    }
-  }
-
   String bottlesPerPackLabel(String packLabel) {
     switch (languageCode) {
       case 'Hindi':
@@ -17218,6 +17471,116 @@ class AppLocalizations {
         return MarathiLocalization.subunitRequiredHint;
       default:
         return EnglishLocalization.subunitRequiredHint;
+    }
+  }
+
+  String unitChainAddChild(String parent) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.unitChainAddChild(parent);
+      case 'Marathi':
+        return MarathiLocalization.unitChainAddChild(parent);
+      default:
+        return EnglishLocalization.unitChainAddChild(parent);
+    }
+  }
+
+  String unitChainNextUnitLabel(String parent) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.unitChainNextUnitLabel(parent);
+      case 'Marathi':
+        return MarathiLocalization.unitChainNextUnitLabel(parent);
+      default:
+        return EnglishLocalization.unitChainNextUnitLabel(parent);
+    }
+  }
+
+  String unitChainQtyLabel(String child, String parent) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.unitChainQtyLabel(child, parent);
+      case 'Marathi':
+        return MarathiLocalization.unitChainQtyLabel(child, parent);
+      default:
+        return EnglishLocalization.unitChainQtyLabel(child, parent);
+    }
+  }
+
+  String unitChainStockHint(String unit) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.unitChainStockHint(unit);
+      case 'Marathi':
+        return MarathiLocalization.unitChainStockHint(unit);
+      default:
+        return EnglishLocalization.unitChainStockHint(unit);
+    }
+  }
+
+  String unitChainSalePriceHint(String unit) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.unitChainSalePriceHint(unit);
+      case 'Marathi':
+        return MarathiLocalization.unitChainSalePriceHint(unit);
+      default:
+        return EnglishLocalization.unitChainSalePriceHint(unit);
+    }
+  }
+
+  String unitChainLastIsMaster(String unit) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.unitChainLastIsMaster(unit);
+      case 'Marathi':
+        return MarathiLocalization.unitChainLastIsMaster(unit);
+      default:
+        return EnglishLocalization.unitChainLastIsMaster(unit);
+    }
+  }
+
+  String unitChainStockMismatch(String stockUnit, String newUnit) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.unitChainStockMismatch(stockUnit, newUnit);
+      case 'Marathi':
+        return MarathiLocalization.unitChainStockMismatch(stockUnit, newUnit);
+      default:
+        return EnglishLocalization.unitChainStockMismatch(stockUnit, newUnit);
+    }
+  }
+
+  String get unitChainQtyAtPurchase {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.unitChainQtyAtPurchase;
+      case 'Marathi':
+        return MarathiLocalization.unitChainQtyAtPurchase;
+      default:
+        return EnglishLocalization.unitChainQtyAtPurchase;
+    }
+  }
+
+  String get unitChainEnterAll {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.unitChainEnterAll;
+      case 'Marathi':
+        return MarathiLocalization.unitChainEnterAll;
+      default:
+        return EnglishLocalization.unitChainEnterAll;
+    }
+  }
+
+  String get unitChainDuplicate {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.unitChainDuplicate;
+      case 'Marathi':
+        return MarathiLocalization.unitChainDuplicate;
+      default:
+        return EnglishLocalization.unitChainDuplicate;
     }
   }
 

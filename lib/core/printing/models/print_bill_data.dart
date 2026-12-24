@@ -115,6 +115,13 @@ class PrintBillItem {
     return quantity;
   }
 
+  /// [displayQuantity] without the unit, for receipts that print the unit on
+  /// its own line.
+  String get printedQuantityText => displayQuantity.split(' ').first;
+
+  /// Combined GST rate of the line (5 for CGST 2.5% + SGST 2.5%).
+  double get gstPercent => cgstPercent + sgstPercent;
+
   bool get hasBatchNumber =>
       batchNumber != null && batchNumber!.trim().isNotEmpty;
   bool get hasExpiry => expiryDate != null;
@@ -401,6 +408,40 @@ class PrintBillData {
     this.doctorName,
     this.rxNumber,
   });
+
+  /// Title in the receipt's black bar. A bill is a tax invoice only when tax
+  /// was charged on it.
+  String get receiptTitle {
+    if (isReturnBill) return 'RETURN BILL';
+    if (documentTitle != null || isQuotation) return documentHeaderTitle;
+    return hasGst ? 'TAX INVOICE' : 'INVOICE';
+  }
+
+  /// Value the printed GST was charged on, read back from the stored tax.
+  /// Print only; 0 when it cannot be told.
+  double get taxableAmount {
+    if (!hasGst) return 0;
+    if (cgstPercent > 0 && cgstAmount > 0) {
+      return cgstAmount * 100 / cgstPercent;
+    }
+    if (sgstPercent > 0 && sgstAmount > 0) {
+      return sgstAmount * 100 / sgstPercent;
+    }
+    if (igstPercent > 0 && igstAmount > 0) {
+      return igstAmount * 100 / igstPercent;
+    }
+    // Several GST rates on one bill: add up the taxed lines.
+    final products = items.where(
+      (i) => !BillServiceCharge.isServiceItem(productId: i.productId),
+    );
+    final all = products.fold<double>(0, (t, i) => t + i.amount);
+    if (all <= 0) return 0;
+    final kept = 1 - (discountAmount ?? 0) / all;
+    return products.where((i) => i.hasItemGst).fold<double>(0, (t, i) {
+      final net = i.amount * kept;
+      return t + (isTaxInclusive ? net / (1 + i.gstPercent / 100) : net);
+    });
+  }
 
   static bool _filled(String? v) => v != null && v.trim().isNotEmpty;
 

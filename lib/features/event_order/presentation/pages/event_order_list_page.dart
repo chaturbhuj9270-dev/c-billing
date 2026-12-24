@@ -254,7 +254,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             ),
             label: Text(
               '$_unsyncedCount',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
                 fontSize: 12,
@@ -518,7 +518,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             const SizedBox(height: 8),
             Text(
               value.toString(),
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 fontFamily: 'Poppins',
@@ -530,7 +530,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             const SizedBox(height: 4),
             Text(
               title,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 9,
                 color: isActive
                     ? AppTheme.white.withValues(alpha: 0.85)
@@ -574,7 +574,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                           searchQuery: value,
                         );
                       },
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 14,
                         color: AppColors.primaryText(context),
@@ -583,7 +583,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                         hintText: AppLocalizations.of(
                           LanguageService.instance.currentLanguage,
                         ).searchEventsOrOrders,
-                        hintStyle: TextStyle(
+                        hintStyle: AppTextStyle(
                           color: AppColors.mutedText(context),
                           fontFamily: 'Poppins',
                         ),
@@ -654,7 +654,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                     ),
                     child: Text(
                       '$itemCount',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                         fontFamily: 'Poppins',
@@ -677,7 +677,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                 icon: const Icon(Icons.filter_alt_off_rounded, size: 16),
                 label: const Text(
                   'Clear status',
-                  style: TextStyle(fontFamily: 'Poppins', fontSize: 12),
+                  style: AppTextStyle(fontFamily: 'Poppins', fontSize: 12),
                 ),
                 style: TextButton.styleFrom(
                   foregroundColor: AppColors.secondaryText(context),
@@ -771,7 +771,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                 : AppLocalizations.of(
                     LanguageService.instance.currentLanguage,
                   ).noOrdersFound,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
               fontFamily: 'Poppins',
@@ -783,7 +783,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             AppLocalizations.of(
               LanguageService.instance.currentLanguage,
             ).tapToCreateFirstOrder,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 13,
               fontFamily: 'Poppins',
               color: AppColors.mutedText(context),
@@ -817,7 +817,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             AppLocalizations.of(
               LanguageService.instance.currentLanguage,
             ).errorLoadingOrders,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
               fontFamily: 'Poppins',
@@ -829,7 +829,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             AppLocalizations.of(
               LanguageService.instance.currentLanguage,
             ).pleaseTryAgain,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 13,
               fontFamily: 'Poppins',
               color: AppColors.mutedText(context),
@@ -929,7 +929,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                         children: [
                           Text(
                             order.orderName,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                               fontFamily: 'Poppins',
@@ -941,7 +941,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                           const SizedBox(height: 3),
                           Text(
                             order.customerName,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontSize: 13,
                               fontFamily: 'Poppins',
                               color: AppColors.secondaryText(context),
@@ -969,7 +969,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                           ),
                           child: Text(
                             order.status.displayName,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               fontFamily: 'Poppins',
@@ -994,7 +994,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                 const SizedBox(height: 10),
                 Text(
                   metaParts.join('  ·  '),
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontSize: 12,
                     fontFamily: 'Poppins',
                     color: AppColors.mutedText(context),
@@ -1113,7 +1113,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                   const SizedBox(height: 6),
                   Text(
                     '${AppLocalizations.of(LanguageService.instance.currentLanguage).cancellationReasonLabel}: ${order.cancellationReason}',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontSize: 12,
                       fontFamily: 'Poppins',
                       color: AppColors.mutedText(context),
@@ -1156,7 +1156,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 10,
             fontWeight: FontWeight.w500,
             fontFamily: 'Poppins',
@@ -1166,7 +1166,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         const SizedBox(height: 4),
         Text(
           '₹${_formatAmount(amount)}',
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w800,
             fontFamily: 'Poppins',
@@ -1188,7 +1188,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
           icon: const Icon(Icons.add_rounded, color: AppTheme.white),
           label: const Text(
             'New Order',
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w600,
               color: AppTheme.white,
@@ -1323,7 +1323,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             const SizedBox(width: 5),
             Text(
               label,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 11,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 fontFamily: 'Poppins',
@@ -1595,7 +1595,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
               const Expanded(
                 child: Text(
                   'Generating invoice...',
-                  style: TextStyle(fontFamily: 'Poppins'),
+                  style: AppTextStyle(fontFamily: 'Poppins'),
                 ),
               ),
             ],
@@ -1885,7 +1885,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
           ),
           title: Text(
             l10n.cancelOrderTitle,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.bold,
               color: AppColors.primaryText(context),
@@ -1898,7 +1898,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
               children: [
                 Text(
                   '"${order.orderName}"',
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                     color: AppColors.secondaryText(context),
@@ -1907,7 +1907,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                 const SizedBox(height: 12),
                 Text(
                   l10n.cancelOrderReasonLabel,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 13,
                     color: AppColors.secondaryText(context),
@@ -1940,7 +1940,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                         setDialogState(() => refundAdvance = v ?? true),
                     title: Text(
                       '${l10n.returnAdvanceToCustomer} (${MoneyFormat.rupee(refundable)})',
-                      style: const TextStyle(
+                      style: const AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -1948,7 +1948,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                     ),
                     subtitle: Text(
                       l10n.returnAdvanceHelp,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 11,
                         color: AppColors.mutedText(context),
@@ -1965,7 +1965,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
               onPressed: () => Navigator.pop(ctx),
               child: Text(
                 l10n.cancel,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   color: AppColors.mutedText(context),
                 ),
@@ -2014,7 +2014,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
               ),
               child: Text(
                 l10n.cancelOrderConfirm,
-                style: const TextStyle(
+                style: const AppTextStyle(
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w600,
                 ),
@@ -2034,7 +2034,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Delete Order?',
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.bold,
             color: AppColors.primaryText(context),
@@ -2042,14 +2042,14 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         ),
         content: Text(
           'Are you sure you want to delete "${order.orderName}"? This action cannot be undone.',
-          style: TextStyle(fontFamily: 'Poppins', color: AppColors.secondaryText(context)),
+          style: AppTextStyle(fontFamily: 'Poppins', color: AppColors.secondaryText(context)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text(
               'Cancel',
-              style: TextStyle(fontFamily: 'Poppins', color: AppColors.mutedText(context)),
+              style: AppTextStyle(fontFamily: 'Poppins', color: AppColors.mutedText(context)),
             ),
           ),
           ElevatedButton(
@@ -2079,7 +2079,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             ),
             child: const Text(
               'Delete',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
               ),
@@ -2133,7 +2133,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                             : _selectedType == OrderType.salesOrder
                             ? 'Generate Order Report'
                             : 'Generate Report',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
@@ -2142,7 +2142,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                       ),
                       Text(
                         'Export as PDF',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12,
                           color: AppColors.mutedText(context),
@@ -2174,7 +2174,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                     children: [
                       Text(
                         'Filter: ${_getDateFilterLabel()}',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -2187,7 +2187,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                             : _selectedType == OrderType.salesOrder
                             ? 'sales orders'
                             : 'orders'} will be included',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12,
                           color: AppColors.mutedText(context),
@@ -2261,7 +2261,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                     SizedBox(width: 8),
                     Text(
                       'Preview & Generate PDF',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
@@ -2283,7 +2283,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 10,
             color: AppColors.mutedText(context),
@@ -2292,7 +2292,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         const SizedBox(height: 4),
         Text(
           value,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 14,
             fontWeight: FontWeight.w700,

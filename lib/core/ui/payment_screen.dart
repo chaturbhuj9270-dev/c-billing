@@ -402,7 +402,7 @@ class _PaymentScreenState extends State<PaymentScreen>
             children: [
               Text(
                 _localizations.amountToPay,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontSize: 13,
                   color: ui.onPricingMuted,
                   fontFamily: 'Poppins',
@@ -426,7 +426,7 @@ class _PaymentScreenState extends State<PaymentScreen>
                 if (_pricing.showOffer && !_usePlayBilling) ...[
                   Text(
                     _pricing.originalPriceLabel,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: ui.onPricingFaint,
@@ -441,7 +441,7 @@ class _PaymentScreenState extends State<PaymentScreen>
                   _usePlayBilling
                       ? _playBilling.displayPrice
                       : _pricing.priceLabel,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontSize: 42,
                     fontWeight: FontWeight.w700,
                     color: ui.onPricing,
@@ -462,7 +462,7 @@ class _PaymentScreenState extends State<PaymentScreen>
                 ),
                 child: Text(
                   _localizations.oneYearSubscription,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: ui.pricingCtaText,
@@ -512,7 +512,7 @@ class _PaymentScreenState extends State<PaymentScreen>
           Text(
             'Desktop subscription',
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
               color: AppColors.actionBright(context),
@@ -524,7 +524,7 @@ class _PaymentScreenState extends State<PaymentScreen>
           Text(
             'Google Play Billing works on Android only. On Mac/Windows, activate your yearly plan via support.',
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 12,
               color: AppColors.secondaryText(context),
               fontFamily: 'Poppins',
@@ -534,7 +534,7 @@ class _PaymentScreenState extends State<PaymentScreen>
           const SizedBox(height: 14),
           SelectableText(
             contactNumber,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
               color: AppColors.accent(context),
@@ -544,7 +544,7 @@ class _PaymentScreenState extends State<PaymentScreen>
           const SizedBox(height: 6),
           SelectableText(
             supportEmail,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
               color: AppColors.accent(context),
@@ -556,7 +556,7 @@ class _PaymentScreenState extends State<PaymentScreen>
             Text(
               _statusMessage!,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: AppColors.accent(context),
@@ -603,7 +603,7 @@ class _PaymentScreenState extends State<PaymentScreen>
           Text(
             _localizations.payViaGooglePlay,
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
               color: AppColors.actionBright(context),
@@ -615,7 +615,7 @@ class _PaymentScreenState extends State<PaymentScreen>
           Text(
             _localizations.googlePlayPaymentModesHint,
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 12,
               color: AppColors.secondaryText(context),
               fontFamily: 'Poppins',
@@ -627,7 +627,7 @@ class _PaymentScreenState extends State<PaymentScreen>
             Text(
               _localizations.playProductNotReady,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: const AppTextStyle(
                 fontSize: 12,
                 color: AppTheme.red700,
                 fontFamily: 'Poppins',
@@ -654,7 +654,7 @@ class _PaymentScreenState extends State<PaymentScreen>
                   child: Text(
                     _statusMessage!,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: AppColors.accent(context),
@@ -713,7 +713,7 @@ class _PaymentScreenState extends State<PaymentScreen>
               const SizedBox(width: 10),
               Text(
                 _localizations.important,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                   color: isDark ? AppTheme.amber300 : AppTheme.orange900,
@@ -725,7 +725,7 @@ class _PaymentScreenState extends State<PaymentScreen>
           const SizedBox(height: 14),
           Text(
             text,
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 13,
               color: AppColors.secondaryText(context),
               fontFamily: 'Poppins',
@@ -736,7 +736,7 @@ class _PaymentScreenState extends State<PaymentScreen>
             const SizedBox(height: 10),
             Text(
               _localizations.subscriptionActivatedWithin24Hours,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 12,
                 color: AppColors.secondaryText(context),
                 fontFamily: 'Poppins',
@@ -811,7 +811,7 @@ class _PaymentScreenState extends State<PaymentScreen>
                                 ? _localizations.processingPayment
                                 : label,
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: const AppTextStyle(
                               color: AppTheme.white,
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
@@ -865,7 +865,7 @@ class _PaymentScreenState extends State<PaymentScreen>
                     child: Text(
                       label,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         color: fg,
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -927,7 +927,7 @@ class _PaymentScreenState extends State<PaymentScreen>
           Text(
             _localizations.playProductNotReady,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: const AppTextStyle(
               fontSize: 11,
               color: AppTheme.red700,
               fontFamily: 'Poppins',
@@ -991,7 +991,7 @@ class _PaymentScreenState extends State<PaymentScreen>
               child: Text(
                 brand,
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontSize: 11,
                   color: AppColors.accentSoft(context, 0.4),
                   fontFamily: 'Poppins',

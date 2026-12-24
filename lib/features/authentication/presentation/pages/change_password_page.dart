@@ -197,7 +197,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                   Center(
                     child: Text(
                       'Update Your Password',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primaryText(context),
@@ -209,7 +209,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                   Center(
                     child: Text(
                       _localizations.enterOldAndNew,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontSize: 14,
                         color: AppColors.secondaryText(context),
                         fontFamily: 'Poppins',
@@ -330,7 +330,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                                       )
                                     : Text(
                                         _localizations.updatePassword,
-                                        style: TextStyle(
+                                        style: AppTextStyle(
                                           color: AppTheme.white,
                                           fontSize: 16,
                                           fontWeight: FontWeight.w600,
@@ -371,7 +371,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                             const SizedBox(width: 8),
                             Text(
                               _localizations.passwordTips,
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.actionBright(context).withValues(alpha: 0.8),
@@ -413,7 +413,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
             color: AppColors.primaryText(context),
@@ -427,7 +427,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
           validator: validator,
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(
+            hintStyle: AppTextStyle(
               color: AppColors.mutedText(context),
               fontSize: 14,
               fontFamily: 'Poppins',
@@ -473,7 +473,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               vertical: 14,
             ),
           ),
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 15,
             fontFamily: 'Poppins',
             color: AppColors.fieldText(context),
@@ -500,7 +500,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
           Expanded(
             child: Text(
               text,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 12,
                 color: AppColors.secondaryText(context),
                 fontFamily: 'Poppins',

@@ -233,7 +233,7 @@ class SupplierListWidget extends StatelessWidget {
             const SizedBox(height: 24),
             Text(
               title,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 18,
@@ -244,7 +244,7 @@ class SupplierListWidget extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               subtitle,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w400,
                 fontSize: 14,
@@ -340,7 +340,7 @@ class _SupplierCard extends StatelessWidget {
                         child: Center(
                           child: Text(
                             initial,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w800,
                               fontSize: 18,
@@ -359,7 +359,7 @@ class _SupplierCard extends StatelessWidget {
                                 Expanded(
                                   child: Text(
                                     fullName.isNotEmpty ? fullName : '—',
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w700,
                                       fontSize: 16,
@@ -382,7 +382,7 @@ class _SupplierCard extends StatelessWidget {
                                     ),
                                     child: Text(
                                       '#$supplierCode',
-                                      style: TextStyle(
+                                      style: AppTextStyle(
                                         fontSize: 10,
                                         fontWeight: FontWeight.w600,
                                         color: AppColors.accent(context),
@@ -405,7 +405,7 @@ class _SupplierCard extends StatelessWidget {
                                 Expanded(
                                   child: Text(
                                     contact.isNotEmpty ? contact : '—',
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontSize: 12,
                                       color: AppColors.mutedText(context),
@@ -425,7 +425,7 @@ class _SupplierCard extends StatelessWidget {
                           if (pendingPayable > 0.009 && !showsPendingPanel)
                             Text(
                               MoneyFormat.rupee(pendingPayable),
-                              style: const TextStyle(
+                              style: const AppTextStyle(
                                 fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w800,
                                 fontSize: 16,
@@ -444,7 +444,7 @@ class _SupplierCard extends StatelessWidget {
                               ),
                               child: Text(
                                 'Inactive',
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.secondaryText(context),
@@ -470,7 +470,7 @@ class _SupplierCard extends StatelessWidget {
                               const SizedBox(width: 4),
                               Text(
                                 isSynced ? 'Synced' : pendingLabel,
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
@@ -512,7 +512,7 @@ class _SupplierCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             address,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 12,
                               color: AppColors.mutedText(context),
@@ -543,7 +543,7 @@ class _SupplierCard extends StatelessWidget {
                               children: [
                                 Text(
                                   pendingPayableLabel ?? 'Pending payable',
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontSize: 11,
                                     fontWeight: FontWeight.w500,
@@ -555,7 +555,7 @@ class _SupplierCard extends StatelessWidget {
                                 const SizedBox(height: 2),
                                 Text(
                                   MoneyFormat.rupee(pendingPayable),
-                                  style: const TextStyle(
+                                  style: const AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontSize: 20,
                                     fontWeight: FontWeight.w800,
@@ -598,7 +598,7 @@ class _SupplierCard extends StatelessWidget {
                                     SizedBox(width: 4),
                                     Text(
                                       'Pay',
-                                      style: TextStyle(
+                                      style: AppTextStyle(
                                         fontFamily: 'Poppins',
                                         fontWeight: FontWeight.w700,
                                         fontSize: 13,

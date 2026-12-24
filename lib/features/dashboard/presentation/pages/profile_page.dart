@@ -322,7 +322,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             : Text(
                                 _localizations.saveChanges,
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   color: AppTheme.white,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
@@ -377,7 +377,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       icon: const Icon(Icons.delete_forever_rounded),
                       label: const Text(
                         'Delete account',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
                         ),
@@ -389,12 +389,12 @@ class _ProfilePageState extends State<ProfilePage> {
                       icon: const Icon(Icons.open_in_new_rounded, size: 16),
                       label: const Text(
                         'Delete via website',
-                        style: TextStyle(fontFamily: 'Poppins'),
+                        style: AppTextStyle(fontFamily: 'Poppins'),
                       ),
                     ),
                     Text(
                       'Permanently deletes your C-BILLINGS account and clears data on this device. Web deletion is also available for Play Store policy.',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 11,
                         color: AppColors.mutedText(context),
@@ -434,7 +434,7 @@ class _ProfilePageState extends State<ProfilePage> {
               Expanded(
                 child: Text(
                   label,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                     fontSize: 14,
@@ -494,7 +494,7 @@ class _ProfilePageState extends State<ProfilePage> {
             children: [
               Text(
                 'Delete account?',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w800,
                   fontSize: 18,
@@ -504,7 +504,7 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 8),
               Text(
                 'This cannot be undone. Your login will be removed and local data on this device will be cleared.',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 13,
                   color: AppColors.mutedText(ctx),
@@ -515,7 +515,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 TextField(
                   controller: passwordController,
                   obscureText: true,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     color: AppColors.fieldText(ctx),
                     fontFamily: 'Poppins',
                   ),
@@ -597,7 +597,7 @@ class _ProfilePageState extends State<ProfilePage> {
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             color: AppColors.accent(context),
             fontSize: 14,
             fontWeight: FontWeight.w600,
@@ -625,7 +625,7 @@ class _ProfilePageState extends State<ProfilePage> {
               fillColor: AppColors.inputFill(context),
               prefixIcon: Icon(icon, color: AppColors.accent(context), size: 20),
               hintText: hint,
-              hintStyle: TextStyle(
+              hintStyle: AppTextStyle(
                 color: AppColors.fieldHint(context),
                 fontSize: 14,
                 fontFamily: 'Poppins',
@@ -656,7 +656,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 vertical: 12,
               ),
             ),
-            style: TextStyle(
+            style: AppTextStyle(
               color: AppColors.fieldText(context),
               fontSize: 14,
               fontFamily: 'Poppins',

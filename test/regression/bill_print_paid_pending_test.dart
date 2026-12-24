@@ -130,7 +130,7 @@ void main() {
     expect(pdf.contains('billData.showPendingAmount'), isTrue);
     expect(pdf.contains('billData.paidAmount ?? 0'), isTrue);
     expect(thermal.contains('d.showPendingAmount'), isTrue);
-    expect(thermal.contains("PAID"), isTrue);
-    expect(thermal.contains('BALANCE DUE'), isTrue);
+    expect(thermal.contains("_kv('Paid'"), isTrue);
+    expect(thermal.contains('Balance due (this bill)'), isTrue);
   });
 }

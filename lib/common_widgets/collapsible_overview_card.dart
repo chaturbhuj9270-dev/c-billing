@@ -226,7 +226,7 @@ class _CollapsedOverviewBar extends StatelessWidget {
                             title.toUpperCase(),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w600,
                               fontSize: 10,
@@ -239,7 +239,7 @@ class _CollapsedOverviewBar extends StatelessWidget {
                             value,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: const AppTextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w800,
                               fontSize: 18,

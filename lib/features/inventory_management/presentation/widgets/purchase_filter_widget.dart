@@ -172,7 +172,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
         alignment: Alignment.center,
         child: Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w700,
             fontSize: 13,
@@ -234,7 +234,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
               constraints: const BoxConstraints(maxWidth: 100),
               child: Text(
                 displayText,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
@@ -266,7 +266,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
         children: [
           Text(
             '${_localizations.activeLabel}: ',
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w500,
               fontSize: 11,
@@ -339,7 +339,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
         children: [
           Text(
             label,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w500,
               fontSize: 11,
@@ -426,7 +426,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                     children: [
                       Text(
                         _localizations.selectSupplier,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
                           fontSize: 18,
@@ -441,7 +441,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                           },
                           child: Text(
                             _localizations.clearText,
-                            style: const TextStyle(
+                            style: const AppTextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w600,
                               fontSize: 14,
@@ -459,7 +459,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                   child: TextField(
                     controller: _supplierSearchController,
                     onChanged: (_) => setSheetState(() {}),
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       color: AppColors.fieldText(context),
                     ),
@@ -505,7 +505,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                                   const SizedBox(height: 12),
                                   Text(
                                     _localizations.noSuppliersFound,
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w500,
                                       fontSize: 14,
@@ -582,7 +582,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                                                 ? name
                                                 : _localizations
                                                       .unknownSupplier,
-                                            style: TextStyle(
+                                            style: AppTextStyle(
                                               fontFamily: 'Poppins',
                                               fontWeight: isSelected
                                                   ? FontWeight.w700
@@ -597,7 +597,7 @@ class _PurchaseFilterWidgetState extends State<PurchaseFilterWidget> {
                                             const SizedBox(height: 2),
                                             Text(
                                               supplier['contact'],
-                                              style: TextStyle(
+                                              style: AppTextStyle(
                                                 fontFamily: 'Poppins',
                                                 fontWeight: FontWeight.w400,
                                                 fontSize: 12,

@@ -186,7 +186,8 @@
         "UPI Payment Received (bill_payment_qr_sheet) must not leave a bill paid without a ledger credit: if addPaymentTransaction fails after updatePayment, the bill payment is reverted to the prior paid/status/mode and the error is surfaced.",
         "If addBillTransaction fails after processBill, billing rolls back FIFO stock via rollbackBillAfterFailedLedger, deletes the local bill, and surfaces the error — never keeps a silent bill with stock cut and no AR debit.",
         "Post-print payment apply treats the sheet amount as a credit against remaining pending (paymentCredit + absolutePaidAfterCredit), so a later payment cannot overwrite prior paid totals or double-credit the ledger.",
-        "billAmountToPay prefers Bill.pendingAmount when > 0, so a SAVED partly paid bill QRs the balance due (never money already received), not the full finalAmount. Printed POS/Normal/thermal Scan to Pay uses the same billQrAmountToPay amount on both the receipt and View QR.",
+        "billAmountToPay prefers Bill.pendingAmount when > 0, so a SAVED partly paid bill QRs the balance due (never money already received), not the full finalAmount. Printed POS/Normal/thermal Scan to Pay uses billQrAmountToPay, the same amount as the pending view of View QR.",
+        "View QR amounts come from billQrAmountOptions: the billing screen preview (showReceived: true) opens on the received amount, Invoices opens on the pending amount, and a partly paid bill has a switch for both. The received amount is already recorded, so its view only offers Done; only the pending view has Payment Received. The printed QR stays on the balance due.",
         "A pre-print draft QR never treats cart Full Payment as money already collected: if the draft pending is 0, billAmountToPay still asks for the unpaid bill total. Bill preview details list Paid Amount and Pending Amount beside the grand total.",
         "BillTaxSettings SharedPreferences keys are owner-scoped via TenantContext.dataOwnerIdOrNull (scopedPrefsKey) with legacy unscoped fallback on load; LocalUserDataGuard.clearAllUserData also calls BillTaxSettings.clearAllPrefs so logout cannot leak tax toggles across accounts.",
         "Composition dealer shops (shop.isCompositionDealer): billing _taxBreakdown returns null and GST mode stays noGst (banner compositionBillingNoGst). No full CMP-08/GSTR engine is invented on the billing screen.",
@@ -489,6 +490,7 @@
         "test/regression/billing_stock_availability_test.dart",
         "test/regression/bill_payment_qr_draft_test.dart",
         "test/regression/bill_qr_amount_parity_test.dart",
+        "test/regression/bill_qr_received_pending_toggle_test.dart",
         "test/regression/bill_payment_qr_ledger_guard_test.dart",
         "test/regression/bill_post_print_payment_test.dart",
         "test/regression/bill_payment_before_print_test.dart",
@@ -1348,27 +1350,35 @@
       ],
       "invariants": [
         "PdfBillService.resolvePdfFormat order: formatOverride, then quotation_type for quotations, then bill_type. Default 'pos'.",
-        "Plain bills and quotations must print exactly as before; new document kinds opt in through PrintBillData fields (formatOverride, documentTitle, numberLabelText, qrAmountOverride) instead of editing bill-only branches.",
+        "The POS receipt (PdfBillService._buildBillContent and EscPosBillFormatter) has one layout for every document: shop name, address, Prop / Ph, GSTIN / D.L. No, black title bar (PrintBillData.receiptTitle: TAX INVOICE only when GST was charged), number + date, customer + phone, Item/Qty/Rate/Amount, one small line per item (receiptItemDetails: unit, batch, expiry, GST; company, HSN and MRP only when their Bill Print Settings column is on), Items / Qty / Subtotal, TOTAL, amount in words, Paid / Balance due (this bill) / Total due till date, Taxable and tax split (receiptTaxParts), QR + bank, terms, thank you. It is print only: every amount is read from the stored bill and PrintBillData.taxableAmount is derived from the stored tax. The A4 invoice keeps its own look and labels. New document kinds opt in through PrintBillData fields (formatOverride, documentTitle, numberLabelText, qrAmountOverride) instead of editing bill-only branches.",
         "The payment QR amount for non-bill documents is qrAmountOverride (e.g. balance due).",
         "Printed bill Scan to Pay (POS PDF, Normal A4, ESC/POS) uses billQrAmountToPay: remaining pendingAmount after a partial payment, matching View QR / billAmountToPay. It must not encode grandTotal when the bill still has a balance due. A fully paid bill (paid > 0 and pending ~ 0) prints no payment QR.",
         "Printed POS, Normal A4 and ESC/POS bills always show Paid; Balance Due prints only when pending > 0 (PrintBillData.showPendingAmount). PrintBillData.fromBill reads paid/pending as num and, for a non-return bill stored as 0/0, prints the unpaid grand total as pending. This is print-only and never rewrites the saved bill or ledger.",
         "Printed Subtotal = products + service-charge lines + extra-charge lines (computeBillPrintTotals), so Subtotal - Discount + exclusive tax + Round off == Grand Total. Never print bill.totalAmount alone as Subtotal.",
         "Customer 'TOTAL DUE (till date)' comes from CustomerDueResolver (local customer.currentPendingAmount, read-only, no Firestore reads, no ledger writes). Walk-ins / lookup failures fall back to the bill's own pending.",
         "A long shop name must always print in full: POS PDF shrinks the font (posShopNameFontSize) with no maxLines cap; thermal falls back from double-size to full-width normal text (layoutThermalShopName).",
-        "Marathi/Hindi (Devanagari) names typed via Gboard must not print as \u25a1\u25a1\u25a1: PdfBillService warms IndicPdfTextCache and uses _t() for shop/customer/product free text so Flutter shapes the script into a PNG. English bills stay pw.Text. No Timer.periodic.",
+        "Marathi/Hindi (Devanagari) names typed via Gboard must not print as \u25a1\u25a1\u25a1: PdfBillService warms IndicPdfTextCache and uses _t() for shop/customer/product free text so Flutter shapes the script into a PNG. The POS receipt collects its texts with one probe layout (_warmPosIndic), wraps long lines (IndicPdfText.wrap) and draws them black in the bundled receipt fonts (ReceiptFont). English bills stay pw.Text. No Timer.periodic.",
         "IndicPdfTextCache must stay reachable when package:pdf runs the page build at Document.save(): generateBillPdf / generateNormalBillPdf capture the cache in a local and assign _indic = indic inside the page build closure. Never clear _indic in a finally that runs before save() \u2014 that regresses to Helvetica \u25a1\u25a1\u25a1 on Customer and other free text.",
         "Indic PNG glyphs must match surrounding pw.Text size: warm/render honor fontSize (+ weight) in the cache key; IndicPdfTextCache.text caps image height to style.fontSize * lineHeight and width to min(aspect*height, layout maxWidth) with BoxFit.contain. Never use uncapped BoxFit.fitHeight alone in a Row/Expanded \u2014 that overflows pdf Flex (childSize <= maxChildExtent) and breaks Normal A4 / Marathi bill+report save.",
         "Report/PDF generators (bill/purchase/stock/event/customer-pending/GST compliance/unified export) must use IndicPdfTable (warm + fromTextArray) or IndicPdfTextCache \u2014 never Helvetica-only pw.TableHelper.fromTextArray for cells that may contain Gboard Marathi/Hindi names (\u25a1\u25a1\u25a1).",
-        "POS/Normal bill PDF chrome labels (Customer, Mobile, Date, ITEM/QTY/RATE/AMT, Subtotal, GRAND TOTAL, PAID, Bank Details, Terms, Thank you, Scan to Pay, etc.) come from PrintBillLabels \u2190 AppLocalizations(LanguageService.currentLanguage). English string values stay identical to the prior hard-coded copy. Thermal ESC/POS stays Latin-1 English.",
+        "POS/Normal bill PDF chrome labels (Customer, Mobile, Date, ITEM/QTY/RATE/AMT, Subtotal, GRAND TOTAL, PAID, Bank Details, Terms, Thank you, Scan to Pay, etc.) come from PrintBillLabels \u2190 AppLocalizations(LanguageService.currentLanguage). English string values stay identical to the prior hard-coded copy. The POS receipt uses its own receipt* labels. Thermal ESC/POS stays Latin-1 English; Marathi/Hindi terms are skipped there because printer fonts cannot draw them.",
         "Enabled Bill Print Settings columns (built-in + custom_*) appear as real table columns on Normal A4 via BillPrintCustomColumns.visibleInvoiceTableColumns; POS PDF / ESC/POS keep custom_* as compact sub-lines under the item name. BillPrintTotals math stays unchanged.",
         "Normal A4 dynamic invoice table column widths use BillPrintColumnWidths flex (not FixedColumnWidth) so visible column count changes scale proportionally.",
-        "POS PDF, Normal A4 and ESC/POS print each line as displayQuantity × displayRate. The qty column includes the selected sell unit (2 item, 1 box, 5 ltr). A pack sale stores base qty and per-base sellingPrice, so the receipt shows pack qty and pack rate (PLIER 1 box × Rs.2000 = Rs.2000) and the footer Qty uses printedTotalQuantity. Stored subtotal, grand total, FIFO, GST and ledger amounts stay unchanged.",
+        "POS PDF, Normal A4 and ESC/POS print each line as displayQuantity × displayRate. On A4 the qty column includes the selected sell unit (2 item, 1 box, 5 ltr); on the POS receipt the qty is a number (printedQuantityText) and the unit is on the small line below. A pack sale stores base qty and per-base sellingPrice, so the receipt shows pack qty and pack rate (PLIER 1 box × Rs.2000 = Rs.2000) and the footer Qty uses printedTotalQuantity. Stored subtotal, grand total, FIFO, GST and ledger amounts stay unchanged.",
         "POS discount prints as Rs.100.00 with no trailing minus after the amount. Discount math, grand total, FIFO, GST and ledger stay unchanged."
       ],
       "anchors": [
         {
           "file": "lib/core/printing/services/pdf_bill_service.dart",
           "contains": "resolvePdfFormat"
+        },
+        {
+          "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "contains": "receiptTaxParts("
+        },
+        {
+          "file": "lib/core/printing/formatters/esc_pos_bill_formatter.dart",
+          "contains": "receiptItemDetails("
         },
         {
           "file": "lib/core/printing/services/pdf_bill_service.dart",
@@ -1540,7 +1550,7 @@
         }
       ],
       "tests": [
-        "test/regression/print_bill_data_test.dart",
+        "test/regression/pos_receipt_layout_test.dart",        "test/regression/print_bill_data_test.dart",
         "test/regression/bill_qr_amount_parity_test.dart",
         "test/regression/bill_print_totals_test.dart",
         "test/regression/bill_print_paid_pending_test.dart",
@@ -1570,7 +1580,7 @@
       "invariants": [
         "All user-facing report/invoice PDFs share ReportBrandingFooter (ensureLogoLoaded + build/below): bill report, purchase report, stock/inventory, expense (via unified export), customer pending, event/order report + A4 invoice, GST tally/compliance PDFs, unified export, and bill print Normal A4 / POS PDF.",
         "Every MultiPage report PDF places a small top-right mark via ReportBrandingFooter.withTopRightMark / topRightMark: logo and 'Visit www.cbillings.com' on one row, logo width and height equal to the visit-line label (labelFontSize / headerLogoHeight) — bill, purchase, stock/inventory, unified export, event/order report, customer pending, GST compliance and GST tally.",
-        "Footer copy is exactly 'Visit www.cbillings.com' with assets/images/app_logo.png. Footer and header marks are one row: labelFontSize 4.2pt (40% below the prior 7pt mark), logo square equal to the label height, placed at the bottom-right (footer) or top-right (header). Logo bytes load once. Thermal ESC/POS adds text-only thermalVisitLine after thank-you, right-aligned (logo optional/skipped).",
+        "Footer copy is exactly 'Visit www.cbillings.com' with assets/images/app_logo.png. Footer and header marks are one row: labelFontSize 4.2pt (40% below the prior 7pt mark), logo square equal to the label height, placed at the bottom-right (footer) or top-right (header). Logo bytes load once. The POS receipt (PDF and ESC/POS) ends with the centred text www.cbillings.com (receiptLine) and no logo.",
         "Branding is presentation-only: no BillPrintTotals, SaleReturnMath, FIFO, GST math, or CustomerTransactionOfflineController changes. IndicPdfText / IndicPdfTable paths for shop/customer/product names stay intact.",
         "No Timer.periodic and no Firestore collection .snapshots() for branding."
       ],
@@ -1609,7 +1619,7 @@
         },
         {
           "file": "lib/core/printing/formatters/esc_pos_bill_formatter.dart",
-          "contains": "_right(ReportBrandingFooter.thermalVisitLine)"
+          "contains": "_center(ReportBrandingFooter.thermalVisitLine)"
         },
         {
           "file": "lib/core/printing/services/pdf_bill_service.dart",
@@ -6444,7 +6454,7 @@
           "contains": "_buildSubunitChipsSelector"
         },
         {
-          "file": "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+          "file": "lib/features/inventory_management/presentation/widgets/add_custom_unit_sheet.dart",
           "contains": "unitKindPickerLabel"
         },
         {
@@ -6858,6 +6868,73 @@
       ]
     },
     {
+      "id": "nested-custom-units",
+      "name": "Nested custom units (Bunch \u2192 Box \u2192 Bottle \u2192 ml)",
+      "files": [
+        "lib/core/services/unit_chain.dart",
+        "lib/core/services/unit_catalog_service.dart",
+        "lib/features/inventory_management/presentation/widgets/unit_chain_fields.dart",
+        "lib/features/inventory_management/presentation/widgets/add_custom_unit_sheet.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_settings_page.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
+        "lib/features/inventory_management/domain/entities/product.dart",
+        "lib/features/product/offline/controllers/product_offline_controller.dart",
+        "lib/features/billing/presentation/pages/billing_page.dart",
+        "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+        "lib/features/quotation/presentation/widgets/quotation_products_panel.dart"
+      ],
+      "invariants": [
+        "Stock, FIFO, purchase cost and bill quantity stay in the last child unit; unitsPerPack is the full last-child count of one master. Levels only convert what is typed or shown, so ledger formulas are unchanged.",
+        "Add Custom Unit opens a drawer (AddCustomUnitSheet) that nests up to 3 units under a master with the + button. UnitDefinition.children syncs in users/{ownerId}/product_settings/units (owner and their employees only); old docs without it still load.",
+        "The Add Custom Unit drawer asks only for unit names, never a quantity; each added level is scrolled into view. Add Purchase / Add Product require every level (whole number, 2 or more) and never guess a missing one.",
+        "The second level is innerUnit/baseQtyPerInner; deeper levels are uomConversionsJson rows with level: true. No schema change.",
+        "A bill line sold in a mid level stores that level's size as unitsPerPack, so cart, print, returns and saved bills show the right quantity and rate. A mid level has its own optional sale price (salesPrice on its uomConversionsJson level row; the inner unit gets a row only when priced), set in Add Purchase, Edit Purchase and the product form; when empty it is loose price x size. The master keeps its own packSalesPrice. Cart chips, qty dialog, quick add, quotations and barcode labels all use it.",
+        "A product bought in a master added with children opens on the last child unit at billing, unless the product has another valid default sale unit.",
+        "A chain whose last child differs from the product's stock unit cannot be chosen while that product has stock.",
+        "Purchases call updateProduct with packFieldsOnly so size, colour, MRP, composition, other conversions and valid default units are not wiped."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/services/unit_chain.dart",
+          "contains": "mergeAfterPurchase"
+        },
+        {
+          "file": "lib/core/services/unit_catalog_service.dart",
+          "contains": "childrenOf"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/add_custom_unit_sheet.dart",
+          "contains": "Scrollable.ensureVisible"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_chainFitsStock"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "packFieldsOnly: true"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart",
+          "contains": "packFieldsOnly: true"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+          "contains": "packFieldsOnly: true"
+        },
+        {
+          "file": "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+          "contains": "midUnitLevels"
+        }
+      ],
+      "tests": [
+        "test/regression/nested_unit_chain_test.dart",
+        "test/regression/add_custom_unit_sheet_test.dart",
+        "test/regression/nested_unit_sale_price_test.dart"
+      ]
+    },
+    {
       "id": "nested-pack-hierarchy",
       "name": "Nested pack hierarchy (Box \u2192 Bottle \u2192 Ltr/ml)",
       "files": [
@@ -6876,7 +6953,7 @@
         "Inventory/FIFO always store base units; nested UI converts to effective unitsPerPack before processPurchase.",
         "When innerUnit/innerUnitsPerPack/baseQtyPerInner unset, single-level pack (Strip\u2192Tablet, Bag\u2192Kg) behaviour is identical to prior pack-unit-pricing.",
         "unitsPerPack persisted as effective base per outer pack (= innerUnitsPerPack \u00d7 baseQtyPerInner) so existing hasPack/toBaseQuantity keep working.",
-        "Purchase/product nested section optional: bottles per box + bottle size chips + live hint; pack price still \u20b9/Box via PackPurchasePricing.packInvoiceLineTotal.",
+        "There is no \"Box has bottles inside\" switch; new nesting is set up in Add Custom Unit. A product already saved with bottles still shows its fields: bottles per box + bottle size chips + live hint; pack price still \u20b9/Box via PackPurchasePricing.packInvoiceLineTotal.",
         "Billing sell chips: Box / Bottle / base when nested configured; Bottle uses baseQtyPerInner mid factor. No CustomerTransactionOfflineController writes; no Timer.periodic / .snapshots().",
         "Firestore compact payloads omit null nested fields."
       ],
@@ -6911,7 +6988,7 @@
         },
         {
           "file": "lib/core/localization/english.dart",
-          "contains": "nestedPackToggle"
+          "contains": "bottlesPerPackLabel"
         }
       ],
       "forbidden": [
@@ -8244,7 +8321,7 @@
         "Customer display pairing and QR push never write bills, stock, or CustomerTransactionOfflineController.",
         "Bill Settings Remote QR generates a WiFi pairing QR. The QR agent scans it once and stays connected whenever both apps are on.",
         "Enabling Remote QR in Bill Settings opens a pairing drawer that shows the WiFi pairing QR. A help icon explains downloading CB-Agent from Play Store and scanning that QR in the agent app.",
-        "Bill payment QR still uses billAmountToPay, including pending remainder on partial payments.",
+        "Bill payment QR shows the selected Received or Pending amount; pending uses billAmountToPay. Switching the amount updates the display.",
         "Event and sales order QR still uses the selected Advance, Pending, or Total amount.",
         "View QR still opens the cashier sheet. If Remote QR is on and the agent is connected, the same UPI QR is shown on the agent app.",
         "If no display is paired or the link is offline, the cashier QR sheet still opens and bill save is unchanged.",
@@ -8414,7 +8491,7 @@
         },
         {
           "file": "lib/core/theme/app_theme.dart",
-          "contains": "hintStyle: TextStyle("
+          "contains": "hintStyle: AppTextStyle("
         },
         {
           "file": "lib/features/dashboard/presentation/pages/profile_page.dart",
@@ -8757,15 +8834,16 @@
         "lib/features/authentication/presentation/pages/login.dart",
         "lib/features/gst/presentation/gst_export_actions.dart",
         "lib/main.dart",
+        "lib/features/dashboard/presentation/widgets/theme_sheet.dart",
         "lib/features/inventory_management/presentation/widgets/barcode_label_preview.dart"
       ],
       "invariants": [
-        "The in-app UI typeface is Poppins. pubspec.yaml registers family Poppins with the bundled Thin through Black roman and italic files under assets/fonts/poppins/poppins/, and ThemeData.fontFamily is Poppins.",
-        "Explicit TextStyle fontFamily values in lib/ and test/ use Poppins instead of Literata. Splash and login slogans stay TwinklingSlogan in Poppins italic w400 so the tagline treatment is unchanged.",
+        "The default in-app UI typeface is Poppins; the Theme drawer (ThemeSheet, opened with showAppFormSheet; choices are a draft until Apply theme) also offers Inter, DM Sans, Plus Jakarta, Manrope, Figtree, Nunito Sans and Rubik (AppFont, saved by ThemeService as selected_app_font). pubspec.yaml registers family Poppins with the bundled Thin through Black roman and italic files under assets/fonts/poppins/poppins/, and ThemeData.fontFamily is AppFont.current.family with Poppins as fallback for Hindi and Marathi letters.",
+        "Text with an explicit app font is written as AppTextStyle(fontFamily: 'Poppins'), never plain TextStyle, so it follows the selected font. Literata is not used. Every offered font has the rupee sign and weights 400-800. Splash and login slogans stay TwinklingSlogan in Poppins italic w400 so the tagline treatment is unchanged.",
         "Every in-app screen uses AppTheme.uiFontSize through MaterialApp MediaQuery textScaler: body text at uiTextScale (0.90), sizes above 14 shrink more, small labels never scale below 10. System accessibility text size still multiplies on top.",
         "Green text and icons use AppColors.actionBright (same as action in light, brighter in dark); AppColors.action is for fills behind white labels. Switch colors come from switchTheme, not per-screen overrides. Exceptions: event/sales order mode switch and the bills-list returns switch.",
         "GlassyBottomNavBar fill stays dark in dark theme so unselected labels are readable, and the bar is capped at 600 wide on tablets.",
-        "Printed bill PDFs keep Helvetica plus Indic PNG rasterization. Barcode sticker preview/print keeps Roboto, and the sticker preview drops uiTextScale so it stays print-accurate. GST Tally PDF rupee amounts embed Poppins Regular, which includes U+20B9.",
+        "The A4 invoice keeps Helvetica plus Indic PNG rasterization; the POS receipt uses IBM Plex Sans Condensed / Devanagari (assets/fonts/receipt). Barcode sticker preview/print keeps Roboto, and the sticker preview drops uiTextScale so it stays print-accurate. GST Tally PDF rupee amounts embed Poppins Regular, which includes U+20B9.",
         "Font swap and UI text scale are display-only: billing, ledger, FIFO, GST math, print column layout, and localization strings stay unchanged."
       ],
       "anchors": [
@@ -8819,7 +8897,8 @@
         }
       ],
       "tests": [
-        "test/regression/app_ui_font_test.dart",
+        "test/regression/theme_sheet_test.dart",        "test/regression/app_ui_font_test.dart",
+        "test/regression/app_font_choice_test.dart",
         "test/regression/splash_tagline_test.dart"
       ]
     },

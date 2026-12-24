@@ -115,7 +115,7 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
                       contentPadding: EdgeInsets.zero,
                       title: Text(
                         _l10n.showCustomerDetailsOnBill,
-                        style: const TextStyle(
+                        style: const AppTextStyle(
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w600,
                           fontSize: 14,
@@ -123,7 +123,7 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
                       ),
                       subtitle: Text(
                         _l10n.displayCustomerOnQuotation,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12,
                           color: AppColors.mutedText(context),
@@ -185,7 +185,7 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
                   children: [
                     Text(
                       title,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
                         fontSize: 16,
@@ -194,7 +194,7 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
                     ),
                     Text(
                       subtitle,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
                         color: AppColors.mutedText(context),
@@ -250,7 +250,7 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
@@ -261,7 +261,7 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 11,
                 color: AppColors.mutedText(context),

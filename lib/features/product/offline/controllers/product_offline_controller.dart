@@ -4,6 +4,8 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/import_index.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
+import '../../../../core/services/unit_catalog_service.dart' show ProductUomConversion;
+import '../../../../core/services/unit_chain.dart';
 import '../../../../core/utils/list_ordering.dart';
 import '../../../../core/utils/qty.dart';
 import '../../../inventory_management/offline/controllers/purchase_batch_offline_controller.dart';
@@ -333,6 +335,13 @@ class ProductOfflineController extends ChangeNotifier {
     String? defaultSalesUnit,
     String? uomConversionsJson,
     bool updateVariantFields = false,
+    /// With [updateVariantFields]: the caller only knows the pack (a purchase),
+    /// so size/colour/MRP/medical fields and other unit settings are kept.
+    bool packFieldsOnly = false,
+    /// Nested levels from the purchase form; null = keep the saved ones.
+    List<ProductUomConversion>? unitLevels,
+    /// Sale prices of the saved nested levels (edit purchase), by unit name.
+    Map<String, double?> levelSalesPrices = const {},
     /// When true, assign [storageLocation] even if null (clears compartment).
     bool updateStorageLocation = false,
     bool clearUnit = false,
@@ -389,7 +398,39 @@ class ProductOfflineController extends ChangeNotifier {
     );
     // Assign vertical fields directly so empty values can clear previous data
     // (copyWith treats null as "keep existing").
-    if (updateVariantFields) {
+    if (updateVariantFields && packFieldsOnly) {
+      final units = (unitsPerPack == null || unitsPerPack < 1)
+          ? 1
+          : unitsPerPack;
+      final merged = UnitChain.mergeAfterPurchase(
+        oldStockUnit: existing.unit,
+        oldPackUnit: existing.packUnit,
+        oldInnerUnit: existing.innerUnit,
+        oldBaseQtyPerInner: existing.baseQtyPerInner,
+        oldDefaultPurchaseUnit: existing.defaultPurchaseUnit,
+        oldDefaultSalesUnit: existing.defaultSalesUnit,
+        oldUomConversionsJson: existing.uomConversionsJson,
+        stockUnit: unit,
+        packUnit: packUnit,
+        unitsPerPack: units,
+        innerUnit: innerUnit,
+        innerUnitsPerPack: innerUnitsPerPack,
+        baseQtyPerInner: baseQtyPerInner,
+        levels: unitLevels,
+        levelSalesPrices: levelSalesPrices,
+        defaultSalesUnit: defaultSalesUnit,
+      );
+      updated.unit = unit;
+      updated.packUnit = packUnit;
+      updated.unitsPerPack = units;
+      updated.packSalesPrice = packSalesPrice;
+      updated.innerUnit = merged.innerUnit;
+      updated.innerUnitsPerPack = merged.innerUnitsPerPack;
+      updated.baseQtyPerInner = merged.baseQtyPerInner;
+      updated.defaultPurchaseUnit = merged.defaultPurchaseUnit;
+      updated.defaultSalesUnit = merged.defaultSalesUnit;
+      updated.uomConversionsJson = merged.uomConversionsJson;
+    } else if (updateVariantFields) {
       updated.size = size;
       updated.color = color;
       updated.mrp = mrp;

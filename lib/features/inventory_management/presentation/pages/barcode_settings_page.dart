@@ -150,7 +150,7 @@ class _BarcodeSettingsPageState extends State<BarcodeSettingsPage> {
               Expanded(
                 child: Text(
                   title,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 14,
                     fontWeight: FontWeight.w700,

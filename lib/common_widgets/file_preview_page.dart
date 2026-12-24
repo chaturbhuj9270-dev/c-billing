@@ -1042,7 +1042,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                   _previewTitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     color: AppColors.primaryText(context),
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
@@ -1055,7 +1055,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                   _previewSubtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     color: AppColors.mutedText(context),
                     fontSize: 12,
                     fontFamily: 'Poppins',
@@ -1178,7 +1178,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                 const SizedBox(width: 6),
                 Text(
                   pageChipLabel,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -1207,7 +1207,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Text(
                     '${(_zoomLevel * 100).round()}%',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -1305,7 +1305,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                   const SizedBox(height: 4),
                   Text(
                     details.amount!,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
@@ -1317,7 +1317,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                 ],
                 Text(
                   sizeLabel.isEmpty ? typeLabel : '$typeLabel · $sizeLabel',
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -1344,7 +1344,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                   : const Icon(Icons.print_rounded, size: 18),
               label: const Text(
                 'Print',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w800,
                   fontSize: 15,
@@ -1378,7 +1378,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                 widget.fileType == FilePreviewType.pdf
                     ? 'Download PDF'
                     : 'Download CSV',
-                style: const TextStyle(
+                style: const AppTextStyle(
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
@@ -1403,7 +1403,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                 icon: const Icon(Icons.qr_code_2_rounded, size: 18),
                 label: const Text(
                   'Scan QR',
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
@@ -1432,7 +1432,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               ),
               label: Text(
                 'WhatsApp',
-                style: TextStyle(
+                style: AppTextStyle(
                   color: AppTheme.paletteFF25D366,
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
@@ -1451,7 +1451,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 11,
             fontWeight: FontWeight.w600,
@@ -1461,7 +1461,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
         const SizedBox(height: 2),
         Text(
           value,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 14,
             fontWeight: FontWeight.w700,
@@ -1516,7 +1516,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                 const SizedBox(width: 6),
                 Text(
                   pageChipLabel,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -1554,7 +1554,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Text(
                       '${(_zoomLevel * 100).round()}%',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -1668,7 +1668,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
           const SizedBox(height: 20),
           Text(
             'Loading document...',
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 14,
               fontWeight: FontWeight.w600,
@@ -1678,7 +1678,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
           const SizedBox(height: 6),
           Text(
             'Please wait',
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
               color: AppColors.mutedText(context),
@@ -1707,7 +1707,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             SizedBox(height: 20),
             Text(
               'Unable to load preview',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -1717,7 +1717,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             const SizedBox(height: 8),
             Text(
               _errorMessage ?? 'An unknown error occurred',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
                 color: AppColors.mutedText(context),
@@ -1782,7 +1782,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             const SizedBox(height: 20),
             Text(
               'PDF not rendered yet',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -1792,7 +1792,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             const SizedBox(height: 8),
             Text(
               'Tap to retry rendering',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
                 color: AppColors.mutedText(context),
@@ -1919,7 +1919,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                     const SizedBox(width: 6),
                     Text(
                       '$_totalPages ${_totalPages == 1 ? 'page' : 'pages'}',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -1929,7 +1929,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                     const SizedBox(width: 10),
                     Text(
                       '·  pinch to zoom',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
@@ -2012,7 +2012,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                     _totalPages > 0
                         ? 'Page $_pagesRendered of $_totalPages'
                         : _renderingStatus,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
@@ -2025,7 +2025,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             SizedBox(height: 8),
             Text(
               'Rendering PDF...',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 11,
                 color: AppColors.mutedText(context),
@@ -2052,7 +2052,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             const SizedBox(height: 8),
             Text(
               'Failed to load page $pageNumber',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
                 color: AppColors.mutedText(context),
@@ -2124,7 +2124,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               const SizedBox(height: 8),
               Text(
                 'Page $pageNumber of $_totalPages',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 11,
                   color: AppColors.secondaryText(context),
@@ -2156,7 +2156,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             child: Center(
               child: Text(
                 'Page $pageNumber of $_totalPages',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 11,
                   color: AppColors.secondaryText(context),
@@ -2196,7 +2196,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
             const SizedBox(height: 12),
             Text(
               'Loading page $pageNumber...',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
                 color: AppColors.mutedText(context),
@@ -2213,7 +2213,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
       return Center(
         child: Text(
           'No data to display',
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 14,
             color: AppColors.mutedText(context),
@@ -2275,7 +2275,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                       children: [
                         Text(
                           widget.fileName,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -2286,7 +2286,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                         ),
                         Text(
                           '${dataRows.length} rows × $columnCount columns',
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 11,
                             color: AppColors.card(context),
@@ -2313,7 +2313,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                         const SizedBox(width: 4),
                         Text(
                           'Sheet1',
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -2389,7 +2389,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                         alignment: Alignment.center,
                         child: Text(
                           _getColumnLetter(index),
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: headerFontSize,
                             fontWeight: FontWeight.w600,
@@ -2428,7 +2428,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                       alignment: Alignment.center,
                       child: Text(
                         '${rowIndex + 1}',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: fontSize,
                           fontWeight: FontWeight.w500,
@@ -2503,7 +2503,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                                     alignment: Alignment.centerLeft,
                                     child: Text(
                                       cellData,
-                                      style: TextStyle(
+                                      style: AppTextStyle(
                                         fontFamily: 'Poppins',
                                         fontSize: fontSize,
                                         fontWeight: isHeader
@@ -2547,7 +2547,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               const SizedBox(width: 6),
               Text(
                 'Ready',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 11,
                   color: AppColors.mutedText(context),
@@ -2556,7 +2556,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
               const Spacer(),
               Text(
                 'Σ Sum: ${dataRows.length} rows',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 11,
                   color: AppColors.mutedText(context),
@@ -2686,7 +2686,7 @@ class _FilePreviewPageState extends State<FilePreviewPage>
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 11,
                     fontWeight: FontWeight.w700,

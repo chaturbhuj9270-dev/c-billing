@@ -201,7 +201,7 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
         children: [
           Text(
             group.label,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w800,
               fontSize: 13,
@@ -211,7 +211,7 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
           const Spacer(),
           Text(
             '$countLabel · ₹$amount',
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w500,
               fontSize: 12,
@@ -305,7 +305,7 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
                   isFiltered
                       ? _localizations.noMatchingPurchases
                       : widget.emptyTitle,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 20,
@@ -327,7 +327,7 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
                   isFiltered
                       ? _localizations.tryAdjustingFilters
                       : widget.emptySubtitle,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w400,
                     fontSize: 14,
@@ -368,7 +368,7 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
                         Flexible(
                           child: Text(
                           _localizations.tapToAddFirstPurchase,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.w500,
                             fontSize: 13,

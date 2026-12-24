@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../theme/app_font.dart';
 import '../theme/brand_accent.dart';
 
 // Persists and broadcasts ThemeMode + light accent palette.
@@ -8,6 +9,7 @@ class ThemeService extends ChangeNotifier {
   static const String _themeKey = 'selected_theme_mode';
   static const String _accentKey = 'selected_light_accent';
   static const String _customAccentKey = 'selected_light_accent_custom';
+  static const String _fontKey = 'selected_app_font';
   static ThemeService? _instance;
 
   ThemeMode _themeMode = ThemeMode.system;
@@ -24,6 +26,8 @@ class ThemeService extends ChangeNotifier {
   ThemeMode get themeMode => _themeMode;
 
   AppAccentPalette get accent => _accent;
+
+  AppFont get font => AppFont.current;
 
   Color get customPrimary => _customPrimary;
 
@@ -56,8 +60,8 @@ class ThemeService extends ChangeNotifier {
 
   /// Compact trailing for the flyout menu.
   String get preferencesTrailing {
-    if (isDark) return modeLabel;
-    return '$modeLabel · $accentLabel';
+    final look = isDark ? modeLabel : '$modeLabel · $accentLabel';
+    return font == AppFont.poppins ? look : '$look · ${font.label}';
   }
 
   Future<void> init() async {
@@ -65,6 +69,7 @@ class ThemeService extends ChangeNotifier {
     final stored = prefs.getString(_themeKey);
     _themeMode = _fromStorage(stored);
     _accent = AppAccentPaletteX.fromStorage(prefs.getString(_accentKey));
+    AppFont.current = AppFont.fromStorage(prefs.getString(_fontKey));
     final customValue = prefs.getInt(_customAccentKey);
     if (customValue != null) {
       _customPrimary = Color(customValue);
@@ -98,6 +103,26 @@ class ThemeService extends ChangeNotifier {
       await prefs.setInt(_customAccentKey, _customPrimary.toARGB32());
     }
     notifyListeners();
+  }
+
+  Future<void> setFont(AppFont font) async {
+    if (AppFont.current == font) return;
+    AppFont.current = font;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_fontKey, font.name);
+    notifyListeners();
+    _rebuildAllText();
+  }
+
+  /// Const text widgets do not rebuild on a theme change, so ask every widget
+  /// to rebuild once. Screens keep their state.
+  void _rebuildAllText() {
+    void visit(Element element) {
+      element.markNeedsBuild();
+      element.visitChildren(visit);
+    }
+
+    WidgetsBinding.instance.rootElement?.visitChildren(visit);
   }
 
   /// Apply mode + accent together (theme dialog Apply).

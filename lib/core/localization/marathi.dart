@@ -703,6 +703,16 @@ class MarathiLocalization {
   /// Compact pre-print QR button on the bill page (beside Print).
   static const String paymentQr = 'QR';
   static const String preparingPaymentQr = 'पेमेंट QR तयार होत आहे...';
+  static const String fontLabel = 'फॉन्ट';
+  static const String themeTitle = 'थीम';
+  static const String themeLight = 'लाइट';
+  static const String themeDark = 'डार्क';
+  static const String themeSystem = 'सिस्टम';
+  static const String themeAccentLabel = 'मुख्य रंग (लाइट मोड)';
+  static const String themeApply = 'थीम लागू करा';
+  static const String themeSampleTotal = 'एकूण रक्कम';
+  static const String receivedQrAlreadyRecorded =
+      'ही रक्कम आधीच नोंदवली आहे. नवीन पेमेंट नोंद होणार नाही.';
   static const String scanQrToPayBillAmount =
       'हा QR स्कॅन करा — पेमेंट रक्कम आधीच भरलेली आहे';
   static const String scanShopQrAndPayAmount =
@@ -2036,9 +2046,6 @@ class MarathiLocalization {
       '(पॅक × $unitsPerPack $unitLabel). बॅचसह सुरुवातीच्या स्टॉकसाठी खरेदी वापरा.';
 
   // Nested pack (Box → Bottle → Ltr/ml)
-  static const String nestedPackToggle = 'बॉक्समध्ये बाटल्या आहेत';
-  static const String nestedPackToggleHint =
-      'पर्यायी: बॉक्स → बाटली → लीटर/मि.ली. साध्या पॅकसाठी (उदा. स्ट्रिप → टॅब्लेट) बंद ठेवा.';
   static String bottlesPerPackLabel(String packLabel) =>
       'प्रति $packLabel बाटल्या';
   static const String bottleSizeLabel = 'प्रत्येक बाटलीचा आकार';
@@ -2073,7 +2080,7 @@ class MarathiLocalization {
     required String stockUnit,
     required double factor,
   }) =>
-      'खरेदी $purchaseUnit मध्ये. 1 $purchaseUnit = $factor $stockUnit. '
+      'खरेदी $purchaseUnit मध्ये. 1 $purchaseUnit = ${factor % 1 == 0 ? factor.toInt() : factor} $stockUnit. '
       'स्टॉक आणि FIFO नेहमी $stockUnit वापरतात.';
 
   static const String addCustomUnitTitle = 'कस्टम युनिट जोडा';
@@ -2084,6 +2091,26 @@ class MarathiLocalization {
       'उत्पाद आणि खरेदीवर पॅक↔उप-युनिट किंमत उघडते';
   static const String subunitRequiredLabel = 'उप-युनिट (पॅक आत)';
   static const String subunitRequiredHint = 'उदा. Bottle, Tablet, Pcs';
+  static String unitChainAddChild(String parent) =>
+      '$parent मधील युनिट जोडा';
+  static String unitChainNextUnitLabel(String parent) =>
+      '1 $parent मध्ये काय आहे?';
+  static String unitChainQtyLabel(String child, String parent) =>
+      '1 $parent मध्ये किती $child';
+  static String unitChainStockHint(String unit) =>
+      'स्टॉक आणि विक्री $unit मध्ये मोजली जाते';
+  static String unitChainSalePriceHint(String unit) =>
+      'प्रत्येक युनिटची किंमत लिहा. मधले युनिट रिकामे ठेवल्यास त्याची किंमत $unit च्या किमतीवरून काढली जाईल.';
+  static String unitChainLastIsMaster(String unit) =>
+      '$unit हे मास्टर युनिट आहे. + दाबून त्यातील युनिट जोडा.';
+  static String unitChainStockMismatch(String stockUnit, String newUnit) =>
+      'या उत्पादनाचा स्टॉक सध्या $stockUnit मध्ये मोजलेला आहे. तो स्टॉक संपल्यावरच $newUnit असलेले युनिट निवडता येईल.';
+  static const String unitChainQtyAtPurchase =
+      'प्रमाण खरेदी करताना प्रत्येक उत्पादनासाठी भरले जाईल.';
+  static const String unitChainEnterAll =
+      'प्रत्येक प्रमाण भरा (2 किंवा अधिक)';
+  static const String unitChainDuplicate =
+      'प्रत्येक पातळीचे युनिट वेगळे असावे';
   static const String subunitRequiredHelp =
       'मास्टर युनिटसाठी आवश्यक. यादीत नसल्यास जोडले जाईल.';
   static const String pleaseEnterUnitName = 'कृपया युनिट नाव प्रविष्ट करा';
@@ -2183,6 +2210,24 @@ class MarathiLocalization {
   static const String pdfBillPatientColon = 'रुग्ण: ';
   static const String pdfBillDoctorColon = 'डॉक्टर: ';
   static const String pdfBillRxColon = 'Rx क्र: ';
+
+  // POS receipt (feature: print-formats)
+  static const String receiptBill = 'बिल:';
+  static const String receiptItems = 'वस्तू';
+  static const String receiptItem = 'वस्तू';
+  static const String receiptQty = 'प्रमाण';
+  static const String receiptRate = 'दर';
+  static const String receiptTotal = 'एकूण';
+  static const String receiptPaid = 'भरले';
+  static const String receiptBalanceDue = 'थकबाकी (या बिलाची)';
+  static const String receiptPreviousDue = 'मागील थकबाकी';
+  static const String receiptTotalDue = 'एकूण थकबाकी (आजपर्यंत)';
+  static const String receiptTaxable = 'करपात्र';
+  static const String receiptPricesIncludeGst = 'किंमतींमध्ये GST समाविष्ट';
+  static const String receiptDlNo = 'D.L. क्र: ';
+  static const String receiptAcPrefix = 'खाते: ';
+  static const String receiptScanToPay = 'स्कॅन करून पैसे भरा';
+  static const String receiptVisitAgain = 'पुन्हा भेट द्या';
   static String expiredStockCannotSell(String name) =>
       'कालबाह्य स्टॉक विकता येत नाही: $name';
   static String allStockExpired(String name) =>

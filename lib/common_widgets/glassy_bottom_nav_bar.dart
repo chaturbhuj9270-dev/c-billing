@@ -478,7 +478,7 @@ class _GlassyNavItemButton extends StatelessWidget {
                     item.label,
                     textAlign: TextAlign.center,
                     maxLines: 1,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       color: color,
                       fontSize: 10,
                       letterSpacing: 0.3,

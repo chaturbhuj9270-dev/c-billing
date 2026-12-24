@@ -166,7 +166,7 @@ class AppTopBar extends StatelessWidget {
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   softWrap: true,
-                                  style: const TextStyle(
+                                  style: const AppTextStyle(
                                     color: AppTheme.white,
                                     fontSize: 18,
                                     height: 1.15,
@@ -180,7 +180,7 @@ class AppTopBar extends StatelessWidget {
                                     subtitle!,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       color: AppTheme.white.withValues(
                                         alpha: 0.7,
                                       ),
@@ -246,7 +246,7 @@ class AppTopBar extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         color: AppColors.primaryText(context),
                         fontSize: 18,
                         height: 1.15,
@@ -260,7 +260,7 @@ class AppTopBar extends StatelessWidget {
                       subtitle!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         color: AppColors.mutedText(context),
                         fontSize: 12,
                         height: 1.2,

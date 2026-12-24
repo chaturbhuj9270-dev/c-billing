@@ -6,6 +6,7 @@ import 'package:c_billing/core/services/purchase_settings_service.dart';
 import 'package:c_billing/core/services/gst_mode_resolver.dart';
 import 'package:c_billing/core/services/gst_settings_service.dart';
 import 'package:c_billing/core/services/product_settings_service.dart';
+import 'package:c_billing/core/services/unit_chain.dart';
 import 'package:c_billing/core/services/pack_unit_conversion.dart';
 import 'package:c_billing/core/services/unit_catalog_service.dart';
 import 'package:c_billing/core/utils/qty.dart';
@@ -49,6 +50,7 @@ import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:uuid/uuid.dart';
+import '../widgets/unit_chain_fields.dart';
 
 class PurchasePage extends StatefulWidget {
   final bool isEmbedded;
@@ -102,6 +104,9 @@ class _PurchasePageState extends State<PurchasePage>
   String? _purchasePackUnit;
   /// Empty until the shopkeeper enters items-in-pack (never auto-fill 10/50).
   final _unitsPerPackController = TextEditingController();
+
+  /// Quantities for a nested master (Bunch → Box → Bottle → ml).
+  final _chainForm = UnitChainForm();
 
   /// Nested pack (Box → Bottle → Ltr/ml). Off = single-level Strip→Tablet behaviour.
   bool _useNestedPack = false;
@@ -504,7 +509,7 @@ class _PurchasePageState extends State<PurchasePage>
                     const SizedBox(height: 14),
                     Text(
                       _localizations.productPricesGstSetOnPurchaseHint,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
                         color: AppColors.mutedText(sheetContext),
@@ -603,7 +608,7 @@ class _PurchasePageState extends State<PurchasePage>
           children: [
             Text(
               label,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppColors.secondaryText(context),
@@ -620,7 +625,7 @@ class _PurchasePageState extends State<PurchasePage>
           keyboardType: keyboardType,
           maxLength: maxLength,
           onChanged: onChanged,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w500,
             color: AppColors.primaryText(context),
@@ -628,7 +633,7 @@ class _PurchasePageState extends State<PurchasePage>
           decoration: InputDecoration(
             hintText: hint,
             counterText: '',
-            hintStyle: TextStyle(
+            hintStyle: AppTextStyle(
               color: AppColors.mutedText(context),
               fontFamily: 'Poppins',
             ),
@@ -674,7 +679,7 @@ class _PurchasePageState extends State<PurchasePage>
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
             color: AppColors.secondaryText(context),
@@ -709,7 +714,7 @@ class _PurchasePageState extends State<PurchasePage>
                             hasValue ? value : placeholder,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 14,
                               fontWeight: FontWeight.w500,
@@ -956,7 +961,7 @@ class _PurchasePageState extends State<PurchasePage>
                     currentValue ??
                         column.placeholder ??
                         'Select ${column.name.toLowerCase()}',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       color: currentValue != null
                           ? AppColors.primaryText(context)
@@ -967,7 +972,7 @@ class _PurchasePageState extends State<PurchasePage>
                 ),
                 Text(
                   column.name + (column.isRequired ? ' *' : ''),
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     color: AppColors.mutedText(context),
                     fontSize: 12,
@@ -996,7 +1001,7 @@ class _PurchasePageState extends State<PurchasePage>
               value: currentValue,
               hint: Text(
                 column.placeholder ?? 'Select ${column.name.toLowerCase()}',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   color: AppColors.mutedText(context),
                   fontSize: 14,
@@ -1009,7 +1014,7 @@ class _PurchasePageState extends State<PurchasePage>
                   value: option,
                   child: Text(
                     option,
-                    style: const TextStyle(
+                    style: const AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 14,
                     ),
@@ -1047,7 +1052,7 @@ class _PurchasePageState extends State<PurchasePage>
               Expanded(
                 child: Text(
                   column.name + (column.isRequired ? ' *' : ''),
-                  style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
+                  style: const AppTextStyle(fontFamily: 'Poppins', fontSize: 14),
                 ),
               ),
               Switch(
@@ -1091,7 +1096,7 @@ class _PurchasePageState extends State<PurchasePage>
             ),
             title: Text(
               _localizations.selectSupplier,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 color: AppColors.accent(context),
@@ -1134,7 +1139,7 @@ class _PurchasePageState extends State<PurchasePage>
                         ? Center(
                             child: Text(
                               _localizations.noSuppliersFound,
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 color: AppColors.mutedText(context),
                                 fontFamily: 'Poppins',
                               ),
@@ -1153,7 +1158,7 @@ class _PurchasePageState extends State<PurchasePage>
                                 ),
                                 title: Text(
                                   supplier['fullName'] ?? '',
-                                  style: const TextStyle(
+                                  style: const AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontSize: 14,
                                   ),
@@ -1248,7 +1253,7 @@ class _PurchasePageState extends State<PurchasePage>
                     controller: _productSearchController,
                     decoration: InputDecoration(
                       hintText: _localizations.searchByProduct,
-                      hintStyle: TextStyle(
+                      hintStyle: AppTextStyle(
                         color: AppColors.mutedText(context),
                         fontFamily: 'Poppins',
                       ),
@@ -1293,7 +1298,7 @@ class _PurchasePageState extends State<PurchasePage>
                                   _productSearchController.text.isEmpty
                                       ? _localizations.noProductsAvailable
                                       : _localizations.noProductsFound,
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     color: AppColors.mutedText(context),
                                     fontSize: 15,
                                     fontFamily: 'Poppins',
@@ -1403,7 +1408,7 @@ class _PurchasePageState extends State<PurchasePage>
                                         children: [
                                           Text(
                                             product.name,
-                                            style: TextStyle(
+                                            style: AppTextStyle(
                                               fontFamily: 'Poppins',
                                               fontWeight: FontWeight.w600,
                                               fontSize: 15,
@@ -1564,7 +1569,7 @@ class _PurchasePageState extends State<PurchasePage>
                         children: [
                           Text(
                             _localizations.selectSupplier,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
                               fontFamily: 'Poppins',
@@ -1573,7 +1578,7 @@ class _PurchasePageState extends State<PurchasePage>
                           ),
                           Text(
                             '${_suppliers.length} suppliers available',
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontSize: 13,
                               color: AppColors.mutedText(context),
                               fontFamily: 'Poppins',
@@ -1613,7 +1618,7 @@ class _PurchasePageState extends State<PurchasePage>
                     controller: _supplierSearchController,
                     decoration: InputDecoration(
                       hintText: _localizations.searchBySupplier,
-                      hintStyle: TextStyle(
+                      hintStyle: AppTextStyle(
                         color: AppColors.mutedText(context),
                         fontFamily: 'Poppins',
                       ),
@@ -1658,7 +1663,7 @@ class _PurchasePageState extends State<PurchasePage>
                                   _supplierSearchController.text.isEmpty
                                       ? _localizations.noSuppliersAvailable
                                       : _localizations.noSuppliersFound,
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     color: AppColors.mutedText(context),
                                     fontSize: 15,
                                     fontFamily: 'Poppins',
@@ -1738,7 +1743,7 @@ class _PurchasePageState extends State<PurchasePage>
                                     Expanded(
                                       child: Text(
                                         supplier['fullName'],
-                                        style: const TextStyle(
+                                        style: const AppTextStyle(
                                           fontFamily: 'Poppins',
                                           fontWeight: FontWeight.w600,
                                           fontSize: 15,
@@ -1785,6 +1790,7 @@ class _PurchasePageState extends State<PurchasePage>
   /// Whole units inside one pack (50 Kg/Bag, 10 Tablet/Strip).
   /// Nested: bottles × base per bottle → effective base per outer pack.
   int _parseUnitsPerPack() {
+    if (_chainForm.isActive) return _chainForm.fields?.unitsPerPack ?? 1;
     if (_useNestedPack) {
       final nested = _nestedPackFactors();
       if (nested != null) {
@@ -1839,7 +1845,44 @@ class _PurchasePageState extends State<PurchasePage>
     }
   }
 
+  List<UnitChainStep>? _savedChain(Product? product, String? packUnit) {
+    if (product == null ||
+        !PurchaseSettingsService.unitNamesMatch(
+          product.packUnit ?? '',
+          packUnit ?? '',
+        )) {
+      return null;
+    }
+    return UnitChain.fromProduct(
+      stockUnit: product.unit,
+      packUnit: product.packUnit,
+      unitsPerPack: product.unitsPerPack,
+      innerUnit: product.innerUnit,
+      innerUnitsPerPack: product.innerUnitsPerPack,
+      baseQtyPerInner: product.baseQtyPerInner,
+      uomConversionsJson: product.uomConversionsJson,
+      catalogChildren: UnitCatalogService.instance.childrenOf(packUnit),
+    );
+  }
+
+  /// Stock already counted in one unit must never be re-read in another.
+  bool _chainFitsStock(Product? product, List<UnitChainStep> chain) {
+    final stockUnit = product?.unit?.trim() ?? '';
+    return product == null ||
+        product.currentStock <= 0 ||
+        stockUnit.isEmpty ||
+        PurchaseSettingsService.unitNamesMatch(stockUnit, chain.last.unit);
+  }
+
+  void _useChain(List<UnitChainStep> chain) {
+    _clearNestedPackFields();
+    _unitsPerPackController.clear();
+    _chainForm.load(chain);
+    _selectedUnit = chain.last.unit;
+  }
+
   void _clearNestedPackFields() {
+    _chainForm.clear();
     _useNestedPack = false;
     _innerUnit = 'Bottle';
     _innerUnitsPerPackController.clear();
@@ -2100,6 +2143,14 @@ class _PurchasePageState extends State<PurchasePage>
       innerUnitsPerPack: product.innerUnitsPerPack,
       baseQtyPerInner: product.baseQtyPerInner,
     );
+    final savedChain = _savedChain(product, packUnit);
+    if (savedChain != null &&
+        preferred.toLowerCase() == packUnit!.toLowerCase()) {
+      _buyAsPack = true;
+      _purchasePackUnit = packUnit;
+      _useChain(savedChain);
+      return;
+    }
     if (product.hasPackSell &&
         packUnit != null &&
         packUnit.isNotEmpty &&
@@ -2138,6 +2189,13 @@ class _PurchasePageState extends State<PurchasePage>
         _unitsPerPackController.clear();
       } else {
         _unitsPerPackController.text = packSel.unitsPerPackText;
+      }
+      // Product created directly in a nested master, never purchased yet.
+      final chain = UnitCatalogService.instance.childrenOf(_purchasePackUnit);
+      if (!product.hasPackSell &&
+          chain.length > 1 &&
+          _chainFitsStock(product, chain)) {
+        _useChain(chain);
       }
       return;
     }
@@ -2224,6 +2282,26 @@ class _PurchasePageState extends State<PurchasePage>
   }
 
   void _onPurchaseUnitSelected(String unit) {
+    _alternatePurchaseUnit = null;
+    _alternateFactorToStock = 1;
+    // Buying one level of a saved chain (3 Box of a Bunch product): convert to
+    // stock units and leave the product's own chain untouched.
+    final product = _selectedProduct;
+    final level = product == null
+        ? null
+        : UnitChain.levelFor(product.midUnitLevels, unit);
+    if (level != null) {
+      _selectPurchasePackUnit(null);
+      setState(() {
+        _selectedUnit = product!.unit;
+        _alternatePurchaseUnit = level.unit;
+        _alternateFactorToStock = level.factor.toDouble();
+        _priceController.text = product.purchasePrice > 0
+            ? MoneyFormat.amount(product.purchasePrice * level.factor)
+            : '';
+      });
+      return;
+    }
     if (PackUnitConversion.isKnownPackUnit(unit)) {
       _selectPurchasePackUnit(unit);
       return;
@@ -2234,8 +2312,32 @@ class _PurchasePageState extends State<PurchasePage>
   }
 
   void _selectPurchasePackUnit(String? packUnit) {
+    // Choosing the same nested master again keeps the typed quantities.
+    if (_buyAsPack &&
+        _chainForm.isActive &&
+        PurchaseSettingsService.unitNamesMatch(
+          packUnit ?? '',
+          _purchasePackUnit ?? '',
+        )) {
+      return;
+    }
     final product = _selectedProduct;
     final previousBuyAsPack = _buyAsPack;
+    final chain = packUnit == null
+        ? const <UnitChainStep>[]
+        : (_savedChain(product, packUnit) ??
+              UnitCatalogService.instance.childrenOf(packUnit));
+    if (chain.length > 1 && !_chainFitsStock(product, chain)) {
+      GlassyToast.show(
+        context,
+        _localizations.unitChainStockMismatch(
+          product!.unit!.trim(),
+          chain.last.unit,
+        ),
+        kind: GlassyToastKind.warning,
+      );
+      return;
+    }
 
     setState(() {
       if (packUnit == null) {
@@ -2272,6 +2374,34 @@ class _PurchasePageState extends State<PurchasePage>
             _selectedUnit = suggested;
           }
         }
+        if (chain.length > 1) {
+          _useChain(chain);
+        } else {
+          // Bottle fields belong only to a product already saved that way.
+          final ownPack =
+              product != null &&
+              PurchaseSettingsService.unitNamesMatch(
+                product.packUnit ?? '',
+                packUnit,
+              );
+          if (ownPack && product.hasNestedPack) {
+            _chainForm.clear();
+            _applyNestedFromProduct(product);
+            _selectedUnit = product.unit?.trim() ?? _selectedUnit;
+          } else {
+            _clearNestedPackFields();
+          }
+          // Shop's usual count for a one-level custom master.
+          final usual = chain.isEmpty ? null : chain.single.qty;
+          if (usual != null &&
+              _unitsPerPackController.text.isEmpty &&
+              PurchaseSettingsService.unitNamesMatch(
+                chain.single.unit,
+                _selectedUnit ?? '',
+              )) {
+            _unitsPerPackController.text = '$usual';
+          }
+        }
       }
 
       if (_buyAsPack) {
@@ -2299,6 +2429,13 @@ class _PurchasePageState extends State<PurchasePage>
       }
     });
   }
+
+  /// Billing opens on the last child unit for masters added with children.
+  String? _chainSalesUnit(String? packUnit, String stockUnit) =>
+      _chainForm.isActive ||
+          UnitCatalogService.instance.childrenOf(packUnit).isNotEmpty
+      ? stockUnit
+      : null;
 
   Future<void> _processPurchase() async {
     if (_selectedProduct == null) {
@@ -2345,8 +2482,10 @@ class _PurchasePageState extends State<PurchasePage>
     final unitsPerPack = PackUnitConversion.normalizeUnitsPerPack(
       _parseUnitsPerPack(),
     );
+    final chainFields = _buyAsPack ? _chainForm.fields : null;
     final nestedOk = !_useNestedPack || _nestedPackFactors() != null;
     final singleLevelMissing = !_useNestedPack &&
+        !_chainForm.isActive &&
         (unitsPerPackRaw.isEmpty || unitsPerPack <= 1);
     if (_buyAsPack &&
         purchasePackUnit != null &&
@@ -2354,7 +2493,9 @@ class _PurchasePageState extends State<PurchasePage>
         (!nestedOk || singleLevelMissing || unitsPerPack <= 1)) {
       GlassyToast.show(
         context,
-        _useNestedPack
+        _chainForm.isActive
+            ? _localizations.unitChainEnterAll
+            : _useNestedPack
             ? _localizations.nestedPackEnterHint(
                 packLabel: purchasePackUnit,
                 innerUnit: _innerUnit,
@@ -2410,6 +2551,10 @@ class _PurchasePageState extends State<PurchasePage>
             packSale: enteredPackOrUnitSales,
             packPurchase: packPurchasePrice!,
             unitSale: enteredUnitSales,
+            unitPurchase: enteredPrice,
+          ) ||
+          !SalePricePolicy.areLevelSalesAboveCost(
+            levels: chainFields?.levels ?? const [],
             unitPurchase: enteredPrice,
           )) {
         GlassyToast.warning(
@@ -2577,9 +2722,11 @@ class _PurchasePageState extends State<PurchasePage>
         packUnit: buyingAsPack ? purchasePackUnit : null,
         storageLocation: locationValue,
         customFieldsJson: customFieldsJson,
-        innerUnit: nested != null ? _innerUnit : null,
-        innerUnitsPerPack: nested?.innerCount,
-        baseQtyPerInner: nested?.basePerInner,
+        innerUnit: nested != null ? _innerUnit : chainFields?.innerUnit,
+        innerUnitsPerPack: nested?.innerCount ?? chainFields?.innerUnitsPerPack,
+        baseQtyPerInner: nested?.basePerInner ?? chainFields?.baseQtyPerInner,
+        unitLevels: chainFields?.levels ?? const [],
+        defaultSalesUnit: _chainSalesUnit(purchasePackUnit, stockUnit),
       );
       if (mounted) Navigator.of(context).pop(line);
       return;
@@ -2664,12 +2811,17 @@ class _PurchasePageState extends State<PurchasePage>
               packUnit: purchasePackUnit,
               unitsPerPack: unitsPerPack,
               packSalesPrice: packSalesPrice,
-              innerUnit: nested != null ? _innerUnit : null,
-              innerUnitsPerPack: nested?.innerCount,
-              baseQtyPerInner: nested?.basePerInner,
+              innerUnit: nested != null ? _innerUnit : chainFields?.innerUnit,
+              innerUnitsPerPack:
+                  nested?.innerCount ?? chainFields?.innerUnitsPerPack,
+              baseQtyPerInner:
+                  nested?.basePerInner ?? chainFields?.baseQtyPerInner,
+              unitLevels: chainFields?.levels ?? const [],
+              defaultSalesUnit: _chainSalesUnit(purchasePackUnit, stockUnit),
               storageLocation: locationValue,
               customFieldsJson: customFieldsJson,
               updateVariantFields: true,
+              packFieldsOnly: true,
               updateStorageLocation: true,
             );
           } else {
@@ -2779,6 +2931,7 @@ class _PurchasePageState extends State<PurchasePage>
     _batchNumberController.dispose();
     _storageLocationController.dispose();
     _unitsPerPackController.dispose();
+    _chainForm.clear();
     _innerUnitsPerPackController.dispose();
     _customBottleSizeController.dispose();
     _unitSalesPriceController.dispose();
@@ -3010,7 +3163,7 @@ class _PurchasePageState extends State<PurchasePage>
                     tax.isGstApplied
                         ? 'Invoice total'
                         : _localizations.totalAmount,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontSize: 12,
                       fontFamily: 'Poppins',
                       color: AppColors.mutedText(context),
@@ -3018,7 +3171,7 @@ class _PurchasePageState extends State<PurchasePage>
                   ),
                   Text(
                     MoneyFormat.rupee(total),
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
                       fontFamily: 'Poppins',
@@ -3028,7 +3181,7 @@ class _PurchasePageState extends State<PurchasePage>
                   if (breakdown != null)
                     Text(
                       breakdown,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontSize: 11,
                         fontFamily: 'Poppins',
                         color: AppColors.mutedText(context),
@@ -3121,7 +3274,7 @@ class _PurchasePageState extends State<PurchasePage>
         const SizedBox(width: 10),
         Text(
           title,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
             fontFamily: 'Poppins',
@@ -3149,7 +3302,7 @@ class _PurchasePageState extends State<PurchasePage>
           const SizedBox(height: 6),
           Text(
             'Tap to choose from stock, or add a new item',
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 12,
               fontFamily: 'Poppins',
               color: AppColors.mutedText(context),
@@ -3196,7 +3349,7 @@ class _PurchasePageState extends State<PurchasePage>
                                   _selectedProduct!.name,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w700,
                                     fontFamily: 'Poppins',
@@ -3207,7 +3360,7 @@ class _PurchasePageState extends State<PurchasePage>
                                 Text(
                                   'In stock: ${_selectedProduct!.currentStock}'
                                   '${_selectedProduct!.companyName.isNotEmpty ? ' • ${_selectedProduct!.companyName}' : ''}',
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontSize: 12,
                                     fontFamily: 'Poppins',
                                     color: AppColors.mutedText(context),
@@ -3217,7 +3370,7 @@ class _PurchasePageState extends State<PurchasePage>
                             )
                           : Text(
                               'Select product',
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                                 fontFamily: 'Poppins',
@@ -3306,7 +3459,7 @@ class _PurchasePageState extends State<PurchasePage>
                         });
                       },
                       selectedColor: AppColors.action(context),
-                      labelStyle: TextStyle(
+                      labelStyle: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.w600,
                         color: quantity == q
@@ -3329,11 +3482,13 @@ class _PurchasePageState extends State<PurchasePage>
                 ? _localizations.masterUnitPurchaseLabel
                 : _localizations.measurementUnit,
             options: _purchaseUnitChipOptions,
-            selectedValue: _buyAsPack ? _purchasePackUnit : _selectedUnit,
+            selectedValue: _buyAsPack
+                ? _purchasePackUnit
+                : (_alternatePurchaseUnit ?? _selectedUnit),
             onSelected: _onPurchaseUnitSelected,
             icon: Icons.straighten_rounded,
           ),
-          if (_buyAsPack) ...[
+          if (_buyAsPack && !_chainForm.isActive) ...[
             const SizedBox(height: 12),
             _buildUnitDropdown(
               label: _localizations.subunitPurchaseLabel(
@@ -3368,7 +3523,7 @@ class _PurchasePageState extends State<PurchasePage>
           const SizedBox(height: 6),
           Text(
             'Required for supplier ledger & stock batches',
-            style: TextStyle(
+            style: AppTextStyle(
               fontSize: 12,
               fontFamily: 'Poppins',
               color: AppColors.mutedText(context),
@@ -3413,7 +3568,7 @@ class _PurchasePageState extends State<PurchasePage>
                   ),
                   Text(
                     '(${_localizations.optional})',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontSize: 12,
                       fontFamily: 'Poppins',
                       color: AppColors.mutedText(context),
@@ -3496,7 +3651,7 @@ class _PurchasePageState extends State<PurchasePage>
                   const SizedBox(height: 14),
                   Text(
                     _localizations.notes,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       fontFamily: 'Poppins',
@@ -3507,13 +3662,13 @@ class _PurchasePageState extends State<PurchasePage>
                   TextField(
                     controller: _notesController,
                     maxLines: 3,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       color: AppColors.primaryText(context),
                     ),
                     decoration: InputDecoration(
                       hintText: _localizations.addNotesAboutPurchase,
-                      hintStyle: TextStyle(
+                      hintStyle: AppTextStyle(
                         color: AppColors.mutedText(context),
                         fontFamily: 'Poppins',
                       ),
@@ -3575,7 +3730,7 @@ class _PurchasePageState extends State<PurchasePage>
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
             fontFamily: 'Poppins',
@@ -3613,7 +3768,7 @@ class _PurchasePageState extends State<PurchasePage>
                                 hasValue ? value : placeholder,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,
@@ -3627,7 +3782,7 @@ class _PurchasePageState extends State<PurchasePage>
                                   subtitle,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontSize: 11,
                                     color: AppColors.mutedText(context),
@@ -3693,7 +3848,7 @@ class _PurchasePageState extends State<PurchasePage>
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
             fontFamily: 'Poppins',
@@ -3722,7 +3877,7 @@ class _PurchasePageState extends State<PurchasePage>
                       dateStr,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                         fontFamily: 'Poppins',
@@ -3789,7 +3944,7 @@ class _PurchasePageState extends State<PurchasePage>
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
             fontFamily: 'Poppins',
@@ -3801,7 +3956,7 @@ class _PurchasePageState extends State<PurchasePage>
           controller: controller,
           keyboardType: keyboardType,
           onChanged: onChanged,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w500,
             fontSize: 14,
@@ -3809,7 +3964,7 @@ class _PurchasePageState extends State<PurchasePage>
           ),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(
+            hintStyle: AppTextStyle(
               color: AppColors.mutedText(context),
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w500,
@@ -3861,7 +4016,7 @@ class _PurchasePageState extends State<PurchasePage>
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
             fontFamily: 'Poppins',
@@ -3897,7 +4052,7 @@ class _PurchasePageState extends State<PurchasePage>
                       hasValue ? selected : _localizations.selectUnit,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
@@ -3934,7 +4089,7 @@ class _PurchasePageState extends State<PurchasePage>
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
             fontFamily: 'Poppins',
@@ -3978,7 +4133,7 @@ class _PurchasePageState extends State<PurchasePage>
                         const SizedBox(width: 6),
                         Text(
                           displayLabel,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                             fontFamily: 'Poppins',
@@ -4063,55 +4218,30 @@ class _PurchasePageState extends State<PurchasePage>
           const SizedBox(height: 16),
           if (showPackPricing) ...[
             // Master/subunit flow: units-per-master → ₹/master → auto ₹/subunit
-            // → sale master + sale subunit. Nested pack toggle stays optional.
+            // → sale master + sale subunit.
             Text(
               _localizations.packPricingStepsHint(
                 packLabel: packLabel,
                 unitLabel: unitLabel,
               ),
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
                 color: AppColors.mutedText(context),
               ),
             ),
             const SizedBox(height: 12),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                _localizations.nestedPackToggle,
-                style: const TextStyle(
-                  fontFamily: 'Poppins',
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                ),
-              ),
-              subtitle: Text(
-                _localizations.nestedPackToggleHint,
-                style: TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 12,
-                  color: AppColors.mutedText(context),
-                ),
-              ),
-              value: _useNestedPack,
-              onChanged: (on) {
-                setState(() {
-                  _useNestedPack = on;
-                  if (!on) {
-                    _innerUnitsPerPackController.clear();
-                    _bottleSizeChip = '1ltr';
-                    _customBottleSizeController.clear();
-                  } else {
-                    _innerUnit = _localizations.innerUnitBottle;
-                    _unitsPerPackController.clear();
-                  }
+            if (_chainForm.isActive) ...[
+              UnitChainFieldsView(
+                master: packLabel,
+                form: _chainForm,
+                localizations: _localizations,
+                onChanged: () {
                   _syncBasePurchaseFromPack();
-                });
-                _calculateTotal();
-              },
-            ),
-            if (_useNestedPack) ...[
+                  _calculateTotal();
+                },
+              ),
+            ] else if (_useNestedPack) ...[
               const SizedBox(height: 8),
               _buildTextField(
                 controller: _innerUnitsPerPackController,
@@ -4129,7 +4259,7 @@ class _PurchasePageState extends State<PurchasePage>
               const SizedBox(height: 12),
               Text(
                 _localizations.bottleSizeLabel,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   fontFamily: 'Poppins',
@@ -4161,7 +4291,7 @@ class _PurchasePageState extends State<PurchasePage>
                         _calculateTotal();
                       },
                       selectedColor: AppColors.action(context),
-                      labelStyle: TextStyle(
+                      labelStyle: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.w600,
                         color: _bottleSizeChip == opt.$1
@@ -4230,7 +4360,7 @@ class _PurchasePageState extends State<PurchasePage>
                     bottleSizeLabel: nested.sizeLabel,
                   );
                 }(),
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 12,
                   color: AppColors.mutedText(context),
@@ -4288,6 +4418,8 @@ class _PurchasePageState extends State<PurchasePage>
                       packCost: packCost,
                       unitCost: enteredPrice,
                     )
+                  : _chainForm.isActive
+                  ? _localizations.unitChainEnterAll
                   : (_useNestedPack
                       ? _localizations.nestedPackEnterHint(
                           packLabel: packLabel,
@@ -4297,36 +4429,45 @@ class _PurchasePageState extends State<PurchasePage>
                           unitLabel: unitLabel,
                           packLabel: packLabel,
                         )),
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
                 color: AppColors.mutedText(context),
               ),
             ),
             const SizedBox(height: 12),
-            Row(
+            PriceFieldGrid(
               children: [
-                Expanded(
-                  child: _buildPriceField(
-                    controller: _salesPriceController,
-                    label: _localizations.salePricePerPack(packLabel),
-                    hint: '0.00',
-                  ),
+                _buildPriceField(
+                  controller: _salesPriceController,
+                  label: _localizations.salePricePerPack(packLabel),
+                  hint: '0.00',
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildPriceField(
-                    controller: _unitSalesPriceController,
-                    label: _localizations.salePricePerUnitLoose(unitLabel),
-                    hint: '0.00',
+                for (final m in _chainForm.middlePrices)
+                  _buildPriceField(
+                    controller: m.price,
+                    label: _localizations.salePricePerPack(m.unit),
+                    hint: _chainForm.autoPrice(
+                      m.unit,
+                      _unitSalesPriceController.text,
+                    ),
                   ),
+                _buildPriceField(
+                  controller: _unitSalesPriceController,
+                  label: _localizations.salePricePerUnitLoose(unitLabel),
+                  hint: '0.00',
+                  onChanged: _chainForm.isActive
+                      ? (_) => setState(() {})
+                      : null,
                 ),
               ],
             ),
             const SizedBox(height: 8),
             Text(
-              _localizations.packSalePricesEnterHint,
-              style: TextStyle(
+              _chainForm.isActive
+                  ? _localizations.unitChainSalePriceHint(unitLabel)
+                  : _localizations.packSalePricesEnterHint,
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 12,
                 color: AppColors.mutedText(context),
@@ -4364,7 +4505,7 @@ class _PurchasePageState extends State<PurchasePage>
                   stockUnit: unitLabel,
                   factor: _alternateFactorToStock,
                 ),
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 12,
                   color: AppColors.mutedText(context),
@@ -4378,7 +4519,7 @@ class _PurchasePageState extends State<PurchasePage>
               contentPadding: EdgeInsets.zero,
               title: Text(
                 _localizations.applyGst,
-                style: const TextStyle(
+                style: const AppTextStyle(
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w600,
                   fontSize: 14,
@@ -4388,7 +4529,7 @@ class _PurchasePageState extends State<PurchasePage>
                 _purchaseHsnCode != null && _purchaseHsnCode!.isNotEmpty
                     ? 'HSN $_purchaseHsnCode'
                     : _localizations.applyGstHint,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 12,
                   color: AppColors.mutedText(context),
@@ -4407,7 +4548,7 @@ class _PurchasePageState extends State<PurchasePage>
                   contentPadding: EdgeInsets.zero,
                   title: Text(
                     _localizations.excludeGstToggle,
-                    style: const TextStyle(
+                    style: const AppTextStyle(
                       fontFamily: 'Poppins',
                       fontWeight: FontWeight.w600,
                       fontSize: 14,
@@ -4415,7 +4556,7 @@ class _PurchasePageState extends State<PurchasePage>
                   ),
                   subtitle: Text(
                     _localizations.excludeGstToggleHint,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 12,
                       color: AppColors.mutedText(context),
@@ -4434,7 +4575,7 @@ class _PurchasePageState extends State<PurchasePage>
                   _purchaseGstMode == GstMode.includeGst
                       ? _localizations.includingGstPurchaseHint
                       : _localizations.excludingGstPurchaseHint,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 11,
                     color: AppColors.mutedText(context),
@@ -4448,7 +4589,7 @@ class _PurchasePageState extends State<PurchasePage>
                     ChoiceChip(
                       label: Text(
                         _localizations.excludingGst,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12,
                           fontWeight: _purchaseGstMode == GstMode.excludeGst
@@ -4464,7 +4605,7 @@ class _PurchasePageState extends State<PurchasePage>
                     ChoiceChip(
                       label: Text(
                         _localizations.includingGst,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12,
                           fontWeight: _purchaseGstMode == GstMode.includeGst
@@ -4484,7 +4625,7 @@ class _PurchasePageState extends State<PurchasePage>
                   _purchaseGstMode == GstMode.includeGst
                       ? _localizations.includingGstPurchaseHint
                       : _localizations.excludingGstPurchaseHint,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 11,
                     color: AppColors.mutedText(context),
@@ -4495,7 +4636,7 @@ class _PurchasePageState extends State<PurchasePage>
                 contentPadding: EdgeInsets.zero,
                 title: const Text(
                   'Interstate (IGST)',
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                     fontSize: 14,
@@ -4503,7 +4644,7 @@ class _PurchasePageState extends State<PurchasePage>
                 ),
                 subtitle: const Text(
                   'Charge combined CGST+SGST as IGST',
-                  style: TextStyle(fontFamily: 'Poppins', fontSize: 12),
+                  style: AppTextStyle(fontFamily: 'Poppins', fontSize: 12),
                 ),
                 value: _isInterstate,
                 onChanged: (v) => setState(() {
@@ -4556,7 +4697,7 @@ class _PurchasePageState extends State<PurchasePage>
                 contentPadding: EdgeInsets.zero,
                 title: Text(
                   _localizations.claimItc,
-                  style: const TextStyle(
+                  style: const AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                     fontSize: 14,
@@ -4564,7 +4705,7 @@ class _PurchasePageState extends State<PurchasePage>
                 ),
                 subtitle: Text(
                   _localizations.claimItcHint,
-                  style: const TextStyle(fontFamily: 'Poppins', fontSize: 12),
+                  style: const AppTextStyle(fontFamily: 'Poppins', fontSize: 12),
                 ),
                 value: _claimItc,
                 onChanged: (v) => setState(() => _claimItc = v),
@@ -4619,7 +4760,7 @@ class _PurchasePageState extends State<PurchasePage>
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
+                    Expanded(child: Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.all(8),
@@ -4634,14 +4775,14 @@ class _PurchasePageState extends State<PurchasePage>
                           ),
                         ),
                         const SizedBox(width: 12),
-                        Column(
+                        Expanded(child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               tax.isGstApplied
                                   ? 'Invoice total'
                                   : _localizations.totalAmount,
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
                                 fontFamily: 'Poppins',
@@ -4652,20 +4793,21 @@ class _PurchasePageState extends State<PurchasePage>
                               buyingAsPack
                                   ? '${_formatQty(enteredQty)} $packLabel × $unitsPerPack $unitLabel × ${MoneyFormat.rupee(enteredPrice)}/$unitLabel'
                                         '\n= ${_formatQty(baseQty)} $unitLabel stock'
-                                  : '${_formatQty(enteredQty)} $unitLabel × ${MoneyFormat.rupee(enteredPrice)}/$unitLabel',
-                              style: TextStyle(
+                                  : '${_formatQty(enteredQty)} ${_alternatePurchaseUnit ?? unitLabel} × ${MoneyFormat.rupee(enteredPrice)}/${_alternatePurchaseUnit ?? unitLabel}',
+                              style: AppTextStyle(
                                 fontSize: 11,
                                 fontFamily: 'Poppins',
                                 color: AppColors.mutedText(context),
                               ),
                             ),
                           ],
-                        ),
+                        )),
                       ],
-                    ),
+                    )),
+                    const SizedBox(width: 8),
                     Text(
                       MoneyFormat.rupee(tax.totalAmount),
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
                         fontFamily: 'Poppins',
@@ -4690,7 +4832,7 @@ class _PurchasePageState extends State<PurchasePage>
         children: [
           Text(
             label,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
               color: AppColors.mutedText(context),
@@ -4698,7 +4840,7 @@ class _PurchasePageState extends State<PurchasePage>
           ),
           Text(
             MoneyFormat.rupee(amount),
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -4728,7 +4870,7 @@ class _PurchasePageState extends State<PurchasePage>
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
             fontFamily: 'Poppins',
@@ -4741,7 +4883,7 @@ class _PurchasePageState extends State<PurchasePage>
           readOnly: readOnly,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           onChanged: readOnly ? null : onChanged,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontWeight: FontWeight.w600,
             fontSize: 15,

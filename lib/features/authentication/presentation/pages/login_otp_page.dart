@@ -252,7 +252,7 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
                     Text(
                       _localizations.enterLoginCode,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                         color: AppColors.primaryText(context),
@@ -263,7 +263,7 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
                     Text(
                       _localizations.codeSentTo,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         color: AppColors.secondaryText(context),
                         fontFamily: 'Poppins',
                       ),
@@ -272,7 +272,7 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
                     Text(
                       widget.email,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontWeight: FontWeight.w600,
                         color: AppColors.actionBright(context),
                         fontFamily: 'Poppins',
@@ -288,7 +288,7 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
                         FilteringTextInputFormatter.digitsOnly,
                       ],
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: const AppTextStyle(
                         fontSize: 28,
                         letterSpacing: 10,
                         fontWeight: FontWeight.w700,
@@ -331,7 +331,7 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
                               )
                             : Text(
                                 _localizations.verifyAndContinue,
-                                style: const TextStyle(
+                                style: const AppTextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
                                   fontFamily: 'Poppins',
@@ -348,7 +348,7 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
                         _resendCooldown > 0
                             ? '${_localizations.resendIn} $_resendCooldown s'
                             : _localizations.resendCode,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           color: AppColors.actionBright(context),
                           fontFamily: 'Poppins',
                         ),
@@ -358,7 +358,7 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
                       onPressed: _backToLogin,
                       child: Text(
                         _localizations.backToLogin,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           color: AppColors.secondaryText(context),
                           fontFamily: 'Poppins',
                         ),

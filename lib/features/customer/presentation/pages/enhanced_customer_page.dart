@@ -468,7 +468,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
           ),
           title: Text(
             _localizations.deleteCustomer,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
               color: AppTheme.red,
@@ -480,7 +480,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
             children: [
               Text(
                 _localizations.deleteCustomerConfirmation,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 14,
                   color: AppColors.secondaryText(context),
@@ -511,7 +511,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
                               .toString()
                               .substring(0, 1)
                               .toUpperCase(),
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
                             fontSize: 16,
@@ -528,7 +528,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
                           Text(
                             '${customer['firstName'] ?? ''} ${customer['lastName'] ?? ''}'
                                 .trim(),
-                            style: const TextStyle(
+                            style: const AppTextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w700,
                               fontSize: 14,
@@ -537,7 +537,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
                           if ((customer['contact'] ?? '').isNotEmpty)
                             Text(
                               customer['contact'],
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 fontFamily: 'Poppins',
                                 fontSize: 12,
                                 color: AppColors.mutedText(context),
@@ -552,7 +552,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
               const SizedBox(height: 12),
               Text(
                 _localizations.actionCannotBeUndone,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 12,
                   color: AppColors.mutedText(context),
@@ -566,7 +566,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
               onPressed: () => Navigator.pop(ctx, false),
               child: Text(
                 _localizations.cancel,
-                style: const TextStyle(
+                style: const AppTextStyle(
                   fontFamily: 'Poppins',
                   color: AppTheme.grey,
                 ),
@@ -582,7 +582,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
               ),
               child: Text(
                 _localizations.delete,
-                style: const TextStyle(
+                style: const AppTextStyle(
                   fontFamily: 'Poppins',
                   color: AppTheme.white,
                 ),
@@ -1051,7 +1051,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
             child: Text(
               '${customer['firstName'] ?? ''} ${customer['lastName'] ?? ''}'
                   .trim(),
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 16,
@@ -1130,7 +1130,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
             const SizedBox(width: 16),
             Text(
               label,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w500,
                 fontSize: 15,
@@ -1277,11 +1277,11 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
     return InputDecoration(
       labelText: labelText,
       hintText: labelText,
-      hintStyle: TextStyle(
+      hintStyle: AppTextStyle(
         color: AppColors.fieldHint(context),
         fontFamily: 'Poppins',
       ),
-      labelStyle: TextStyle(
+      labelStyle: AppTextStyle(
         color: AppColors.secondaryText(context),
         fontFamily: 'Poppins',
       ),
@@ -1325,7 +1325,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
       keyboardType: keyboardType,
       maxLines: maxLines,
       maxLength: maxLength,
-      style: TextStyle(
+      style: AppTextStyle(
         fontFamily: 'Poppins',
         fontSize: 14,
         color: AppColors.fieldText(context),
@@ -1388,7 +1388,7 @@ class _BirthDateField extends StatelessWidget {
           initialValue: text,
           readOnly: true,
           onTap: () => _pick(context),
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 14,
             color: AppColors.fieldText(context),
@@ -1485,7 +1485,7 @@ class _CustomerDetailsSheet extends StatelessWidget {
                           child: Center(
                             child: Text(
                               initials,
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 color: AppTheme.white,
                                 fontSize: 24,
                                 fontWeight: FontWeight.w700,
@@ -1504,7 +1504,7 @@ class _CustomerDetailsSheet extends StatelessWidget {
                                   Expanded(
                                     child: Text(
                                       fullName.isNotEmpty ? fullName : '—',
-                                      style: TextStyle(
+                                      style: AppTextStyle(
                                         fontFamily: 'Poppins',
                                         fontWeight: FontWeight.w700,
                                         fontSize: 18,
@@ -1541,7 +1541,7 @@ class _CustomerDetailsSheet extends StatelessWidget {
                                           isSynced
                                               ? localizations.synced
                                               : localizations.syncPending,
-                                          style: TextStyle(
+                                          style: AppTextStyle(
                                             fontFamily: 'Poppins',
                                             fontSize: 10,
                                             fontWeight: FontWeight.w600,
@@ -1567,7 +1567,7 @@ class _CustomerDetailsSheet extends StatelessWidget {
                                     const SizedBox(width: 6),
                                     Text(
                                       contact,
-                                      style: TextStyle(
+                                      style: AppTextStyle(
                                         fontFamily: 'Poppins',
                                         fontSize: 14,
                                         color: AppColors.mutedText(context),
@@ -1615,7 +1615,7 @@ class _CustomerDetailsSheet extends StatelessWidget {
                                 children: [
                                   Text(
                                     localizations.pendingAmount,
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontSize: 12,
                                       color: AppTheme.error,
@@ -1623,7 +1623,7 @@ class _CustomerDetailsSheet extends StatelessWidget {
                                   ),
                                   Text(
                                     '₹${pendingAmount.toStringAsFixed(2)}',
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w700,
                                       fontSize: 20,
@@ -1765,7 +1765,7 @@ class _CustomerDetailsSheet extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 11,
                     color: AppColors.mutedText(context),
@@ -1774,7 +1774,7 @@ class _CustomerDetailsSheet extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   value,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
@@ -1839,7 +1839,7 @@ class _CustomerDetailsSheet extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               label,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 11,
                 fontWeight: FontWeight.w600,

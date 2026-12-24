@@ -624,7 +624,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
           Text(
             _l10n.scanInvoiceEmptyHint,
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 15,
               fontWeight: FontWeight.w600,
@@ -635,7 +635,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
           Text(
             _l10n.scanInvoiceEmptySubhint,
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
               color: AppColors.mutedText(context),
@@ -661,7 +661,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
           Expanded(
             child: Text(
               _errorMessage!,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 color: cs.onErrorContainer,
                 fontSize: 13,
@@ -702,7 +702,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
           const SizedBox(height: 16),
           Text(
             _l10n.scanInvoiceScanning,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
               fontSize: 15,
@@ -712,7 +712,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
           const SizedBox(height: 6),
           Text(
             _l10n.scanInvoiceScanningHint,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
               color: AppColors.mutedText(context),
@@ -772,7 +772,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
                       children: [
                         Text(
                           _l10n.scanInvoiceSource,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
@@ -787,7 +787,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
                                     .last,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 11,
                               color: AppColors.mutedText(context),
@@ -902,7 +902,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
               child: Text(
                 _selectedPdfName!,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w600,
                   color: AppColors.accent(context),
@@ -931,7 +931,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
           const SizedBox(height: 8),
           Text(
             _l10n.scanInvoiceNoSource,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 13,
               color: AppColors.mutedText(context),
@@ -986,7 +986,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
           const SizedBox(width: 6),
           Text(
             text,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
               fontWeight: FontWeight.w700,
@@ -1016,7 +1016,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
               const SizedBox(width: 8),
               Text(
                 _l10n.suppliers,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
@@ -1030,7 +1030,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
                     '${_l10n.scanInvoiceDetected}: ${_scannedData!.supplierName}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 11,
                       color: AppColors.mutedText(context),
@@ -1145,7 +1145,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
               children: [
                 Text(
                   _allSelected ? _l10n.allSelected : _l10n.selectAll,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w700,
                     fontSize: 14,
@@ -1154,7 +1154,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
                 ),
                 Text(
                   _l10n.tapItemsToIncludeExclude,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 11,
                     color: AppColors.accentSoft(context, 0.6),
@@ -1171,7 +1171,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
             ),
             child: Text(
               '$_selectedCount / ${_scannedData!.items.length}',
-              style: const TextStyle(
+              style: const AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
@@ -1274,7 +1274,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
                       ),
                       child: Text(
                         '#${index + 1}',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
                           fontSize: 12,
@@ -1289,7 +1289,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
                         children: [
                           Text(
                             item.productName,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w700,
                               fontSize: 15,
@@ -1305,7 +1305,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
                               item.companyName!.isNotEmpty)
                             Text(
                               item.companyName!,
-                              style: const TextStyle(
+                              style: const AppTextStyle(
                                 fontFamily: 'Poppins',
                                 fontSize: 12,
                                 color: AppTheme.grey600,
@@ -1338,7 +1338,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
                           ),
                           Text(
                             item.purchasePrice.toStringAsFixed(2),
-                            style: const TextStyle(
+                            style: const AppTextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w700,
                               fontSize: 14,
@@ -1392,7 +1392,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
                       const SizedBox(height: 10),
                       Text(
                         _l10n.scanInvoiceCustomFieldsProposed,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -1419,7 +1419,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
                                 ),
                                 child: Text(
                                   '${e.key}: ${e.value}',
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontSize: 11,
                                     color: AppColors.accent(context),
@@ -1485,7 +1485,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
           const SizedBox(width: 6),
           Text(
             '$label: ',
-            style: const TextStyle(
+            style: const AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 11,
               color: AppTheme.grey,
@@ -1493,7 +1493,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
           ),
           Text(
             value,
-            style: const TextStyle(
+            style: const AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -1527,7 +1527,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
           const SizedBox(width: 6),
           Text(
             label,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -1573,7 +1573,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
               children: [
                 Text(
                   _l10n.scanInvoicePurchaseQty,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 11,
                     fontWeight: FontWeight.w500,
@@ -1583,7 +1583,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
                 const SizedBox(height: 2),
                 Text(
                   _l10n.scanInvoiceAdjustBeforeSave,
-                  style: const TextStyle(
+                  style: const AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 10,
                     color: AppTheme.grey,
@@ -1641,7 +1641,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
             ? [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))]
             : [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
         textAlign: TextAlign.center,
-        style: TextStyle(
+        style: AppTextStyle(
           fontSize: 15,
           fontFamily: 'Poppins',
           fontWeight: FontWeight.w700,
@@ -1672,7 +1672,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
           hintText: '-',
-          hintStyle: const TextStyle(
+          hintStyle: const AppTextStyle(
             color: AppTheme.grey400,
             fontFamily: 'Poppins',
           ),
@@ -1725,7 +1725,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
                         const SizedBox(width: 8),
                         Text(
                           _l10n.cancel,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.w600,
                             fontSize: 15,
@@ -1780,7 +1780,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
                           _isSaving
                               ? _l10n.scanInvoiceSaving
                               : _l10n.scanInvoiceSaveCount(_selectedCount),
-                          style: const TextStyle(
+                          style: const AppTextStyle(
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
                             fontSize: 15,
@@ -1840,7 +1840,7 @@ class _SourceActionTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -1936,7 +1936,7 @@ class _EditItemDialogState extends State<_EditItemDialog> {
     return AlertDialog(
       title: Text(
         l10n.scanInvoiceEditItem,
-        style: const TextStyle(fontFamily: 'Poppins'),
+        style: const AppTextStyle(fontFamily: 'Poppins'),
       ),
       content: SingleChildScrollView(
         child: Column(

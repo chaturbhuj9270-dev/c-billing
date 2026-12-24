@@ -180,6 +180,11 @@ class _QuotationProductsPanelState extends State<QuotationProductsPanel> {
       packUnit: entity.packUnit,
       unitsPerPack: entity.unitsPerPack < 1 ? 1 : entity.unitsPerPack,
       packSalesPrice: entity.packSalesPrice,
+      innerUnit: entity.innerUnit,
+      innerUnitsPerPack: entity.innerUnitsPerPack,
+      baseQtyPerInner: entity.baseQtyPerInner,
+      defaultSalesUnit: entity.defaultSalesUnit,
+      uomConversionsJson: entity.uomConversionsJson,
     );
   }
 
@@ -350,23 +355,26 @@ class _QuotationProductsPanelState extends State<QuotationProductsPanel> {
           unitsPerPack: product.unitsPerPack,
           packSalesPrice: product.packSalesPrice,
           baseSalesPrice: product.salesPrice,
+          midUnitLevels: product.midUnitLevels,
+          defaultSalesUnit: product.defaultSalesUnit,
           storageLocation: product.storageLocation,
           onBatchSelected: (batch, quantity, sellUnit) {
             final uniqueKey = '${product.id}_batch_${batch.id}';
+            final pack = product.salePackFor(sellUnit);
             final sellingAsPack = PackUnitConversion.isSellingAsPack(
               sellUnit: sellUnit,
               baseUnit: product.unit,
-              packUnit: product.packUnit,
-              unitsPerPack: product.unitsPerPack,
+              packUnit: pack.packUnit,
+              unitsPerPack: pack.unitsPerPack,
             );
             final baseList = product.salesPrice > 0
                 ? product.salesPrice
                 : batch.sellingPrice;
             final lineSellPrice = PackUnitConversion.sellPricePerBaseUnit(
               baseSalesPrice: baseList,
-              packSalesPrice: product.packSalesPrice,
+              packSalesPrice: pack.packSalesPrice,
               sellingAsPack: sellingAsPack,
-              unitsPerPack: product.unitsPerPack,
+              unitsPerPack: pack.unitsPerPack,
             );
             _upsertFromBillItem(
               BillItem.create(
@@ -381,7 +389,7 @@ class _QuotationProductsPanelState extends State<QuotationProductsPanel> {
                 hsnCode: product.hsnCode,
                 unit: product.unit,
                 sellUnit: sellUnit,
-                unitsPerPack: product.unitsPerPack,
+                unitsPerPack: pack.unitsPerPack,
                 cgstPercent: product.cgstPercent,
                 sgstPercent: product.sgstPercent,
               ),
@@ -481,7 +489,7 @@ class _QuotationProductsPanelState extends State<QuotationProductsPanel> {
               child: Center(
                 child: Text(
                   l10n.noProductsFound,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     color: AppColors.mutedText(context),
                   ),
@@ -530,7 +538,7 @@ class _QuotationProductsPanelState extends State<QuotationProductsPanel> {
                     controller: _indexNoController,
                     focusNode: _indexNoFocusNode,
                     keyboardType: TextInputType.text,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 14,
                       fontWeight: FontWeight.w500,

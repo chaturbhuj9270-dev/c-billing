@@ -288,7 +288,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                 children: [
                   Icon(Icons.error_outline, size: 48, color: AppTheme.toneRose),
                   const SizedBox(height: 16),
-                  Text(_error!, style: const TextStyle(fontFamily: 'Poppins')),
+                  Text(_error!, style: const AppTextStyle(fontFamily: 'Poppins')),
                   const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: _loadData,
@@ -334,7 +334,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                                 const SizedBox(height: 16),
                                 Text(
                                   'No transactions yet',
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontSize: 16,
                                     color: AppColors.mutedText(context),
@@ -366,7 +366,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
               icon: const Icon(Icons.payments),
               label: const Text(
                 'Receive Payment',
-                style: TextStyle(fontFamily: 'Poppins'),
+                style: AppTextStyle(fontFamily: 'Poppins'),
               ),
             )
           : null,
@@ -402,7 +402,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                   _customer!.firstName.isNotEmpty
                       ? _customer!.firstName[0].toUpperCase()
                       : '?',
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -417,7 +417,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                   children: [
                     Text(
                       _customer!.fullName,
-                      style: const TextStyle(
+                      style: const AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
@@ -430,7 +430,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                         const SizedBox(width: 4),
                         Text(
                           _customer!.contact,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 14,
                             color: AppColors.mutedText(context),
@@ -453,7 +453,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                 Expanded(
                   child: Text(
                     _customer!.address!,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 14,
                       color: AppColors.mutedText(context),
@@ -506,7 +506,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
             children: [
               Text(
                 _customer!.hasPendingBalance ? 'Pending Balance' : 'Balance',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 14,
                   color: AppColors.card(context),
@@ -523,7 +523,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
           const SizedBox(height: 8),
           Text(
             '₹${_customer!.currentPendingAmount.toStringAsFixed(2)}',
-            style: const TextStyle(
+            style: const AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 32,
               fontWeight: FontWeight.bold,
@@ -562,7 +562,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
       children: [
         Text(
           value,
-          style: const TextStyle(
+          style: const AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 16,
             fontWeight: FontWeight.w600,
@@ -572,7 +572,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
         const SizedBox(height: 4),
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 11,
             color: AppTheme.white.withValues(alpha: 0.7),
@@ -590,7 +590,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
         children: [
           const Text(
             'Transaction History',
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 16,
               fontWeight: FontWeight.w600,
@@ -598,7 +598,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
           ),
           Text(
             '${_transactions.length} transactions',
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
               color: AppColors.mutedText(context),
@@ -647,7 +647,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
               children: [
                 Text(
                   transaction.transactionTypeDisplay,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -656,7 +656,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                 const SizedBox(height: 2),
                 Text(
                   dateFormat.format(transaction.createdAt),
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 11,
                     color: AppColors.mutedText(context),
@@ -666,7 +666,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                   const SizedBox(height: 2),
                   Text(
                     'Bill: ${transaction.billNumber}',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 11,
                       color: AppColors.mutedText(context),
@@ -686,7 +686,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                     ),
                     child: Text(
                       transaction.paymentMode!.displayName,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 10,
                         fontWeight: FontWeight.w500,
@@ -704,7 +704,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
             children: [
               Text(
                 '${isCredit ? '-' : '+'}₹${transaction.amount.toStringAsFixed(2)}',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -714,7 +714,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
               const SizedBox(height: 4),
               Text(
                 'Bal: ₹${transaction.balanceAfterTransaction.toStringAsFixed(2)}',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 11,
                   color: AppColors.mutedText(context),
@@ -775,7 +775,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
               const SizedBox(width: 12),
               Text(
                 'Events & Orders',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
@@ -790,7 +790,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                 ),
                 child: Text(
                   '${activeOrders.length}',
-                  style: const TextStyle(
+                  style: const AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
@@ -841,7 +841,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                   const SizedBox(width: 8),
                   Text(
                     '$pendingOrders ${pendingOrders == 1 ? 'order' : 'orders'} with pending payment',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 12,
                       color: AppTheme.orange700,
@@ -861,7 +861,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
       children: [
         Text(
           value,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 16,
             fontWeight: FontWeight.bold,
@@ -871,7 +871,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
         const SizedBox(height: 2),
         Text(
           label,
-          style: TextStyle(
+          style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 11,
             color: AppColors.mutedText(context),
@@ -936,7 +936,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                     Expanded(
                       child: Text(
                         order.orderName,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -956,7 +956,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                       ),
                       child: Text(
                         order.status.displayName,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 9,
                           fontWeight: FontWeight.w600,
@@ -969,7 +969,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                 const SizedBox(height: 2),
                 Text(
                   dateFormat.format(order.eventDate),
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 11,
                     color: AppColors.mutedText(context),
@@ -989,7 +989,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                   ),
                   child: Text(
                     isEvent ? 'Event' : 'Sales Order',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 10,
                       fontWeight: FontWeight.w500,
@@ -1006,7 +1006,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
             children: [
               Text(
                 '₹${order.totalAmount.toStringAsFixed(0)}',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -1017,7 +1017,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
               if (order.advanceAmount > 0)
                 Text(
                   'Adv: ₹${order.advanceAmount.toStringAsFixed(0)}',
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 10,
                     color: AppTheme.green600,
@@ -1026,7 +1026,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
               if (order.remainingAmount > 0)
                 Text(
                   'Due: ₹${order.remainingAmount.toStringAsFixed(0)}',
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 10,
                     color: AppTheme.orange600,
@@ -1202,7 +1202,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
             // Header
             const Text(
               'Receive Payment',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
@@ -1211,7 +1211,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
             const SizedBox(height: 4),
             Text(
               'From: ${widget.customer.fullName}',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 14,
                 color: AppColors.mutedText(context),
@@ -1233,7 +1233,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
                 children: [
                   const Text(
                     'Current Pending',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
@@ -1241,7 +1241,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
                   ),
                   Text(
                     '₹${widget.customer.currentPendingAmount.toStringAsFixed(2)}',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
@@ -1255,7 +1255,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
             // Amount Input
             const Text(
               'Amount Received',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
@@ -1267,14 +1267,14 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              style: const TextStyle(
+              style: const AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 24,
                 fontWeight: FontWeight.w600,
               ),
               decoration: InputDecoration(
                 prefixText: '₹ ',
-                prefixStyle: TextStyle(
+                prefixStyle: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 24,
                   fontWeight: FontWeight.w600,
@@ -1283,7 +1283,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
                 helperText: _amountExceeded
                     ? 'Cannot exceed pending ${MoneyFormat.rupee(_maxPending)}'
                     : null,
-                helperStyle: TextStyle(
+                helperStyle: AppTextStyle(
                   color: AppColors.mutedText(context),
                   fontFamily: 'Poppins',
                   fontSize: 12,
@@ -1319,7 +1319,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
             // Payment Mode
             const Text(
               'Payment Mode',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
@@ -1334,7 +1334,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
                 return ChoiceChip(
                   label: Text(
                     mode.displayName,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       color: isSelected ? AppTheme.white : AppColors.primaryText(context),
                     ),
@@ -1351,7 +1351,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
               const SizedBox(height: 16),
               TextField(
                 controller: _referenceController,
-                style: const TextStyle(fontFamily: 'Poppins'),
+                style: const AppTextStyle(fontFamily: 'Poppins'),
                 decoration: InputDecoration(
                   labelText: 'Reference Number',
                   hintText: 'Transaction ID / Cheque No.',
@@ -1365,7 +1365,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
             const SizedBox(height: 16),
             TextField(
               controller: _notesController,
-              style: const TextStyle(fontFamily: 'Poppins'),
+              style: const AppTextStyle(fontFamily: 'Poppins'),
               maxLines: 2,
               decoration: InputDecoration(
                 labelText: 'Notes (Optional)',
@@ -1392,7 +1392,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
                   children: [
                     const Text(
                       'New Pending Balance',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
@@ -1400,7 +1400,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
                     ),
                     Text(
                       '₹${_newBalance.toStringAsFixed(2)}',
-                      style: const TextStyle(
+                      style: const AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -1440,7 +1440,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
                       )
                     : Text(
                         'Receive ₹${_enteredAmount.toStringAsFixed(2)}',
-                        style: const TextStyle(
+                        style: const AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -1470,7 +1470,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
       ),
       child: Text(
         label ?? '₹${amount.toStringAsFixed(0)}',
-        style: TextStyle(
+        style: AppTextStyle(
           fontFamily: 'Poppins',
           color: AppColors.accent(context),
         ),

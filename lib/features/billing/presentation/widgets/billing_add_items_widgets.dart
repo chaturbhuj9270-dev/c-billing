@@ -1,3 +1,4 @@
+import 'package:c_billing/core/services/unit_chain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -117,6 +118,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
           unitsPerPack: product?.unitsPerPack ?? 1,
           packSalesPrice: product?.packSalesPrice,
           baseSalesPrice: product?.salesPrice,
+          sourceProduct: product,
           innerUnit: product?.innerUnit,
           innerUnitsPerPack: product?.innerUnitsPerPack,
           baseQtyPerInner: product?.baseQtyPerInner,
@@ -140,6 +142,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
             preferFefo: widget.isPharmacy,
             storageLocation: product.storageLocation,
             fallbackProduct: product,
+            sourceProduct: product,
             cgstPercent: product.cgstPercent,
             sgstPercent: product.sgstPercent,
             hsnCode: product.hsnCode,
@@ -252,7 +255,16 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
     String? innerUnit,
     int? innerUnitsPerPack,
     double? baseQtyPerInner,
+    List<UnitLevel> midUnitLevels = const [],
   }) {
+    // Pack values for whichever unit is being shown (master, level or stock).
+    SalePack packFor(String? sellUnit) => UnitChain.salePack(
+          sellUnit: sellUnit,
+          mids: midUnitLevels,
+          packUnit: packUnit,
+          unitsPerPack: unitsPerPack,
+          packSalesPrice: packSalesPrice,
+        );
     // Determine if this product supports sub-unit / pack selling
     final lowerUnit = unit?.toLowerCase();
     final supportsSubUnit = lowerUnit == 'kg' || lowerUnit == 'ltr';
@@ -279,8 +291,8 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
             baseQty: currentQty,
             sellUnit: selectedSellUnit,
             baseUnit: unit,
-            packUnit: packUnit,
-            unitsPerPack: unitsPerPack,
+            packUnit: packFor(selectedSellUnit).packUnit,
+            unitsPerPack: packFor(selectedSellUnit).unitsPerPack,
             innerUnit: innerUnit,
             baseQtyPerInner: baseQtyPerInner,
           )
@@ -301,8 +313,8 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
               baseStock: maxStock,
               sellUnit: selectedSellUnit,
               baseUnit: unit,
-              packUnit: packUnit,
-              unitsPerPack: unitsPerPack,
+              packUnit: packFor(selectedSellUnit).packUnit,
+              unitsPerPack: packFor(selectedSellUnit).unitsPerPack,
               innerUnit: innerUnit,
               baseQtyPerInner: baseQtyPerInner,
             );
@@ -331,8 +343,8 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
               displayQty: displayQty,
               sellUnit: selectedSellUnit,
               baseUnit: unit,
-              packUnit: packUnit,
-              unitsPerPack: unitsPerPack,
+              packUnit: packFor(selectedSellUnit).packUnit,
+              unitsPerPack: packFor(selectedSellUnit).unitsPerPack,
               innerUnit: innerUnit,
               baseQtyPerInner: baseQtyPerInner,
             );
@@ -347,8 +359,8 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
               displayQty: currentDisplayQty,
               sellUnit: selectedSellUnit,
               baseUnit: unit,
-              packUnit: packUnit,
-              unitsPerPack: unitsPerPack,
+              packUnit: packFor(selectedSellUnit).packUnit,
+              unitsPerPack: packFor(selectedSellUnit).unitsPerPack,
               innerUnit: innerUnit,
               baseQtyPerInner: baseQtyPerInner,
             );
@@ -356,8 +368,8 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
               baseQty: baseQty,
               sellUnit: newUnit,
               baseUnit: unit,
-              packUnit: packUnit,
-              unitsPerPack: unitsPerPack,
+              packUnit: packFor(newUnit).packUnit,
+              unitsPerPack: packFor(newUnit).unitsPerPack,
               innerUnit: innerUnit,
               baseQtyPerInner: baseQtyPerInner,
             );
@@ -372,9 +384,8 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
           final sellingAsPack = PackUnitConversion.isSellingAsPack(
             sellUnit: selectedSellUnit,
             baseUnit: unit,
-            packUnit: packUnit,
-            unitsPerPack: unitsPerPack,
-            innerUnit: innerUnit,
+            packUnit: packFor(selectedSellUnit).packUnit,
+            unitsPerPack: packFor(selectedSellUnit).unitsPerPack,
           );
           final sellingAsInner = PackUnitConversion.isSellingAsInner(
             sellUnit: selectedSellUnit,
@@ -382,22 +393,22 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
             innerUnit: innerUnit,
             baseQtyPerInner: baseQtyPerInner,
           );
-          final displayPrice = sellingAsInner
+          final displayPrice = sellingAsInner && !sellingAsPack
               ? PackUnitConversion.displayInnerSellPrice(
                   baseSalesPrice: sellingPrice,
                   baseQtyPerInner: baseQtyPerInner ?? 1,
                 )
               : PackUnitConversion.displaySellPrice(
                   baseSalesPrice: sellingPrice,
-                  packSalesPrice: packSalesPrice,
+                  packSalesPrice: packFor(selectedSellUnit).packSalesPrice,
                   sellingAsPack: sellingAsPack,
-                  unitsPerPack: unitsPerPack,
+                  unitsPerPack: packFor(selectedSellUnit).unitsPerPack,
                 );
           final lineSellPrice = PackUnitConversion.sellPricePerBaseUnit(
             baseSalesPrice: sellingPrice,
-            packSalesPrice: packSalesPrice,
+            packSalesPrice: packFor(selectedSellUnit).packSalesPrice,
             sellingAsPack: sellingAsPack,
-            unitsPerPack: unitsPerPack,
+            unitsPerPack: packFor(selectedSellUnit).unitsPerPack,
           );
 
           return AlertDialog(
@@ -426,7 +437,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                     children: [
                       Text(
                         productName,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -438,7 +449,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                       if (companyName.isNotEmpty)
                         Text(
                           companyName,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 12,
                             color: AppColors.mutedText(context),
@@ -464,7 +475,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                     children: [
                       Text(
                         'Price: ${MoneyFormat.rupee(displayPrice)}/$selectedSellUnit',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w600,
                           color: AppColors.accent(context),
@@ -472,7 +483,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                       ),
                       Text(
                         '${widget.localizations.stock}: $maxStock ${unit ?? ''}',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 13,
                           color: AppColors.mutedText(context),
@@ -508,7 +519,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                               child: Center(
                                 child: Text(
                                   (unit ?? 'PCS').toUpperCase(),
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontWeight: FontWeight.w600,
                                     color: selectedSellUnit == unit
@@ -520,6 +531,18 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                             ),
                           ),
                         ),
+                        for (final level in midUnitLevels.reversed)
+                          if (!supportsInner ||
+                              level.unit.toLowerCase() !=
+                                  innerUnit?.trim().toLowerCase())
+                            Expanded(
+                              child: _levelToggle(
+                                context,
+                                label: level.unit,
+                                selected: selectedSellUnit == level.unit,
+                                onTap: () => toggleUnit(level.unit),
+                              ),
+                            ),
                         if (supportsInner &&
                             innerUnit != null &&
                             innerUnit.trim().isNotEmpty)
@@ -538,7 +561,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                 child: Center(
                                   child: Text(
                                     innerUnit.toUpperCase(),
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w600,
                                       color: selectedSellUnit == innerUnit
@@ -566,7 +589,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                 child: Center(
                                   child: Text(
                                     packUnit.toUpperCase(),
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w600,
                                       color: selectedSellUnit == packUnit
@@ -594,7 +617,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                 child: Center(
                                   child: Text(
                                     subUnit.toUpperCase(),
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w600,
                                       color: selectedSellUnit == subUnit
@@ -619,8 +642,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                       onPressed: () {
                         final current = Qty.parseOrZero(qtyController.text);
                         final step =
-                            (selectedSellUnit == 'gm' ||
-                                selectedSellUnit == 'ml')
+                            (selectedSellUnit == subUnit)
                             ? 1.0
                             : 1.0;
                         if (current > 0) {
@@ -666,7 +688,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                           );
                         },
                         onChanged: (_) => validateQty(),
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
@@ -733,8 +755,10 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                       displayQty: typed,
                       sellUnit: selectedSellUnit,
                       baseUnit: unit,
-                      packUnit: packUnit,
-                      unitsPerPack: unitsPerPack,
+                      packUnit: packFor(selectedSellUnit).packUnit,
+                      unitsPerPack: packFor(selectedSellUnit).unitsPerPack,
+                      innerUnit: innerUnit,
+                      baseQtyPerInner: baseQtyPerInner,
                     );
                     final lineTotal = lineSellPrice * base;
                     return Container(
@@ -752,7 +776,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                         children: [
                           Text(
                             'Line total',
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
@@ -761,7 +785,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                           ),
                           Text(
                             MoneyFormat.rupee(lineTotal),
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
@@ -797,7 +821,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                 ),
                 label: Text(
                   widget.localizations.delete,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     color: AppTheme.red700,
                   ),
@@ -809,7 +833,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                 onPressed: () => Navigator.pop(ctx),
                 child: Text(
                   widget.localizations.cancel,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     color: AppColors.mutedText(context),
                   ),
@@ -848,7 +872,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                             hsnCode,
                             unit,
                             selectedSellUnit,
-                            unitsPerPack,
+                            packFor(selectedSellUnit).unitsPerPack,
                           );
                           setState(() {});
                           Navigator.pop(ctx);
@@ -873,7 +897,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                   currentQty > 0
                       ? widget.localizations.update
                       : widget.localizations.addToBill,
-                  style: const TextStyle(
+                  style: const AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                   ),
@@ -882,6 +906,39 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _levelToggle(
+    BuildContext context, {
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.action(context) : AppTheme.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label.toUpperCase(),
+              style: AppTextStyle(
+                fontFamily: 'Poppins',
+                fontWeight: FontWeight.w600,
+                color: selected
+                    ? AppTheme.white
+                    : AppColors.mutedText(context),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -920,6 +977,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
           innerUnit: group.innerUnit ?? product.innerUnit,
           innerUnitsPerPack: group.innerUnitsPerPack ?? product.innerUnitsPerPack,
           baseQtyPerInner: group.baseQtyPerInner ?? product.baseQtyPerInner,
+          midUnitLevels: product.midUnitLevels,
         );
         return;
       }
@@ -946,6 +1004,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
           innerUnit: group.innerUnit ?? product.innerUnit,
           innerUnitsPerPack: group.innerUnitsPerPack ?? product.innerUnitsPerPack,
           baseQtyPerInner: group.baseQtyPerInner ?? product.baseQtyPerInner,
+          midUnitLevels: product.midUnitLevels,
         );
       } else {
         widget.showSnackbar(
@@ -983,16 +1042,25 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
         unitsPerPack: group.unitsPerPack,
         packSalesPrice: group.packSalesPrice,
         baseSalesPrice: group.baseSalesPrice,
+        midUnitLevels: group.sourceProduct?.midUnitLevels ?? const [],
+        defaultSalesUnit: group.sourceProduct?.defaultSalesUnit,
         storageLocation: MedicalStorageLocation.forBatchSheet(
           isPharmacy: widget.isPharmacy,
           storageLocation: group.storageLocation,
         ),
         onBatchSelected: (batch, quantity, sellUnit) {
+          final pack = UnitChain.salePack(
+            sellUnit: sellUnit,
+            mids: group.sourceProduct?.midUnitLevels ?? const [],
+            packUnit: group.packUnit,
+            unitsPerPack: group.unitsPerPack,
+            packSalesPrice: group.packSalesPrice,
+          );
           final sellingAsPack = PackUnitConversion.isSellingAsPack(
             sellUnit: sellUnit,
             baseUnit: group.unit,
-            packUnit: group.packUnit,
-            unitsPerPack: group.unitsPerPack,
+            packUnit: pack.packUnit,
+            unitsPerPack: pack.unitsPerPack,
           );
           final baseList =
               (group.baseSalesPrice != null && group.baseSalesPrice! > 0)
@@ -1000,9 +1068,9 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                   : batch.sellingPrice;
           final lineSellPrice = PackUnitConversion.sellPricePerBaseUnit(
             baseSalesPrice: baseList,
-            packSalesPrice: group.packSalesPrice,
+            packSalesPrice: pack.packSalesPrice,
             sellingAsPack: sellingAsPack,
-            unitsPerPack: group.unitsPerPack,
+            unitsPerPack: pack.unitsPerPack,
           );
           final billName = Product.formatBillName(
             batch.productName,
@@ -1024,7 +1092,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
             group.hsnCode,
             group.unit,
             sellUnit,
-            group.unitsPerPack,
+            pack.unitsPerPack,
           );
           Navigator.pop(ctx);
         },
@@ -1063,7 +1131,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                     ),
                     child: Text(
                       '$_totalItems ${widget.localizations.items.toLowerCase()}',
-                      style: const TextStyle(
+                      style: const AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
                         color: AppTheme.white,
@@ -1079,7 +1147,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
             child: TextField(
               controller: _searchController,
               onChanged: _filterProducts,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 14,
                 color: AppColors.primaryText(context),
@@ -1141,7 +1209,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                           const SizedBox(height: 12),
                           Text(
                             widget.localizations.noProductsFound,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               color: AppColors.mutedText(context),
                             ),
@@ -1197,7 +1265,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                           group.indexNo > 0
                                               ? '${group.indexNo}'
                                               : '#',
-                                          style: TextStyle(
+                                          style: AppTextStyle(
                                             color: AppColors.actionBright(context),
                                             fontWeight: FontWeight.w700,
                                             fontSize: 14,
@@ -1215,7 +1283,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                         children: [
                                           Text(
                                             group.productName,
-                                            style: TextStyle(
+                                            style: AppTextStyle(
                                               fontFamily: 'Poppins',
                                               fontWeight: FontWeight.w600,
                                               fontSize: 14,
@@ -1245,7 +1313,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                                 Expanded(
                                                   child: Text(
                                                     '${widget.localizations.medicineLocationLabel}: ${group.storageLocation!.trim()}',
-                                                    style: TextStyle(
+                                                    style: AppTextStyle(
                                                       fontFamily: 'Poppins',
                                                       fontSize: 12,
                                                       fontWeight:
@@ -1269,7 +1337,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                               .isNotEmpty) ...[
                                             Text(
                                               group.allCompanyNames.join(', '),
-                                              style: TextStyle(
+                                              style: AppTextStyle(
                                                 fontFamily: 'Poppins',
                                                 fontSize: 11,
                                                 color: AppColors.mutedText(
@@ -1286,7 +1354,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                               // Price range
                                               Text(
                                                 group.priceRangeDisplay,
-                                                style: TextStyle(
+                                                style: AppTextStyle(
                                                   fontFamily: 'Poppins',
                                                   fontWeight: FontWeight.w700,
                                                   fontSize: 13,
@@ -1312,7 +1380,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                                   ),
                                                   child: Text(
                                                     '${group.batches.length} ${widget.localizations.variants}',
-                                                    style: TextStyle(
+                                                    style: AppTextStyle(
                                                       fontFamily: 'Poppins',
                                                       fontSize: 9,
                                                       fontWeight:
@@ -1349,7 +1417,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                                 ),
                                                 child: Text(
                                                   '${group.totalStock} left',
-                                                  style: TextStyle(
+                                                  style: AppTextStyle(
                                                     fontFamily: 'Poppins',
                                                     fontSize: 10,
                                                     fontWeight: FontWeight.w600,
@@ -1414,7 +1482,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                             const SizedBox(width: 4),
                                             Text(
                                               '$qtyInBill',
-                                              style: const TextStyle(
+                                              style: const AppTextStyle(
                                                 fontFamily: 'Poppins',
                                                 color: AppTheme.white,
                                                 fontWeight: FontWeight.w700,
@@ -1459,7 +1527,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
             onPrimary: () => Navigator.pop(context),
             leading: Text(
               '$_totalItems ${widget.localizations.items.toLowerCase()}',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 13,
                 color: AppColors.mutedText(context),
@@ -1496,6 +1564,8 @@ class GroupedBillingProduct {
   final String? innerUnit;
   final int? innerUnitsPerPack;
   final double? baseQtyPerInner;
+  /// Catalog product behind this group (nested levels, default sale unit).
+  final Product? sourceProduct;
 
   GroupedBillingProduct({
     required this.productName,
@@ -1516,6 +1586,7 @@ class GroupedBillingProduct {
     this.innerUnit,
     this.innerUnitsPerPack,
     this.baseQtyPerInner,
+    this.sourceProduct,
   }) {
     // Medical shops: FEFO; otherwise purchase-settings FIFO/FEFO.
     batches.sort(
@@ -1607,6 +1678,9 @@ class BatchSelectionSheet extends StatefulWidget {
   final int unitsPerPack;
   final double? packSalesPrice;
   final double? baseSalesPrice;
+  /// Nested levels between master and stock unit, biggest first.
+  final List<UnitLevel> midUnitLevels;
+  final String? defaultSalesUnit;
   /// Medical: product-level compartment / rack (shown when non-empty).
   final String? storageLocation;
 
@@ -1627,6 +1701,8 @@ class BatchSelectionSheet extends StatefulWidget {
     this.unitsPerPack = 1,
     this.packSalesPrice,
     this.baseSalesPrice,
+    this.midUnitLevels = const [],
+    this.defaultSalesUnit,
     this.storageLocation,
   });
 
@@ -1669,19 +1745,39 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
       packUnit: widget.packUnit,
       unitsPerPack: widget.unitsPerPack,
     );
+    // The product's own default wins when it is one of the chips shown here
+    // (nested units open on their last child unit).
+    final own = [
+      widget.unit,
+      ...widget.midUnitLevels.map((l) => l.unit),
+      widget.packUnit,
+    ].whereType<String>().where(
+      (u) =>
+          u.trim().toLowerCase() ==
+          widget.defaultSalesUnit?.trim().toLowerCase(),
+    );
     _selectedSellUnit = widget.supportsPackSell
-        ? preferred
+        ? (own.isEmpty ? preferred : own.first)
         : (widget.unit ?? 'pcs');
     if (widget.batches.isNotEmpty) {
       _selectedBatchIndex = 0;
     }
   }
 
+  /// Pack values for the selected chip (master, nested level or stock unit).
+  SalePack get _pack => UnitChain.salePack(
+        sellUnit: _selectedSellUnit,
+        mids: widget.midUnitLevels,
+        packUnit: widget.packUnit,
+        unitsPerPack: widget.unitsPerPack,
+        packSalesPrice: widget.packSalesPrice,
+      );
+
   bool get _sellingAsPack => PackUnitConversion.isSellingAsPack(
         sellUnit: _selectedSellUnit,
         baseUnit: widget.unit,
-        packUnit: widget.packUnit,
-        unitsPerPack: widget.unitsPerPack,
+        packUnit: _pack.packUnit,
+        unitsPerPack: _pack.unitsPerPack,
       );
 
   double _baseListPrice(PurchaseBatchEntity batch) {
@@ -1693,18 +1789,18 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
   double _lineSellPrice(PurchaseBatchEntity batch) {
     return PackUnitConversion.sellPricePerBaseUnit(
       baseSalesPrice: _baseListPrice(batch),
-      packSalesPrice: widget.packSalesPrice,
+      packSalesPrice: _pack.packSalesPrice,
       sellingAsPack: _sellingAsPack,
-      unitsPerPack: widget.unitsPerPack,
+      unitsPerPack: _pack.unitsPerPack,
     );
   }
 
   double _displaySellPrice(PurchaseBatchEntity batch) {
     return PackUnitConversion.displaySellPrice(
       baseSalesPrice: _baseListPrice(batch),
-      packSalesPrice: widget.packSalesPrice,
+      packSalesPrice: _pack.packSalesPrice,
       sellingAsPack: _sellingAsPack,
-      unitsPerPack: widget.unitsPerPack,
+      unitsPerPack: _pack.unitsPerPack,
     );
   }
 
@@ -1742,8 +1838,8 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
       displayQty: displayQty,
       sellUnit: _selectedSellUnit,
       baseUnit: widget.unit,
-      packUnit: widget.packUnit,
-      unitsPerPack: widget.unitsPerPack,
+      packUnit: _pack.packUnit,
+      unitsPerPack: _pack.unitsPerPack,
     );
   }
 
@@ -1760,8 +1856,8 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
       baseStock: maxStock,
       sellUnit: _selectedSellUnit,
       baseUnit: widget.unit,
-      packUnit: widget.packUnit,
-      unitsPerPack: widget.unitsPerPack,
+      packUnit: _pack.packUnit,
+      unitsPerPack: _pack.unitsPerPack,
     );
   }
 
@@ -1795,8 +1891,8 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
       baseQty: existingQty,
       sellUnit: localSellUnit,
       baseUnit: widget.unit,
-      packUnit: widget.packUnit,
-      unitsPerPack: widget.unitsPerPack,
+      packUnit: _pack.packUnit,
+      unitsPerPack: _pack.unitsPerPack,
     );
     final qtyController = TextEditingController(
       text: initialDisplay == initialDisplay.roundToDouble()
@@ -1815,8 +1911,8 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
               baseStock: maxStock,
               sellUnit: localSellUnit,
               baseUnit: widget.unit,
-              packUnit: widget.packUnit,
-              unitsPerPack: widget.unitsPerPack,
+              packUnit: _pack.packUnit,
+              unitsPerPack: _pack.unitsPerPack,
             );
           }
 
@@ -1861,7 +1957,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                     children: [
                       Text(
                         batch.productName,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -1873,7 +1969,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                       if (batch.companyName.isNotEmpty)
                         Text(
                           batch.companyName,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 12,
                             color: AppColors.mutedText(context),
@@ -1899,7 +1995,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                     children: [
                       Text(
                         'Price: ${MoneyFormat.rupee(_displaySellPrice(batch))}/$_selectedSellUnit',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w600,
                           color: AppColors.accent(context),
@@ -1907,7 +2003,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                       ),
                       Text(
                         '${widget.localizations.stock}: $maxStock',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 13,
                           color: AppColors.mutedText(context),
@@ -1925,8 +2021,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                       onPressed: () {
                         final current =
                             double.tryParse(qtyController.text.trim()) ?? 0;
-                        final step = (_selectedSellUnit == 'gm' ||
-                                _selectedSellUnit == 'ml')
+                        final step = (_selectedSellUnit == widget.subUnit)
                             ? 100.0
                             : 1.0;
                         if (current > 0) {
@@ -1959,7 +2054,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                         ),
                         textAlign: TextAlign.center,
                         onChanged: (_) => validateQty(),
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
@@ -1991,8 +2086,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                         final current =
                             double.tryParse(qtyController.text.trim()) ?? 0;
                         final maxDisplay = maxInDisplayUnit();
-                        final step = (_selectedSellUnit == 'gm' ||
-                                _selectedSellUnit == 'ml')
+                        final step = (_selectedSellUnit == widget.subUnit)
                             ? 100.0
                             : 1.0;
                         if (current < maxDisplay) {
@@ -2040,7 +2134,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                 ),
                 label: Text(
                   widget.localizations.delete,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     color: AppTheme.red700,
                   ),
@@ -2052,7 +2146,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                 onPressed: () => Navigator.pop(ctx),
                 child: Text(
                   widget.localizations.cancel,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     color: AppColors.mutedText(context),
                   ),
@@ -2068,8 +2162,8 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                           displayQty: displayQty,
                           sellUnit: localSellUnit,
                           baseUnit: widget.unit,
-                          packUnit: widget.packUnit,
-                          unitsPerPack: widget.unitsPerPack,
+                          packUnit: _pack.packUnit,
+                          unitsPerPack: _pack.unitsPerPack,
                         );
                         if (baseQty <= 0.001) {
                           // Remove item
@@ -2104,7 +2198,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                 ),
                 child: Text(
                   widget.localizations.update,
-                  style: const TextStyle(
+                  style: const AppTextStyle(
                     fontFamily: 'Poppins',
                     fontWeight: FontWeight.w600,
                   ),
@@ -2148,7 +2242,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                     ),
                     child: Text(
                       '#${widget.productCode}',
-                      style: const TextStyle(
+                      style: const AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -2187,7 +2281,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                         child: Text(
                           '${widget.localizations.medicineLocationLabel}: ${widget.storageLocation!.trim()}',
                           key: const Key('batch_sheet_storage_location'),
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
@@ -2217,6 +2311,8 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                         widget.unit ?? 'pcs',
                         widget.unit ?? 'pcs',
                       ),
+                      for (final level in widget.midUnitLevels.reversed)
+                        _unitChip(level.unit, level.unit),
                       if (widget.supportsPackSell)
                         _unitChip(widget.packUnit!, widget.packUnit!),
                       if (widget.supportsSubUnit && widget.subUnit != null)
@@ -2231,7 +2327,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                 child: TextField(
                   controller: _batchSearchController,
                   onChanged: _filterBatches,
-                  style: TextStyle(
+                  style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 14,
                     color: AppColors.primaryText(context),
@@ -2280,7 +2376,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                 children: [
                   Text(
                     widget.localizations.availableEntries,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -2298,7 +2394,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                     ),
                     child: Text(
                       '${_filteredBatches.length}',
-                      style: const TextStyle(
+                      style: const AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
@@ -2315,7 +2411,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                   ? Center(
                       child: Text(
                         widget.localizations.noBatchesFound,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           color: AppColors.mutedText(context),
                         ),
@@ -2380,7 +2476,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
           child: Center(
             child: Text(
               unit.toUpperCase(),
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
@@ -2438,7 +2534,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                       ),
                       child: Text(
                         initial,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w800,
                           fontSize: 16,
@@ -2455,7 +2551,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                             batch.companyName.isNotEmpty
                                 ? batch.companyName
                                 : '-',
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w700,
                               fontSize: 15,
@@ -2466,7 +2562,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                           ),
                           Text(
                             '${widget.localizations.purchasedOn} ${DateFormat('dd MMM yyyy').format(batch.purchaseDate)}',
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 12,
                               color: AppColors.mutedText(context),
@@ -2481,7 +2577,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                   const SizedBox(height: 8),
                   Text(
                     '✓ $existingQty in bill',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -2564,7 +2660,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                   children: [
                     Text(
                       widget.localizations.quantity,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
                         fontSize: 15,
@@ -2574,7 +2670,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                     const SizedBox(height: 2),
                     Text(
                       'Max ${Qty.formatDisplay(maxDisplay)} $_selectedSellUnit',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
                         height: 1.2,
@@ -2622,7 +2718,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                           );
                         },
                         onChanged: (_) => _validateQuantity(),
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
@@ -2639,7 +2735,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                       padding: const EdgeInsets.only(right: 6),
                       child: Text(
                         _selectedSellUnit,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -2663,7 +2759,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
               alignment: Alignment.centerLeft,
               child: Text(
                 _qtyError!,
-                style: const TextStyle(
+                style: const AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 11,
                   color: AppTheme.error,
@@ -2742,7 +2838,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
           children: [
             Text(
               label,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 10,
                 color: AppColors.mutedText(context),
@@ -2753,7 +2849,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
               value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w800,
                 fontSize: 14,

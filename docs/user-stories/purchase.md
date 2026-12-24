@@ -1,6 +1,6 @@
 # Purchase (PURC)
 
-Coverage: partial. Only the filter bar's report button and the purchase report download are described here. The purchase list, filters, adding and editing purchases, batches, stock ledger, invoice scanner and settings are not written yet.
+Coverage: partial. Only the purchase report download and nested units (creating them in Purchase Settings, buying in them, and what a purchase changes on the product) are described here. The purchase list, filters, the rest of adding and editing purchases, batches, stock ledger, invoice scanner and the other settings are not written yet.
 
 ### US-PURC-001: Download the purchase report
 Status: Implemented
@@ -41,3 +41,142 @@ Business rules:
 Source: `lib/features/inventory_management/presentation/widgets/purchase_filter_widget.dart` (`PurchaseFilterWidget`; the button and its `onReportTap` option were removed)
 
 Inventory IDs: INV-PURC-006
+
+### US-PURC-003: Create a master unit with units inside it
+Status: Implemented
+
+As a shop owner, I want to describe what is inside a master unit, level by level, so that products packed that way can be bought and sold in any of those units.
+
+Acceptance criteria:
+- Success: Given Purchase Settings, when I tap "Add Custom Unit", then a drawer opens from the bottom. When I choose Master units there and enter "Bunch" and the unit inside it "Box", then "Add unit inside Box" appears.
+- Success (add a level): Given the drawer, when I tap "Add unit inside Box", then a new level "What is inside 1 Box?" opens and the drawer scrolls to it. If the keyboard is open, the cursor moves to the new name field.
+- Success (names): Given the names are filled in, when I look below them, then the levels are shown as "Bunch → Box → Bottle → ml", with "You will enter the quantities while purchasing, for each product."
+- Success (saved): Given valid units, when I tap Add, then the master unit is saved and shown in the master units as "Bunch → Box → Bottle → ml". Units that did not exist are created, and every level is switched on for purchases.
+- Success (existing name): Given the name of a unit that already exists, when I add it as a master unit, then its levels are replaced by the new ones.
+- Success (remove a level): Given several levels, when I tap the cross of one level, then that level and everything inside it are removed from the form.
+- Validation: Given the master name or an added level has no name, when I tap Add, then "Please enter a unit name" is shown.
+- Validation: Given no unit inside the master, when I tap Add, then "Enter the subunit inside this master / pack unit" is shown.
+- Validation: Given the first unit has the same name as the master, when I tap Add, then "Subunit must be different from the master unit" is shown. For any other repeated name, "Each level must be a different unit" is shown.
+- Validation: Given any of these mistakes, when the message is shown, then it appears inside the drawer above the buttons, the drawer stays open, and the message goes away when I change something.
+- Validation: Given the last unit is itself a master unit, when I tap Add, then "<unit> is a master unit. Tap + and add what is inside it." is shown.
+- Errors: Given saving to the cloud fails, when I tap Add, then the unit is kept on this device and no message says that the cloud was not updated (see Q-019).
+- Empty states: Given no unit is switched on in the shop, when I choose Master units, then there are no names to pick and I type the name.
+- Permissions: Given an employee opens Purchase Settings, when they add a unit, then the app does not stop them, but the cloud accepts changes only from the shop owner (see Q-019).
+
+Business rules:
+- At most 3 units inside a master unit: unit, subunit and child unit.
+- The drawer never asks for quantities. They are entered for each product, while purchasing (US-PURC-004) or in the product form (US-PROD-001).
+- Adding an existing master unit again also removes any usual quantities that an earlier version saved with it.
+- The drawer opens on Subunits. For a master unit, the first unit inside is filled in with the shop's first switched-on unit that is not a master unit.
+- Capital letters and spaces around a name are ignored when names are compared. An existing unit keeps its spelling.
+- The units are stored with the owner's account and loaded by the owner's devices and by employees when the app starts.
+- The new texts are available in English, Hindi and Marathi.
+
+Source: `lib/features/inventory_management/presentation/widgets/add_custom_unit_sheet.dart` (`showAddCustomUnitSheet`, `_AddCustomUnitSheetState._addLevel`, `_removeFrom`, `_validate`, `_save`, `_store`), `lib/features/inventory_management/presentation/pages/purchase_settings_page.dart` (`_PurchaseSettingsPageState._showAddCustomUnitSheet`, `_masterChipLabel`), `lib/features/inventory_management/presentation/widgets/unit_chain_fields.dart` (`UnitChainLevelEditor`, `UnitNameField`), `lib/core/services/unit_chain.dart` (`UnitChain.hasDuplicates`, `UnitChain.hint`), `lib/core/services/unit_catalog_service.dart` (`UnitCatalogService.addCustomUnit`, `setPackContainer`, `_ensureChildUnits`, `_saveToFirestore`, `init`), `firestore.rules`
+
+Inventory IDs: INV-PURC-007, INV-PURC-008, INV-PURC-009, INV-PURC-010, INV-PURC-011, INV-PURC-012, INV-PURC-013, INV-PURC-021
+
+### US-PURC-004: Buy a product in a nested master unit
+Status: Implemented
+
+As a shop owner or employee with purchase access, I want to buy in the master unit and say how many of each unit are inside, so that stock and cost are right in the smallest unit.
+
+Acceptance criteria:
+- Success: Given Add Purchase and a master unit with more than one unit inside, when I choose it, then there is one quantity field per level, for example "How many Box in 1 Bunch". For a product that was never bought this way the fields are empty.
+- Success (stock): Given 1 Bunch = 10 Box = 120 Bottle = 12000 ml, when I buy 2 Bunch at 3600 each, then 24000 ml is added to stock at 0.30 per ml, for 7200 before any GST on top.
+- Success (next purchase): Given the product was bought this way before, when I buy it again, then the quantities saved on the product are filled in.
+- Success (same master again): Given I typed quantities for a nested master unit, when I choose the same master unit again, then they stay.
+- Success (older bottle product): Given a product saved earlier as a box with bottles inside, when I buy it in its own master unit, then its bottle fields are shown with the saved values. When I choose another master unit they disappear, and when I choose its own master unit again they come back.
+- Validation: Given a level is empty, 0 or 1, when I save, then "Enter every quantity (2 or more)" is shown and nothing is saved.
+- Validation: Given the product has stock counted in another unit, when I choose the master unit, then "This product still has stock counted in <unit>. It can use a unit ending in <unit> only after that stock is finished." is shown and the unit does not change.
+- Errors: Given the purchase is saved but the units cannot be saved on the product, when I save, then no message is shown.
+- Empty states: Given the product has no saved quantity for a level, when the fields open, then that field is empty, unless an earlier version saved a usual quantity with the master unit.
+- Permissions: Same as adding a purchase. There is no separate permission for units.
+
+Business rules:
+- Stock, batches and cost are always kept in the last unit. Pack size = all quantities multiplied.
+- Cost per smallest unit = price of the master unit / pack size.
+- Quantities are whole numbers of up to 6 digits. The ones saved on the product are used first, then any usual quantity an earlier version saved with the master unit. New usual quantities can no longer be entered.
+- The "Box has bottles inside" switch no longer exists, so the bottle form cannot be started for other products.
+- Choosing the same nested master unit again changes nothing: typed quantities and prices stay. For an older bottle product, choosing its master unit again fills the bottle fields from the saved values and clears the sale prices.
+- For a master unit with levels set in Purchase Settings, the smallest unit becomes the product's default sales unit, unless the product already has a default that still fits.
+- A master unit with only one unit inside keeps the single quantity field.
+- The purchase cart follows the same rules. The levels are saved on the product when the cart is saved.
+
+Source: `lib/features/inventory_management/presentation/pages/purchase_page.dart` (`_PurchasePageState._selectPurchasePackUnit`, `_applyProductPackDefaults`, `_chainFitsStock`, `_savedChain`, `_applyNestedFromProduct`, `_chainSalesUnit`, `_processPurchase`), `lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart` (`PurchaseCartSessionPage`), `lib/features/inventory_management/domain/utils/purchase_cart_line.dart` (`PurchaseCartLine`), `lib/features/inventory_management/presentation/widgets/unit_chain_fields.dart` (`UnitChainForm`, `UnitChainFieldsView`), `lib/core/services/unit_chain.dart` (`UnitChain.resolve`, `UnitChain.fromProduct`)
+
+Inventory IDs: INV-PURC-014, INV-PURC-015, INV-PURC-016, INV-PURC-017, INV-PURC-022, INV-PURC-023
+
+### US-PURC-007: Set a sale price for every unit of a nested product
+Status: Implemented
+
+As a shop owner or employee with purchase access, I want to set the sale price of the master unit, each middle unit and the smallest unit while buying, so that each unit is sold at its own price.
+
+Acceptance criteria:
+- Success: Given Box > Pack > Ampoule, when I buy in Box, then there are the fields "Sale price / Box", "Sale price / Pack" and "Sale price / Ampoule", in that order.
+- Success (used in a sale): Given sale prices of 350, 40 and 10, when I save, then a Pack is sold at 40 (US-BILL-010).
+- Success (next purchase): Given the product has a saved Pack price, when I buy it again in Box, then the Pack price is filled in. The Box and Ampoule prices start empty.
+- Success (edit a purchase): Given a purchase made in Box, when I edit it, then the same fields are shown and the Pack price can be changed.
+- Validation: Given a Pack of 5 Ampoule that cost 5 each, when I enter a Pack price of 25 or less, then "Sale price must be greater than purchase price" is shown and nothing is saved.
+- Errors: None in code for these fields.
+- Empty states: Given the Pack price is left empty, when I save, then a Pack is sold at the Ampoule price x 5. In Add Purchase that amount is shown as a hint in the empty field; without an Ampoule price the hint is 0.00.
+- Permissions: Same as adding or editing a purchase.
+
+Business rules:
+- The price of a middle unit is optional. Clearing it removes the saved price. 0 counts as empty.
+- Cost of a middle unit = cost of the smallest unit x number of smallest units inside it. Its sale price must be higher than that.
+- The master and smallest unit prices are still required in Add Purchase.
+- The fields appear only when buying in the master unit. Buying by a middle unit (US-PURC-005) or the smallest unit neither shows nor checks the prices of the middle units, and keeps the saved ones (see Q-026).
+- Older products saved as a box with bottles inside do not get the extra field.
+- Sale prices do not change the stock, cost or amount of the purchase.
+
+Source: `lib/features/inventory_management/presentation/pages/purchase_page.dart` (`_PurchasePageState._processPurchase`), `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`EnhancedPurchaseScreen`), `lib/features/inventory_management/presentation/widgets/unit_chain_fields.dart` (`UnitChainForm.middlePrices`, `UnitChainForm.autoPrice`, `PriceFieldGrid`), `lib/features/inventory_management/domain/utils/sale_price_policy.dart` (`SalePricePolicy.areLevelSalesAboveCost`), `lib/core/services/unit_chain.dart` (`UnitChain.resolve`, `UnitChain.mergeAfterPurchase`), `lib/features/product/offline/controllers/product_offline_controller.dart` (`ProductOfflineController.updateProduct`)
+
+Inventory IDs: INV-PURC-024, INV-PURC-025, INV-PURC-026
+
+### US-PURC-005: Buy a product by one of its middle units
+Status: Implemented
+
+As a shop owner or employee with purchase access, I want to buy a few boxes of a product that normally comes in bunches, so that I do not have to change how the product is packed.
+
+Acceptance criteria:
+- Success: Given a product saved as 1 Bunch = 10 Box = 120 Bottle = 12000 ml, when I choose Box and buy 3, then 3600 ml is added to stock and the levels of the product stay the same.
+- Success (price): Given the product has a purchase price, when I choose Box, then the price field is filled with the price for one Box, and I can change it.
+- Success (hint): Given Box is chosen, when I look below the prices, then a line starts with "Buying in Box. 1 Box = 1200 ml."
+- Validation: Given the sales price of the smallest unit is not above its cost, when I save, then "Sale price must be greater than purchase price" is shown and nothing is saved.
+- Errors: Same as other purchases. None in code for the middle unit itself.
+- Empty states: Given the product has no purchase price, when I choose Box, then the price field is empty.
+- Permissions: Same as adding a purchase.
+
+Business rules:
+- Filled-in price = purchase price of the smallest unit x number of smallest units inside the chosen unit.
+- Cost per smallest unit = price typed / number of smallest units inside the chosen unit.
+- Only units switched on in Purchase Settings can be chosen.
+
+Source: `lib/features/inventory_management/presentation/pages/purchase_page.dart` (`_PurchasePageState._onPurchaseUnitSelected`, `_purchaseUnitChipOptions`, `_processPurchase`), `lib/core/services/unit_chain.dart` (`UnitChain.levelFor`, `UnitChain.midLevels`), `lib/features/inventory_management/domain/entities/product.dart` (`Product.midUnitLevels`)
+
+Inventory IDs: INV-PURC-018
+
+### US-PURC-006: Keep the other product details when a pack purchase is saved
+Status: Implemented
+
+As a shop owner, I want a purchase in packs to change only the pack details of the product, so that what I entered on the product is not lost.
+
+Acceptance criteria:
+- Success (new purchase): Given a product with size, colour, MRP, composition and drug schedule, when I buy it in a pack, then these stay as they were.
+- Success (edited purchase): Given the same product, when I edit a purchase made in packs, then these stay as they were too.
+- Success (nested units): Given a product with nested units, when I edit its purchase and the new pack size is still a whole number of the first unit inside, then the levels stay. For example, 24000 ml instead of 12000 ml becomes 20 Box of 1200 ml.
+- Validation: Given the new pack size does not fit, for example 12500 ml with a Box of 1200 ml, when I save the edited purchase, then the levels are removed from the product and it becomes a simple pack.
+- Errors: None in code.
+- Empty states: None in code.
+- Permissions: Same as adding or editing a purchase.
+
+Business rules:
+- A pack purchase updates the prices, stock unit, master unit, pack size, pack sale price, levels and the sale prices of the middle units (US-PURC-007).
+- A new purchase also updates the storage location, and the custom fields when the shop uses them. An edited purchase updates the custom fields only.
+- Other unit conversions are kept while the stock unit stays the same.
+- The default purchase and sales units are kept while they are still a unit of the product.
+
+Source: `lib/features/product/offline/controllers/product_offline_controller.dart` (`ProductOfflineController.updateProduct`), `lib/core/services/unit_chain.dart` (`UnitChain.mergeAfterPurchase`), `lib/features/inventory_management/presentation/pages/purchase_page.dart` (`_PurchasePageState._processPurchase`), `lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart` (`PurchaseCartSessionPage`), `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`EnhancedPurchaseScreen`)
+
+Inventory IDs: INV-PURC-019, INV-PURC-020

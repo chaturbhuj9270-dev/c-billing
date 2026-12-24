@@ -210,7 +210,7 @@ class CompanyListWidget extends StatelessWidget {
             const SizedBox(height: 24),
             Text(
               title,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 18,
@@ -221,7 +221,7 @@ class CompanyListWidget extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               subtitle,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w400,
                 fontSize: 14,
@@ -321,7 +321,7 @@ class _CompanyCard extends StatelessWidget {
                     child: Center(
                       child: Text(
                         initials,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           color: AppTheme.white,
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
@@ -341,7 +341,7 @@ class _CompanyCard extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 companyName.isNotEmpty ? companyName : '-',
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.accent(context),
@@ -368,7 +368,7 @@ class _CompanyCard extends StatelessWidget {
                               Expanded(
                                 child: Text(
                                   contact,
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontSize: 13,
                                     color: AppColors.secondaryText(context),
                                     fontFamily: 'Poppins',
@@ -381,7 +381,7 @@ class _CompanyCard extends StatelessWidget {
                               Expanded(
                                 child: Text(
                                   'No contact',
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontSize: 13,
                                     color: AppColors.mutedText(context),
                                     fontFamily: 'Poppins',
@@ -403,7 +403,7 @@ class _CompanyCard extends StatelessWidget {
                                 ),
                                 child: Text(
                                   '#$companyCode',
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.accent(context),
@@ -435,7 +435,7 @@ class _CompanyCard extends StatelessWidget {
                       ),
                       child: Text(
                         'Inactive',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: AppColors.secondaryText(context),
@@ -483,7 +483,7 @@ class _CompanyCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           address,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontSize: 12,
                             color: AppColors.secondaryText(context),
                             fontFamily: 'Poppins',

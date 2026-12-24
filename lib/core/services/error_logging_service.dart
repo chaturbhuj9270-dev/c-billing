@@ -208,7 +208,7 @@ class ErrorLoggingService {
             const Expanded(
               child: Text(
                 'Error Logs',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
                   fontFamily: 'Poppins',

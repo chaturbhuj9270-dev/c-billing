@@ -205,7 +205,7 @@ class _SessionLimitSheetState extends State<_SessionLimitSheet> {
         children: [
           Text(
             widget.localizations.signedInOnTwoDevicesBody,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 14,
               fontWeight: FontWeight.w500,
@@ -314,7 +314,7 @@ class _DeviceChoiceCard extends StatelessWidget {
                     children: [
                       Text(
                         name,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -324,7 +324,7 @@ class _DeviceChoiceCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,

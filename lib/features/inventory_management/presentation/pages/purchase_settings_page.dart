@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:c_billing/core/services/purchase_settings_service.dart';
 import 'package:c_billing/core/services/pack_unit_conversion.dart';
+import 'package:c_billing/features/inventory_management/presentation/widgets/add_custom_unit_sheet.dart';
 import 'package:c_billing/core/services/unit_catalog_service.dart';
 import 'package:c_billing/core/services/unit_family.dart';
 import 'package:c_billing/core/services/gst_settings_service.dart';
@@ -221,7 +222,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                   ChoiceChip(
                                     label: Text(
                                       _localizations.excludingGst,
-                                      style: TextStyle(
+                                      style: AppTextStyle(
                                         fontFamily: 'Poppins',
                                         fontWeight: !_defaultPurchaseTaxInclusive
                                             ? FontWeight.w600
@@ -243,7 +244,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                   ChoiceChip(
                                     label: Text(
                                       _localizations.includingGst,
-                                      style: TextStyle(
+                                      style: AppTextStyle(
                                         fontFamily: 'Poppins',
                                         fontWeight: _defaultPurchaseTaxInclusive
                                             ? FontWeight.w600
@@ -267,7 +268,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                 _defaultPurchaseTaxInclusive
                                     ? _localizations.includingGstPurchaseHint
                                     : _localizations.excludingGstPurchaseHint,
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 12,
                                   color: AppColors.mutedText(context),
@@ -308,7 +309,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                 const SizedBox(height: 12),
                                 Text(
                                   _localizations.defaultGstRateTitle,
-                                  style: const TextStyle(
+                                  style: const AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
@@ -317,7 +318,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                 const SizedBox(height: 4),
                                 Text(
                                   _localizations.defaultGstRateHint,
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontSize: 12,
                                     color: AppColors.mutedText(context),
@@ -388,7 +389,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                             children: [
                               Text(
                                 _localizations.unitsOnForPurchaseHint,
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   fontSize: 12,
                                   color: AppColors.mutedText(context),
                                   fontFamily: 'Poppins',
@@ -404,7 +405,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                               const SizedBox(height: 8),
                               Text(
                                 _localizations.masterUnitsHint,
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   fontSize: 12,
                                   color: AppColors.mutedText(context),
                                   fontFamily: 'Poppins',
@@ -427,7 +428,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                               const SizedBox(height: 8),
                               Text(
                                 _localizations.subunitsHint,
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   fontSize: 12,
                                   color: AppColors.mutedText(context),
                                   fontFamily: 'Poppins',
@@ -439,7 +440,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                               _buildAddCustomButton(
                                 label: _localizations.addCustomUnitTitle,
                                 color: AppColors.accent(context),
-                                onPressed: () => _showAddCustomUnitDialog(),
+                                onPressed: _showAddCustomUnitSheet,
                               ),
                               const SizedBox(height: 20),
                               Container(
@@ -456,7 +457,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                               const SizedBox(height: 8),
                               Text(
                                 _localizations.defaultUnitHint,
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   fontSize: 12,
                                   color: AppColors.mutedText(context),
                                   fontFamily: 'Poppins',
@@ -525,7 +526,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                 const SizedBox(height: 8),
                                 Text(
                                   'Pre-selected warranty on new purchases',
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontSize: 12,
                                     color: AppColors.mutedText(context),
                                     fontFamily: 'Poppins',
@@ -582,7 +583,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                     children: [
                                       Text(
                                         'Pro Tip',
-                                        style: TextStyle(
+                                        style: AppTextStyle(
                                           fontSize: 14,
                                           fontWeight: FontWeight.w700,
                                           fontFamily: 'Poppins',
@@ -592,7 +593,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                                       const SizedBox(height: 4),
                                       Text(
                                         'Settings are saved automatically. Changes will apply to new purchases immediately.',
-                                        style: TextStyle(
+                                        style: AppTextStyle(
                                           fontSize: 12,
                                           color: AppColors.mutedText(context),
                                           fontFamily: 'Poppins',
@@ -686,7 +687,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                     children: [
                       Text(
                         title,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                           fontFamily: 'Poppins',
@@ -696,7 +697,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 13,
                           color: AppColors.mutedText(context),
                           fontFamily: 'Poppins',
@@ -748,7 +749,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
             children: [
               Text(
                 title,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                   fontFamily: 'Poppins',
@@ -758,7 +759,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontSize: 12,
                   color: AppColors.mutedText(context),
                   fontFamily: 'Poppins',
@@ -790,7 +791,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
         const SizedBox(width: 8),
         Text(
           title,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
             fontFamily: 'Poppins',
@@ -831,6 +832,10 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
 
   String _masterChipLabel(String unit) {
     final catalog = UnitCatalogService.instance;
+    final children = catalog.childrenOf(unit);
+    if (children.length > 1) {
+      return [unit, ...children.map((c) => c.unit)].join(' → ');
+    }
     final sub = catalog.defaultSubUnitFor(unit)?.trim() ??
         PackUnitConversion.suggestedBaseUnitForPack(unit)?.trim();
     if (sub != null &&
@@ -846,7 +851,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
     if (masters.isEmpty) {
       return Text(
         _localizations.noPackContainersYet,
-        style: TextStyle(
+        style: AppTextStyle(
           fontSize: 13,
           color: AppColors.mutedText(context),
           fontFamily: 'Poppins',
@@ -873,7 +878,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
     if (subunits.isEmpty) {
       return Text(
         _localizations.noSubunitsYet,
-        style: TextStyle(
+        style: AppTextStyle(
           fontSize: 13,
           color: AppColors.mutedText(context),
           fontFamily: 'Poppins',
@@ -913,13 +918,15 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
         label: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              displayLabel ?? unit,
-              style: TextStyle(
-                color: isSelected ? AppTheme.white : AppTheme.grey700,
-                fontFamily: 'Poppins',
-                fontWeight: isDefault ? FontWeight.w700 : FontWeight.w500,
-                fontSize: 13,
+            Flexible(
+              child: Text(
+                displayLabel ?? unit,
+                style: AppTextStyle(
+                  color: isSelected ? AppTheme.white : AppTheme.grey700,
+                  fontFamily: 'Poppins',
+                  fontWeight: isDefault ? FontWeight.w700 : FontWeight.w500,
+                  fontSize: 13,
+                ),
               ),
             ),
             if (isPack) ...[
@@ -1050,7 +1057,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
             const SizedBox(width: 12),
             const Text(
               'Remove Unit',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -1060,14 +1067,14 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
         ),
         content: Text(
           'Are you sure you want to remove "$unit"?',
-          style: const TextStyle(fontFamily: 'Poppins', fontSize: 15),
+          style: const AppTextStyle(fontFamily: 'Poppins', fontSize: 15),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
             child: Text(
               'Cancel',
-              style: TextStyle(color: AppColors.mutedText(context), fontFamily: 'Poppins'),
+              style: AppTextStyle(color: AppColors.mutedText(context), fontFamily: 'Poppins'),
             ),
           ),
           ElevatedButton(
@@ -1081,7 +1088,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
             ),
             child: const Text(
               'Remove',
-              style: TextStyle(fontFamily: 'Poppins'),
+              style: AppTextStyle(fontFamily: 'Poppins'),
             ),
           ),
         ],
@@ -1111,7 +1118,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
         return ChoiceChip(
           label: Text(
             unit,
-            style: TextStyle(
+            style: AppTextStyle(
               color: isSelected ? AppTheme.white : AppTheme.grey700,
               fontFamily: 'Poppins',
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
@@ -1162,7 +1169,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
             children: [
               Text(
                 PurchaseSettingsService.instance.getWarrantyLabel(months),
-                style: TextStyle(
+                style: AppTextStyle(
                   color: isSelected ? AppTheme.white : AppTheme.grey700,
                   fontFamily: 'Poppins',
                   fontWeight: isDefault ? FontWeight.w700 : FontWeight.w500,
@@ -1235,7 +1242,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
         return ChoiceChip(
           label: Text(
             PurchaseSettingsService.instance.getWarrantyLabel(months),
-            style: TextStyle(
+            style: AppTextStyle(
               color: isSelected ? AppTheme.white : AppTheme.grey700,
               fontFamily: 'Poppins',
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
@@ -1275,7 +1282,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
       icon: Icon(Icons.add_rounded, size: 18, color: color),
       label: Text(
         label,
-        style: TextStyle(
+        style: AppTextStyle(
           fontFamily: 'Poppins',
           fontWeight: FontWeight.w600,
           color: color,
@@ -1302,434 +1309,20 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
     }).toList();
   }
 
-  // Show add custom unit dialog — asks Master (pack) vs Subunit (stock).
-  void _showAddCustomUnitDialog({bool forcePack = false}) {
-    final controller = TextEditingController();
-    final subUnitController = TextEditingController();
-    var asPackContainer = forcePack;
-    String? selectedSubunit;
-    final baseOptions = _enabledBaseUnitOptions();
-    if (baseOptions.isNotEmpty) {
-      selectedSubunit = baseOptions.first;
-      subUnitController.text = selectedSubunit;
-    }
-
-    showDialog(
+  Future<void> _showAddCustomUnitSheet() async {
+    final message = await showAddCustomUnitSheet(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) {
-          final accent = asPackContainer
-              ? AppTheme.toneCyan
-              : AppColors.action(context);
-          return AlertDialog(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            title: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        accent,
-                        accent.withValues(alpha: 0.8),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    asPackContainer
-                        ? Icons.inventory_2_outlined
-                        : Icons.add_rounded,
-                    color: AppTheme.white,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    _localizations.addCustomUnitTitle,
-                    style: const TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _localizations.addCustomUnitTypeHint,
-                    style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 12,
-                      color: AppColors.mutedText(context),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    _localizations.unitKindPickerLabel,
-                    style: const TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      ChoiceChip(
-                        label: Text(
-                          _localizations.masterUnitsTitle,
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 13,
-                            color: asPackContainer
-                                ? AppTheme.white
-                                : AppTheme.grey700,
-                          ),
-                        ),
-                        selected: asPackContainer,
-                        onSelected: (_) =>
-                            setDialogState(() => asPackContainer = true),
-                        selectedColor: AppTheme.toneCyan,
-                        backgroundColor: AppColors.chipFill(context),
-                      ),
-                      ChoiceChip(
-                        label: Text(
-                          _localizations.subunitsTitle,
-                          style: TextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 13,
-                            color: !asPackContainer
-                                ? AppTheme.white
-                                : AppTheme.grey700,
-                          ),
-                        ),
-                        selected: !asPackContainer,
-                        onSelected: (_) =>
-                            setDialogState(() => asPackContainer = false),
-                        selectedColor: AppColors.action(context),
-                        backgroundColor: AppColors.chipFill(context),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: controller,
-                    autofocus: true,
-                    textCapitalization: TextCapitalization.words,
-                    style: const TextStyle(fontFamily: 'Poppins'),
-                    onChanged: (_) => setDialogState(() {}),
-                    decoration: InputDecoration(
-                      hintText: asPackContainer
-                          ? _localizations.addPackContainerHint
-                          : _localizations.addCustomUnitHint,
-                      hintStyle: TextStyle(
-                        color: AppColors.mutedText(context),
-                        fontFamily: 'Poppins',
-                      ),
-                      filled: true,
-                      fillColor: AppColors.scaffold(context),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: accent, width: 2),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 14,
-                      ),
-                    ),
-                  ),
-                  if (asPackContainer) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      _localizations.pickSubunitFromEnabled,
-                      style: const TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    if (baseOptions.isEmpty)
-                      Text(
-                        _localizations.enableBaseUnitBeforePack,
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 12,
-                          color: AppTheme.coral,
-                        ),
-                      )
-                    else
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: baseOptions.map((u) {
-                          final selected =
-                              PurchaseSettingsService.unitNamesMatch(
-                            selectedSubunit ?? '',
-                            u,
-                          );
-                          return ChoiceChip(
-                            label: Text(
-                              u,
-                              style: TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 13,
-                                color: selected
-                                    ? AppTheme.white
-                                    : AppTheme.grey700,
-                              ),
-                            ),
-                            selected: selected,
-                            onSelected: (_) {
-                              setDialogState(() {
-                                selectedSubunit = u;
-                                subUnitController.text = u;
-                              });
-                            },
-                            selectedColor: accent,
-                            backgroundColor: AppColors.chipFill(context),
-                          );
-                        }).toList(),
-                      ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: subUnitController,
-                      textCapitalization: TextCapitalization.words,
-                      style: const TextStyle(fontFamily: 'Poppins'),
-                      onChanged: (v) => setDialogState(
-                        () => selectedSubunit = v.trim().isEmpty ? null : v,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: _localizations.subunitRequiredLabel,
-                        hintText: _localizations.subunitRequiredHint,
-                        labelStyle: const TextStyle(fontFamily: 'Poppins'),
-                        hintStyle: TextStyle(
-                          color: AppColors.mutedText(context),
-                          fontFamily: 'Poppins',
-                        ),
-                        filled: true,
-                        fillColor: AppColors.scaffold(context),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: accent, width: 2),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      _localizations.subunitRequiredHelp,
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 12,
-                        color: AppColors.mutedText(context),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(
-                  _localizations.cancel,
-                  style: TextStyle(
-                    color: AppColors.mutedText(context),
-                    fontFamily: 'Poppins',
-                  ),
-                ),
-              ),
-              ElevatedButton(
-                onPressed: () async {
-                  final unitName = controller.text.trim();
-                  final subName = subUnitController.text.trim().isNotEmpty
-                      ? subUnitController.text.trim()
-                      : (selectedSubunit?.trim() ?? '');
-                  if (unitName.isEmpty) {
-                    GlassyToast.show(
-                      context,
-                      _localizations.pleaseEnterUnitName,
-                      isError: true,
-                    );
-                    return;
-                  }
-
-                  if (asPackContainer && subName.isEmpty) {
-                    GlassyToast.show(
-                      context,
-                      _localizations.subunitRequiredError,
-                      isError: true,
-                    );
-                    return;
-                  }
-
-                  if (asPackContainer &&
-                      subName.toLowerCase() == unitName.toLowerCase()) {
-                    GlassyToast.show(
-                      context,
-                      _localizations.subunitMustDifferError,
-                      isError: true,
-                    );
-                    return;
-                  }
-
-                  try {
-                    final existing =
-                        UnitCatalogService.instance.findByName(unitName);
-                    if (existing != null) {
-                      if (asPackContainer) {
-                        final ok = await UnitCatalogService.instance
-                            .setPackContainer(
-                          unitName,
-                          true,
-                          defaultSubUnit: subName,
-                        );
-                        if (!mounted || !context.mounted) return;
-                        if (!ok) {
-                          GlassyToast.show(
-                            context,
-                            _localizations.couldNotUpdatePackUnit,
-                            isError: true,
-                          );
-                          return;
-                        }
-                        setState(() {
-                          _availableUnits = List.from(
-                            PurchaseSettingsService.instance.availableUnits,
-                          );
-                          _defaultUnit =
-                              PurchaseSettingsService.instance.defaultUnit;
-                        });
-                        Navigator.pop(context);
-                        GlassyToast.show(
-                          context,
-                          _localizations.masterUnitAddedWithSubunit(
-                            unitName,
-                            subName,
-                          ),
-                        );
-                        return;
-                      }
-                      GlassyToast.show(
-                        context,
-                        _localizations.unitAlreadyExists,
-                        isError: true,
-                      );
-                      return;
-                    }
-
-                    final result =
-                        await UnitCatalogService.instance.addCustomUnit(
-                      unitName,
-                      isPackContainer: asPackContainer,
-                      defaultSubUnit: asPackContainer ? subName : null,
-                    );
-                    if (!mounted || !context.mounted) return;
-
-                    if (result == UnitCatalogService.addResultExists) {
-                      GlassyToast.show(
-                        context,
-                        _localizations.unitAlreadyExists,
-                        isError: true,
-                      );
-                      return;
-                    }
-                    if (result == UnitCatalogService.addResultSubunitRequired) {
-                      GlassyToast.show(
-                        context,
-                        _localizations.subunitRequiredError,
-                        isError: true,
-                      );
-                      return;
-                    }
-                    if (result == UnitCatalogService.addResultSubunitSame) {
-                      GlassyToast.show(
-                        context,
-                        _localizations.subunitMustDifferError,
-                        isError: true,
-                      );
-                      return;
-                    }
-                    if (result != UnitCatalogService.addResultOk) {
-                      GlassyToast.show(
-                        context,
-                        _localizations.pleaseEnterUnitName,
-                        isError: true,
-                      );
-                      return;
-                    }
-
-                    setState(() {
-                      _availableUnits = List.from(
-                        PurchaseSettingsService.instance.availableUnits,
-                      );
-                      _defaultUnit =
-                          PurchaseSettingsService.instance.defaultUnit;
-                    });
-                    Navigator.pop(context);
-                    final msg = asPackContainer
-                        ? _localizations.masterUnitAddedWithSubunit(
-                            unitName,
-                            subName,
-                          )
-                        : _localizations.unitAddedSuccessfully(unitName);
-                    GlassyToast.show(context, msg);
-                  } catch (e) {
-                    if (!mounted || !context.mounted) return;
-                    GlassyToast.show(
-                      context,
-                      '${_localizations.error}: $e',
-                      isError: true,
-                    );
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: accent,
-                  foregroundColor: AppTheme.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 10,
-                  ),
-                ),
-                child: Text(
-                  _localizations.add,
-                  style: const TextStyle(
-                    fontFamily: 'Poppins',
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
+      localizations: _localizations,
+      availableUnits: _availableUnits,
     );
+    if (message == null || !mounted) return;
+    setState(() {
+      _availableUnits = List.from(
+        PurchaseSettingsService.instance.availableUnits,
+      );
+      _defaultUnit = PurchaseSettingsService.instance.defaultUnit;
+    });
+    GlassyToast.show(context, message);
   }
 
   // Show add custom warranty dialog
@@ -1761,7 +1354,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
             const SizedBox(width: 12),
             const Text(
               'Add Custom Warranty',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -1773,15 +1366,15 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
           controller: controller,
           autofocus: true,
           keyboardType: TextInputType.number,
-          style: TextStyle(fontFamily: 'Poppins'),
+          style: AppTextStyle(fontFamily: 'Poppins'),
           decoration: InputDecoration(
             hintText: 'Enter warranty in months',
-            hintStyle: TextStyle(
+            hintStyle: AppTextStyle(
               color: AppColors.mutedText(context),
               fontFamily: 'Poppins',
             ),
             suffixText: 'months',
-            suffixStyle: TextStyle(
+            suffixStyle: AppTextStyle(
               color: AppColors.mutedText(context),
               fontFamily: 'Poppins',
             ),
@@ -1806,7 +1399,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
             onPressed: () => Navigator.pop(context),
             child: Text(
               'Cancel',
-              style: TextStyle(color: AppColors.mutedText(context), fontFamily: 'Poppins'),
+              style: AppTextStyle(color: AppColors.mutedText(context), fontFamily: 'Poppins'),
             ),
           ),
           ElevatedButton(
@@ -1854,7 +1447,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
             ),
             child: const Text(
               'Add',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
               ),

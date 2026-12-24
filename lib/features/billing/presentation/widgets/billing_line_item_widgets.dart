@@ -98,6 +98,12 @@ bool billItemSellingAsPack(BillItem item) {
   return sell != base;
 }
 
+/// True when the line is typed in gm/ml of a kg/ltr product. A product whose
+/// stock unit is itself ml/gm is counted in whole units instead.
+bool billItemInSubUnit(BillItem item) =>
+    (item.sellUnit == 'gm' || item.sellUnit == 'ml') &&
+    item.sellUnit != item.unit?.trim().toLowerCase();
+
 /// UI price for the line's sell unit (pack list price when selling Strip/Bag/Box).
 double displayUnitSellPrice(BillItem item) {
   if (billItemSellingAsPack(item)) {
@@ -107,6 +113,19 @@ double displayUnitSellPrice(BillItem item) {
     );
   }
   return item.sellingPrice;
+}
+
+/// Saved product price of one [BillItem.sellUnit] (Reset in the price window).
+/// Every unit of a nested product has its own price, so a Pack line goes back
+/// to the Pack price, never to the Box price.
+double catalogUnitSellPrice(BillItem item, Product product) {
+  if (!billItemSellingAsPack(item)) return product.salesPrice;
+  final own = product.salePackFor(item.sellUnit).packSalesPrice;
+  if (own != null && own > 0) return own;
+  return PackUnitConversion.toPackUnitPrice(
+    product.salesPrice,
+    item.unitsPerPack,
+  );
 }
 
 /// True when the inline qty TextField's displayed value may change.
@@ -234,7 +253,7 @@ class BillItemsLineList extends StatelessWidget {
                     child: Center(
                       child: Text(
                         '${index + 1}',
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
@@ -251,7 +270,7 @@ class BillItemsLineList extends StatelessWidget {
                       children: [
                         Text(
                           item.productName,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.w600,
                             fontSize: 12,
@@ -298,7 +317,7 @@ class BillItemsLineList extends StatelessWidget {
                                   final p = displayUnitSellPrice(item);
                                   return MoneyFormat.rupee(p);
                                 }(),
-                                style: TextStyle(
+                                style: AppTextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
@@ -329,7 +348,7 @@ class BillItemsLineList extends StatelessWidget {
                                     item.gstApplied
                                         ? '${(item.cgstPercent + item.sgstPercent).toStringAsFixed(0)}%'
                                         : localizations.lineGstOffHint,
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontSize: 9,
                                       color: item.gstApplied
@@ -384,7 +403,7 @@ class BillItemsLineList extends StatelessWidget {
                         GestureDetector(
                           onTap: () {
                             final step =
-                                (item.sellUnit == 'gm' || item.sellUnit == 'ml')
+                                billItemInSubUnit(item)
                                 ? 0.001
                                 : (billItemSellingAsPack(item)
                                       ? item.unitsPerPack.toDouble()
@@ -461,7 +480,7 @@ class BillItemsLineList extends StatelessWidget {
                         GestureDetector(
                           onTap: () {
                             final step =
-                                (item.sellUnit == 'gm' || item.sellUnit == 'ml')
+                                billItemInSubUnit(item)
                                 ? 0.001
                                 : (billItemSellingAsPack(item)
                                       ? item.unitsPerPack.toDouble()
@@ -525,7 +544,7 @@ class BillItemsLineList extends StatelessWidget {
                     child: Text(
                       MoneyFormat.rupee(item.subtotal),
                       textAlign: TextAlign.right,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
@@ -652,7 +671,7 @@ void showEditBillItemSellPriceDialog({
                   children: [
                     Text(
                       '${localizations.edit} ${localizations.price}',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -661,7 +680,7 @@ void showEditBillItemSellPriceDialog({
                     ),
                     Text(
                       item.productName,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
                         color: AppColors.mutedText(context),
@@ -694,7 +713,7 @@ void showEditBillItemSellPriceDialog({
                       children: [
                         Text(
                           localizations.quantity,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 11,
                             color: AppColors.mutedText(context),
@@ -702,7 +721,7 @@ void showEditBillItemSellPriceDialog({
                         ),
                         Text(
                           item.displayQuantity,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
                             fontSize: 16,
@@ -721,7 +740,7 @@ void showEditBillItemSellPriceDialog({
                       children: [
                         Text(
                           localizations.subtotal,
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 11,
                             color: AppColors.mutedText(context),
@@ -736,7 +755,7 @@ void showEditBillItemSellPriceDialog({
                                 toBaseSellPrice(entered) * item.quantity;
                             return MoneyFormat.rupee(line);
                           }(),
-                          style: TextStyle(
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontWeight: FontWeight.w700,
                             fontSize: 16,
@@ -755,7 +774,7 @@ void showEditBillItemSellPriceDialog({
                 textAlign: TextAlign.center,
                 autofocus: true,
                 onChanged: (_) => validatePrice(),
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 24,
                   fontWeight: FontWeight.w800,
@@ -763,7 +782,7 @@ void showEditBillItemSellPriceDialog({
                 ),
                 decoration: InputDecoration(
                   prefixText: '₹ ',
-                  prefixStyle: TextStyle(
+                  prefixStyle: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 24,
                     fontWeight: FontWeight.w800,
@@ -815,9 +834,7 @@ void showEditBillItemSellPriceDialog({
                     updatedAt: DateTime.now(),
                   ),
                 );
-                final reset = asPack
-                    ? product.effectivePackSalesPrice
-                    : product.salesPrice;
+                final reset = catalogUnitSellPrice(item, product);
                 priceController.text = reset.toStringAsFixed(2);
                 validatePrice();
               },
@@ -828,7 +845,7 @@ void showEditBillItemSellPriceDialog({
               ),
               label: Text(
                 localizations.reset,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   color: AppTheme.orange700,
                   fontWeight: FontWeight.w600,
@@ -840,7 +857,7 @@ void showEditBillItemSellPriceDialog({
               onPressed: () => Navigator.pop(ctx),
               child: Text(
                 localizations.cancel,
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   color: AppColors.mutedText(context),
                   fontWeight: FontWeight.w500,
@@ -878,7 +895,7 @@ void showEditBillItemSellPriceDialog({
               ),
               child: Text(
                 localizations.update,
-                style: const TextStyle(
+                style: const AppTextStyle(
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
                 ),
@@ -1062,7 +1079,7 @@ class _InlineBillQuantityFieldState extends State<InlineBillQuantityField> {
                 FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,3}')),
               ],
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 11,
@@ -1085,7 +1102,7 @@ class _InlineBillQuantityFieldState extends State<InlineBillQuantityField> {
           if (unitSuffix.isNotEmpty)
             Text(
               ' $unitSuffix',
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w600,
                 fontSize: 9,

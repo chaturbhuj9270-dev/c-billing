@@ -361,7 +361,7 @@ class _GlassyToastWidgetState extends State<_GlassyToastWidget>
                                           widget.title,
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
+                                          style: AppTextStyle(
                                             fontFamily: 'Poppins',
                                             fontSize: 15,
                                             fontWeight: FontWeight.w800,
@@ -379,7 +379,7 @@ class _GlassyToastWidgetState extends State<_GlassyToastWidget>
                                             widget.subtitle!,
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
+                                            style: AppTextStyle(
                                               fontFamily: 'Poppins',
                                               fontSize: 12.5,
                                               fontWeight: FontWeight.w500,

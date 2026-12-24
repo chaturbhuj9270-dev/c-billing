@@ -54,6 +54,7 @@ List<BarcodeLabelUnitChoice> barcodeLabelUnitChoices({
   String? innerUnit,
   int? innerUnitsPerPack,
   double? baseQtyPerInner,
+  double? innerSalesPrice,
   required double subunitPrice,
 }) {
   if (!barcodeLabelOffersUnitChoice(
@@ -81,10 +82,12 @@ List<BarcodeLabelUnitChoice> barcodeLabelUnitChoices({
       BarcodeLabelUnitChoice(
         kind: BarcodeLabelPriceUnit.inner,
         unitName: innerUnit!.trim(),
-        price: PackUnitConversion.displayInnerSellPrice(
-          baseSalesPrice: subunitPrice,
-          baseQtyPerInner: baseQtyPerInner!,
-        ),
+        price: innerSalesPrice != null && innerSalesPrice > 0
+            ? innerSalesPrice
+            : PackUnitConversion.displayInnerSellPrice(
+                baseSalesPrice: subunitPrice,
+                baseQtyPerInner: baseQtyPerInner!,
+              ),
       ),
     );
   }

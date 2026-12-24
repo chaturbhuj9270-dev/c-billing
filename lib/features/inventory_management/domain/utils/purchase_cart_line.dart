@@ -1,3 +1,5 @@
+import 'package:c_billing/core/services/unit_catalog_service.dart'
+    show ProductUomConversion;
 import 'package:c_billing/features/billing/domain/entities/bill_tax_settings.dart';
 import 'package:c_billing/features/inventory_management/domain/utils/purchase_tax_calculator.dart';
 
@@ -42,6 +44,10 @@ class PurchaseCartLine {
   final String? innerUnit;
   final int? innerUnitsPerPack;
   final double? baseQtyPerInner;
+  /// Nested levels below [innerUnit] (Bottle in Bunch → Box → Bottle → ml).
+  final List<ProductUomConversion> unitLevels;
+  /// Set for a nested master so billing opens on its smallest unit.
+  final String? defaultSalesUnit;
 
   const PurchaseCartLine({
     required this.id,
@@ -79,5 +85,7 @@ class PurchaseCartLine {
     this.innerUnit,
     this.innerUnitsPerPack,
     this.baseQtyPerInner,
+    this.unitLevels = const [],
+    this.defaultSalesUnit,
   });
 }

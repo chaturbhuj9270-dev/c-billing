@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'receipt_font.dart';
+
 /// Renders Hindi / Marathi (Devanagari) for [package:pdf].
 ///
 /// The PDF library's built-in Helvetica / Poppins fonts have no Devanagari
@@ -43,6 +45,48 @@ class IndicPdfText {
     return FontWeight.w400;
   }
 
+  /// Splits receipt [text] into lines that fit [maxWidth] at [fontSize]. Each line is
+  /// drawn as its own image, so long Marathi/Hindi text keeps its full size
+  /// instead of being shrunk into one line.
+  static List<String> wrap(
+    String text, {
+    required double maxWidth,
+    required double fontSize,
+    FontWeight fontWeight = FontWeight.w400,
+  }) {
+    double widthOf(String s) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: s,
+          style: TextStyle(
+            fontFamily: ReceiptFont.family,
+            fontFamilyFallback: ReceiptFont.indicFallback,
+            fontSize: fontSize,
+            fontWeight: fontWeight,
+          ),
+        ),
+        textDirection: ui.TextDirection.ltr,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    final lines = <String>[];
+    var line = '';
+    for (final word in text.trim().split(RegExp(r'\s+'))) {
+      final next = line.isEmpty ? word : '$line $word';
+      if (line.isNotEmpty && widthOf(next) > maxWidth) {
+        lines.add(line);
+        line = word;
+      } else {
+        line = next;
+      }
+    }
+    if (line.isNotEmpty) lines.add(line);
+    return lines;
+  }
+
   /// Rasterize [text] with Flutter shaping. Returns null on failure.
   static Future<Uint8List?> renderPng(
     String text, {
@@ -52,6 +96,8 @@ class IndicPdfText {
     Color color = const Color(0xFF212121),
     double pixelRatio = 2.5,
     double height = defaultLineHeight,
+    String? fontFamily,
+    List<String>? fontFamilyFallback,
   }) async {
     try {
       final painter = TextPainter(
@@ -59,6 +105,8 @@ class IndicPdfText {
           text: text,
           style: TextStyle(
             color: color,
+            fontFamily: fontFamily,
+            fontFamilyFallback: fontFamilyFallback,
             fontSize: fontSize,
             fontWeight: fontWeight,
             height: height,
@@ -86,7 +134,13 @@ class IndicPdfText {
 /// Pre-renders Devanagari strings once, then builds sync [pw.Widget]s in PDF
 /// page builders (which cannot await).
 class IndicPdfTextCache {
-  IndicPdfTextCache();
+  IndicPdfTextCache({this.forThermal = false});
+
+  /// Thermal paper prints black dots only: draw pure black at a higher
+  /// resolution so small letters are not greyed out or blurred.
+  final bool forThermal;
+
+  String _sharedKey(String key) => forThermal ? 'thermal|$key' : key;
 
   /// Process-wide PNG reuse so a second report does not rasterize the same
   /// Marathi/Hindi labels again. Keys match [IndicPdfText.cacheKey].
@@ -145,7 +199,7 @@ class IndicPdfTextCache {
         for (final t in unique) {
           final key = IndicPdfText.cacheKey(t, size, weight);
           if (_png.containsKey(key)) continue;
-          final shared = _sharedPng[key];
+          final shared = _sharedPng[_sharedKey(key)];
           if (shared != null) {
             _png[key] = shared;
             _anySize[t] = shared;
@@ -168,6 +222,12 @@ class IndicPdfTextCache {
             maxWidth: maxWidth,
             fontSize: job.size,
             fontWeight: job.weight,
+            color: forThermal
+                ? const Color(0xFF000000)
+                : const Color(0xFF212121),
+            pixelRatio: forThermal ? 5 : 2.5,
+            fontFamily: forThermal ? ReceiptFont.family : null,
+            fontFamilyFallback: forThermal ? ReceiptFont.indicFallback : null,
           ),
         ),
       );
@@ -180,7 +240,7 @@ class IndicPdfTextCache {
         if (_sharedPng.length >= _sharedLimit) {
           _sharedPng.remove(_sharedPng.keys.first);
         }
-        _sharedPng[job.key] = bytes;
+        _sharedPng[_sharedKey(job.key)] = bytes;
       }
     }
   }

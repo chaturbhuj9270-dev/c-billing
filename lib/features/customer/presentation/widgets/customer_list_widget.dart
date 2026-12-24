@@ -265,7 +265,7 @@ class CustomerListWidget extends StatelessWidget {
     BuildContext context,
     List<Map<String, dynamic>> filtered,
   ) {
-    final headerStyle = TextStyle(
+    final headerStyle = AppTextStyle(
       fontFamily: 'Poppins',
       fontSize: 11,
       fontWeight: FontWeight.w700,
@@ -323,7 +323,7 @@ class CustomerListWidget extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: Text(
                 'Showing ${filtered.length} of ${customers.length} customers',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 12,
                   color: AppColors.mutedText(context),
@@ -345,7 +345,7 @@ class CustomerListWidget extends StatelessWidget {
     final pending = (customer['currentPendingAmount'] as num?)?.toDouble() ?? 0;
     final hasPending = pending > 0;
     final synced = customer['isSynced'] == true;
-    final cell = TextStyle(
+    final cell = AppTextStyle(
       fontFamily: 'Poppins',
       fontSize: 13,
       color: AppColors.secondaryText(context),
@@ -368,7 +368,7 @@ class CustomerListWidget extends StatelessWidget {
                     backgroundColor: AppColors.accentSoft(context, 0.16),
                     child: Text(
                       (fullName.isEmpty ? '?' : fullName[0]).toUpperCase(),
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -382,7 +382,7 @@ class CustomerListWidget extends StatelessWidget {
                       fullName.isEmpty ? '—' : fullName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
+                      style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -425,7 +425,7 @@ class CustomerListWidget extends StatelessWidget {
                     hasPending
                         ? MoneyFormat.rupee(pending)
                         : 'No pending',
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -454,7 +454,7 @@ class CustomerListWidget extends StatelessWidget {
                   ),
                   child: Text(
                     synced ? 'Synced' : pendingLabel,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -589,7 +589,7 @@ class CustomerListWidget extends StatelessWidget {
               SizedBox(width: 2),
               Text(
                 'Collect',
-                style: TextStyle(
+                style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontWeight: FontWeight.w700,
                   fontSize: 12,
@@ -642,7 +642,7 @@ class CustomerListWidget extends StatelessWidget {
             const SizedBox(height: 24),
             Text(
               title,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w700,
                 fontSize: 18,
@@ -653,7 +653,7 @@ class CustomerListWidget extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               subtitle,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontWeight: FontWeight.w400,
                 fontSize: 14,
@@ -764,7 +764,7 @@ class _CustomerCard extends StatelessWidget {
                         child: Center(
                           child: Text(
                             initial,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontWeight: FontWeight.w800,
                               fontSize: 18,
@@ -780,7 +780,7 @@ class _CustomerCard extends StatelessWidget {
                           children: [
                             Text(
                               fullName.isNotEmpty ? fullName : '—',
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w700,
                                 fontSize: 16,
@@ -801,7 +801,7 @@ class _CustomerCard extends StatelessWidget {
                                 Expanded(
                                   child: Text(
                                     contact.isNotEmpty ? contact : '—',
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontSize: 12,
                                       color: AppColors.mutedText(context),
@@ -821,7 +821,7 @@ class _CustomerCard extends StatelessWidget {
                           if (pendingAmount.round() != 0 && !showsPendingPanel)
                             Text(
                               MoneyFormat.rupee(pendingAmount),
-                              style: TextStyle(
+                              style: AppTextStyle(
                                 fontFamily: 'Poppins',
                                 fontWeight: FontWeight.w800,
                                 fontSize: 16,
@@ -837,7 +837,7 @@ class _CustomerCard extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             isSynced ? 'Synced' : pendingLabel,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -865,7 +865,7 @@ class _CustomerCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             email,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 12,
                               color: AppColors.mutedText(context),
@@ -899,7 +899,7 @@ class _CustomerCard extends StatelessWidget {
                           const SizedBox(width: 6),
                           Text(
                             birthdayTodayLabel,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
@@ -923,7 +923,7 @@ class _CustomerCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             address,
-                            style: TextStyle(
+                            style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 12,
                               color: AppColors.mutedText(context),
@@ -954,7 +954,7 @@ class _CustomerCard extends StatelessWidget {
                               children: [
                                 Text(
                                   'Pending amount',
-                                  style: TextStyle(
+                                  style: AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontSize: 11,
                                     fontWeight: FontWeight.w500,
@@ -966,7 +966,7 @@ class _CustomerCard extends StatelessWidget {
                                 const SizedBox(height: 2),
                                 Text(
                                   '₹${_formatPending(pendingAmount)}',
-                                  style: const TextStyle(
+                                  style: const AppTextStyle(
                                     fontFamily: 'Poppins',
                                     fontSize: 20,
                                     fontWeight: FontWeight.w800,
@@ -1009,7 +1009,7 @@ class _CustomerCard extends StatelessWidget {
                                     SizedBox(width: 2),
                                     Text(
                                       'Collect',
-                                      style: TextStyle(
+                                      style: AppTextStyle(
                                         fontFamily: 'Poppins',
                                         fontWeight: FontWeight.w700,
                                         fontSize: 13,

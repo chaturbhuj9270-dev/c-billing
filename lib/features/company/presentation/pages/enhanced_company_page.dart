@@ -323,7 +323,7 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
                         : () => _deleteCompany(ctx, setSheetState),
                     child: const Text(
                       'Delete',
-                      style: TextStyle(
+                      style: AppTextStyle(
                         color: AppTheme.red,
                         fontFamily: 'Poppins',
                         fontWeight: FontWeight.w700,
@@ -434,7 +434,7 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
       minLines: maxLines,
       maxLength: maxLength,
       readOnly: isReadOnly,
-      style: TextStyle(
+      style: AppTextStyle(
         color: AppColors.fieldText(context),
         fontFamily: 'Poppins',
       ),
@@ -669,7 +669,7 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
       leading: Icon(icon, color: color ?? AppColors.actionBright(context)),
       title: Text(
         label,
-        style: TextStyle(
+        style: AppTextStyle(
           fontFamily: 'Poppins',
           fontWeight: FontWeight.w600,
           color: color ?? AppColors.primaryText(context),

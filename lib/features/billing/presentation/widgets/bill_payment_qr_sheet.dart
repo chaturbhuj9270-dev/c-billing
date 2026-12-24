@@ -52,6 +52,40 @@ double billAmountToPay(Bill bill) {
   );
 }
 
+/// Which bill amount the UPI QR asks for.
+enum BillQrAmountKind { received, pending }
+
+class BillQrAmountOption {
+  final BillQrAmountKind kind;
+  final double amount;
+
+  const BillQrAmountOption(this.kind, this.amount);
+}
+
+/// Amounts the payment QR can show, the one to open with first.
+///
+/// [showReceived] is true on the billing screen, where the QR is for the money
+/// taken with this bill (800 of 1000). Bills opened from Invoices start with
+/// what is still owed (200). A partly paid bill offers both.
+///
+/// A fully paid bill has nothing to collect, so only the billing screen shows
+/// its received amount. Drafts keep the single amount being paid now.
+List<BillQrAmountOption> billQrAmountOptions(
+  Bill bill, {
+  bool showReceived = false,
+}) {
+  final due = billAmountToPay(bill);
+  final pending = BillQrAmountOption(BillQrAmountKind.pending, due);
+  final received = BillQrAmountOption(
+    BillQrAmountKind.received,
+    bill.paidAmount,
+  );
+  final hasReceived = !isDraftBillForPaymentQr(bill) && received.amount > 0.009;
+  if (due <= 0.009) return [if (showReceived && hasReceived) received];
+  if (!hasReceived) return [pending];
+  return showReceived ? [received, pending] : [pending, received];
+}
+
 /// Paid / pending rows for the bill preview side panel.
 List<MapEntry<String, String>> billPreviewPaymentExtras(
   AppLocalizations l10n,
@@ -145,17 +179,22 @@ Bill buildDraftBillForPaymentQr({
 /// Shows a dynamic UPI payment QR with bill amount embedded (`am=`).
 ///
 /// After **Payment Received**, marks the bill paid (if needed) and opens the
-/// printable receipt preview.
+/// printable receipt preview. The received amount is already recorded, so its
+/// QR only offers Done and never writes the bill or the ledger.
 Future<void> showBillPaymentQrSheet({
   required BuildContext context,
   required Bill bill,
   ShopRepository? shopRepository,
+  bool showReceived = false,
 }) async {
   final localizations = AppLocalizations(
     LanguageService.instance.currentLanguage,
   );
-  final amount = billAmountToPay(bill);
-  if (amount <= 0) {
+  // The caller's copy can be older than a payment made from this same sheet.
+  final current = await _latestSavedBill(bill);
+  if (!context.mounted) return;
+  final options = billQrAmountOptions(current, showReceived: showReceived);
+  if (options.isEmpty) {
     GlassyToast.show(
       context,
       localizations.noAmountToCollect,
@@ -197,17 +236,6 @@ Future<void> showBillPaymentQrSheet({
     shopName: shop.shopName,
   );
 
-  final upiData = buildUpiPaymentUri(
-    upiId: upiId,
-    payeeName: payeeName,
-    amount: amount,
-    note: 'Bill ${bill.billNumber}',
-    transactionRef:
-        'BILL${bill.billNumber.replaceAll(RegExp(r'[^A-Za-z0-9]'), '')}',
-  );
-
-  debugPrint('[BillPaymentQr] URI: $upiData');
-
   final paidBill = await showAppBottomSheet<Bill>(
     context: context,
     isScrollControlled: true,
@@ -215,10 +243,10 @@ Future<void> showBillPaymentQrSheet({
     backgroundColor: AppTheme.transparent,
     builder: (ctx) {
       return _BillPaymentQrSheet(
-        bill: bill,
-        amount: amount,
+        bill: current,
+        options: options,
         upiId: upiId,
-        upiData: upiData,
+        payeeName: payeeName,
         localizations: localizations,
       );
     },
@@ -231,6 +259,27 @@ Future<void> showBillPaymentQrSheet({
     shopRepository: repo,
     localizations: localizations,
   );
+}
+
+Future<BillEntity?> _resolveBillEntity(Bill bill) async {
+  if (isDraftBillForPaymentQr(bill)) return null;
+  final ctrl = BillOfflineController.instance;
+  final byServer = await ctrl.getBillByServerId(bill.id);
+  if (byServer != null) return byServer;
+  final localId = int.tryParse(bill.id);
+  if (localId != null) return ctrl.getBillById(localId);
+  return null;
+}
+
+/// Stored copy of [bill], or [bill] itself for drafts and when it is not found.
+Future<Bill> _latestSavedBill(Bill bill) async {
+  try {
+    final entity = await _resolveBillEntity(bill);
+    return entity == null ? bill : Bill.fromBillEntity(entity);
+  } catch (e) {
+    debugPrint('[BillPaymentQr] Using the opened copy of the bill: $e');
+    return bill;
+  }
 }
 
 Future<void> _openPaymentReceiptPreview({
@@ -336,16 +385,16 @@ Future<void> _openPaymentReceiptPreview({
 
 class _BillPaymentQrSheet extends StatefulWidget {
   final Bill bill;
-  final double amount;
+  final List<BillQrAmountOption> options;
   final String upiId;
-  final String upiData;
+  final String payeeName;
   final AppLocalizations localizations;
 
   const _BillPaymentQrSheet({
     required this.bill,
-    required this.amount,
+    required this.options,
     required this.upiId,
-    required this.upiData,
+    required this.payeeName,
     required this.localizations,
   });
 
@@ -356,17 +405,45 @@ class _BillPaymentQrSheet extends StatefulWidget {
 class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
   bool _isProcessing = false;
 
+  late BillQrAmountOption _selected = widget.options.first;
+
   bool get _isDraft => isDraftBillForPaymentQr(widget.bill);
+
+  bool get _isReceived => _selected.kind == BillQrAmountKind.received;
+
+  /// Nothing to record: unsaved draft, or money already on the bill.
+  bool get _isViewOnly => _isDraft || _isReceived;
+
+  String get _upiData {
+    final ref = widget.bill.billNumber.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+    return buildUpiPaymentUri(
+      upiId: widget.upiId,
+      payeeName: widget.payeeName,
+      amount: _selected.amount,
+      note: 'Bill ${widget.bill.billNumber}',
+      // UPI apps can refuse a repeated reference, so each amount has its own.
+      transactionRef: 'BILL$ref${_isReceived ? 'R' : ''}',
+    );
+  }
+
+  String _labelFor(BillQrAmountKind kind) => switch (kind) {
+    BillQrAmountKind.received => widget.localizations.receivedAmount,
+    BillQrAmountKind.pending => widget.localizations.pendingAmount,
+  };
 
   @override
   void initState() {
     super.initState();
-    // Mirror the already-built UPI QR on a paired customer display.
-    // Amount and ledger rules stay on this sheet.
+    _pushDisplayQr();
+  }
+
+  /// Mirror the UPI QR on a paired customer display.
+  /// Amount and ledger rules stay on this sheet.
+  void _pushDisplayQr() {
     unawaited(
       CustomerDisplayLink.instance.showQr(
-        amount: widget.amount,
-        upi: widget.upiData,
+        amount: _selected.amount,
+        upi: _upiData,
         label: 'Bill ${widget.bill.billNumber}',
       ),
     );
@@ -378,23 +455,13 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
     super.dispose();
   }
 
-  Future<BillEntity?> _resolveBillEntity(Bill bill) async {
-    if (isDraftBillForPaymentQr(bill)) return null;
-    final ctrl = BillOfflineController.instance;
-    final byServer = await ctrl.getBillByServerId(bill.id);
-    if (byServer != null) return byServer;
-    final localId = int.tryParse(bill.id);
-    if (localId != null) return ctrl.getBillById(localId);
-    return null;
-  }
-
-  /// Pre-print draft: close only — no ledger, no fake receipt.
+  /// Draft or received amount: close only — no ledger, no fake receipt.
   void _onDraftDone() {
     Navigator.of(context).pop();
   }
 
   Future<void> _onPaymentReceived() async {
-    if (_isProcessing || _isDraft) return;
+    if (_isProcessing || _isViewOnly) return;
     setState(() => _isProcessing = true);
 
     final l10n = widget.localizations;
@@ -488,7 +555,8 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
     final side = DesktopCanvas.isDesktopPlatform;
 
     return GlassDraggableSheet(
-      initialChildSize: 0.78,
+      // Tall enough to show the whole QR above the button on small phones.
+      initialChildSize: 0.95,
       minChildSize: 0.5,
       maxChildSize: 0.95,
       builder: (_, scrollController) {
@@ -504,21 +572,39 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
                 controller: scrollController,
                 padding: EdgeInsets.fromLTRB(20, side ? 12 : 16, 20, 28),
                 children: [
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Image.asset(
-                      'assets/images/app_logo.png',
-                      height: 36,
-                      width: 36,
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.medium,
-                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      if (widget.options.length > 1) ...[
+                        Expanded(
+                          child: _QrAmountSwitch(
+                            options: widget.options,
+                            selected: _selected,
+                            labelFor: _labelFor,
+                            onChanged: _isProcessing
+                                ? null
+                                : (option) {
+                                    setState(() => _selected = option);
+                                    _pushDisplayQr();
+                                  },
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Image.asset(
+                        'assets/images/app_logo.png',
+                        height: 36,
+                        width: 36,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.medium,
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
-                      vertical: 16,
+                      vertical: 10,
                       horizontal: 16,
                     ),
                     decoration: BoxDecoration(
@@ -530,8 +616,10 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
                     child: Column(
                       children: [
                         Text(
-                          l10n.amountToPay,
-                          style: TextStyle(
+                          widget.options.length > 1 || _isReceived
+                              ? _labelFor(_selected.kind)
+                              : l10n.amountToPay,
+                          style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -540,8 +628,8 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          '₹${widget.amount.toStringAsFixed(2)}',
-                          style: const TextStyle(
+                          '₹${_selected.amount.toStringAsFixed(2)}',
+                          style: const AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 32,
                             fontWeight: FontWeight.w800,
@@ -552,7 +640,7 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 14),
                   Center(
                     child: Container(
                       padding: const EdgeInsets.all(16),
@@ -575,7 +663,7 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
                           barcode: Barcode.qrCode(
                             errorCorrectLevel: BarcodeQRCorrectionLevel.medium,
                           ),
-                          data: widget.upiData,
+                          data: _upiData,
                           drawText: false,
                           color: AppTheme.black,
                           backgroundColor: AppTheme.white,
@@ -587,9 +675,11 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    l10n.scanQrToPayBillAmount,
+                    _isReceived
+                        ? l10n.receivedQrAlreadyRecorded
+                        : l10n.scanQrToPayBillAmount,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -600,7 +690,7 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
                   Text(
                     l10n.payViaAnyUPIApp,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 12,
                       color: AppColors.mutedText(context),
@@ -624,7 +714,7 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
                       ),
                       label: Text(
                         widget.upiId,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontWeight: FontWeight.w700,
                           color: AppColors.actionBright(context),
@@ -632,59 +722,144 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: FilledButton.icon(
-                      onPressed: _isDraft
-                          ? _onDraftDone
-                          : (_isProcessing ? null : _onPaymentReceived),
-                      icon: _isProcessing
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: AppTheme.white,
-                              ),
-                            )
-                          : Icon(
-                              _isDraft
-                                  ? Icons.done_rounded
-                                  : Icons.check_circle_rounded,
-                              size: 20,
+                ],
+              ),
+            ),
+            // Always visible, however small the screen.
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: FilledButton.icon(
+                    onPressed: _isViewOnly
+                        ? _onDraftDone
+                        : (_isProcessing ? null : _onPaymentReceived),
+                    icon: _isProcessing
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppTheme.white,
                             ),
-                      label: Text(
-                        _isDraft
-                            ? l10n.done
-                            : (_isProcessing
-                                  ? l10n.generatingLabel
-                                  : l10n.paymentReceived),
-                        style: const TextStyle(
-                          fontFamily: 'Poppins',
-                          fontWeight: FontWeight.w800,
-                          fontSize: 15,
-                        ),
+                          )
+                        : Icon(
+                            _isViewOnly
+                                ? Icons.done_rounded
+                                : Icons.check_circle_rounded,
+                            size: 20,
+                          ),
+                    label: Text(
+                      _isViewOnly
+                          ? l10n.done
+                          : (_isProcessing
+                                ? l10n.generatingLabel
+                                : l10n.paymentReceived),
+                      style: const AppTextStyle(
+                        fontFamily: 'Poppins',
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
                       ),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: AppColors.action(context),
-                        foregroundColor: AppTheme.white,
-                        disabledBackgroundColor: AppColors.action(
-                          context,
-                        ).withValues(alpha: 0.55),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.action(context),
+                      foregroundColor: AppTheme.white,
+                      disabledBackgroundColor: AppColors.action(
+                        context,
+                      ).withValues(alpha: 0.55),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
                       ),
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ],
         );
       },
+    );
+  }
+}
+
+/// Two-way switch between the amounts of a partly paid bill.
+class _QrAmountSwitch extends StatelessWidget {
+  final List<BillQrAmountOption> options;
+  final BillQrAmountOption selected;
+  final String Function(BillQrAmountKind kind) labelFor;
+  final ValueChanged<BillQrAmountOption>? onChanged;
+
+  const _QrAmountSwitch({
+    required this.options,
+    required this.selected,
+    required this.labelFor,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.chipFill(context),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border(context)),
+      ),
+      child: Row(
+        children: [
+          for (final option in options)
+            Expanded(child: _segment(context, option)),
+        ],
+      ),
+    );
+  }
+
+  Widget _segment(BuildContext context, BillQrAmountOption option) {
+    final isSelected = option.kind == selected.kind;
+    final color = isSelected ? AppTheme.white : AppColors.primaryText(context);
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: Material(
+        key: ValueKey(option.kind),
+        color: isSelected ? AppColors.action(context) : AppTheme.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onChanged == null ? null : () => onChanged!(option),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                children: [
+                  Text(
+                    labelFor(option.kind),
+                    style: AppTextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: color,
+                    ),
+                  ),
+                  Text(
+                    '₹${option.amount.toStringAsFixed(2)}',
+                    style: AppTextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: color,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -705,7 +880,7 @@ class _QrPlaceholder extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
               color: AppColors.mutedText(context),

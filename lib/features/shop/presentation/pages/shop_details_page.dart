@@ -802,7 +802,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
           children: [
             Text(
               label,
-              style: TextStyle(
+              style: AppTextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppColors.secondaryText(context),
@@ -819,7 +819,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
           keyboardType: keyboardType,
           maxLines: maxLines,
           minLines: maxLines > 1 ? maxLines : 1,
-          style: TextStyle(
+          style: AppTextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w500,
             color: AppColors.fieldText(context),
@@ -827,7 +827,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
           ),
           decoration: InputDecoration(
             hintText: (hint == null || hint.trim().isEmpty) ? label : hint,
-            hintStyle: TextStyle(
+            hintStyle: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 13,
               color: AppColors.fieldHint(context),
@@ -927,7 +927,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                     children: [
                       Text(
                         title,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                           fontFamily: 'Poppins',
@@ -937,7 +937,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: TextStyle(
+                        style: AppTextStyle(
                           fontSize: 12,
                           fontFamily: 'Poppins',
                           color: AppColors.mutedText(context),
@@ -1513,7 +1513,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                     contentPadding: EdgeInsets.zero,
                                     title: Text(
                                       _localizations.compositionDealer,
-                                      style: const TextStyle(
+                                      style: const AppTextStyle(
                                         fontFamily: 'Poppins',
                                         fontWeight: FontWeight.w600,
                                         fontSize: 14,
@@ -1521,7 +1521,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                     ),
                                     subtitle: Text(
                                       _localizations.compositionDealerHint,
-                                      style: const TextStyle(
+                                      style: const AppTextStyle(
                                         fontFamily: 'Poppins',
                                         fontSize: 12,
                                       ),
@@ -1533,7 +1533,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                   ),
                                   Text(
                                     _localizations.shopTypeLabel,
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontWeight: FontWeight.w600,
                                       fontSize: 14,
@@ -1543,7 +1543,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                   const SizedBox(height: 4),
                                   Text(
                                     _localizations.shopTypeHint,
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontSize: 12,
                                       color: AppColors.mutedText(context),
@@ -1552,7 +1552,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                   const SizedBox(height: 10),
                                   DropdownButtonFormField<String>(
                                     initialValue: _shopType,
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       color: AppColors.fieldText(context),
                                     ),
@@ -1587,7 +1587,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                         value: ShopType.medical,
                                         child: Text(
                                           _localizations.shopTypeMedical,
-                                          style: TextStyle(
+                                          style: AppTextStyle(
                                             fontFamily: 'Poppins',
                                             color: AppColors.fieldText(context),
                                           ),
@@ -1597,7 +1597,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                         value: ShopType.hardware,
                                         child: Text(
                                           _localizations.shopTypeHardware,
-                                          style: TextStyle(
+                                          style: AppTextStyle(
                                             fontFamily: 'Poppins',
                                             color: AppColors.fieldText(context),
                                           ),
@@ -1607,7 +1607,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                         value: ShopType.supermart,
                                         child: Text(
                                           _localizations.shopTypeSupermart,
-                                          style: TextStyle(
+                                          style: AppTextStyle(
                                             fontFamily: 'Poppins',
                                             color: AppColors.fieldText(context),
                                           ),
@@ -1617,7 +1617,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                         value: ShopType.other,
                                         child: Text(
                                           _localizations.shopTypeOther,
-                                          style: TextStyle(
+                                          style: AppTextStyle(
                                             fontFamily: 'Poppins',
                                             color: AppColors.fieldText(context),
                                           ),
@@ -1633,7 +1633,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                     const SizedBox(height: 8),
                                     Text(
                                       _localizations.pharmacyShopHint,
-                                      style: TextStyle(
+                                      style: AppTextStyle(
                                         fontFamily: 'Poppins',
                                         fontSize: 12,
                                         color: AppColors.mutedText(context),
@@ -1695,7 +1695,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                   const SizedBox(height: 8),
                                   Text(
                                     _localizations.upiIdHelper,
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontFamily: 'Poppins',
                                       fontSize: 12,
                                       height: 1.35,
@@ -1705,7 +1705,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                   const SizedBox(height: 18),
                                   Text(
                                     _localizations.paymentQrCode,
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.secondaryText(context),
@@ -1725,7 +1725,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                 children: [
                                   Text(
                                     _localizations.shopLogo,
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.secondaryText(context),
@@ -1737,7 +1737,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                   const SizedBox(height: 22),
                                   Text(
                                     _localizations.signature,
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
                                       color: AppColors.secondaryText(context),
@@ -1758,14 +1758,14 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                   TextFormField(
                                     controller: _termsConditionsController,
                                     maxLines: 5,
-                                    style: TextStyle(
+                                    style: AppTextStyle(
                                       fontSize: 14,
                                       color: AppColors.primaryText(context),
                                       fontFamily: 'Poppins',
                                     ),
                                     decoration: InputDecoration(
                                       hintText: _localizations.enterInvoiceTerms,
-                                      hintStyle: TextStyle(
+                                      hintStyle: AppTextStyle(
                                         color: AppColors.mutedText(context),
                                         fontSize: 13,
                                         fontFamily: 'Poppins',
@@ -1828,7 +1828,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                         )
                                       : Text(
                                           _localizations.saveShopDetails,
-                                          style: const TextStyle(
+                                          style: const AppTextStyle(
                                             color: AppTheme.white,
                                             fontSize: 15,
                                             fontWeight: FontWeight.w700,

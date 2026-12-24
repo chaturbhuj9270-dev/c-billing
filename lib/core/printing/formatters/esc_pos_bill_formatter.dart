@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/print_bill_data.dart';
+import '../receipt_item_details.dart';
 import '../receipt_text_layout.dart';
 import '../bill_print_custom_columns.dart';
 import '../report_branding_footer.dart';
@@ -28,6 +29,10 @@ class EscPosCommands {
   static final List<int> boldOff = [0x1B, 0x45, 0x00];
   static final List<int> underlineOn = [0x1B, 0x2D, 0x01];
   static final List<int> underlineOff = [0x1B, 0x2D, 0x00];
+
+  // White on black (title bar)
+  static final List<int> reverseOn = [0x1D, 0x42, 0x01];
+  static final List<int> reverseOff = [0x1D, 0x42, 0x00];
 
   // Text size
   static final List<int> textNormal = [0x1D, 0x21, 0x00];
@@ -197,7 +202,7 @@ class EscPosBillFormatter {
     b.addAll(await _buildBillInfo(billData));
 
     // 4 - Items table
-    b.addAll(_buildItemsTable(billData));
+    b.addAll(_buildItemsTable(billData, shopDetails));
 
     // 5 - Totals & payment
     b.addAll(_buildTotals(billData));
@@ -206,7 +211,7 @@ class EscPosBillFormatter {
     b.addAll(_buildPaymentQr(billData, shopDetails));
 
     // 7 — Footer
-    b.addAll(_buildFooter(billData));
+    b.addAll(_buildFooter(billData, shopDetails));
 
     // 8 — Feed & cut
     b.addAll(EscPosCommands.feedLines(config.feedLines));
@@ -218,7 +223,11 @@ class EscPosBillFormatter {
 
   // ─────────────── SECTION BUILDERS ───────────────
 
-  // Header: large shop name, address, Prop / Ph, GST - matches POS PDF receipt
+  // Same order as the POS PDF receipt. Printer fonts only have Latin letters,
+  // so " | " replaces the dot between parts and "Rs." the rupee sign.
+  static const String _sep = ' | ';
+
+  // Shop name, address, owner / phone, GSTIN / licence and the title bar.
   List<int> _buildHeader(Shop shop) {
     final b = <int>[];
 
@@ -232,32 +241,28 @@ class EscPosBillFormatter {
     for (final line in nameLayout.lines) {
       b.addAll(_center(line, bold: true, large: nameLayout.large));
     }
-    b.addAll(_lf());
 
-    if (shop.address.isNotEmpty) {
-      for (final line in _wrap(shop.fullAddress)) {
+    final owner = shop.ownerName?.trim() ?? '';
+    final gstin = shop.gstNumber?.trim() ?? '';
+    for (final parts in [
+      [if (shop.address.trim().isNotEmpty) shop.fullAddress.trim()],
+      [
+        if (owner.isNotEmpty) 'Prop: $owner',
+        if (shop.phone.isNotEmpty) 'Ph: ${shop.phone}',
+      ],
+      [
+        if (gstin.isNotEmpty) 'GSTIN: $gstin',
+        if (shop.hasDrugLicence) 'D.L. No: ${shop.drugLicenceNo!.trim()}',
+      ],
+    ]) {
+      for (final line in _joinParts(parts)) {
         b.addAll(_center(line));
       }
     }
-
-    if (shop.ownerName != null && shop.ownerName!.isNotEmpty) {
-      b.addAll(_center('Prop: ${shop.ownerName}'));
-    }
-    if (shop.phone.isNotEmpty) {
-      b.addAll(_center('Ph: ${shop.phone}'));
-    }
-    if (shop.email != null && shop.email!.isNotEmpty) {
-      b.addAll(_center(shop.email!));
-    }
-    if (shop.gstNumber != null && shop.gstNumber!.isNotEmpty) {
-      b.addAll(_center('GSTIN: ${shop.gstNumber}'));
-    }
-
-    b.addAll(_thinDiv());
     return b;
   }
 
-  // ┌────────────────────────────────┐ │ *** RETURN BILL *** │ │ Bill No BILL-20260214-ABC │ │ Date 14/02/2026 │ │ Time 02:30 PM │ │ Customer Rahul Sharma │ │ Phone 9876543210 │ ├──...
+  // Title bar, document number / date and customer.
   Future<List<int>> _buildBillInfo(PrintBillData d) async {
     final b = <int>[];
     final prefs = await SharedPreferences.getInstance();
@@ -265,52 +270,40 @@ class EscPosBillFormatter {
     final generateViaContact =
         prefs.getBool('bill_generate_via_contact') ?? false;
 
-    // Return-bill banner
-    if (d.isReturnBill) {
-      b.addAll(_center('*** RETURN BILL ***', bold: true));
-      b.addAll(_lf());
-    }
+    b.addAll(_titleBar(d.receiptTitle));
 
-    if (d.isQuotation) {
-      b.addAll(_center('*** QUOTATION ***', bold: true));
-      b.addAll(_lf());
-    }
-
-    // Bill / quotation number
-    b.addAll(_kv('${d.numberLabel}:', d.billNumber, boldLabel: true));
-
-    // Date + time on one line (matches POS receipt mockup)
-    final dateTimeFmt = DateFormat('dd/MM/yyyy hh:mm a');
-    b.addAll(_kv('Date:', dateTimeFmt.format(d.dateTime)));
-
+    final numberLabel = d.numberLabelText == null && !d.isQuotation
+        ? 'Bill'
+        : d.numberLabel;
+    b.addAll(
+      _pair(
+        '$numberLabel: ${d.billNumber}',
+        DateFormat('dd/MM/yyyy h:mm a').format(d.dateTime),
+        bold: true,
+      ),
+    );
+    if (d.employeeToken != null) b.addAll(_kv('Token:', '${d.employeeToken}'));
     if (d.eventOrderDate != null) {
       final dateFmt = DateFormat('dd/MM/yyyy');
       b.addAll(_kv('Event Date:', dateFmt.format(d.eventOrderDate!)));
     }
 
-    // Customer info
-    if (generateViaContact) {
-      if (_notEmpty(d.customerPhone)) {
-        b.addAll(_kv('Phone', d.customerPhone!));
-      }
-      if (showCustomer && _notEmpty(d.customerName)) {
-        b.addAll(_kv('Customer', d.customerName!));
-      }
-    } else if (showCustomer) {
-      if (_notEmpty(d.customerName)) {
-        b.addAll(_kv('Customer', d.customerName!));
-      }
-      if (_notEmpty(d.customerPhone)) {
-        b.addAll(_kv('Phone', d.customerPhone!));
-      }
+    final name = showCustomer ? d.customerName?.trim() ?? '' : '';
+    final phone = showCustomer || generateViaContact
+        ? d.customerPhone?.trim() ?? ''
+        : '';
+    if (name.isNotEmpty && phone.isNotEmpty) {
+      b.addAll(_pair(name, phone));
+    } else if (name.isNotEmpty || phone.isNotEmpty) {
+      b.addAll(_left('$name$phone'));
     }
 
     b.addAll(_thinDiv());
     return b;
   }
 
-  // ┌────────────────────────────────┐ │ Item Qty Rate Amt │ ├────────────────────────────────┤ │ Rice 5kg 2 250 500.00 │ │ Sugar 1kg 5 45 225.00 │ ├────────────────────────────────┤
-  List<int> _buildItemsTable(PrintBillData d) {
+  // Items: name, qty, rate, amount; unit / batch / GST on a line below.
+  List<int> _buildItemsTable(PrintBillData d, Shop shop) {
     final b = <int>[];
     final settings = BillReportSettingsService.instance;
 
@@ -318,125 +311,62 @@ class EscPosBillFormatter {
     final showQty = settings.isColumnVisible('quantity');
     final showRate = settings.isColumnVisible('rate');
     final showAmount = settings.isColumnVisible('amount');
-    final showHsn = settings.isColumnVisible('hsn_code');
-    final showCompany = settings.isColumnVisible('company');
-    final showTax = settings.isColumnVisible('tax');
+    final none = !showQty && !showRate && !showAmount;
 
-    // Fallback: ensure at least basic columns are shown
-    final effectiveShowQty = showQty || (!showQty && !showRate && !showAmount);
-    final effectiveShowRate =
-        showRate || (!showQty && !showRate && !showAmount);
-    final effectiveShowAmount =
-        showAmount || (!showQty && !showRate && !showAmount);
+    List<int> row(String name, String qty, String rate, String amount) =>
+        _itemRow(
+          name,
+          showQty || none ? qty : null,
+          showRate || none ? rate : null,
+          showAmount || none ? amount : null,
+        );
 
-    var qtyWidth = 10;
-    if (effectiveShowQty) {
-      for (final item in d.items) {
-        final len = item.displayQuantity.length;
-        if (len > qtyWidth) qtyWidth = len;
-      }
-    }
-
-    // Build dynamic header based on visible columns
     b.addAll(EscPosCommands.boldOn);
-    b.addAll(
-      _dynamicItemRow(
-        'Item',
-        effectiveShowQty ? 'Qty' : null,
-        effectiveShowRate ? 'Rate' : null,
-        effectiveShowAmount ? 'Amt' : null,
-        qtyWidth: qtyWidth,
-      ),
-    );
+    b.addAll(row('Item', 'Qty', 'Rate', 'Amount'));
     b.addAll(EscPosCommands.boldOff);
     b.addAll(_thinDiv());
 
-    // Each item
     for (final item in d.items) {
-      // Build item name with optional company
-      String itemName = item.name;
-      if (showCompany &&
-          item.companyName != null &&
-          item.companyName!.isNotEmpty) {
-        itemName = '$itemName (${item.companyName})';
-      }
-
       b.addAll(
-        _dynamicItemRow(
-          itemName,
-          effectiveShowQty ? item.displayQuantity : null,
-          effectiveShowRate ? _fmt(item.displayRate) : null,
-          effectiveShowAmount ? _fmt(item.amount) : null,
-          qtyWidth: qtyWidth,
+        row(
+          item.name,
+          item.printedQuantityText,
+          _fmt(item.displayRate),
+          _fmt(item.amount),
         ),
       );
-
-      // HSN code (only if enabled)
-      if (showHsn) {
-        final hsn = (item.hsnCode != null && item.hsnCode!.isNotEmpty)
-            ? item.hsnCode!
-            : '-';
-        b.addAll(_left('  HSN: $hsn'));
+      for (final line in [
+        receiptItemDetails(
+          item,
+          d,
+          isPharmacy: shop.isPharmacy,
+          separator: _sep,
+        ),
+        // Enabled custom product fields (Bill Print Settings)
+        ..._customFieldDetailLines(item),
+      ]) {
+        for (final wrapped in _wrap(line)) {
+          b.addAll(_left(wrapped));
+        }
       }
-
-      // Enabled custom product fields (Bill Print Settings)
-      for (final line in _customFieldDetailLines(item)) {
-        b.addAll(_left('  $line'));
-      }
-
-      // Per-item return note
       if (item.hasReturns) {
-        final retQty =
-            item.returnedQuantity == item.returnedQuantity.roundToDouble()
-            ? item.returnedQuantity.toInt().toString()
-            : item.returnedQuantity.toStringAsFixed(2);
-        b.addAll(_left('  Ret: $retQty qty  -${_fmt(item.returnedAmount)}'));
-      }
-
-      // Per-item GST breakdown (only if tax column is enabled)
-      if (showTax && item.hasItemGst) {
-        if (item.cgstPercent > 0) {
-          b.addAll(
-            _left(
-              '  CGST(${_fmt(item.cgstPercent)}%): ${_fmt(item.cgstAmount)}',
-            ),
-          );
-        }
-        if (item.sgstPercent > 0) {
-          b.addAll(
-            _left(
-              '  SGST(${_fmt(item.sgstPercent)}%): ${_fmt(item.sgstAmount)}',
-            ),
-          );
-        }
-      }
-    }
-
-    // Extra charge lines - directly below product items (no section label)
-    if (d.hasExtraCharges) {
-      for (final charge in d.extraCharges) {
-        if (charge.amount <= 0) continue;
         b.addAll(
-          _dynamicItemRow(
-            charge.label,
-            effectiveShowQty ? '-' : null,
-            effectiveShowRate ? _fmt(charge.amount) : null,
-            effectiveShowAmount ? _fmt(charge.amount) : null,
-            qtyWidth: qtyWidth,
+          _left(
+            'Returned: ${formatReceiptQty(item.returnedQuantity)}'
+            ' (-${_fmt(item.returnedAmount)})',
+            bold: true,
           ),
         );
       }
     }
 
-    b.addAll(_thinDiv());
-
-    // Aggregate return summary
-    if (d.hasAnyReturns) {
-      b.addAll(_kv('Returned Qty', '${d.totalReturnedQuantity}'));
-      b.addAll(_kv('Return Amt', '-Rs.${_fmt(d.totalReturnedAmount)}'));
-      b.addAll(_thinDiv());
+    // Extra charge lines - directly below product items (no section label)
+    for (final charge in d.extraCharges) {
+      if (charge.amount <= 0) continue;
+      b.addAll(row(charge.label, '', '', _fmt(charge.amount)));
     }
 
+    b.addAll(_thinDiv());
     return b;
   }
 
@@ -455,120 +385,108 @@ class EscPosBillFormatter {
     );
   }
 
-  // Dynamic item row that only shows visible columns
-  List<int> _dynamicItemRow(
-    String item,
-    String? qty,
-    String? rate,
-    String? amt, {
-    int qtyWidth = 10,
-  }) {
+  // One item: numbers in fixed columns, the name wrapped beside them. On 58 mm
+  // paper the name gets its own line. Nothing is cut off.
+  List<int> _itemRow(String name, String? qty, String? rate, String? amount) {
+    final numbers = StringBuffer();
+    if (qty != null) numbers.write(qty.padLeft(7));
+    if (rate != null) numbers.write(' ${rate.padLeft(9)}');
+    if (amount != null) numbers.write(' ${amount.padLeft(10)}');
+    final room = _cols - numbers.length;
     final b = <int>[];
-    b.addAll(EscPosCommands.alignLeft);
-
-    // Calculate available width for item name
-    int usedWidth = 0;
-    if (qty != null) usedWidth += qtyWidth; // Qty column, includes sell unit
-    if (rate != null) usedWidth += 7; // Rate column
-    if (amt != null) usedWidth += 9; // Amount column
-
-    final itemWidth = _cols - usedWidth;
-    final safeItemWidth = itemWidth < 1 ? 1 : itemWidth;
-    // Truncate item name if needed
-    final truncatedItem = item.length > safeItemWidth
-        ? item.substring(0, safeItemWidth - 1)
-        : item;
-
-    // Build the row
-    final row = StringBuffer(truncatedItem.padRight(safeItemWidth));
-    if (qty != null) row.write(qty.padLeft(qtyWidth));
-    if (rate != null) row.write(rate.padLeft(7));
-    if (amt != null) row.write(amt.padLeft(9));
-
-    b.addAll(utf8.encode('$row\n'));
+    if (room >= 16) {
+      final lines = _wrap(name, maxWidth: room - 1);
+      b.addAll(
+        _left('${(lines.isEmpty ? '' : lines.first).padRight(room)}$numbers'),
+      );
+      for (final line in lines.skip(1)) {
+        b.addAll(_left(line));
+      }
+      return b;
+    }
+    for (final line in _wrap(name)) {
+      b.addAll(_left(line));
+    }
+    final row = '$numbers';
+    b.addAll(_left(row.padLeft(_cols)));
     return b;
   }
 
-  // ┌────────────────────────────────┐ │ Total Items 10 qty │ │ Subtotal Rs.1250.00 │ │ Discount(5%) -Rs.62.50 │ ├════════════════════════════════┤ │ GRAND TOTAL Rs.1187.50 │ ← big...
+  // Totals, amount in words, payment and tax.
   List<int> _buildTotals(PrintBillData d) {
     final b = <int>[];
 
-    final totalQtyDisplay =
-        d.printedTotalQuantity == d.printedTotalQuantity.roundToDouble()
-        ? d.printedTotalQuantity.toInt().toString()
-        : d.printedTotalQuantity.toStringAsFixed(2);
-    b.addAll(_kv('Total Items: ${d.items.length}', 'Qty: $totalQtyDisplay'));
-
-    // Subtotal
-    b.addAll(_kv('Subtotal', 'Rs.${_fmt(d.subtotal)}'));
-
-    // Discount
+    b.addAll(
+      _pair(
+        'Items: ${d.items.length}$_sep'
+            'Qty: ${formatReceiptQty(d.printedTotalQuantity)}',
+        'Subtotal ${_fmt(d.subtotal)}',
+      ),
+    );
+    if (d.hasAnyReturns) {
+      b.addAll(_kv('Returned', '-${_fmt(d.totalReturnedAmount)}'));
+    }
     if (d.hasDiscount) {
-      final lbl = d.discountPercent != null && d.discountPercent! > 0
-          ? 'Discount(${d.discountPercent!.toStringAsFixed(1)}%)'
-          : 'Discount';
-      b.addAll(_kv(lbl, '-Rs.${_fmt(d.discountAmount!)}'));
+      final percent = (d.discountPercent ?? 0) > 0
+          ? ' (${formatReceiptPercent(d.discountPercent!)}%)'
+          : '';
+      b.addAll(_kv('Discount$percent', _fmt(d.discountAmount!)));
     }
-
-    // Tax
-    if (d.hasTax) {
-      final lbl = d.taxPercent != null && d.taxPercent! > 0
-          ? 'Tax(${d.taxPercent!.toStringAsFixed(1)}%)'
-          : 'Tax';
-      b.addAll(_kv(lbl, 'Rs.${_fmt(d.taxAmount!)}'));
+    // Inclusive tax is already inside the prices.
+    if (d.hasTax && !d.isTaxInclusive) {
+      b.addAll(_kv('Total Tax', _fmt(d.taxAmount ?? d.totalTaxAmount)));
     }
+    if (d.hasRoundOff) b.addAll(_kv('Round off', _fmt(d.roundOff)));
 
-    // Round off (only when the bill was rounded to reach the grand total)
-    if (d.hasRoundOff) {
-      final sign = d.roundOff < 0 ? '-' : '';
-      b.addAll(_kv('Round off', '${sign}Rs.${_fmt(d.roundOff.abs())}'));
-    }
-
-    // Grand Total - bold + double height
     b.addAll(_thickDiv());
     b.addAll(EscPosCommands.boldOn);
     b.addAll(EscPosCommands.textDoubleHeight);
-    b.addAll(_kv('GRAND TOTAL', 'Rs.${_fmt(d.grandTotal)}'));
+    b.addAll(_kv('TOTAL', 'Rs.${_fmt(d.grandTotal)}'));
     b.addAll(EscPosCommands.textNormal);
     b.addAll(EscPosCommands.boldOff);
     b.addAll(_thickDiv());
+    for (final line in _wrap(receiptAmountInWords(d.grandTotal))) {
+      b.addAll(_right(line));
+    }
 
     // Return refund
     if (d.isReturnBill && d.refundAmount != null) {
-      b.addAll(EscPosCommands.boldOn);
-      b.addAll(_kv('REFUND', 'Rs.${_fmt(d.refundAmount!)}'));
-      b.addAll(EscPosCommands.boldOff);
-      b.addAll(_lf());
+      b.addAll(_kv('Refund', _fmt(d.refundAmount!), boldLabel: true));
     }
 
     // Payment breakdown
     if (d.hasPaymentInfo) {
-      b.addAll(EscPosCommands.boldOn);
-      b.addAll(_kv('PAID', 'Rs.${_fmt(d.paidAmount ?? 0)}'));
-      b.addAll(EscPosCommands.boldOff);
+      b.addAll(_kv('Paid', _fmt(d.paidAmount ?? 0)));
       if (d.showPendingAmount) {
-        b.addAll(EscPosCommands.boldOn);
-        b.addAll(_kv('BALANCE DUE', 'Rs.${_fmt(d.pendingAmount ?? 0)}'));
-        b.addAll(EscPosCommands.boldOff);
+        b.addAll(
+          _kv(
+            'Balance due (this bill)',
+            _fmt(d.pendingAmount ?? 0),
+            boldLabel: true,
+          ),
+        );
       }
     }
 
     // Customer's total pending till date (also when this bill is fully paid).
     if (!d.isQuotation && d.hasTotalDue) {
-      b.addAll(_thinDiv());
       if (d.previousDueAmount > 0) {
-        b.addAll(_kv('PREVIOUS DUE', 'Rs.${_fmt(d.previousDueAmount)}'));
+        b.addAll(_kv('Previous due', _fmt(d.previousDueAmount)));
       }
-      b.addAll(EscPosCommands.boldOn);
-      b.addAll(_kv('TOTAL DUE', 'Rs.${_fmt(d.totalDueAmount!)}'));
-      b.addAll(EscPosCommands.boldOff);
-      b.addAll(_center('(pending till date)'));
+      b.addAll(_kv('Total due till date', _fmt(d.totalDueAmount!)));
     }
 
-    // Payment method
-    if (d.paymentMethod != null && d.paymentMethod!.isNotEmpty) {
-      b.addAll(_lf());
-      b.addAll(_center('Payment: ${d.paymentMethod}'));
+    if (_notEmpty(d.paymentMethod)) {
+      b.addAll(_kv('Payment', d.paymentMethod!));
+    }
+
+    final tax = receiptTaxParts(d);
+    if (tax.isNotEmpty) {
+      b.addAll(_thinDiv());
+      for (final line in _joinParts(tax)) {
+        b.addAll(_left(line));
+      }
+      if (d.isTaxInclusive) b.addAll(_left('Prices include GST'));
     }
 
     return b;
@@ -603,49 +521,117 @@ class EscPosBillFormatter {
           'BILL${d.billNumber.replaceAll(RegExp(r'[^A-Za-z0-9]'), '')}',
     );
 
-    b.addAll(_lf());
     b.addAll(_thinDiv());
-    b.addAll(_center('Scan to Pay', bold: true));
-    b.addAll(_center('Rs.${_fmt(amount)}'));
     b.addAll(EscPosCommands.alignCenter);
     b.addAll(
       EscPosCommands.printQRCode(payload, moduleSize: _cols >= 42 ? 5 : 4),
     );
     b.addAll(EscPosCommands.alignLeft);
-    b.addAll(_lf());
+    b.addAll(
+      _center('Scan to pay Rs.${formatReceiptQrAmount(amount)}', bold: true),
+    );
     return b;
   }
 
-  // Footer — notes + thank-you
-  List<int> _buildFooter(PrintBillData d) {
+  // Footer — bank account, notes, terms and thank-you
+  List<int> _buildFooter(PrintBillData d, Shop shop) {
     final b = <int>[];
-    b.addAll(_lf());
+    String clean(String? value) => value?.trim() ?? '';
+    final bank = clean(shop.bankName);
+    final account = clean(shop.accountNumber);
+    if (bank.isNotEmpty || account.isNotEmpty) {
+      final holder = clean(shop.accountHolderName);
+      final ifsc = clean(shop.ifscCode);
+      b.addAll(_thinDiv());
+      if (bank.isNotEmpty) b.addAll(_left(bank, bold: true));
+      if (holder.isNotEmpty) b.addAll(_left('A/c: $holder'));
+      if (account.isNotEmpty) b.addAll(_left('No: $account'));
+      if (ifsc.isNotEmpty) b.addAll(_left('IFSC: $ifsc'));
+    }
+
+    // Marathi/Hindi terms cannot be printed by the printer's own font.
+    final terms = [
+      for (final line in receiptTermsLines(shop.termsAndConditions ?? ''))
+        if (!_devanagari.hasMatch(line)) line,
+    ];
+    if (terms.isNotEmpty) {
+      b.addAll(_thinDiv());
+      for (final term in terms) {
+        for (final line in _wrap(term)) {
+          b.addAll(_left(line));
+        }
+      }
+    }
 
     if (d.notes != null && d.notes!.isNotEmpty) {
+      b.addAll(_thinDiv());
       for (final line in _wrap('Note: ${d.notes}')) {
         b.addAll(_center(line));
       }
-      b.addAll(_lf());
     }
 
     b.addAll(_thinDiv());
     b.addAll(_center('*** THANK YOU ***', bold: true));
-    b.addAll(_center('Please Visit Again!'));
-    b.addAll(_lf());
-    b.addAll(_right(ReportBrandingFooter.thermalVisitLine));
+    b.addAll(_center('Please visit again'));
+    b.addAll(_center(ReportBrandingFooter.thermalVisitLine));
     b.addAll(_lf());
     return b;
   }
 
   // ─────────────── LOW-LEVEL PRIMITIVES ───────────────
 
+  static final RegExp _devanagari = RegExp(r'[\u0900-\u097F]');
+
   // Encode text to bytes (Latin-1 with UTF-8 fallback)
-  List<int> _enc(String s) {
+  List<int> _enc(String text) {
+    // Typographic marks a printer font does not have.
+    final s = text
+        .replaceAll(RegExp('[–—]'), '-')
+        .replaceAll(RegExp('[‘’]'), "'")
+        .replaceAll('₹', 'Rs.');
     try {
       return latin1.encode(s);
     } catch (_) {
       return utf8.encode(s);
     }
+  }
+
+  // White-on-black bar over the full width.
+  List<int> _titleBar(String title) {
+    final left = ((_cols - title.length) / 2).floor().clamp(0, _cols);
+    return [
+      ...EscPosCommands.boldOn,
+      ...EscPosCommands.reverseOn,
+      ..._enc((' ' * left + title).padRight(_cols)),
+      ...EscPosCommands.reverseOff,
+      ...EscPosCommands.boldOff,
+      ...EscPosCommands.lineFeed,
+    ];
+  }
+
+  // Two values on one line, or on two lines when they do not fit.
+  List<int> _pair(String left, String right, {bool bold = false}) {
+    if (left.length + right.length < _cols) {
+      return _kv(left, right, boldLabel: bold);
+    }
+    return [
+      for (final line in _wrap(left)) ..._left(line, bold: bold),
+      ..._right(right),
+    ];
+  }
+
+  // Parts joined with " | ", broken between parts when a line is full.
+  List<String> _joinParts(List<String> parts) {
+    final lines = <String>[];
+    for (final part in parts) {
+      if (lines.isNotEmpty &&
+          lines.last.length + _sep.length + part.length <= _cols) {
+        lines.last = '${lines.last}$_sep$part';
+      } else {
+        lines.addAll(_wrap(part));
+      }
+    }
+    return lines;
   }
 
   // Single line feed
@@ -719,11 +705,8 @@ class EscPosBillFormatter {
     return b;
   }
 
-  // Format money - show decimals only when fractional
-  String _fmt(double v) {
-    if (v == v.roundToDouble()) return v.toStringAsFixed(0);
-    return v.toStringAsFixed(2);
-  }
+  // Money, always with paise so the columns line up
+  String _fmt(double v) => v.toStringAsFixed(2);
 
   // Null-safe non-empty check
   bool _notEmpty(String? s) => s != null && s.isNotEmpty;

@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/theme_service.dart';
+import 'app_font.dart';
 import 'brand_accent.dart';
 
+export 'app_font.dart';
 export 'brand_accent.dart';
 
 // Shared palette from the billing / purchase screens. Dark surfaces are green-charcoal.
@@ -368,7 +370,8 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
-      fontFamily: 'Poppins',
+      fontFamily: AppFont.current.family,
+      fontFamilyFallback: const ['Poppins'],
       colorScheme: scheme,
       scaffoldBackgroundColor: scaffold,
       canvasColor: scaffold,
@@ -384,7 +387,7 @@ class AppTheme {
         backgroundColor: isDark ? darkScaffold : brandPrimary,
         foregroundColor: AppTheme.white,
         systemOverlayStyle: overlayStyle,
-        titleTextStyle: const TextStyle(
+        titleTextStyle: const AppTextStyle(
           fontFamily: 'Poppins',
           fontSize: 18,
           fontWeight: FontWeight.w700,
@@ -417,7 +420,7 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: isDark ? darkCard : brandPrimary,
-        contentTextStyle: const TextStyle(
+        contentTextStyle: const AppTextStyle(
           fontFamily: 'Poppins',
           color: AppTheme.white,
         ),
@@ -438,7 +441,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
           ),
-          textStyle: const TextStyle(
+          textStyle: const AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 15,
             fontWeight: FontWeight.w800,
@@ -454,7 +457,7 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
           ),
-          textStyle: const TextStyle(
+          textStyle: const AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 15,
             fontWeight: FontWeight.w800,
@@ -473,7 +476,7 @@ class AppTheme {
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: isDark ? darkCard : card,
-        textStyle: TextStyle(
+        textStyle: AppTextStyle(
           fontFamily: 'Poppins',
           color: isDark ? darkTextPrimary : AppTheme.lightText,
         ),
@@ -501,17 +504,17 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: isDark ? darkScaffold : AppTheme.white,
-        hintStyle: TextStyle(
+        hintStyle: AppTextStyle(
           fontFamily: 'Poppins',
           fontSize: 14,
           fontWeight: FontWeight.w400,
           color: isDark ? darkTextSecondary : AppTheme.grey600,
         ),
-        labelStyle: TextStyle(
+        labelStyle: AppTextStyle(
           fontFamily: 'Poppins',
           color: isDark ? darkTextSecondary : AppTheme.grey700,
         ),
-        floatingLabelStyle: TextStyle(
+        floatingLabelStyle: AppTextStyle(
           fontFamily: 'Poppins',
           color: isDark ? darkActionBright : brandPrimary,
         ),
@@ -570,21 +573,21 @@ class AppTheme {
     final secondaryText = isDark ? darkTextSecondary : AppTheme.grey700;
 
     return TextTheme(
-      bodyLarge: TextStyle(color: primaryText, fontFamily: 'Poppins'),
-      bodyMedium: TextStyle(color: primaryText, fontFamily: 'Poppins'),
-      bodySmall: TextStyle(color: secondaryText, fontFamily: 'Poppins'),
-      titleLarge: TextStyle(
+      bodyLarge: AppTextStyle(color: primaryText, fontFamily: 'Poppins'),
+      bodyMedium: AppTextStyle(color: primaryText, fontFamily: 'Poppins'),
+      bodySmall: AppTextStyle(color: secondaryText, fontFamily: 'Poppins'),
+      titleLarge: AppTextStyle(
         color: primaryText,
         fontFamily: 'Poppins',
         fontWeight: FontWeight.w700,
       ),
-      titleMedium: TextStyle(
+      titleMedium: AppTextStyle(
         color: primaryText,
         fontFamily: 'Poppins',
         fontWeight: FontWeight.w600,
       ),
-      titleSmall: TextStyle(color: secondaryText, fontFamily: 'Poppins'),
-      labelLarge: TextStyle(color: primaryText, fontFamily: 'Poppins'),
+      titleSmall: AppTextStyle(color: secondaryText, fontFamily: 'Poppins'),
+      labelLarge: AppTextStyle(color: primaryText, fontFamily: 'Poppins'),
     );
   }
 }
