@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/import_index.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
 import '../../../../core/utils/list_ordering.dart';
@@ -74,21 +75,7 @@ class ProductOfflineController extends ChangeNotifier {
     return null;
   }
 
-  Future<int> _getNextIndexNo() async {
-    final allProducts = (await _db.loadProducts())
-        .where((product) => product.syncStatus != SyncStatus.deleted)
-        .toList();
-
-    if (allProducts.isEmpty) return 1;
-
-    var maxIndex = 0;
-    for (final product in allProducts) {
-      if (product.indexNo > maxIndex) {
-        maxIndex = product.indexNo;
-      }
-    }
-    return maxIndex + 1;
-  }
+  Future<int> _getNextIndexNo() async => await _db.maxProductIndexNo() + 1;
 
   Future<ProductEntity> addProduct({
     int indexNo = 0,
@@ -229,12 +216,8 @@ class ProductOfflineController extends ChangeNotifier {
 
   Future<ProductEntity?> getProductById(int id) => _findById(id);
 
-  Future<ProductEntity?> getProductByServerId(String serverId) async {
-    for (final product in await _db.loadProducts()) {
-      if (product.serverId == serverId) return product;
-    }
-    return null;
-  }
+  Future<ProductEntity?> getProductByServerId(String serverId) =>
+      _db.loadProductByServerId(serverId);
 
   Future<ProductEntity?> getProductByBarcode(String barcode) async {
     final needle = barcode.trim();
@@ -243,7 +226,7 @@ class ProductOfflineController extends ChangeNotifier {
 
     ProductEntity? exact;
     ProductEntity? caseInsensitive;
-    for (final product in await _db.loadProducts()) {
+    for (final product in await _db.loadProductsWithBarcode()) {
       if (product.syncStatus == SyncStatus.deleted) continue;
       final stored = (product.barcode ?? '').trim();
       if (stored.isEmpty) continue;
@@ -518,26 +501,23 @@ class ProductOfflineController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<List<ProductEntity>> getProductsNeedingSync() async {
-    return (await _db.loadProducts())
-        .where((product) => product.syncStatus != SyncStatus.synced)
-        .toList();
-  }
+  Future<List<ProductEntity>> getProductsNeedingSync() =>
+      _db.loadProductsNeedingSync();
 
   Future<List<ProductEntity>> getNewProducts() async {
-    return (await _db.loadProducts())
+    return (await _db.loadProductsNeedingSync())
         .where((product) => product.syncStatus == SyncStatus.newRecord)
         .toList();
   }
 
   Future<List<ProductEntity>> getUpdatedProducts() async {
-    return (await _db.loadProducts())
+    return (await _db.loadProductsNeedingSync())
         .where((product) => product.syncStatus == SyncStatus.updated)
         .toList();
   }
 
   Future<List<ProductEntity>> getDeletedProducts() async {
-    return (await _db.loadProducts())
+    return (await _db.loadProductsNeedingSync())
         .where((product) => product.syncStatus == SyncStatus.deleted)
         .toList();
   }
@@ -562,38 +542,41 @@ class ProductOfflineController extends ChangeNotifier {
     List<Map<String, dynamic>> serverProducts,
   ) async {
     var imported = 0;
+    if (serverProducts.isEmpty) return 0;
 
     await _db.transaction(() async {
+      // One table read for the whole import (see ImportIndex).
+      final index = ImportIndex<ProductEntity>(
+        await _db.loadProducts(),
+        idOf: (p) => p.id,
+        keysOf: (p) => [
+          p.serverId,
+          '${p.name.toLowerCase()}\n${p.companyName.toLowerCase()}',
+        ],
+      );
+      Future<void> save(ProductEntity product) async {
+        await _db.saveProduct(product);
+        index.put(product);
+      }
+
       for (final productData in serverProducts) {
         final serverId = productData['id'] as String?;
         if (serverId == null) continue;
 
-        final all = await _db.loadProducts();
-        ProductEntity? existing;
-        for (final product in all) {
-          if (product.serverId == serverId) {
-            existing = product;
-            break;
-          }
-        }
+        ProductEntity? existing = index.first(0, serverId);
 
         if (existing == null) {
           final name = (productData['name'] ?? '').toString();
           final companyName = (productData['companyName'] ?? '').toString();
           if (name.isNotEmpty) {
-            final nameNeedle = name.toLowerCase();
-            final companyNeedle = companyName.toLowerCase();
-            for (final product in all) {
-              if (product.name.toLowerCase() == nameNeedle &&
-                  product.companyName.toLowerCase() == companyNeedle) {
-                existing = product;
-                break;
-              }
-            }
+            existing = index.first(
+              1,
+              '${name.toLowerCase()}\n${companyName.toLowerCase()}',
+            );
             if (existing != null && existing.serverId == null) {
               existing.serverId = serverId;
               existing.syncStatus = SyncStatus.synced;
-              await _db.saveProduct(existing);
+              await save(existing);
               imported++;
               continue;
             }
@@ -607,13 +590,13 @@ class ProductOfflineController extends ChangeNotifier {
                 serverUpdatedAt.isAfter(existing.updatedAt)) {
               final updated = ProductEntity.fromServer(productData);
               updated.id = existing.id;
-              await _db.saveProduct(updated);
+              await save(updated);
               imported++;
             }
           }
         } else {
           final newProduct = ProductEntity.fromServer(productData);
-          await _db.saveProduct(newProduct);
+          await save(newProduct);
           imported++;
         }
       }
@@ -656,11 +639,7 @@ class ProductOfflineController extends ChangeNotifier {
     return deleted.length;
   }
 
-  Future<int> getTotalCount() async {
-    return (await _db.loadProducts())
-        .where((product) => product.syncStatus != SyncStatus.deleted)
-        .length;
-  }
+  Future<int> getTotalCount() => _db.countActiveProducts();
 
   Future<double> getTotalStockValue() async {
     final products = await getAllProducts();

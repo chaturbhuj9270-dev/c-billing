@@ -692,6 +692,16 @@ class AppDatabase extends _$AppDatabase {
       'CREATE INDEX IF NOT EXISTS idx_purchases_company ON purchases(company_id)',
       'CREATE INDEX IF NOT EXISTS idx_customers_server ON customers(server_id)',
       'CREATE INDEX IF NOT EXISTS idx_expenses_category ON expenses(category)',
+      'CREATE INDEX IF NOT EXISTS idx_products_server ON products(server_id)',
+      'CREATE INDEX IF NOT EXISTS idx_batches_server ON purchase_batches(server_id)',
+      'CREATE INDEX IF NOT EXISTS idx_stock_ledger_server ON stock_ledger(server_id)',
+      'CREATE INDEX IF NOT EXISTS idx_stock_ledger_product ON stock_ledger(product_id)',
+      'CREATE INDEX IF NOT EXISTS idx_stock_ledger_reference ON stock_ledger(reference_id)',
+      'CREATE INDEX IF NOT EXISTS idx_stock_ledger_type_date ON stock_ledger(ledger_type, transaction_date)',
+      'CREATE INDEX IF NOT EXISTS idx_suppliers_server ON suppliers(server_id)',
+      'CREATE INDEX IF NOT EXISTS idx_companies_server ON companies(server_id)',
+      'CREATE INDEX IF NOT EXISTS idx_event_orders_server ON event_orders(server_id)',
+      'CREATE INDEX IF NOT EXISTS idx_supplier_tx_server ON supplier_transactions(server_id)',
     ];
     for (final sql in statements) {
       try {

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/import_index.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/inventory_batch_sort.dart';
 import '../../../../core/services/local_database.dart';
@@ -129,20 +130,11 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
     });
   }
 
-  Future<PurchaseBatchEntity?> getBatchById(int id) async {
-    for (final batch in await _db.loadBatches()) {
-      if (batch.id == id) return batch;
-    }
-    return null;
-  }
+  Future<PurchaseBatchEntity?> getBatchById(int id) => _db.loadBatchById(id);
 
   // Get batch by server ID
-  Future<PurchaseBatchEntity?> getBatchByServerId(String serverId) async {
-    for (final batch in await _db.loadBatches()) {
-      if (batch.serverId == serverId) return batch;
-    }
-    return null;
-  }
+  Future<PurchaseBatchEntity?> getBatchByServerId(String serverId) =>
+      _db.loadBatchByServerId(serverId);
 
   // Get batches by product ID sorted for sale (FIFO or FEFO).
   // Matches local_<id> / bare id / serverId aliases so stock reads agree with Availability.
@@ -150,9 +142,15 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
     String productId, {
     bool onlyWithStock = true,
   }) async {
-    final all = await _db.loadBatches();
     final product = await _resolveProductEntity(productId);
     final aliases = await _expandProductIdAliases(productId);
+    // Read only rows that can match; belongs() below still decides.
+    final all = await _db.loadBatchCandidates(
+      productIds: {
+        for (final key in aliases) ...[...productIdAliases(key), 'local_$key'],
+      },
+      productName: product?.name,
+    );
 
     bool belongs(PurchaseBatchEntity batch) {
       if (product == null) return aliases.contains(batch.productId);
@@ -500,11 +498,8 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
   // ==================== SYNC HELPERS ====================
 
   // Get batches that need to be synced
-  Future<List<PurchaseBatchEntity>> getBatchesNeedingSync() async {
-    return (await _db.loadBatches())
-        .where((batch) => batch.syncStatus != BatchSyncStatus.synced)
-        .toList();
-  }
+  Future<List<PurchaseBatchEntity>> getBatchesNeedingSync() =>
+      _db.loadBatchesNeedingSync();
 
   // Mark batch as synced
   Future<void> markAsSynced(int id, String serverId) async {
@@ -542,23 +537,31 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
     int updated = 0;
 
     await _db.transaction(() async {
+      // One table read for the whole import (see ImportIndex).
+      final index = ImportIndex<PurchaseBatchEntity>(
+        serverBatches.isEmpty ? const [] : await _db.loadBatches(),
+        idOf: (b) => b.id,
+        keysOf: (b) => [b.serverId, _businessKey(b)],
+      );
+      Future<void> save(PurchaseBatchEntity batch) async {
+        await _db.saveBatch(batch);
+        index.put(batch);
+      }
+
       for (final data in serverBatches) {
         final entity = PurchaseBatchEntity.fromServer(data);
-        final all = await _db.loadBatches();
 
         // 1. Check if batch already exists by serverId
         PurchaseBatchEntity? existing;
         if (entity.serverId != null && entity.serverId!.isNotEmpty) {
-          for (final batch in all) {
-            if (batch.serverId == entity.serverId) {
-              existing = batch;
-              break;
-            }
-          }
+          existing = index.first(0, entity.serverId!);
         }
 
         // 2. If not found by serverId, check by business key to prevent duplicates (same product, same purchase date, same quantity, same price)
-        existing ??= _firstBatchByBusinessKey(all, entity);
+        existing ??= _firstBatchByBusinessKey(
+          index.all(1, _businessKey(entity)),
+          entity,
+        );
 
         if (existing != null) {
           // Never overwrite a batch with pending local changes (e.g. stock
@@ -576,21 +579,21 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
             if (entity.serverId != null && entity.serverId!.isNotEmpty) {
               existing.serverId = entity.serverId;
             }
-            await _db.saveBatch(entity);
+            await save(entity);
             updated++;
           } else {
             // Just update the serverId if missing locally
             if (existing.serverId == null && entity.serverId != null) {
               existing.serverId = entity.serverId;
               existing.syncStatus = BatchSyncStatus.synced;
-              await _db.saveBatch(existing);
+              await save(existing);
               updated++;
             } else {
               skipped++;
             }
           }
         } else {
-          await _db.saveBatch(entity);
+          await save(entity);
           imported++;
         }
       }
@@ -603,6 +606,7 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
   }
 
   // purchaseDateEqualTo OR purchaseDateBetween(target ± 2 seconds), both inclusive.
+  // [batches] already share product, quantity and price with [entity].
   PurchaseBatchEntity? _firstBatchByBusinessKey(
     List<PurchaseBatchEntity> batches,
     PurchaseBatchEntity entity,
@@ -610,17 +614,18 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
     final start = entity.purchaseDate.subtract(const Duration(seconds: 2));
     final end = entity.purchaseDate.add(const Duration(seconds: 2));
     for (final batch in batches) {
-      if (batch.productId != entity.productId) continue;
-      if (batch.quantityPurchased != entity.quantityPurchased) continue;
-      if (batch.purchasePrice != entity.purchasePrice) continue;
-      final sameInstant = batch.purchaseDate == entity.purchaseDate;
-      final inWindow =
-          !batch.purchaseDate.isBefore(start) &&
-          !batch.purchaseDate.isAfter(end);
-      if (sameInstant || inWindow) return batch;
+      // Stored dates have whole seconds; compare saved-in-this-import rows the
+      // same way as rows read back from the database.
+      final purchased = DateTime.fromMillisecondsSinceEpoch(
+        batch.purchaseDate.millisecondsSinceEpoch ~/ 1000 * 1000,
+      );
+      if (!purchased.isBefore(start) && !purchased.isAfter(end)) return batch;
     }
     return null;
   }
+
+  static String _businessKey(PurchaseBatchEntity batch) =>
+      '${batch.productId}\n${batch.quantityPurchased}\n${batch.purchasePrice}';
 
   // Remove duplicate batches from local database Keeps the one with serverId (synced) or the newest one
   Future<int> deduplicateBatches() async {
@@ -712,8 +717,9 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
     int migrated = 0;
 
     await _db.transaction(() async {
+      final batches = await _db.loadBatches();
       for (final purchase in purchases) {
-        if (await _hasLegacyBatchForPurchase(purchase)) continue;
+        if (_hasLegacyBatchForPurchase(purchase, batches)) continue;
 
         final batch = PurchaseBatchEntity.create(
           serverId: purchase.serverId,
@@ -741,6 +747,7 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
         batch.updatedAt = purchase.updatedAt;
 
         await _db.saveBatch(batch);
+        batches.add(batch);
         migrated++;
       }
     });
@@ -759,12 +766,17 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
     int created = 0;
 
     await _db.transaction(() async {
+      final batches = await _db.loadBatches();
       for (final product in products) {
         final batch = await _createOpeningStockBatchIfNeeded(
           product,
+          batches: batches,
           syncStatus: BatchSyncStatus.synced,
         );
-        if (batch != null) created++;
+        if (batch != null) {
+          batches.add(batch);
+          created++;
+        }
       }
     });
 
@@ -781,8 +793,10 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
   Future<PurchaseBatchEntity?> ensureOpeningStockBatchForProduct(
     ProductEntity product,
   ) async {
+    if (!Qty.isPositive(product.currentStock)) return null;
     final batch = await _createOpeningStockBatchIfNeeded(
       product,
+      batches: await _db.loadBatches(),
       syncStatus: BatchSyncStatus.newRecord,
     );
     if (batch != null) {
@@ -793,10 +807,11 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
 
   Future<PurchaseBatchEntity?> _createOpeningStockBatchIfNeeded(
     ProductEntity product, {
+    required List<PurchaseBatchEntity> batches,
     required BatchSyncStatus syncStatus,
   }) async {
     if (!Qty.isPositive(product.currentStock)) return null;
-    if (await _productHasAnyBatch(product)) return null;
+    if (_productHasAnyBatch(product, batches)) return null;
 
     final productId = _productIdForBatch(product);
     final batch = PurchaseBatchEntity.create(
@@ -824,11 +839,13 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
     return batch;
   }
 
-  Future<bool> _hasLegacyBatchForPurchase(PurchaseEntity purchase) async {
+  bool _hasLegacyBatchForPurchase(
+    PurchaseEntity purchase,
+    List<PurchaseBatchEntity> batches,
+  ) {
     final migrationTag =
         '$_legacyMigrationNotePrefix${purchase.serverId ?? purchase.id}]';
 
-    final batches = await _db.loadBatches();
     for (final batch in batches) {
       if (batch.notes?.contains(migrationTag) == true) return true;
     }
@@ -847,8 +864,10 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
     return false;
   }
 
-  Future<bool> _productHasAnyBatch(ProductEntity product) async {
-    final batches = await _db.loadBatches();
+  bool _productHasAnyBatch(
+    ProductEntity product,
+    List<PurchaseBatchEntity> batches,
+  ) {
     for (final batch in batches) {
       if (batch.syncStatus == BatchSyncStatus.deleted) continue;
       if (_batchBelongsToCatalogProduct(product, batch)) return true;
@@ -928,9 +947,10 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
     final products = await ProductOfflineController.instance.getAllProducts();
 
     await _db.transaction(() async {
+      // Rows are updated in place below, so one read stays current.
+      final all = await _db.loadBatches();
       for (final product in products) {
         final batches = <PurchaseBatchEntity>[];
-        final all = await _db.loadBatches();
         for (final batch in all) {
           if (batch.syncStatus == BatchSyncStatus.deleted) continue;
           if (_batchBelongsToCatalogProduct(product, batch)) {

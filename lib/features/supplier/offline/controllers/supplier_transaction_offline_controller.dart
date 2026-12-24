@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/import_index.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/services/local_database.dart';
@@ -357,17 +358,31 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
     }
 
     await _db.transaction(() async {
+      // One table read for the whole import (see ImportIndex).
+      final rows = await _db.loadSupplierTransactions();
+      final index = ImportIndex<SupplierTransactionEntity>(
+        rows,
+        idOf: (tx) => tx.id,
+        keysOf: (tx) => [tx.serverId],
+      );
+      // Linking a twin sets its serverId, which takes it out of this search.
+      final unsynced = rows
+          .where(
+            (tx) =>
+                tx.syncStatus == SupplierTransactionSyncStatus.newRecord &&
+                tx.serverId == null,
+          )
+          .toList();
+      Future<void> save(SupplierTransactionEntity tx) async {
+        await _db.saveSupplierTransaction(tx);
+        index.put(tx);
+      }
+
       for (final data in serverTransactions) {
         final serverId = data['id'] as String?;
         if (serverId == null) continue;
 
-        SupplierTransactionEntity? existing;
-        for (final tx in await _db.loadSupplierTransactions()) {
-          if (tx.serverId == serverId) {
-            existing = tx;
-            break;
-          }
-        }
+        final existing = index.first(0, serverId);
 
         final supplierId = data['supplierId'] as String? ?? '';
         final supplierName = supplierNames[supplierId] ??
@@ -382,15 +397,15 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
             });
             incoming.id = existing.id;
             incoming.supplierName = supplierName;
-            await _db.saveSupplierTransaction(incoming);
+            await save(incoming);
           }
         } else {
-          final twin = await _findUnsyncedTwin(data);
+          final twin = await _findUnsyncedTwin(data, unsynced);
           if (twin != null) {
             twin.serverId = serverId;
             twin.syncStatus = SupplierTransactionSyncStatus.synced;
             twin.updatedAt = DateTime.now();
-            await _db.saveSupplierTransaction(twin);
+            await save(twin);
           } else {
             final entity = SupplierTransactionEntity.fromJson({
               ...data,
@@ -398,7 +413,7 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
             });
             entity.supplierName = supplierName;
             if (entity.amount.abs() > SupplierLedgerMath.epsilon) {
-              await _db.saveSupplierTransaction(entity);
+              await save(entity);
             }
           }
         }
@@ -419,6 +434,7 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
 
   Future<SupplierTransactionEntity?> _findUnsyncedTwin(
     Map<String, dynamic> data,
+    List<SupplierTransactionEntity> unsynced,
   ) async {
     final supplierId = (data['supplierId'] as String?) ?? '';
     final amount = (data['amount'] as num?)?.toDouble();
@@ -442,9 +458,10 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
     if (expected == null) return null;
 
     final ref = (data['referenceId'] ?? data['purchaseId']) as String?;
+    if (unsynced.isEmpty) return null;
     final aliases = await _aliasesForSupplierKey(supplierId);
 
-    for (final tx in await _db.loadSupplierTransactions()) {
+    for (final tx in unsynced) {
       if (tx.syncStatus != SupplierTransactionSyncStatus.newRecord) continue;
       if (tx.serverId != null) continue;
       if (tx.transactionType != expected) continue;

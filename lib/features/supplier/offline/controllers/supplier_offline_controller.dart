@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/import_index.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
 import '../../../../core/utils/list_ordering.dart';
@@ -119,20 +120,11 @@ class SupplierOfflineController extends ChangeNotifier {
   }
 
   // Get supplier by local id
-  Future<SupplierEntity?> getSupplierById(int id) async {
-    for (final supplier in await _db.loadSuppliers()) {
-      if (supplier.id == id) return supplier;
-    }
-    return null;
-  }
+  Future<SupplierEntity?> getSupplierById(int id) => _db.loadSupplierById(id);
 
   // Get supplier by server ID
-  Future<SupplierEntity?> getSupplierByServerId(String serverId) async {
-    for (final supplier in await _db.loadSuppliers()) {
-      if (supplier.serverId == serverId) return supplier;
-    }
-    return null;
-  }
+  Future<SupplierEntity?> getSupplierByServerId(String serverId) =>
+      _db.loadSupplierByServerId(serverId);
 
   // Get supplier by contact number (fast indexed lookup)
   Future<SupplierEntity?> getSupplierByContact(String contact) async {
@@ -317,34 +309,33 @@ class SupplierOfflineController extends ChangeNotifier {
     var imported = 0;
 
     await _db.transaction(() async {
+      // One table read for the whole import (see ImportIndex).
+      final index = ImportIndex<SupplierEntity>(
+        serverSuppliers.isEmpty ? const [] : await _db.loadSuppliers(),
+        idOf: (s) => s.id,
+        keysOf: (s) => [s.serverId, s.contact, s.supplierCode],
+      );
+      Future<void> save(SupplierEntity supplier) async {
+        await _db.saveSupplier(supplier);
+        index.put(supplier);
+      }
+
       for (final supplierData in serverSuppliers) {
         final serverId = supplierData['id'] as String?;
         if (serverId == null) continue;
 
-        final all = await _db.loadSuppliers();
-        SupplierEntity? existing;
-        for (final supplier in all) {
-          if (supplier.serverId == serverId) {
-            existing = supplier;
-            break;
-          }
-        }
+        SupplierEntity? existing = index.first(0, serverId);
 
         // Fallback: check by contact (handles locally-created records without serverId yet)
         if (existing == null) {
           final contact = (supplierData['contact'] ?? '').toString();
           if (contact.isNotEmpty) {
-            for (final supplier in all) {
-              if (supplier.contact == contact) {
-                existing = supplier;
-                break;
-              }
-            }
+            existing = index.first(1, contact);
             if (existing != null && existing.serverId == null) {
               // Link local record with server ID and mark synced
               existing.serverId = serverId;
               existing.syncStatus = SupplierSyncStatus.synced;
-              await _db.saveSupplier(existing);
+              await save(existing);
               imported++;
               continue;
             }
@@ -352,16 +343,11 @@ class SupplierOfflineController extends ChangeNotifier {
           // Also check by supplierCode
           final supplierCode = (supplierData['supplierCode'] ?? '').toString();
           if (existing == null && supplierCode.isNotEmpty) {
-            for (final supplier in all) {
-              if (supplier.supplierCode == supplierCode) {
-                existing = supplier;
-                break;
-              }
-            }
+            existing = index.first(2, supplierCode);
             if (existing != null && existing.serverId == null) {
               existing.serverId = serverId;
               existing.syncStatus = SupplierSyncStatus.synced;
-              await _db.saveSupplier(existing);
+              await save(existing);
               imported++;
               continue;
             }
@@ -383,7 +369,7 @@ class SupplierOfflineController extends ChangeNotifier {
               updated.id = existing.id; // Keep local ID
               // Ledger owns pendingPayable locally until txn sync recomputes.
               updated.pendingPayable = preservedPending;
-              await _db.saveSupplier(updated);
+              await save(updated);
               imported++;
             }
           }
@@ -391,7 +377,7 @@ class SupplierOfflineController extends ChangeNotifier {
         } else {
           // Create new
           final newSupplier = SupplierEntity.fromServer(supplierData);
-          await _db.saveSupplier(newSupplier);
+          await save(newSupplier);
           imported++;
         }
       }
@@ -422,9 +408,5 @@ class SupplierOfflineController extends ChangeNotifier {
   }
 
   // Get total supplier count
-  Future<int> getTotalCount() async {
-    return (await _db.loadSuppliers())
-        .where((supplier) => supplier.syncStatus != SupplierSyncStatus.deleted)
-        .length;
-  }
+  Future<int> getTotalCount() => _db.countActiveSuppliers();
 }

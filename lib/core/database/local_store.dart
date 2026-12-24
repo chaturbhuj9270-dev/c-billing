@@ -27,6 +27,23 @@ extension LocalStore on AppDatabase {
     return rows.map(companyFromRecord).toList();
   }
 
+  Future<CompanyEntity?> loadCompanyById(int id) async {
+    final row = await (select(
+      companyRecords,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row == null ? null : companyFromRecord(row);
+  }
+
+  /// First Company with this server id (table order).
+  Future<CompanyEntity?> loadCompanyByServerId(String serverId) async {
+    final rows = await (select(companyRecords)
+          ..where((t) => t.serverId.equals(serverId))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)])
+          ..limit(1))
+        .get();
+    return rows.isEmpty ? null : companyFromRecord(rows.first);
+  }
+
   Stream<List<CompanyEntity>> watchCompanies() {
     return select(companyRecords).watch().map(
       (rows) => rows.map(companyFromRecord).toList(),
@@ -40,6 +57,14 @@ extension LocalStore on AppDatabase {
   }
 
   Future<void> clearCompanies() => delete(companyRecords).go();
+
+  Future<int> countActiveCompanies() async {
+    final count = companyRecords.id.count();
+    final query = selectOnly(companyRecords)
+      ..addColumns([count])
+      ..where(companyRecords.syncStatus.equals(CompanySyncStatus.deleted.index).not());
+    return (await query.getSingle()).read(count) ?? 0;
+  }
 
   Future<int> countCompanies() async {
     final count = companyRecords.id.count();
@@ -76,6 +101,22 @@ extension LocalStore on AppDatabase {
     return customerFromRecord(rows.first);
   }
 
+  Future<List<CustomerEntity>> loadCustomersByMobile(String mobile) async {
+    final rows = await (select(customerRecords)
+          ..where((t) => t.mobile.lower().equals(mobile.toLowerCase()))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+    return rows.map(customerFromRecord).toList();
+  }
+
+  Future<List<CustomerEntity>> loadUnsyncedCustomers() async {
+    final rows = await (select(customerRecords)
+          ..where((t) => t.isSynced.equals(false))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+    return rows.map(customerFromRecord).toList();
+  }
+
   Stream<List<CustomerEntity>> watchCustomers() {
     return select(customerRecords).watch().map(
       (rows) => rows.map(customerFromRecord).toList(),
@@ -89,6 +130,14 @@ extension LocalStore on AppDatabase {
   }
 
   Future<void> clearCustomers() => delete(customerRecords).go();
+
+  Future<int> countActiveCustomers() async {
+    final count = customerRecords.id.count();
+    final query = selectOnly(customerRecords)
+      ..addColumns([count])
+      ..where(customerRecords.isDeleted.equals(false));
+    return (await query.getSingle()).read(count) ?? 0;
+  }
 
   Future<int> countCustomers() async {
     final count = customerRecords.id.count();
@@ -107,6 +156,23 @@ extension LocalStore on AppDatabase {
     return rows.map(supplierFromRecord).toList();
   }
 
+  Future<SupplierEntity?> loadSupplierById(int id) async {
+    final row = await (select(
+      supplierRecords,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row == null ? null : supplierFromRecord(row);
+  }
+
+  /// First Supplier with this server id (table order).
+  Future<SupplierEntity?> loadSupplierByServerId(String serverId) async {
+    final rows = await (select(supplierRecords)
+          ..where((t) => t.serverId.equals(serverId))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)])
+          ..limit(1))
+        .get();
+    return rows.isEmpty ? null : supplierFromRecord(rows.first);
+  }
+
   Stream<List<SupplierEntity>> watchSuppliers() {
     return select(supplierRecords).watch().map(
       (rows) => rows.map(supplierFromRecord).toList(),
@@ -120,6 +186,14 @@ extension LocalStore on AppDatabase {
   }
 
   Future<void> clearSuppliers() => delete(supplierRecords).go();
+
+  Future<int> countActiveSuppliers() async {
+    final count = supplierRecords.id.count();
+    final query = selectOnly(supplierRecords)
+      ..addColumns([count])
+      ..where(supplierRecords.syncStatus.equals(SupplierSyncStatus.deleted.index).not());
+    return (await query.getSingle()).read(count) ?? 0;
+  }
 
   Future<int> countSuppliers() async {
     final count = supplierRecords.id.count();
@@ -142,6 +216,44 @@ extension LocalStore on AppDatabase {
     return row == null ? null : productFromRecord(row);
   }
 
+  /// First Product with this server id (table order).
+  Future<ProductEntity?> loadProductByServerId(String serverId) async {
+    final rows = await (select(productRecords)
+          ..where((t) => t.serverId.equals(serverId))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)])
+          ..limit(1))
+        .get();
+    return rows.isEmpty ? null : productFromRecord(rows.first);
+  }
+
+  /// Products that carry a barcode (callers apply the exact match rule).
+  Future<List<ProductEntity>> loadProductsWithBarcode() async {
+    final rows = await (select(productRecords)
+          ..where((t) => t.barcode.isNotNull() & t.barcode.equals('').not())
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+    return rows.map(productFromRecord).toList();
+  }
+
+  Future<List<ProductEntity>> loadProductsNeedingSync() async {
+    final rows = await (select(productRecords)
+          ..where((t) => t.syncStatus.equals(SyncStatus.synced.index).not())
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+    return rows.map(productFromRecord).toList();
+  }
+
+  /// Highest index number of non-deleted products (0 when there are none).
+  Future<int> maxProductIndexNo() async {
+    final highest = productRecords.indexNo.max();
+    final query = selectOnly(productRecords)
+      ..addColumns([highest])
+      ..where(
+        productRecords.syncStatus.equals(SyncStatus.deleted.index).not(),
+      );
+    return (await query.getSingle()).read(highest) ?? 0;
+  }
+
   Stream<List<ProductEntity>> watchProducts() {
     return select(productRecords).watch().map(
       (rows) => rows.map(productFromRecord).toList(),
@@ -155,6 +267,14 @@ extension LocalStore on AppDatabase {
   }
 
   Future<void> clearProducts() => delete(productRecords).go();
+
+  Future<int> countActiveProducts() async {
+    final count = productRecords.id.count();
+    final query = selectOnly(productRecords)
+      ..addColumns([count])
+      ..where(productRecords.syncStatus.equals(SyncStatus.deleted.index).not());
+    return (await query.getSingle()).read(count) ?? 0;
+  }
 
   Future<int> countProducts() async {
     final count = productRecords.id.count();
@@ -341,6 +461,61 @@ extension LocalStore on AppDatabase {
     return rows.map(batchFromRecord).toList();
   }
 
+  Future<PurchaseBatchEntity?> loadBatchById(int id) async {
+    final row = await (select(
+      purchaseBatchRecords,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row == null ? null : batchFromRecord(row);
+  }
+
+  /// First Batch with this server id (table order).
+  Future<PurchaseBatchEntity?> loadBatchByServerId(String serverId) async {
+    final rows = await (select(purchaseBatchRecords)
+          ..where((t) => t.serverId.equals(serverId))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)])
+          ..limit(1))
+        .get();
+    return rows.isEmpty ? null : batchFromRecord(rows.first);
+  }
+
+  /// Rows that could belong to a product: same id form, or a name containing
+  /// [productName]. A superset only: callers must still apply
+  /// batchBelongsToProduct, which owns the matching rules.
+  Future<List<PurchaseBatchEntity>> loadBatchCandidates({
+    required Set<String> productIds,
+    String? productName,
+  }) async {
+    final name = productName?.trim().toLowerCase() ?? '';
+    // SQLite lower() only folds ASCII. For names with other cased letters
+    // (e.g. accented Latin) read everything, as before.
+    final foldsLikeDart = name.runes.every((rune) {
+      final char = String.fromCharCode(rune);
+      return rune < 128 || char.toUpperCase() == char.toLowerCase();
+    });
+    if (!foldsLikeDart) return loadBatches();
+    final rows = await (select(purchaseBatchRecords)
+          ..where((t) {
+            final byId = t.productId.trim().isIn(productIds);
+            if (name.isEmpty) return byId;
+            return byId |
+                FunctionCallExpression<int>('instr', [
+                  t.productName.lower(),
+                  Variable.withString(name),
+                ]).isBiggerThanValue(0);
+          })
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+    return rows.map(batchFromRecord).toList();
+  }
+
+  Future<List<PurchaseBatchEntity>> loadBatchesNeedingSync() async {
+    final rows = await (select(purchaseBatchRecords)
+          ..where((t) => t.syncStatus.equals(BatchSyncStatus.synced.index).not())
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+    return rows.map(batchFromRecord).toList();
+  }
+
   Stream<List<PurchaseBatchEntity>> watchBatches() {
     return select(purchaseBatchRecords).watch().map(
       (rows) => rows.map(batchFromRecord).toList(),
@@ -372,6 +547,78 @@ extension LocalStore on AppDatabase {
   Future<List<StockLedgerEntity>> loadLedger() async {
     final rows = await select(stockLedgerRecords).get();
     return rows.map(ledgerFromRecord).toList();
+  }
+
+  Future<StockLedgerEntity?> loadLedgerById(int id) async {
+    final row = await (select(
+      stockLedgerRecords,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row == null ? null : ledgerFromRecord(row);
+  }
+
+  /// First Ledger with this server id (table order).
+  Future<StockLedgerEntity?> loadLedgerByServerId(String serverId) async {
+    final rows = await (select(stockLedgerRecords)
+          ..where((t) => t.serverId.equals(serverId))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)])
+          ..limit(1))
+        .get();
+    return rows.isEmpty ? null : ledgerFromRecord(rows.first);
+  }
+
+  /// Stock ledger rows narrowed in SQL. Date bounds are inclusive and stored
+  /// in whole seconds, so callers keep their exact date check.
+  Future<List<StockLedgerEntity>> loadLedgerMatching({
+    Set<LedgerTransactionType>? types,
+    DateTime? from,
+    DateTime? to,
+    String? productId,
+    String? productUniqueKey,
+    String? batchId,
+    String? referenceId,
+    bool needingSync = false,
+  }) async {
+    final rows = await (select(stockLedgerRecords)
+          ..where((t) {
+            Expression<bool> match = const Constant(true);
+            if (types != null) {
+              match &= t.ledgerType.isIn([for (final x in types) x.index]);
+            }
+            if (from != null) {
+              match &= t.transactionDate.isBiggerOrEqualValue(from);
+            }
+            if (to != null) {
+              match &= t.transactionDate.isSmallerOrEqualValue(to);
+            }
+            if (productId != null) match &= t.productId.equals(productId);
+            if (productUniqueKey != null) {
+              match &= t.productUniqueKey.equals(productUniqueKey);
+            }
+            if (batchId != null) match &= t.batchId.equals(batchId);
+            if (referenceId != null) match &= t.referenceId.equals(referenceId);
+            if (needingSync) {
+              match &= t.syncStatus.equals(LedgerSyncStatus.synced.index).not();
+            }
+            return match;
+          })
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+    return rows.map(ledgerFromRecord).toList();
+  }
+
+  /// Ledger rows already linked to any of [serverIds], in table order.
+  Future<List<StockLedgerEntity>> loadLedgerByServerIds(
+    List<String> serverIds,
+  ) async {
+    final found = <StockLedgerEntity>[];
+    for (var i = 0; i < serverIds.length; i += 500) {
+      final chunk = serverIds.skip(i).take(500);
+      final rows = await (select(
+        stockLedgerRecords,
+      )..where((t) => t.serverId.isIn(chunk))).get();
+      found.addAll(rows.map(ledgerFromRecord));
+    }
+    return found..sort((a, b) => a.id.compareTo(b.id));
   }
 
   Stream<List<StockLedgerEntity>> watchLedger() {
@@ -616,6 +863,23 @@ extension LocalStore on AppDatabase {
       );
     final rows = await query.get();
     return rows.map(eventOrderFromRecord).toList();
+  }
+
+  Future<EventOrderEntity?> loadEventOrderById(int id) async {
+    final row = await (select(
+      eventOrderRecords,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row == null ? null : eventOrderFromRecord(row);
+  }
+
+  /// First EventOrder with this server id (table order).
+  Future<EventOrderEntity?> loadEventOrderByServerId(String serverId) async {
+    final rows = await (select(eventOrderRecords)
+          ..where((t) => t.serverId.equals(serverId))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)])
+          ..limit(1))
+        .get();
+    return rows.isEmpty ? null : eventOrderFromRecord(rows.first);
   }
 
   Stream<List<EventOrderEntity>> watchEventOrders() {
@@ -1097,7 +1361,12 @@ extension LocalStore on AppDatabase {
     Insertable<D> companion,
     void Function(int id) assignId,
   ) async {
-    final id = await into(table).insertOnConflictUpdate(companion);
+    final insertedId = await into(table).insertOnConflictUpdate(companion);
+    // When an existing row is updated, SQLite reports the id of the last
+    // INSERT, which belongs to some other row. Keep the row's own id, so
+    // saving the same object again cannot overwrite a different record.
+    final ownId = companion.toColumns(false)['id'];
+    final id = ownId is Variable<int> ? ownId.value ?? insertedId : insertedId;
     assignId(id);
     return id;
   }

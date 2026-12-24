@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/import_index.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
 import '../../../../core/utils/list_ordering.dart';
@@ -107,19 +108,10 @@ class CompanyOfflineController extends ChangeNotifier {
     });
   }
 
-  Future<CompanyEntity?> getCompanyById(int id) async {
-    for (final company in await _db.loadCompanies()) {
-      if (company.id == id) return company;
-    }
-    return null;
-  }
+  Future<CompanyEntity?> getCompanyById(int id) => _db.loadCompanyById(id);
 
-  Future<CompanyEntity?> getCompanyByServerId(String serverId) async {
-    for (final company in await _db.loadCompanies()) {
-      if (company.serverId == serverId) return company;
-    }
-    return null;
-  }
+  Future<CompanyEntity?> getCompanyByServerId(String serverId) =>
+      _db.loadCompanyByServerId(serverId);
 
   Future<CompanyEntity?> getCompanyByContact(String contact) async {
     for (final company in await _db.loadCompanies()) {
@@ -269,6 +261,21 @@ class CompanyOfflineController extends ChangeNotifier {
     var skippedCount = 0;
 
     await _db.transaction(() async {
+      // One table read for the whole import (see ImportIndex).
+      final index = ImportIndex<CompanyEntity>(
+        serverCompanies.isEmpty ? const [] : await _db.loadCompanies(),
+        idOf: (c) => c.id,
+        keysOf: (c) => [
+          c.serverId,
+          c.companyCode.toLowerCase(),
+          c.companyName.toLowerCase(),
+        ],
+      );
+      Future<void> save(CompanyEntity company) async {
+        await _db.saveCompany(company);
+        index.put(company);
+      }
+
       for (final data in serverCompanies) {
         final serverId = data['id'] as String?;
         final companyName = (data['companyName'] ?? '').toString();
@@ -281,39 +288,20 @@ class CompanyOfflineController extends ChangeNotifier {
           continue;
         }
 
-        final all = await _db.loadCompanies();
-        CompanyEntity? existing;
-        for (final company in all) {
-          if (company.serverId == serverId) {
-            existing = company;
-            break;
-          }
-        }
+        CompanyEntity? existing = index.first(0, serverId);
 
         if (existing == null) {
           final companyCode = (data['companyCode'] ?? '').toString();
           if (companyCode.isNotEmpty) {
-            final needle = companyCode.toLowerCase();
-            for (final company in all) {
-              if (company.companyCode.toLowerCase() == needle) {
-                existing = company;
-                break;
-              }
-            }
+            existing = index.first(1, companyCode.toLowerCase());
           }
           if (existing == null && companyName.isNotEmpty) {
-            final needle = companyName.toLowerCase();
-            for (final company in all) {
-              if (company.companyName.toLowerCase() == needle) {
-                existing = company;
-                break;
-              }
-            }
+            existing = index.first(2, companyName.toLowerCase());
           }
           if (existing != null && existing.serverId == null) {
             existing.serverId = serverId;
             existing.syncStatus = CompanySyncStatus.synced;
-            await _db.saveCompany(existing);
+            await save(existing);
             debugPrint(
               '[CompanyOffline] Linked local company: $companyName -> $serverId',
             );
@@ -323,7 +311,7 @@ class CompanyOfflineController extends ChangeNotifier {
 
         if (existing == null) {
           final company = CompanyEntity.fromServer(data);
-          await _db.saveCompany(company);
+          await save(company);
           newCount++;
           debugPrint(
             '[CompanyOffline] Added new company: $companyName ($serverId)',
@@ -342,7 +330,7 @@ class CompanyOfflineController extends ChangeNotifier {
           }
           final updated = CompanyEntity.fromServer(data);
           updated.id = existing.id;
-          await _db.saveCompany(updated);
+          await save(updated);
           updatedCount++;
         } else {
           skippedCount++;
@@ -363,11 +351,7 @@ class CompanyOfflineController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<int> getTotalCount() async {
-    return (await _db.loadCompanies())
-        .where((company) => company.syncStatus != CompanySyncStatus.deleted)
-        .length;
-  }
+  Future<int> getTotalCount() => _db.countActiveCompanies();
 
   Future<void> clearAll() async {
     await _db.clearCompanies();

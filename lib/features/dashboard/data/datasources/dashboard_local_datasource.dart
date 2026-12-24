@@ -41,6 +41,9 @@ class DashboardLocalDataSource {
     final stopwatch = Stopwatch()..start();
     final (startDate, endDate) = params.getDateRange();
 
+    // Purchases and purchase returns use the same batch/invoice links.
+    final linkedInvoices = _linkedPurchaseInvoices();
+
     // Execute ALL local queries in parallel for maximum speed
     final results = await Future.wait([
       // Counts - instant from the local database (0-5)
@@ -52,14 +55,14 @@ class DashboardLocalDataSource {
       PurchaseOfflineController.instance.getTotalCount(),
       // Period-specific data (6-8)
       _getSalesDataForPeriod(startDate, endDate),
-      _getPurchaseDataForPeriod(startDate, endDate),
+      _getPurchaseDataForPeriod(startDate, endDate, linkedInvoices),
       _getStockDataFromBatches(),
       // All-time pending AR matching customer page (9)
       _getTotalPendingAmount(),
       // Event/Order data booked in the filter period (10)
       _getEventOrderData(startDate, endDate),
       // Purchase returns from stock ledger (11)
-      _getPurchaseReturnData(startDate, endDate),
+      _getPurchaseReturnData(startDate, endDate, linkedInvoices),
       // Filter-scoped cash collections from payment ledger (12)
       _getCollectedAmountForPeriod(startDate, endDate),
       // Shop expenses dated inside the filter period (13)
@@ -339,10 +342,11 @@ class DashboardLocalDataSource {
   Future<_PurchaseResult> _getPurchaseDataForPeriod(
     DateTime? startDate,
     DateTime? endDate,
+    Future<_LinkedInvoices> linkedInvoices,
   ) async {
     final start = startDate ?? DateTime(2000);
     final end = endDate ?? DateTime.now().add(const Duration(days: 1));
-    final linked = await _linkedPurchaseInvoices();
+    final linked = await linkedInvoices;
     final batches = linked.batches.where((batch) {
       return !batch.purchaseDate.isBefore(start) &&
           !batch.purchaseDate.isAfter(end);
@@ -372,13 +376,7 @@ class DashboardLocalDataSource {
   }
 
   /// All non-deleted batches linked to invoices the same way as the Purchase page.
-  Future<
-    ({
-      List<PurchaseBatchEntity> batches,
-      Map<int, PurchaseEntity> invoices,
-    })
-  >
-  _linkedPurchaseInvoices() async {
+  Future<_LinkedInvoices> _linkedPurchaseInvoices() async {
     final batches = await PurchaseBatchOfflineController.instance.getAllBatches(
       includeConsumed: true,
     );
@@ -395,19 +393,22 @@ class DashboardLocalDataSource {
   Future<_PurchaseReturnResult> _getPurchaseReturnData(
     DateTime? startDate,
     DateTime? endDate,
+    Future<_LinkedInvoices> linkedInvoices,
   ) async {
     final start = startDate ?? DateTime(2000);
     final end = endDate ?? DateTime.now().add(const Duration(days: 1));
 
     // Query all PURCHASE_RETURN entries, then filter by date in-memory to avoid complex local database filter chain issues
-    final allReturnEntries = (await LocalDatabase.instance.db.loadLedger())
+    final allReturnEntries = (await LocalDatabase.instance.db.loadLedgerMatching(
+              types: const {LedgerTransactionType.PURCHASE_RETURN},
+            ))
         .where(
           (entry) =>
               entry.ledgerType == LedgerTransactionType.PURCHASE_RETURN &&
               entry.syncStatus != LedgerSyncStatus.deleted,
         )
         .toList();
-    final linked = await _linkedPurchaseInvoices();
+    final linked = await linkedInvoices;
     final batchesById = {
       for (final batch in linked.batches) batch.id: batch,
     };
@@ -633,6 +634,11 @@ class DashboardLocalDataSource {
 }
 
 // ==================== Internal Result Classes ====================
+
+typedef _LinkedInvoices = ({
+  List<PurchaseBatchEntity> batches,
+  Map<int, PurchaseEntity> invoices,
+});
 
 class _SalesResult {
   final double grossSales;

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/import_index.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
 import '../entities/stock_ledger_entity.dart';
@@ -184,24 +185,17 @@ class StockLedgerOfflineController extends ChangeNotifier {
     });
   }
 
-  Future<StockLedgerEntity?> getLedgerById(int id) async {
-    for (final entry in await _db.loadLedger()) {
-      if (entry.id == id) return entry;
-    }
-    return null;
-  }
+  Future<StockLedgerEntity?> getLedgerById(int id) => _db.loadLedgerById(id);
 
   // Get ledger entry by server ID
-  Future<StockLedgerEntity?> getLedgerByServerId(String serverId) async {
-    for (final entry in await _db.loadLedger()) {
-      if (entry.serverId == serverId) return entry;
-    }
-    return null;
-  }
+  Future<StockLedgerEntity?> getLedgerByServerId(String serverId) =>
+      _db.loadLedgerByServerId(serverId);
 
   // Get ledger entries by product ID
   Future<List<StockLedgerEntity>> getLedgerByProductId(String productId) async {
-    final entries = (await _db.loadLedger()).where((entry) {
+    final entries = (await _db.loadLedgerMatching(productId: productId)).where((
+      entry,
+    ) {
       return entry.productId == productId &&
           entry.syncStatus != LedgerSyncStatus.deleted;
     }).toList();
@@ -213,17 +207,22 @@ class StockLedgerOfflineController extends ChangeNotifier {
   Future<List<StockLedgerEntity>> getLedgerByProductUniqueKey(
     String productUniqueKey,
   ) async {
-    final entries = (await _db.loadLedger()).where((entry) {
-      return entry.productUniqueKey == productUniqueKey &&
-          entry.syncStatus != LedgerSyncStatus.deleted;
-    }).toList();
+    final entries =
+        (await _db.loadLedgerMatching(
+          productUniqueKey: productUniqueKey,
+        )).where((entry) {
+          return entry.productUniqueKey == productUniqueKey &&
+              entry.syncStatus != LedgerSyncStatus.deleted;
+        }).toList();
     entries.sort((a, b) => b.transactionDate.compareTo(a.transactionDate));
     return entries;
   }
 
   // Get ledger entries by batch ID
   Future<List<StockLedgerEntity>> getLedgerByBatchId(String batchId) async {
-    final entries = (await _db.loadLedger()).where((entry) {
+    final entries = (await _db.loadLedgerMatching(batchId: batchId)).where((
+      entry,
+    ) {
       return entry.batchId == batchId &&
           entry.syncStatus != LedgerSyncStatus.deleted;
     }).toList();
@@ -235,10 +234,12 @@ class StockLedgerOfflineController extends ChangeNotifier {
   Future<List<StockLedgerEntity>> getLedgerByReferenceId(
     String referenceId,
   ) async {
-    final entries = (await _db.loadLedger()).where((entry) {
-      return entry.referenceId == referenceId &&
-          entry.syncStatus != LedgerSyncStatus.deleted;
-    }).toList();
+    final entries = (await _db.loadLedgerMatching(referenceId: referenceId))
+        .where((entry) {
+          return entry.referenceId == referenceId &&
+              entry.syncStatus != LedgerSyncStatus.deleted;
+        })
+        .toList();
     entries.sort((a, b) => b.transactionDate.compareTo(a.transactionDate));
     return entries;
   }
@@ -247,7 +248,9 @@ class StockLedgerOfflineController extends ChangeNotifier {
   Future<List<StockLedgerEntity>> getLedgerByType(
     LedgerTransactionType type,
   ) async {
-    final entries = (await _db.loadLedger()).where((entry) {
+    final entries = (await _db.loadLedgerMatching(types: {type})).where((
+      entry,
+    ) {
       return entry.ledgerType == type &&
           entry.syncStatus != LedgerSyncStatus.deleted;
     }).toList();
@@ -260,11 +263,13 @@ class StockLedgerOfflineController extends ChangeNotifier {
     DateTime startDate,
     DateTime endDate,
   ) async {
-    final entries = (await _db.loadLedger()).where((entry) {
-      if (entry.syncStatus == LedgerSyncStatus.deleted) return false;
-      return !entry.transactionDate.isBefore(startDate) &&
-          !entry.transactionDate.isAfter(endDate);
-    }).toList();
+    final entries = (await _db.loadLedgerMatching(from: startDate, to: endDate))
+        .where((entry) {
+          if (entry.syncStatus == LedgerSyncStatus.deleted) return false;
+          return !entry.transactionDate.isBefore(startDate) &&
+              !entry.transactionDate.isAfter(endDate);
+        })
+        .toList();
     entries.sort((a, b) => b.transactionDate.compareTo(a.transactionDate));
     return entries;
   }
@@ -285,18 +290,26 @@ class StockLedgerOfflineController extends ChangeNotifier {
   // Get total COGS (Cost of Goods Sold) for a date range
   // Net of sale returns so returned stock does not inflate COGS.
   Future<double> getTotalCOGS({DateTime? startDate, DateTime? endDate}) async {
-    final entries = (await _db.loadLedger()).where((entry) {
-      final isCogs =
-          entry.ledgerType == LedgerTransactionType.SALE ||
-          entry.ledgerType == LedgerTransactionType.SALE_RETURN;
-      if (!isCogs) return false;
-      if (entry.syncStatus == LedgerSyncStatus.deleted) return false;
-      if (startDate != null && endDate != null) {
-        return !entry.transactionDate.isBefore(startDate) &&
-            !entry.transactionDate.isAfter(endDate);
-      }
-      return true;
-    });
+    final entries =
+        (await _db.loadLedgerMatching(
+          types: const {
+            LedgerTransactionType.SALE,
+            LedgerTransactionType.SALE_RETURN,
+          },
+          from: startDate != null && endDate != null ? startDate : null,
+          to: startDate != null && endDate != null ? endDate : null,
+        )).where((entry) {
+          final isCogs =
+              entry.ledgerType == LedgerTransactionType.SALE ||
+              entry.ledgerType == LedgerTransactionType.SALE_RETURN;
+          if (!isCogs) return false;
+          if (entry.syncStatus == LedgerSyncStatus.deleted) return false;
+          if (startDate != null && endDate != null) {
+            return !entry.transactionDate.isBefore(startDate) &&
+                !entry.transactionDate.isAfter(endDate);
+          }
+          return true;
+        });
 
     return entries.fold<double>(0.0, (total, e) {
       if (e.ledgerType == LedgerTransactionType.SALE_RETURN) {
@@ -311,18 +324,26 @@ class StockLedgerOfflineController extends ChangeNotifier {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
-    final entries = (await _db.loadLedger()).where((entry) {
-      final isCogs =
-          entry.ledgerType == LedgerTransactionType.SALE ||
-          entry.ledgerType == LedgerTransactionType.SALE_RETURN;
-      if (!isCogs) return false;
-      if (entry.syncStatus == LedgerSyncStatus.deleted) return false;
-      if (startDate != null && endDate != null) {
-        return !entry.transactionDate.isBefore(startDate) &&
-            !entry.transactionDate.isAfter(endDate);
-      }
-      return true;
-    });
+    final entries =
+        (await _db.loadLedgerMatching(
+          types: const {
+            LedgerTransactionType.SALE,
+            LedgerTransactionType.SALE_RETURN,
+          },
+          from: startDate != null && endDate != null ? startDate : null,
+          to: startDate != null && endDate != null ? endDate : null,
+        )).where((entry) {
+          final isCogs =
+              entry.ledgerType == LedgerTransactionType.SALE ||
+              entry.ledgerType == LedgerTransactionType.SALE_RETURN;
+          if (!isCogs) return false;
+          if (entry.syncStatus == LedgerSyncStatus.deleted) return false;
+          if (startDate != null && endDate != null) {
+            return !entry.transactionDate.isBefore(startDate) &&
+                !entry.transactionDate.isAfter(endDate);
+          }
+          return true;
+        });
 
     final cogsMap = <String, double>{};
 
@@ -342,18 +363,26 @@ class StockLedgerOfflineController extends ChangeNotifier {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
-    final entries = (await _db.loadLedger()).where((entry) {
-      final isSaleOrReturn =
-          entry.ledgerType == LedgerTransactionType.SALE ||
-          entry.ledgerType == LedgerTransactionType.SALE_RETURN;
-      if (!isSaleOrReturn) return false;
-      if (entry.syncStatus == LedgerSyncStatus.deleted) return false;
-      if (startDate != null && endDate != null) {
-        return !entry.transactionDate.isBefore(startDate) &&
-            !entry.transactionDate.isAfter(endDate);
-      }
-      return true;
-    });
+    final entries =
+        (await _db.loadLedgerMatching(
+          types: const {
+            LedgerTransactionType.SALE,
+            LedgerTransactionType.SALE_RETURN,
+          },
+          from: startDate != null && endDate != null ? startDate : null,
+          to: startDate != null && endDate != null ? endDate : null,
+        )).where((entry) {
+          final isSaleOrReturn =
+              entry.ledgerType == LedgerTransactionType.SALE ||
+              entry.ledgerType == LedgerTransactionType.SALE_RETURN;
+          if (!isSaleOrReturn) return false;
+          if (entry.syncStatus == LedgerSyncStatus.deleted) return false;
+          if (startDate != null && endDate != null) {
+            return !entry.transactionDate.isBefore(startDate) &&
+                !entry.transactionDate.isAfter(endDate);
+          }
+          return true;
+        });
 
     return entries.fold<double>(0.0, (total, e) => total + e.profit);
   }
@@ -363,18 +392,26 @@ class StockLedgerOfflineController extends ChangeNotifier {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
-    final entries = (await _db.loadLedger()).where((entry) {
-      final isSaleOrReturn =
-          entry.ledgerType == LedgerTransactionType.SALE ||
-          entry.ledgerType == LedgerTransactionType.SALE_RETURN;
-      if (!isSaleOrReturn) return false;
-      if (entry.syncStatus == LedgerSyncStatus.deleted) return false;
-      if (startDate != null && endDate != null) {
-        return !entry.transactionDate.isBefore(startDate) &&
-            !entry.transactionDate.isAfter(endDate);
-      }
-      return true;
-    });
+    final entries =
+        (await _db.loadLedgerMatching(
+          types: const {
+            LedgerTransactionType.SALE,
+            LedgerTransactionType.SALE_RETURN,
+          },
+          from: startDate != null && endDate != null ? startDate : null,
+          to: startDate != null && endDate != null ? endDate : null,
+        )).where((entry) {
+          final isSaleOrReturn =
+              entry.ledgerType == LedgerTransactionType.SALE ||
+              entry.ledgerType == LedgerTransactionType.SALE_RETURN;
+          if (!isSaleOrReturn) return false;
+          if (entry.syncStatus == LedgerSyncStatus.deleted) return false;
+          if (startDate != null && endDate != null) {
+            return !entry.transactionDate.isBefore(startDate) &&
+                !entry.transactionDate.isAfter(endDate);
+          }
+          return true;
+        });
 
     final profitMap = <String, double>{};
 
@@ -391,15 +428,20 @@ class StockLedgerOfflineController extends ChangeNotifier {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
-    final entries = (await _db.loadLedger()).where((entry) {
-      if (entry.ledgerType != LedgerTransactionType.SALE) return false;
-      if (entry.syncStatus == LedgerSyncStatus.deleted) return false;
-      if (startDate != null && endDate != null) {
-        return !entry.transactionDate.isBefore(startDate) &&
-            !entry.transactionDate.isAfter(endDate);
-      }
-      return true;
-    });
+    final entries =
+        (await _db.loadLedgerMatching(
+          types: const {LedgerTransactionType.SALE},
+          from: startDate != null && endDate != null ? startDate : null,
+          to: startDate != null && endDate != null ? endDate : null,
+        )).where((entry) {
+          if (entry.ledgerType != LedgerTransactionType.SALE) return false;
+          if (entry.syncStatus == LedgerSyncStatus.deleted) return false;
+          if (startDate != null && endDate != null) {
+            return !entry.transactionDate.isBefore(startDate) &&
+                !entry.transactionDate.isAfter(endDate);
+          }
+          return true;
+        });
 
     return entries.fold<double>(0.0, (total, e) => total + e.totalRevenue);
   }
@@ -409,15 +451,20 @@ class StockLedgerOfflineController extends ChangeNotifier {
     DateTime? startDate,
     DateTime? endDate,
   }) async {
-    final entries = (await _db.loadLedger()).where((entry) {
-      if (entry.ledgerType != LedgerTransactionType.PURCHASE) return false;
-      if (entry.syncStatus == LedgerSyncStatus.deleted) return false;
-      if (startDate != null && endDate != null) {
-        return !entry.transactionDate.isBefore(startDate) &&
-            !entry.transactionDate.isAfter(endDate);
-      }
-      return true;
-    });
+    final entries =
+        (await _db.loadLedgerMatching(
+          types: const {LedgerTransactionType.PURCHASE},
+          from: startDate != null && endDate != null ? startDate : null,
+          to: startDate != null && endDate != null ? endDate : null,
+        )).where((entry) {
+          if (entry.ledgerType != LedgerTransactionType.PURCHASE) return false;
+          if (entry.syncStatus == LedgerSyncStatus.deleted) return false;
+          if (startDate != null && endDate != null) {
+            return !entry.transactionDate.isBefore(startDate) &&
+                !entry.transactionDate.isAfter(endDate);
+          }
+          return true;
+        });
 
     return entries.fold<double>(0.0, (total, e) => total + e.totalCost);
   }
@@ -478,9 +525,9 @@ class StockLedgerOfflineController extends ChangeNotifier {
 
   // Get ledger entries that need to be synced
   Future<List<StockLedgerEntity>> getLedgerNeedingSync() async {
-    return (await _db.loadLedger())
-        .where((entry) => entry.syncStatus != LedgerSyncStatus.synced)
-        .toList();
+    return (await _db.loadLedgerMatching(
+      needingSync: true,
+    )).where((entry) => entry.syncStatus != LedgerSyncStatus.synced).toList();
   }
 
   // Mark ledger entry as synced
@@ -503,27 +550,30 @@ class StockLedgerOfflineController extends ChangeNotifier {
     List<Map<String, dynamic>> serverEntries,
   ) async {
     await _db.transaction(() async {
-      for (final data in serverEntries) {
-        final entity = StockLedgerEntity.fromServer(data);
-
+      final entities = serverEntries.map(StockLedgerEntity.fromServer).toList();
+      // Read only the rows this import can touch (see ImportIndex).
+      final index = ImportIndex<StockLedgerEntity>(
+        await _db.loadLedgerByServerIds([
+          for (final entity in entities) ?entity.serverId,
+        ]),
+        idOf: (e) => e.id,
+        keysOf: (e) => [e.serverId],
+      );
+      for (final entity in entities) {
         // Check if entry already exists locally
-        final all = await _db.loadLedger();
-        StockLedgerEntity? existing;
-        for (final entry in all) {
-          if (entry.serverId == entity.serverId) {
-            existing = entry;
-            break;
-          }
-        }
+        final serverId = entity.serverId;
+        final existing = serverId == null ? null : index.first(0, serverId);
 
         if (existing != null) {
           // Update existing if server version is newer
           if (entity.createdAt.isAfter(existing.createdAt)) {
             entity.id = existing.id;
             await _db.saveLedger(entity);
+            index.put(entity);
           }
         } else {
           await _db.saveLedger(entity);
+          index.put(entity);
         }
       }
     });

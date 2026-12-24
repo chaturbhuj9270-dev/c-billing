@@ -50,9 +50,13 @@ Map<int, PurchaseEntity> linkPurchasesToBatches({
   required Iterable<PurchaseBatchEntity> batches,
   required Iterable<PurchaseEntity> purchases,
 }) {
-  final unused = purchases
-      .where((p) => p.syncStatus != PurchaseSyncStatus.deleted)
-      .toList();
+  // Grouped by product (order kept), so each batch checks only its own
+  // product's purchases instead of the whole history.
+  final unused = <String, List<PurchaseEntity>>{};
+  for (final purchase in purchases) {
+    if (purchase.syncStatus == PurchaseSyncStatus.deleted) continue;
+    (unused[purchase.productId.trim()] ??= []).add(purchase);
+  }
   final ordered = batches.toList()
     ..sort((a, b) {
       final byCreated = a.createdAt.compareTo(b.createdAt);
@@ -60,13 +64,15 @@ Map<int, PurchaseEntity> linkPurchasesToBatches({
     });
   final linked = <int, PurchaseEntity>{};
   for (final batch in ordered) {
+    final productPurchases = unused[batch.productId.trim()];
+    if (productPurchases == null) continue;
     final match = findLinkedPurchaseForBatch(
-      purchases: unused,
+      purchases: productPurchases,
       batch: batch,
     );
     if (match == null) continue;
     linked[batch.id] = match;
-    unused.remove(match);
+    productPurchases.remove(match);
   }
   return linked;
 }

@@ -16,7 +16,12 @@ QueryExecutor openAppDatabase() {
     _lockDatabaseFile(file);
     return NativeDatabase(
       file,
-      setup: (_) {
+      setup: (rawDb) {
+        // One flash write per commit instead of several.
+        rawDb.execute('PRAGMA journal_mode = WAL;');
+        // The bundled SQLite defaults to NORMAL in WAL mode, which can lose the
+        // last commits in a power cut. FULL keeps every saved bill.
+        rawDb.execute('PRAGMA synchronous = FULL;');
         // WAL sidecars appear after the first write.
         _lockDatabaseFile(file);
       },
@@ -26,7 +31,9 @@ QueryExecutor openAppDatabase() {
 
 // Other accounts on this computer cannot read the shop file. The signed-in user still can. Replacing SQLite with an encrypted engine would require migrating the live shop file, so...
 void _lockDatabaseFile(File file) {
-  if (Platform.isWindows) return;
+  // App storage is already private on phones; spawning chmod there only
+  // delayed startup.
+  if (Platform.isWindows || Platform.isAndroid || Platform.isIOS) return;
   try {
     final paths = <String>[file.path, '${file.path}-wal', '${file.path}-shm'];
     for (final path in paths) {

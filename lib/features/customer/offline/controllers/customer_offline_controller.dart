@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/database/import_index.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
 import '../../../../core/utils/date_time_parser.dart';
@@ -123,28 +124,16 @@ class CustomerOfflineController extends ChangeNotifier {
   }
 
   // Get customer by local id
-  Future<CustomerEntity?> getCustomerById(int id) async {
-    for (final customer in await _db.loadCustomers()) {
-      if (customer.id == id) return customer;
-    }
-    return null;
-  }
+  Future<CustomerEntity?> getCustomerById(int id) => _db.loadCustomerById(id);
 
   // Get customer by server ID
-  Future<CustomerEntity?> getCustomerByServerId(String serverId) async {
-    for (final customer in await _db.loadCustomers()) {
-      if (customer.serverId == serverId) return customer;
-    }
-    return null;
-  }
+  Future<CustomerEntity?> getCustomerByServerId(String serverId) =>
+      _db.loadCustomerByServerId(serverId);
 
   // Get customer by mobile number
   Future<CustomerEntity?> getCustomerByMobile(String mobile) async {
-    final needle = mobile.toLowerCase();
-    for (final customer in await _db.loadCustomers()) {
-      if (customer.mobile.toLowerCase() == needle) return customer;
-    }
-    return null;
+    final matches = await _db.loadCustomersByMobile(mobile);
+    return matches.isEmpty ? null : matches.first;
   }
 
   // Search customers by name or mobile
@@ -161,21 +150,21 @@ class CustomerOfflineController extends ChangeNotifier {
 
   // Get all customers pending sync
   Future<List<CustomerEntity>> getUnsyncedCustomers() async {
-    return (await _db.loadCustomers())
+    return (await _db.loadUnsyncedCustomers())
         .where((customer) => customer.isSynced == false)
         .toList();
   }
 
   // Get count of unsynced records
   Future<int> getUnsyncedCount() async {
-    return (await _db.loadCustomers())
+    return (await _db.loadUnsyncedCustomers())
         .where((customer) => customer.isSynced == false)
         .length;
   }
 
   // Get customers marked for deletion (need to delete on server)
   Future<List<CustomerEntity>> getDeletedCustomers() async {
-    return (await _db.loadCustomers())
+    return (await _db.loadUnsyncedCustomers())
         .where(
           (customer) =>
               customer.isDeleted == true && customer.isSynced == false,
@@ -309,18 +298,22 @@ class CustomerOfflineController extends ChangeNotifier {
     List<Map<String, dynamic>> serverCustomers,
   ) async {
     await _db.transaction(() async {
+      // One table read for the whole import (see ImportIndex).
+      final index = ImportIndex<CustomerEntity>(
+        serverCustomers.isEmpty ? const [] : await _db.loadCustomers(),
+        idOf: (c) => c.id,
+        keysOf: (c) => [c.serverId, c.mobile],
+      );
+      Future<void> save(CustomerEntity customer) async {
+        await _db.saveCustomer(customer);
+        index.put(customer);
+      }
+
       for (final customerData in serverCustomers) {
         final serverId = customerData['id'] as String?;
         if (serverId == null) continue;
 
-        final all = await _db.loadCustomers();
-        CustomerEntity? existing;
-        for (final customer in all) {
-          if (customer.serverId == serverId) {
-            existing = customer;
-            break;
-          }
-        }
+        CustomerEntity? existing = index.first(0, serverId);
 
         // Fallback: check by mobile number (handles locally-created records without serverId yet)
         if (existing == null) {
@@ -328,17 +321,12 @@ class CustomerOfflineController extends ChangeNotifier {
               (customerData['mobile'] ?? customerData['contact'] ?? '')
                   .toString();
           if (mobile.isNotEmpty) {
-            for (final customer in all) {
-              if (customer.mobile == mobile) {
-                existing = customer;
-                break;
-              }
-            }
+            existing = index.first(1, mobile);
             // If found by mobile, update its serverId
             if (existing != null && existing.serverId == null) {
               existing.serverId = serverId;
               existing.isSynced = true;
-              await _db.saveCustomer(existing);
+              await save(existing);
               continue; // Already linked, skip further update
             }
           }
@@ -356,14 +344,14 @@ class CustomerOfflineController extends ChangeNotifier {
               final updated = CustomerEntity.fromCustomer(customerData);
               updated.id = existing.id; // Keep local ID
               updated.currentPendingAmount = preservedPending;
-              await _db.saveCustomer(updated);
+              await save(updated);
             }
           }
           // If not synced, local changes take precedence
         } else {
           // Create new
           final newCustomer = CustomerEntity.fromCustomer(customerData);
-          await _db.saveCustomer(newCustomer);
+          await save(newCustomer);
         }
       }
     });
@@ -373,7 +361,7 @@ class CustomerOfflineController extends ChangeNotifier {
 
   // Get customers that need to be pushed to server
   Future<List<CustomerEntity>> getCustomersNeedingPush() async {
-    return (await _db.loadCustomers())
+    return (await _db.loadUnsyncedCustomers())
         .where((customer) => customer.isSynced == false)
         .toList();
   }
@@ -397,11 +385,7 @@ class CustomerOfflineController extends ChangeNotifier {
   // ==================== STATISTICS ====================
 
   // Get total customer count
-  Future<int> getTotalCount() async {
-    return (await _db.loadCustomers())
-        .where((customer) => customer.isDeleted == false)
-        .length;
-  }
+  Future<int> getTotalCount() => _db.countActiveCustomers();
 
   // Get total pending amount across all customers
   Future<double> getTotalPendingAmount() async {

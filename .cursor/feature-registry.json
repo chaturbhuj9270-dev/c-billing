@@ -8609,6 +8609,7 @@
         "lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart",
         "lib/features/employee/offline/controllers/salary_slip_offline_controller.dart",
         "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
+        "lib/core/database/import_index.dart",
         "lib/core/printing/indic_pdf_table.dart"
       ],
       "invariants": [
@@ -8617,6 +8618,7 @@
         "Bill date-range and GST-period reads use SQL with the same inclusive bounds, deleted-bill exclusion, and createdAt descending order as the previous in-memory filters. getBillById still returns a deleted row. Unsynced bills still include deleted rows.",
         "Purchase and expense date-range reads, customer bill lookups, and dashboard collected-payment totals use SQL with the same inclusive bounds and deleted-row rules. Ledger recompute, pending totals, purchase/expense/salary lookups, and sync server-id matches use SQL with the same filters; ledger sums stay in id order so pending amounts do not change. Report PDF Indic glyphs are cached and rasterized in small batches; table cells warm only the header and body sizes they paint, and the PNG for a given label, size, and weight stays the same. Read indexes are created with IF NOT EXISTS and do not change schemaVersion 29 or any stored amount.",
         "Stock background reloads do not flash the full-page spinner after the first load. Bills list stream updates do not print every bill. Splash progress updates do not rebuild the whole splash page. Chip arrows still appear on overflow.",
+        "Server imports read each table once (ImportIndex) and never reload it per record; single-row lookups, counts and stock-ledger filters run in SQL with the same matching rules, first-row-by-id order, and deleted-row handling as the old scans. LocalStore._save keeps the row's own id on update. The database runs in WAL mode with synchronous FULL.",
         "Customer ledger writes stay only in CustomerTransactionOfflineController. No Timer.periodic and no collection .snapshots()."
       ],
       "anchors": [
@@ -8688,7 +8690,8 @@
       ],
       "tests": [
         "test/regression/app_responsiveness_test.dart",
-        "test/regression/report_read_perf_test.dart"
+        "test/regression/report_read_perf_test.dart",
+        "test/regression/fast_lookup_import_test.dart"
       ]
     },
     {

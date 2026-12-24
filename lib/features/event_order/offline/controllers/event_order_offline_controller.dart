@@ -143,20 +143,12 @@ class EventOrderOfflineController extends ChangeNotifier {
   }
 
   // Get event order by local id
-  Future<EventOrderEntity?> getEventOrderById(int id) async {
-    for (final order in await _db.loadEventOrders()) {
-      if (order.id == id) return order;
-    }
-    return null;
-  }
+  Future<EventOrderEntity?> getEventOrderById(int id) =>
+      _db.loadEventOrderById(id);
 
   // Get event order by server ID
-  Future<EventOrderEntity?> getEventOrderByServerId(String serverId) async {
-    for (final order in await _db.loadEventOrders()) {
-      if (order.serverId == serverId) return order;
-    }
-    return null;
-  }
+  Future<EventOrderEntity?> getEventOrderByServerId(String serverId) =>
+      _db.loadEventOrderByServerId(serverId);
 
   // Get event orders by type
   Future<List<EventOrderEntity>> getEventOrdersByType(OrderType type) async {
