@@ -1267,6 +1267,8 @@ class MarathiLocalization {
   static const String timeRequired = 'वेळ *';
   static const String subEvents = 'वेळापत्रक';
   static const String noSubEventsAdded = 'काहीही ठरवलेले नाही';
+  static const String scheduleToggleHint =
+      'स्वतःची तारीख आणि शुल्क असलेले वेळापत्रक आयटम जोडण्यासाठी चालू करा';
   static const String tapToAddSubEvents = 'तारीख आणि शुल्कासह नोंद जोडण्यासाठी + टॅप करा';
   static const String manageYourEventsAndOrders = 'तुमचे ऑर्डर व्यवस्थापित करा';
   static const String searchEventsOrOrders = 'ऑर्डर शोधा...';

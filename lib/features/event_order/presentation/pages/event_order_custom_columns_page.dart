@@ -20,14 +20,12 @@ class _EventOrderCustomColumnsPageState
     extends State<EventOrderCustomColumnsPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  late final bool _hasScheduleFields =
-      EventOrderSettingsService.instance.subEventColumns.isNotEmpty;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(
-      length: _hasScheduleFields ? 2 : 1,
+      length: 2,
       vsync: this,
     );
   }
@@ -47,14 +45,13 @@ class _EventOrderCustomColumnsPageState
         child: Column(
           children: [
             _buildHeader(),
-            if (_hasScheduleFields) _buildTabBar(),
+            _buildTabBar(),
             Expanded(
               child: TabBarView(
                 controller: _tabController,
                 children: [
                   _buildColumnsList(EventColumnTarget.event),
-                  if (_hasScheduleFields)
-                    _buildColumnsList(EventColumnTarget.subEvent),
+                  _buildColumnsList(EventColumnTarget.subEvent),
                 ],
               ),
             ),
@@ -573,7 +570,7 @@ class _EventOrderCustomColumnsPageState
                   SizedBox(height: 16),
 
                   // Target Type Dropdown (only for new columns)
-                  if (existingColumn == null && _hasScheduleFields) ...[
+                  if (existingColumn == null) ...[
                     Text(
                       'Column For',
                       style: AppTextStyle(

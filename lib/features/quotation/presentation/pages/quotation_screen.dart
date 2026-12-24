@@ -50,8 +50,8 @@ class _QuotationScreenState extends State<QuotationScreen> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _locationController = TextEditingController();
-  final _eventChargesController = TextEditingController(text: '0');
-  final _discountController = TextEditingController(text: '0');
+  final _eventChargesController = TextEditingController();
+  final _discountController = TextEditingController();
   final _notesController = TextEditingController();
 
   DateTime _referenceDate = DateTime.now().add(const Duration(days: 7));
@@ -82,8 +82,8 @@ class _QuotationScreenState extends State<QuotationScreen> {
     _titleController.text = q.title;
     _descriptionController.text = q.description ?? '';
     _locationController.text = q.eventLocation ?? '';
-    _eventChargesController.text = q.eventCharges.toStringAsFixed(0);
-    _discountController.text = q.discountAmount.toStringAsFixed(0);
+    _eventChargesController.text = _amountText(q.eventCharges);
+    _discountController.text = _amountText(q.discountAmount);
     _notesController.text = q.notes ?? '';
     _referenceDate = q.referenceDate;
     _subEvents = List.from(q.subEvents);
@@ -118,6 +118,10 @@ class _QuotationScreenState extends State<QuotationScreen> {
   double get _productsTotal =>
       QuotationMath.productsTotal(_orderItems, _discountAmount);
 
+  /// Empty for 0, so the field shows its placeholder.
+  String _amountText(double amount) =>
+      amount > 0 ? MoneyFormat.amount(amount) : '';
+
   double get _eventCharges =>
       double.tryParse(_eventChargesController.text) ?? 0.0;
 
@@ -150,7 +154,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
 
   Future<void> _addSubEvent() async {
     final nameController = TextEditingController();
-    final chargesController = TextEditingController(text: '0');
+    final chargesController = TextEditingController();
     DateTime subDate = _referenceDate;
 
     final saved = await showDialog<bool>(

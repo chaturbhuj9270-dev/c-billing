@@ -114,9 +114,20 @@ void main() {
       final form = File(
         'lib/features/event_order/presentation/pages/event_order_screen.dart',
       ).readAsStringSync();
-      expect(form, contains('_orderType = order.orderType;'));
-      expect(form, contains('OrderType _orderType = OrderType.salesOrder;'));
-      expect(RegExp(r'_orderType = ').allMatches(form).length, 2);
+      expect(
+        form,
+        contains('_savedAsEvent = order.orderType == OrderType.event;'),
+      );
+      OrderType stored({bool old = false, double charges = 0, int items = 0}) =>
+          EventOrderMath.storedTypeFor(
+            savedAsEvent: old,
+            eventCharges: charges,
+            subEvents: List.filled(items, asSales.subEvents.first),
+          );
+      expect(stored(), OrderType.salesOrder);
+      expect(stored(charges: 1), OrderType.event);
+      expect(stored(items: 1), OrderType.event);
+      expect(stored(old: true), OrderType.event);
     });
 
     test('stored numbers of the types never move', () {

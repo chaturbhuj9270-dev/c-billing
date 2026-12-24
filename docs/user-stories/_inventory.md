@@ -249,6 +249,7 @@
 | INV-QUOT-003 | Business rule | New quotations have the type Products, without a choice | `lib/features/quotation/presentation/pages/quotation_screen.dart` | US-QUOT-002 |
 | INV-QUOT-004 | Dialog | Other service charges in a quotation | `lib/features/quotation/presentation/pages/quotation_screen.dart` | US-QUOT-002 |
 | INV-QUOT-005 | Business rule | Type choice and schedule only for older quotations with services | `lib/features/quotation/presentation/pages/quotation_screen.dart` | US-QUOT-003 |
+| INV-QUOT-006 | Form field | Service charges and discount keep their decimals, empty instead of 0 | `lib/features/quotation/presentation/pages/quotation_screen.dart` | US-QUOT-003 |
 
 ## EVNT
 
@@ -261,8 +262,8 @@
 | INV-EVNT-005 | Service method | EventOrderCubit.updateEventOrder | `lib/features/event_order/presentation/cubit/event_order_cubit.dart` | US-EVNT-002 |
 | INV-EVNT-006 | Business rule | Find the order on the device by its local or server number | `lib/features/event_order/presentation/cubit/event_order_cubit.dart` | US-EVNT-002 |
 | INV-EVNT-007 | Business rule | Older event booking keeps its kind and amounts | `lib/features/event_order/domain/utils/event_order_math.dart` | US-EVNT-003 |
-| INV-EVNT-008 | Dialog | Add, edit and delete a schedule item | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-003 |
-| INV-EVNT-009 | Form field | Order Charges of an older event booking | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-003 |
+| INV-EVNT-008 | Dialog | Add, edit and delete a schedule item | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-014 |
+| INV-EVNT-009 | Form field | Order Charges on every order | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-001 |
 | INV-EVNT-010 | Screen | Order list | `lib/features/event_order/presentation/pages/event_order_list_page.dart` | US-EVNT-004 |
 | INV-EVNT-011 | Filter | Status chips with numbers | `lib/features/event_order/presentation/pages/event_order_list_page.dart` | US-EVNT-004 |
 | INV-EVNT-012 | Filter | Date chips, starting on All | `lib/features/event_order/presentation/pages/event_order_list_page.dart` | US-EVNT-004 |
@@ -285,6 +286,10 @@
 | INV-EVNT-029 | Form field | Quantity of an order line, typed or with - and + | `lib/features/event_order/presentation/widgets/order_add_items_sheet.dart` | US-EVNT-013 |
 | INV-EVNT-030 | Button | GST switch of an order line | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-013 |
 | INV-EVNT-031 | Gesture | Swipe a line away, and remove all lines with the bin | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-013 |
+| INV-EVNT-032 | Button | Schedule switch, with a question before items are removed | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-014 |
+| INV-EVNT-033 | Business rule | Stored kind follows order charges and schedule items | `lib/features/event_order/domain/utils/event_order_math.dart` | US-EVNT-001 |
+| INV-EVNT-034 | Empty state | Amount fields of an order empty with a placeholder | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-001 |
+| INV-EVNT-035 | Business rule | Charges and schedule items never counted in a saved order are not loaded | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-002 |
 
 ## CUST
 

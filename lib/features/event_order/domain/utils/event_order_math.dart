@@ -60,6 +60,17 @@ abstract final class EventOrderMath {
   ) =>
       charges.fold(0.0, (total, c) => total + (c.isValid ? c.amount : 0.0));
 
+  /// Type to store: [computeTotalAmount] and [profitOf] count order charges and
+  /// schedule items only for [OrderType.event], so an order with either is
+  /// saved as one. A saved event booking never changes back.
+  static OrderType storedTypeFor({
+    required bool savedAsEvent,
+    required double eventCharges,
+    required List<SubEvent> subEvents,
+  }) => savedAsEvent || eventCharges > 0 || subEvents.isNotEmpty
+      ? OrderType.event
+      : OrderType.salesOrder;
+
   /// Order total used for due / dashboard / customer pending.
   ///
   /// Events: event charges + sub-events + products + other services.

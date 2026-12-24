@@ -1,8 +1,8 @@
 # Orders (EVNT)
 
-Coverage: partial. Creating and changing orders, older event bookings, the order list and its report, cancelling, custom fields, the bill type, the wording and adding products are described here. The GST choice for a whole order, creating a product from the order page, the payment QR of an order, sharing and printing, deleting an order and sync are not written yet.
+Coverage: partial. Creating and changing orders, order charges, the schedule of an order, older event bookings, the order list and its report, cancelling, custom fields, the bill type, the wording and adding products are described here. The GST choice for a whole order, creating a product from the order page, the payment QR of an order, sharing and printing, deleting an order and sync are not written yet.
 
-The app shows only "orders". Bookings that were saved as an event by an older version are still stored as events, but the user sees them as orders.
+The app shows only "orders". Bookings that were saved as an event by an older version are still stored as events, and so is every order with order charges or schedule items. The user sees them all as orders.
 
 ### US-EVNT-001: Create an order
 Status: Implemented
@@ -11,22 +11,27 @@ As a shop owner or employee with access to Orders, I want to book an order with 
 
 Acceptance criteria:
 - Success: Given the order list, when I tap New Order, fill in the form and tap Save Order, then the order is saved on the device with status Pending, "Order saved" is shown and it is sent to the server in the background.
-- Success (no type): Given a new order, when the form opens, then there is no choice between event and sales order. Every new order is saved as a sales order.
+- Success (no type): Given a new order, when the form opens, then there is no choice between event and sales order. The app chooses the stored kind itself.
+- Success (order charges): Given the "Order Charges" card on the form, when I type an amount in "Additional Order Charges", then it is added to the total and the due.
 - Success (charges): Given an extra service such as labour, when I add it under other service charges with a description and an amount, then it is added to the total.
+- Success (schedule): See US-EVNT-014.
 - Validation: Given no customer name, when I save, then "Customer name is required" is shown and the customer fields open. Given no order name, then "Name is required" is shown.
-- Validation (advance): Given an advance higher than the total, when I type it, then it is lowered to the total and "Advance cannot be greater than total amount" is shown.
+- Validation (advance): Given an advance higher than the total, when I type it, then it is lowered to the total and "Advance cannot be greater than total amount" is shown. While the total is 0, the field is emptied with the same message.
+- Validation (total lowered later): Given the total becomes lower than the advance already typed, when I save, then "Advance cannot be greater than total amount" is shown and the order is not saved.
 - Errors: Given the order cannot be saved on the device, when I save, then a message starting with "Error saving order" is shown and the form stays open with what I entered.
-- Empty states: Given no products and no charges, when I save, then the order is saved with total 0.
+- Empty states: Given no products and no charges, when I save, then the order is saved with total 0. Given no amount for the advance or the order charges, then the field is empty and shows "Enter amount" instead of 0.
 - Permissions: Given an employee without the Orders module, when they use the app, then Orders is not offered. There is no separate permission to add an order.
 
 Business rules:
-- Total = products (after discount, with GST as set) + other service charges. Due = total - advance.
+- Total = products (after discount, with GST as set) + order charges + charges of all schedule items + other service charges. Due = total - advance.
+- An order with order charges above 0 or at least one schedule item is stored as an event. Any other new order is stored as a sales order. The user does not see this.
+- The advance and the order charges accept at most 2 decimals.
 - The delivery date starts at 7 days from today, at 10:00. A new order cannot get a past date; the last date is 2 years (730 days) from today.
 - Saving an order writes nothing to the customer ledger. The due stays on the order and is added to what the customer owes for as long as the order is not cancelled or converted to a bill.
 
-Source: `lib/features/event_order/presentation/pages/event_order_screen.dart` (`EventOrderScreen`, `_EventOrderScreenState._saveOrder`, `_onAdvanceChanged`, `_buildFormBody`), `lib/features/event_order/presentation/cubit/event_order_cubit.dart` (`EventOrderCubit.createEventOrder`), `lib/features/event_order/offline/controllers/event_order_offline_controller.dart` (`EventOrderOfflineController.addEventOrder`), `lib/features/event_order/domain/utils/event_order_math.dart` (`EventOrderMath.computeTotalAmount`, `clampAdvanceAmount`, `countsInBooks`), `lib/core/access/app_module.dart` (`AppModule.events`)
+Source: `lib/features/event_order/presentation/pages/event_order_screen.dart` (`EventOrderScreen`, `_EventOrderScreenState._saveOrder`, `_onAdvanceChanged`, `_buildFormBody`, `_buildEventChargesSection`, `_buildTextField`, `_amountText`), `lib/features/event_order/presentation/cubit/event_order_cubit.dart` (`EventOrderCubit.createEventOrder`), `lib/features/event_order/offline/controllers/event_order_offline_controller.dart` (`EventOrderOfflineController.addEventOrder`), `lib/features/event_order/domain/utils/event_order_math.dart` (`EventOrderMath.computeTotalAmount`, `storedTypeFor`, `clampAdvanceAmount`, `isAdvanceWithinTotal`, `countsInBooks`), `lib/core/access/app_module.dart` (`AppModule.events`)
 
-Inventory IDs: INV-EVNT-001, INV-EVNT-002, INV-EVNT-003, INV-EVNT-004
+Inventory IDs: INV-EVNT-001, INV-EVNT-002, INV-EVNT-003, INV-EVNT-004, INV-EVNT-009, INV-EVNT-033, INV-EVNT-034
 
 ### US-EVNT-002: Change a saved order
 Status: Implemented
@@ -44,12 +49,13 @@ Acceptance criteria:
 
 Business rules:
 - An order can be opened and changed whatever its status is, also when it is cancelled.
-- The stored kind of the order (event or sales order) never changes when it is saved.
+- An order stored as an event stays an event, also when its order charges and schedule items are removed. An order stored as a sales order becomes an event when order charges or schedule items are added.
+- If an order stored as a sales order has order charges or schedule items that were never part of its total, they are not shown when it is opened, so its due does not go up. Saving the order removes them.
 - An order with a past delivery date keeps that date; a new date cannot be before it.
 
-Source: `lib/features/event_order/presentation/pages/event_order_screen.dart` (`_EventOrderScreenState._saveOrder`, `_loadExistingOrder`, `_buildDatePicker`), `lib/features/event_order/presentation/cubit/event_order_cubit.dart` (`EventOrderCubit.resolveLocalOrderId`, `updateEventOrder`), `lib/features/event_order/offline/controllers/event_order_offline_controller.dart` (`EventOrderOfflineController.updateEventOrder`), `lib/features/event_order/domain/utils/event_order_cancel_math.dart` (`EventOrderCancelMath.tryParseLocalId`)
+Source: `lib/features/event_order/presentation/pages/event_order_screen.dart` (`_EventOrderScreenState._saveOrder`, `_loadExistingOrder`, `_buildDatePicker`), `lib/features/event_order/presentation/cubit/event_order_cubit.dart` (`EventOrderCubit.resolveLocalOrderId`, `updateEventOrder`), `lib/features/event_order/offline/controllers/event_order_offline_controller.dart` (`EventOrderOfflineController.updateEventOrder`), `lib/features/event_order/domain/utils/event_order_cancel_math.dart` (`EventOrderCancelMath.tryParseLocalId`), `lib/features/event_order/domain/utils/event_order_math.dart` (`EventOrderMath.storedTypeFor`)
 
-Inventory IDs: INV-EVNT-005, INV-EVNT-006
+Inventory IDs: INV-EVNT-005, INV-EVNT-006, INV-EVNT-035
 
 ### US-EVNT-003: Keep the amounts of an older event booking
 Status: Implemented
@@ -57,21 +63,20 @@ Status: Implemented
 As a shop owner, I want bookings that were saved as an event earlier to keep their schedule and amounts, so that the due of my customers stays right.
 
 Acceptance criteria:
-- Success: Given an older event booking with schedule items or order charges, when I open it, then the form is the normal order form with two more sections: "Schedule" and "Order Charges".
+- Success: Given an older event booking with schedule items or order charges, when I open it, then the normal order form opens with its order charges filled in, and with the Schedule switch on when it has schedule items.
 - Success (save): Given such a booking of 500 order charges and one schedule item of 300 with 400 advance, when I change only its name and save, then the total stays 800 and the due 400.
-- Success (schedule): Given the Schedule section, when I add, change or delete an item with name, date, time and charges, then the total follows.
-- Validation: Given a schedule item without a name, when I save the item, then "Please enter a name" is shown.
+- Validation: Same as US-EVNT-001 and US-EVNT-014.
 - Errors: Same as US-EVNT-002.
-- Empty states: Given an older event booking without schedule items and without order charges, when I open it, then the two sections are not shown. Given I delete the last schedule item, then "Nothing scheduled" is shown.
+- Empty states: Given an older event booking without schedule items and without order charges, when I open it, then the Schedule switch is off and the order charges field is empty.
 - Permissions: Same as US-EVNT-001.
 
 Business rules:
-- Total of an older event booking = order charges + charges of all schedule items + products + other service charges.
-- For all other orders, order charges and schedule items are not part of the total and cannot be entered.
+- The total is calculated as for every order (US-EVNT-001).
+- An older event booking stays stored as an event, whatever is changed on it.
 
-Source: `lib/features/event_order/presentation/pages/event_order_screen.dart` (`_EventOrderScreenState._loadExistingOrder`, `_buildSubEventsSection`, `_showSubEventDialog`, `_buildEventChargesSection`, `_buildGrandTotalSection`), `lib/features/event_order/domain/utils/event_order_math.dart` (`EventOrderMath.computeTotalAmount`), `lib/features/event_order/domain/entities/event_order.dart` (`OrderType`)
+Source: `lib/features/event_order/presentation/pages/event_order_screen.dart` (`_EventOrderScreenState._loadExistingOrder`, `_buildGrandTotalSection`), `lib/features/event_order/domain/utils/event_order_math.dart` (`EventOrderMath.computeTotalAmount`, `storedTypeFor`), `lib/features/event_order/domain/entities/event_order.dart` (`OrderType`)
 
-Inventory IDs: INV-EVNT-007, INV-EVNT-008, INV-EVNT-009
+Inventory IDs: INV-EVNT-007
 
 ### US-EVNT-004: Find an order in the list
 Status: Implemented
@@ -150,7 +155,7 @@ As a shop owner or employee with access to Orders, I want my own extra fields on
 Acceptance criteria:
 - Success (set up): Given order settings, when I open Custom Fields and add a column with a name and a data type, then it is saved for the shop.
 - Success (fill in): Given at least one active field, when I open a new or saved order, then a "Custom Fields" section is shown on every order.
-- Success (schedule fields): Given the shop already has fields for the schedule, when I open Custom Fields, then there are two tabs, Order and Schedule, and a new column can be added for either. Otherwise there is only the order list and no choice.
+- Success (schedule fields): Given Custom Fields, when I open it, then there are always two tabs, Order and Schedule, and for a new column I choose which of the two it is for. Schedule fields are shown in the window of a schedule item.
 - Validation: Given a required text, number, decimal or dropdown field is empty, when I save the order, then "Required" is shown and the order is not saved.
 - Validation (gap): Given a required date field is empty, or a required field of a schedule item, when I save, then it is saved without a warning (see Q-053).
 - Validation (column): Given no name, when I save the column, then "Please enter a column name" is shown. For a dropdown without options it is "Please enter dropdown options".
@@ -195,8 +200,8 @@ As a shop owner, I want the app, the printed papers and the payment QR to say "o
 
 Acceptance criteria:
 - Success (invoice): Given any order, also an older event booking, when its invoice is printed, then the title is "ORDER INVOICE".
-- Success (receipt lines): Given an older event booking, when it is printed as a POS receipt, then its charges are listed as "Order Charges" and each schedule item by its name and date.
-- Success (A4): Given an older event booking with a schedule, when it is printed on A4, then the table is titled "ORDER SCHEDULE" and ends with "SCHEDULE TOTAL".
+- Success (receipt lines): Given any order with order charges or schedule items, when it is printed as a POS receipt, then the charges are listed as "Order Charges" and each schedule item by its name and date.
+- Success (A4): Given any order with a schedule, when it is printed on A4, then the table is titled "ORDER SCHEDULE" and ends with "SCHEDULE TOTAL".
 - Success (QR): Given the payment QR of an order, when it is shown, then the sheet and the payment note say "Order" with the order name.
 - Success (languages): Given English, Hindi or Marathi, when I use the app, then the menu and pages use the word for order, delivery date and schedule.
 - Validation: None in code.
@@ -273,7 +278,7 @@ Acceptance criteria:
 - Success (saved line): Given a product on the order, when I open the window, then its own quantity, rate and discount are filled in, and Update and Delete are offered.
 - Validation: Given a quantity of 0, a rate of 0 or a discount above 100, when I look at the window, then it cannot be confirmed. For the quantity "Please enter a valid number" is shown.
 - Errors: None in code.
-- Empty states: Given a product with one unit, when the window opens, then there is no choice of unit.
+- Empty states: Given a product with one unit, when the window opens, then there is no choice of unit. Given no price or no discount, then that field is empty and shows a light 0 as a placeholder, which does not have to be deleted first.
 - Permissions: Same as US-EVNT-001.
 
 Business rules:
@@ -311,3 +316,30 @@ Business rules:
 Source: `lib/features/event_order/presentation/pages/event_order_screen.dart` (`_EventOrderScreenState._buildOrderItemsCard`, `_buildInlineOrderItemRow`, `_showEditProductDialog`, `_applyLine`, `_clearOrderItems`), `lib/features/event_order/presentation/widgets/order_add_items_sheet.dart` (`OrderQuantityField`), `lib/features/event_order/domain/entities/order_item.dart` (`OrderItem.copyWith`)
 
 Inventory IDs: INV-EVNT-029, INV-EVNT-030, INV-EVNT-031
+
+### US-EVNT-014: Add a schedule to an order
+Status: Implemented
+
+As a shop owner or employee with access to Orders, I want to switch on a schedule for an order, so that I can plan parts such as setup or delivery with their own date and charges.
+
+Acceptance criteria:
+- Success (switch on): Given a new or saved order, when I turn on the switch of the Schedule card, then I can add schedule items with the "+" button.
+- Success (add): Given the window "Add Schedule Item", when I enter a name, charges, date and time and confirm, then the item is on the order and its charges are added to the total and the due.
+- Success (change): Given a schedule item, when I edit or delete it from its menu, then the total follows. Before deleting, "Delete Schedule Item?" is asked.
+- Success (switch off): Given schedule items, when I turn the switch off, then "Delete <number> items?" is asked. Delete removes all items and their charges from the total. Cancel keeps the switch on and the items.
+- Success (row): Given a small phone, when I look at a schedule item, then its full date and time are shown on one line.
+- Validation: Given an item without a name, when I confirm it, then "Please enter a name" is shown.
+- Errors: Same as US-EVNT-001.
+- Empty states: Given the switch is off, when I look at the card, then it says "Turn on to add schedule items with their own date and charges". Given it is on without items, then it says "Nothing scheduled".
+- Permissions: Same as US-EVNT-001.
+
+Business rules:
+- The switch is off on a new order. On a saved order it is on when the order has schedule items that count in its total.
+- Turning the switch off without items asks nothing.
+- The date and time start as the delivery date and time of the order. The last date is 730 days from today. A new item cannot get a past date.
+- "Charges *" is marked as required, but an item without charges is accepted and counts as 0 (see Q-060).
+- The changes are saved only with Save Order or Update Order.
+
+Source: `lib/features/event_order/presentation/pages/event_order_screen.dart` (`_EventOrderScreenState._setSchedule`, `_confirmRemoval`, `_buildSubEventsSection`, `_showSubEventDialog`), `lib/features/event_order/domain/utils/event_order_math.dart` (`EventOrderMath.computeTotalAmount`, `storedTypeFor`), `lib/core/localization/english.dart` (`EnglishLocalization`)
+
+Inventory IDs: INV-EVNT-008, INV-EVNT-032

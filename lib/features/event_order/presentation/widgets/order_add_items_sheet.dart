@@ -99,14 +99,20 @@ class _OrderQuantityDialogState extends State<_OrderQuantityDialog> {
     text: '${widget.existing?.quantity ?? 1}',
   );
   late final _rate = TextEditingController(
-    text: MoneyFormat.amount(_listRate),
+    text: _amountText(_listRate),
   );
   late final _discount = TextEditingController(
-    text: Qty.formatDisplay(widget.existing?.discount ?? 0),
+    text: (widget.existing?.discount ?? 0) > 0
+        ? Qty.formatDisplay(widget.existing!.discount)
+        : '',
   );
 
   /// False until the rate is typed, so ₹50 for 3 is not saved as 3 × 16.67.
   bool _rateTyped = false;
+
+  /// Empty for 0, so the field shows its placeholder.
+  String _amountText(double amount) =>
+      amount > 0 ? MoneyFormat.amount(amount) : '';
 
   /// Price of one [_unit]; an order line keeps its own rate.
   double get _listRate => _unit.factor == 1 && widget.existing != null
@@ -142,7 +148,7 @@ class _OrderQuantityDialogState extends State<_OrderQuantityDialog> {
           ? '${stockQty ~/ unit.factor}'
           : '1';
       _rateTyped = false;
-      _rate.text = MoneyFormat.amount(_listRate);
+      _rate.text = _amountText(_listRate);
     });
   }
 
@@ -448,7 +454,11 @@ class _OrderQuantityDialogState extends State<_OrderQuantityDialog> {
     ],
     onChanged: (_) => setState(() => onChanged?.call()),
     style: _style(14, FontWeight.w600, AppColors.primaryText(context)),
-    decoration: _decoration(label: label, prefix: prefix),
+    decoration: _decoration(label: label, prefix: prefix).copyWith(
+      hintText: '0',
+      hintStyle: _style(14, FontWeight.w400, AppColors.mutedText(context)),
+      floatingLabelBehavior: FloatingLabelBehavior.always,
+    ),
   );
 
   InputDecoration _decoration({

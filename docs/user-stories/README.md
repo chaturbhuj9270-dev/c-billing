@@ -72,6 +72,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-EVNT-011 | Add several products from the Add Items drawer | Implemented | [event-order.md](event-order.md) |
 | US-EVNT-012 | Choose unit, quantity, price and discount of an ordered product | Implemented | [event-order.md](event-order.md) |
 | US-EVNT-013 | Change the products on an order | Implemented | [event-order.md](event-order.md) |
+| US-EVNT-014 | Add a schedule to an order | Implemented | [event-order.md](event-order.md) |
 | US-CUST-001 | See orders and returned advances of a customer | Implemented | [customer.md](customer.md) |
 | US-DASH-001 | See the upcoming orders | Implemented | [dashboard.md](dashboard.md) |
 | US-REPT-001 | See the orders of a period in a report | Implemented | [reports.md](reports.md) |
@@ -274,6 +275,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-QUOT-003 | US-QUOT-002 |
 | INV-QUOT-004 | US-QUOT-002 |
 | INV-QUOT-005 | US-QUOT-003 |
+| INV-QUOT-006 | US-QUOT-003 |
 | INV-EVNT-001 | US-EVNT-001 |
 | INV-EVNT-002 | US-EVNT-001 |
 | INV-EVNT-003 | US-EVNT-001 |
@@ -281,8 +283,8 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-EVNT-005 | US-EVNT-002 |
 | INV-EVNT-006 | US-EVNT-002 |
 | INV-EVNT-007 | US-EVNT-003 |
-| INV-EVNT-008 | US-EVNT-003 |
-| INV-EVNT-009 | US-EVNT-003 |
+| INV-EVNT-008 | US-EVNT-014 |
+| INV-EVNT-009 | US-EVNT-001 |
 | INV-EVNT-010 | US-EVNT-004 |
 | INV-EVNT-011 | US-EVNT-004 |
 | INV-EVNT-012 | US-EVNT-004 |
@@ -305,6 +307,10 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-EVNT-029 | US-EVNT-013 |
 | INV-EVNT-030 | US-EVNT-013 |
 | INV-EVNT-031 | US-EVNT-013 |
+| INV-EVNT-032 | US-EVNT-014 |
+| INV-EVNT-033 | US-EVNT-001 |
+| INV-EVNT-034 | US-EVNT-001 |
+| INV-EVNT-035 | US-EVNT-002 |
 | INV-CUST-001 | US-CUST-001 |
 | INV-CUST-002 | US-CUST-001 |
 | INV-DASH-001 | US-DASH-001 |

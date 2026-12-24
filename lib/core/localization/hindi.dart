@@ -1267,6 +1267,8 @@ class HindiLocalization {
   static const String timeRequired = 'समय *';
   static const String subEvents = 'शेड्यूल';
   static const String noSubEventsAdded = 'कुछ भी शेड्यूल नहीं है';
+  static const String scheduleToggleHint =
+      'अपनी तारीख और शुल्क वाले शेड्यूल आइटम जोड़ने के लिए चालू करें';
   static const String tapToAddSubEvents = 'तारीख और शुल्क के साथ शेड्यूल जोड़ने के लिए + टैप करें';
   static const String manageYourEventsAndOrders = 'अपने ऑर्डर प्रबंधित करें';
   static const String searchEventsOrOrders = 'ऑर्डर खोजें...';

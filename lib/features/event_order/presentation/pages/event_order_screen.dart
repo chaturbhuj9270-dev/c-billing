@@ -69,8 +69,8 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
   final _orderNameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _locationController = TextEditingController();
-  final _advanceController = TextEditingController(text: '0');
-  final _eventChargesController = TextEditingController(text: '0');
+  final _advanceController = TextEditingController();
+  final _eventChargesController = TextEditingController();
   final _notesController = TextEditingController();
 
   // Product code quick add
@@ -78,9 +78,15 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
   final _productCodeFocusNode = FocusNode();
 
   // State
-  OrderType _orderType = OrderType.salesOrder;
+  bool _savedAsEvent = false;
 
-  /// True for an older booking that has schedule items or order charges.
+  OrderType get _orderType => EventOrderMath.storedTypeFor(
+    savedAsEvent: _savedAsEvent,
+    eventCharges: _eventCharges,
+    subEvents: _subEvents,
+  );
+
+  /// The Schedule switch.
   bool _hasSchedule = false;
   DateTime _eventDate = DateTime.now().add(const Duration(days: 7));
   TimeOfDay _eventTime = const TimeOfDay(hour: 10, minute: 0);
@@ -272,12 +278,14 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
     }
   }
 
+  /// Empty for 0, so the field shows its placeholder.
+  String _amountText(double amount) =>
+      amount > 0 ? MoneyFormat.amount(amount) : '';
+
   void _loadExistingOrder() {
     final order = widget.existingOrder!;
-    _orderType = order.orderType;
-    _hasSchedule =
-        order.orderType == OrderType.event &&
-        (order.subEvents.isNotEmpty || order.eventCharges > 0);
+    _savedAsEvent = order.orderType == OrderType.event;
+    _hasSchedule = _savedAsEvent && order.subEvents.isNotEmpty;
     _selectedCustomerId = order.customerId;
     _customerNameController.text = order.customerName;
     _customerContactController.text = order.customerContact;
@@ -291,13 +299,17 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
     _eventDate = order.eventDate;
     _eventTime = TimeOfDay.fromDateTime(order.eventDate);
     _locationController.text = order.eventLocation ?? '';
-    _subEvents = List.from(order.subEvents);
+    // Never counted in the total of the other type, so not loaded for it:
+    // showing them would raise the due of a saved order.
+    if (_savedAsEvent) {
+      _subEvents = List.from(order.subEvents);
+      _eventChargesController.text = _amountText(order.eventCharges);
+    }
     _orderItems = List.from(order.items);
     _serviceCharges
       ..clear()
       ..addAll(order.serviceCharges);
-    _advanceController.text = MoneyFormat.amount(order.advanceAmount);
-    _eventChargesController.text = MoneyFormat.amount(order.eventCharges);
+    _advanceController.text = _amountText(order.advanceAmount);
     _notesController.text = order.notes ?? '';
 
     // Load custom field values from existing order
@@ -447,7 +459,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
         advanceAmount: parsed,
         totalAmount: total,
       );
-      final text = MoneyFormat.amount(capped);
+      final text = _amountText(capped);
       _advanceController.value = TextEditingValue(
         text: text,
         selection: TextSelection.collapsed(offset: text.length),
@@ -692,21 +704,16 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
         '2. Products & charges',
       ),
       const SizedBox(height: 8),
-      if (_hasSchedule) ...[
-        _buildSubEventsSection(),
-        const SizedBox(height: 16),
-      ],
       _buildSalesOrderSection(),
+      _buildSubEventsSection(),
+      const SizedBox(height: 16),
+      _buildEventChargesSection(),
       const SizedBox(height: 16),
       _buildServiceChargesSection(),
-      if (_hasSchedule) ...[
-        const SizedBox(height: 16),
-        _buildEventChargesSection(),
-      ],
       if (_subEvents.isNotEmpty ||
           _orderItems.isNotEmpty ||
           _serviceCharges.isNotEmpty ||
-          (_orderType == OrderType.event && _eventCharges > 0)) ...[
+          _eventCharges > 0) ...[
         const SizedBox(height: 16),
         _buildGrandTotalSection(),
       ],
@@ -1355,7 +1362,10 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
                     _eventTime.format(context),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -1366,6 +1376,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
                       fontWeight: FontWeight.w500,
                     ),
                   ),
+                  ),
                 ),
               ],
             ),
@@ -1375,30 +1386,57 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
     );
   }
 
+  /// Turning the switch off removes the items, so nothing hidden is charged.
+  Future<void> _setSchedule(bool on) async {
+    if (!on && _subEvents.isNotEmpty) {
+      final confirmed = await _confirmRemoval(_subEvents.length);
+      if (!confirmed || !mounted) return;
+    }
+    setState(() {
+      _hasSchedule = on;
+      if (!on) _subEvents.clear();
+    });
+  }
+
   Widget _buildSubEventsSection() {
     final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
+    final toggle = Switch(
+      value: _hasSchedule,
+      activeTrackColor: AppColors.action(context),
+      onChanged: _setSchedule,
+    );
+    if (!_hasSchedule) {
+      return _buildSectionCard(
+        title: l10n.subEvents,
+        icon: Icons.event_note,
+        trailing: toggle,
+        child: Text(
+          l10n.scheduleToggleHint,
+          style: AppTextStyle(
+            fontFamily: 'Poppins',
+            fontSize: 12,
+            color: AppColors.mutedText(context),
+          ),
+        ),
+      );
+    }
     return _buildSectionCard(
       title: l10n.subEvents,
       icon: Icons.event_note,
-      trailing: Material(
-        color: AppColors.isDark(context)
-            ? AppTheme.darkElevated
-            : AppTheme.white,
-        shape: CircleBorder(
-          side: BorderSide(
-            color: AppColors.action(context).withValues(alpha: 0.85),
-            width: 1.4,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: 'Add Schedule Item',
+            onPressed: _showAddSubEventDialog,
+            icon: Icon(
+              Icons.add_circle_outline_rounded,
+              color: AppColors.actionBright(context),
+              size: 26,
+            ),
           ),
-        ),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: _showAddSubEventDialog,
-          child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Icon(Icons.add, color: AppColors.actionBright(context), size: 22),
-          ),
-        ),
+          toggle,
+        ],
       ),
       child: Column(
         children: [
@@ -1462,6 +1500,8 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
 
   Widget _buildSubEventCard(SubEvent subEvent, int index) {
     final isLast = index == _subEvents.length - 1;
+    final date = DateFormat('dd MMM yyyy').format(subEvent.date);
+    final time = TimeOfDay.fromDateTime(subEvent.date).format(context);
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1580,58 +1620,23 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
                               ),
                             ),
                             const SizedBox(height: 2),
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.calendar_today_rounded,
-                                  size: 11,
-                                  color: AppColors.mutedText(context),
-                                ),
-                                const SizedBox(width: 4),
-                                Flexible(
-                                  child: Text(
-                                    DateFormat(
-                                      'dd MMM yyyy',
-                                    ).format(subEvent.date),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTextStyle(
-                                      fontFamily: 'Poppins',
-                                      color: AppColors.mutedText(context),
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Icon(
-                                  Icons.access_time_rounded,
-                                  size: 11,
-                                  color: AppColors.mutedText(context),
-                                ),
-                                const SizedBox(width: 4),
-                                Flexible(
-                                  child: Text(
-                                    TimeOfDay.fromDateTime(
-                                      subEvent.date,
-                                    ).format(context),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: AppTextStyle(
-                                      fontFamily: 'Poppins',
-                                      color: AppColors.mutedText(context),
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ),
-                              ],
+                            Text(
+                              '$date · $time',
+                              style: AppTextStyle(
+                                fontFamily: 'Poppins',
+                                color: AppColors.mutedText(context),
+                                fontSize: 11,
+                              ),
                             ),
                           ],
                         ),
                       ),
                       // Price badge — FittedBox avoids RIGHT OVERFLOW on narrow cards
-                      Flexible(
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 100),
                         child: Align(
                           alignment: Alignment.centerRight,
+                          widthFactor: 1,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
@@ -1777,8 +1782,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
     final hasSubEvents = _subEvents.isNotEmpty;
     final hasProducts = _orderItems.isNotEmpty;
     final hasServices = _serviceCharges.isNotEmpty;
-    final hasEventCharges =
-        _orderType == OrderType.event && _eventCharges > 0;
+    final hasEventCharges = _eventCharges > 0;
 
     // Show when any line that feeds computeTotalAmount is present (incl. charges-only).
     if (!hasSubEvents && !hasProducts && !hasServices && !hasEventCharges) {
@@ -2405,13 +2409,13 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
   Widget _buildEventChargesSection() {
     return _buildSectionCard(
       title: 'Order Charges',
-      icon: Icons.event_note,
+      icon: Icons.currency_rupee,
       accentColor: AppTheme.purple,
       child: _buildTextField(
         controller: _eventChargesController,
         label: 'Additional Order Charges',
         icon: Icons.currency_rupee,
-        keyboardType: TextInputType.number,
+        isAmount: true,
         onChanged: (_) => setState(() {}),
       ),
     );
@@ -2561,7 +2565,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
         controller: _advanceController,
         label: 'Advance Amount Received',
         icon: Icons.currency_rupee,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        isAmount: true,
         errorText: (_advanceExceedsTotal || _advanceIsInvalid)
             ? l10n.advanceCannotExceedTotal
             : null,
@@ -2813,10 +2817,10 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
     if (_productsTotal > 0) {
       parts.add('Products ${MoneyFormat.rupee(_productsTotal)}');
     }
-    if (_orderType == OrderType.event && _subEventsTotal > 0) {
+    if (_subEventsTotal > 0) {
       parts.add('Schedule ${MoneyFormat.rupee(_subEventsTotal)}');
     }
-    if (_orderType == OrderType.event && _eventCharges > 0) {
+    if (_eventCharges > 0) {
       parts.add('Order charges ${MoneyFormat.rupee(_eventCharges)}');
     }
     if (_serviceChargesTotal > 0) {
@@ -3045,6 +3049,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
     String? Function(String?)? validator,
     void Function(String)? onChanged,
     bool required = false,
+    bool isAmount = false,
     String? errorText,
   }) {
     final isDark = AppColors.isDark(context);
@@ -3055,7 +3060,13 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
-          keyboardType: keyboardType,
+          keyboardType: isAmount
+              ? const TextInputType.numberWithOptions(decimal: true)
+              : keyboardType,
+          inputFormatters: [
+            if (isAmount)
+              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+          ],
           maxLines: maxLines,
           validator:
               validator ??
@@ -3071,7 +3082,11 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
             fontWeight: FontWeight.w500,
           ),
           decoration: InputDecoration(
-            hintText: label,
+            hintText: isAmount
+                ? AppLocalizations.of(
+                    LanguageService.instance.currentLanguage,
+                  ).enterAmount
+                : label,
             hintStyle: AppTextStyle(
               fontFamily: 'Poppins',
               color: AppColors.mutedText(context),
@@ -3293,7 +3308,10 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
                                   size: 18,
                                 ),
                                 const SizedBox(width: 8),
-                                Text(
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
                                   DateFormat(
                                     'dd MMM yyyy',
                                   ).format(selectedDate),
@@ -3301,6 +3319,8 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
                                     fontFamily: 'Poppins',
                                     color: AppColors.primaryText(context),
                                     fontSize: 13,
+                                  ),
+                                ),
                                   ),
                                 ),
                               ],
@@ -3344,12 +3364,17 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
                                   size: 18,
                                 ),
                                 const SizedBox(width: 8),
-                                Text(
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
                                   selectedTime.format(context),
                                   style: AppTextStyle(
                                     fontFamily: 'Poppins',
                                     color: AppColors.primaryText(context),
                                     fontSize: 13,
+                                  ),
+                                ),
                                   ),
                                 ),
                               ],
@@ -3922,6 +3947,11 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
   }
 
   Future<void> _clearOrderItems() async {
+    final confirmed = await _confirmRemoval(_orderItems.length);
+    if (confirmed && mounted) setState(() => _orderItems.clear());
+  }
+
+  Future<bool> _confirmRemoval(int count) async {
     final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
     final confirmed = await showDialog<bool>(
       context: context,
@@ -3929,7 +3959,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
         backgroundColor: AppColors.card(context),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
-          '${l10n.delete} ${_orderItems.length} ${l10n.items.toLowerCase()}?',
+          '${l10n.delete} $count ${l10n.items.toLowerCase()}?',
           style: AppTextStyle(
             fontFamily: 'Poppins',
             fontSize: 16,
@@ -3950,7 +3980,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
         ],
       ),
     );
-    if (confirmed == true && mounted) setState(() => _orderItems.clear());
+    return confirmed ?? false;
   }
 
   Future<void> _viewPaymentQr() async {

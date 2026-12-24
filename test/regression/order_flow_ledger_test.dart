@@ -332,6 +332,82 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('order charges and schedule count in total and due', (
+    tester,
+  ) async {
+    await show(tester, const EventOrderScreen(), h: 3000);
+    Finder amount(String label) => find.descendant(
+      of: find
+          .ancestor(of: find.text(label), matching: find.byType(Column))
+          .first,
+      matching: find.byType(TextFormField),
+    );
+    Finder field(String hint) => find.widgetWithText(TextFormField, hint);
+
+    // Amounts start empty with a placeholder, not with 0.
+    expect(find.text('Enter amount'), findsNWidgets(2));
+    expect(find.widgetWithText(TextFormField, '0'), findsNothing);
+
+    await tester.tap(find.text('Enter details manually'));
+    await settle(tester);
+    await tester.enterText(field('Customer Name *'), 'Ravi');
+    await tester.enterText(field('Order Name *'), 'Hall');
+    // An advance above the total is refused and does not leave a 0 behind.
+    await tester.enterText(amount('Advance Amount Received'), '50');
+    await settle(tester);
+    expect(find.widgetWithText(TextFormField, '0.00'), findsNothing);
+
+    await tester.enterText(amount('Additional Order Charges'), '500.50');
+    await tester.tap(find.byType(Switch));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Add Schedule Item'));
+    await settle(tester);
+    await tester.enterText(find.widgetWithText(TextField, 'Name *'), 'Setup');
+    await tester.enterText(find.widgetWithText(TextField, 'Charges *'), '300');
+    await tester.tap(find.text('Add').last);
+    await settle(tester);
+    await tester.enterText(amount('Advance Amount Received'), '200');
+    await settle(tester);
+    final before = (await tester.runAsync(pending))!;
+    await tester.tap(find.text('Save Order'));
+    await settle(tester);
+
+    Future<EventOrderEntity> saved() async => (await tester.runAsync(
+      orders.getAllEventOrders,
+    ))!.firstWhere((o) => o.orderName == 'Hall');
+    var row = await saved();
+    expect(row.subEvents, hasLength(1));
+    expect(row.totalAmount, 800.50);
+    expect(row.advanceAmount, 200);
+    expect(row.remainingAmount, 600.50);
+    expect(await tester.runAsync(pending), before);
+    await close(tester);
+
+    // Switch off: asks first, then the schedule no longer counts.
+    await show(
+      tester,
+      EventOrderScreen(existingOrder: row.toDomain()),
+      h: 3000,
+    );
+    await tester.tap(find.byType(Switch));
+    await settle(tester);
+    await tester.tap(find.text('Cancel'));
+    await settle(tester);
+    expect(find.text('Setup'), findsOneWidget);
+    await tester.tap(find.byType(Switch));
+    await settle(tester);
+    await tester.tap(find.text('Delete'));
+    await settle(tester);
+    expect(find.text('Setup'), findsNothing);
+    await tester.tap(find.text('Update Order'));
+    await settle(tester);
+    row = await saved();
+    expect(row.subEvents, isEmpty);
+    expect(row.totalAmount, 500.50);
+    expect(row.remainingAmount, 300.50);
+    await close(tester);
+  });
+
   testWidgets('cancel with refund credits the ledger once', (tester) async {
     await tester.runAsync(() async {
       final row = await oldBooking();

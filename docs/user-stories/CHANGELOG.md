@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-24 (UPDATE, order charges and schedule on every order)
+
+- Reason: the user asked for order charges, a switch to add schedule items and a placeholder instead of 0 in amount fields. Every order can now have order charges and a schedule, and both count in its total and due. Reopening a quotation no longer rounds its service charges and discount to whole rupees.
+- Added: US-EVNT-014
+- Updated: US-EVNT-001, US-EVNT-002, US-EVNT-003, US-EVNT-007, US-EVNT-009, US-EVNT-012, US-QUOT-002, US-QUOT-003, US-PRNT-002
+- Removed: none
+- Questions: Q-060 added
+
 ## 2026-12-24 (UPDATE, add products to an order as in billing)
 
 - Reason: the user asked for the same way of adding products on the order page as in billing. A barcode can now be typed or scanned into the code field, a product that is not on the server yet no longer gets a second line, and a failed save keeps the form open with an error.

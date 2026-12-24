@@ -56,7 +56,7 @@ Business rules:
 - GST % is shown on an item only when the bill has tax, or on a quotation.
 - Amounts have 2 decimals. The amount beside the QR has no decimals when it is a whole number. Quantities have no decimals when whole, otherwise 2.
 - Taxable amount = tax amount x 100 / tax percentage. With several GST rates it is the sum of the taxed items after the discount, without the GST that is inside the price.
-- Orders: the subtotal contains the service charges and the products, and for an older event booking also its order charges and schedule items. "Prices include GST" is shown, without "Total Tax", when every taxed item has GST inside its price. If only some items have, all tax is shown as added on top (see Q-031). The tax percentage is calculated on the amount without tax.
+- Orders: the subtotal contains the products, the service charges, the order charges and the schedule items. "Prices include GST" is shown, without "Total Tax", when every taxed item has GST inside its price. If only some items have, all tax is shown as added on top (see Q-031). The tax percentage is calculated on the amount without tax.
 - Extra charges are printed below the products.
 - When a QR is printed, and with which amount, is described in US-PRNT-008.
 - Customer name and phone follow the setting to show customer details. The phone can also be printed when bills are made by phone number only.

@@ -1258,6 +1258,8 @@ class EnglishLocalization {
   static const String timeRequired = 'Time *';
   static const String subEvents = 'Schedule';
   static const String noSubEventsAdded = 'Nothing scheduled';
+  static const String scheduleToggleHint =
+      'Turn on to add schedule items with their own date and charges';
   static const String tapToAddSubEvents = 'Tap + to add a schedule item with date and charges';
   static const String manageYourEventsAndOrders = 'Manage your orders';
   static const String searchEventsOrOrders = 'Search orders...';

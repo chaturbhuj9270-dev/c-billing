@@ -8050,10 +8050,10 @@
       ],
       "invariants": [
         "No visible text says event (English, Hindi, Marathi, PDF, receipt, UPI note). Internal names stay: OrderType.event, eventOrders collection, event_orders table, WebShell.events, QuickActionIds.events, 'event_order' reference type.",
-        "New orders are saved as OrderType.salesOrder; there is no type toggle, type chip or display mode setting. OrderType values keep their position because the index is stored.",
-        "Never rewrite the type of a saved order: EventOrderMath adds eventCharges and subEvents to the total only for OrderType.event, so changing it would change the total, the due and the customer's pending. An older booking with schedule items or charges still shows and edits them as Schedule and Order Charges.",
+        "There is no type toggle, type chip or display mode setting. The form picks the stored type with EventOrderMath.storedTypeFor: OrderType.event when the order has order charges or schedule items (only then does the total count them), else OrderType.salesOrder. OrderType values keep their position because the index is stored.",
+        "Never rewrite the type of a saved order: EventOrderMath adds eventCharges and subEvents to the total only for OrderType.event, so changing it would change the total, the due and the customer's pending. A saved event booking stays one. Every order has an Order Charges field and a Schedule switch; switching it off asks first and removes the items. Amount fields start empty with a placeholder, never with 0.",
         "The list opens on All dates and shows both stored types. Status chips filter on screen, so their counts always cover every order.",
-        "Custom fields of orders show on every order. Schedule fields are offered only when the shop already has some.",
+        "Custom fields of orders show on every order. Schedule fields have their own tab.",
         "New quotations are product quotations with other service charges. An older quotation with services keeps its type and can still be edited.",
         "Ledger: no changes to EventOrderMath, cancel-refund ledger writes, or booking save. CustomerTransactionOfflineController remains the only customer-ledger writer for order advance refunds. Old refund entries keep their stored text; EventOrderCancelMath.refundLabel changes it on screen only."
       ],
@@ -8064,11 +8064,11 @@
         },
         {
           "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
-          "contains": "OrderType _orderType = OrderType.salesOrder;"
+          "contains": "EventOrderMath.storedTypeFor("
         },
         {
           "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
-          "contains": "_orderType = order.orderType;"
+          "contains": "_savedAsEvent = order.orderType == OrderType.event;"
         },
         {
           "file": "lib/features/event_order/presentation/pages/event_order_list_page.dart",

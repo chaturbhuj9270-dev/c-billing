@@ -38,7 +38,7 @@ Acceptance criteria:
 - Validation: Given a service without a description, when I add it, then "Enter service description" is shown. Given an amount of 0 or less, then "Enter valid amount" is shown.
 - Validation (form): Given no customer name, when I save, then "Enter the customer name for this quotation" is shown. Given no order name, then "Please enter a title" is shown.
 - Errors: Given the quotation cannot be saved, when I save, then an error message is shown and the form stays open.
-- Empty states: Given no service charges, when I save, then the quotation has products only.
+- Empty states: Given no service charges, when I save, then the quotation has products only. Given no discount, then the discount field is empty and shows its name instead of 0.
 - Permissions: Same as the quotation page.
 
 Business rules:
@@ -57,10 +57,11 @@ As a shop owner or employee with quotations access, I want older quotations with
 
 Acceptance criteria:
 - Success: Given an older quotation with services, when I open it, then I can choose between "Products", "Services" and "Products + Services", and its schedule and service charges are shown.
+- Success (amounts): Given a saved quotation with service charges or a discount such as 99.50, when I open it, then the amount is shown with its 2 decimals and is not rounded to whole rupees.
 - Success (print): Given such a quotation, when it is printed, then its own charge is listed as "Service Charges" and each schedule item with a charge by its name.
 - Validation: Same as US-QUOT-002.
 - Errors: Same as US-QUOT-002.
-- Empty states: Given an older quotation with products only, when I open it, then there is no choice of type.
+- Empty states: Given an older quotation with products only, when I open it, then there is no choice of type. Given no service charges, then the field is empty and shows its name instead of 0. The charges of a new schedule item also start empty.
 - Permissions: Same as the quotation page.
 
 Business rules:
@@ -68,6 +69,6 @@ Business rules:
 - Products + Services: total = service charges + schedule items + products after discount + other service charges.
 - If such a quotation is saved as Products, the choice is not offered the next time it is opened (see Q-057).
 
-Source: `lib/features/quotation/presentation/pages/quotation_screen.dart` (`_QuotationScreenState._loadExisting`, `build`), `lib/features/quotation/domain/entities/quotation.dart` (`QuotationType`), `lib/features/quotation/domain/quotation_math.dart` (`QuotationMath.total`), `lib/features/quotation/data/services/quotation_print_service.dart` (`QuotationPrintService.createPrintData`)
+Source: `lib/features/quotation/presentation/pages/quotation_screen.dart` (`_QuotationScreenState._loadExisting`, `_amountText`, `_addSubEvent`, `build`), `lib/features/quotation/domain/entities/quotation.dart` (`QuotationType`), `lib/features/quotation/domain/quotation_math.dart` (`QuotationMath.total`), `lib/features/quotation/data/services/quotation_print_service.dart` (`QuotationPrintService.createPrintData`)
 
-Inventory IDs: INV-QUOT-005
+Inventory IDs: INV-QUOT-005, INV-QUOT-006

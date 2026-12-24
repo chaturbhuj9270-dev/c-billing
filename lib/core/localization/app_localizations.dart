@@ -11940,6 +11940,17 @@ class AppLocalizations {
     }
   }
 
+  String get scheduleToggleHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.scheduleToggleHint;
+      case 'Marathi':
+        return MarathiLocalization.scheduleToggleHint;
+      default:
+        return EnglishLocalization.scheduleToggleHint;
+    }
+  }
+
   String get tapToAddSubEvents {
     switch (languageCode) {
       case 'Hindi':
