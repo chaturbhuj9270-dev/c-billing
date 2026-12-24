@@ -8,26 +8,27 @@ Status: Implemented
 As a shop owner or employee with billing access, I want to say how the customer paid before the bill is saved, so that the printed bill and the customer's balance are right.
 
 Acceptance criteria:
-- Success: Given items in the bill, when I tap Print (Print Bill on desktop) and the checks pass, then the "Record payment" sheet opens with the amount to pay, and nothing is saved yet.
+- Success: Given items in the bill and a selected customer or a typed customer name, when I tap Print (Print Bill on desktop) and the checks pass, then the "Record payment" sheet opens with the amount to pay, and nothing is saved yet.
 - Success (full): Given the sheet with Full payment selected, when I tap "Confirm & print", then the bill is saved as fully paid and its preview opens.
 - Success (partial): Given a customer, when I choose Partial payment, type the amount received and tap "Confirm & print", then the bill is saved with that amount as paid and the rest as pending.
 - Success (going back): Given the sheet is open for a bill that is not saved, when I close it with the X, back, a swipe or a tap outside, then nothing is saved or printed and the cart stays as it was.
 - Validation: Given Partial payment with no amount, when I tap "Confirm & print", then "Enter the amount received, or choose Pay later" appears and the sheet stays open.
 - Validation: Given Partial payment, when I type more than the bill total, then the amount is changed to the total and "Cannot exceed <total>" appears.
 - Validation: Given no items, when I ask to print on a phone, then "Please add at least one item" appears. On desktop the button is disabled.
-- Validation: Given no customer, when I choose Partial payment in the sheet, then "Select a customer for partial payment so the ledger updates" appears and Full payment stays selected.
+- Validation: Given a typed name without a phone number of at least 10 characters and no selected customer, when I choose Partial payment in the sheet, then "Select a customer for partial payment so the ledger updates" appears and Full payment stays selected.
 - Errors: Given the bill cannot be saved after I confirm, when saving stops, then the error is shown and the cart stays. Ledger and payment failures are described in US-BILL-003 and US-BILL-004.
 - Empty states: Given Partial payment with no amount typed, when I look at the sheet, then "Receiving now" is zero and the whole total is under "Pending after".
 - Permissions: Given I am an employee without access to Billing, when I try to open it, then "Access not allowed for this module" appears.
 
 Business rules:
-- The sheet starts with the payment type, payment method and received amount chosen on the billing page. Without a customer it always starts at Full payment.
+- A bill with no selected customer and no typed name does not get this sheet, unless a typed phone number turns out to belong to a known customer; see US-BILL-008.
+- The sheet starts with the payment type, payment method and received amount chosen on the billing page.
 - Tapping Partial payment in the sheet clears the amount.
 - Payment methods in the sheet: Cash, UPI, Card, Online Transfer and Cheque.
 - Pending after = bill total - amount received, never below 0. An amount up to 0.009 counts as nothing.
-- "Has a customer" means one is selected, or a name and a phone number of at least 10 characters are typed on the billing page.
-- If Partial is already chosen on the billing page and there is no customer, the sheet does not open: "Customer details (name & phone) are required for partial payment".
-- Without a customer the second button is "Full cash" instead of "Pay later". It records the full amount with the payment method that is selected, which may not be cash (see Q-008).
+- Partial payment and Pay later need a selected customer, or a typed name and a phone number of at least 10 characters. The phone number is only checked for length.
+- If Partial is already chosen on the billing page without these details, nothing opens and nothing is saved: "Customer details (name & phone) are required for partial payment".
+- With only a typed name, the bill must be paid in full: the second button is "Full cash" instead of "Pay later". It records the full amount with the payment method that is selected, which may not be cash (see Q-008).
 
 Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._saveBill`, `_buildBottomBar`), `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` (`showBillPostPrintPaymentSheet`, `_BillPostPrintPaymentSheetState._confirm`, `_setFull`, `_setPartial`), `lib/features/billing/domain/utils/bill_post_print_payment.dart` (`BillPostPrintPayment`), `lib/core/utils/payment_amount_input.dart` (`PaymentAmountInput.liveClamp`), `lib/core/access/access_control_service.dart` (`AccessControlService.canAccess`)
 
@@ -41,7 +42,7 @@ As a shop owner or employee with billing access, I want to choose Pay later for 
 Acceptance criteria:
 - Success: Given a customer and the "Record payment" sheet, when I tap "Pay later", then the bill is saved with nothing paid and the whole total pending, and its preview opens.
 - Success (typed customer): Given only a name and phone number are typed, when part or all of the bill stays unpaid, then the customer with that phone number is used, or a new customer is created, before the bill is saved.
-- Validation: Given no customer, when the sheet is open, then "Pay later" is not offered and the bill must be paid in full.
+- Validation: Given a typed name without a phone number of at least 10 characters and no selected customer, when the sheet is open, then "Pay later" is not offered and the bill must be paid in full. A bill without a name cannot be left unpaid at all (US-BILL-008).
 - Errors: Given the customer cannot be found or created, when I confirm an unpaid or partly paid bill, then "Select or create a customer for unpaid bills so the ledger updates" appears, nothing is saved and the cart stays.
 - Empty states: None in code.
 - Permissions: Same as US-BILL-001.
@@ -74,7 +75,7 @@ Business rules:
 - Status: Paid when no more than 0.009 is pending; Partially paid when more than 0.009 is paid and more than 0.009 is pending; otherwise Pending.
 - A payment is never more than what is still pending on the bill, so recording a full payment twice adds one ledger entry.
 - With Pay later there is no payment entry.
-- Bills without a selected customer get no ledger entries. This includes a fully paid bill where a name and phone number were only typed.
+- Bills without a selected customer get no ledger entries. This includes bills without a name (US-BILL-008) and a fully paid bill where a name and phone number were only typed.
 - Everything is saved on the device first. Bills, customers and ledger entries are then sent to the cloud in the background.
 
 Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._saveBill`, `_clearBill`, `_showBillPdfPreview`), `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` (`applyBillPostPrintPayment`), `lib/features/billing/domain/utils/bill_post_print_payment.dart` (`BillPostPrintPayment`), `lib/core/services/inventory_integration_service.dart` (`InventoryIntegrationService.processBill`, `rollbackBillAfterFailedLedger`), `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController.updatePayment`), `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` (`CustomerTransactionOfflineController.addBillTransaction`, `addPaymentTransaction`)
@@ -94,6 +95,7 @@ Acceptance criteria:
 - Permissions: Same as US-BILL-001.
 
 Business rules:
+- This also applies to a bill without a customer name, which did not get the sheet the first time (US-BILL-008). It can then only be paid in full.
 - With a customer, "Pay later" is still possible here and leaves the bill pending.
 - This sheet has no Scan QR button.
 - The question is only asked while the app stays open (see Q-009).
@@ -174,3 +176,33 @@ Business rules:
 Source: `lib/features/billing/data/services/bill_report_pdf_generator.dart` (`BillReportPdfGenerator.generate`, `_billMoneyCells`, `_calculateColumnWidths`), `lib/features/billing/domain/utils/bill_report_table_columns.dart` (`BillReportTableColumns.buildHeaders`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`_generateBillReport`)
 
 Inventory IDs: INV-BILL-028, INV-BILL-029, INV-BILL-030, INV-BILL-031, INV-BILL-032
+
+### US-BILL-008: Save a bill without a customer name as paid in full
+Status: Implemented
+
+As a shop owner or employee with billing access, I want a bill without a customer name to be marked as paid without being asked, so that I can print it quickly when I have collected the whole amount.
+
+Acceptance criteria:
+- Success: Given items in the bill, Full payment, no selected customer and no typed name, when I tap Print (Print Bill on desktop) and the checks pass, then the "Record payment" sheet does not open, the bill is saved as fully paid and its preview opens with an empty cart behind it.
+- Success (known phone number): Given Full payment and only the phone number of an existing customer typed, when I tap Print and the customer is found in time, then "Customer found: <name>" appears, the customer is selected and the "Record payment" sheet opens (US-BILL-001).
+- Success (unknown phone number): Given Full payment and only a phone number that belongs to no customer, when I tap Print, then the bill is saved as fully paid without the sheet.
+- Success (payment method): Given UPI is selected under "Paid via" on the billing page, when I print such a bill, then it is saved as paid by UPI.
+- Validation: Given Partial payment is chosen on the billing page and there is no name, when I tap Print, then "Customer details (name & phone) are required for partial payment" appears and nothing is saved.
+- Errors: Given the bill cannot be saved, when I tap Print, then an error is shown and the cart stays.
+- Errors: Given the bill is saved but its payment cannot be recorded, when that happens, then the "Record payment" sheet opens and stays open until the payment is recorded (US-BILL-004).
+- Empty states: Given no items, then the behaviour is the same as in US-BILL-001.
+- Permissions: Same as US-BILL-001.
+
+Business rules:
+- Paid amount = bill total; pending = 0; status Paid.
+- The payment method is the one selected on the billing page. It starts at Cash for every new bill. Showing the QR on the billing page does not change it (see Q-014).
+- No customer is created and nothing is written to a customer ledger.
+- A name made only of spaces counts as no name.
+- With only a phone number of at least 10 characters, Print first looks for the customer with that number and waits up to 3 seconds. It looks in the customers already loaded in the app, then on the server.
+- If no customer is found, the search fails or it takes longer than 3 seconds, the bill counts as having no name and is saved as paid in full. A shorter phone number is not looked up.
+- An answer that comes after the 3 seconds is ignored: it does not select a customer on this bill or on the next one. An answer for a phone number that has since been changed or cleared is ignored too.
+- With Partial payment chosen on the billing page, the message about customer details comes before this search.
+
+Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._saveBill`, `_searchCustomerByPhone`, `_clearBill`), `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` (`BillPostPrintPaymentSheetResult.paidInFull`, `applyBillPostPrintPayment`)
+
+Inventory IDs: INV-BILL-033, INV-BILL-034, INV-BILL-035

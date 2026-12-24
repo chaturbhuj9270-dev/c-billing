@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-12-24 (UPDATE, late customer search answers)
+
+- Reason: a customer search that took longer than 3 seconds could still select the customer on the bill being saved or on the next bill. Late and outdated answers are now ignored.
+- Added: none
+- Updated: US-BILL-008
+- Removed: none
+- Questions resolved: Q-015
+
+## 2026-12-24 (UPDATE, bills with only a phone number)
+
+- Reason: when Print was tapped before the customer search had finished, a known customer's bill could be saved as paid without a name (Q-015). Print now waits up to 3 seconds for that search.
+- Added: none
+- Updated: US-BILL-001, US-BILL-008
+- Removed: none
+- Questions updated: Q-015 (mostly solved; a search that takes longer than 3 seconds is still open)
+
+## 2026-12-24 (UPDATE, bills without a customer name)
+
+- Reason: the shop always collects the whole amount from customers without a name. Such a bill is now saved as paid in full without opening the "Record payment" sheet.
+- Added: US-BILL-008
+- Updated: US-BILL-001, US-BILL-002, US-BILL-003, US-BILL-004
+- Removed: none
+- Questions added: Q-014, Q-015
+- Questions updated: Q-008 (now seen in fewer cases), Q-013 (wording)
+
 ## 2026-12-23 (UPDATE, billing payment)
 
 First stories for BILL and PRNT, written only for behaviour that changed and the flow around it.

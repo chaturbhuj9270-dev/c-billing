@@ -904,9 +904,13 @@ class _BillingPageState extends State<BillingPage> {
     });
   }
 
+  /// Latest phone lookup; answers from older or timed-out ones are ignored.
+  int _customerSearchId = 0;
+
   // Search for customer by phone number using local _customers list
   Future<void> _searchCustomerByPhone(String phoneNumber) async {
     if (!mounted) return;
+    final searchId = ++_customerSearchId;
 
     setState(() {
       _isSearchingCustomer = true;
@@ -971,7 +975,12 @@ class _BillingPageState extends State<BillingPage> {
         }
       }
 
-      if (!mounted) return;
+      if (!mounted || searchId != _customerSearchId) return;
+      // The phone was edited or the bill cleared while searching.
+      if (_customerContactController.text.trim() != phoneNumber) {
+        setState(() => _isSearchingCustomer = false);
+        return;
+      }
 
       if (foundCustomer != null) {
         // Ensure fullName is populated
@@ -1935,27 +1944,50 @@ class _BillingPageState extends State<BillingPage> {
     setState(() => _isSavingBill = true);
 
     try {
+      // Only a phone typed: finish the customer lookup now, so a known customer
+      // is never treated as a nameless (auto-paid) bill.
+      final phone = _customerContactController.text.trim();
+      if (_selectedCustomer == null &&
+          _customerNameController.text.trim().isEmpty &&
+          phone.length >= 10) {
+        _phoneSearchDebounceTimer?.cancel();
+        await _searchCustomerByPhone(phone).timeout(
+          const Duration(seconds: 3),
+          onTimeout: () {
+            // Drop a late answer: it must not attach to this or the next bill.
+            _customerSearchId++;
+            if (mounted) setState(() => _isSearchingCustomer = false);
+          },
+        );
+      }
       if (!mounted) return;
       // Payment status comes first: no bill, ledger row or print exists until
       // the cashier picks Full, Partial or Pay later. Going back keeps the cart.
-      final hasCustomer =
-          _selectedCustomer != null ||
-          (_customerNameController.text.trim().isNotEmpty &&
-              _customerContactController.text.trim().length >= 10);
-      final payment = await showBillPostPrintPaymentSheet(
-        context: context,
-        bill: buildDraftBillForPaymentQr(
-          finalAmount: _finalAmount,
-          totalAmount: _totalAmount,
-          totalQuantity: _totalQuantity,
-          pendingAmount: _finalAmount,
-        ),
-        hasCustomer: hasCustomer,
-        onShowQr: (amount) => _showPrePrintPaymentQr(collectAmount: amount),
-        initialFullPayment: _isFullPayment,
-        initialMode: _billPaymentMode,
-        initialReceivedAmount: _receivedAmount,
-      );
+      // A bill without a customer name is always collected in full, so it is
+      // marked paid (with the cart's Paid via) without asking.
+      final hasName = _customerNameController.text.trim().isNotEmpty;
+      final payment = _selectedCustomer == null && !hasName
+          ? BillPostPrintPaymentSheetResult.paidInFull(
+              amount: _finalAmount,
+              mode: _billPaymentMode,
+            )
+          : await showBillPostPrintPaymentSheet(
+              context: context,
+              bill: buildDraftBillForPaymentQr(
+                finalAmount: _finalAmount,
+                totalAmount: _totalAmount,
+                totalQuantity: _totalQuantity,
+                pendingAmount: _finalAmount,
+              ),
+              hasCustomer:
+                  _selectedCustomer != null ||
+                  _customerContactController.text.trim().length >= 10,
+              onShowQr: (amount) =>
+                  _showPrePrintPaymentQr(collectAmount: amount),
+              initialFullPayment: _isFullPayment,
+              initialMode: _billPaymentMode,
+              initialReceivedAmount: _receivedAmount,
+            );
       if (payment == null || !mounted) return;
 
       // Credit / unpaid settlement needs a customer before save.

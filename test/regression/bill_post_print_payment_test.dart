@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:c_billing/features/billing/domain/utils/bill_post_print_payment.dart';
 import 'package:c_billing/features/billing/offline/entities/bill_entity.dart';
+import 'package:c_billing/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart';
+import 'package:c_billing/features/customer/domain/entities/customer_transaction.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -139,6 +141,37 @@ void main() {
       expect(rollback.contains('deleteBill'), isTrue);
       expect(rollback.contains('removeAfterServerDelete'), isFalse);
       expect(rollback.contains('CustomerTransactionOfflineController'), isFalse);
+    });
+
+    test('a bill without a customer name is paid in full without asking', () {
+      final page = File(
+        'lib/features/billing/presentation/pages/billing_page.dart',
+      ).readAsStringSync();
+      expect(
+        page.contains(
+          'final payment = _selectedCustomer == null && !hasName\n'
+          '          ? BillPostPrintPaymentSheetResult.paidInFull(',
+        ),
+        isTrue,
+      );
+      // A phone-only bill finishes its customer lookup before that decision.
+      final lookup = page.indexOf('await _searchCustomerByPhone(');
+      expect(lookup, greaterThan(page.indexOf('Future<void> _saveBill()')));
+      expect(lookup, lessThan(page.indexOf('paidInFull(')));
+      // A late lookup answer is dropped, never attached to another bill.
+      expect(page.contains('searchId != _customerSearchId'), isTrue);
+      expect(
+        page.contains('_customerContactController.text.trim() != phoneNumber'),
+        isTrue,
+      );
+      const paid = BillPostPrintPaymentSheetResult.paidInFull(
+        amount: 250,
+        mode: PaymentMode.upi,
+      );
+      expect(paid.paymentStatus, BillPaymentStatus.paid);
+      expect(paid.paidAmount, 250);
+      expect(paid.pendingAmount, 0);
+      expect(paid.mode, PaymentMode.upi);
     });
 
     test('payment is chosen before save and recorded before print', () {

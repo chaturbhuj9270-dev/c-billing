@@ -7,7 +7,7 @@
 | AUTH | `authentication.md` | Partial | Everything except email and password sign-in | 2026-12-23 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in | 2026-12-23 |
 | DASH | `dashboard.md` | Not started | Everything |  |
-| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR and the Bill Report PDF | 2026-12-23 |
+| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR and the Bill Report PDF | 2026-12-24 |
 | CUST | `customer.md` | Not started | Everything |  |
 | SUPP | `supplier.md` | Not started | Everything |  |
 | COMP | `company.md` | Not started | Everything |  |
@@ -97,6 +97,9 @@
 | INV-BILL-030 | Calculation | Paid and Pending totals in the footer | `lib/features/billing/data/services/bill_report_pdf_generator.dart` | US-BILL-007 |
 | INV-BILL-031 | Button | Document icon on the bill list | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-007 |
 | INV-BILL-032 | Empty state | No bills for the report | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-007 |
+| INV-BILL-033 | Business rule | Bill without a customer name is paid in full | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-008 |
+| INV-BILL-034 | Form field | Paid via on the billing page | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-008 |
+| INV-BILL-035 | Business rule | Customer search by phone before a bill without a name is saved | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-008 |
 
 ## PRNT
 

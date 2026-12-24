@@ -33,6 +33,14 @@ class BillPostPrintPaymentSheetResult {
     required this.pendingAmount,
     required this.mode,
   });
+
+  /// Whole bill collected (bills without a customer name).
+  const BillPostPrintPaymentSheetResult.paidInFull({
+    required double amount,
+    required this.mode,
+  }) : paymentStatus = BillPaymentStatus.paid,
+       paidAmount = amount,
+       pendingAmount = 0;
 }
 
 /// Asks how the bill was paid: Cash/UPI, Full/Partial, or pay later (customer).

@@ -2,6 +2,7 @@
 // customer's pending amount must always agree. Feature: billing-checkout.
 import 'dart:io';
 
+import 'package:c_billing/core/database/local_store.dart';
 import 'package:c_billing/core/services/local_database.dart';
 import 'package:c_billing/features/billing/offline/controllers/bill_offline_controller.dart';
 import 'package:c_billing/features/billing/offline/entities/bill_entity.dart';
@@ -102,6 +103,29 @@ void main() {
       expect(customer!.currentPendingAmount, oldDue + billPending);
     });
   }
+
+  test('a bill without a customer is stored as paid, with no ledger row',
+      () async {
+    final bill = await BillOfflineController.instance.addBill(
+      items: const [],
+      totalQuantity: 1,
+      totalAmount: 1000,
+      finalAmount: 1000,
+      paymentStatus: BillPaymentStatus.pending,
+      pendingAmount: 1000,
+    );
+    await pay(bill.id, '', 1000);
+    final saved = await BillOfflineController.instance.getBillById(bill.id);
+    expect(saved!.paidAmount, 1000);
+    expect(saved.pendingAmount, 0);
+    expect(saved.paymentStatus, BillPaymentStatus.paid);
+    expect(
+      await LocalDatabase.instance.db.loadTransactionsByReferenceIds({
+        'local_${bill.id}',
+      }),
+      isEmpty,
+    );
+  });
 
   test('recording a full payment twice credits the ledger once', () async {
     final s = await saveBill(50);

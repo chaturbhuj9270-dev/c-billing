@@ -18,6 +18,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-BILL-005 | Show a payment QR before the bill is saved | Implemented | [billing.md](billing.md) |
 | US-BILL-006 | Collect the balance of a saved bill by QR | Implemented | [billing.md](billing.md) |
 | US-BILL-007 | See paid and pending amounts in the Bill Report | Implemented | [billing.md](billing.md) |
+| US-BILL-008 | Save a bill without a customer name as paid in full | Implemented | [billing.md](billing.md) |
 | US-PRNT-001 | Print Balance Due only when money is owed | Implemented | [printing.md](printing.md) |
 | US-PURC-001 | Download the purchase report | Implemented | [purchase.md](purchase.md) |
 | US-PURC-002 | Download the purchase report from the filter bar | Removed (2026-12-23) | [purchase.md](purchase.md) |
@@ -82,6 +83,9 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-BILL-030 | US-BILL-007 |
 | INV-BILL-031 | US-BILL-007 |
 | INV-BILL-032 | US-BILL-007 |
+| INV-BILL-033 | US-BILL-008 |
+| INV-BILL-034 | US-BILL-008 |
+| INV-BILL-035 | US-BILL-008 |
 | INV-PRNT-001 | US-PRNT-001 |
 | INV-PRNT-002 | US-PRNT-001 |
 | INV-PRNT-003 | US-PRNT-001 |
