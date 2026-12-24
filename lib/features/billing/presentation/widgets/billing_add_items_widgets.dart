@@ -11,6 +11,7 @@ import '../../../../core/utils/product_id_matching.dart';
 import '../../../../core/utils/money_format.dart';
 import '../../../../core/utils/qty.dart';
 import '../../domain/entities/bill_item.dart';
+import '../../domain/utils/billing_product_ranking.dart';
 import '../../domain/utils/pharmacy_stock_policy.dart';
 import '../../domain/utils/medical_storage_location.dart';
 import '../../../inventory_management/domain/entities/product.dart';
@@ -50,6 +51,8 @@ class AddItemsBottomSheet extends StatefulWidget {
   final AppLocalizations localizations;
   /// When true, expired batches are hidden from sale and composition matches search.
   final bool isPharmacy;
+  /// Bills per product name, for best sellers first. Empty keeps A–Z.
+  final Map<String, int> billCounts;
 
   const AddItemsBottomSheet({
     super.key,
@@ -62,6 +65,7 @@ class AddItemsBottomSheet extends StatefulWidget {
     required this.showSnackbar,
     required this.localizations,
     this.isPharmacy = false,
+    this.billCounts = const {},
   });
 
   @override
@@ -71,6 +75,7 @@ class AddItemsBottomSheet extends StatefulWidget {
 class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
   late List<GroupedBillingProduct> _allGroupedProducts;
   late List<GroupedBillingProduct> _filteredGroups;
+  late Set<String> _topNames;
   final _searchController = TextEditingController();
 
   @override
@@ -159,11 +164,15 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
       }
     }
 
-    final items = groups.values.toList()
-      ..sort(
-        (a, b) =>
-            a.productName.toLowerCase().compareTo(b.productName.toLowerCase()),
-      );
+    final items = BillingProductRanking.bestSellersFirst(
+      groups.values,
+      nameOf: (g) => g.productName,
+      billCounts: widget.billCounts,
+    );
+    _topNames = BillingProductRanking.topNames(
+      items.map((g) => g.productName),
+      widget.billCounts,
+    );
 
     _allGroupedProducts = items;
     _filteredGroups = items;
@@ -196,13 +205,50 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                           .contains(lowerQuery) ??
                       false) ||
                   PharmacyStockPolicy.compositionMatches(
-                    item.fallbackProduct?.composition,
+                    item.sourceProduct?.composition,
                     query,
                   ),
             )
             .toList();
+        if (widget.billCounts.isNotEmpty) {
+          _filteredGroups = BillingProductRanking.searchResults(
+            _filteredGroups,
+            query: query,
+            nameOf: (g) => g.productName,
+            codeOf: (g) => g.indexNo,
+            billCounts: widget.billCounts,
+          );
+        }
       }
     });
+  }
+
+  /// Small label on the best sellers, so their place in the list is clear.
+  Widget _topLabel(BuildContext context) {
+    final color = AppColors.actionBright(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: AppColors.accentSoft(context, 0.14),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.trending_up_rounded, size: 12, color: color),
+          const SizedBox(width: 3),
+          Text(
+            widget.localizations.topProductLabel,
+            style: AppTextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   // Count total items added to bill
@@ -1281,18 +1327,34 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          Text(
-                                            group.productName,
-                                            style: AppTextStyle(
-                                              fontFamily: 'Poppins',
-                                              fontWeight: FontWeight.w600,
-                                              fontSize: 14,
-                                              color: AppColors.primaryText(
-                                                context,
+                                          Row(
+                                            children: [
+                                              Flexible(
+                                                child: Text(
+                                                  group.productName,
+                                                  style: AppTextStyle(
+                                                    fontFamily: 'Poppins',
+                                                    fontWeight: FontWeight.w600,
+                                                    fontSize: 14,
+                                                    color:
+                                                        AppColors.primaryText(
+                                                          context,
+                                                        ),
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
                                               ),
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
+                                              if (_topNames.contains(
+                                                BillingProductRanking.keyOf(
+                                                  group.productName,
+                                                ),
+                                              )) ...[
+                                                const SizedBox(width: 6),
+                                                _topLabel(context),
+                                              ],
+                                            ],
                                           ),
                                           if (MedicalStorageLocation.showInBilling(
                                             isPharmacy: widget.isPharmacy,

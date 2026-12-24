@@ -48,6 +48,7 @@ class EnglishLocalization {
   static const String pendingPayments = 'Pending Payments';
   static const String lastDues = 'Last Dues';
   static const String lowStockItems = 'Low Stock Items';
+  static const String topProductLabel = 'Top';
   static const String bestSellers = 'Best sellers';
   static const String awaitingPayment = 'Awaiting payment';
   static const String belowReorderLevel = 'Below reorder level';
@@ -2221,9 +2222,11 @@ class EnglishLocalization {
   static const String pharmacyShop = 'Medical / pharmacy shop';
   static const String pharmacyShopHint = 'Blocks expired stock, caps price at MRP, asks for Rx on Schedule H/H1/X and prints batch, expiry and MRP';
   static const String drugLicenceNo = 'Drug licence no. (DL)';
+  static const String drugLicenceHelper =
+      'Printed on your bills. For two licences, separate them with a comma.';
   static const String shopTypeLabel = 'Shop type';
   static const String shopTypeHint =
-      'Choose your shop category. Medical unlocks pharmacy features (location, FEFO, Rx).';
+      'Choose your shop category. Medical lets you add your drug licence number and unlocks pharmacy features (location, FEFO, Rx).';
   static const String shopTypeMedical = 'Medical';
   static const String shopTypeHardware = 'Hardware & electronics';
   static const String shopTypeSupermart = 'Supermart';

@@ -200,7 +200,10 @@ class Shop {
     );
   }
 
+  /// Printed on bills of a medical shop only; Shop Details hides the field for
+  /// other shops, so an old number could not be removed there.
   bool get hasDrugLicence =>
+      isPharmacy &&
       drugLicenceNo != null && drugLicenceNo!.trim().isNotEmpty;
 
   // Check if shop has valid print details

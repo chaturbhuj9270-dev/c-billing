@@ -172,6 +172,11 @@ class BillOfflineController extends ChangeNotifier {
   Future<List<BillEntity>> getOpenBillsByCustomerIds(Set<String> customerIds) =>
       _db.loadOpenBillsForCustomers(customerIds);
 
+  /// Bills per product name (lower case) since [since]; see
+  /// BillingProductRanking.
+  Future<Map<String, int>> getBillCountsByProductName(DateTime since) =>
+      _db.countBillsPerProductName(since);
+
   // Get bills by date range
   Future<List<BillEntity>> getBillsByDateRange(
     DateTime start,

@@ -1,6 +1,6 @@
 # Billing (BILL)
 
-Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check and adding employee token points after a sale are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the bill list, bill details, returns, settings and the customer display are not written yet.
+Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, and the order and search of products in Add Items are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the bill list, bill details, returns, settings and the customer display are not written yet.
 
 ### US-BILL-001: Record the payment before a bill is printed
 Status: Implemented
@@ -154,7 +154,7 @@ Business rules:
 - "Mark ₹... as received" is only offered for the pending amount. It always records the whole amount due; a smaller amount cannot be entered here. The button shows the amount, without decimals when it is a whole number.
 - Below the title "Scan to pay" are the bill number, the customer's name, if there is one, and the bill total.
 - While the payment is being recorded, the switch, "Share QR" and "Print Bill" cannot be used.
-- The payment QR printed on the bill is separate and asks for the balance due.
+- The payment QR printed on the bill is separate. It asks for the balance due, and has no amount once the bill is paid (US-PRNT-008).
 - The app does not check with the bank that the money arrived.
 - A bill without a customer gets no ledger entry.
 
@@ -387,3 +387,58 @@ Business rules:
 Source: `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`_BillPaymentQrSheetState._printBill`, `_openBillPreview`), `lib/features/billing/presentation/bill_pdf_preview.dart` (`openBillPdfPreview`)
 
 Inventory IDs: INV-BILL-052
+
+### US-BILL-016: See the best sellers first in Add Items
+Status: Implemented
+
+As a shop owner or employee with billing access, I want the products I sell most at the top of the list, so that I can add them without searching.
+
+Acceptance criteria:
+- Success: Given Paracetamol was sold in 8 bills, Dolo in 3 and Azee in none, when I open Add Items on the billing page, then the order is Paracetamol, Dolo, Azee.
+- Success (same number): Given two products were sold in the same number of bills, when I open the list, then they are in A-Z order.
+- Success (label): Given products with sales, when I open the list, then the 10 best sellers in it have a small "Top" label, in the app language. The label stays while I search.
+- Success (after a sale): Given I saved a bill, when I open Add Items again, then its products count one bill more.
+- Validation: None in code.
+- Errors: Given the sales cannot be counted, when I open the list, then it is in A-Z order without labels and no message is shown.
+- Empty states: Given there are no sales yet, or they are not counted yet, when I open the list, then it is in A-Z order without labels.
+- Permissions: Same as the billing page.
+
+Business rules:
+- Bills are counted, not pieces: a product counts once per bill, also with several lines or a large quantity.
+- Counted are the bills on this device of the last 90 days, at most the newest 2000. Deleted bills and lines that were fully returned do not count. A partly returned line counts.
+- Bills are counted by product name, without looking at capital letters or spaces around it. After a product is renamed, its older bills no longer count for it.
+- The bills are counted when the billing page opens, after the stock is loaded. After that, only bills saved on this page are added. Returns, deleted bills and bills from other devices count when the page is opened again.
+- Without a count, the bills saved since the page opened still set the order.
+- A product without sales never has the label. With fewer than 10 sold products, every sold product has it.
+- The list and the labels are made when Add Items opens and are not made again while it is open.
+- Only products with stock are in the list, as before. Only the order changes: stock, batches, prices, bills and the ledger stay the same.
+- Quotations use the same window without the counts, so their list stays A-Z and has no labels.
+
+Source: `lib/features/billing/domain/utils/billing_product_ranking.dart` (`BillingProductRanking.bestSellersFirst`, `topNames`, `withNewBill`), `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` (`AddItemsBottomSheetState._buildGroupedProducts`, `_topLabel`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._loadProductBillCounts`, `_showAddItemsPopup`), `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController.getBillCountsByProductName`), `lib/core/database/local_store.dart` (`LocalStore.countBillsPerProductName`)
+
+Inventory IDs: INV-BILL-053, INV-BILL-054, INV-BILL-055, INV-BILL-056
+
+### US-BILL-017: Search a product in Add Items
+Status: Implemented
+
+As a shop owner or employee with billing access, I want the most likely product at the top while I search, so that I can add it quickly.
+
+Acceptance criteria:
+- Success (exact): Given I type the whole product code or the whole product name, when the results appear, then that product is first, also when others sell better.
+- Success (name): Given I type a part of a name, when the results appear, then products with it in their name come before products that match in another way.
+- Success (best sellers): Given I type "650" and Paracetamol 650 was sold in more bills than Dolo 650, when the results appear, then Paracetamol 650 is above Dolo 650.
+- Success (composition): Given a purchased medicine with a composition saved on the product, when I type a part of the composition, then the medicine is found.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: Given nothing matches, when I search, then "No products found" is shown. Given I clear the search, then the whole list is shown again (US-BILL-016).
+- Permissions: Same as the billing page.
+
+Business rules:
+- A product matches when the text is in its name, category, company, storage location or composition, or when the number is exactly its product code. Capital letters make no difference.
+- The composition is the one saved on the product. It is searched for products with and without batches, in every type of shop and also in quotations.
+- Order: 1. exact code or name, 2. match in the name, 3. all other matches. Inside each group, the products sold in the most bills come first, then A-Z.
+- Without any counted sales, and in quotations, the results stay in A-Z order, also for an exact code or name.
+
+Source: `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` (`AddItemsBottomSheetState._filterProducts`), `lib/features/billing/domain/utils/billing_product_ranking.dart` (`BillingProductRanking.searchResults`), `lib/features/billing/domain/utils/pharmacy_stock_policy.dart` (`PharmacyStockPolicy.compositionMatches`)
+
+Inventory IDs: INV-BILL-057, INV-BILL-058

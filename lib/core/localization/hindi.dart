@@ -48,6 +48,7 @@ class HindiLocalization {
   static const String pendingPayments = 'लंबित भुगतान';
   static const String lastDues = 'अंतिम बकाया';
   static const String lowStockItems = 'कम स्टॉक आइटम';
+  static const String topProductLabel = 'टॉप';
   static const String bestSellers = 'सबसे ज्यादा बिकने वाले';
   static const String awaitingPayment = 'भुगतान की प्रतीक्षा';
   static const String belowReorderLevel = 'पुनर्आदेश स्तर से कम';
@@ -2227,9 +2228,11 @@ class HindiLocalization {
   static const String pharmacyShop = 'मेडिकल / फार्मेसी दुकान';
   static const String pharmacyShopHint = 'एक्सपायर्ड स्टॉक रोकता है, कीमत MRP तक सीमित करता है, शेड्यूल H/H1/X के लिए Rx मांगता है और बैच, एक्सपायरी व MRP प्रिंट करता है';
   static const String drugLicenceNo = 'ड्रग लाइसेंस नं. (DL)';
+  static const String drugLicenceHelper =
+      'यह नंबर बिल पर प्रिंट होता है। दो लाइसेंस हों तो बीच में कॉमा लगाएँ।';
   static const String shopTypeLabel = 'दुकान का प्रकार';
   static const String shopTypeHint =
-      'अपनी दुकान श्रेणी चुनें। मेडिकल से फार्मेसी सुविधाएँ (लोकेशन, FEFO, Rx) चालू होती हैं।';
+      'अपनी दुकान श्रेणी चुनें। मेडिकल चुनने पर ड्रग लाइसेंस नंबर जोड़ सकते हैं और फार्मेसी सुविधाएँ (लोकेशन, FEFO, Rx) चालू होती हैं।';
   static const String shopTypeMedical = 'मेडिकल';
   static const String shopTypeHardware = 'हार्डवेयर और इलेक्ट्रॉनिक्स';
   static const String shopTypeSupermart = 'सुपरमार्ट';

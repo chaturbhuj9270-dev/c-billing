@@ -190,7 +190,7 @@ void main() {
     }
   });
 
-  test('a fully paid bill prints no balance, no due and no QR', () async {
+  test('a fully paid bill prints no balance and a QR without an amount', () async {
     final lines = await thermal(
       _bill(paid: 210, pending: 0, totalDue: null),
       PosPaperSize.mm80,
@@ -199,7 +199,26 @@ void main() {
     expect(text, contains('Paid'));
     expect(text, isNot(contains('Balance due')));
     expect(text, isNot(contains('Total due')));
-    expect(text, isNot(contains('Scan to pay')));
+    expect(lines.map((l) => l.trim()), contains('Scan to pay'));
+    expect(text, isNot(contains('Scan to pay Rs')));
+  });
+
+  test('drug licence prints for a medical shop only', () async {
+    Future<String> print(Shop shop) async => _printed(
+      await EscPosBillFormatter(
+        paperSize: PosPaperSize.mm80,
+      ).generateBillBytes(billData: _bill(), shopDetails: shop),
+    ).join('\n');
+    expect(await print(_shop), contains('D.L. No: MH-123'));
+    final other = _shop.copyWith(isPharmacy: false, shopType: 'other');
+    expect(await print(other), isNot(contains('D.L. No')));
+    // Saved in Shop Details and read back for printing.
+    final loaded = Shop.fromJson({
+      'shopName': 'S',
+      'shopType': 'medical',
+      'drugLicenceNo': ' 20B-1, 21B-2 ',
+    });
+    expect(loaded.hasDrugLicence, isTrue);
   });
 
   group('title', () {

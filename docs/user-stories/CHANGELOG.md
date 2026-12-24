@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-12-24 (UPDATE, drug licence number and search by composition)
+
+- Reason: a medical shop wanted its drug licence number on the bill. The field was already there but hard to find, and the number could not be read on the normal A4 bill. It is now printed only for a medical shop. Add Items also finds bought medicines by their composition.
+- Added: US-SHOP-001, US-PRNT-009
+- Updated: US-BILL-017, US-PRNT-002
+- Removed: none
+- Questions: Q-044 resolved
+
+## 2026-12-24 (UPDATE, best sellers first in Add Items)
+
+- Reason: the shop owner wanted the top products always on top when choosing a product for a bill. The list and the search results were in A-Z order.
+- Added: US-BILL-016, US-BILL-017
+- Updated: US-QUOT-001
+- Removed: none
+- Questions added: Q-044
+
+## 2026-12-24 (UPDATE, payment QR on a paid bill)
+
+- Reason: a fully paid bill was printed without the payment QR of the shop. It now has one without an amount, because the money was already received.
+- Added: US-PRNT-008
+- Updated: US-PRNT-002, US-PRNT-004, US-BILL-006
+- Removed: none
+- Questions added: Q-043
+
 ## 2026-12-24 (UPDATE, payment QR of a bill)
 
 - Reason: the payment QR wasted space. It now has a larger QR and new buttons to share the QR and print the bill. Copying the UPI ID was already possible and is now written down. "Payment Received" is now "Mark ₹... as received".

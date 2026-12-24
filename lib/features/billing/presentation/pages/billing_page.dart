@@ -12,6 +12,7 @@ import 'package:c_billing/features/billing/domain/entities/bill_item.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_extra_charge.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_service_charge.dart';
 import 'package:c_billing/features/billing/domain/entities/employee_token_settings.dart';
+import 'package:c_billing/features/billing/domain/utils/billing_product_ranking.dart';
 import 'package:c_billing/features/inventory_management/domain/entities/product.dart';
 import 'package:c_billing/features/inventory_management/domain/utils/sale_price_policy.dart';
 import 'package:c_billing/features/billing/data/datasources/bill_cache_datasource.dart';
@@ -169,6 +170,9 @@ class _BillingPageState extends State<BillingPage> {
 
   // FIFO batch data for billing
   List<PurchaseBatchEntity> _availableBatches = [];
+
+  /// Recent bills per product name: best sellers lead the search.
+  Map<String, int> _productBillCounts = const {};
 
   // Customer loading state
   bool _isLoadingCustomers = false;
@@ -580,7 +584,8 @@ class _BillingPageState extends State<BillingPage> {
           _loadProducts(showLoader: false);
         }, onError: (e) => debugPrint('[Billing] Product stream error: $e'));
     // Also do an initial load (stream fires immediately but we need batch data too)
-    _loadProducts();
+    // Best sellers only order the product list, so the stock comes first.
+    unawaited(_loadProducts().then((_) => _loadProductBillCounts()));
   }
 
   // Setup real-time customer stream from the local database - auto-refreshes on any customer change
@@ -651,6 +656,18 @@ class _BillingPageState extends State<BillingPage> {
         }
       }
     });
+  }
+
+  Future<void> _loadProductBillCounts() async {
+    try {
+      _productBillCounts = await BillOfflineController.instance
+          .getBillCountsByProductName(
+            DateTime.now().subtract(BillingProductRanking.window),
+          );
+    } catch (e) {
+      // Only the order of the product list depends on this.
+      debugPrint('[BillingPage] Best sellers not loaded: $e');
+    }
   }
 
   Future<void> _loadProducts({bool showLoader = true}) async {
@@ -1330,6 +1347,7 @@ class _BillingPageState extends State<BillingPage> {
         allProducts: _allProducts,
         billItems: _billItems,
         availableBatches: _availableBatches,
+        billCounts: _productBillCounts,
         localizations: _localizations,
         onBatchItemAdded:
             (
@@ -2225,6 +2243,10 @@ class _BillingPageState extends State<BillingPage> {
 
       _updateLocalStock(savedItems);
       _loadProducts(showLoader: false);
+      _productBillCounts = BillingProductRanking.withNewBill(
+        _productBillCounts,
+        savedItems.map((item) => item.productName),
+      );
       DashboardRefreshService.instance.notifyDataChanged(DataChangeType.bill);
 
       // The bill is complete: start a new one, then print what was recorded.

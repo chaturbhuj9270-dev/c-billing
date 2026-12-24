@@ -26,6 +26,8 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-BILL-013 | Add employee token points after a sale | Implemented | [billing.md](billing.md) |
 | US-BILL-014 | Send the payment QR to the customer | Implemented | [billing.md](billing.md) |
 | US-BILL-015 | Print the bill from the payment QR | Implemented | [billing.md](billing.md) |
+| US-BILL-016 | See the best sellers first in Add Items | Implemented | [billing.md](billing.md) |
+| US-BILL-017 | Search a product in Add Items | Implemented | [billing.md](billing.md) |
 | US-PRNT-001 | Print Balance Due only when money is owed | Implemented | [printing.md](printing.md) |
 | US-PRNT-002 | Print a bill as a POS receipt | Implemented | [printing.md](printing.md) |
 | US-PRNT-003 | Print a bill in Marathi or Hindi | Implemented | [printing.md](printing.md) |
@@ -33,6 +35,8 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-PRNT-005 | Print a long bill on several pages | Implemented | [printing.md](printing.md) |
 | US-PRNT-006 | Print the shop details also on a slow connection | Implemented | [printing.md](printing.md) |
 | US-PRNT-007 | Open the bill PDF without a long wait | Implemented | [printing.md](printing.md) |
+| US-PRNT-008 | Print a payment QR on the bill | Implemented | [printing.md](printing.md) |
+| US-PRNT-009 | Print the drug licence number on bills | Implemented | [printing.md](printing.md) |
 | US-CORE-001 | Choose the app font | Implemented | [core.md](core.md) |
 | US-CORE-002 | Choose light or dark mode | Implemented | [core.md](core.md) |
 | US-CORE-003 | Choose the accent colour | Implemented | [core.md](core.md) |
@@ -56,6 +60,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-GST-008 | Give up the credit on goods returned to a supplier | Implemented | [gst.md](gst.md) |
 | US-GST-009 | Estimate the tax of a composition dealer | Implemented | [gst.md](gst.md) |
 | US-GST-010 | See the profit of the period | Implemented | [gst.md](gst.md) |
+| US-SHOP-001 | Add the drug licence number of a medical shop | Implemented | [shop.md](shop.md) |
 
 ## Coverage
 
@@ -137,6 +142,12 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-BILL-050 | US-BILL-014 |
 | INV-BILL-051 | US-BILL-014 |
 | INV-BILL-052 | US-BILL-015 |
+| INV-BILL-053 | US-BILL-016 |
+| INV-BILL-054 | US-BILL-016 |
+| INV-BILL-055 | US-BILL-016 |
+| INV-BILL-056 | US-BILL-016 |
+| INV-BILL-057 | US-BILL-017 |
+| INV-BILL-058 | US-BILL-017 |
 | INV-PRNT-001 | US-PRNT-001 |
 | INV-PRNT-002 | US-PRNT-001 |
 | INV-PRNT-003 | US-PRNT-001 |
@@ -164,6 +175,9 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-PRNT-025 | US-PRNT-007 |
 | INV-PRNT-026 | US-PRNT-007 |
 | INV-PRNT-027 | US-PRNT-007 |
+| INV-PRNT-028 | US-PRNT-008 |
+| INV-PRNT-029 | US-PRNT-009 |
+| INV-PRNT-030 | US-PRNT-009 |
 | INV-CORE-001 | US-CORE-001 |
 | INV-CORE-002 | US-CORE-001 |
 | INV-CORE-003 | US-CORE-001 |
@@ -247,6 +261,9 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-GST-034 | US-GST-009 |
 | INV-GST-035 | US-GST-010 |
 | INV-GST-036 | US-GST-010 |
+| INV-SHOP-001 | US-SHOP-001 |
+| INV-SHOP-002 | US-SHOP-001 |
+| INV-SHOP-003 | US-SHOP-001 |
 
 ## Not covered
 
@@ -257,7 +274,7 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 | AUTH | Partly written: only email and password sign-in is covered. Needs GENERATE. |
 | SUB | Partly written: only the check during sign-in is covered. Needs GENERATE. |
 | DASH | Not generated yet. |
-| BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check and adding employee token points are covered. Needs GENERATE. |
+| BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, and the order and search of products in Add Items are covered. Needs GENERATE. |
 | CUST | Not generated yet. |
 | SUPP | Not generated yet. |
 | COMP | Not generated yet. |
@@ -271,8 +288,8 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 | EMPL | Not generated yet. |
 | GST | Partly written: only the My GST home page, bills without GST, the sale and purchase lists, the GST report and its workings, filing dates, composition dealers and profit are covered. Needs GENERATE. |
 | REPT | Not generated yet. |
-| SHOP | Not generated yet. |
+| SHOP | Partly written: only the drug licence number is covered. Needs GENERATE. |
 | SYNC | Not generated yet. |
-| PRNT | Partly written: only the Paid and Balance Due lines, the content of the POS receipt, and the pages, language, shop details and speed of bill PDFs are covered. Needs GENERATE. |
+| PRNT | Partly written: only the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs are covered. Needs GENERATE. |
 | CORE | Partly written: only the Theme drawer is covered. Needs GENERATE. |
 | ADMN | Not generated yet. |

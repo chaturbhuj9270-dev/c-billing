@@ -435,6 +435,18 @@ class AppLocalizations {
     }
   }
 
+  /// Label on the best-selling products in billing search.
+  String get topProductLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.topProductLabel;
+      case 'Marathi':
+        return MarathiLocalization.topProductLabel;
+      default:
+        return EnglishLocalization.topProductLabel;
+    }
+  }
+
   String get bestSellers {
     switch (languageCode) {
       case 'Hindi':
@@ -18312,6 +18324,17 @@ class AppLocalizations {
         return MarathiLocalization.pharmacyShopHint;
       default:
         return EnglishLocalization.pharmacyShopHint;
+    }
+  }
+
+  String get drugLicenceHelper {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.drugLicenceHelper;
+      case 'Marathi':
+        return MarathiLocalization.drugLicenceHelper;
+      default:
+        return EnglishLocalization.drugLicenceHelper;
     }
   }
 

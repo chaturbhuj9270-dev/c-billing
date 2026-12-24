@@ -7,7 +7,7 @@
 | AUTH | `authentication.md` | Partial | Everything except email and password sign-in | 2026-12-23 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in | 2026-12-23 |
 | DASH | `dashboard.md` | Not started | Everything |  |
-| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check and adding employee token points | 2026-12-24 |
+| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, and the order and search of products in Add Items | 2026-12-24 |
 | CUST | `customer.md` | Not started | Everything |  |
 | SUPP | `supplier.md` | Not started | Everything |  |
 | COMP | `company.md` | Not started | Everything |  |
@@ -21,9 +21,9 @@
 | EMPL | `employee.md` | Not started | Everything |  |
 | GST | `gst.md` | Partial | Content of the Tally and GSTR-1 JSON files (`gst_export_service.dart`), the other checks before filing, the HSN tab, `lib/core/gst` | 2026-12-24 |
 | REPT | `reports.md` | Not started | Everything |  |
-| SHOP | `shop.md` | Not started | Everything |  |
+| SHOP | `shop.md` | Partial | Everything except the drug licence number | 2026-12-24 |
 | SYNC | `sync.md` | Not started | Everything |  |
-| PRNT | `printing.md` | Partial | Everything except the Paid and Balance Due lines, the content of the POS receipt, and the pages, language, shop details and speed of bill PDFs | 2026-12-24 |
+| PRNT | `printing.md` | Partial | Everything except the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs | 2026-12-24 |
 | CORE | `core.md` | Partial | Everything except the Theme drawer | 2026-12-24 |
 | ADMN | `admin-and-website.md` | Not started | Everything |  |
 
@@ -117,6 +117,12 @@
 | INV-BILL-050 | Button | Share QR in the payment QR sheet | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-014 |
 | INV-BILL-051 | Button | Copy the UPI ID in the payment QR sheet | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-014 |
 | INV-BILL-052 | Button | Print Bill in the payment QR sheet | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-015 |
+| INV-BILL-053 | Sort | Best sellers first in Add Items | `lib/features/billing/domain/utils/billing_product_ranking.dart` | US-BILL-016 |
+| INV-BILL-054 | Business rule | "Top" label on the 10 best sellers | `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` | US-BILL-016 |
+| INV-BILL-055 | Calculation | Number of bills per product name, last 90 days and newest 2000 bills | `lib/core/database/local_store.dart` | US-BILL-016 |
+| INV-BILL-056 | Service method | BillOfflineController.getBillCountsByProductName | `lib/features/billing/offline/controllers/bill_offline_controller.dart` | US-BILL-016 |
+| INV-BILL-057 | Search | Product search in Add Items | `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` | US-BILL-017 |
+| INV-BILL-058 | Sort | Order of the search results in Add Items | `lib/features/billing/domain/utils/billing_product_ranking.dart` | US-BILL-017 |
 
 ## PRNT
 
@@ -149,6 +155,9 @@
 | INV-PRNT-025 | Loading state | Preview page opens before the bill is made | `lib/common_widgets/file_preview_page.dart` | US-PRNT-007 |
 | INV-PRNT-026 | Error state | Unable to load preview, with Retry | `lib/common_widgets/file_preview_page.dart` | US-PRNT-007 |
 | INV-PRNT-027 | Business rule | Fonts, logo and pictures made ready when a billing screen opens | `lib/core/printing/bill_pdf_source.dart` | US-PRNT-007 |
+| INV-PRNT-028 | Business rule | When a printed bill has a payment QR, and whether it has an amount | `lib/core/printing/upi_payment_uri.dart` | US-PRNT-008 |
+| INV-PRNT-029 | Business rule | Drug licence number printed only for a medical shop | `lib/features/shop/domain/entities/shop.dart` | US-PRNT-009 |
+| INV-PRNT-030 | Business rule | Drug licence number in the header of the normal A4 bill | `lib/core/printing/services/pdf_bill_service.dart` | US-PRNT-009 |
 
 ## CORE
 
@@ -257,3 +266,11 @@
 | INV-GST-034 | Calculation | CMP-08 working in the report | `lib/features/gst/domain/gst_ca_workings.dart` | US-GST-009 |
 | INV-GST-035 | Calculation | Net profit of the period | `lib/features/gst/domain/gst_tally_report_engine.dart` | US-GST-010 |
 | INV-GST-036 | Business rule | Cost and profit card | `lib/features/gst/presentation/pages/gst_module_page.dart` | US-GST-010 |
+
+## SHOP
+
+| ID | Type | Name | File | Story |
+|---|---|---|---|---|
+| INV-SHOP-001 | Form field | Drug licence no. (DL), with help line | `lib/features/shop/presentation/pages/shop_details_page.dart` | US-SHOP-001 |
+| INV-SHOP-002 | Business rule | Drug licence field only for shop type Medical | `lib/features/shop/domain/entities/shop_type.dart` | US-SHOP-001 |
+| INV-SHOP-003 | Permission | Shop Details only for the shop owner | `lib/core/access/app_module.dart` | US-SHOP-001 |

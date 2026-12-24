@@ -2,10 +2,12 @@
 library;
 
 /// Builds a UPI pay URI with a fixed amount so UPI apps autofill (and usually lock) it.
+///
+/// A null [amount] leaves it out, so the customer types what they pay.
 String buildUpiPaymentUri({
   required String upiId,
   required String payeeName,
-  required double amount,
+  required double? amount,
   String? note,
   String? transactionRef,
 }) {
@@ -13,8 +15,8 @@ String buildUpiPaymentUri({
   final pn = _upiQueryValue(
     payeeName.trim().isEmpty ? 'Merchant' : payeeName.trim(),
   );
-  final am = amount.toStringAsFixed(2);
-  final buffer = StringBuffer('upi://pay?pa=$pa&pn=$pn&am=$am&cu=INR');
+  final am = amount == null ? '' : '&am=${amount.toStringAsFixed(2)}';
+  final buffer = StringBuffer('upi://pay?pa=$pa&pn=$pn$am&cu=INR');
 
   final trimmedNote = note?.trim();
   if (trimmedNote != null && trimmedNote.isNotEmpty) {
@@ -69,6 +71,33 @@ double billQrAmountToPay({
     return 0;
   }
   return net;
+}
+
+/// Payment QR printed beside the bank account of a bill; null prints none.
+///
+/// Money still owed is filled in. A bill with nothing left to pay gets the
+/// shop's QR without an amount, so the same money is never asked for twice.
+/// A cleared event / sales order ([qrAmountOverride] 0) keeps printing no QR.
+String? printedBillUpiUri({
+  required String? upiId,
+  required String payeeName,
+  required String billNumber,
+  required double amountToPay,
+  double? qrAmountOverride,
+}) {
+  final id = upiId?.trim() ?? '';
+  if (!looksLikeUpiId(id)) return null;
+  if (qrAmountOverride != null && qrAmountOverride <= 0) return null;
+  final hasAmount = amountToPay > 0;
+  return buildUpiPaymentUri(
+    upiId: id,
+    payeeName: payeeName,
+    amount: hasAmount ? amountToPay : null,
+    note: 'Bill $billNumber',
+    transactionRef: hasAmount
+        ? 'BILL${billNumber.replaceAll(RegExp(r'[^A-Za-z0-9]'), '')}'
+        : null,
+  );
 }
 
 String upiPayeeName({String? accountHolderName, String? shopName}) {

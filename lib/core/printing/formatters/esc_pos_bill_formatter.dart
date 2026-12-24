@@ -492,13 +492,11 @@ class EscPosBillFormatter {
     return b;
   }
 
-  /// Prints a UPI QR with bill total (`am=`) when shop UPI ID is configured.
+  /// Prints a UPI QR when the shop UPI ID is configured: with the amount owed,
+  /// or without an amount once the bill is paid.
   List<int> _buildPaymentQr(PrintBillData d, Shop shop) {
     final b = <int>[];
     if (d.isQuotation || d.isReturnBill) return b;
-
-    final upiId = shop.upiId?.trim() ?? '';
-    if (!looksLikeUpiId(upiId)) return b;
 
     final amount = billQrAmountToPay(
       qrAmountOverride: d.qrAmountOverride,
@@ -507,19 +505,17 @@ class EscPosBillFormatter {
       grandTotal: d.grandTotal,
       returnedAmount: d.totalReturnedAmount,
     );
-    if (amount <= 0) return b;
-
-    final payload = buildUpiPaymentUri(
-      upiId: upiId,
+    final payload = printedBillUpiUri(
+      upiId: shop.upiId,
       payeeName: upiPayeeName(
         accountHolderName: shop.accountHolderName,
         shopName: shop.shopName,
       ),
-      amount: amount,
-      note: 'Bill ${d.billNumber}',
-      transactionRef:
-          'BILL${d.billNumber.replaceAll(RegExp(r'[^A-Za-z0-9]'), '')}',
+      billNumber: d.billNumber,
+      amountToPay: amount,
+      qrAmountOverride: d.qrAmountOverride,
     );
+    if (payload == null) return b;
 
     b.addAll(_thinDiv());
     b.addAll(EscPosCommands.alignCenter);
@@ -528,7 +524,12 @@ class EscPosBillFormatter {
     );
     b.addAll(EscPosCommands.alignLeft);
     b.addAll(
-      _center('Scan to pay Rs.${formatReceiptQrAmount(amount)}', bold: true),
+      _center(
+        amount > 0
+            ? 'Scan to pay Rs.${formatReceiptQrAmount(amount)}'
+            : 'Scan to pay',
+        bold: true,
+      ),
     );
     return b;
   }

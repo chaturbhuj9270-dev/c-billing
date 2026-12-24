@@ -19,7 +19,12 @@ abstract final class CustomerDisplayProtocol {
     required String token,
     required String host,
     required int port,
+    List<String> hosts = const [],
   }) {
+    final extras = <String>{
+      host.trim(),
+      for (final candidate in hosts) candidate.trim(),
+    }..removeWhere((value) => value.isEmpty);
     return Uri(
       scheme: scheme,
       host: pairHost,
@@ -30,6 +35,7 @@ abstract final class CustomerDisplayProtocol {
         'host': host,
         'port': '$port',
         'svc': bleServiceUuid,
+        if (extras.length > 1) 'hosts': extras.join(','),
       },
     ).toString();
   }
@@ -44,15 +50,91 @@ abstract final class CustomerDisplayProtocol {
     final port = int.tryParse(uri.queryParameters['port'] ?? '') ?? 0;
     if (token.isEmpty || host.isEmpty || port <= 0) return null;
     final shop = uri.queryParameters['shop']?.trim();
+    final hosts = <String>{
+      host,
+      for (final candidate in (uri.queryParameters['hosts'] ?? '').split(','))
+        if (candidate.trim().isNotEmpty) candidate.trim(),
+    }.toList();
     return CustomerDisplayPairing(
       shop: (shop == null || shop.isEmpty) ? 'C-BILLINGS' : shop,
       token: token,
       host: host,
       port: port,
+      hosts: hosts,
       serviceUuid: uri.queryParameters['svc']?.trim().isNotEmpty == true
           ? uri.queryParameters['svc']!.trim()
           : bleServiceUuid,
     );
+  }
+
+  /// Ranks cashier LAN addresses so a phone advertises Wi‑Fi or hotspot,
+  /// not mobile data, when both are up.
+  static List<String> rankLanHosts(
+    Iterable<CustomerDisplayLanAddress> addresses,
+  ) {
+    final scored = <({String address, int score, int order})>[];
+    var order = 0;
+    final seen = <String>{};
+    for (final entry in addresses) {
+      final address = entry.address.trim();
+      final name = entry.interfaceName.trim().toLowerCase();
+      if (address.isEmpty ||
+          address.startsWith('127.') ||
+          address.startsWith('169.254.') ||
+          !seen.add(address)) {
+        continue;
+      }
+      scored.add((
+        address: address,
+        score: _lanScore(name, address),
+        order: order++,
+      ));
+    }
+    scored.sort((a, b) {
+      final byScore = b.score.compareTo(a.score);
+      return byScore != 0 ? byScore : a.order.compareTo(b.order);
+    });
+    return [for (final item in scored) item.address];
+  }
+
+  static int _lanScore(String name, String address) {
+    final cellular = name.contains('rmnet') ||
+        name.contains('ccmni') ||
+        name.contains('pdp') ||
+        name.contains('clat') ||
+        name.contains('dummy') ||
+        name.contains('tun') ||
+        name.contains('ppp') ||
+        name.contains('wg') ||
+        name.contains('ipsec');
+    var score = 0;
+    if (name.contains('wlan') ||
+        name.contains('wifi') ||
+        name.contains('swlan') ||
+        name.contains('softap') ||
+        name.startsWith('ap')) {
+      score += 120;
+    } else if (name.startsWith('en') || name.contains('eth')) {
+      score += 90;
+    } else if (cellular) {
+      score += 5;
+    } else {
+      score += 40;
+    }
+    if (address.startsWith('192.168.')) {
+      score += 30;
+    } else if (_isPrivate172(address)) {
+      score += 20;
+    } else if (address.startsWith('10.')) {
+      score += 15;
+    }
+    return score;
+  }
+
+  static bool _isPrivate172(String address) {
+    if (!address.startsWith('172.')) return false;
+    final second = int.tryParse(address.split('.')[1]) ?? -1;
+    return second >= 16 && second <= 31;
   }
 
   static String encode(CustomerDisplayMessage message) =>
@@ -95,12 +177,20 @@ abstract final class CustomerDisplayProtocol {
   }
 }
 
+class CustomerDisplayLanAddress {
+  final String interfaceName;
+  final String address;
+
+  const CustomerDisplayLanAddress(this.interfaceName, this.address);
+}
+
 class CustomerDisplayPairing {
   final String shop;
   final String token;
   final String host;
   final int port;
   final String serviceUuid;
+  final List<String> hosts;
 
   const CustomerDisplayPairing({
     required this.shop,
@@ -108,15 +198,32 @@ class CustomerDisplayPairing {
     required this.host,
     required this.port,
     required this.serviceUuid,
+    this.hosts = const [],
   });
 
-  CustomerDisplayPairing copyWith({String? host, int? port, String? shop}) {
+  List<String> get connectionHosts {
+    final ordered = <String>[];
+    for (final candidate in [host, ...hosts]) {
+      final value = candidate.trim();
+      if (value.isNotEmpty && !ordered.contains(value)) ordered.add(value);
+    }
+    return ordered;
+  }
+
+  CustomerDisplayPairing copyWith({
+    String? host,
+    int? port,
+    String? shop,
+    List<String>? hosts,
+  }) {
+    final nextHost = host ?? this.host;
     return CustomerDisplayPairing(
       shop: shop ?? this.shop,
       token: token,
-      host: host ?? this.host,
+      host: nextHost,
       port: port ?? this.port,
       serviceUuid: serviceUuid,
+      hosts: hosts ?? this.hosts,
     );
   }
 }

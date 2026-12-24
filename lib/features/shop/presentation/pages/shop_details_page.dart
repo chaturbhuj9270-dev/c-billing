@@ -1646,6 +1646,15 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                       icon: Icons.local_pharmacy_outlined,
                                       hint: _localizations.enterDrugLicenceNo,
                                     ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      _localizations.drugLicenceHelper,
+                                      style: AppTextStyle(
+                                        fontFamily: 'Poppins',
+                                        fontSize: 12,
+                                        color: AppColors.mutedText(context),
+                                      ),
+                                    ),
                                   ],
                                 ],
                               ),

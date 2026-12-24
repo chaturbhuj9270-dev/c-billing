@@ -21,6 +21,7 @@ Business rules:
 - A middle unit uses its own sale price (US-PURC-007). Without one, it is the sales price of the smallest unit x number of smallest units inside it.
 - The master unit uses the product's own pack sale price. Without one, it is the sales price of the smallest unit x the pack size.
 - The quantity is kept in the smallest unit, whichever unit is chosen.
+- In quotations the Add Items list and its search results are in A-Z order. Best sellers are not put first and have no "Top" label, unlike in billing (US-BILL-016, US-BILL-017).
 
 Source: `lib/features/quotation/presentation/widgets/quotation_products_panel.dart` (`_QuotationProductsPanelState._addProductByIndexNo`, `_showAddItemsPopup`, `_showBarcodeScanner`), `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` (`BatchSelectionSheet`, `AddItemsBottomSheet`), `lib/features/inventory_management/domain/entities/product.dart` (`Product.midUnitLevels`, `Product.salePackFor`)
 

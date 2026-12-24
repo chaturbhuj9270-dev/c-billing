@@ -450,12 +450,17 @@ class PdfBillService {
                     ),
                   if (shopDetails.hasDrugLicence) ...[
                     pw.SizedBox(height: 4),
-                    _t(
-                      '${_billLabels.dlColon}${shopDetails.drugLicenceNo!.trim()}',
-                      style: pw.TextStyle(
-                        fontSize: 8,
-                        fontWeight: pw.FontWeight.bold,
-                        color: primaryColor,
+                    // White: this line sits on the dark header, not in a box.
+                    pw.ConstrainedBox(
+                      constraints: const pw.BoxConstraints(maxWidth: 190),
+                      child: _t(
+                        '${_billLabels.dlColon}${shopDetails.drugLicenceNo!.trim()}',
+                        style: pw.TextStyle(
+                          fontSize: 8,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColor.fromInt(AppTheme.white.toARGB32()),
+                        ),
+                        textAlign: pw.TextAlign.right,
                       ),
                     ),
                   ],
@@ -2004,9 +2009,9 @@ class PdfBillService {
               : pw.Image(pw.MemoryImage(shopQr!), fit: pw.BoxFit.contain),
         ),
         pw.SizedBox(height: 2),
-        // An uploaded shop QR carries no amount, so none is claimed.
+        // An uploaded shop QR and a paid bill's QR carry no amount.
         _posText(
-          upiPayload == null
+          upiPayload == null || _billQrAmount(billData) <= 0
               ? _billLabels.receiptScanToPay
               : '${_billLabels.receiptScanToPay} '
                     '$_posCurrency${formatReceiptQrAmount(_billQrAmount(billData))}',
@@ -2180,11 +2185,6 @@ class PdfBillService {
 
   /// True when we can render either a UPI amount QR or the uploaded shop QR.
   bool _hasBillPaymentQr(PrintBillData billData, Shop shopDetails) {
-    if (!billData.isQuotation &&
-        !billData.isReturnBill &&
-        _billQrAmount(billData) <= 0) {
-      return false;
-    }
     final qrOverride = billData.qrAmountOverride;
     if (qrOverride != null && qrOverride <= 0) return false;
     return _upiAmountQrPayload(billData, shopDetails) != null ||
@@ -2192,30 +2192,23 @@ class PdfBillService {
             shopDetails.qrCodeBase64!.isNotEmpty);
   }
 
-  /// Builds the same amount-locked UPI URI used by Scan QR, when possible.
+  /// UPI QR of this bill: the amount owed, or no amount once it is paid.
   String? _upiAmountQrPayload(PrintBillData billData, Shop shopDetails) {
     if (billData.isQuotation || billData.isReturnBill) return null;
 
-    final upiId = shopDetails.upiId?.trim() ?? '';
-    if (!looksLikeUpiId(upiId)) return null;
-
-    final amount = _billQrAmount(billData);
-    if (amount <= 0) return null;
-
-    return buildUpiPaymentUri(
-      upiId: upiId,
+    return printedBillUpiUri(
+      upiId: shopDetails.upiId,
       payeeName: upiPayeeName(
         accountHolderName: shopDetails.accountHolderName,
         shopName: shopDetails.shopName,
       ),
-      amount: amount,
-      note: 'Bill ${billData.billNumber}',
-      transactionRef:
-          'BILL${billData.billNumber.replaceAll(RegExp(r'[^A-Za-z0-9]'), '')}',
+      billNumber: billData.billNumber,
+      amountToPay: _billQrAmount(billData),
+      qrAmountOverride: billData.qrAmountOverride,
     );
   }
 
-  /// Prefer dynamic UPI QR with bill total (`am=`); fall back to uploaded shop QR.
+  /// Prefer dynamic UPI QR (`am=` when money is owed); fall back to uploaded shop QR.
   pw.Widget _buildBillPaymentQr({
     required PrintBillData billData,
     required Shop shopDetails,
@@ -2270,7 +2263,7 @@ class PdfBillService {
           textAlign: pw.TextAlign.center,
           maxLines: 1,
         ),
-        if (upiPayload != null)
+        if (upiPayload != null && amount > 0)
           pw.Text(
             'Rs.${amount.toStringAsFixed(2)}',
             style: pw.TextStyle(

@@ -1,6 +1,6 @@
 # Printing (PRNT)
 
-Coverage: partial. Only the Paid and Balance Due lines, the content of the POS receipt, and the pages, language, shop details and speed of bill PDFs are described here. Printer setup, choosing the bill format, the content of the normal A4 layout, how the customer's total due is found, labels, barcodes and report branding are not written yet.
+Coverage: partial. Only the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs are described here. Printer setup, choosing the bill format, the content of the normal A4 layout, how the customer's total due is found, labels, barcodes and report branding are not written yet.
 
 ### US-PRNT-001: Print Balance Due only when money is owed
 Status: Implemented
@@ -41,7 +41,7 @@ Acceptance criteria:
 - Success (payment): Given a customer who also owes money from earlier bills, when the bill is printed, then Paid, "Balance due (this bill)", "Previous due" and "Total due till date" are shown.
 - Success (tax): Given a bill with GST, when it is printed, then the taxable amount and the CGST, SGST, IGST or other tax are shown with percentage and amount. If the prices already include GST, "Prices include GST" is added.
 - Success (order with GST inside the price): Given an order with one item of 105 with 5% GST inside, when it is printed in the POS format, then it shows Subtotal 105.00, TOTAL 105.00, Taxable 100.00, CGST 2.5% 2.50, SGST 2.5% 2.50 and "Prices include GST", and no "Total Tax".
-- Success (QR): Given the shop has a UPI ID and money is owed, when a bill is printed, then the QR has "Scan to pay" with the amount to pay below it, for example "Scan to pay ₹60".
+- Success (QR): Given the shop has a UPI ID, when a bill is printed, then the payment QR is to the left of the bank account, with "Scan to pay" below it, and the amount if money is owed (US-PRNT-008).
 - Success (other documents): Given a quotation, or an event or sales order in the POS format, when it is printed, then it uses the same layout.
 - Validation: None in code.
 - Errors: Given the receipt font cannot be loaded, when the receipt is made, then it is printed in a standard font with "Rs." instead of ₹.
@@ -49,6 +49,7 @@ Acceptance criteria:
 - Permissions: None in code.
 
 Business rules:
+- The drug licence number is printed only for a medical shop (US-PRNT-009).
 - Title: RETURN BILL for a return, QUOTATION for a quotation, EVENT INVOICE or ORDER INVOICE for an order, TAX INVOICE for a bill on which tax was charged, otherwise INVOICE.
 - Batch and expiry are printed for a medical shop, or when their column is on in Bill Print Settings. Company, HSN and MRP are printed only when their column is on. The unit is always printed.
 - The POS receipt always has Qty, Rate and Amount, also when these columns are off (see Q-028).
@@ -57,7 +58,7 @@ Business rules:
 - Taxable amount = tax amount x 100 / tax percentage. With several GST rates it is the sum of the taxed items after the discount, without the GST that is inside the price.
 - Event and sales orders: the subtotal contains the event, sub-event and service charges and the products. "Prices include GST" is shown, without "Total Tax", when every taxed item has GST inside its price. If only some items have, all tax is shown as added on top (see Q-031). The tax percentage is calculated on the amount without tax.
 - Extra charges are printed below the products.
-- A QR picture uploaded by the shop is used when there is no valid UPI ID. It has "Scan to pay" without an amount. Quotations and return bills never get a QR with an amount.
+- When a QR is printed, and with which amount, is described in US-PRNT-008.
 - Customer name and phone follow the setting to show customer details. The phone can also be printed when bills are made by phone number only.
 - When A4 paper is chosen in the print window, the same layout is stretched to that width. A long receipt then continues on more pages (US-PRNT-005).
 - Notes and prescription details are not on this receipt (see Q-027).
@@ -108,6 +109,7 @@ Business rules:
 - Terms with Marathi or Hindi letters are left out. Other Marathi or Hindi text, such as item names, is still sent to the printer (see Q-029).
 - Qty, Rate and Amount follow their columns in Bill Print Settings. If all three are off, all three are printed.
 - It also prints the payment method and the note, which the PDF receipt does not.
+- The payment QR is printed above the bank account, not beside it, and never on a return (US-PRNT-008).
 - Long names continue on the next line. On narrow paper the name has its own line above the numbers.
 - The other print buttons for bills use the PDF, not this format.
 
@@ -196,3 +198,59 @@ Business rules:
 Source: `lib/core/printing/bill_pdf_source.dart` (`BillPdfSource`), `lib/features/billing/presentation/bill_pdf_preview.dart` (`openBillPdfPreview`), `lib/core/printing/services/pdf_bill_service.dart` (`PdfBillService.writePdfFile`, `posPageFormat`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._showBillPdfPreview`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`_BillsListPageState._printBill`, `_BillDetailsDialogState._showPdfPreview`), `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`_openPaymentReceiptPreview`), `lib/features/quotation/data/services/quotation_print_service.dart` (`QuotationPrintService.showQuotationPdfPreview`), `lib/features/event_order/presentation/pages/event_order_list_page.dart` (`EventOrderListPage`), `lib/core/printing/services/print_bill_custom_fields_enricher.dart` (`PrintBillCustomFieldsEnricher.apply`), `lib/common_widgets/file_preview_page.dart` (`FilePreviewPage`, `PdfPreviewSource`, `pdfPreviewDpi`), `lib/core/printing/report_branding_footer.dart` (`ReportBrandingFooter.ensureLogoLoaded`)
 
 Inventory IDs: INV-PRNT-020, INV-PRNT-021, INV-PRNT-022, INV-PRNT-025, INV-PRNT-026, INV-PRNT-027
+
+### US-PRNT-008: Print a payment QR on the bill
+Status: Implemented
+
+As a shop owner or employee, I want the shop's payment QR on every bill, so that the customer can pay by UPI and is never asked for the same amount twice.
+
+Acceptance criteria:
+- Success (money owed): Given a shop with a valid UPI ID and a bill of 100 with 40 paid, when it is printed, then the QR asks for 60 and the amount is printed below it.
+- Success (paid): Given a fully paid bill, when it is printed, then the QR has no amount and only "Scan to pay" is below it. The customer types the amount in the UPI app.
+- Success (place on a PDF bill): Given the shop has bank details, when a POS receipt or a normal A4 bill is made, then the QR is to the left of the bank account.
+- Success (place on a Bluetooth receipt): Given a bill printed on a Bluetooth printer, when it has a QR, then the QR is in the middle, above the bank account.
+- Success (uploaded picture): Given the shop has no valid UPI ID but has uploaded a QR picture, when a PDF bill is made, then the picture is printed with "Scan to pay" and without an amount, also on a paid bill.
+- Validation: Given the UPI ID is not valid, when a bill is printed, then no QR is made from it.
+- Errors: None in code.
+- Empty states: Given no valid UPI ID and no uploaded picture, when a bill is printed, then there is no QR. Without bank details the QR is printed alone.
+- Permissions: None in code.
+
+Business rules:
+- Money owed is the pending amount when it is more than 0.009. When nothing is pending and something was paid, there is no amount. When neither is known, it is the bill total minus returns.
+- Text with the amount: "Scan to pay ₹60" on the POS receipt, "Scan to pay Rs.60" on the Bluetooth receipt, and "Scan to pay" with "Rs.60.00" below it on the normal A4 bill.
+- The QR contains the UPI ID, the name of the account holder (otherwise the shop name) and the note "Bill" with the bill number. A payment reference with the bill number is added only when there is an amount.
+- Quotations and return bills never get a QR made from the UPI ID. On a PDF they still show an uploaded picture.
+- Event and sales orders in the POS format have a QR for the balance due. When the balance is cleared, there is no QR, also no uploaded picture.
+- The normal A4 event and order invoice has its own layout: it shows only the uploaded picture, always, also when the order is cleared.
+- A Bluetooth receipt never has the uploaded picture.
+- The QR of a paid bill does not say that the bill is already paid (see Q-043).
+- The QR on the screen (US-BILL-005, US-BILL-006, US-BILL-009) is separate. Printing changes no saved amount or ledger.
+
+Source: `lib/core/printing/upi_payment_uri.dart` (`printedBillUpiUri`, `billQrAmountToPay`, `buildUpiPaymentUri`, `looksLikeUpiId`, `upiPayeeName`), `lib/core/printing/services/pdf_bill_service.dart` (`_hasBillPaymentQr`, `_upiAmountQrPayload`, `_buildBillPaymentQr`, `_buildPosPaymentBlock`, `_buildPosPaymentQr`), `lib/core/printing/formatters/esc_pos_bill_formatter.dart` (`_buildPaymentQr`, `_buildFooter`), `lib/features/event_order/data/services/event_order_pdf_service.dart` (`EventOrderPdfService.createPrintData`)
+
+Inventory IDs: INV-PRNT-028
+
+### US-PRNT-009: Print the drug licence number on bills
+Status: Implemented
+
+As a shop owner of a medical shop, I want my drug licence number at the top of my bills, so that customers and inspectors can see it.
+
+Acceptance criteria:
+- Success (normal A4 bill): Given a medical shop with a saved number, when a normal A4 bill is made, then "DL No: " and the number are in white at the right of the dark header, below the GSTIN box.
+- Success (POS receipt): Given the same shop, when a POS receipt is made, then "D.L. No: " and the number are in the middle at the top, after the GSTIN.
+- Success (Bluetooth receipt): Given the same shop, when a bill is printed on a Bluetooth printer, then "D.L. No: " and the number are at the top with the GSTIN.
+- Success (long number): Given two licences or a long number, when a normal A4 bill is made, then the text continues on the next line, aligned to the right.
+- Validation: Given the shop type is not Medical, when a bill is printed, then no drug licence number is printed, even if one was saved earlier.
+- Errors: None in code.
+- Empty states: Given a medical shop without a number, when a bill is printed, then the line is left out.
+- Permissions: None in code.
+
+Business rules:
+- The number is printed as it was typed in Shop Details (US-SHOP-001), without spaces before and after it.
+- A saved bill that is printed again uses the shop type and number of today, not those of the day of the sale.
+- On PDF bills the label is in the app language. On the Bluetooth receipt it is always in English.
+- Quotations, return bills, and event and sales orders in the POS format have it too. The normal A4 event and order invoice does not.
+
+Source: `lib/features/shop/domain/entities/shop.dart` (`Shop.hasDrugLicence`), `lib/core/printing/services/pdf_bill_service.dart` (`_buildNormalBillSections`, `_buildBillContent`), `lib/core/printing/formatters/esc_pos_bill_formatter.dart` (`EscPosBillFormatter.generateBillBytes`), `lib/core/printing/print_bill_labels.dart` (`PrintBillLabels.dlColon`, `receiptDlNo`)
+
+Inventory IDs: INV-PRNT-029, INV-PRNT-030

@@ -86,6 +86,25 @@ void main() {
     );
   });
 
+  test('printed QR: amount while money is owed, none once paid', () {
+    String? uri(double amount, {double? override, String? upi = 'shop@upi'}) =>
+        printedBillUpiUri(
+          upiId: upi,
+          payeeName: 'Shop',
+          billNumber: 'BILL-1',
+          amountToPay: amount,
+          qrAmountOverride: override,
+        );
+    expect(
+      uri(60),
+      'upi://pay?pa=shop@upi&pn=Shop&am=60.00&cu=INR&tn=Bill%20BILL-1&tr=BILLBILL1',
+    );
+    expect(uri(0), 'upi://pay?pa=shop@upi&pn=Shop&cu=INR&tn=Bill%20BILL-1');
+    // A cleared event / sales order and a shop without a UPI ID print no QR.
+    expect(uri(0, override: 0), isNull);
+    expect(uri(60, upi: null), isNull);
+  });
+
   test('event override still wins over bill pending', () {
     expect(
       billQrAmountToPay(

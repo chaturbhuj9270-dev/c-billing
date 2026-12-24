@@ -717,6 +717,41 @@ extension LocalStore on AppDatabase {
     return rows.map(billFromRecord).toList();
   }
 
+  /// In how many of the newest [maxBills] non-deleted bills since [since] each
+  /// product name (lower case) was sold.
+  /// Fully returned lines do not count. Counted in SQL, so no bill is decoded.
+  Future<Map<String, int>> countBillsPerProductName(
+    DateTime since, {
+    int maxBills = 2000,
+  }) async {
+    final rows = await customSelect(
+      '''
+SELECT LOWER(TRIM(json_extract(line.value, '\$.productName'))) AS name,
+       COUNT(DISTINCT b.id) AS bills
+FROM (SELECT id, items_json FROM bills
+      WHERE sync_status <> ? AND bill_date >= ?
+      ORDER BY bill_date DESC LIMIT ?) b,
+     json_each(CASE WHEN json_valid(b.items_json) THEN b.items_json
+                    ELSE '[]' END) line
+WHERE json_extract(line.value, '\$.quantity') >
+      COALESCE(json_extract(line.value, '\$.returnedQuantity'), 0)
+GROUP BY name''',
+      variables: [
+        Variable.withInt(BillSyncStatus.deleted.index),
+        Variable.withDateTime(since),
+        Variable.withInt(maxBills),
+      ],
+      readsFrom: {billRecords},
+    ).get();
+    final counts = <String, int>{};
+    for (final row in rows) {
+      final name = row.read<String?>('name')?.toLowerCase() ?? '';
+      if (name.isEmpty) continue;
+      counts[name] = (counts[name] ?? 0) + row.read<int>('bills');
+    }
+    return counts;
+  }
+
   /// billDate or returnDate in the inclusive range. Deleted bills excluded.
   /// Non-deleted bills for any of [customerIds], newest [createdAt] first.
   Future<List<BillEntity>> loadBillsForCustomerKeys(
