@@ -24,7 +24,15 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-BILL-011 | Change the quantity of a bill line in sensible steps | Implemented | [billing.md](billing.md) |
 | US-BILL-012 | Keep the selling price within the MRP | Implemented | [billing.md](billing.md) |
 | US-PRNT-001 | Print Balance Due only when money is owed | Implemented | [printing.md](printing.md) |
+| US-PRNT-002 | Print a bill as a POS receipt | Implemented | [printing.md](printing.md) |
+| US-PRNT-003 | Print a bill in Marathi or Hindi | Implemented | [printing.md](printing.md) |
+| US-PRNT-004 | Print a return bill on a Bluetooth printer | Implemented | [printing.md](printing.md) |
+| US-PRNT-005 | Print a long bill on several pages | Implemented | [printing.md](printing.md) |
+| US-PRNT-006 | Print the shop details also on a slow connection | Implemented | [printing.md](printing.md) |
+| US-PRNT-007 | Open the bill PDF without a long wait | Implemented | [printing.md](printing.md) |
 | US-CORE-001 | Choose the app font | Implemented | [core.md](core.md) |
+| US-CORE-002 | Choose light or dark mode | Implemented | [core.md](core.md) |
+| US-CORE-003 | Choose the accent colour | Implemented | [core.md](core.md) |
 | US-PURC-001 | Download the purchase report | Implemented | [purchase.md](purchase.md) |
 | US-PURC-002 | Download the purchase report from the filter bar | Removed (2026-12-23) | [purchase.md](purchase.md) |
 | US-PURC-003 | Create a master unit with units inside it | Implemented | [purchase.md](purchase.md) |
@@ -35,6 +43,16 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-PROD-001 | Set the units inside a master unit on a product | Implemented | [product.md](product.md) |
 | US-PROD-002 | Print the price of the chosen unit on a barcode label | Implemented | [product.md](product.md) |
 | US-QUOT-001 | Quote a product in any of its units | Implemented | [quotation.md](quotation.md) |
+| US-GST-001 | See the GST to pay for a period | Implemented | [gst.md](gst.md) |
+| US-GST-002 | Find the sale bills saved without GST | Implemented | [gst.md](gst.md) |
+| US-GST-003 | See all sales and purchases of a period | Implemented | [gst.md](gst.md) |
+| US-GST-004 | See the filing dates | Implemented | [gst.md](gst.md) |
+| US-GST-005 | Send the GST report to the CA | Implemented | [gst.md](gst.md) |
+| US-GST-006 | Give the CA ready workings for the returns | Implemented | [gst.md](gst.md) |
+| US-GST-007 | Warn in the report about points to check before filing | Implemented | [gst.md](gst.md) |
+| US-GST-008 | Give up the credit on goods returned to a supplier | Implemented | [gst.md](gst.md) |
+| US-GST-009 | Estimate the tax of a composition dealer | Implemented | [gst.md](gst.md) |
+| US-GST-010 | See the profit of the period | Implemented | [gst.md](gst.md) |
 
 ## Coverage
 
@@ -110,16 +128,39 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-BILL-044 | US-BILL-011 |
 | INV-BILL-045 | US-BILL-012 |
 | INV-BILL-046 | US-BILL-012 |
+| INV-BILL-047 | US-BILL-010 |
 | INV-PRNT-001 | US-PRNT-001 |
 | INV-PRNT-002 | US-PRNT-001 |
 | INV-PRNT-003 | US-PRNT-001 |
 | INV-PRNT-004 | US-PRNT-001 |
 | INV-PRNT-005 | US-PRNT-001 |
+| INV-PRNT-006 | US-PRNT-002 |
+| INV-PRNT-007 | US-PRNT-002 |
+| INV-PRNT-008 | US-PRNT-002 |
+| INV-PRNT-009 | US-PRNT-002 |
+| INV-PRNT-010 | US-PRNT-002 |
+| INV-PRNT-011 | US-PRNT-003 |
+| INV-PRNT-012 | US-PRNT-003 |
+| INV-PRNT-013 | US-PRNT-004 |
+| INV-PRNT-014 | US-PRNT-004 |
+| INV-PRNT-015 | US-PRNT-002 |
+| INV-PRNT-016 | US-PRNT-005 |
+| INV-PRNT-017 | US-PRNT-005 |
+| INV-PRNT-018 | US-PRNT-006 |
+| INV-PRNT-019 | US-PRNT-006 |
+| INV-PRNT-020 | US-PRNT-007 |
+| INV-PRNT-021 | US-PRNT-007 |
+| INV-PRNT-022 | US-PRNT-007 |
 | INV-CORE-001 | US-CORE-001 |
 | INV-CORE-002 | US-CORE-001 |
 | INV-CORE-003 | US-CORE-001 |
 | INV-CORE-004 | US-CORE-001 |
 | INV-CORE-005 | US-CORE-001 |
+| INV-CORE-006 | US-CORE-001 |
+| INV-CORE-007 | US-CORE-001 |
+| INV-CORE-008 | US-CORE-002 |
+| INV-CORE-009 | US-CORE-003 |
+| INV-CORE-010 | US-CORE-003 |
 | INV-PURC-001 | US-PURC-001 |
 | INV-PURC-002 | US-PURC-001 |
 | INV-PURC-003 | US-PURC-001 |
@@ -157,6 +198,42 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-PROD-009 | US-PROD-002 |
 | INV-QUOT-001 | US-QUOT-001 |
 | INV-QUOT-002 | US-QUOT-001 |
+| INV-GST-001 | US-GST-001 |
+| INV-GST-002 | US-GST-001 |
+| INV-GST-003 | US-GST-001 |
+| INV-GST-004 | US-GST-001 |
+| INV-GST-005 | US-GST-001 |
+| INV-GST-006 | US-GST-001 |
+| INV-GST-007 | US-GST-001 |
+| INV-GST-008 | US-GST-002 |
+| INV-GST-009 | US-GST-002 |
+| INV-GST-010 | US-GST-002 |
+| INV-GST-011 | US-GST-002 |
+| INV-GST-012 | US-GST-003 |
+| INV-GST-013 | US-GST-003 |
+| INV-GST-014 | US-GST-003 |
+| INV-GST-015 | US-GST-003 |
+| INV-GST-016 | US-GST-004 |
+| INV-GST-017 | US-GST-004 |
+| INV-GST-018 | US-GST-005 |
+| INV-GST-019 | US-GST-005 |
+| INV-GST-020 | US-GST-005 |
+| INV-GST-021 | US-GST-005 |
+| INV-GST-022 | US-GST-005 |
+| INV-GST-023 | US-GST-005 |
+| INV-GST-024 | US-GST-005 |
+| INV-GST-025 | US-GST-006 |
+| INV-GST-026 | US-GST-006 |
+| INV-GST-027 | US-GST-006 |
+| INV-GST-028 | US-GST-006 |
+| INV-GST-029 | US-GST-006 |
+| INV-GST-030 | US-GST-006 |
+| INV-GST-031 | US-GST-007 |
+| INV-GST-032 | US-GST-008 |
+| INV-GST-033 | US-GST-009 |
+| INV-GST-034 | US-GST-009 |
+| INV-GST-035 | US-GST-010 |
+| INV-GST-036 | US-GST-010 |
 
 ## Not covered
 
@@ -179,10 +256,10 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 | QUOT | Partly written: only choosing the unit of a product with nested units is covered. Needs GENERATE. |
 | EXPN | Not generated yet. |
 | EMPL | Not generated yet. |
-| GST | Not generated yet. |
+| GST | Partly written: only the My GST home page, bills without GST, the sale and purchase lists, the GST report and its workings, filing dates, composition dealers and profit are covered. Needs GENERATE. |
 | REPT | Not generated yet. |
 | SHOP | Not generated yet. |
 | SYNC | Not generated yet. |
-| PRNT | Partly written: only the Paid and Balance Due lines are covered. Needs GENERATE. |
-| CORE | Partly written: only choosing the app font is covered. Needs GENERATE. |
+| PRNT | Partly written: only the Paid and Balance Due lines, the content of the POS receipt, and the pages, language, shop details and speed of bill PDFs are covered. Needs GENERATE. |
+| CORE | Partly written: only the Theme drawer is covered. Needs GENERATE. |
 | ADMN | Not generated yet. |

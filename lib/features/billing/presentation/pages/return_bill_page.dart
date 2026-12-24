@@ -13,7 +13,6 @@ import 'package:c_billing/features/billing/domain/utils/return_settlement.dart';
 import 'package:c_billing/features/customer/data/services/customer_transaction_sync_service.dart';
 import 'package:c_billing/features/product/data/services/product_sync_service.dart';
 import 'package:c_billing/features/shop/data/repositories/shop_repository.dart';
-import 'package:c_billing/features/shop/domain/entities/shop.dart';
 import 'package:c_billing/common_widgets/printer_selection_widget.dart';
 import 'package:c_billing/features/billing/offline/controllers/bill_offline_controller.dart';
 import 'package:c_billing/features/billing/offline/entities/bill_entity.dart';
@@ -479,7 +478,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
 
     try {
       // Get shop details
-      final shop = await _shopRepository.getShopDetails();
+      final shop = await _shopRepository.getShopDetailsForPrint();
       if (!mounted) return;
 
       // Create print bill data with return context
@@ -514,10 +513,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
 
     try {
       // 1. Get shop details with timeout
-      final shop = await _shopRepository.getShopDetails().timeout(
-        const Duration(seconds: 5),
-        onTimeout: () => Shop.empty,
-      );
+      final shop = await _shopRepository.getShopDetailsForPrint();
 
       // 2. Create return print data (synchronous)
       final printData = _createReturnPrintData();

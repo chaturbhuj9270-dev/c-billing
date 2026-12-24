@@ -303,7 +303,8 @@ class GstSummaryEngine {
           final weightTaxable = (s.isTaxInclusive && lineRate > 0)
               ? lineNet / (1 + lineRate / 100)
               : lineNet;
-          final weightTax = lineRate > 0 ? weightTaxable : 0.0;
+          // By rate, so a bill with 5% and 18% items is split correctly.
+          final weightTax = weightTaxable * lineRate;
 
           hsnLines.add((
             hsn: hsn,
@@ -436,7 +437,7 @@ class GstSummaryEngine {
     for (final pr in purchaseReturns) {
       if (!inPeriod(pr.returnDate)) continue;
       if (pr.quantity <= 0.0001 && pr.amount <= 0.0001) continue;
-      final match = _matchPurchaseForReturn(purchases, pr);
+      final match = matchPurchaseForReturn(purchases, pr);
       if (match == null || !match.claimItc || !match.isGstApplied) continue;
 
       final matchTaxable = match.taxableValue > 0
@@ -447,7 +448,7 @@ class GstSummaryEngine {
             );
       if (matchTaxable <= 0.0001) continue;
 
-      final frac = _purchaseReturnFraction(match: match, ret: pr);
+      final frac = purchaseReturnFraction(match: match, ret: pr);
       if (frac <= 0.0001) continue;
 
       final rTaxable = matchTaxable * frac;
@@ -550,6 +551,21 @@ class GstSummaryEngine {
           severity: GstAuditSeverity.error,
           title: 'Shop GSTIN format looks invalid',
           detail: 'Verify "$normalizedShopGstin" in Shop Details (15-character GSTIN).',
+        ),
+      );
+    }
+    final salesWithoutGst = sales
+        .where((s) => !s.isGstApplied && !s.returnStatus && inPeriod(s.billDate))
+        .length;
+    if (salesWithoutGst > 0) {
+      auditIssues.add(
+        GstAuditIssue(
+          code: 'SALES_WITHOUT_GST',
+          severity: GstAuditSeverity.warning,
+          title: '$salesWithoutGst sale bill(s) saved without GST',
+          detail:
+              'No GST was charged on these bills. If the goods are taxable, GST may still be due. To charge GST on new bills, turn on GST in Bill Settings.',
+          count: salesWithoutGst,
         ),
       );
     }
@@ -776,15 +792,16 @@ class GstSummaryEngine {
   }
 
   /// Pick a claimable purchase line to reverse ITC against a return.
-  static GstPurchaseInput? _matchPurchaseForReturn(
+  static GstPurchaseInput? matchPurchaseForReturn(
     List<GstPurchaseInput> purchases,
-    GstPurchaseReturnInput ret,
-  ) {
+    GstPurchaseReturnInput ret, {
+    bool includeWithoutCredit = false,
+  }) {
     final pid = ret.productId?.trim() ?? '';
     final name = ret.productName.trim().toLowerCase();
     GstPurchaseInput? best;
     for (final p in purchases) {
-      if (!p.isGstApplied || !p.claimItc) continue;
+      if (!includeWithoutCredit && (!p.isGstApplied || !p.claimItc)) continue;
       final pPid = p.productId?.trim() ?? '';
       final idMatch = pid.isNotEmpty && pPid.isNotEmpty && pPid == pid;
       final nameMatch =
@@ -797,7 +814,7 @@ class GstSummaryEngine {
     return best;
   }
 
-  static double _purchaseReturnFraction({
+  static double purchaseReturnFraction({
     required GstPurchaseInput match,
     required GstPurchaseReturnInput ret,
   }) {

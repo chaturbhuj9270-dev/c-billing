@@ -3,13 +3,13 @@ import 'dart:io';
 
 import 'package:barcode/barcode.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart' show FontWeight;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:printing/printing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../a4_invoice_pages.dart';
 import '../indic_pdf_text.dart';
 import '../models/print_bill_data.dart';
 import '../print_bill_labels.dart';
@@ -19,6 +19,7 @@ import '../receipt_text_layout.dart';
 import '../report_branding_footer.dart';
 import 'customer_due_resolver.dart';
 import 'print_bill_custom_fields_enricher.dart';
+import '../shop_print_images.dart';
 import '../upi_payment_uri.dart';
 import '../../../features/quotation/data/services/quotation_format_settings.dart';
 import '../../../features/shop/domain/entities/shop.dart';
@@ -36,7 +37,7 @@ class PdfBillService {
   factory PdfBillService() => _instance;
   PdfBillService._internal();
 
-  static final Set<String> _generatingBills = <String>{};
+  static int _fileCounter = 0;
 
   /// Pre-rendered Devanagari (Marathi/Hindi from Gboard) for the current PDF.
   /// Re-assigned at the start of each page [build] (pdf saves lazily).
@@ -46,8 +47,8 @@ class PdfBillService {
   /// Re-assigned in page [build] alongside [_indic].
   PrintBillLabels? _labels;
 
-  /// Set only while [_warmPosIndic] collects the receipt's Marathi/Hindi text.
-  Map<({double size, bool bold}), Set<String>>? _indicProbe;
+  /// Set only while [_warmIndic] collects the bill's Marathi/Hindi text.
+  IndicPdfTextProbe? _indicProbe;
 
   /// "₹", or "Rs." when the receipt font is missing.
   String _posCurrency = 'Rs.';
@@ -70,13 +71,7 @@ class PdfBillService {
   }) {
     final probe = _indicProbe;
     if (probe != null) {
-      if (IndicPdfText.needsImage(text)) {
-        final key = (
-          size: style?.fontSize ?? 11.0,
-          bold: style?.fontWeight == pw.FontWeight.bold,
-        );
-        probe.putIfAbsent(key, () => {}).add(text);
-      }
+      probe.note(text, style);
       return pw.SizedBox();
     }
     final cache = _indic;
@@ -99,108 +94,25 @@ class PdfBillService {
     );
   }
 
+  /// Pre-renders the Marathi/Hindi text of a bill. The bill is laid out once
+  /// only to note which texts it draws and at which size, so nothing can be
+  /// missed and nothing unused is rendered.
   Future<IndicPdfTextCache> _warmIndic(
-    PrintBillData billData,
-    Shop shop,
-  ) async {
-    final labels = PrintBillLabels.current();
-    _labels = labels;
-    final customer = billData.customerName;
-    final qtyLabel =
-        billData.printedTotalQuantity ==
-            billData.printedTotalQuantity.roundToDouble()
-        ? billData.printedTotalQuantity.toInt().toString()
-        : billData.printedTotalQuantity.toStringAsFixed(2);
-    final texts = <String>[
-      shop.shopName,
-      shop.address,
-      if (shop.ownerName != null) shop.ownerName!,
-      if (shop.accountHolderName != null) shop.accountHolderName!,
-      if (shop.bankName != null) shop.bankName!,
-      if (shop.termsAndConditions != null) shop.termsAndConditions!,
-      if (customer != null) ...[
-        customer,
-        // Normal A4 bill uppercases the customer line — warm both keys.
-        customer.trim().toUpperCase(),
-      ],
-      if (billData.notes != null) billData.notes!,
-      for (final i in billData.items) ...[
-        i.name,
-        if (i.companyName != null) i.companyName!,
-        // POS/thermal sub-lines + Normal A4 custom_* table cell values.
-        ..._customFieldDetailLines(i),
-        for (final col in _visibleCustomPrintColumns())
-          BillPrintCustomColumns.tableCellValue(
-            columnId: col.id,
-            productCustomFields: i.customFields,
-            definitions: ProductSettingsService.instance.activeCustomColumns,
-          ),
-        for (final col in _visibleCustomPrintColumns()) col.name,
-      ],
-      // Localized chrome (HI/MR labels need PNGs too).
-      ...labels.warmTexts,
-      // Composites used as a single _t() string (label + value).
-      if (shop.ownerName != null && shop.ownerName!.isNotEmpty)
-        '${labels.propPrefix}${shop.ownerName}',
-      if (shop.phone.isNotEmpty) '${labels.phPrefix}${shop.phone}',
-      if (shop.ownerName != null &&
-          shop.ownerName!.isNotEmpty &&
-          shop.phone.isNotEmpty)
-        '${labels.propPrefix}${shop.ownerName}  ·  ${labels.phPrefix}${shop.phone}',
-      if (shop.ownerName != null && shop.ownerName!.isNotEmpty)
-        [
-          '${labels.propPrefix}${shop.ownerName}',
-          if (shop.phone.isNotEmpty) '${labels.phPrefix}${shop.phone}',
-        ].join('  ·  '),
-      if (shop.gstNumber != null && shop.gstNumber!.isNotEmpty)
-        '${labels.gstinColon}${shop.gstNumber}',
-      if (shop.hasDrugLicence) '${labels.dlColon}${shop.drugLicenceNo!.trim()}',
-      if (billData.customerPhone != null && billData.customerPhone!.isNotEmpty)
-        '${labels.mobilePrefix}${billData.customerPhone}',
-      if (shop.accountNumber != null && shop.accountNumber!.isNotEmpty) ...[
-        '${labels.noPrefix}${shop.accountNumber}',
-        '${labels.acNoPrefix}${shop.accountNumber}',
-      ],
-      if (shop.ifscCode != null && shop.ifscCode!.isNotEmpty)
-        '${labels.ifscPrefix}${shop.ifscCode}',
-      '${labels.totalItems}: ${billData.items.length}',
-      '${labels.qtyLabel}: $qtyLabel',
-      '${labels.totalQty}: ${billData.printedTotalQuantity == billData.printedTotalQuantity.roundToDouble() ? billData.printedTotalQuantity.toInt() : billData.printedTotalQuantity.toStringAsFixed(2)}',
-      '${labels.returned}:',
-    ];
-    final shopSize = posShopNameFontSize(shop.shopName);
-    final cache = IndicPdfTextCache();
-    // Warm at POS/Normal sizes so 8pt customer rows are not a giant 11pt PNG.
-    await cache.warm(
-      texts,
-      fontSizes: {6, 7, 7.5, 8, 9, 10, 11, 12, 13, 14, 20, shopSize},
-      fontWeights: const [FontWeight.w400, FontWeight.w700],
-    );
-    _indic = cache;
-    return cache;
-  }
-
-  /// Pre-renders the Marathi/Hindi text of a receipt. The receipt is laid out
-  /// once only to note which texts it draws and at which size, so nothing can
-  /// be missed and nothing unused is rendered.
-  Future<IndicPdfTextCache> _warmPosIndic(pw.Widget Function() content) async {
-    final wanted = <({double size, bool bold}), Set<String>>{};
-    _indicProbe = wanted;
+    void Function() content, {
+    bool forThermal = false,
+  }) {
+    final probe = IndicPdfTextProbe();
+    _indicProbe = probe;
     try {
       content();
     } finally {
       _indicProbe = null;
     }
-    final cache = IndicPdfTextCache(forThermal: true);
-    for (final MapEntry(:key, value: texts) in wanted.entries) {
-      await cache.warm(
-        texts,
-        maxWidth: 1000, // already wrapped to the paper width
-        fontSize: key.size,
-        fontWeight: key.bold ? FontWeight.w700 : FontWeight.w400,
-      );
-    }
-    return cache;
+    // Receipt lines are already wrapped to the paper width.
+    return probe.warm(
+      forThermal: forThermal,
+      maxWidth: forThermal ? 1000 : 420,
+    );
   }
 
   // POS (`pos`) or normal/tabular (`normal`) - uses quotation_type for quotations.
@@ -246,6 +158,7 @@ class PdfBillService {
     billData = await CustomerDueResolver.apply(billData);
     // Enabled Bill Print Settings custom_* columns → product field values.
     billData = await PrintBillCustomFieldsEnricher.apply(billData);
+    shopDetails = await ShopPrintImages.prepare(shopDetails);
 
     // Check if customer details should be shown
     final prefs = await SharedPreferences.getInstance();
@@ -290,7 +203,32 @@ class PdfBillService {
       );
     }
 
-    final indic = await _warmPosIndic(content);
+    final indic = await _warmIndic(content, forThermal: true);
+    _indic = indic;
+    if (resolvedFormat.height.isFinite &&
+        !A4InvoicePages.fits(
+          content(),
+          format: resolvedFormat,
+          margin: margin,
+          theme: theme,
+        )) {
+      // Longer than the chosen sheet: continue on the next ones.
+      pdf.addPage(
+        pw.MultiPage(
+          pageTheme: pw.PageTheme(
+            pageFormat: resolvedFormat,
+            margin: margin,
+            theme: theme,
+          ),
+          maxPages: 500,
+          build: (context) {
+            _indic = indic;
+            return [content()];
+          },
+        ),
+      );
+      return pdf;
+    }
     pdf.addPage(
       pw.Page(
         pageTheme: pw.PageTheme(
@@ -341,35 +279,35 @@ class PdfBillService {
     billData = await CustomerDueResolver.apply(billData);
     // Enabled Bill Print Settings custom_* columns → product field values.
     billData = await PrintBillCustomFieldsEnricher.apply(billData);
+    shopDetails = await ShopPrintImages.prepare(shopDetails);
 
     // Check if customer details should be shown
     final prefs = await SharedPreferences.getInstance();
     final showCustomer = prefs.getBool('bill_show_customer_details') ?? true;
 
     // See generateBillPdf: page build runs at save() — capture cache locally.
-    final indic = await _warmIndic(billData, shopDetails);
-    final labels = _labels ?? PrintBillLabels.current();
+    final labels = PrintBillLabels.current();
+    IndicPdfTextCache? indic;
+    List<pw.Widget> sections() {
+      _indic = indic;
+      _labels = labels;
+      return _buildNormalBillSections(billData, shopDetails, showCustomer);
+    }
+
+    indic = await _warmIndic(sections);
     await ReportBrandingFooter.ensureLogoLoaded();
-    // Use standard A4 - content will naturally occupy half page for small bills
-    pdf.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(20),
-        build: (context) {
-          _indic = indic;
-          _labels = labels;
-          return pw.Align(
-            alignment: pw.Alignment.topCenter,
-            child: _buildNormalBillContent(billData, shopDetails, showCustomer),
-          );
-        },
-      ),
+    // Small bills naturally occupy half the page; long ones use more pages.
+    A4InvoicePages.addFramed(
+      pdf,
+      sections: sections,
+      frame: pw.BorderSide(color: PdfColor.fromHex('#1A1A1A'), width: 1.5),
+      margin: const pw.EdgeInsets.all(20),
     );
     return pdf;
   }
 
   // Build content for Normal/Tabular bill (Modern professional design - full A4 utilization)
-  pw.Widget _buildNormalBillContent(
+  List<pw.Widget> _buildNormalBillSections(
     PrintBillData billData,
     Shop shopDetails,
     bool showCustomer,
@@ -380,854 +318,783 @@ class PdfBillService {
     final borderColor = PdfColor.fromInt(AppTheme.grey400.toARGB32());
     final thinBorder = pw.BorderSide(color: borderColor, width: 0.5);
 
-    return pw.Column(
-      mainAxisSize: pw.MainAxisSize.min,
-      children: [
-        pw.Container(
-          decoration: pw.BoxDecoration(
-            border: pw.Border.all(color: primaryColor, width: 1.5),
+    return [
+      // ═══════════════════════════════════════════ HEADER - Logo, Shop Name, Contact Details ═══════════════════════════════════════════
+      pw.Container(
+        width: double.infinity,
+        padding: const pw.EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+        decoration: pw.BoxDecoration(
+          gradient: pw.LinearGradient(
+            colors: [primaryColor, accentColor],
+            begin: pw.Alignment.centerLeft,
+            end: pw.Alignment.centerRight,
           ),
-          child: pw.Column(
-            mainAxisSize: pw.MainAxisSize.min,
-            children: [
-              // ═══════════════════════════════════════════ HEADER - Logo, Shop Name, Contact Details ═══════════════════════════════════════════
+        ),
+        child: pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.center,
+          children: [
+            // Logo on left
+            if (shopDetails.shopLogoBase64 != null &&
+                shopDetails.shopLogoBase64!.isNotEmpty)
               pw.Container(
-                width: double.infinity,
-                padding: const pw.EdgeInsets.symmetric(
-                  vertical: 12,
-                  horizontal: 16,
-                ),
+                width: 50,
+                height: 50,
+                margin: const pw.EdgeInsets.only(right: 12),
                 decoration: pw.BoxDecoration(
-                  gradient: pw.LinearGradient(
-                    colors: [primaryColor, accentColor],
-                    begin: pw.Alignment.centerLeft,
-                    end: pw.Alignment.centerRight,
-                  ),
+                  color: PdfColor.fromInt(AppTheme.white.toARGB32()),
+                  borderRadius: pw.BorderRadius.circular(6),
                 ),
-                child: pw.Row(
-                  crossAxisAlignment: pw.CrossAxisAlignment.center,
-                  children: [
-                    // Logo on left
-                    if (shopDetails.shopLogoBase64 != null &&
-                        shopDetails.shopLogoBase64!.isNotEmpty)
-                      pw.Container(
-                        width: 50,
-                        height: 50,
-                        margin: const pw.EdgeInsets.only(right: 12),
-                        decoration: pw.BoxDecoration(
-                          color: PdfColor.fromInt(AppTheme.white.toARGB32()),
-                          borderRadius: pw.BorderRadius.circular(6),
-                        ),
-                        padding: const pw.EdgeInsets.all(4),
-                        child: pw.Image(
-                          pw.MemoryImage(
-                            base64Decode(shopDetails.shopLogoBase64!),
+                padding: const pw.EdgeInsets.all(4),
+                child: pw.Image(
+                  pw.MemoryImage(base64Decode(shopDetails.shopLogoBase64!)),
+                  fit: pw.BoxFit.contain,
+                ),
+              ),
+            // Shop details in center
+            pw.Expanded(
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  _t(
+                    shopDetails.shopName.isNotEmpty
+                        ? shopDetails.shopName.toUpperCase()
+                        : 'STORE',
+                    style: pw.TextStyle(
+                      fontSize: 20,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColor.fromInt(AppTheme.white.toARGB32()),
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                  if (shopDetails.address.isNotEmpty) ...[
+                    pw.SizedBox(height: 2),
+                    _t(
+                      shopDetails.address,
+                      style: pw.TextStyle(
+                        fontSize: 9,
+                        color: PdfColor.fromInt(AppTheme.white.toARGB32()),
+                      ),
+                    ),
+                  ],
+                  pw.SizedBox(height: 2),
+                  pw.Row(
+                    children: [
+                      if (shopDetails.phone.isNotEmpty)
+                        _t(
+                          '${_billLabels.phPrefix}${shopDetails.phone}',
+                          style: pw.TextStyle(
+                            fontSize: 9,
+                            color: PdfColor.fromInt(AppTheme.white.toARGB32()),
                           ),
-                          fit: pw.BoxFit.contain,
+                        ),
+                      if (shopDetails.phone.isNotEmpty &&
+                          shopDetails.email != null &&
+                          shopDetails.email!.isNotEmpty)
+                        pw.Text(
+                          ' | ',
+                          style: pw.TextStyle(
+                            fontSize: 9,
+                            color: PdfColor.fromInt(AppTheme.white.toARGB32()),
+                          ),
+                        ),
+                      if (shopDetails.email != null &&
+                          shopDetails.email!.isNotEmpty)
+                        pw.Text(
+                          shopDetails.email!,
+                          style: pw.TextStyle(
+                            fontSize: 9,
+                            color: PdfColor.fromInt(AppTheme.white.toARGB32()),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            // GST / DL on right
+            if ((shopDetails.gstNumber != null &&
+                    shopDetails.gstNumber!.isNotEmpty) ||
+                shopDetails.hasDrugLicence)
+              pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.end,
+                children: [
+                  if (shopDetails.gstNumber != null &&
+                      shopDetails.gstNumber!.isNotEmpty)
+                    pw.Container(
+                      padding: const pw.EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: pw.BoxDecoration(
+                        color: PdfColor.fromInt(AppTheme.white.toARGB32()),
+                        borderRadius: pw.BorderRadius.circular(4),
+                      ),
+                      child: pw.Column(
+                        children: [
+                          _t(
+                            _billLabels.gstin,
+                            style: pw.TextStyle(
+                              fontSize: 7,
+                              fontWeight: pw.FontWeight.bold,
+                              color: primaryColor,
+                            ),
+                          ),
+                          pw.Text(
+                            shopDetails.gstNumber!,
+                            style: pw.TextStyle(
+                              fontSize: 9,
+                              fontWeight: pw.FontWeight.bold,
+                              color: primaryColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  if (shopDetails.hasDrugLicence) ...[
+                    pw.SizedBox(height: 4),
+                    _t(
+                      '${_billLabels.dlColon}${shopDetails.drugLicenceNo!.trim()}',
+                      style: pw.TextStyle(
+                        fontSize: 8,
+                        fontWeight: pw.FontWeight.bold,
+                        color: primaryColor,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+          ],
+        ),
+      ),
+
+      // ═══════════════════════════════════════════ TAX INVOICE TITLE ═══════════════════════════════════════════
+      pw.Container(
+        width: double.infinity,
+        padding: const pw.EdgeInsets.symmetric(vertical: 6),
+        color: lightBg,
+        child: pw.Center(
+          child: pw.Text(
+            billData.documentHeaderTitle,
+            style: pw.TextStyle(
+              fontSize: 14,
+              fontWeight: pw.FontWeight.bold,
+              letterSpacing: 2.0,
+            ),
+          ),
+        ),
+      ),
+
+      // ═══════════════════════════════════════════ CUSTOMER & INVOICE INFO (3-column layout) ═══════════════════════════════════════════
+      pw.Container(
+        decoration: pw.BoxDecoration(
+          border: pw.Border(
+            bottom: pw.BorderSide(color: primaryColor, width: 0.5),
+          ),
+        ),
+        child: pw.Row(
+          children: [
+            // Left: Customer Details
+            pw.Expanded(
+              flex: 5,
+              child: pw.Container(
+                padding: const pw.EdgeInsets.all(10),
+                decoration: pw.BoxDecoration(
+                  border: pw.Border(right: thinBorder),
+                ),
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    _t(
+                      _billLabels.billTo,
+                      style: pw.TextStyle(
+                        fontSize: 8,
+                        fontWeight: pw.FontWeight.bold,
+                        color: accentColor,
+                      ),
+                    ),
+                    pw.SizedBox(height: 4),
+                    _t(
+                      showCustomer &&
+                              billData.customerName != null &&
+                              billData.customerName!.isNotEmpty
+                          ? billData.customerName!.trim().toUpperCase()
+                          : _billLabels.cash,
+                      maxLines: 4,
+                      softWrap: true,
+                      style: pw.TextStyle(
+                        fontSize: 11,
+                        fontWeight: pw.FontWeight.bold,
+                        height: 1.2,
+                      ),
+                    ),
+                    if (billData.customerPhone != null &&
+                        billData.customerPhone!.isNotEmpty) ...[
+                      pw.SizedBox(height: 2),
+                      _t(
+                        '${_billLabels.mobilePrefix}${billData.customerPhone}',
+                        style: const pw.TextStyle(fontSize: 9),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            // Center: Invoice Details
+            pw.Expanded(
+              flex: 4,
+              child: pw.Container(
+                padding: const pw.EdgeInsets.all(10),
+                decoration: pw.BoxDecoration(
+                  border: pw.Border(right: thinBorder),
+                ),
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    _buildInfoLine(
+                      billData.numberLabel,
+                      billData.billNumber,
+                      bold: true,
+                    ),
+                    pw.SizedBox(height: 3),
+                    _buildInfoLine(
+                      _billLabels.date,
+                      _formatDateNormal(billData.dateTime),
+                    ),
+                    pw.SizedBox(height: 3),
+                    _buildInfoLine(
+                      _billLabels.time,
+                      _formatTime(billData.dateTime),
+                    ),
+                    if (billData.eventOrderDate != null) ...[
+                      pw.SizedBox(height: 3),
+                      _buildInfoLine(
+                        _billLabels.eventDate,
+                        _formatDateNormal(billData.eventOrderDate!),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            // Right: Owner/Prop details
+            pw.Expanded(
+              flex: 3,
+              child: pw.Container(
+                padding: const pw.EdgeInsets.all(10),
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.end,
+                  children: [
+                    if (shopDetails.ownerName != null &&
+                        shopDetails.ownerName!.isNotEmpty) ...[
+                      pw.Row(
+                        mainAxisAlignment: pw.MainAxisAlignment.end,
+                        children: [
+                          _t(
+                            _billLabels.propPrefix,
+                            style: pw.TextStyle(
+                              fontSize: 9,
+                              fontWeight: pw.FontWeight.bold,
+                            ),
+                          ),
+                          _t(
+                            shopDetails.ownerName!,
+                            style: pw.TextStyle(
+                              fontSize: 9,
+                              fontWeight: pw.FontWeight.bold,
+                            ),
+                            textAlign: pw.TextAlign.right,
+                          ),
+                        ],
+                      ),
+                    ],
+                    if (shopDetails.phone.isNotEmpty) ...[
+                      pw.SizedBox(height: 2),
+                      _t(
+                        '${_billLabels.phPrefix}${shopDetails.phone}',
+                        style: const pw.TextStyle(fontSize: 8),
+                        textAlign: pw.TextAlign.right,
+                      ),
+                    ],
+                    if (shopDetails.email != null &&
+                        shopDetails.email!.isNotEmpty) ...[
+                      pw.SizedBox(height: 2),
+                      pw.Text(
+                        shopDetails.email!,
+                        style: const pw.TextStyle(fontSize: 8),
+                        textAlign: pw.TextAlign.right,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+
+      // ═══════════════════════════════════════════ ITEMS TABLE ═══════════════════════════════════════════
+      _buildDynamicItemsTable(
+        billData,
+        thinBorder,
+        pw.BorderSide(color: primaryColor, width: 0.5),
+        isPharmacy: shopDetails.isPharmacy,
+      ),
+
+      // ═══════════════════════════════════════════ SUMMARY SECTION - Amounts & Amount in Words ═══════════════════════════════════════════
+      pw.Container(
+        decoration: pw.BoxDecoration(
+          border: pw.Border(
+            bottom: pw.BorderSide(color: primaryColor, width: 0.5),
+          ),
+        ),
+        child: pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            // Left: Amount in Words + Terms
+            pw.Expanded(
+              flex: 6,
+              child: pw.Container(
+                padding: const pw.EdgeInsets.all(10),
+                decoration: pw.BoxDecoration(
+                  border: pw.Border(right: thinBorder),
+                ),
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    _t(
+                      _billLabels.amountInWords,
+                      style: pw.TextStyle(
+                        fontSize: 8,
+                        fontWeight: pw.FontWeight.bold,
+                        color: accentColor,
+                      ),
+                    ),
+                    pw.SizedBox(height: 2),
+                    pw.Text(
+                      amountInWords(billData.grandTotal),
+                      style: pw.TextStyle(
+                        fontSize: 10,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                    ),
+                    pw.SizedBox(height: 8),
+                    pw.Row(
+                      children: [
+                        _t(
+                          '${_billLabels.totalItems}: ${billData.items.length}',
+                          style: pw.TextStyle(
+                            fontSize: 9,
+                            fontWeight: pw.FontWeight.bold,
+                          ),
+                        ),
+                        pw.SizedBox(width: 20),
+                        _t(
+                          '${_billLabels.totalQty}: ${billData.printedTotalQuantity == billData.printedTotalQuantity.roundToDouble() ? billData.printedTotalQuantity.toInt() : billData.printedTotalQuantity.toStringAsFixed(2)}',
+                          style: pw.TextStyle(
+                            fontSize: 9,
+                            fontWeight: pw.FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (billData.hasAnyReturns) ...[
+                      pw.SizedBox(height: 4),
+                      _t(
+                        '${_billLabels.returned}: ${billData.totalReturnedQuantity == billData.totalReturnedQuantity.roundToDouble() ? billData.totalReturnedQuantity.toInt() : billData.totalReturnedQuantity.toStringAsFixed(2)} ${_billLabels.qtyLabel.toLowerCase()} (-Rs.${billData.totalReturnedAmount.toStringAsFixed(2)})',
+                        style: pw.TextStyle(
+                          fontSize: 8,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColor.fromInt(
+                            AppTheme.orange800.toARGB32(),
+                          ),
                         ),
                       ),
-                    // Shop details in center
-                    pw.Expanded(
-                      child: pw.Column(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    ],
+                    if (shopDetails.termsAndConditions != null &&
+                        shopDetails.termsAndConditions!.isNotEmpty) ...[
+                      pw.SizedBox(height: 8),
+                      _t(
+                        _billLabels.termsAndConditions,
+                        style: pw.TextStyle(
+                          fontSize: 8,
+                          fontWeight: pw.FontWeight.bold,
+                          color: accentColor,
+                        ),
+                      ),
+                      pw.SizedBox(height: 2),
+                      _t(
+                        receiptTermsLines(
+                          shopDetails.termsAndConditions!,
+                        ).join('\n'),
+                        style: const pw.TextStyle(fontSize: 7),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            // Right: Financial Summary
+            pw.Expanded(
+              flex: 4,
+              child: pw.Container(
+                padding: const pw.EdgeInsets.all(8),
+                child: pw.Column(
+                  children: [
+                    // Subtotal = every printed line (products + service +
+                    // extra charges), shown first so the rows below add up.
+                    _buildSummaryRow(_billLabels.subTotal, billData.subtotal),
+                    if (billData.hasDiscount)
+                      _buildSummaryRow(
+                        _billLabels.discount,
+                        billData.discountAmount!,
+                        suffix: billData.discountPercent != null
+                            ? ' (${billData.discountPercent!.toStringAsFixed(0)}%)'
+                            : '',
+                      ),
+                    if (billData.hasGst) ...[
+                      if (billData.cgstAmount > 0)
+                        _buildSummaryRow(
+                          'CGST (${billData.cgstPercent.toStringAsFixed(1)}%)',
+                          billData.cgstAmount,
+                          color: PdfColor.fromInt(
+                            AppTheme.orange800.toARGB32(),
+                          ),
+                        ),
+                      if (billData.sgstAmount > 0)
+                        _buildSummaryRow(
+                          'SGST (${billData.sgstPercent.toStringAsFixed(1)}%)',
+                          billData.sgstAmount,
+                          color: PdfColor.fromInt(
+                            AppTheme.orange800.toARGB32(),
+                          ),
+                        ),
+                      if (billData.igstAmount > 0)
+                        _buildSummaryRow(
+                          'IGST (${billData.igstPercent.toStringAsFixed(1)}%)',
+                          billData.igstAmount,
+                          color: PdfColor.fromInt(
+                            AppTheme.orange800.toARGB32(),
+                          ),
+                        ),
+                      if (billData.otherTaxAmount > 0)
+                        _buildSummaryRow(
+                          '${billData.otherTaxName.isNotEmpty ? billData.otherTaxName : "TAX"} (${billData.otherTaxPercent.toStringAsFixed(1)}%)',
+                          billData.otherTaxAmount,
+                          color: PdfColor.fromInt(
+                            AppTheme.orange800.toARGB32(),
+                          ),
+                        ),
+                      _buildSummaryRow(
+                        _billLabels.totalTax,
+                        billData.totalTaxAmount,
+                        bold: true,
+                        color: PdfColor.fromInt(AppTheme.orange900.toARGB32()),
+                      ),
+                    ],
+                    if (billData.hasRoundOff)
+                      _buildSummaryRow(_billLabels.roundOff, billData.roundOff),
+                    pw.Container(
+                      margin: const pw.EdgeInsets.only(top: 4),
+                      padding: const pw.EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
+                      ),
+                      decoration: pw.BoxDecoration(
+                        color: primaryColor,
+                        borderRadius: pw.BorderRadius.circular(4),
+                      ),
+                      child: pw.Row(
+                        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                         children: [
+                          _t(
+                            _billLabels.grandTotal,
+                            style: pw.TextStyle(
+                              fontSize: 10,
+                              fontWeight: pw.FontWeight.bold,
+                              color: PdfColor.fromInt(
+                                AppTheme.white.toARGB32(),
+                              ),
+                            ),
+                          ),
+                          pw.Text(
+                            'Rs. ${billData.grandTotal.toStringAsFixed(2)}',
+                            style: pw.TextStyle(
+                              fontSize: 12,
+                              fontWeight: pw.FontWeight.bold,
+                              color: PdfColor.fromInt(
+                                AppTheme.white.toARGB32(),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (billData.hasPaymentInfo) ...[
+                      pw.SizedBox(height: 6),
+                      _buildSummaryRow(
+                        _billLabels.paidAmount,
+                        billData.paidAmount ?? 0,
+                        color: PdfColor.fromInt(AppTheme.green800.toARGB32()),
+                      ),
+                      if (billData.showPendingAmount)
+                        _buildSummaryRow(
+                          _billLabels.balanceDueTitle,
+                          billData.pendingAmount ?? 0,
+                          bold: true,
+                          color: PdfColor.fromInt(AppTheme.red700.toARGB32()),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+
+      // ═══════════════════════════════════════════ TOTAL DUE (if customer has running balance) ═══════════════════════════════════════════
+      if (billData.hasTotalDue)
+        pw.Container(
+          width: double.infinity,
+          padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          color: PdfColor.fromInt(AppTheme.orange50.toARGB32()),
+          child: pw.Column(
+            children: [
+              if (billData.previousDueAmount > 0) ...[
+                pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    _t(
+                      _billLabels.previousDue,
+                      style: pw.TextStyle(
+                        fontSize: 9,
+                        color: PdfColor.fromInt(AppTheme.orange900.toARGB32()),
+                      ),
+                    ),
+                    pw.Text(
+                      'Rs. ${billData.previousDueAmount.toStringAsFixed(2)}',
+                      style: pw.TextStyle(
+                        fontSize: 9,
+                        color: PdfColor.fromInt(AppTheme.orange900.toARGB32()),
+                      ),
+                    ),
+                  ],
+                ),
+                pw.SizedBox(height: 3),
+              ],
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  _t(
+                    _billLabels.totalDueAmountTillDate,
+                    style: pw.TextStyle(
+                      fontSize: 11,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColor.fromInt(AppTheme.orange900.toARGB32()),
+                    ),
+                  ),
+                  pw.Text(
+                    'Rs. ${billData.totalDueAmount!.toStringAsFixed(2)}',
+                    style: pw.TextStyle(
+                      fontSize: 12,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColor.fromInt(AppTheme.orange900.toARGB32()),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+
+      // ═══════════════════════════════════════════ FOOTER - Bank Details, QR Code, Signatures ═══════════════════════════════════════════
+      pw.Container(
+        padding: const pw.EdgeInsets.all(12),
+        child: pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.end,
+          children: [
+            // Left: Bank Details + QR Code
+            pw.Expanded(
+              flex: 5,
+              child: pw.Row(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  // QR Code — prefers UPI amount QR (same as Scan QR)
+                  if (_hasBillPaymentQr(billData, shopDetails))
+                    pw.Container(
+                      margin: const pw.EdgeInsets.only(right: 12),
+                      child: _buildBillPaymentQr(
+                        billData: billData,
+                        shopDetails: shopDetails,
+                        size: 65,
+                        accentColor: accentColor,
+                        bordered: true,
+                      ),
+                    ),
+                  // Bank Details
+                  if ((shopDetails.bankName != null &&
+                          shopDetails.bankName!.isNotEmpty) ||
+                      (shopDetails.accountNumber != null &&
+                          shopDetails.accountNumber!.isNotEmpty))
+                    pw.Expanded(
+                      child: pw.Container(
+                        padding: const pw.EdgeInsets.all(8),
+                        decoration: pw.BoxDecoration(
+                          color: lightBg,
+                          borderRadius: pw.BorderRadius.circular(4),
+                          border: pw.Border.all(color: borderColor, width: 0.5),
+                        ),
+                        child: pw.Column(
+                          crossAxisAlignment: pw.CrossAxisAlignment.start,
+                          children: [
+                            _t(
+                              _billLabels.bankDetails,
+                              style: pw.TextStyle(
+                                fontSize: 9,
+                                fontWeight: pw.FontWeight.bold,
+                                color: accentColor,
+                              ),
+                            ),
+                            pw.SizedBox(height: 4),
+                            if (shopDetails.bankName != null &&
+                                shopDetails.bankName!.isNotEmpty)
+                              _t(
+                                shopDetails.bankName!,
+                                style: pw.TextStyle(
+                                  fontSize: 8,
+                                  fontWeight: pw.FontWeight.bold,
+                                ),
+                              ),
+                            if (shopDetails.accountHolderName != null &&
+                                shopDetails.accountHolderName!.isNotEmpty)
+                              pw.Row(
+                                children: [
+                                  _t(
+                                    _billLabels.acNamePrefix,
+                                    style: const pw.TextStyle(fontSize: 8),
+                                  ),
+                                  pw.Expanded(
+                                    child: _t(
+                                      shopDetails.accountHolderName!,
+                                      style: const pw.TextStyle(fontSize: 8),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            if (shopDetails.accountNumber != null &&
+                                shopDetails.accountNumber!.isNotEmpty)
+                              _t(
+                                '${_billLabels.acNoPrefix}${shopDetails.accountNumber}',
+                                style: const pw.TextStyle(fontSize: 8),
+                              ),
+                            if (shopDetails.ifscCode != null &&
+                                shopDetails.ifscCode!.isNotEmpty)
+                              _t(
+                                '${_billLabels.ifscPrefix}${shopDetails.ifscCode}',
+                                style: const pw.TextStyle(fontSize: 8),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            // Right: Signatures
+            pw.Expanded(
+              flex: 4,
+              child: pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: pw.CrossAxisAlignment.end,
+                children: [
+                  // Customer Signature
+                  pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.center,
+                    children: [
+                      pw.SizedBox(height: 25),
+                      pw.Container(
+                        width: 90,
+                        decoration: pw.BoxDecoration(
+                          border: pw.Border(
+                            bottom: pw.BorderSide(
+                              color: PdfColor.fromInt(AppTheme.grey.toARGB32()),
+                              width: 0.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                      pw.SizedBox(height: 3),
+                      _t(
+                        _billLabels.customerSignature,
+                        style: const pw.TextStyle(fontSize: 8),
+                      ),
+                    ],
+                  ),
+                  // Authorized Signature
+                  pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.center,
+                    children: [
+                      pw.Row(
+                        mainAxisSize: pw.MainAxisSize.min,
+                        children: [
+                          pw.Text(
+                            'For ',
+                            style: pw.TextStyle(
+                              fontSize: 8,
+                              fontWeight: pw.FontWeight.bold,
+                            ),
+                          ),
                           _t(
                             shopDetails.shopName.isNotEmpty
                                 ? shopDetails.shopName.toUpperCase()
                                 : 'STORE',
                             style: pw.TextStyle(
-                              fontSize: 20,
+                              fontSize: 8,
                               fontWeight: pw.FontWeight.bold,
-                              color: PdfColor.fromInt(
-                                AppTheme.white.toARGB32(),
-                              ),
-                              letterSpacing: 1.2,
                             ),
-                          ),
-                          if (shopDetails.address.isNotEmpty) ...[
-                            pw.SizedBox(height: 2),
-                            _t(
-                              shopDetails.address,
-                              style: pw.TextStyle(
-                                fontSize: 9,
-                                color: PdfColor.fromInt(
-                                  AppTheme.white.toARGB32(),
-                                ),
-                              ),
-                            ),
-                          ],
-                          pw.SizedBox(height: 2),
-                          pw.Row(
-                            children: [
-                              if (shopDetails.phone.isNotEmpty)
-                                _t(
-                                  '${_billLabels.phPrefix}${shopDetails.phone}',
-                                  style: pw.TextStyle(
-                                    fontSize: 9,
-                                    color: PdfColor.fromInt(
-                                      AppTheme.white.toARGB32(),
-                                    ),
-                                  ),
-                                ),
-                              if (shopDetails.phone.isNotEmpty &&
-                                  shopDetails.email != null &&
-                                  shopDetails.email!.isNotEmpty)
-                                pw.Text(
-                                  ' | ',
-                                  style: pw.TextStyle(
-                                    fontSize: 9,
-                                    color: PdfColor.fromInt(
-                                      AppTheme.white.toARGB32(),
-                                    ),
-                                  ),
-                                ),
-                              if (shopDetails.email != null &&
-                                  shopDetails.email!.isNotEmpty)
-                                pw.Text(
-                                  shopDetails.email!,
-                                  style: pw.TextStyle(
-                                    fontSize: 9,
-                                    color: PdfColor.fromInt(
-                                      AppTheme.white.toARGB32(),
-                                    ),
-                                  ),
-                                ),
-                            ],
                           ),
                         ],
                       ),
-                    ),
-                    // GST / DL on right
-                    if ((shopDetails.gstNumber != null &&
-                            shopDetails.gstNumber!.isNotEmpty) ||
-                        shopDetails.hasDrugLicence)
-                      pw.Column(
-                        crossAxisAlignment: pw.CrossAxisAlignment.end,
-                        children: [
-                          if (shopDetails.gstNumber != null &&
-                              shopDetails.gstNumber!.isNotEmpty)
-                            pw.Container(
-                              padding: const pw.EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 6,
-                              ),
-                              decoration: pw.BoxDecoration(
-                                color: PdfColor.fromInt(
-                                  AppTheme.white.toARGB32(),
-                                ),
-                                borderRadius: pw.BorderRadius.circular(4),
-                              ),
-                              child: pw.Column(
-                                children: [
-                                  _t(
-                                    _billLabels.gstin,
-                                    style: pw.TextStyle(
-                                      fontSize: 7,
-                                      fontWeight: pw.FontWeight.bold,
-                                      color: primaryColor,
-                                    ),
-                                  ),
-                                  pw.Text(
-                                    shopDetails.gstNumber!,
-                                    style: pw.TextStyle(
-                                      fontSize: 9,
-                                      fontWeight: pw.FontWeight.bold,
-                                      color: primaryColor,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                      pw.SizedBox(height: 3),
+                      if (shopDetails.signatureBase64 != null &&
+                          shopDetails.signatureBase64!.isNotEmpty)
+                        pw.Container(
+                          width: 70,
+                          height: 30,
+                          child: pw.Image(
+                            pw.MemoryImage(
+                              base64Decode(shopDetails.signatureBase64!),
                             ),
-                          if (shopDetails.hasDrugLicence) ...[
-                            pw.SizedBox(height: 4),
-                            pw.Text(
-                              '${_billLabels.dlColon}${shopDetails.drugLicenceNo!.trim()}',
-                              style: pw.TextStyle(
-                                fontSize: 8,
-                                fontWeight: pw.FontWeight.bold,
-                                color: primaryColor,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                  ],
-                ),
-              ),
-
-              // ═══════════════════════════════════════════ TAX INVOICE TITLE ═══════════════════════════════════════════
-              pw.Container(
-                width: double.infinity,
-                padding: const pw.EdgeInsets.symmetric(vertical: 6),
-                color: lightBg,
-                child: pw.Center(
-                  child: pw.Text(
-                    billData.documentHeaderTitle,
-                    style: pw.TextStyle(
-                      fontSize: 14,
-                      fontWeight: pw.FontWeight.bold,
-                      letterSpacing: 2.0,
-                    ),
-                  ),
-                ),
-              ),
-
-              // ═══════════════════════════════════════════ CUSTOMER & INVOICE INFO (3-column layout) ═══════════════════════════════════════════
-              pw.Container(
-                decoration: pw.BoxDecoration(
-                  border: pw.Border(
-                    bottom: pw.BorderSide(color: primaryColor, width: 0.5),
-                  ),
-                ),
-                child: pw.Row(
-                  children: [
-                    // Left: Customer Details
-                    pw.Expanded(
-                      flex: 5,
-                      child: pw.Container(
-                        padding: const pw.EdgeInsets.all(10),
+                            fit: pw.BoxFit.contain,
+                          ),
+                        )
+                      else
+                        pw.SizedBox(height: 20),
+                      pw.Container(
+                        width: 90,
                         decoration: pw.BoxDecoration(
-                          border: pw.Border(right: thinBorder),
-                        ),
-                        child: pw.Column(
-                          crossAxisAlignment: pw.CrossAxisAlignment.start,
-                          children: [
-                            _t(
-                              _billLabels.billTo,
-                              style: pw.TextStyle(
-                                fontSize: 8,
-                                fontWeight: pw.FontWeight.bold,
-                                color: accentColor,
-                              ),
-                            ),
-                            pw.SizedBox(height: 4),
-                            _t(
-                              showCustomer &&
-                                      billData.customerName != null &&
-                                      billData.customerName!.isNotEmpty
-                                  ? billData.customerName!.trim().toUpperCase()
-                                  : _billLabels.cash,
-                              maxLines: 4,
-                              softWrap: true,
-                              style: pw.TextStyle(
-                                fontSize: 11,
-                                fontWeight: pw.FontWeight.bold,
-                                height: 1.2,
-                              ),
-                            ),
-                            if (billData.customerPhone != null &&
-                                billData.customerPhone!.isNotEmpty) ...[
-                              pw.SizedBox(height: 2),
-                              _t(
-                                '${_billLabels.mobilePrefix}${billData.customerPhone}',
-                                style: const pw.TextStyle(fontSize: 9),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                    // Center: Invoice Details
-                    pw.Expanded(
-                      flex: 4,
-                      child: pw.Container(
-                        padding: const pw.EdgeInsets.all(10),
-                        decoration: pw.BoxDecoration(
-                          border: pw.Border(right: thinBorder),
-                        ),
-                        child: pw.Column(
-                          crossAxisAlignment: pw.CrossAxisAlignment.start,
-                          children: [
-                            _buildInfoLine(
-                              billData.numberLabel,
-                              billData.billNumber,
-                              bold: true,
-                            ),
-                            pw.SizedBox(height: 3),
-                            _buildInfoLine(
-                              _billLabels.date,
-                              _formatDateNormal(billData.dateTime),
-                            ),
-                            pw.SizedBox(height: 3),
-                            _buildInfoLine(
-                              _billLabels.time,
-                              _formatTime(billData.dateTime),
-                            ),
-                            if (billData.eventOrderDate != null) ...[
-                              pw.SizedBox(height: 3),
-                              _buildInfoLine(
-                                _billLabels.eventDate,
-                                _formatDateNormal(billData.eventOrderDate!),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                    // Right: Owner/Prop details
-                    pw.Expanded(
-                      flex: 3,
-                      child: pw.Container(
-                        padding: const pw.EdgeInsets.all(10),
-                        child: pw.Column(
-                          crossAxisAlignment: pw.CrossAxisAlignment.end,
-                          children: [
-                            if (shopDetails.ownerName != null &&
-                                shopDetails.ownerName!.isNotEmpty) ...[
-                              pw.Row(
-                                mainAxisAlignment: pw.MainAxisAlignment.end,
-                                children: [
-                                  _t(
-                                    _billLabels.propPrefix,
-                                    style: pw.TextStyle(
-                                      fontSize: 9,
-                                      fontWeight: pw.FontWeight.bold,
-                                    ),
-                                  ),
-                                  _t(
-                                    shopDetails.ownerName!,
-                                    style: pw.TextStyle(
-                                      fontSize: 9,
-                                      fontWeight: pw.FontWeight.bold,
-                                    ),
-                                    textAlign: pw.TextAlign.right,
-                                  ),
-                                ],
-                              ),
-                            ],
-                            if (shopDetails.phone.isNotEmpty) ...[
-                              pw.SizedBox(height: 2),
-                              _t(
-                                '${_billLabels.phPrefix}${shopDetails.phone}',
-                                style: const pw.TextStyle(fontSize: 8),
-                                textAlign: pw.TextAlign.right,
-                              ),
-                            ],
-                            if (shopDetails.email != null &&
-                                shopDetails.email!.isNotEmpty) ...[
-                              pw.SizedBox(height: 2),
-                              pw.Text(
-                                shopDetails.email!,
-                                style: const pw.TextStyle(fontSize: 8),
-                                textAlign: pw.TextAlign.right,
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // ═══════════════════════════════════════════ ITEMS TABLE ═══════════════════════════════════════════
-              _buildDynamicItemsTable(
-                billData,
-                thinBorder,
-                pw.BorderSide(color: primaryColor, width: 0.5),
-                isPharmacy: shopDetails.isPharmacy,
-              ),
-
-              // ═══════════════════════════════════════════ SUMMARY SECTION - Amounts & Amount in Words ═══════════════════════════════════════════
-              pw.Container(
-                decoration: pw.BoxDecoration(
-                  border: pw.Border(
-                    bottom: pw.BorderSide(color: primaryColor, width: 0.5),
-                  ),
-                ),
-                child: pw.Row(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    // Left: Amount in Words + Terms
-                    pw.Expanded(
-                      flex: 6,
-                      child: pw.Container(
-                        padding: const pw.EdgeInsets.all(10),
-                        decoration: pw.BoxDecoration(
-                          border: pw.Border(right: thinBorder),
-                        ),
-                        child: pw.Column(
-                          crossAxisAlignment: pw.CrossAxisAlignment.start,
-                          children: [
-                            _t(
-                              _billLabels.amountInWords,
-                              style: pw.TextStyle(
-                                fontSize: 8,
-                                fontWeight: pw.FontWeight.bold,
-                                color: accentColor,
-                              ),
-                            ),
-                            pw.SizedBox(height: 2),
-                            pw.Text(
-                              amountInWords(billData.grandTotal),
-                              style: pw.TextStyle(
-                                fontSize: 10,
-                                fontWeight: pw.FontWeight.bold,
-                              ),
-                            ),
-                            pw.SizedBox(height: 8),
-                            pw.Row(
-                              children: [
-                                _t(
-                                  '${_billLabels.totalItems}: ${billData.items.length}',
-                                  style: pw.TextStyle(
-                                    fontSize: 9,
-                                    fontWeight: pw.FontWeight.bold,
-                                  ),
-                                ),
-                                pw.SizedBox(width: 20),
-                                _t(
-                                  '${_billLabels.totalQty}: ${billData.printedTotalQuantity == billData.printedTotalQuantity.roundToDouble() ? billData.printedTotalQuantity.toInt() : billData.printedTotalQuantity.toStringAsFixed(2)}',
-                                  style: pw.TextStyle(
-                                    fontSize: 9,
-                                    fontWeight: pw.FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            if (billData.hasAnyReturns) ...[
-                              pw.SizedBox(height: 4),
-                              _t(
-                                '${_billLabels.returned}: ${billData.totalReturnedQuantity == billData.totalReturnedQuantity.roundToDouble() ? billData.totalReturnedQuantity.toInt() : billData.totalReturnedQuantity.toStringAsFixed(2)} ${_billLabels.qtyLabel.toLowerCase()} (-Rs.${billData.totalReturnedAmount.toStringAsFixed(2)})',
-                                style: pw.TextStyle(
-                                  fontSize: 8,
-                                  fontWeight: pw.FontWeight.bold,
-                                  color: PdfColor.fromInt(
-                                    AppTheme.orange800.toARGB32(),
-                                  ),
-                                ),
-                              ),
-                            ],
-                            if (shopDetails.termsAndConditions != null &&
-                                shopDetails.termsAndConditions!.isNotEmpty) ...[
-                              pw.SizedBox(height: 8),
-                              _t(
-                                _billLabels.termsAndConditions,
-                                style: pw.TextStyle(
-                                  fontSize: 8,
-                                  fontWeight: pw.FontWeight.bold,
-                                  color: accentColor,
-                                ),
-                              ),
-                              pw.SizedBox(height: 2),
-                              _t(
-                                receiptTermsLines(
-                                  shopDetails.termsAndConditions!,
-                                ).join('\n'),
-                                style: const pw.TextStyle(fontSize: 7),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                    // Right: Financial Summary
-                    pw.Expanded(
-                      flex: 4,
-                      child: pw.Container(
-                        padding: const pw.EdgeInsets.all(8),
-                        child: pw.Column(
-                          children: [
-                            // Subtotal = every printed line (products + service +
-                            // extra charges), shown first so the rows below add up.
-                            _buildSummaryRow(
-                              _billLabels.subTotal,
-                              billData.subtotal,
-                            ),
-                            if (billData.hasDiscount)
-                              _buildSummaryRow(
-                                _billLabels.discount,
-                                billData.discountAmount!,
-                                suffix: billData.discountPercent != null
-                                    ? ' (${billData.discountPercent!.toStringAsFixed(0)}%)'
-                                    : '',
-                              ),
-                            if (billData.hasGst) ...[
-                              if (billData.cgstAmount > 0)
-                                _buildSummaryRow(
-                                  'CGST (${billData.cgstPercent.toStringAsFixed(1)}%)',
-                                  billData.cgstAmount,
-                                  color: PdfColor.fromInt(
-                                    AppTheme.orange800.toARGB32(),
-                                  ),
-                                ),
-                              if (billData.sgstAmount > 0)
-                                _buildSummaryRow(
-                                  'SGST (${billData.sgstPercent.toStringAsFixed(1)}%)',
-                                  billData.sgstAmount,
-                                  color: PdfColor.fromInt(
-                                    AppTheme.orange800.toARGB32(),
-                                  ),
-                                ),
-                              if (billData.igstAmount > 0)
-                                _buildSummaryRow(
-                                  'IGST (${billData.igstPercent.toStringAsFixed(1)}%)',
-                                  billData.igstAmount,
-                                  color: PdfColor.fromInt(
-                                    AppTheme.orange800.toARGB32(),
-                                  ),
-                                ),
-                              if (billData.otherTaxAmount > 0)
-                                _buildSummaryRow(
-                                  '${billData.otherTaxName.isNotEmpty ? billData.otherTaxName : "TAX"} (${billData.otherTaxPercent.toStringAsFixed(1)}%)',
-                                  billData.otherTaxAmount,
-                                  color: PdfColor.fromInt(
-                                    AppTheme.orange800.toARGB32(),
-                                  ),
-                                ),
-                              _buildSummaryRow(
-                                _billLabels.totalTax,
-                                billData.totalTaxAmount,
-                                bold: true,
-                                color: PdfColor.fromInt(
-                                  AppTheme.orange900.toARGB32(),
-                                ),
-                              ),
-                            ],
-                            if (billData.hasRoundOff)
-                              _buildSummaryRow(
-                                _billLabels.roundOff,
-                                billData.roundOff,
-                              ),
-                            pw.Container(
-                              margin: const pw.EdgeInsets.only(top: 4),
-                              padding: const pw.EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 6,
-                              ),
-                              decoration: pw.BoxDecoration(
-                                color: primaryColor,
-                                borderRadius: pw.BorderRadius.circular(4),
-                              ),
-                              child: pw.Row(
-                                mainAxisAlignment:
-                                    pw.MainAxisAlignment.spaceBetween,
-                                children: [
-                                  _t(
-                                    _billLabels.grandTotal,
-                                    style: pw.TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: pw.FontWeight.bold,
-                                      color: PdfColor.fromInt(
-                                        AppTheme.white.toARGB32(),
-                                      ),
-                                    ),
-                                  ),
-                                  pw.Text(
-                                    'Rs. ${billData.grandTotal.toStringAsFixed(2)}',
-                                    style: pw.TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: pw.FontWeight.bold,
-                                      color: PdfColor.fromInt(
-                                        AppTheme.white.toARGB32(),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (billData.hasPaymentInfo) ...[
-                              pw.SizedBox(height: 6),
-                              _buildSummaryRow(
-                                _billLabels.paidAmount,
-                                billData.paidAmount ?? 0,
-                                color: PdfColor.fromInt(
-                                  AppTheme.green800.toARGB32(),
-                                ),
-                              ),
-                              if (billData.showPendingAmount)
-                                _buildSummaryRow(
-                                  _billLabels.balanceDueTitle,
-                                  billData.pendingAmount ?? 0,
-                                  bold: true,
-                                  color: PdfColor.fromInt(
-                                    AppTheme.red700.toARGB32(),
-                                  ),
-                                ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // ═══════════════════════════════════════════ TOTAL DUE (if customer has running balance) ═══════════════════════════════════════════
-              if (billData.hasTotalDue)
-                pw.Container(
-                  width: double.infinity,
-                  padding: const pw.EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  color: PdfColor.fromInt(AppTheme.orange50.toARGB32()),
-                  child: pw.Column(
-                    children: [
-                      if (billData.previousDueAmount > 0) ...[
-                        pw.Row(
-                          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                          children: [
-                            _t(
-                              _billLabels.previousDue,
-                              style: pw.TextStyle(
-                                fontSize: 9,
-                                color: PdfColor.fromInt(
-                                  AppTheme.orange900.toARGB32(),
-                                ),
-                              ),
-                            ),
-                            pw.Text(
-                              'Rs. ${billData.previousDueAmount.toStringAsFixed(2)}',
-                              style: pw.TextStyle(
-                                fontSize: 9,
-                                color: PdfColor.fromInt(
-                                  AppTheme.orange900.toARGB32(),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        pw.SizedBox(height: 3),
-                      ],
-                      pw.Row(
-                        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                        children: [
-                          _t(
-                            _billLabels.totalDueAmountTillDate,
-                            style: pw.TextStyle(
-                              fontSize: 11,
-                              fontWeight: pw.FontWeight.bold,
-                              color: PdfColor.fromInt(
-                                AppTheme.orange900.toARGB32(),
-                              ),
+                          border: pw.Border(
+                            bottom: pw.BorderSide(
+                              color: PdfColor.fromInt(AppTheme.grey.toARGB32()),
+                              width: 0.5,
                             ),
                           ),
-                          pw.Text(
-                            'Rs. ${billData.totalDueAmount!.toStringAsFixed(2)}',
-                            style: pw.TextStyle(
-                              fontSize: 12,
-                              fontWeight: pw.FontWeight.bold,
-                              color: PdfColor.fromInt(
-                                AppTheme.orange900.toARGB32(),
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
+                      ),
+                      pw.SizedBox(height: 3),
+                      _t(
+                        _billLabels.authorizedSignatory,
+                        style: const pw.TextStyle(fontSize: 8),
                       ),
                     ],
                   ),
-                ),
-
-              // ═══════════════════════════════════════════ FOOTER - Bank Details, QR Code, Signatures ═══════════════════════════════════════════
-              pw.Container(
-                padding: const pw.EdgeInsets.all(12),
-                child: pw.Row(
-                  crossAxisAlignment: pw.CrossAxisAlignment.end,
-                  children: [
-                    // Left: Bank Details + QR Code
-                    pw.Expanded(
-                      flex: 5,
-                      child: pw.Row(
-                        crossAxisAlignment: pw.CrossAxisAlignment.start,
-                        children: [
-                          // QR Code — prefers UPI amount QR (same as Scan QR)
-                          if (_hasBillPaymentQr(billData, shopDetails))
-                            pw.Container(
-                              margin: const pw.EdgeInsets.only(right: 12),
-                              child: _buildBillPaymentQr(
-                                billData: billData,
-                                shopDetails: shopDetails,
-                                size: 65,
-                                accentColor: accentColor,
-                                bordered: true,
-                              ),
-                            ),
-                          // Bank Details
-                          if ((shopDetails.bankName != null &&
-                                  shopDetails.bankName!.isNotEmpty) ||
-                              (shopDetails.accountNumber != null &&
-                                  shopDetails.accountNumber!.isNotEmpty))
-                            pw.Expanded(
-                              child: pw.Container(
-                                padding: const pw.EdgeInsets.all(8),
-                                decoration: pw.BoxDecoration(
-                                  color: lightBg,
-                                  borderRadius: pw.BorderRadius.circular(4),
-                                  border: pw.Border.all(
-                                    color: borderColor,
-                                    width: 0.5,
-                                  ),
-                                ),
-                                child: pw.Column(
-                                  crossAxisAlignment:
-                                      pw.CrossAxisAlignment.start,
-                                  children: [
-                                    _t(
-                                      _billLabels.bankDetails,
-                                      style: pw.TextStyle(
-                                        fontSize: 9,
-                                        fontWeight: pw.FontWeight.bold,
-                                        color: accentColor,
-                                      ),
-                                    ),
-                                    pw.SizedBox(height: 4),
-                                    if (shopDetails.bankName != null &&
-                                        shopDetails.bankName!.isNotEmpty)
-                                      _t(
-                                        shopDetails.bankName!,
-                                        style: pw.TextStyle(
-                                          fontSize: 8,
-                                          fontWeight: pw.FontWeight.bold,
-                                        ),
-                                      ),
-                                    if (shopDetails.accountHolderName != null &&
-                                        shopDetails
-                                            .accountHolderName!
-                                            .isNotEmpty)
-                                      pw.Row(
-                                        children: [
-                                          _t(
-                                            _billLabels.acNamePrefix,
-                                            style: const pw.TextStyle(
-                                              fontSize: 8,
-                                            ),
-                                          ),
-                                          pw.Expanded(
-                                            child: _t(
-                                              shopDetails.accountHolderName!,
-                                              style: const pw.TextStyle(
-                                                fontSize: 8,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    if (shopDetails.accountNumber != null &&
-                                        shopDetails.accountNumber!.isNotEmpty)
-                                      _t(
-                                        '${_billLabels.acNoPrefix}${shopDetails.accountNumber}',
-                                        style: const pw.TextStyle(fontSize: 8),
-                                      ),
-                                    if (shopDetails.ifscCode != null &&
-                                        shopDetails.ifscCode!.isNotEmpty)
-                                      _t(
-                                        '${_billLabels.ifscPrefix}${shopDetails.ifscCode}',
-                                        style: const pw.TextStyle(fontSize: 8),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    // Right: Signatures
-                    pw.Expanded(
-                      flex: 4,
-                      child: pw.Row(
-                        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: pw.CrossAxisAlignment.end,
-                        children: [
-                          // Customer Signature
-                          pw.Column(
-                            crossAxisAlignment: pw.CrossAxisAlignment.center,
-                            children: [
-                              pw.SizedBox(height: 25),
-                              pw.Container(
-                                width: 90,
-                                decoration: pw.BoxDecoration(
-                                  border: pw.Border(
-                                    bottom: pw.BorderSide(
-                                      color: PdfColor.fromInt(
-                                        AppTheme.grey.toARGB32(),
-                                      ),
-                                      width: 0.5,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              pw.SizedBox(height: 3),
-                              _t(
-                                _billLabels.customerSignature,
-                                style: const pw.TextStyle(fontSize: 8),
-                              ),
-                            ],
-                          ),
-                          // Authorized Signature
-                          pw.Column(
-                            crossAxisAlignment: pw.CrossAxisAlignment.center,
-                            children: [
-                              pw.Row(
-                                mainAxisSize: pw.MainAxisSize.min,
-                                children: [
-                                  pw.Text(
-                                    'For ',
-                                    style: pw.TextStyle(
-                                      fontSize: 8,
-                                      fontWeight: pw.FontWeight.bold,
-                                    ),
-                                  ),
-                                  _t(
-                                    shopDetails.shopName.isNotEmpty
-                                        ? shopDetails.shopName.toUpperCase()
-                                        : 'STORE',
-                                    style: pw.TextStyle(
-                                      fontSize: 8,
-                                      fontWeight: pw.FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              pw.SizedBox(height: 3),
-                              if (shopDetails.signatureBase64 != null &&
-                                  shopDetails.signatureBase64!.isNotEmpty)
-                                pw.Container(
-                                  width: 70,
-                                  height: 30,
-                                  child: pw.Image(
-                                    pw.MemoryImage(
-                                      base64Decode(
-                                        shopDetails.signatureBase64!,
-                                      ),
-                                    ),
-                                    fit: pw.BoxFit.contain,
-                                  ),
-                                )
-                              else
-                                pw.SizedBox(height: 20),
-                              pw.Container(
-                                width: 90,
-                                decoration: pw.BoxDecoration(
-                                  border: pw.Border(
-                                    bottom: pw.BorderSide(
-                                      color: PdfColor.fromInt(
-                                        AppTheme.grey.toARGB32(),
-                                      ),
-                                      width: 0.5,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              pw.SizedBox(height: 3),
-                              _t(
-                                _billLabels.authorizedSignatory,
-                                style: const pw.TextStyle(fontSize: 8),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-        ReportBrandingFooter.build(),
-      ],
-    );
+      ),
+    ];
   }
 
   // Helper for info line in customer/invoice section
@@ -1328,11 +1195,7 @@ class PdfBillService {
   }) {
     return pw.Container(
       padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-      child: pw.Text(
-        text,
-        style: const pw.TextStyle(fontSize: 8),
-        textAlign: align,
-      ),
+      child: _t(text, style: const pw.TextStyle(fontSize: 8), textAlign: align),
     );
   }
 
@@ -1579,7 +1442,7 @@ class PdfBillService {
             case 'product_name':
               return pw.Padding(
                 padding: const pw.EdgeInsets.all(4),
-                child: pw.Text(
+                child: _t(
                   charge.label,
                   style: pw.TextStyle(
                     fontSize: 9,
@@ -2215,16 +2078,6 @@ class PdfBillService {
   }) async {
     final billId = billData.billNumber;
 
-    // Prevent concurrent PDF generation for the same bill
-    if (_generatingBills.contains(billId)) {
-      debugPrint(
-        '[PdfBillService] PDF generation already in progress for bill: $billId',
-      );
-      throw Exception('PDF generation already in progress for this bill');
-    }
-
-    _generatingBills.add(billId);
-
     try {
       debugPrint('[PdfBillService] savePdfToFile started for bill: $billId');
 
@@ -2250,8 +2103,9 @@ class PdfBillService {
       final dir = await getApplicationDocumentsDirectory();
       debugPrint('[PdfBillService] Directory: ${dir.path}');
 
-      // Create a unique filename to avoid conflicts
-      final timestamp = DateTime.now().millisecondsSinceEpoch;
+      // Unique per call: a retry may overlap a job that is still running.
+      final timestamp =
+          '${DateTime.now().millisecondsSinceEpoch}_${_fileCounter++}';
       final prefix = billData.isQuotation ? 'quotation' : 'bill';
       final fileName =
           '${prefix}_${billData.billNumber.replaceAll('/', '_')}_$timestamp.pdf';
@@ -2285,8 +2139,6 @@ class PdfBillService {
       debugPrint('[PdfBillService] ERROR in savePdfToFile: $e');
       debugPrint('[PdfBillService] Stack trace: $stack');
       rethrow;
-    } finally {
-      _generatingBills.remove(billId);
     }
   }
 

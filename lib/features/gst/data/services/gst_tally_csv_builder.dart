@@ -1,3 +1,4 @@
+import '../../domain/gst_ca_workings.dart';
 import '../../domain/gst_tally_models.dart';
 import 'gst_tally_pdf_builder.dart';
 
@@ -41,10 +42,25 @@ class GstTallyCsvBuilder {
         GstTallyPdfBuilder.formatDate(report.gstr3bDueDate),
       ]);
       row([
+        'File GSTR-1 by',
+        GstTallyPdfBuilder.formatDate(GstTallyPdfBuilder.gstr1DueDate(report)),
+      ]);
+      row(['Total sales in this period', n(report.totalSalesPaise)]);
+      row(['GST collected on sales', n(report.outputTax.totalGstPaise)]);
+      row([
         'ITC balance carried forward',
         n(report.carryForward.totalGstPaise),
       ]);
       blank();
+
+      final points = GstCaWorkings.points(report, money: (p) => 'Rs. ${n(p)}');
+      if (points.isNotEmpty) {
+        row([GstCaWorkings.pointsTitle]);
+        for (final p in points) {
+          row([p]);
+        }
+        blank();
+      }
 
       final o = report.outputTax;
       final used = GstTallyPdfBuilder.itcUsedAgainstOutput(report);
@@ -60,14 +76,16 @@ class GstTallyCsvBuilder {
         'IGST',
         'Total GST',
       ]);
-      row([
-        'Sales (outward supplies)',
-        n(o.taxablePaise),
-        n(o.cgstPaise),
-        n(o.sgstPaise),
-        n(o.igstPaise),
-        n(o.totalGstPaise),
-      ]);
+      for (final (label, m) in GstTallyPdfBuilder.outputRows(report)) {
+        row([
+          label,
+          n(m.taxablePaise),
+          n(m.cgstPaise),
+          n(m.sgstPaise),
+          n(m.igstPaise),
+          n(m.totalGstPaise),
+        ]);
+      }
       blank();
 
       row([GstTallyPdfBuilder.section2]);
@@ -139,7 +157,9 @@ class GstTallyCsvBuilder {
 
       row([GstTallyPdfBuilder.section4]);
       row(['Particulars', 'Amount (Rs)']);
-      row(['Sales (excluding GST)', n(o.taxablePaise)]);
+      for (final (label, paise) in GstTallyPdfBuilder.incomeRows(report)) {
+        row([label, n(paise)]);
+      }
       row([
         'Less: Purchases (stock cost, incl. GST not claimed)',
         n(report.purchaseCostPaise),
@@ -165,10 +185,7 @@ class GstTallyCsvBuilder {
         n(report.employeeDeductionsPaise),
       ]);
       row(['Net pay to employees', n(report.netPayPaise)]);
-      row([
-        'Employer PF and ESI contribution',
-        n(report.employerPfEsiPaise),
-      ]);
+      row(['Employer PF and ESI contribution', n(report.employerPfEsiPaise)]);
       row(['Total salary cost to shop', n(report.salaryCostToShopPaise)]);
       row(['Employee salary entries', report.salaryEntryCount]);
       blank();
@@ -181,6 +198,19 @@ class GstTallyCsvBuilder {
       blank();
     }
 
+    for (final t in GstCaWorkings.tables(
+      report,
+      rate: GstTallyPdfBuilder.formatRate,
+    )) {
+      row([t.title]);
+      row(t.headers);
+      for (final cells in t.rows) {
+        row([for (final c in cells) c is int ? n(c) : c]);
+      }
+      if (t.footnote != null) row([t.footnote]);
+      blank();
+    }
+
     row([GstTallyPdfBuilder.annexureTitle]);
     blank();
 
@@ -190,36 +220,51 @@ class GstTallyCsvBuilder {
       'Date',
       'Invoice',
       'Customer',
+      'Customer GSTIN',
       'Type',
       'Taxable (Rs)',
       'Rate (%)',
       'CGST',
       'SGST',
       'IGST',
+      'Other charges (Rs)',
       'Total (Rs)',
     ]);
-    var sTax = 0, sC = 0, sS = 0, sI = 0, sT = 0;
-    for (final s in report.sales) {
-      sTax += s.taxablePaise;
-      sC += s.cgstPaise;
-      sS += s.sgstPaise;
-      sI += s.igstPaise;
-      sT += s.totalPaise;
+    for (final s in report.allSales) {
       row([
         GstTallyPdfBuilder.formatShortDate(s.date),
         s.invoiceNumber,
         s.customerName,
+        s.customerGstin ?? '',
         s.isInterstate ? 'Other State' : 'Same State',
         n(s.taxablePaise),
-        GstTallyPdfBuilder.formatRate(s.ratePercent),
+        GstTallyPdfBuilder.saleRate(s),
         n(s.cgstPaise),
         n(s.sgstPaise),
         n(s.igstPaise),
-        n(s.totalPaise),
+        n(s.billPaise - s.totalPaise),
+        n(s.billPaise),
       ]);
     }
-    if (report.sales.isNotEmpty) {
-      row(['Total', '', '', '', n(sTax), '', n(sC), n(sS), n(sI), n(sT)]);
+    if (report.allSales.isNotEmpty) {
+      for (final (label, l) in GstTallyPdfBuilder.saleTotals(report)) {
+        String sum(int Function(GstTallySaleLine) f) =>
+            n(l.fold(0, (t, s) => t + f(s)));
+        row([
+          label,
+          '${l.length} bills',
+          '',
+          '',
+          '',
+          sum((s) => s.taxablePaise),
+          '',
+          sum((s) => s.cgstPaise),
+          sum((s) => s.sgstPaise),
+          sum((s) => s.igstPaise),
+          sum((s) => s.billPaise - s.totalPaise),
+          sum((s) => s.billPaise),
+        ]);
+      }
     } else {
       row(['No sales in this period.']);
     }
@@ -231,35 +276,53 @@ class GstTallyCsvBuilder {
       'Date',
       'Bill',
       'Supplier',
+      'Supplier GSTIN',
       'Type',
       'Taxable (Rs)',
       'Rate (%)',
       'CGST',
       'SGST',
       'IGST',
+      'Total (Rs)',
       'ITC?',
     ]);
-    var pTax = 0, pC = 0, pS = 0, pI = 0;
-    for (final p in report.purchases) {
+    var pTax = 0, pC = 0, pS = 0, pI = 0, pT = 0;
+    for (final p in report.allPurchases) {
       pTax += p.taxablePaise;
       pC += p.cgstPaise;
       pS += p.sgstPaise;
       pI += p.igstPaise;
+      pT += p.invoiceTotalPaise;
       row([
         GstTallyPdfBuilder.formatShortDate(p.date),
         p.billNumber,
         p.supplierName,
-        p.isInterstate ? 'Other State' : 'Same State',
+        p.supplierGstin ?? '',
+        GstTallyPdfBuilder.purchaseType(p),
         n(p.taxablePaise),
-        GstTallyPdfBuilder.formatRate(p.ratePercent),
+        GstTallyPdfBuilder.purchaseRate(p),
         n(p.cgstPaise),
         n(p.sgstPaise),
         n(p.igstPaise),
+        n(p.invoiceTotalPaise),
         p.claimItc ? 'Yes' : 'No',
       ]);
     }
-    if (report.purchases.isNotEmpty) {
-      row(['Total', '', '', '', n(pTax), '', n(pC), n(pS), n(pI), '']);
+    if (report.allPurchases.isNotEmpty) {
+      row([
+        'Total',
+        '',
+        '',
+        '',
+        '',
+        n(pTax),
+        '',
+        n(pC),
+        n(pS),
+        n(pI),
+        n(pT),
+        '',
+      ]);
     } else {
       row(['No purchases in this period.']);
     }
@@ -335,17 +398,7 @@ class GstTallyCsvBuilder {
       ]);
     }
     if (report.salaries.isNotEmpty) {
-      row([
-        'Total',
-        '',
-        n(g),
-        n(pf),
-        n(esi),
-        n(tds),
-        n(net),
-        n(er),
-        n(cost),
-      ]);
+      row(['Total', '', n(g), n(pf), n(esi), n(tds), n(net), n(er), n(cost)]);
     } else {
       row(['No salary slips in this period.']);
     }
@@ -360,15 +413,17 @@ class GstTallyCsvBuilder {
   }
 
   static String _csvRow(List<Object?> cells) {
-    return cells.map((c) {
-      final s = c?.toString() ?? '';
-      if (s.contains(',') ||
-          s.contains('"') ||
-          s.contains('\n') ||
-          s.contains('\r')) {
-        return '"${s.replaceAll('"', '""')}"';
-      }
-      return s;
-    }).join(',');
+    return cells
+        .map((c) {
+          final s = c?.toString() ?? '';
+          if (s.contains(',') ||
+              s.contains('"') ||
+              s.contains('\n') ||
+              s.contains('\r')) {
+            return '"${s.replaceAll('"', '""')}"';
+          }
+          return s;
+        })
+        .join(',');
   }
 }

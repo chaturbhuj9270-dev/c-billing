@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -200,7 +201,8 @@ class BillReportSettingsService {
                 '[BillReportSettings] Keeping newer local cache '
                 '(local=${local.updatedAtMs}, remote=$remoteUpdatedAtMs)',
               );
-              await _saveToFirestore();
+              // Offline, a Firestore write only completes once back online.
+              unawaited(_saveToFirestore());
               return;
             }
 
@@ -237,7 +239,7 @@ class BillReportSettingsService {
         );
         // First login after local-only era: promote cache to cloud.
         if (docRef != null) {
-          await _saveToFirestore();
+          unawaited(_saveToFirestore());
         }
       } else {
         _columns = _defaultColumns

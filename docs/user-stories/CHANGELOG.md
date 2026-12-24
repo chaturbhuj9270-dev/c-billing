@@ -1,5 +1,37 @@
 # Changelog
 
+## 2026-12-24 (UPDATE, GST report and My GST)
+
+- Reason: a shop with sales saw "No sales in this period", because bills saved without GST were left out. My GST and the GST report now count every bill and contain workings for the returns. More prints use the quick loading of shop details, and the drug licence label is readable in Marathi and Hindi.
+- Added: US-GST-001, US-GST-002, US-GST-003, US-GST-004, US-GST-005, US-GST-006, US-GST-007, US-GST-008, US-GST-009, US-GST-010
+- Updated: US-PRNT-003, US-PRNT-006
+- Removed: none
+- Questions: Q-032 and Q-034 resolved, Q-035 to Q-039 added
+
+## 2026-12-24 (UPDATE, bill PDFs: speed, pages and shop details)
+
+- Reason: bill PDFs were slow, a bill longer than one A4 page came out blank, and a slow connection gave an error or a bill without the shop's details.
+- Added: US-PRNT-005, US-PRNT-006, US-PRNT-007
+- Updated: US-PRNT-002, US-PRNT-003 (new title)
+- Removed: none
+- Questions added: Q-032, Q-033, Q-034
+
+## 2026-12-24 (UPDATE, GST on the POS receipt of orders)
+
+- Reason: the POS receipt of an event or sales order showed GST that is inside the prices as added on top (Q-030). The subtotal now also contains the service charges.
+- Added: none
+- Updated: US-PRNT-002
+- Removed: none
+- Questions: Q-030 resolved, Q-031 added
+
+## 2026-12-24 (UPDATE, POS receipt, Theme drawer and Reset)
+
+- Reason: the POS receipt has a new layout, Theme opens as a drawer with a preview, and Reset in the price window of a bill line uses the price of the unit on the line.
+- Added: US-PRNT-002, US-PRNT-003, US-PRNT-004, US-CORE-002, US-CORE-003
+- Updated: US-PRNT-001, US-CORE-001, US-BILL-010
+- Removed: none
+- Questions: Q-024 resolved, Q-018 partly resolved, Q-027 to Q-030 added
+
 ## 2026-12-24 (UPDATE, sale price for every unit)
 
 - Reason: with Box > Pack > Ampoule, Add Purchase asked no sale price for Pack. Every middle unit can now have its own price, used in bills, quotations and barcode labels.

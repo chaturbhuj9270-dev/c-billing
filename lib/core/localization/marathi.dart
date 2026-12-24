@@ -1697,11 +1697,11 @@ class MarathiLocalization {
   static const String gstThisFy = 'पूर्ण वर्ष';
   static const String gstAuditChecks = 'फायलिंगपूर्वी दुरुस्त करा';
   static const String gstAllChecksPassed = 'या कालावधीसाठी सर्व तयार दिसते';
-  static const String gstNoRecordsInPeriod = 'या कालावधीत अजून GST बिल नाहीत';
+  static const String gstNoRecordsInPeriod = 'या कालावधीत अजून बिले नाहीत';
   static const String gstEmptyPeriodHint =
-      'या कालावधीत कोणतीही GST विक्री, खरेदी, खर्च किंवा पगार नाही. बिले दुसऱ्या महिन्यात असतील तर Month, Last month किंवा 3 months वापरा.';
+      'या कालावधीत विक्री, खरेदी, खर्च किंवा पगार नाही. बिले दुसऱ्या महिन्यात असतील तर महिना, मागील महिना किंवा ३ महिने वापरा.';
   static const String gstNonGstOnlyHint =
-      'या कालावधीतील काही बिले GSTशिवाय सेव्ह आहेत, म्हणून ती या GST अहवालात नाहीत.';
+      'या कालावधीतील बिले GST शिवाय सेव्ह आहेत.';
   static const String gstExportNilTitle = 'NIL अहवाल निर्यात करायचा?';
   static const String gstExportNilBody =
       'या कालावधीत GST क्रियाकलाप नाही. तरीही CA साठी NIL (शून्य) अहवाल पाठवायचा?';
@@ -1723,6 +1723,40 @@ class MarathiLocalization {
 
 
   // GST UI copy
+  static const String gstWithGst =
+      'GST सह';
+  static const String gstWithoutGst =
+      'GST शिवाय';
+  static const String gstAllBills =
+      'सर्व बिले';
+  static const String gstTotalSales =
+      'एकूण विक्री';
+  static const String gstSalesAndPurchases =
+      'विक्री आणि खरेदी';
+  static const String gstCreditUsed =
+      'वापरलेले GST क्रेडिट (खरेदी आणि खर्चावर भरलेले)';
+  static const String gstNoGstNoteTitle =
+      '{amount} ची {count} बिले GST शिवाय आहेत';
+  static const String gstNoGstNoteBody =
+      'ती तुमच्या एकूण विक्रीत आहेत, पण त्यांवर कर मोजलेला नाही. हा माल करपात्र असेल तर GST भरावा लागू शकतो. तुमच्या CA ला विचारा. नवीन बिलांसाठी बिल सेटिंग्जमध्ये GST चालू करा.';
+  static const String gstSeeTheseBills =
+      'ही बिले पहा';
+  static const String gstExplainNoGstBills =
+      'या कालावधीतील कोणत्याही विक्री बिलात GST नाही, म्हणून येथे GST मोजलेला नाही.';
+  static const String gstFileSalesBy =
+      'GSTR-1 (विक्री यादी) दाखल करा';
+  static const String gstFileCmp08By =
+      'CMP-08 दाखल करा';
+  static const String gstCompositionTax =
+      'व्यापाऱ्यांसाठी 1% कर: {tax} ({half} CGST + {half} SGST). रेस्टॉरंट आणि सेवा देणाऱ्यांचा दर वेगळा असतो. तुमच्या CA ला विचारा.';
+  static const String gstBusinessCustomers =
+      'GST क्रमांक असलेले';
+  static const String gstOtherCustomers =
+      'इतर ग्राहक';
+  static const String gstNoBillsHere =
+      'येथे बिले नाहीत';
+  static const String gstMixedRates =
+      'वेगवेगळे दर';
   static const String gstCustom = 'कस्टम';
   static const String gstSales = 'विक्री';
   static const String gstPurchases = 'खरेदी';

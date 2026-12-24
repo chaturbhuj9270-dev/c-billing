@@ -5,6 +5,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import '../../../../core/printing/indic_pdf_text.dart';
 import '../../../../core/printing/report_branding_footer.dart';
+import '../../domain/gst_ca_workings.dart';
 import '../../domain/gst_tally_models.dart';
 
 /// "GST Report - Shop Summary" A4 PDF for the shop owner and CA,
@@ -99,6 +100,62 @@ class GstTallyPdfBuilder {
       ? '${rate.toInt()}%'
       : '${rate.toStringAsFixed(2)}%';
 
+  /// GSTR-1 is due on the 11th of the month after the period.
+  static DateTime gstr1DueDate(GstTallyReport r) =>
+      DateTime(r.to.year, r.to.month + 1, 11);
+
+  /// "No GST" for a bill saved without GST; "Mixed" when its items have
+  /// different rates (the split is in the rate and HSN tables).
+  static String saleRate(GstTallySaleLine s) => !s.gstCharged
+      ? 'No GST'
+      : s.hasMixedRates
+      ? 'Mixed'
+      : formatRate(s.taxParts.first.ratePercent);
+
+  static String purchaseType(GstTallyPurchaseLine p) => p.isReturn
+      ? 'Returned'
+      : p.isInterstate
+      ? 'Other State'
+      : 'Same State';
+
+  static String purchaseRate(GstTallyPurchaseLine p) =>
+      p.gstCharged ? formatRate(p.ratePercent) : 'No GST';
+
+  /// Rows of section 1: GST sales, then what was billed without GST.
+  static List<(String, MoneyHeads)> outputRows(GstTallyReport r) {
+    if (r.nonGstSales.isEmpty) {
+      return [('Sales (outward supplies)', r.outputTax)];
+    }
+    final without = MoneyHeads(taxablePaise: r.income.nonGstSalesPaise);
+    return [
+      ('Sales (outward supplies) with GST', r.outputTax),
+      ('Sales billed without GST', without),
+      ('Total sales', r.outputTax + without),
+    ];
+  }
+
+  /// Rows of section 4 before the costs.
+  static List<(String, int)> incomeRows(GstTallyReport r) => [
+    ('Sales (excluding GST)', r.income.gstSalesPaise),
+    if (r.income.nonGstSalesPaise != 0)
+      ('Add: Sales billed without GST', r.income.nonGstSalesPaise),
+    if (r.income.otherChargesPaise != 0)
+      (
+        'Add: Other charges collected and round off',
+        r.income.otherChargesPaise,
+      ),
+  ];
+
+  /// Totals under the sales register: GST bills, bills without GST, all.
+  static List<(String, List<GstTallySaleLine>)> saleTotals(GstTallyReport r) =>
+      [
+        if (!r.isComposition && r.nonGstSales.isNotEmpty) ...[
+          ('With GST', r.sales),
+          ('Without GST', r.nonGstSales),
+        ],
+        ('Total', r.allSales),
+      ];
+
   /// ITC used per output head (output tax minus cash payable), as shown in
   /// section 3. Totals equal the credit-head ITC used.
   static MoneyHeads itcUsedAgainstOutput(GstTallyReport r) => MoneyHeads(
@@ -140,16 +197,23 @@ class GstTallyPdfBuilder {
     final periodText = '${formatDate(report.from)} to ${formatDate(report.to)}';
 
     final indic = IndicPdfTextCache();
-    await indic.warm([
-      shop,
-      // Meta row paints the full composite; warm it so Marathi shop names
-      // do not fall through to Helvetica / strip in Expanded cells.
-      'Shop name: $shop',
-      for (final s in report.sales) s.customerName,
-      for (final p in report.purchases) p.supplierName,
-      for (final e in report.expenses) ...[e.category, e.description],
-      for (final s in report.salaries) s.employeeName,
-    ], fontSize: 8, fontSizes: const [8, 9.5, 11]);
+    await indic.warm(
+      [
+        shop,
+        // Meta row paints the full composite; warm it so Marathi shop names
+        // do not fall through to Helvetica / strip in Expanded cells.
+        'Shop name: $shop',
+        for (final s in report.allSales) ...[
+          s.customerName,
+          for (final p in s.parts) ...[p.description, p.unit],
+        ],
+        for (final p in report.allPurchases) p.supplierName,
+        for (final e in report.expenses) ...[e.category, e.description],
+        for (final s in report.salaries) s.employeeName,
+      ],
+      fontSize: 8,
+      fontSizes: const [8, 9.5, 11],
+    );
     _activeIndic = indic;
 
     const metaStyle = pw.TextStyle(fontSize: 9.5);
@@ -213,6 +277,45 @@ class GstTallyPdfBuilder {
       _highlightBox(report, money),
     ];
 
+    final points = GstCaWorkings.points(report, money: money);
+    if (points.isNotEmpty) {
+      content.addAll([
+        pw.SizedBox(height: 8),
+        _keepTogether(_pointsBox(points)),
+      ]);
+    }
+
+    // The CA tables share their rows with the Excel file.
+    pw.Widget caTable(GstReportTable t) {
+      final table = _table(
+        headers: t.headers,
+        widths: {
+          for (final (i, w) in t.widths.indexed) i: pw.FlexColumnWidth(w),
+        },
+        rows: [
+          for (final row in t.rows)
+            [for (final c in row) c is int ? n(c) : '$c'],
+        ],
+        highlightRows: t.highlightRows,
+        leftAligned: t.leftAligned,
+        fontSize: t.headers.length > 7 ? 7.5 : 8.5,
+      );
+      return pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+        children: [
+          table,
+          if (t.footnote != null)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(top: 2),
+              child: pw.Text(
+                t.footnote!,
+                style: const pw.TextStyle(fontSize: 7.5, color: _muted),
+              ),
+            ),
+        ],
+      );
+    }
+
     if (!report.isComposition) {
       final taxHeaders = [
         'Particulars',
@@ -245,7 +348,11 @@ class GstTallyPdfBuilder {
           _table(
             headers: taxHeaders,
             widths: taxWidths,
-            rows: [headsRow('Sales (outward supplies)', o)],
+            rows: [
+              for (final (label, heads) in outputRows(report))
+                headsRow(label, heads),
+            ],
+            highlightRows: report.nonGstSales.isEmpty ? const {} : const {2},
           ),
         ),
         section(
@@ -310,7 +417,8 @@ class GstTallyPdfBuilder {
           _amountTable(
             rs: rs,
             rows: [
-              ['Sales (excluding GST)', n(o.taxablePaise)],
+              for (final (label, paise) in incomeRows(report))
+                [label, n(paise)],
               [
                 'Less: Purchases (stock cost, incl. GST not claimed)',
                 n(report.purchaseCostPaise),
@@ -327,7 +435,7 @@ class GstTallyPdfBuilder {
                 '${report.profitPercentOfSales.toStringAsFixed(1)}%',
               ],
             ],
-            highlightRows: const {5},
+            highlightRows: {incomeRows(report).length + 4},
           ),
         ),
         section(
@@ -362,6 +470,18 @@ class GstTallyPdfBuilder {
           ),
         ),
       ]);
+    }
+
+    for (final t in GstCaWorkings.tables(report, rate: formatRate)) {
+      if (t.rows.length <= 20) {
+        content.add(section(t.title, caTable(t)));
+      } else {
+        // A long HSN list must be able to continue on the next page.
+        content.addAll([
+          sectionBar(t.title),
+          ...(caTable(t) as pw.Column).children,
+        ]);
+      }
     }
 
     content.addAll([
@@ -405,9 +525,8 @@ class GstTallyPdfBuilder {
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.fromLTRB(28, 26, 28, 26),
-        header: (ctx) => ReportBrandingFooter.withTopRightMark(
-          pw.SizedBox(height: 0),
-        ),
+        header: (ctx) =>
+            ReportBrandingFooter.withTopRightMark(pw.SizedBox(height: 0)),
         footer: (ctx) => ReportBrandingFooter.below(
           pw.Padding(
             padding: const pw.EdgeInsets.only(top: 8),
@@ -497,14 +616,32 @@ class GstTallyPdfBuilder {
               ],
             ),
             pw.SizedBox(height: 4),
-            pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                pw.Text('File GSTR-3B and pay by', style: lineStyle),
-                pw.Text(formatDate(report.gstr3bDueDate), style: lineStyle),
-              ],
-            ),
-            pw.SizedBox(height: 5),
+            for (final (label, value) in [
+              (
+                'CGST + SGST + IGST to pay',
+                '${money(report.netPayable.cgstPaise)} + '
+                    '${money(report.netPayable.sgstPaise)} + '
+                    '${money(report.netPayable.igstPaise)}',
+              ),
+              ('File GSTR-3B and pay by', formatDate(report.gstr3bDueDate)),
+              ('File GSTR-1 by', formatDate(gstr1DueDate(report))),
+              ('Total sales in this period', money(report.totalSalesPaise)),
+              ('GST collected on sales', money(report.outputTax.totalGstPaise)),
+              (
+                'Less: ITC used',
+                money(itcUsedAgainstOutput(report).totalGstPaise),
+              ),
+            ])
+              pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 3),
+                child: pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Text(label, style: lineStyle),
+                    pw.Text(value, style: lineStyle),
+                  ],
+                ),
+              ),
             pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
@@ -530,6 +667,33 @@ class GstTallyPdfBuilder {
       ),
     );
   }
+
+  static pw.Widget _pointsBox(List<String> points) => pw.Container(
+    width: double.infinity,
+    padding: const pw.EdgeInsets.fromLTRB(10, 7, 10, 6),
+    decoration: pw.BoxDecoration(
+      color: PdfColor.fromHex('#FFF6E0'),
+      border: pw.Border.all(color: PdfColor.fromHex('#D9A021'), width: 1),
+    ),
+    child: pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Text(
+          GstCaWorkings.pointsTitle,
+          style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold),
+        ),
+        pw.SizedBox(height: 3),
+        for (final (i, p) in points.indexed)
+          pw.Padding(
+            padding: const pw.EdgeInsets.only(bottom: 2),
+            child: pw.Text(
+              '${i + 1}. $p',
+              style: const pw.TextStyle(fontSize: 8.5),
+            ),
+          ),
+      ],
+    ),
+  );
 
   static pw.Widget _amountTable({
     required String rs,
@@ -608,42 +772,47 @@ class GstTallyPdfBuilder {
     pw.Widget Function(String) bar,
     pw.Widget Function(String) empty,
   ) {
-    if (r.sales.isEmpty) {
+    final sales = r.allSales;
+    if (sales.isEmpty) {
       return [bar(registerSales), empty('No sales in this period.')];
     }
-    var taxable = 0, cgst = 0, sgst = 0, igst = 0, total = 0;
-    final rows = <List<String>>[];
-    for (final s in r.sales) {
-      taxable += s.taxablePaise;
-      cgst += s.cgstPaise;
-      sgst += s.sgstPaise;
-      igst += s.igstPaise;
-      total += s.totalPaise;
-      rows.add([
-        formatShortDate(s.date),
-        s.invoiceNumber,
-        s.customerName,
-        s.isInterstate ? 'Other State' : 'Same State',
-        formatPaise(s.taxablePaise),
-        formatRate(s.ratePercent),
-        formatPaise(s.cgstPaise),
-        formatPaise(s.sgstPaise),
-        formatPaise(s.igstPaise),
-        formatPaise(s.totalPaise),
-      ]);
-    }
-    rows.add([
-      'Total',
-      '',
-      '',
-      '',
-      formatPaise(taxable),
-      '',
-      formatPaise(cgst),
-      formatPaise(sgst),
-      formatPaise(igst),
-      formatPaise(total),
-    ]);
+    // Only shown when a bill has such amounts, so each row still adds up.
+    final showOther = sales.any((s) => s.billPaise != s.totalPaise);
+    int sum(List<GstTallySaleLine> l, int Function(GstTallySaleLine) f) =>
+        l.fold(0, (t, s) => t + f(s));
+    final totals = saleTotals(r);
+    final rows = <List<String>>[
+      for (final s in sales)
+        [
+          formatShortDate(s.date),
+          s.invoiceNumber,
+          s.isB2b
+              ? '${s.customerName}\nGSTIN ${s.customerGstin}'
+              : s.customerName,
+          s.isInterstate ? 'Other State' : 'Same State',
+          formatPaise(s.taxablePaise),
+          saleRate(s),
+          formatPaise(s.cgstPaise),
+          formatPaise(s.sgstPaise),
+          formatPaise(s.igstPaise),
+          if (showOther) formatPaise(s.billPaise - s.totalPaise),
+          formatPaise(s.billPaise),
+        ],
+      for (final (label, l) in totals)
+        [
+          label,
+          '${l.length} bills',
+          '',
+          '',
+          formatPaise(sum(l, (s) => s.taxablePaise)),
+          '',
+          formatPaise(sum(l, (s) => s.cgstPaise)),
+          formatPaise(sum(l, (s) => s.sgstPaise)),
+          formatPaise(sum(l, (s) => s.igstPaise)),
+          if (showOther) formatPaise(sum(l, (s) => s.billPaise - s.totalPaise)),
+          formatPaise(sum(l, (s) => s.billPaise)),
+        ],
+    ];
     return [
       bar(registerSales),
       _table(
@@ -657,24 +826,26 @@ class GstTallyPdfBuilder {
           'CGST',
           'SGST',
           'IGST',
+          if (showOther) 'Other',
           'Total ($rs)',
         ],
-        widths: const {
-          0: pw.FlexColumnWidth(1.25),
-          1: pw.FlexColumnWidth(1.0),
-          2: pw.FlexColumnWidth(2.0),
-          3: pw.FlexColumnWidth(1.3),
-          4: pw.FlexColumnWidth(1.5),
-          5: pw.FlexColumnWidth(0.8),
-          6: pw.FlexColumnWidth(1.2),
-          7: pw.FlexColumnWidth(1.2),
-          8: pw.FlexColumnWidth(1.2),
-          9: pw.FlexColumnWidth(1.5),
+        widths: {
+          0: const pw.FlexColumnWidth(1.3),
+          1: const pw.FlexColumnWidth(1.3),
+          2: const pw.FlexColumnWidth(2.0),
+          3: const pw.FlexColumnWidth(1.0),
+          4: const pw.FlexColumnWidth(1.5),
+          5: const pw.FlexColumnWidth(0.95),
+          6: const pw.FlexColumnWidth(1.2),
+          7: const pw.FlexColumnWidth(1.2),
+          8: const pw.FlexColumnWidth(1.2),
+          9: pw.FlexColumnWidth(showOther ? 1.1 : 1.5),
+          if (showOther) 10: const pw.FlexColumnWidth(1.5),
         },
         rows: rows,
-        highlightRows: {rows.length - 1},
+        highlightRows: {for (var i = sales.length; i < rows.length; i++) i},
         leftAligned: const {0, 1, 2, 3},
-        fontSize: 7.5,
+        fontSize: showOther ? 7 : 7.5,
       ),
     ];
   }
@@ -685,9 +856,12 @@ class GstTallyPdfBuilder {
     pw.Widget Function(String) bar,
     pw.Widget Function(String) empty,
   ) {
-    if (r.purchases.isEmpty) {
+    final purchases = r.allPurchases;
+    if (purchases.isEmpty) {
       return [bar(registerPurchases), empty('No purchases in this period.')];
     }
+    int sum(int Function(GstTallyPurchaseLine) f) =>
+        purchases.fold(0, (t, p) => t + f(p));
     return [
       bar(registerPurchases),
       _table(
@@ -701,35 +875,57 @@ class GstTallyPdfBuilder {
           'CGST',
           'SGST',
           'IGST',
+          'Total ($rs)',
           'ITC?',
         ],
         widths: const {
-          0: pw.FlexColumnWidth(1.25),
+          0: pw.FlexColumnWidth(1.3),
           1: pw.FlexColumnWidth(1.0),
-          2: pw.FlexColumnWidth(2.2),
-          3: pw.FlexColumnWidth(1.3),
+          2: pw.FlexColumnWidth(2.1),
+          3: pw.FlexColumnWidth(1.15),
           4: pw.FlexColumnWidth(1.5),
-          5: pw.FlexColumnWidth(0.8),
+          5: pw.FlexColumnWidth(0.95),
           6: pw.FlexColumnWidth(1.2),
           7: pw.FlexColumnWidth(1.2),
           8: pw.FlexColumnWidth(1.2),
-          9: pw.FlexColumnWidth(0.8),
+          9: pw.FlexColumnWidth(1.5),
+          10: pw.FlexColumnWidth(0.65),
         },
         rows: [
-          for (final p in r.purchases)
+          for (final p in purchases)
             [
               formatShortDate(p.date),
-              p.billNumber,
-              p.supplierName,
-              p.isInterstate ? 'Other State' : 'Same State',
+              // Record ids are long; the last characters are enough to find it.
+              p.billNumber.length > 10
+                  ? p.billNumber.substring(p.billNumber.length - 6)
+                  : p.billNumber,
+              (p.supplierGstin ?? '').isEmpty
+                  ? p.supplierName
+                  : '${p.supplierName}\nGSTIN ${p.supplierGstin}',
+              purchaseType(p),
               formatPaise(p.taxablePaise),
-              formatRate(p.ratePercent),
+              purchaseRate(p),
               formatPaise(p.cgstPaise),
               formatPaise(p.sgstPaise),
               formatPaise(p.igstPaise),
+              formatPaise(p.invoiceTotalPaise),
               p.claimItc ? 'Yes' : 'No',
             ],
+          [
+            'Total',
+            '',
+            '',
+            '',
+            formatPaise(sum((p) => p.taxablePaise)),
+            '',
+            formatPaise(sum((p) => p.cgstPaise)),
+            formatPaise(sum((p) => p.sgstPaise)),
+            formatPaise(sum((p) => p.igstPaise)),
+            formatPaise(sum((p) => p.invoiceTotalPaise)),
+            '',
+          ],
         ],
+        highlightRows: {purchases.length},
         leftAligned: const {0, 1, 2, 3},
         fontSize: 7.5,
       ),
@@ -780,7 +976,18 @@ class GstTallyPdfBuilder {
               formatPaise(e.totalPaidPaise),
               e.claimItc ? 'Yes' : 'No',
             ],
+          [
+            'Total',
+            '',
+            '',
+            formatPaise(r.expenses.fold(0, (t, e) => t + e.amountPaise)),
+            '',
+            formatPaise(r.expenses.fold(0, (t, e) => t + e.gstPaise)),
+            formatPaise(r.expenses.fold(0, (t, e) => t + e.totalPaidPaise)),
+            '',
+          ],
         ],
+        highlightRows: {r.expenses.length},
         leftAligned: const {0, 1, 2},
         fontSize: 7.5,
       ),

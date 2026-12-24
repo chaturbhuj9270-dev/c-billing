@@ -300,7 +300,7 @@ Future<void> _openPaymentReceiptPreview({
       bill,
       totalDueAmount: bill.pendingAmount > 0 ? bill.pendingAmount : null,
     );
-    final shop = await shopRepository.getShopDetails();
+    final shop = await shopRepository.getShopDetailsForPrint();
     final pdfService = PdfBillService();
     final printPageFormat = await pdfService.resolvePrintPageFormat(printData);
 

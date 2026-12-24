@@ -16,6 +16,15 @@ class GstHomeFigures {
   final double purchasesValue;
   final int purchasesCount;
 
+  /// Cash payable by head. Adds up to [cashPayable].
+  final double cgstPayable;
+  final double sgstPayable;
+  final double igstPayable;
+
+  /// Part of [salesValue] billed without GST.
+  final double nonGstSalesValue;
+  final int nonGstSalesCount;
+
   const GstHomeFigures({
     required this.gstCollected,
     required this.itcAvailable,
@@ -26,9 +35,17 @@ class GstHomeFigures {
     required this.salesCount,
     required this.purchasesValue,
     required this.purchasesCount,
+    this.cgstPayable = 0,
+    this.sgstPayable = 0,
+    this.igstPayable = 0,
+    this.nonGstSalesValue = 0,
+    this.nonGstSalesCount = 0,
   });
 
   bool get hasCashPayable => cashPayable > 0.005;
+
+  double get gstSalesValue => salesValue - nonGstSalesValue;
+  int get gstSalesCount => salesCount - nonGstSalesCount;
 
   static GstHomeFigures resolve(
     GstSummaryReport report,
@@ -38,12 +55,8 @@ class GstHomeFigures {
       : GstHomeFigures.fromSummary(report);
 
   factory GstHomeFigures.fromTally(GstTallyReport t) {
-    var sales = 0;
-    for (final s in t.sales) {
-      sales += s.totalPaise;
-    }
     var purchases = 0;
-    for (final p in t.purchases) {
+    for (final p in t.allPurchases) {
       purchases += p.invoiceTotalPaise;
     }
     return GstHomeFigures(
@@ -51,11 +64,16 @@ class GstHomeFigures {
       itcAvailable: t.totalItc.totalGst,
       itcUsed: t.itcUsed.totalGst,
       cashPayable: t.netPayable.totalGst,
+      cgstPayable: t.netPayable.cgst,
+      sgstPayable: t.netPayable.sgst,
+      igstPayable: t.netPayable.igst,
       carryForward: t.carryForward.totalGst,
-      salesValue: sales / 100.0,
-      salesCount: t.sales.length,
+      salesValue: t.totalSalesPaise / 100.0,
+      salesCount: t.sales.length + t.nonGstSales.length,
+      nonGstSalesValue: t.nonGstSalesPaise / 100.0,
+      nonGstSalesCount: t.nonGstSales.length,
       purchasesValue: purchases / 100.0,
-      purchasesCount: t.purchases.length,
+      purchasesCount: t.allPurchases.where((p) => !p.isReturn).length,
     );
   }
 
@@ -76,6 +94,9 @@ class GstHomeFigures {
       itcAvailable: r.itcTotals.totalTax,
       itcUsed: itcUsed,
       cashPayable: cashPayable,
+      cgstPayable: net.hasNetPayable ? net.cgstPayable : 0,
+      sgstPayable: net.hasNetPayable ? net.sgstPayable : 0,
+      igstPayable: net.hasNetPayable ? net.igstPayable : 0,
       carryForward: net.totalCreditCarryForward,
       salesValue: r.outputTotals.invoiceTotal,
       salesCount: r.gstSalesInvoices,

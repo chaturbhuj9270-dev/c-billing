@@ -4506,7 +4506,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
 
     setState(() => _isPdfLoading = true);
     try {
-      final shop = await ShopRepository().getShopDetails();
+      final shop = await ShopRepository().getShopDetailsForPrint();
       await _pdfService.shareOrderAsPdf(
         order: widget.existingOrder!,
         shopDetails: shop,
@@ -4527,7 +4527,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
 
     setState(() => _isPdfLoading = true);
     try {
-      final shop = await ShopRepository().getShopDetails();
+      final shop = await ShopRepository().getShopDetailsForPrint();
       await _pdfService.printOrder(
         order: widget.existingOrder!,
         shopDetails: shop,

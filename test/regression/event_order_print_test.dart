@@ -1,5 +1,7 @@
 // Regression guard: event / order invoice POS mapping and format setting.
 // Feature: event-order-invoice.
+import 'package:c_billing/features/event_order/domain/entities/event_service_charge.dart';
+import 'package:c_billing/features/billing/domain/entities/bill_tax_settings.dart';
 import 'package:c_billing/features/event_order/data/services/event_order_format_settings.dart';
 import 'package:c_billing/features/event_order/data/services/event_order_pdf_service.dart';
 import 'package:c_billing/features/event_order/domain/entities/event_order.dart';
@@ -62,6 +64,51 @@ void main() {
     final d = svc.createPrintData(e);
     expect(d.pendingAmount, 0);
     expect(d.qrAmountOverride, 0);
+  });
+
+  test('printed lines add up to the total in both GST modes', () {
+    for (final mode in [GstMode.includeGst, GstMode.excludeGst]) {
+      final d = svc.createPrintData(
+        EventOrder(
+          id: 'e3',
+          orderType: OrderType.event,
+          customerName: 'A',
+          customerContact: '1',
+          orderName: 'X',
+          eventDate: _now,
+          eventCharges: 500,
+          serviceCharges: const [
+            EventServiceCharge(id: 'c1', description: 'Transport', amount: 50),
+          ],
+          items: [
+            OrderItem.fromProductData(
+              id: 'i1',
+              productId: 'p1',
+              productName: 'Cake',
+              quantity: 1,
+              rate: 105,
+              cgstPercent: 2.5,
+              sgstPercent: 2.5,
+              gstMode: mode,
+            ),
+          ],
+          totalAmount: 655,
+          advanceAmount: 0,
+          remainingAmount: 655,
+          createdAt: _now,
+          updatedAt: _now,
+        ),
+      );
+      final inclusive = mode == GstMode.includeGst;
+      expect(d.isTaxInclusive, inclusive);
+      expect(d.subtotal, 655);
+      expect(d.cgstPercent, closeTo(2.5, 0.0001));
+      expect(d.taxableAmount, closeTo(inclusive ? 100 : 105, 0.001));
+      expect(
+        d.subtotal + (inclusive ? 0 : d.totalTaxAmount),
+        closeTo(d.grandTotal, 0.001),
+      );
+    }
   });
 
   test('sales order uses Order labels', () {

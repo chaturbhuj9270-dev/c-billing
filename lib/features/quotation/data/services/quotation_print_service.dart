@@ -8,7 +8,6 @@ import '../../../../core/printing/models/print_bill_data.dart';
 import '../../../../core/printing/services/pdf_bill_service.dart';
 import '../../../../core/ui/glassy_toast.dart';
 import '../../../shop/data/repositories/shop_repository.dart';
-import '../../../shop/domain/entities/shop.dart';
 import '../../domain/entities/quotation.dart';
 
 // Builds print/PDF data and preview for quotations (billing layout, quotation tag).
@@ -102,12 +101,7 @@ class QuotationPrintService {
       }
 
       final printData = createPrintData(quotation);
-      final shop = await _shopRepository
-          .getShopDetails(forceRefresh: true)
-          .timeout(
-        const Duration(seconds: 10),
-        onTimeout: () => Shop.empty,
-      );
+      final shop = await _shopRepository.getShopDetailsForPrint();
       final printPageFormat =
           await _pdfService.resolvePrintPageFormat(printData);
 

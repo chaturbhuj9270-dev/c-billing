@@ -14141,6 +14141,193 @@ class AppLocalizations {
     }
   }
 
+  String get gstWithGst {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstWithGst;
+      case 'Marathi':
+        return MarathiLocalization.gstWithGst;
+      default:
+        return EnglishLocalization.gstWithGst;
+    }
+  }
+
+  String get gstWithoutGst {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstWithoutGst;
+      case 'Marathi':
+        return MarathiLocalization.gstWithoutGst;
+      default:
+        return EnglishLocalization.gstWithoutGst;
+    }
+  }
+
+  String get gstAllBills {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstAllBills;
+      case 'Marathi':
+        return MarathiLocalization.gstAllBills;
+      default:
+        return EnglishLocalization.gstAllBills;
+    }
+  }
+
+  String get gstTotalSales {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstTotalSales;
+      case 'Marathi':
+        return MarathiLocalization.gstTotalSales;
+      default:
+        return EnglishLocalization.gstTotalSales;
+    }
+  }
+
+  String get gstSalesAndPurchases {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstSalesAndPurchases;
+      case 'Marathi':
+        return MarathiLocalization.gstSalesAndPurchases;
+      default:
+        return EnglishLocalization.gstSalesAndPurchases;
+    }
+  }
+
+  String get gstCreditUsed {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstCreditUsed;
+      case 'Marathi':
+        return MarathiLocalization.gstCreditUsed;
+      default:
+        return EnglishLocalization.gstCreditUsed;
+    }
+  }
+
+  String get gstNoGstNoteTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstNoGstNoteTitle;
+      case 'Marathi':
+        return MarathiLocalization.gstNoGstNoteTitle;
+      default:
+        return EnglishLocalization.gstNoGstNoteTitle;
+    }
+  }
+
+  String get gstNoGstNoteBody {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstNoGstNoteBody;
+      case 'Marathi':
+        return MarathiLocalization.gstNoGstNoteBody;
+      default:
+        return EnglishLocalization.gstNoGstNoteBody;
+    }
+  }
+
+  String get gstSeeTheseBills {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstSeeTheseBills;
+      case 'Marathi':
+        return MarathiLocalization.gstSeeTheseBills;
+      default:
+        return EnglishLocalization.gstSeeTheseBills;
+    }
+  }
+
+  String get gstExplainNoGstBills {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstExplainNoGstBills;
+      case 'Marathi':
+        return MarathiLocalization.gstExplainNoGstBills;
+      default:
+        return EnglishLocalization.gstExplainNoGstBills;
+    }
+  }
+
+  String get gstFileSalesBy {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstFileSalesBy;
+      case 'Marathi':
+        return MarathiLocalization.gstFileSalesBy;
+      default:
+        return EnglishLocalization.gstFileSalesBy;
+    }
+  }
+
+  String get gstFileCmp08By {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstFileCmp08By;
+      case 'Marathi':
+        return MarathiLocalization.gstFileCmp08By;
+      default:
+        return EnglishLocalization.gstFileCmp08By;
+    }
+  }
+
+  String get gstCompositionTax {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstCompositionTax;
+      case 'Marathi':
+        return MarathiLocalization.gstCompositionTax;
+      default:
+        return EnglishLocalization.gstCompositionTax;
+    }
+  }
+
+  String get gstBusinessCustomers {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstBusinessCustomers;
+      case 'Marathi':
+        return MarathiLocalization.gstBusinessCustomers;
+      default:
+        return EnglishLocalization.gstBusinessCustomers;
+    }
+  }
+
+  String get gstOtherCustomers {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstOtherCustomers;
+      case 'Marathi':
+        return MarathiLocalization.gstOtherCustomers;
+      default:
+        return EnglishLocalization.gstOtherCustomers;
+    }
+  }
+
+  String get gstNoBillsHere {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstNoBillsHere;
+      case 'Marathi':
+        return MarathiLocalization.gstNoBillsHere;
+      default:
+        return EnglishLocalization.gstNoBillsHere;
+    }
+  }
+
+  String get gstMixedRates {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstMixedRates;
+      case 'Marathi':
+        return MarathiLocalization.gstMixedRates;
+      default:
+        return EnglishLocalization.gstMixedRates;
+    }
+  }
+
   String get gstNoRecordsInPeriod {
     switch (languageCode) {
       case 'Hindi':

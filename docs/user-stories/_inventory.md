@@ -19,12 +19,12 @@
 | QUOT | `quotation.md` | Partial | Everything except choosing the unit of a product with nested units | 2026-12-24 |
 | EXPN | `expense.md` | Not started | Everything |  |
 | EMPL | `employee.md` | Not started | Everything |  |
-| GST | `gst.md` | Not started | Everything |  |
+| GST | `gst.md` | Partial | Content of the Tally and GSTR-1 JSON files (`gst_export_service.dart`), the other checks before filing, the HSN tab, `lib/core/gst` | 2026-12-24 |
 | REPT | `reports.md` | Not started | Everything |  |
 | SHOP | `shop.md` | Not started | Everything |  |
 | SYNC | `sync.md` | Not started | Everything |  |
-| PRNT | `printing.md` | Partial | Everything except the Paid and Balance Due lines | 2026-12-23 |
-| CORE | `core.md` | Partial | Everything except choosing the app font | 2026-12-24 |
+| PRNT | `printing.md` | Partial | Everything except the Paid and Balance Due lines, the content of the POS receipt, and the pages, language, shop details and speed of bill PDFs | 2026-12-24 |
+| CORE | `core.md` | Partial | Everything except the Theme drawer | 2026-12-24 |
 | ADMN | `admin-and-website.md` | Not started | Everything |  |
 
 ## AUTH
@@ -111,6 +111,7 @@
 | INV-BILL-044 | Business rule | Step of plus, minus and adding again | `lib/features/billing/presentation/widgets/billing_line_item_widgets.dart` | US-BILL-011 |
 | INV-BILL-045 | Validation | Price above the MRP when adding from Add Items | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-012 |
 | INV-BILL-046 | Validation | Price above the MRP when saving the bill | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-012 |
+| INV-BILL-047 | Button | Reset in the price window of a bill line | `lib/features/billing/presentation/widgets/billing_line_item_widgets.dart` | US-BILL-010 |
 
 ## PRNT
 
@@ -121,16 +122,38 @@
 | INV-PRNT-003 | Export | Paid and Balance Due in the POS and Normal bill PDF | `lib/core/printing/services/pdf_bill_service.dart` | US-PRNT-001 |
 | INV-PRNT-004 | Integration | Paid and Balance Due on a thermal printer | `lib/core/printing/formatters/esc_pos_bill_formatter.dart` | US-PRNT-001 |
 | INV-PRNT-005 | Export | Paid and Balance Due on the POS event and order receipt | `lib/features/event_order/data/services/event_order_pdf_service.dart` | US-PRNT-001 |
+| INV-PRNT-006 | Export | POS receipt PDF: parts and order | `lib/core/printing/services/pdf_bill_service.dart` | US-PRNT-002 |
+| INV-PRNT-007 | Business rule | Title of the receipt | `lib/core/printing/models/print_bill_data.dart` | US-PRNT-002 |
+| INV-PRNT-008 | Business rule | Small line below an item | `lib/core/printing/receipt_item_details.dart` | US-PRNT-002 |
+| INV-PRNT-009 | Calculation | Taxable amount and tax lines | `lib/core/printing/models/print_bill_data.dart` | US-PRNT-002 |
+| INV-PRNT-010 | Integration | Payment QR and bank account on the receipt | `lib/core/printing/services/pdf_bill_service.dart` | US-PRNT-002 |
+| INV-PRNT-011 | Business rule | Receipt labels in the app language | `lib/core/printing/print_bill_labels.dart` | US-PRNT-003 |
+| INV-PRNT-012 | Business rule | Long Marathi and Hindi text continues on the next line | `lib/core/printing/indic_pdf_text.dart` | US-PRNT-003 |
+| INV-PRNT-013 | Integration | Bluetooth receipt | `lib/core/printing/formatters/esc_pos_bill_formatter.dart` | US-PRNT-004 |
+| INV-PRNT-014 | Button | Print in Return Bill | `lib/features/billing/presentation/pages/return_bill_page.dart` | US-PRNT-004 |
+| INV-PRNT-015 | Calculation | Subtotal and tax of an event or sales order on the POS receipt | `lib/features/event_order/data/services/event_order_pdf_service.dart` | US-PRNT-002 |
+| INV-PRNT-016 | Business rule | Long A4 bill and A4 order invoice continue on more pages | `lib/core/printing/a4_invoice_pages.dart` | US-PRNT-005 |
+| INV-PRNT-017 | Business rule | Long POS receipt on A4 paper continues on more pages | `lib/core/printing/services/pdf_bill_service.dart` | US-PRNT-005 |
+| INV-PRNT-018 | Service method | ShopRepository.getShopDetailsForPrint | `lib/features/shop/data/repositories/shop_repository.dart` | US-PRNT-006 |
+| INV-PRNT-019 | Business rule | Logo, signature and QR picture made ready for printing | `lib/core/printing/shop_print_images.dart` | US-PRNT-006 |
+| INV-PRNT-020 | Service method | PdfBillService.savePdfToFile, also for a second try | `lib/core/printing/services/pdf_bill_service.dart` | US-PRNT-007 |
+| INV-PRNT-021 | Business rule | Longest wait for the column settings before printing | `lib/core/printing/services/print_bill_custom_fields_enricher.dart` | US-PRNT-007 |
+| INV-PRNT-022 | Business rule | Sharpness of the PDF preview on the screen | `lib/common_widgets/file_preview_page.dart` | US-PRNT-007 |
 
 ## CORE
 
 | ID | Type | Name | File | Story |
 |---|---|---|---|---|
-| INV-CORE-001 | Setting | Font in the Theme dialog | `lib/features/dashboard/presentation/pages/flyout_menu.dart` | US-CORE-001 |
+| INV-CORE-001 | Setting | Font in the Theme drawer | `lib/features/dashboard/presentation/widgets/theme_sheet.dart` | US-CORE-001 |
 | INV-CORE-002 | Business rule | List of fonts and the default | `lib/core/theme/app_font.dart` | US-CORE-001 |
 | INV-CORE-003 | Service method | ThemeService.setFont | `lib/core/services/theme_service.dart` | US-CORE-001 |
 | INV-CORE-004 | Menu | Font name in the Theme row of the side menu | `lib/core/services/theme_service.dart` | US-CORE-001 |
 | INV-CORE-005 | Business rule | Hindi and Marathi letters stay in Poppins | `lib/core/theme/app_font.dart` | US-CORE-001 |
+| INV-CORE-006 | Dialog | Theme drawer from the side menu | `lib/features/dashboard/presentation/widgets/theme_sheet.dart` | US-CORE-001 |
+| INV-CORE-007 | Business rule | Preview of the choices before applying | `lib/features/dashboard/presentation/widgets/theme_sheet.dart` | US-CORE-001 |
+| INV-CORE-008 | Setting | Light, Dark or System | `lib/features/dashboard/presentation/widgets/theme_sheet.dart` | US-CORE-002 |
+| INV-CORE-009 | Setting | Accent colour | `lib/features/dashboard/presentation/widgets/theme_sheet.dart` | US-CORE-003 |
+| INV-CORE-010 | Dialog | Custom accent colour | `lib/features/dashboard/presentation/widgets/theme_sheet.dart` | US-CORE-003 |
 
 ## PURC
 
@@ -183,3 +206,44 @@
 |---|---|---|---|---|
 | INV-QUOT-001 | Business rule | Units offered and first selected in a quotation | `lib/features/quotation/presentation/widgets/quotation_products_panel.dart` | US-QUOT-001 |
 | INV-QUOT-002 | Calculation | Price per unit in a quotation | `lib/features/quotation/presentation/widgets/quotation_products_panel.dart` | US-QUOT-001 |
+
+## GST
+
+| ID | Type | Name | File | Story |
+|---|---|---|---|---|
+| INV-GST-001 | Screen | My GST home page | `lib/features/gst/presentation/pages/gst_module_page.dart` | US-GST-001 |
+| INV-GST-002 | Filter | Period: Month, Last month, 3 months, Full year, Custom | `lib/features/gst/presentation/pages/gst_module_page.dart` | US-GST-001 |
+| INV-GST-003 | Calculation | GST to pay in cash, by CGST, SGST and IGST | `lib/features/gst/domain/gst_home_figures.dart` | US-GST-001 |
+| INV-GST-004 | Calculation | Order of using credit, month by month | `lib/features/gst/domain/gst_tally_report_engine.dart` | US-GST-001 |
+| INV-GST-005 | Permission | My GST for the owner only | `lib/core/access/app_module.dart` | US-GST-001 |
+| INV-GST-006 | Empty state | No bills in this period, and loading | `lib/features/gst/presentation/pages/gst_module_page.dart` | US-GST-001 |
+| INV-GST-007 | Error state | GST summary could not be loaded | `lib/features/gst/presentation/pages/gst_module_page.dart` | US-GST-001 |
+| INV-GST-008 | Business rule | Note on bills without GST | `lib/features/gst/presentation/pages/gst_module_page.dart` | US-GST-002 |
+| INV-GST-009 | Button | See these bills, on the home page | `lib/features/gst/presentation/pages/gst_module_page.dart` | US-GST-002 |
+| INV-GST-010 | Validation | Check SALES_WITHOUT_GST | `lib/features/gst/domain/gst_summary_engine.dart` | US-GST-002 |
+| INV-GST-011 | Button | See these bills, in Fix before filing | `lib/features/gst/presentation/pages/gst_fix_issues_page.dart` | US-GST-002 |
+| INV-GST-012 | Business rule | Sales and purchases card | `lib/features/gst/presentation/pages/gst_module_page.dart` | US-GST-003 |
+| INV-GST-013 | Tab | Sales in Tax details | `lib/features/gst/presentation/pages/gst_tax_details_page.dart` | US-GST-003 |
+| INV-GST-014 | Filter | All bills, Without GST and customer type lists | `lib/features/gst/presentation/pages/gst_tax_details_page.dart` | US-GST-003 |
+| INV-GST-015 | Tab | Purchases in Tax details | `lib/features/gst/presentation/pages/gst_tax_details_page.dart` | US-GST-003 |
+| INV-GST-016 | Calculation | Due dates of GSTR-1, GSTR-3B and CMP-08 | `lib/features/gst/domain/gst_models.dart` | US-GST-004 |
+| INV-GST-017 | Business rule | Days left or overdue | `lib/features/gst/presentation/pages/gst_module_page.dart` | US-GST-004 |
+| INV-GST-018 | Export | GST report as PDF | `lib/features/gst/data/services/gst_tally_pdf_builder.dart` | US-GST-005 |
+| INV-GST-019 | Export | GST report as Excel CSV | `lib/features/gst/data/services/gst_tally_csv_builder.dart` | US-GST-005 |
+| INV-GST-020 | Dialog | Choose the format to send | `lib/features/gst/presentation/gst_export_actions.dart` | US-GST-005 |
+| INV-GST-021 | Dialog | Export a NIL report? | `lib/features/gst/presentation/pages/gst_module_page.dart` | US-GST-005 |
+| INV-GST-022 | Business rule | Sales register with every bill | `lib/features/gst/data/services/gst_tally_data_loader.dart` | US-GST-005 |
+| INV-GST-023 | Business rule | Purchase register with purchases without GST and returns | `lib/features/gst/data/services/gst_tally_data_loader.dart` | US-GST-005 |
+| INV-GST-024 | Export | Tally and GSTR-1 JSON files hold GST bills only | `lib/features/gst/data/services/gst_export_service.dart` | US-GST-005 |
+| INV-GST-025 | Calculation | Sales check (section 7) | `lib/features/gst/domain/gst_ca_workings.dart` | US-GST-006 |
+| INV-GST-026 | Calculation | Sales by GST rate, mixed bills divided (section 8) | `lib/features/gst/domain/gst_tally_report_engine.dart` | US-GST-006 |
+| INV-GST-027 | Calculation | GSTR-3B working (section 9) | `lib/features/gst/domain/gst_ca_workings.dart` | US-GST-006 |
+| INV-GST-028 | Calculation | GSTR-1 working (section 10) | `lib/features/gst/domain/gst_ca_workings.dart` | US-GST-006 |
+| INV-GST-029 | Calculation | HSN summary (section 11) | `lib/features/gst/domain/gst_ca_workings.dart` | US-GST-006 |
+| INV-GST-030 | Calculation | Month by month (section 12) | `lib/features/gst/domain/gst_ca_workings.dart` | US-GST-006 |
+| INV-GST-031 | Validation | Check before filing in the report | `lib/features/gst/domain/gst_ca_workings.dart` | US-GST-007 |
+| INV-GST-032 | Calculation | Credit given up on purchase returns | `lib/features/gst/data/services/gst_tally_data_loader.dart` | US-GST-008 |
+| INV-GST-033 | Calculation | Tax at 1% for composition dealers on the screen | `lib/features/gst/presentation/pages/gst_module_page.dart` | US-GST-009 |
+| INV-GST-034 | Calculation | CMP-08 working in the report | `lib/features/gst/domain/gst_ca_workings.dart` | US-GST-009 |
+| INV-GST-035 | Calculation | Net profit of the period | `lib/features/gst/domain/gst_tally_report_engine.dart` | US-GST-010 |
+| INV-GST-036 | Business rule | Cost and profit card | `lib/features/gst/presentation/pages/gst_module_page.dart` | US-GST-010 |

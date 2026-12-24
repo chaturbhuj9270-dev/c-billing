@@ -19,7 +19,6 @@ import 'package:c_billing/features/billing/data/datasources/bill_cache_datasourc
 import 'package:c_billing/core/printing/printing.dart';
 import 'package:c_billing/core/gst/gst_utils.dart';
 import 'package:c_billing/features/shop/data/repositories/shop_repository.dart';
-import 'package:c_billing/features/shop/domain/entities/shop.dart';
 import 'package:c_billing/features/customer/data/repositories/customer_repository.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
@@ -2724,18 +2723,8 @@ class _BillingPageState extends State<BillingPage> {
       );
 
       debugPrint('[BillingPage] Getting shop details...');
-      // Force refresh so shop QR / UPI from Shop Details are never stale.
-      final shop = await _shopRepository
-          .getShopDetails(forceRefresh: true)
-          .timeout(
-            const Duration(seconds: 10),
-            onTimeout: () {
-              debugPrint(
-                '[BillingPage] Shop details timeout, using empty shop',
-              );
-              return Shop.empty;
-            },
-          );
+      // Current shop QR / UPI without waiting on a slow connection.
+      final shop = await _shopRepository.getShopDetailsForPrint();
       debugPrint(
         '[BillingPage] Shop: ${shop.shopName}, '
         'qr=${shop.qrCodeBase64?.isNotEmpty == true}, '

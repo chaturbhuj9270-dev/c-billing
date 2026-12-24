@@ -1688,11 +1688,11 @@ class EnglishLocalization {
   static const String gstThisFy = 'Full year';
   static const String gstAuditChecks = 'Things to fix before filing';
   static const String gstAllChecksPassed = 'Everything looks ready for this period';
-  static const String gstNoRecordsInPeriod = 'No GST bills in this period yet';
+  static const String gstNoRecordsInPeriod = 'No bills in this period yet';
   static const String gstEmptyPeriodHint =
-      'This period has no GST sales, purchases, expenses or salary slips. Try Month, Last month or 3 months if your bills are in another month.';
+      'This period has no sales, purchases, expenses or salary slips. Try Month, Last month or 3 months if your bills are in another month.';
   static const String gstNonGstOnlyHint =
-      'Some bills in this period were saved without GST, so they are not in this GST report.';
+      'The bills in this period were saved without GST.';
   static const String gstExportNilTitle = 'Export a NIL report?';
   static const String gstExportNilBody =
       'There is no GST activity in this period. Export a NIL (all-zero) report for your CA anyway?';
@@ -1714,6 +1714,40 @@ class EnglishLocalization {
 
 
   // GST UI copy
+  static const String gstWithGst =
+      'With GST';
+  static const String gstWithoutGst =
+      'Without GST';
+  static const String gstAllBills =
+      'All bills';
+  static const String gstTotalSales =
+      'Total sales';
+  static const String gstSalesAndPurchases =
+      'Sales and purchases';
+  static const String gstCreditUsed =
+      'GST credit used (paid on purchases and expenses)';
+  static const String gstNoGstNoteTitle =
+      '{count} bills worth {amount} have no GST';
+  static const String gstNoGstNoteBody =
+      'They are in your total sales, but no tax is counted on them. If these goods are taxable, GST may still be due. Ask your CA. For new bills, turn on GST in Bill Settings.';
+  static const String gstSeeTheseBills =
+      'See these bills';
+  static const String gstExplainNoGstBills =
+      'No sale bill in this period has GST, so no GST is counted here.';
+  static const String gstFileSalesBy =
+      'File GSTR-1 (sales list) by';
+  static const String gstFileCmp08By =
+      'File CMP-08 by';
+  static const String gstCompositionTax =
+      'Tax at 1% for traders: {tax} ({half} CGST + {half} SGST). Restaurants and service providers pay a different rate. Ask your CA.';
+  static const String gstBusinessCustomers =
+      'With GST number';
+  static const String gstOtherCustomers =
+      'Other customers';
+  static const String gstNoBillsHere =
+      'No bills here';
+  static const String gstMixedRates =
+      'Mixed rates';
   static const String gstCustom = 'Custom';
   static const String gstSales = 'Sales';
   static const String gstPurchases = 'Purchases';

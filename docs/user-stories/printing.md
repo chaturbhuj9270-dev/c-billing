@@ -1,6 +1,6 @@
 # Printing (PRNT)
 
-Coverage: partial. Only the Paid and Balance Due lines are described here. Printer setup, bill formats and layouts, the printed payment QR, the customer's total due, labels, barcodes and report branding are not written yet.
+Coverage: partial. Only the Paid and Balance Due lines, the content of the POS receipt, and the pages, language, shop details and speed of bill PDFs are described here. Printer setup, choosing the bill format, the content of the normal A4 layout, how the customer's total due is found, labels, barcodes and report branding are not written yet.
 
 ### US-PRNT-001: Print Balance Due only when money is owed
 Status: Implemented
@@ -20,6 +20,7 @@ Acceptance criteria:
 Business rules:
 - Balance Due is printed when the pending amount is more than 0.009. Paid is always printed on bills, also when it is 0.
 - The rule is the same for the POS PDF, the Normal (A4) bill PDF and direct thermal printing.
+- On a POS receipt the line is called "Balance due (this bill)".
 - Quotations print neither line.
 - The normal A4 event and order invoice has its own layout and does not follow this rule (see Q-012).
 - The customer's total due, when there is one, is a separate part of the bill and is not affected.
@@ -27,3 +28,159 @@ Business rules:
 Source: `lib/core/printing/models/print_bill_data.dart` (`PrintBillData.showPendingAmount`, `hasPaymentInfo`, `PrintBillData.fromBill`), `lib/core/printing/services/pdf_bill_service.dart` (`PdfBillService`), `lib/core/printing/formatters/esc_pos_bill_formatter.dart` (`EscPosBillFormatter`), `lib/features/event_order/data/services/event_order_pdf_service.dart` (`EventOrderPdfService.createPrintData`)
 
 Inventory IDs: INV-PRNT-001, INV-PRNT-002, INV-PRNT-003, INV-PRNT-004, INV-PRNT-005
+
+### US-PRNT-002: Print a bill as a POS receipt
+Status: Implemented
+
+As a shop owner or employee, I want a clear receipt on 80 mm paper, so that the customer can see the items, the total, the payment and the tax.
+
+Acceptance criteria:
+- Success (order): Given the POS format, when a bill is printed, then the receipt shows from top to bottom: logo, shop name, address, owner and phone, GSTIN and drug licence, a black title bar, bill number and date, token, customer and phone, items, totals, amount in words, payment, tax, payment QR and bank account, terms, thank you and www.cbillings.com.
+- Success (items): Given an item, when it is printed, then the name, Qty, Rate and Amount are on one line and the unit, batch, expiry and GST % are on a small line below.
+- Success (totals): Given a bill, when it is printed, then "Items", "Qty" and "Subtotal" are followed by the discount, the tax added on top, the round off, TOTAL and the total in words.
+- Success (payment): Given a customer who also owes money from earlier bills, when the bill is printed, then Paid, "Balance due (this bill)", "Previous due" and "Total due till date" are shown.
+- Success (tax): Given a bill with GST, when it is printed, then the taxable amount and the CGST, SGST, IGST or other tax are shown with percentage and amount. If the prices already include GST, "Prices include GST" is added.
+- Success (order with GST inside the price): Given an order with one item of 105 with 5% GST inside, when it is printed in the POS format, then it shows Subtotal 105.00, TOTAL 105.00, Taxable 100.00, CGST 2.5% 2.50, SGST 2.5% 2.50 and "Prices include GST", and no "Total Tax".
+- Success (QR): Given the shop has a UPI ID and money is owed, when a bill is printed, then the QR has "Scan to pay" with the amount to pay below it, for example "Scan to pay ₹60".
+- Success (other documents): Given a quotation, or an event or sales order in the POS format, when it is printed, then it uses the same layout.
+- Validation: None in code.
+- Errors: Given the receipt font cannot be loaded, when the receipt is made, then it is printed in a standard font with "Rs." instead of ₹.
+- Empty states: Given a value is not filled in, when the receipt is printed, then its line or part is left out. Without a shop name, "STORE" is printed.
+- Permissions: None in code.
+
+Business rules:
+- Title: RETURN BILL for a return, QUOTATION for a quotation, EVENT INVOICE or ORDER INVOICE for an order, TAX INVOICE for a bill on which tax was charged, otherwise INVOICE.
+- Batch and expiry are printed for a medical shop, or when their column is on in Bill Print Settings. Company, HSN and MRP are printed only when their column is on. The unit is always printed.
+- The POS receipt always has Qty, Rate and Amount, also when these columns are off (see Q-028).
+- GST % is shown on an item only when the bill has tax, or on a quotation.
+- Amounts have 2 decimals. The amount beside the QR has no decimals when it is a whole number. Quantities have no decimals when whole, otherwise 2.
+- Taxable amount = tax amount x 100 / tax percentage. With several GST rates it is the sum of the taxed items after the discount, without the GST that is inside the price.
+- Event and sales orders: the subtotal contains the event, sub-event and service charges and the products. "Prices include GST" is shown, without "Total Tax", when every taxed item has GST inside its price. If only some items have, all tax is shown as added on top (see Q-031). The tax percentage is calculated on the amount without tax.
+- Extra charges are printed below the products.
+- A QR picture uploaded by the shop is used when there is no valid UPI ID. It has "Scan to pay" without an amount. Quotations and return bills never get a QR with an amount.
+- Customer name and phone follow the setting to show customer details. The phone can also be printed when bills are made by phone number only.
+- When A4 paper is chosen in the print window, the same layout is stretched to that width. A long receipt then continues on more pages (US-PRNT-005).
+- Notes and prescription details are not on this receipt (see Q-027).
+- Printing changes no saved amount, stock or ledger. The normal A4 bill keeps its own layout.
+
+Source: `lib/core/printing/services/pdf_bill_service.dart` (`PdfBillService.generateBillPdf`, `_buildBillContent`, `_buildPosPaymentBlock`, `_buildPosPaymentQr`), `lib/core/printing/receipt_item_details.dart` (`receiptItemDetails`, `receiptTaxParts`), `lib/core/printing/receipt_text_layout.dart` (`receiptAmountInWords`, `receiptTermsLines`), `lib/core/printing/receipt_font.dart` (`ReceiptFont`), `lib/core/printing/pharmacy_print_columns.dart` (`PharmacyPrintColumns.show`), `lib/core/printing/models/print_bill_data.dart` (`PrintBillData.receiptTitle`, `taxableAmount`), `lib/features/quotation/data/services/quotation_print_service.dart` (`createPrintData`), `lib/features/event_order/data/services/event_order_pdf_service.dart` (`EventOrderPdfService.createPrintData`)
+
+Inventory IDs: INV-PRNT-006, INV-PRNT-007, INV-PRNT-008, INV-PRNT-009, INV-PRNT-010, INV-PRNT-015
+
+### US-PRNT-003: Print a bill in Marathi or Hindi
+Status: Implemented
+
+As a shop owner, I want the printed bill in the language of the app, so that my customers can read it.
+
+Acceptance criteria:
+- Success: Given the app is in Marathi or Hindi, when a POS receipt is printed, then its labels, such as Item, Qty, TOTAL, Paid and Balance due, are in that language.
+- Success (normal A4 bill): Given Marathi or Hindi names, when a normal A4 bill is printed, then the item, company, unit and extra charge names are readable, and so is the label for the time.
+- Success (long text): Given a long Marathi or Hindi address, item name or term, when it is printed on a POS receipt, then it continues on the next line at the same size.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: None in code.
+- Permissions: None in code.
+
+Business rules:
+- On the normal A4 bill the label of the drug licence number is drawn in the same way as the other labels, so it is readable in Marathi and Hindi.
+- Always in English on the POS receipt: the title in the black bar, the total in words, CGST, SGST, IGST and GST %, and the number label of quotations, events and orders.
+- Names, addresses and terms are printed as the shop typed them.
+
+Source: `lib/core/printing/print_bill_labels.dart` (`PrintBillLabels`), `lib/core/printing/indic_pdf_text.dart` (`IndicPdfText.wrap`, `IndicPdfTextProbe`, `IndicPdfTextCache`), `lib/core/printing/services/pdf_bill_service.dart` (`_warmIndic`, `_posText`, `_buildDynamicItemsTable`)
+
+Inventory IDs: INV-PRNT-011, INV-PRNT-012
+
+### US-PRNT-004: Print a return bill on a Bluetooth printer
+Status: Implemented
+
+As a shop owner or employee with billing access, I want to print from Return Bill on a small Bluetooth printer, so that the customer gets a slip for the return.
+
+Acceptance criteria:
+- Success: Given a connected printer, when I print from Return Bill, then the receipt has the same order of parts as the POS receipt (US-PRNT-002), without the logo.
+- Success (return): Given a bill with returned items, when it is printed, then the title is RETURN BILL and it shows the returned quantity and amount per item, the total returned and the refund.
+- Validation: Given no printer is connected, when I tap print, then the list of printers opens first. If I choose none, nothing is printed.
+- Errors: Given printing fails, when the printer stops, then an error message is shown.
+- Empty states: Given a bill without returns, when it is printed, then the title is TAX INVOICE or INVOICE.
+- Permissions: Same as the Return Bill page.
+
+Business rules:
+- Labels are always in English, "Rs." replaces ₹ and " | " separates the parts of a line.
+- Terms with Marathi or Hindi letters are left out. Other Marathi or Hindi text, such as item names, is still sent to the printer (see Q-029).
+- Qty, Rate and Amount follow their columns in Bill Print Settings. If all three are off, all three are printed.
+- It also prints the payment method and the note, which the PDF receipt does not.
+- Long names continue on the next line. On narrow paper the name has its own line above the numbers.
+- The other print buttons for bills use the PDF, not this format.
+
+Source: `lib/core/printing/formatters/esc_pos_bill_formatter.dart` (`EscPosBillFormatter.generateBillBytes`), `lib/core/printing/services/pos_printer_service.dart` (`PosPrinterService.printBill`), `lib/features/billing/presentation/pages/return_bill_page.dart` (`_handlePrintBill`, `_createReturnPrintData`)
+
+Inventory IDs: INV-PRNT-013, INV-PRNT-014
+
+### US-PRNT-005: Print a long bill on several pages
+Status: Implemented
+
+As a shop owner or employee, I want a bill with many items to continue on the next page, so that nothing is missing from the print.
+
+Acceptance criteria:
+- Success (normal A4 bill): Given a bill that is longer than one page, when it is printed, then the items continue on the next page and the header row of the item table is repeated there.
+- Success (event or sales order): Given an order that is longer than one page, when its A4 invoice is printed, then its tables continue in the same way.
+- Success (POS on A4): Given the POS format and A4 paper in the print window, when the receipt is longer than one page, then it continues on the next page, without repeating the item header.
+- Success (short bill): Given a bill that fits on one page, when it is printed, then it stays on one page.
+- Validation: None in code.
+- Errors: Given one part of an A4 invoice other than a table, such as the block with the terms, is longer than a whole page by itself, when the PDF is made, then making the PDF fails.
+- Empty states: None in code.
+- Permissions: None in code.
+
+Business rules:
+- On a long A4 invoice every part other than a table stays in one piece. The outer frame continues on each page and the small website line is at the bottom of each page.
+- A receipt on a paper roll is always one page.
+- A PDF has at most 500 pages.
+
+Source: `lib/core/printing/a4_invoice_pages.dart` (`A4InvoicePages.fits`, `addFramed`), `lib/core/printing/services/pdf_bill_service.dart` (`PdfBillService.generateNormalBillPdf`, `generateBillPdf`), `lib/features/event_order/data/services/event_order_pdf_service.dart` (`EventOrderPdfService.generateA4EventOrderPdf`)
+
+Inventory IDs: INV-PRNT-016, INV-PRNT-017
+
+### US-PRNT-006: Print the shop details also on a slow connection
+Status: Implemented
+
+As a shop owner or employee, I want my shop's name, address and payment QR on the bill without a long wait, so that I can serve the customer when the internet is slow.
+
+Acceptance criteria:
+- Success: Given a good connection, when I print, then the newest shop details from the server are used.
+- Success (slow or no connection): Given the server does not answer within 800 milliseconds, when I print, then the shop details already on the device are used.
+- Success (picture): Given a logo, signature or QR picture that cannot be read, when I print, then the bill is printed without that picture.
+- Validation: None in code.
+- Errors: Given the server gives an error, when I print, then the shop details on the device are used.
+- Empty states: Given this device has never loaded the shop, when I print, then the app waits up to 10 seconds more for the server. After that the bill is printed with the shop name "C-BIlling" and without address or phone (see Q-033).
+- Permissions: None in code.
+
+Business rules:
+- Order: server for 800 milliseconds, details in memory, copy saved on the device (up to 2 seconds), server for up to 10 more seconds, empty shop.
+- Used for the preview from Billing, Invoices, bill details and quotations, for sharing and Bluetooth printing from Return Bill, for the receipt after a QR payment of a bill, on the page of one event or order for share and print, and in the list of events and orders for preview, share, print and the report.
+- For printing, a logo or signature is reduced to at most 400 pixels and a QR picture to at most 800. The saved shop pictures do not change.
+
+Source: `lib/features/shop/data/repositories/shop_repository.dart` (`ShopRepository.getShopDetailsForPrint`, `resolveForPrint`), `lib/core/printing/shop_print_images.dart` (`ShopPrintImages.prepare`), `lib/features/shop/domain/entities/shop.dart` (`Shop.empty`)
+
+Inventory IDs: INV-PRNT-018, INV-PRNT-019
+
+### US-PRNT-007: Open the bill PDF without a long wait
+Status: Implemented
+
+As a shop owner or employee, I want the bill PDF to open quickly and to be able to try again, so that the customer does not have to wait.
+
+Acceptance criteria:
+- Success: Given a saved bill, when I tap print, then the preview opens as soon as the PDF is ready.
+- Success (again): Given an earlier try is still running, when I try again for the same bill, then a new PDF is made.
+- Validation: None in code.
+- Errors: Given the PDF takes longer than 90 seconds, when the time is over, then an error message is shown. This applies to Billing, Invoices, bill details and quotations.
+- Empty states: Given the column settings are not on the device yet, when I print, then the app waits at most 2 seconds for them and then continues.
+- Permissions: None in code.
+
+Business rules:
+- In the list of events and orders, making the PDF may take 30 seconds and finishing it 15 seconds.
+- The preview of a bill on the screen is drawn to suit the screen, between 150 and 300 dots per inch. The PDF itself is not affected.
+- The app logo at the bottom of a PDF is stored small, so an A4 bill file stays small.
+- Each saved PDF gets its own file name.
+
+Source: `lib/core/printing/services/pdf_bill_service.dart` (`PdfBillService.savePdfToFile`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._showBillPdfPreview`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`_BillsListPageState._printBill`), `lib/features/quotation/data/services/quotation_print_service.dart` (`QuotationPrintService.showQuotationPdfPreview`), `lib/features/event_order/presentation/pages/event_order_list_page.dart` (`EventOrderListPage`), `lib/core/printing/services/print_bill_custom_fields_enricher.dart` (`PrintBillCustomFieldsEnricher.apply`), `lib/common_widgets/file_preview_page.dart` (`pdfPreviewDpi`), `lib/core/printing/report_branding_footer.dart` (`ReportBrandingFooter.ensureLogoLoaded`)
+
+Inventory IDs: INV-PRNT-020, INV-PRNT-021, INV-PRNT-022

@@ -39,6 +39,29 @@ class FilePreviewDetails {
   });
 }
 
+/// Sharpness of the on-screen preview (never of the PDF itself).
+///
+/// With a known paper width the page is drawn 1.5x the screen's own pixels,
+/// which leaves room to zoom. An A4 page at a fixed 300 dpi is far larger than
+/// a phone screen and slow to draw.
+@visibleForTesting
+double pdfPreviewDpi({
+  required double screenWidth,
+  required double devicePixelRatio,
+  double? pageWidth,
+}) {
+  final byScreen = (screenWidth * 1.5).clamp(150.0, 300.0);
+  if (pageWidth == null || !pageWidth.isFinite || pageWidth <= 0) {
+    return byScreen;
+  }
+  final inches = pageWidth / PdfPageFormat.inch;
+  final needed = (screenWidth * devicePixelRatio * 1.5 / inches).clamp(
+    150.0,
+    300.0,
+  );
+  return needed < byScreen ? needed : byScreen;
+}
+
 // Preview for PDF and CSV files with share and print. Desktop uses a centered popup; phone uses a full page.
 class FilePreviewPage extends StatefulWidget {
   // Local file on mobile and desktop. Omitted on web, where [bytes] is used.
@@ -435,10 +458,14 @@ class _FilePreviewPageState extends State<FilePreviewPage>
       debugPrint('[FilePreviewPage] Starting PDF page rendering...');
 
       // Prefer MediaQuery when available; fall back so rendering never crashes.
-      final screenWidth =
-          MediaQuery.maybeOf(context)?.size.width ?? 1024.0;
+      final media = MediaQuery.maybeOf(context);
       final dpi =
-          widget.renderDpi ?? (screenWidth * 1.5).clamp(150.0, 300.0);
+          widget.renderDpi ??
+          pdfPreviewDpi(
+            screenWidth: media?.size.width ?? 1024.0,
+            devicePixelRatio: media?.devicePixelRatio ?? 1.0,
+            pageWidth: widget.printPageFormat?.width,
+          );
 
       // Collect all pages first to know total count
       final pages = <Uint8List>[];

@@ -54,6 +54,77 @@ class GstTallyReportEngine {
     return (1.0 - returnedFraction).clamp(0.0, 1.0);
   }
 
+  /// Splits a bill's stored taxable value and tax over its items, so the bill
+  /// can be reported by GST rate and HSN. Tax follows each item's own rate; the
+  /// parts add up to the bill exactly (the largest item takes the last paisa).
+  static List<GstTallyTaxPart> splitBill({
+    required MoneyHeads heads,
+    required bool isTaxInclusive,
+    required double billRate,
+    required List<
+      ({
+        String hsn,
+        String description,
+        String unit,
+        double netQuantity,
+        double netAmount,
+        double rate,
+      })
+    >
+    items,
+  }) {
+    final lines = items
+        .where((i) => i.netQuantity > 0.0001 && i.netAmount > 0)
+        .toList();
+    if (lines.isEmpty) return const [];
+    // Items without any rate of their own were taxed at the bill's rate.
+    final itemRates = lines.any((i) => i.rate > 0);
+    final rates = [for (final i in lines) itemRates ? i.rate : billRate];
+    final taxableWeights = [
+      for (final (n, i) in lines.indexed)
+        isTaxInclusive ? i.netAmount / (1 + rates[n] / 100) : i.netAmount,
+    ];
+    final taxWeights = [
+      for (final (n, w) in taxableWeights.indexed) w * rates[n],
+    ];
+    final taxable = _allocate(heads.taxablePaise, taxableWeights);
+    final cgst = _allocate(heads.cgstPaise, taxWeights);
+    final sgst = _allocate(heads.sgstPaise, taxWeights);
+    final igst = _allocate(heads.igstPaise, taxWeights);
+    // Tax was stored but no rate is known: do not lose it.
+    if (heads.totalGstPaise > 0 && taxWeights.every((w) => w <= 0)) {
+      return const [];
+    }
+    return [
+      for (final (n, i) in lines.indexed)
+        GstTallyTaxPart(
+          ratePercent: rates[n],
+          hsnCode: i.hsn.trim(),
+          description: i.description,
+          unit: i.unit,
+          quantity: i.netQuantity,
+          heads: MoneyHeads(
+            taxablePaise: taxable[n],
+            cgstPaise: cgst[n],
+            sgstPaise: sgst[n],
+            igstPaise: igst[n],
+          ),
+        ),
+    ];
+  }
+
+  static List<int> _allocate(int total, List<double> weights) {
+    final sum = weights.fold(0.0, (a, b) => a + b);
+    if (sum <= 0) return List.filled(weights.length, 0);
+    final out = [for (final w in weights) (total * w / sum).round()];
+    var largest = 0;
+    for (var i = 1; i < weights.length; i++) {
+      if (weights[i] > weights[largest]) largest = i;
+    }
+    out[largest] += total - out.fold(0, (a, b) => a + b);
+    return out;
+  }
+
   static GstTallyReport build({
     required DateTime from,
     required DateTime to,
@@ -64,6 +135,10 @@ class GstTallyReportEngine {
     required List<GstTallyPurchaseLine> purchases,
     required List<GstTallyExpenseLine> expenses,
     required List<GstTallySalaryLine> salaries,
+    List<GstTallySaleLine> nonGstSales = const [],
+    List<GstTallyPurchaseLine> nonGstPurchases = const [],
+    int salesReturnsPaise = 0,
+    int unmatchedPurchaseReturns = 0,
   }) {
     final periodStart = DateTime(from.year, from.month, from.day);
     final periodEnd = DateTime(to.year, to.month, to.day, 23, 59, 59, 999);
@@ -76,6 +151,9 @@ class GstTallyReportEngine {
 
     final salesIn = sales.where((s) => inPeriod(s.date)).toList();
     final purchasesIn = purchases.where((p) => inPeriod(p.date)).toList();
+    final nonGstSalesIn = nonGstSales.where((s) => inPeriod(s.date)).toList();
+    final nonGstPurchasesIn =
+        nonGstPurchases.where((p) => inPeriod(p.date)).toList();
     final expensesIn = expenses.where((e) => inPeriod(e.date)).toList();
     // Salary slips use month label; include all provided for the period snapshot.
     final salariesIn = List<GstTallySalaryLine>.from(salaries);
@@ -108,6 +186,9 @@ class GstTallyReportEngine {
         purchases: purchasesIn,
         expenses: expensesIn,
         salaries: salariesIn,
+        nonGstSales: nonGstSalesIn,
+        nonGstPurchases: nonGstPurchasesIn,
+        salesReturnsPaise: salesReturnsPaise,
         gstr3bDueDate: _dueDate(periodEnd),
         compositionNote:
             'Composition dealers file CMP-08 quarterly and do not use this GSTR-3B style report.',
@@ -211,8 +292,19 @@ class GstTallyReportEngine {
       netPay += s.netPayPaise;
     }
     final salaryCost = grossSalary + employer;
+    for (final p in nonGstPurchasesIn) {
+      purchaseCost += p.costPaise;
+    }
+    final income = GstTallyIncome(
+      gstSalesPaise: output.taxablePaise,
+      nonGstSalesPaise: nonGstSalesIn.fold(0, (t, s) => t + s.totalPaise),
+      otherChargesPaise: [
+        ...salesIn,
+        ...nonGstSalesIn,
+      ].fold(0, (t, s) => t + s.otherChargesPaise),
+    );
     final profit =
-        output.taxablePaise - purchaseCost - expenseCost - grossSalary - employer;
+        income.totalPaise - purchaseCost - expenseCost - grossSalary - employer;
 
     return GstTallyReport(
       from: periodStart,
@@ -243,6 +335,11 @@ class GstTallyReportEngine {
       salaries: salariesIn,
       gstr3bDueDate: _dueDate(periodEnd),
       monthlySetOff: monthly,
+      nonGstSales: nonGstSalesIn,
+      nonGstPurchases: nonGstPurchasesIn,
+      salesReturnsPaise: salesReturnsPaise,
+      unmatchedPurchaseReturns: unmatchedPurchaseReturns,
+      income: income,
     );
   }
 

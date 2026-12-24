@@ -26,7 +26,12 @@ import 'gst_tax_details_page.dart';
 class GstModulePage extends StatefulWidget {
   final bool isEmbedded;
 
-  const GstModulePage({super.key, this.isEmbedded = false});
+  /// Test seam: replaces the two database loads.
+  @visibleForTesting
+  final Future<(GstSummaryReport, GstTallyReport)> Function(GstPeriod)?
+  loadReports;
+
+  const GstModulePage({super.key, this.isEmbedded = false, this.loadReports});
 
   @override
   State<GstModulePage> createState() => _GstModulePageState();
@@ -126,20 +131,29 @@ class _GstModulePageState extends State<GstModulePage>
     }
   }
 
+  static Future<(GstSummaryReport, GstTallyReport)> _loadReports(
+    GstPeriod period,
+  ) async {
+    final results = await Future.wait<Object>([
+      GstDataLoader.loadReport(period),
+      GstTallyDataLoader.loadReport(period),
+    ]);
+    return (results[0] as GstSummaryReport, results[1] as GstTallyReport);
+  }
+
   Future<void> _load() async {
     final seq = ++_loadSeq;
     final period = _period;
     if (mounted) setState(() => _loading = true);
     try {
-      final results = await Future.wait([
-        GstDataLoader.loadReport(period),
-        GstTallyDataLoader.loadReport(period),
-      ]);
+      final (report, tally) = await (widget.loadReports ?? _loadReports)(
+        period,
+      );
       // A newer period tap superseded this load.
       if (!mounted || seq != _loadSeq) return;
       setState(() {
-        _report = results[0] as GstSummaryReport;
-        _tallyReport = results[1] as GstTallyReport;
+        _report = report;
+        _tallyReport = tally;
         _loading = false;
       });
     } catch (e) {
@@ -193,15 +207,23 @@ class _GstModulePageState extends State<GstModulePage>
   }
 
   Future<void> _openFix(GstSummaryReport report) async {
-    await showAppPage(context, GstFixIssuesPage(report: report));
+    await showAppPage(
+      context,
+      GstFixIssuesPage(report: report, tallyReport: _tallyReport),
+    );
     if (mounted) await _load();
   }
 
-  Future<void> _openTaxDetails(GstSummaryReport report) async {
+  Future<void> _openTaxDetails(
+    GstSummaryReport report, {
+    bool showWithoutGst = false,
+  }) async {
     await showAppPage(
       context,
       GstTaxDetailsPage(
         report: report,
+        tallyReport: _tallyReport,
+        showWithoutGst: showWithoutGst,
         onExportingChanged: (v) {
           if (mounted) setState(() => _exporting = v);
         },
@@ -259,13 +281,26 @@ class _GstModulePageState extends State<GstModulePage>
                             _emptyPeriodCard(report, loc),
                             const SizedBox(height: 12),
                           ] else ...[
-                            _heroCard(figures!, loc),
+                            if (_tallyReport?.isComposition == true)
+                              _compositionHero(_tallyReport!, loc)
+                            else ...[
+                              _heroCard(figures!, loc),
+                              if (figures.nonGstSalesCount > 0) ...[
+                                const SizedBox(height: 12),
+                                _withoutGstNote(report, figures, loc),
+                              ],
+                              const SizedBox(height: 12),
+                              _howWeGotThis(figures, loc),
+                            ],
+                            const SizedBox(height: 12),
+                            _salesPurchaseCard(
+                              _tallyReport == null
+                                  ? figures!
+                                  : GstHomeFigures.fromTally(_tallyReport!),
+                              loc,
+                            ),
                             const SizedBox(height: 12),
                             _fixCard(report, loc),
-                            const SizedBox(height: 12),
-                            _howWeGotThis(figures, loc),
-                            const SizedBox(height: 12),
-                            _salesPurchaseRow(figures, loc),
                             if (_tallyReport != null &&
                                 !_tallyReport!.isComposition) ...[
                               const SizedBox(height: 12),
@@ -555,8 +590,14 @@ class _GstModulePageState extends State<GstModulePage>
     final paid = figures.itcAvailable;
     final used = figures.itcUsed;
 
+    // Without GST bills "nothing to pay" is not a safe promise.
+    final onlyWithoutGst =
+        figures.nonGstSalesCount > 0 && figures.gstSalesCount == 0;
+
     String explain;
-    if (!hasPayable && credit > 0.005) {
+    if (onlyWithoutGst) {
+      explain = loc.gstExplainNoGstBills;
+    } else if (!hasPayable && credit > 0.005) {
       explain = loc.gstExplainOweNothing
           .replaceAll('{paid}', _rs(paid))
           .replaceAll('{collected}', _rs(collected));
@@ -604,7 +645,7 @@ class _GstModulePageState extends State<GstModulePage>
                   ),
                 ),
               ),
-              if (!hasPayable)
+              if (!hasPayable && figures.nonGstSalesCount == 0)
                 Flexible(
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -630,15 +671,31 @@ class _GstModulePageState extends State<GstModulePage>
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            _rs(pay),
-            style: const TextStyle(
-              fontSize: 36,
-              fontWeight: FontWeight.w800,
-              color: AppTheme.white,
-              letterSpacing: -0.8,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              _rs(pay),
+              style: const TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.white,
+                letterSpacing: -0.6,
+              ),
             ),
           ),
+          if (hasPayable) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                _heroSplit('CGST', figures.cgstPayable),
+                const SizedBox(width: 8),
+                _heroSplit('SGST', figures.sgstPayable),
+                const SizedBox(width: 8),
+                _heroSplit('IGST', figures.igstPayable),
+              ],
+            ),
+            const SizedBox(height: 4),
+          ],
           const SizedBox(height: 6),
           Text(
             explain,
@@ -683,6 +740,146 @@ class _GstModulePageState extends State<GstModulePage>
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _heroSplit(String label, double value) => Expanded(
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+      decoration: BoxDecoration(
+        color: AppTheme.white.withValues(alpha: 0.13),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.white.withValues(alpha: 0.8),
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              _rs(value),
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+                color: AppTheme.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  /// Composition dealers pay a flat rate on turnover, not GST minus credit.
+  Widget _compositionHero(GstTallyReport tally, AppLocalizations loc) {
+    final half = (tally.totalSalesPaise / 200).round() / 100;
+    return _card([
+      Text(
+        loc.gstTotalSales,
+        style: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: AppColors.secondaryText(context),
+        ),
+      ),
+      const SizedBox(height: 2),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          _rs(tally.totalSalesPaise / 100),
+          style: TextStyle(
+            fontSize: 26,
+            fontWeight: FontWeight.w800,
+            color: AppColors.primaryText(context),
+          ),
+        ),
+      ),
+      const SizedBox(height: 6),
+      Text(
+        loc.gstCompositionTax
+            .replaceAll('{tax}', _rs(half * 2))
+            .replaceAll('{half}', _rs(half)),
+        style: TextStyle(
+          fontSize: 12.5,
+          height: 1.4,
+          color: AppColors.secondaryText(context),
+        ),
+      ),
+    ]);
+  }
+
+  Widget _withoutGstNote(
+    GstSummaryReport report,
+    GstHomeFigures figures,
+    AppLocalizations loc,
+  ) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+          AppTheme.amber700.withValues(alpha: 0.1),
+          AppColors.card(context),
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.amber700.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.info_rounded, size: 19, color: AppTheme.amber700),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  loc.gstNoGstNoteTitle
+                      .replaceAll('{count}', '${figures.nonGstSalesCount}')
+                      .replaceAll('{amount}', _rs(figures.nonGstSalesValue)),
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primaryText(context),
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  loc.gstNoGstNoteBody,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.4,
+                    color: AppColors.secondaryText(context),
+                  ),
+                ),
+                TextButton(
+                  key: const ValueKey('gst_see_bills_without_gst'),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    foregroundColor: AppColors.actionBright(context),
+                  ),
+                  onPressed: () =>
+                      _openTaxDetails(report, showWithoutGst: true),
+                  child: Text(
+                    loc.gstSeeTheseBills,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -807,8 +1004,8 @@ class _GstModulePageState extends State<GstModulePage>
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: RichText(
-              text: TextSpan(
+            child: Text.rich(
+              TextSpan(
                 style: TextStyle(
                   fontSize: 12.5,
                   height: 1.35,
@@ -829,241 +1026,209 @@ class _GstModulePageState extends State<GstModulePage>
     );
   }
 
-  Widget _howWeGotThis(GstHomeFigures figures, AppLocalizations loc) {
-    final collected = figures.gstCollected;
-    final paid = figures.itcAvailable;
-    final max = (collected > paid ? collected : paid).clamp(
-      1.0,
-      double.infinity,
-    );
-    final green = AppColors.isDark(context)
-        ? AppTheme.darkActionBright
-        : AppTheme.green700;
-    final blue = AppColors.isDark(context)
-        ? AppTheme.blue300
-        : AppTheme.blue700;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border(context)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            loc.gstHowWeGotThis,
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: AppColors.primaryText(context),
-            ),
-          ),
-          const SizedBox(height: 14),
-          _barRow(loc.gstOutputTax, _rs(collected), collected / max, green),
-          const SizedBox(height: 12),
-          _barRow(loc.gstInputItc, _rs(paid), paid / max, blue),
-        ],
-      ),
-    );
-  }
-
-  Widget _barRow(String label, String value, double fraction, Color color) {
-    return Column(
+  Widget _card(List<Widget> children) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: AppColors.card(context),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: AppColors.border(context)),
+    ),
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.secondaryText(context),
-                ),
-              ),
-            ),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w800,
-                color: AppColors.primaryText(context),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: LinearProgressIndicator(
-            value: fraction.clamp(0.0, 1.0),
-            minHeight: 8,
-            backgroundColor: color.withValues(alpha: 0.12),
-            color: color,
-          ),
-        ),
-      ],
-    );
-  }
+      children: children,
+    ),
+  );
 
-  Widget _salesPurchaseRow(GstHomeFigures figures, AppLocalizations loc) {
-    return Row(
-      children: [
-        Expanded(
-          child: _miniStat(
-            icon: Icons.trending_up_rounded,
-            label: loc.gstSales,
-            value: _rs(figures.salesValue),
-            caption: '${figures.salesCount} ${loc.gstBillsWord}',
-            color: AppColors.isDark(context)
-                ? AppTheme.darkActionBright
-                : AppTheme.green700,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _miniStat(
-            icon: Icons.shopping_bag_outlined,
-            label: loc.gstPurchases,
-            value: _rs(figures.purchasesValue),
-            caption: '${figures.purchasesCount} ${loc.gstBillsWord}',
-            color: AppColors.isDark(context)
-                ? AppTheme.blue300
-                : AppTheme.blue700,
-          ),
-        ),
-      ],
-    );
-  }
+  Widget _cardTitle(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w800,
+        color: AppColors.primaryText(context),
+      ),
+    ),
+  );
 
-  Widget _miniStat({
-    required IconData icon,
-    required String label,
-    required String value,
-    required String caption,
-    required Color color,
+  Widget _line(
+    String label,
+    String value, {
+    String? sign,
+    String? caption,
+    bool strong = false,
+    Color? color,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border(context)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 16, color: color),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.secondaryText(context),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: AppColors.primaryText(context),
-              ),
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            caption,
-            style: TextStyle(
-              fontSize: 11.5,
-              color: AppColors.secondaryText(context),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _deadlineCard(GstSummaryReport report, AppLocalizations loc) {
-    final due = report.period.gstr3bDueDate;
-    final days = report.period.daysUntilGstr3bDue;
-    final daysLabel = days < 0
-        ? '${loc.gstOverdueBy} ${-days} ${loc.gstDaysWord}'
-        : days == 0
-        ? loc.gstDueToday
-        : '$days ${loc.gstDaysLeft}';
-
-    final urgent = days < 7;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: urgent
-              ? AppTheme.error.withValues(alpha: 0.45)
-              : AppColors.border(context),
-        ),
-      ),
+    final primary = AppColors.primaryText(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: urgent
-                  ? AppTheme.error.withValues(alpha: 0.12)
-                  : AppColors.softFill(context, 0.14),
-              borderRadius: BorderRadius.circular(11),
+          if (sign != null)
+            Container(
+              width: 24,
+              height: 24,
+              margin: const EdgeInsets.only(right: 10),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: AppColors.softFill(context, 0.12),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                sign,
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 1.1,
+                  fontWeight: FontWeight.w800,
+                  color: color ?? primary,
+                ),
+              ),
             ),
-            child: Icon(
-              Icons.event_rounded,
-              color: urgent ? AppTheme.error : AppColors.actionBright(context),
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${loc.gstFilingDue} ${_dueFmt.format(due)}',
+                  label,
                   style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
-                    color: AppColors.primaryText(context),
+                    fontSize: 12.5,
+                    height: 1.3,
+                    fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
+                    color: strong ? primary : AppColors.secondaryText(context),
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  daysLabel,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: days < 7
-                        ? AppTheme.error
-                        : AppColors.secondaryText(context),
-                    fontWeight: days < 7 ? FontWeight.w700 : FontWeight.w500,
+                if (caption != null)
+                  Text(
+                    caption,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppColors.mutedText(context),
+                    ),
                   ),
-                ),
               ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: strong ? 15.5 : 13.5,
+              fontWeight: FontWeight.w800,
+              color: color ?? primary,
             ),
           ),
         ],
       ),
+    );
+  }
+
+  /// Collected - credit used = to pay, so the owner can check it by eye.
+  Widget _howWeGotThis(GstHomeFigures figures, AppLocalizations loc) {
+    final divider = Divider(height: 14, color: AppColors.border(context));
+    return _card([
+      _cardTitle(loc.gstHowWeGotThis),
+      _line(
+        loc.gstCollectedFromCustomers,
+        _rs(figures.gstCollected),
+        sign: '+',
+      ),
+      _line(loc.gstCreditUsed, _rs(figures.itcUsed), sign: '−'),
+      divider,
+      _line(
+        loc.gstNetPayable,
+        _rs(figures.hasCashPayable ? figures.cashPayable : 0),
+        sign: '=',
+        strong: true,
+        color: AppColors.actionBright(context),
+      ),
+      if (figures.carryForward > 0.005)
+        _line(loc.gstItcCredit, _rs(figures.carryForward)),
+    ]);
+  }
+
+  Widget _salesPurchaseCard(GstHomeFigures figures, AppLocalizations loc) {
+    String bills(int n) => '$n ${loc.gstBillsWord}';
+    return _card([
+      _cardTitle(loc.gstSalesAndPurchases),
+      if (figures.nonGstSalesCount > 0) ...[
+        _line(
+          '${loc.gstSales} - ${loc.gstWithGst}',
+          _rs(figures.gstSalesValue),
+          caption: bills(figures.gstSalesCount),
+        ),
+        _line(
+          '${loc.gstSales} - ${loc.gstWithoutGst}',
+          _rs(figures.nonGstSalesValue),
+          caption: bills(figures.nonGstSalesCount),
+        ),
+      ],
+      _line(
+        loc.gstTotalSales,
+        _rs(figures.salesValue),
+        caption: bills(figures.salesCount),
+        strong: true,
+      ),
+      Divider(height: 14, color: AppColors.border(context)),
+      _line(
+        loc.gstPurchases,
+        _rs(figures.purchasesValue),
+        caption: bills(figures.purchasesCount),
+        strong: true,
+      ),
+    ]);
+  }
+
+  Widget _deadlineCard(GstSummaryReport report, AppLocalizations loc) {
+    final period = report.period;
+    final composition = _tallyReport?.isComposition == true;
+    return _card([
+      if (composition)
+        _deadlineRow(loc.gstFileCmp08By, period.cmp08DueDate, loc)
+      else ...[
+        _deadlineRow(loc.gstFileSalesBy, period.gstr1DueDate, loc),
+        Divider(height: 20, color: AppColors.border(context)),
+        _deadlineRow(loc.gstFilingDue, period.gstr3bDueDate, loc),
+      ],
+    ]);
+  }
+
+  Widget _deadlineRow(String label, DateTime due, AppLocalizations loc) {
+    final days = GstPeriod.daysUntil(due);
+    final urgent = days < 7;
+    final daysLabel = days < 0
+        ? '${loc.gstOverdueBy} ${-days} ${loc.gstDaysWord}'
+        : days == 0
+        ? loc.gstDueToday
+        : '$days ${loc.gstDaysLeft}';
+    return Row(
+      children: [
+        Icon(
+          Icons.event_rounded,
+          color: urgent ? AppTheme.error : AppColors.actionBright(context),
+          size: 20,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(
+            '$label ${_dueFmt.format(due)}',
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+              color: AppColors.primaryText(context),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          daysLabel,
+          style: TextStyle(
+            fontSize: 11.5,
+            color: urgent ? AppTheme.error : AppColors.secondaryText(context),
+            fontWeight: urgent ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+      ],
     );
   }
 

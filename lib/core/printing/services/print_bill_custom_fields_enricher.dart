@@ -12,6 +12,10 @@ import 'package:c_billing/features/product/offline/controllers/product_offline_c
 class PrintBillCustomFieldsEnricher {
   PrintBillCustomFieldsEnricher._();
 
+  /// Settings are normally on the phone already. On a weak connection the bill
+  /// must not wait for the cloud copy.
+  static const Duration _settingsWait = Duration(seconds: 2);
+
   /// Test hook: replaces product custom-field lookup.
   @visibleForTesting
   static Future<Map<String, dynamic>?> Function(String productId)? debugLookup;
@@ -20,7 +24,7 @@ class PrintBillCustomFieldsEnricher {
     try {
       await BillReportSettingsService.instance
           .prepareForReportGeneration()
-          .timeout(const Duration(seconds: 5));
+          .timeout(_settingsWait);
     } catch (e) {
       debugPrint('[PrintCustomFields] settings prepare failed: $e');
     }
@@ -39,7 +43,7 @@ class PrintBillCustomFieldsEnricher {
     if (productIds.isEmpty) return data;
 
     final fieldsByProduct = <String, Map<String, dynamic>>{};
-    for (final productId in productIds) {
+    await Future.wait(productIds.map((productId) async {
       try {
         final fields = await (debugLookup?.call(productId) ??
                 _lookup(productId))
@@ -52,7 +56,7 @@ class PrintBillCustomFieldsEnricher {
           '[PrintCustomFields] load failed for $productId: $e',
         );
       }
-    }
+    }));
     if (fieldsByProduct.isEmpty) return data;
 
     final enriched = data.items.map((item) {

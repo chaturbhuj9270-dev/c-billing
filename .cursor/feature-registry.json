@@ -1349,6 +1349,9 @@
         "lib/features/gst/data/services/gst_export_service.dart"
       ],
       "invariants": [
+        "A Normal A4 bill, the event order A4 invoice and a POS receipt on A4 paper that do not fit one page continue on more pages (A4InvoicePages; item header row repeated). Never put variable-length content in a single fixed-height pw.Page: package:pdf then paints a blank page. A bill that fits keeps its one-page layout.",
+        "Print / PDF taps use ShopRepository.getShopDetailsForPrint: server first for 800 ms so QR / UPI stay current, then the copy on the phone, and Shop.empty only when the shop was never loaded. Never wait on the network longer than that when a saved copy exists.",
+        "Shop logo / signature / QR go through ShopPrintImages.prepare before a bill PDF, so an unreadable image is skipped instead of failing the bill. The branding logo is reduced once in ReportBrandingFooter.ensureLogoLoaded.",
         "PdfBillService.resolvePdfFormat order: formatOverride, then quotation_type for quotations, then bill_type. Default 'pos'.",
         "The POS receipt (PdfBillService._buildBillContent and EscPosBillFormatter) has one layout for every document: shop name, address, Prop / Ph, GSTIN / D.L. No, black title bar (PrintBillData.receiptTitle: TAX INVOICE only when GST was charged), number + date, customer + phone, Item/Qty/Rate/Amount, one small line per item (receiptItemDetails: unit, batch, expiry, GST; company, HSN and MRP only when their Bill Print Settings column is on), Items / Qty / Subtotal, TOTAL, amount in words, Paid / Balance due (this bill) / Total due till date, Taxable and tax split (receiptTaxParts), QR + bank, terms, thank you. It is print only: every amount is read from the stored bill and PrintBillData.taxableAmount is derived from the stored tax. The A4 invoice keeps its own look and labels. New document kinds opt in through PrintBillData fields (formatOverride, documentTitle, numberLabelText, qrAmountOverride) instead of editing bill-only branches.",
         "The payment QR amount for non-bill documents is qrAmountOverride (e.g. balance due).",
@@ -1357,7 +1360,7 @@
         "Printed Subtotal = products + service-charge lines + extra-charge lines (computeBillPrintTotals), so Subtotal - Discount + exclusive tax + Round off == Grand Total. Never print bill.totalAmount alone as Subtotal.",
         "Customer 'TOTAL DUE (till date)' comes from CustomerDueResolver (local customer.currentPendingAmount, read-only, no Firestore reads, no ledger writes). Walk-ins / lookup failures fall back to the bill's own pending.",
         "A long shop name must always print in full: POS PDF shrinks the font (posShopNameFontSize) with no maxLines cap; thermal falls back from double-size to full-width normal text (layoutThermalShopName).",
-        "Marathi/Hindi (Devanagari) names typed via Gboard must not print as \u25a1\u25a1\u25a1: PdfBillService warms IndicPdfTextCache and uses _t() for shop/customer/product free text so Flutter shapes the script into a PNG. The POS receipt collects its texts with one probe layout (_warmPosIndic), wraps long lines (IndicPdfText.wrap) and draws them black in the bundled receipt fonts (ReceiptFont). English bills stay pw.Text. No Timer.periodic.",
+        "Marathi/Hindi (Devanagari) names typed via Gboard must not print as \u25a1\u25a1\u25a1: PdfBillService warms IndicPdfTextCache and uses _t() for shop/customer/product free text so Flutter shapes the script into a PNG. The POS receipt collects its texts with one probe layout (_warmIndic), wraps long lines (IndicPdfText.wrap) and draws them black in the bundled receipt fonts (ReceiptFont). English bills stay pw.Text. No Timer.periodic.",
         "IndicPdfTextCache must stay reachable when package:pdf runs the page build at Document.save(): generateBillPdf / generateNormalBillPdf capture the cache in a local and assign _indic = indic inside the page build closure. Never clear _indic in a finally that runs before save() \u2014 that regresses to Helvetica \u25a1\u25a1\u25a1 on Customer and other free text.",
         "Indic PNG glyphs must match surrounding pw.Text size: warm/render honor fontSize (+ weight) in the cache key; IndicPdfTextCache.text caps image height to style.fontSize * lineHeight and width to min(aspect*height, layout maxWidth) with BoxFit.contain. Never use uncapped BoxFit.fitHeight alone in a Row/Expanded \u2014 that overflows pdf Flex (childSize <= maxChildExtent) and breaks Normal A4 / Marathi bill+report save.",
         "Report/PDF generators (bill/purchase/stock/event/customer-pending/GST compliance/unified export) must use IndicPdfTable (warm + fromTextArray) or IndicPdfTextCache \u2014 never Helvetica-only pw.TableHelper.fromTextArray for cells that may contain Gboard Marathi/Hindi names (\u25a1\u25a1\u25a1).",
@@ -1466,7 +1469,7 @@
         },
         {
           "file": "lib/core/printing/services/pdf_bill_service.dart",
-          "contains": "fontSizes:"
+          "contains": "IndicPdfTextProbe"
         },
         {
           "file": "lib/core/printing/services/pdf_bill_service.dart",
@@ -1550,6 +1553,7 @@
         }
       ],
       "tests": [
+        "test/regression/bill_pdf_speed_and_pages_test.dart",
         "test/regression/pos_receipt_layout_test.dart",        "test/regression/print_bill_data_test.dart",
         "test/regression/bill_qr_amount_parity_test.dart",
         "test/regression/bill_print_totals_test.dart",
@@ -1622,7 +1626,7 @@
           "contains": "_center(ReportBrandingFooter.thermalVisitLine)"
         },
         {
-          "file": "lib/core/printing/services/pdf_bill_service.dart",
+          "file": "lib/core/printing/a4_invoice_pages.dart",
           "contains": "ReportBrandingFooter.build"
         },
         {
@@ -5401,6 +5405,7 @@
         "lib/features/gst/data/services/gst_tally_data_loader.dart",
         "lib/features/gst/domain/gst_monthly_rollup.dart",
         "lib/features/gst/domain/gst_home_figures.dart",
+        "lib/features/gst/domain/gst_ca_workings.dart",
         "lib/features/gst/data/services/gst_data_loader.dart",
         "lib/features/gst/domain/gst_sale_report_policy.dart",
         "lib/common_widgets/report_generation_progress.dart"
@@ -5409,24 +5414,24 @@
         "GSTR-3B is monthly: for a period spanning more than one calendar month (Quarter / FY / multi-month Custom), GstSummaryEngine.build uses computeMonthlyNetPayable (per-month set-off, ITC carry-forward chained month to month). Cash payable = sum of monthly cash; carry-forward = credit left after the last month; output / ITC totals stay period sums. A single-month period still uses one computeNetPayable call, identical to before.",
         "GstPurchaseInput.claimItc defaults to true; GstSummaryEngine ITC totals (itcTotals, set-off) include only claimItc purchases, while every GST purchase is still listed in purchaseRows (GSTR-2 register), gstPurchaseEntries and the supplier-GSTIN audit. GstDataLoader passes PurchaseEntity.claimItc. Gstr2PurchaseRow.claimItc is stamped; Eligible ITC export aggregates (verified/unverified) skip claimItc=false.",
         "Sale taxable for Summary and Tally uses GstBillTaxMath.taxableValue from the bill Include/Exclude snapshot (totalAmount/discount/stored tax) — never finalAmount minus tax (extra charges must not inflate taxable). HSN allocates that bill taxable + stored tax by line weight; line rates only for weight/exempt — never bill-level rate fallback. A 0% (exempt) line stays untaxed in HSN.",
-        "My GST home hero (GST TO PAY IN CASH, carry-forward box), 'How we got this' bars and Sales / Purchases cards come from GstHomeFigures.resolve: the GstTallyReport when loaded and not composition (same numbers as the shop-summary PDF), else the GstSummaryReport. fromSummary itcUsed = output totalTax minus cashPayable (not full itcTotals). Purchases card = all GST purchase invoice totals (including Claim ITC = No). Fix-issues, deadline, tax details and exports keep their existing sources. GSTR-1 B2B rows show INCL/EXCL badge from isTaxInclusive.",
+        "My GST home hero (GST TO PAY IN CASH, carry-forward box), 'How we got this' steps and the Sales and purchases card come from GstHomeFigures.resolve: the GstTallyReport when loaded and not composition (same numbers as the shop-summary PDF), else the GstSummaryReport. fromSummary itcUsed = output totalTax minus cashPayable (not full itcTotals). Purchases = all purchase totals net of returns. Tax details gets the same tallyReport as the home page, so its figures and its export match; fix-issues and deadlines use the GstSummaryReport. GSTR-1 B2B rows show INCL/EXCL badge from isTaxInclusive.",
         "GstModulePage._selectPreset updates _period with setState before loading so the pill and subtitle change immediately; a load sequence guard (_loadSeq) drops results from superseded period taps.",
         "Top period pills (Month / 3 months / Full year / Custom) always stay visible while data reloads. On preset change, _report and _tallyReport are cleared immediately and _canExport is true only when the loaded GstSummaryReport.period (and tally from/to) sameCalendarRange-match the selected _period \u2014 so share/export never ships a stale current-month report after the user taps a wider filter. Export file names use GstPeriod.exportFileTag (MMYYYY for one month, YYYYMMDD_YYYYMMDD for multi-month).",
         "GstExportActions.export shows ReportGenerationProgress (determinate LinearProgressIndicator with stage labels Preparing / Building / Saving / Opening). Progress advances only at real pipeline steps \u2014 no Timer.periodic fake animation. Export formats, tally vs summary PDF/CSV choice, FilePreviewPage open, and Share/download behaviour are unchanged.",
-        "Period bar includes Month, Last month, 3 months, Full year and Custom. An empty period (no GST sales/purchases/expenses/salary) shows gstNoRecordsInPeriod + gstEmptyPeriodHint instead of \u20b90 hero cards; exporting a NIL report asks gstExportNilTitle first. BillEntity.fromMap falls back billDate \u2192 createdAt \u2192 now so a missing billDate cannot re-date past invoices into today.",
+        "Period bar includes Month, Last month, 3 months, Full year and Custom. An empty period (no sales/purchases/expenses/salary, with or without GST) shows gstNoRecordsInPeriod + gstEmptyPeriodHint instead of \u20b90 hero cards; exporting a NIL report asks gstExportNilTitle first. BillEntity.fromMap falls back billDate \u2192 createdAt \u2192 now so a missing billDate cannot re-date past invoices into today.",
         "100% read-only and offline-first: aggregates local Drift bills, purchases, expenses, salary slips, and shop details without writing to the customer ledger. Payroll/expense GST fields are owned by their modules; GST screens never mutate them.",
         "PDF and CA Excel CSV exports from GstModulePage render the 'GST Report - Shop Summary' (cash payable box, sections 1-6, sales/purchase/expense/salary registers, notes) via GstExportService.buildTallyShopSummaryPdf / buildTallyShopSummaryCsv when a tally report is loaded; screens with only a GstSummaryReport fall back to buildPdf / buildCaSummaryCsv. Section 3 'Less: ITC used' is output minus cash payable per head.",
         "Net GST payable follows Indian Section 49 IGST-first set-off order (IGST credit offsets IGST -> CGST -> SGST; CGST offsets CGST -> IGST; SGST offsets SGST -> IGST) and reports carry-forward credit when ITC exceeds output tax.",
         "Sales returns (returnedQuantity) are deducted from Net Output GST and reported as Credit Notes (CDNR/CDNUR) so GST totals stay consistent with Dashboard Net Sales.",
         "Exports support PDF, CA Excel CSV, TallyPrime XML (<ENVELOPE> balanced Sales/Credit Note/Purchase vouchers), TallyPrime 4.0 Excel CSV, and GSTR-1 Portal JSON.",
         "GstModulePage uses LiveRefreshMixin watching {'bills', 'purchases', 'expenses', 'salary_slips'} and PullToRefresh (no Timer.periodic, no Firestore .snapshots()).",
-        "Fix-issues flow only navigates to existing Shop/Products/Suppliers screens; it does not write GST data from the GST module itself.",
+        "Fix-issues flow only navigates to existing Shop/Products/Suppliers screens or the Without GST bill list; it does not write GST data from the GST module itself.",
         "AppModule.gst is ownerOnly; employees never receive GST module access.",
         "Interstate B2CL threshold is \u20b91,00,000 (GstSummaryEngine.b2clThreshold); Notification 12/2024 (was \u20b92.5L).",
         "CDNR/CDNUR noteDate uses sale returnDate; CDN rows appear when returnDate is in the selected period. Output-tax netting of returns still applies in the original bill month.",
         "Purchase returns reverse claimable ITC in GstSummaryEngine when productId/name matches a claimItc purchase (debit-note style netting).",
         "My GST UI is shop-owner readable and localized: home, tax details, fix-issues and export sheet copy come from gst* keys in english, hindi and marathi. Profit tiles still show tally purchase/expense/salary/net-profit paise. Tax-detail section tabs scroll so labels stay readable. Fix-issues subtitle reports remaining issue count, not a fake done count. GST screens stay read-only and do not change GstHomeFigures, set-off, FIFO or ledger writes.",
-        "Sales register inclusion: regular dealers list a bill only when bill.isGstApplied is true. Composition dealers list every period bill as turnover via GstSaleReportPolicy, with tax left at the stored snapshot (normally zero) — never reconstructed from product CGST/SGST. GstDataLoader and GstTallyDataLoader both use that policy. Tax details Sales opens on B2B when any B2B row exists, otherwise B2CS, otherwise credit notes, so walk-in invoices are visible. Billing save, ledger, FIFO and purchase GST snapshots stay unchanged."
+        "Sales register inclusion: every bill of the period is listed. For regular dealers a bill with isGstApplied false goes to GstTallyReport.nonGstSales: shown in the register, totals, profit and the SALES_WITHOUT_GST check, but never in output tax, set-off, GSTR-1 JSON or Tally exports. Composition dealers list every period bill as turnover via GstSaleReportPolicy, with tax left at the stored snapshot (normally zero) — never reconstructed from product CGST/SGST. GstDataLoader and GstTallyDataLoader both use that policy. Tax details Sales opens on All bills when the tally report is passed (on Without GST from the home note), otherwise on B2B, then B2CS, then credit notes. Billing save, ledger, FIFO and purchase GST snapshots stay unchanged."
       ],
       "anchors": [
         {
@@ -5590,6 +5595,18 @@
           "contains": "GstHomeFigures.resolve(report, _tallyReport)"
         },
         {
+          "file": "lib/features/gst/data/services/gst_tally_pdf_builder.dart",
+          "contains": "GstCaWorkings.tables("
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_tally_csv_builder.dart",
+          "contains": "GstCaWorkings.tables("
+        },
+        {
+          "file": "lib/features/gst/data/services/gst_tally_pdf_builder.dart",
+          "contains": "final sales = r.allSales;"
+        },
+        {
           "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
           "contains": "_period = GstPeriod.fromPreset(preset);"
         },
@@ -5741,6 +5758,7 @@
       "tests": [
         "test/regression/gst_module_test.dart",
         "test/regression/gst_sale_report_policy_test.dart",
+        "test/regression/gst_complete_report_test.dart",
         "test/regression/gst_ui_copy_test.dart",
         "test/regression/gst_bill_tax_math_test.dart",
         "test/regression/gst_tally_pdf_test.dart",
@@ -5831,7 +5849,9 @@
         "GstTallyDataLoader nets sales returns from sale lines with GstTallyReportEngine.saleNetFraction (same SaleReturnMath ratio as GstSummaryEngine / dashboard); fully returned bills are skipped and bills without returns keep their exact paise values.",
         "Engine is pure/domain: no Firestore, no CustomerTransactionOfflineController, no Timer.periodic.",
         "GstTallyDataLoader keeps typed ExpenseEntity / PurchaseEntity / SalarySlipEntity loops (never raw List + dynamic) so ExpenseCategory.displayName and similar extensions resolve.",
-        "Composition sales register includes period bills even when isGstApplied is false, using GstSaleReportPolicy. Tax on those bills stays zero unless the bill snapshot already stored GST. Regular dealers still skip bills without GST."
+        "Composition sales register includes period bills even when isGstApplied is false, using GstSaleReportPolicy. Tax on those bills stays zero unless the bill snapshot already stored GST. Regular dealers get those bills in nonGstSales with zero tax.",
+        "GstCaWorkings builds the CA tables (sales check, by rate, GSTR-3B, GSTR-1, HSN, months, CMP-08) once; the PDF and the Excel file both draw them. The sales check must end on the total of all bills net of returns, and bill parts from splitBill must add up exactly to the bill's own taxable value and tax.",
+        "Purchase returns matched to a purchase of the period are negative purchase lines, so their ITC is given up; unmatched ones are only counted and warned about."
       ],
       "anchors": [
         {
@@ -5913,6 +5933,7 @@
         "test/regression/gst_tally_expense_category_test.dart",
         "test/regression/gst_monthly_set_off_test.dart",
         "test/regression/gst_sale_report_policy_test.dart",
+        "test/regression/gst_complete_report_test.dart",
         "test/regression/audit_p2_p3_fixes_test.dart"
       ]
     },

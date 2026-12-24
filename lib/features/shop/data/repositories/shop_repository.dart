@@ -14,6 +14,10 @@ class ShopRepository {
   /// Shared across every [ShopRepository] instance in the app.
   static Shop? _cachedShop;
 
+  /// Raised by every save / clear, so a slow reply requested before it cannot
+  /// bring old details back.
+  static int _cacheVersion = 0;
+
   ShopRepository({
     FirebaseFirestore? firestore,
   }) : _firestore = firestore ?? FirebaseFirestore.instance;
@@ -29,6 +33,7 @@ class ShopRepository {
 
     try {
       final ownerId = TenantContext.dataOwnerId;
+      final version = _cacheVersion;
 
       final doc = await _firestore
           .collection('users')
@@ -42,7 +47,10 @@ class ShopRepository {
           Shop.fromJson(doc.data()!),
           ownerId,
         );
-        _cachedShop = shop;
+        if (version == _cacheVersion &&
+            TenantContext.dataOwnerIdOrNull == ownerId) {
+          _cachedShop = shop;
+        }
         return shop;
       }
 
@@ -54,6 +62,62 @@ class ShopRepository {
         return _cachedShop!;
       }
       return Shop.empty;
+    }
+  }
+
+  /// Shop details for a document the user is waiting for.
+  ///
+  /// Asks the server first so the printed QR / UPI is current, but only for
+  /// [quickWait]. On a slow connection the copy already on this phone is used
+  /// while the server copy keeps loading for the next print. [Shop.empty] is
+  /// returned only when this phone has never loaded the shop.
+  Future<Shop> getShopDetailsForPrint() {
+    final ownerId = TenantContext.dataOwnerIdOrNull;
+    return resolveForPrint(
+      server: getShopDetails(forceRefresh: true),
+      inMemory: () => _cachedShop,
+      onDevice: () => _loadOnDeviceShop(ownerId),
+    );
+  }
+
+  @visibleForTesting
+  static Future<Shop> resolveForPrint({
+    required Future<Shop> server,
+    required Shop? Function() inMemory,
+    required Future<Shop?> Function() onDevice,
+    Duration quickWait = const Duration(milliseconds: 800),
+    Duration maxWait = const Duration(seconds: 10),
+  }) async {
+    Shop? usable(Shop? shop) => identical(shop, Shop.empty) ? null : shop;
+
+    final Future<Shop?> pending = server.then<Shop?>(
+      usable,
+      onError: (Object _) => null,
+    );
+    return await pending.timeout(quickWait, onTimeout: () => null) ??
+        usable(inMemory()) ??
+        usable(await onDevice()) ??
+        await pending.timeout(maxWait, onTimeout: () => null) ??
+        Shop.empty;
+  }
+
+  /// Firestore's own offline copy; includes edits still waiting to upload.
+  Future<Shop?> _loadOnDeviceShop(String? ownerId) async {
+    if (ownerId == null) return null;
+    try {
+      final doc = await _firestore
+          .collection('users')
+          .doc(ownerId)
+          .collection('shop_details')
+          .doc('main')
+          .get(const GetOptions(source: Source.cache))
+          .timeout(const Duration(seconds: 2));
+      final data = doc.data();
+      if (data == null) return null;
+      return await _hydrateImages(Shop.fromJson(data), ownerId);
+    } catch (e) {
+      debugPrint('[ShopRepository] No shop copy on this device: $e');
+      return null;
     }
   }
 
@@ -107,6 +171,7 @@ class ShopRepository {
           .doc('main')
           .set(shop.toJson(), SetOptions(merge: true));
 
+      _cacheVersion++;
       _cachedShop = shop;
       return true;
     } catch (e) {
@@ -143,11 +208,13 @@ class ShopRepository {
 
   /// Clear cached shop data for every repository instance.
   void clearCache() {
+    _cacheVersion++;
     _cachedShop = null;
   }
 
   /// Static clear for call sites that don't hold a repository reference.
   static void clearSharedCache() {
+    _cacheVersion++;
     _cachedShop = null;
   }
 }

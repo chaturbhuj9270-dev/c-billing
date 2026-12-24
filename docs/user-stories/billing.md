@@ -251,6 +251,7 @@ Acceptance criteria:
 - Success (change in the bill): Given the product is in the bill, when I tap another unit chip on its line, then the quantity becomes 1 of that unit and the price changes with it.
 - Success (own price): Given Box > Pack > Ampoule with sale prices of 350, 40 and 10, when I choose Pack, then one Pack costs 40, even if it holds 5 Ampoule.
 - Success (price): Given a sales price of 0.50 per ml, a pack sale price of 5400 and no prices for the middle units, when I choose a unit, then a Bottle of 100 ml costs 50, a Box of 1200 ml costs 600 and a Bunch costs 5400.
+- Success (reset): Given a line sold by Pack whose price I changed, when I tap Reset in the price window, then the Pack price of 40 is filled in again.
 - Validation: Given less stock than one Bottle, when I look at the bill line, then the Bottle chip cannot be tapped. In the batch sheet the quantity is checked against the stock of the batch.
 - Errors: None in code for the unit chips.
 - Empty states: Given a product without batches, when I choose it in Add Items, then the quantity window starts on the smallest unit and offers the same units.
@@ -258,15 +259,15 @@ Acceptance criteria:
 
 Business rules:
 - A middle unit uses its own sale price (US-PURC-007), in the batch sheet, on the bill line, in the quantity window and when added directly by scan or code. Without one, it is the sales price of the smallest unit x number of smallest units inside it.
-- In the window to change the price of a bill line, Reset fills in the price of the master unit also when the line is sold by a middle unit (see Q-024).
+- In the window to change the price of a bill line, Reset fills in the product's price for the unit on the line, by the same rules.
 - The master unit uses the product's own pack sale price. Without one, it is the sales price of the smallest unit x the pack size.
 - The bill keeps the quantity in the smallest unit, whichever unit is chosen, so stock is reduced in that unit.
 - Tapping the unit that is already selected on a bill line changes nothing.
 - If the product has no default sales unit, the master unit is selected first.
 
-Source: `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` (`BatchSelectionSheet`, `BatchSelectionSheetState`, `AddItemsBottomSheetState`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._buildInlineUnitSelector`, `_quickAddSellDefaults`, `_addScannedProductToBill`), `lib/features/billing/domain/utils/bill_cart_sale_unit.dart` (`BillCartSaleUnit.apply`), `lib/core/services/unit_chain.dart` (`UnitChain.salePack`, `UnitChain.midLevels`), `lib/features/inventory_management/domain/entities/product.dart` (`Product.midUnitLevels`, `Product.salePackFor`)
+Source: `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` (`BatchSelectionSheet`, `BatchSelectionSheetState`, `AddItemsBottomSheetState`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._buildInlineUnitSelector`, `_quickAddSellDefaults`, `_addScannedProductToBill`), `lib/features/billing/domain/utils/bill_cart_sale_unit.dart` (`BillCartSaleUnit.apply`), `lib/core/services/unit_chain.dart` (`UnitChain.salePack`, `UnitChain.midLevels`), `lib/features/inventory_management/domain/entities/product.dart` (`Product.midUnitLevels`, `Product.salePackFor`), `lib/features/billing/presentation/widgets/billing_line_item_widgets.dart` (`catalogUnitSellPrice`, `showEditBillItemSellPriceDialog`)
 
-Inventory IDs: INV-BILL-039, INV-BILL-040, INV-BILL-041, INV-BILL-042, INV-BILL-043
+Inventory IDs: INV-BILL-039, INV-BILL-040, INV-BILL-041, INV-BILL-042, INV-BILL-043, INV-BILL-047
 
 ### US-BILL-011: Change the quantity of a bill line in sensible steps
 Status: Implemented

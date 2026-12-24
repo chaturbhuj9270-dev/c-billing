@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart' show FontWeight;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:path_provider/path_provider.dart';
@@ -13,7 +12,9 @@ import '../../domain/entities/event_order.dart';
 import '../../domain/entities/order_item.dart';
 import '../../../shop/domain/entities/shop.dart';
 import '../../../../core/printing/indic_pdf_table.dart';
+import '../../../../core/printing/a4_invoice_pages.dart';
 import '../../../../core/printing/indic_pdf_text.dart';
+import '../../../../core/printing/shop_print_images.dart';
 import '../../../../core/printing/models/print_bill_data.dart';
 import '../../../../core/printing/report_branding_footer.dart';
 import '../../../../core/printing/services/pdf_bill_service.dart';
@@ -32,12 +33,20 @@ class EventOrderPdfService {
   /// Devanagari cache for Normal A4 invoices (POS uses [PdfBillService]).
   IndicPdfTextCache? _indic;
 
+  /// Set only while the invoice's Marathi/Hindi text is being collected.
+  IndicPdfTextProbe? _indicProbe;
+
   pw.Widget _t(
     String text, {
     pw.TextStyle? style,
     pw.TextAlign? textAlign,
     int? maxLines,
   }) {
+    final probe = _indicProbe;
+    if (probe != null) {
+      probe.note(text, style);
+      return pw.SizedBox();
+    }
     final cache = _indic;
     if (cache == null) {
       return pw.Text(
@@ -54,34 +63,6 @@ class EventOrderPdfService {
       maxLines: maxLines,
       asciiSafe: IndicPdfTable.pdfSafe,
     );
-  }
-
-  Future<IndicPdfTextCache> _warmA4Indic(EventOrder order, Shop shop) async {
-    final shopUpper =
-        shop.shopName.isNotEmpty ? shop.shopName.toUpperCase() : 'BUSINESS';
-    final customerUpper = order.customerName.toUpperCase();
-    final texts = <String>[
-      shop.shopName,
-      shopUpper,
-      shop.address,
-      order.orderName,
-      '${order.orderName} (Main)',
-      order.customerName,
-      customerUpper,
-      if (order.customerAddress != null) order.customerAddress!,
-      for (final i in order.items) i.productName,
-      for (final s in order.subEvents) s.name,
-      for (final c in order.serviceCharges)
-        if (c.description.trim().isNotEmpty) c.description,
-    ];
-    final cache = IndicPdfTextCache();
-    await cache.warm(
-      texts.map(IndicPdfTable.pdfSafe),
-      fontSizes: const [7, 8, 9, 10, 11, 12, 13, 14],
-      fontWeights: const [FontWeight.w400, FontWeight.w700],
-    );
-    _indic = cache;
-    return cache;
   }
 
   // Reset the generating flag - useful for error recovery
@@ -169,9 +150,20 @@ class EventOrderPdfService {
     double rate(double amount, double Function(OrderItem) percentOf) {
       final base = order.items
           .where((i) => percentOf(i) > 0)
-          .fold<double>(0.0, (t, i) => t + (i.subtotal - i.discountAmount));
+          .fold<double>(
+            0.0,
+            (t, i) =>
+                t +
+                (i.subtotal - i.discountAmount) -
+                (i.isTaxInclusive ? i.cgstAmount + i.sgstAmount : 0.0),
+          );
       return base > 0 ? amount / base * 100 : 0.0;
     }
+
+    // Tax already inside the prices must not print as added on top.
+    final taxed = order.items.where((i) => i.cgstAmount + i.sgstAmount > 0);
+    final taxInclusive =
+        taxed.isNotEmpty && taxed.every((i) => i.isTaxInclusive);
 
     return PrintBillData(
       billNumber: order.orderName,
@@ -183,7 +175,8 @@ class EventOrderPdfService {
       customerName: order.customerName,
       customerPhone: order.customerContact,
       items: items,
-      subtotal: chargesTotal + itemsSubtotal,
+      // Every printed line, so Subtotal - Discount + tax on top = TOTAL.
+      subtotal: chargesTotal + serviceChargesTotal + itemsSubtotal,
       discountAmount: itemsDiscount > 0 ? itemsDiscount : null,
       grandTotal: grandTotal,
       notes: order.notes,
@@ -191,6 +184,7 @@ class EventOrderPdfService {
       pendingAmount: balanceDue > 0 ? balanceDue : 0,
       qrAmountOverride: balanceDue > 0 ? balanceDue : 0,
       isGstApplied: cgst + sgst > 0,
+      isTaxInclusive: taxInclusive,
       cgstPercent: rate(cgst, (i) => i.cgstPercent),
       sgstPercent: rate(sgst, (i) => i.sgstPercent),
       cgstAmount: cgst,
@@ -234,26 +228,35 @@ class EventOrderPdfService {
   }) async {
     final pdf = pw.Document();
     final dateFormatter = DateFormat('dd MMM yyyy, hh:mm a');
+    shopDetails = await ShopPrintImages.prepare(shopDetails);
     // Keep cache reachable through Document.save() page build (same as bills).
-    final indic = await _warmA4Indic(order, shopDetails);
+    IndicPdfTextCache? indic;
+    List<pw.Widget> sections() {
+      _indic = indic;
+      return _buildOrderSections(order, shopDetails, dateFormatter);
+    }
+
+    final probe = _indicProbe = IndicPdfTextProbe();
+    try {
+      sections();
+    } finally {
+      _indicProbe = null;
+    }
+    indic = await probe.warm();
     await ReportBrandingFooter.ensureLogoLoaded();
 
-    pdf.addPage(
-      pw.Page(
-        pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(12),
-        build: (context) {
-          _indic = indic;
-          return _buildOrderContent(order, shopDetails, dateFormatter);
-        },
-      ),
+    A4InvoicePages.addFramed(
+      pdf,
+      sections: sections,
+      frame: pw.BorderSide(color: PdfColor.fromHex('#1A1A1A'), width: 1.2),
+      margin: const pw.EdgeInsets.all(12),
     );
 
     return pdf;
   }
 
   // Build the main content of the PDF - Compact Professional UI
-  pw.Widget _buildOrderContent(
+  List<pw.Widget> _buildOrderSections(
     EventOrder order,
     Shop shopDetails,
     DateFormat dateFormatter,
@@ -286,16 +289,7 @@ class EventOrderPdfService {
     final grandTotal = allEventsTotal + serviceChargesTotal + productsTotal;
     final balanceDue = grandTotal - order.advanceAmount;
 
-    return pw.Column(
-      mainAxisSize: pw.MainAxisSize.min,
-      children: [
-        pw.Container(
-          decoration: pw.BoxDecoration(
-            border: pw.Border.all(color: primaryColor, width: 1.2),
-          ),
-          child: pw.Column(
-            mainAxisSize: pw.MainAxisSize.min,
-            children: [
+    return [
           // ═══════════════════════════════════════════════════════════════ ROW 1: COMPACT HEADER (Logo | Shop Info | Invoice Type | GSTIN) ═════════════════════════════════════════════════...
           pw.Container(
             width: double.infinity,
@@ -1118,12 +1112,7 @@ class EventOrderPdfService {
               ],
             ),
           ),
-            ],
-          ),
-        ),
-        ReportBrandingFooter.build(),
-      ],
-    );
+    ];
   }
 
   // Get status color
@@ -1187,161 +1176,160 @@ class EventOrderPdfService {
     final mainEventCharges = order.eventCharges;
     final allEventsTotal = mainEventCharges + subEventsTotal;
 
-    return pw.Container(
-      child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          // Compact Header
-          pw.Container(
-            width: double.infinity,
-            padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: pw.BoxDecoration(
-              color: PdfColor.fromInt(AppTheme.blue800.toARGB32()),
-              border: pw.Border(bottom: thinBorder),
-            ),
-            child: pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                pw.Text(
-                  'EVENT DETAILS - ${order.orderName}',
-                  style: pw.TextStyle(
-                    fontSize: 9,
-                    fontWeight: pw.FontWeight.bold,
-                    color: PdfColor.fromInt(AppTheme.white.toARGB32()),
-                  ),
-                ),
-                pw.Container(
-                  padding: const pw.EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: pw.BoxDecoration(
-                    color: PdfColor.fromInt(AppTheme.white.toARGB32()),
-                    borderRadius: pw.BorderRadius.circular(2),
-                  ),
-                  child: pw.Text(
-                    '${order.subEvents.length} Sub-Event(s)',
-                    style: pw.TextStyle(
-                      fontSize: 7,
-                      fontWeight: pw.FontWeight.bold,
-                      color: PdfColor.fromInt(AppTheme.blue800.toARGB32()),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+    // A plain column, so its table can continue on the next page.
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        // Compact Header
+        pw.Container(
+          width: double.infinity,
+          padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: pw.BoxDecoration(
+            color: PdfColor.fromInt(AppTheme.blue800.toARGB32()),
+            border: pw.Border(bottom: thinBorder),
           ),
-          // Table
-          pw.Table(
-            border: pw.TableBorder(
-              horizontalInside: thinBorder,
-              verticalInside: thinBorder,
-              left: thinBorder,
-              right: thinBorder,
-            ),
-            columnWidths: {
-              0: const pw.FlexColumnWidth(0.4),
-              1: const pw.FlexColumnWidth(3.5),
-              2: const pw.FlexColumnWidth(2.0),
-              3: const pw.FlexColumnWidth(1.3),
-            },
+          child: pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
-              // Header
-              pw.TableRow(
-                decoration: pw.BoxDecoration(
-                  color: PdfColor.fromInt(AppTheme.grey200.toARGB32()),
+              pw.Text(
+                'EVENT DETAILS - ${order.orderName}',
+                style: pw.TextStyle(
+                  fontSize: 9,
+                  fontWeight: pw.FontWeight.bold,
+                  color: PdfColor.fromInt(AppTheme.white.toARGB32()),
                 ),
-                children: [
-                  _buildTableCellCompact('Sr', isHeader: true),
-                  _buildTableCellCompact(
-                    'Event / Sub-Event',
-                    isHeader: true,
-                    align: pw.TextAlign.left,
-                  ),
-                  _buildTableCellCompact('Date', isHeader: true),
-                  _buildTableCellCompact(
-                    'Charges',
-                    isHeader: true,
-                    align: pw.TextAlign.right,
-                  ),
-                ],
               ),
-              // Main Event
-              if (mainEventCharges > 0)
-                pw.TableRow(
-                  decoration: pw.BoxDecoration(
-                    color: PdfColor.fromInt(AppTheme.amber50.toARGB32()),
-                  ),
-                  children: [
-                    _buildTableCellCompact('1', isHeader: true),
-                    _buildTableCellCompact(
-                      '${order.orderName} (Main)',
-                      isHeader: true,
-                      align: pw.TextAlign.left,
-                    ),
-                    _buildTableCellCompact(
-                      dateFormatter.format(order.eventDate),
-                    ),
-                    _buildTableCellCompact(
-                      'Rs. ${mainEventCharges.toStringAsFixed(0)}',
-                      isHeader: true,
-                      align: pw.TextAlign.right,
-                    ),
-                  ],
+              pw.Container(
+                padding: const pw.EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 2,
                 ),
-              // Sub-Events
-              ...order.subEvents.asMap().entries.map((entry) {
-                final idx = entry.key;
-                final subEvent = entry.value;
-                final srNo = mainEventCharges > 0 ? idx + 2 : idx + 1;
-                return pw.TableRow(
-                  decoration: pw.BoxDecoration(
-                    color: idx % 2 == 0
-                        ? PdfColor.fromInt(AppTheme.white.toARGB32())
-                        : PdfColor.fromInt(AppTheme.grey50.toARGB32()),
-                  ),
-                  children: [
-                    _buildTableCellCompact('$srNo'),
-                    _buildTableCellCompact(
-                      subEvent.name,
-                      align: pw.TextAlign.left,
-                    ),
-                    _buildTableCellCompact(dateFormatter.format(subEvent.date)),
-                    _buildTableCellCompact(
-                      'Rs. ${subEvent.charges.toStringAsFixed(0)}',
-                      align: pw.TextAlign.right,
-                    ),
-                  ],
-                );
-              }),
-              // Total
-              pw.TableRow(
                 decoration: pw.BoxDecoration(
-                  color: PdfColor.fromInt(AppTheme.blue100.toARGB32()),
+                  color: PdfColor.fromInt(AppTheme.white.toARGB32()),
+                  borderRadius: pw.BorderRadius.circular(2),
                 ),
-                children: [
-                  _buildTableCellCompact(''),
-                  _buildTableCellCompact(
-                    'EVENTS TOTAL',
-                    isHeader: true,
-                    align: pw.TextAlign.right,
+                child: pw.Text(
+                  '${order.subEvents.length} Sub-Event(s)',
+                  style: pw.TextStyle(
+                    fontSize: 7,
+                    fontWeight: pw.FontWeight.bold,
+                    color: PdfColor.fromInt(AppTheme.blue800.toARGB32()),
                   ),
-                  _buildTableCellCompact(''),
-                  _buildTableCellCompact(
-                    'Rs. ${allEventsTotal.toStringAsFixed(0)}',
-                    isHeader: true,
-                    align: pw.TextAlign.right,
-                  ),
-                ],
+                ),
               ),
             ],
           ),
-          pw.Container(
-            width: double.infinity,
-            decoration: pw.BoxDecoration(border: pw.Border(bottom: borderSide)),
+        ),
+        // Table
+        pw.Table(
+          border: pw.TableBorder(
+            horizontalInside: thinBorder,
+            verticalInside: thinBorder,
+            left: thinBorder,
+            right: thinBorder,
           ),
-        ],
-      ),
+          columnWidths: {
+            0: const pw.FlexColumnWidth(0.4),
+            1: const pw.FlexColumnWidth(3.5),
+            2: const pw.FlexColumnWidth(2.0),
+            3: const pw.FlexColumnWidth(1.3),
+          },
+          children: [
+            // Header
+            pw.TableRow(
+              decoration: pw.BoxDecoration(
+                color: PdfColor.fromInt(AppTheme.grey200.toARGB32()),
+              ),
+              children: [
+                _buildTableCellCompact('Sr', isHeader: true),
+                _buildTableCellCompact(
+                  'Event / Sub-Event',
+                  isHeader: true,
+                  align: pw.TextAlign.left,
+                ),
+                _buildTableCellCompact('Date', isHeader: true),
+                _buildTableCellCompact(
+                  'Charges',
+                  isHeader: true,
+                  align: pw.TextAlign.right,
+                ),
+              ],
+            ),
+            // Main Event
+            if (mainEventCharges > 0)
+              pw.TableRow(
+                decoration: pw.BoxDecoration(
+                  color: PdfColor.fromInt(AppTheme.amber50.toARGB32()),
+                ),
+                children: [
+                  _buildTableCellCompact('1', isHeader: true),
+                  _buildTableCellCompact(
+                    '${order.orderName} (Main)',
+                    isHeader: true,
+                    align: pw.TextAlign.left,
+                  ),
+                  _buildTableCellCompact(
+                    dateFormatter.format(order.eventDate),
+                  ),
+                  _buildTableCellCompact(
+                    'Rs. ${mainEventCharges.toStringAsFixed(0)}',
+                    isHeader: true,
+                    align: pw.TextAlign.right,
+                  ),
+                ],
+              ),
+            // Sub-Events
+            ...order.subEvents.asMap().entries.map((entry) {
+              final idx = entry.key;
+              final subEvent = entry.value;
+              final srNo = mainEventCharges > 0 ? idx + 2 : idx + 1;
+              return pw.TableRow(
+                decoration: pw.BoxDecoration(
+                  color: idx % 2 == 0
+                      ? PdfColor.fromInt(AppTheme.white.toARGB32())
+                      : PdfColor.fromInt(AppTheme.grey50.toARGB32()),
+                ),
+                children: [
+                  _buildTableCellCompact('$srNo'),
+                  _buildTableCellCompact(
+                    subEvent.name,
+                    align: pw.TextAlign.left,
+                  ),
+                  _buildTableCellCompact(dateFormatter.format(subEvent.date)),
+                  _buildTableCellCompact(
+                    'Rs. ${subEvent.charges.toStringAsFixed(0)}',
+                    align: pw.TextAlign.right,
+                  ),
+                ],
+              );
+            }),
+            // Total
+            pw.TableRow(
+              decoration: pw.BoxDecoration(
+                color: PdfColor.fromInt(AppTheme.blue100.toARGB32()),
+              ),
+              children: [
+                _buildTableCellCompact(''),
+                _buildTableCellCompact(
+                  'EVENTS TOTAL',
+                  isHeader: true,
+                  align: pw.TextAlign.right,
+                ),
+                _buildTableCellCompact(''),
+                _buildTableCellCompact(
+                  'Rs. ${allEventsTotal.toStringAsFixed(0)}',
+                  isHeader: true,
+                  align: pw.TextAlign.right,
+                ),
+              ],
+            ),
+          ],
+        ),
+        pw.Container(
+          width: double.infinity,
+          decoration: pw.BoxDecoration(border: pw.Border(bottom: borderSide)),
+        ),
+      ],
     );
   }
 
@@ -1353,105 +1341,104 @@ class EventOrderPdfService {
   ) {
     final charges = order.serviceCharges.where((c) => c.isValid).toList();
     final total = charges.fold(0.0, (t, c) => t + c.amount);
-    return pw.Container(
-      child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          pw.Container(
-            width: double.infinity,
-            padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: pw.BoxDecoration(
-              color: PdfColor.fromInt(AppTheme.purple.toARGB32()),
-              border: pw.Border(bottom: thinBorder),
-            ),
-            child: pw.Text(
-              'OTHER SERVICE CHARGES',
-              style: pw.TextStyle(
-                fontSize: 9,
-                fontWeight: pw.FontWeight.bold,
-                color: PdfColor.fromInt(AppTheme.white.toARGB32()),
-              ),
+    // A plain column, so its table can continue on the next page.
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Container(
+          width: double.infinity,
+          padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: pw.BoxDecoration(
+            color: PdfColor.fromInt(AppTheme.purple.toARGB32()),
+            border: pw.Border(bottom: thinBorder),
+          ),
+          child: pw.Text(
+            'OTHER SERVICE CHARGES',
+            style: pw.TextStyle(
+              fontSize: 9,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColor.fromInt(AppTheme.white.toARGB32()),
             ),
           ),
-          pw.Table(
-            border: pw.TableBorder(
-              horizontalInside: thinBorder,
-              verticalInside: thinBorder,
-              left: thinBorder,
-              right: thinBorder,
+        ),
+        pw.Table(
+          border: pw.TableBorder(
+            horizontalInside: thinBorder,
+            verticalInside: thinBorder,
+            left: thinBorder,
+            right: thinBorder,
+          ),
+          columnWidths: {
+            0: const pw.FlexColumnWidth(0.4),
+            1: const pw.FlexColumnWidth(5.5),
+            2: const pw.FlexColumnWidth(1.3),
+          },
+          children: [
+            pw.TableRow(
+              decoration: pw.BoxDecoration(
+                color: PdfColor.fromInt(AppTheme.grey200.toARGB32()),
+              ),
+              children: [
+                _buildTableCellCompact('Sr', isHeader: true),
+                _buildTableCellCompact(
+                  'Service',
+                  isHeader: true,
+                  align: pw.TextAlign.left,
+                ),
+                _buildTableCellCompact(
+                  'Amount',
+                  isHeader: true,
+                  align: pw.TextAlign.right,
+                ),
+              ],
             ),
-            columnWidths: {
-              0: const pw.FlexColumnWidth(0.4),
-              1: const pw.FlexColumnWidth(5.5),
-              2: const pw.FlexColumnWidth(1.3),
-            },
-            children: [
-              pw.TableRow(
+            ...charges.asMap().entries.map((entry) {
+              final idx = entry.key;
+              final charge = entry.value;
+              return pw.TableRow(
                 decoration: pw.BoxDecoration(
-                  color: PdfColor.fromInt(AppTheme.grey200.toARGB32()),
+                  color: idx % 2 == 0
+                      ? PdfColor.fromInt(AppTheme.white.toARGB32())
+                      : PdfColor.fromInt(AppTheme.grey50.toARGB32()),
                 ),
                 children: [
-                  _buildTableCellCompact('Sr', isHeader: true),
+                  _buildTableCellCompact('${idx + 1}'),
                   _buildTableCellCompact(
-                    'Service',
-                    isHeader: true,
+                    charge.description,
                     align: pw.TextAlign.left,
                   ),
                   _buildTableCellCompact(
-                    'Amount',
-                    isHeader: true,
+                    'Rs. ${charge.amount.toStringAsFixed(0)}',
                     align: pw.TextAlign.right,
                   ),
                 ],
+              );
+            }),
+            pw.TableRow(
+              decoration: pw.BoxDecoration(
+                color: PdfColor.fromInt(AppTheme.grey200.toARGB32()),
               ),
-              ...charges.asMap().entries.map((entry) {
-                final idx = entry.key;
-                final charge = entry.value;
-                return pw.TableRow(
-                  decoration: pw.BoxDecoration(
-                    color: idx % 2 == 0
-                        ? PdfColor.fromInt(AppTheme.white.toARGB32())
-                        : PdfColor.fromInt(AppTheme.grey50.toARGB32()),
-                  ),
-                  children: [
-                    _buildTableCellCompact('${idx + 1}'),
-                    _buildTableCellCompact(
-                      charge.description,
-                      align: pw.TextAlign.left,
-                    ),
-                    _buildTableCellCompact(
-                      'Rs. ${charge.amount.toStringAsFixed(0)}',
-                      align: pw.TextAlign.right,
-                    ),
-                  ],
-                );
-              }),
-              pw.TableRow(
-                decoration: pw.BoxDecoration(
-                  color: PdfColor.fromInt(AppTheme.grey200.toARGB32()),
+              children: [
+                _buildTableCellCompact(''),
+                _buildTableCellCompact(
+                  'SERVICES TOTAL',
+                  isHeader: true,
+                  align: pw.TextAlign.right,
                 ),
-                children: [
-                  _buildTableCellCompact(''),
-                  _buildTableCellCompact(
-                    'SERVICES TOTAL',
-                    isHeader: true,
-                    align: pw.TextAlign.right,
-                  ),
-                  _buildTableCellCompact(
-                    'Rs. ${total.toStringAsFixed(0)}',
-                    isHeader: true,
-                    align: pw.TextAlign.right,
-                  ),
-                ],
-              ),
-            ],
-          ),
-          pw.Container(
-            width: double.infinity,
-            decoration: pw.BoxDecoration(border: pw.Border(bottom: borderSide)),
-          ),
-        ],
-      ),
+                _buildTableCellCompact(
+                  'Rs. ${total.toStringAsFixed(0)}',
+                  isHeader: true,
+                  align: pw.TextAlign.right,
+                ),
+              ],
+            ),
+          ],
+        ),
+        pw.Container(
+          width: double.infinity,
+          decoration: pw.BoxDecoration(border: pw.Border(bottom: borderSide)),
+        ),
+      ],
     );
   }
 
@@ -1463,156 +1450,155 @@ class EventOrderPdfService {
   ) {
     final productsTotal = items.fold(0.0, (total, item) => total + item.total);
 
-    return pw.Container(
-      child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          // Compact Header
-          pw.Container(
-            width: double.infinity,
-            padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: pw.BoxDecoration(
-              color: PdfColor.fromInt(AppTheme.green800.toARGB32()),
-              border: pw.Border(bottom: thinBorder),
-            ),
-            child: pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                pw.Text(
-                  'PRODUCTS',
-                  style: pw.TextStyle(
-                    fontSize: 9,
-                    fontWeight: pw.FontWeight.bold,
-                    color: PdfColor.fromInt(AppTheme.white.toARGB32()),
-                  ),
-                ),
-                pw.Container(
-                  padding: const pw.EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
-                  ),
-                  decoration: pw.BoxDecoration(
-                    color: PdfColor.fromInt(AppTheme.white.toARGB32()),
-                    borderRadius: pw.BorderRadius.circular(2),
-                  ),
-                  child: pw.Text(
-                    '${items.length} Item(s)',
-                    style: pw.TextStyle(
-                      fontSize: 7,
-                      fontWeight: pw.FontWeight.bold,
-                      color: PdfColor.fromInt(AppTheme.green800.toARGB32()),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+    // A plain column, so its table can continue on the next page.
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        // Compact Header
+        pw.Container(
+          width: double.infinity,
+          padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: pw.BoxDecoration(
+            color: PdfColor.fromInt(AppTheme.green800.toARGB32()),
+            border: pw.Border(bottom: thinBorder),
           ),
-          // Table
-          pw.Table(
-            border: pw.TableBorder(
-              horizontalInside: thinBorder,
-              verticalInside: thinBorder,
-              left: thinBorder,
-              right: thinBorder,
-            ),
-            columnWidths: {
-              0: const pw.FlexColumnWidth(0.4),
-              1: const pw.FlexColumnWidth(3.0),
-              2: const pw.FlexColumnWidth(0.7),
-              3: const pw.FlexColumnWidth(1.0),
-              4: const pw.FlexColumnWidth(0.6),
-              5: const pw.FlexColumnWidth(1.3),
-            },
+          child: pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
-              // Header
-              pw.TableRow(
-                decoration: pw.BoxDecoration(
-                  color: PdfColor.fromInt(AppTheme.grey200.toARGB32()),
+              pw.Text(
+                'PRODUCTS',
+                style: pw.TextStyle(
+                  fontSize: 9,
+                  fontWeight: pw.FontWeight.bold,
+                  color: PdfColor.fromInt(AppTheme.white.toARGB32()),
                 ),
-                children: [
-                  _buildTableCellCompact('Sr', isHeader: true),
-                  _buildTableCellCompact(
-                    'Product',
-                    isHeader: true,
-                    align: pw.TextAlign.left,
-                  ),
-                  _buildTableCellCompact('Qty', isHeader: true),
-                  _buildTableCellCompact(
-                    'Rate',
-                    isHeader: true,
-                    align: pw.TextAlign.right,
-                  ),
-                  _buildTableCellCompact('Disc', isHeader: true),
-                  _buildTableCellCompact(
-                    'Amount',
-                    isHeader: true,
-                    align: pw.TextAlign.right,
-                  ),
-                ],
               ),
-              // Data rows
-              ...items.asMap().entries.map((entry) {
-                final idx = entry.key;
-                final item = entry.value;
-                return pw.TableRow(
-                  decoration: pw.BoxDecoration(
-                    color: idx % 2 == 0
-                        ? PdfColor.fromInt(AppTheme.white.toARGB32())
-                        : PdfColor.fromInt(AppTheme.grey50.toARGB32()),
-                  ),
-                  children: [
-                    _buildTableCellCompact('${idx + 1}'),
-                    _buildTableCellCompact(
-                      item.productName,
-                      align: pw.TextAlign.left,
-                    ),
-                    _buildTableCellCompact('${item.quantity}'),
-                    _buildTableCellCompact(
-                      'Rs. ${item.rate.toStringAsFixed(0)}',
-                      align: pw.TextAlign.right,
-                    ),
-                    _buildTableCellCompact(
-                      item.discountPercent > 0
-                          ? '${item.discountPercent.toStringAsFixed(0)}%'
-                          : '-',
-                    ),
-                    _buildTableCellCompact(
-                      'Rs. ${item.total.toStringAsFixed(0)}',
-                      align: pw.TextAlign.right,
-                    ),
-                  ],
-                );
-              }),
-              // Total
-              pw.TableRow(
-                decoration: pw.BoxDecoration(
-                  color: PdfColor.fromInt(AppTheme.green100.toARGB32()),
+              pw.Container(
+                padding: const pw.EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 2,
                 ),
-                children: [
-                  _buildTableCellCompact(''),
-                  _buildTableCellCompact(
-                    'PRODUCTS TOTAL',
-                    isHeader: true,
-                    align: pw.TextAlign.right,
+                decoration: pw.BoxDecoration(
+                  color: PdfColor.fromInt(AppTheme.white.toARGB32()),
+                  borderRadius: pw.BorderRadius.circular(2),
+                ),
+                child: pw.Text(
+                  '${items.length} Item(s)',
+                  style: pw.TextStyle(
+                    fontSize: 7,
+                    fontWeight: pw.FontWeight.bold,
+                    color: PdfColor.fromInt(AppTheme.green800.toARGB32()),
                   ),
-                  _buildTableCellCompact(''),
-                  _buildTableCellCompact(''),
-                  _buildTableCellCompact(''),
-                  _buildTableCellCompact(
-                    'Rs. ${productsTotal.toStringAsFixed(0)}',
-                    isHeader: true,
-                    align: pw.TextAlign.right,
-                  ),
-                ],
+                ),
               ),
             ],
           ),
-          pw.Container(
-            width: double.infinity,
-            decoration: pw.BoxDecoration(border: pw.Border(bottom: borderSide)),
+        ),
+        // Table
+        pw.Table(
+          border: pw.TableBorder(
+            horizontalInside: thinBorder,
+            verticalInside: thinBorder,
+            left: thinBorder,
+            right: thinBorder,
           ),
-        ],
-      ),
+          columnWidths: {
+            0: const pw.FlexColumnWidth(0.4),
+            1: const pw.FlexColumnWidth(3.0),
+            2: const pw.FlexColumnWidth(0.7),
+            3: const pw.FlexColumnWidth(1.0),
+            4: const pw.FlexColumnWidth(0.6),
+            5: const pw.FlexColumnWidth(1.3),
+          },
+          children: [
+            // Header
+            pw.TableRow(
+              decoration: pw.BoxDecoration(
+                color: PdfColor.fromInt(AppTheme.grey200.toARGB32()),
+              ),
+              children: [
+                _buildTableCellCompact('Sr', isHeader: true),
+                _buildTableCellCompact(
+                  'Product',
+                  isHeader: true,
+                  align: pw.TextAlign.left,
+                ),
+                _buildTableCellCompact('Qty', isHeader: true),
+                _buildTableCellCompact(
+                  'Rate',
+                  isHeader: true,
+                  align: pw.TextAlign.right,
+                ),
+                _buildTableCellCompact('Disc', isHeader: true),
+                _buildTableCellCompact(
+                  'Amount',
+                  isHeader: true,
+                  align: pw.TextAlign.right,
+                ),
+              ],
+            ),
+            // Data rows
+            ...items.asMap().entries.map((entry) {
+              final idx = entry.key;
+              final item = entry.value;
+              return pw.TableRow(
+                decoration: pw.BoxDecoration(
+                  color: idx % 2 == 0
+                      ? PdfColor.fromInt(AppTheme.white.toARGB32())
+                      : PdfColor.fromInt(AppTheme.grey50.toARGB32()),
+                ),
+                children: [
+                  _buildTableCellCompact('${idx + 1}'),
+                  _buildTableCellCompact(
+                    item.productName,
+                    align: pw.TextAlign.left,
+                  ),
+                  _buildTableCellCompact('${item.quantity}'),
+                  _buildTableCellCompact(
+                    'Rs. ${item.rate.toStringAsFixed(0)}',
+                    align: pw.TextAlign.right,
+                  ),
+                  _buildTableCellCompact(
+                    item.discountPercent > 0
+                        ? '${item.discountPercent.toStringAsFixed(0)}%'
+                        : '-',
+                  ),
+                  _buildTableCellCompact(
+                    'Rs. ${item.total.toStringAsFixed(0)}',
+                    align: pw.TextAlign.right,
+                  ),
+                ],
+              );
+            }),
+            // Total
+            pw.TableRow(
+              decoration: pw.BoxDecoration(
+                color: PdfColor.fromInt(AppTheme.green100.toARGB32()),
+              ),
+              children: [
+                _buildTableCellCompact(''),
+                _buildTableCellCompact(
+                  'PRODUCTS TOTAL',
+                  isHeader: true,
+                  align: pw.TextAlign.right,
+                ),
+                _buildTableCellCompact(''),
+                _buildTableCellCompact(''),
+                _buildTableCellCompact(''),
+                _buildTableCellCompact(
+                  'Rs. ${productsTotal.toStringAsFixed(0)}',
+                  isHeader: true,
+                  align: pw.TextAlign.right,
+                ),
+              ],
+            ),
+          ],
+        ),
+        pw.Container(
+          width: double.infinity,
+          decoration: pw.BoxDecoration(border: pw.Border(bottom: borderSide)),
+        ),
+      ],
     );
   }
 

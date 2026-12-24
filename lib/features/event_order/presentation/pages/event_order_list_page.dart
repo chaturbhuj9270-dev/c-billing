@@ -1617,15 +1617,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       debugPrint('[EventOrderList] Fetching shop details...');
       Shop shop;
       try {
-        shop = await ShopRepository().getShopDetails().timeout(
-          const Duration(seconds: 5),
-          onTimeout: () {
-            debugPrint(
-              '[EventOrderList] Shop details timeout, using empty shop',
-            );
-            return Shop.empty;
-          },
-        );
+        shop = await ShopRepository().getShopDetailsForPrint();
         debugPrint('[EventOrderList] Got shop: ${shop.shopName}');
       } catch (shopError) {
         debugPrint(
@@ -1786,10 +1778,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
     GlassyToast.show(context, 'Preparing to share...', kind: GlassyToastKind.primary);
 
     try {
-      final shop = await ShopRepository().getShopDetails().timeout(
-        const Duration(seconds: 5),
-        onTimeout: () => Shop.empty,
-      );
+      final shop = await ShopRepository().getShopDetailsForPrint();
       await _pdfService
           .shareOrderAsPdf(order: order, shopDetails: shop)
           .timeout(
@@ -1832,10 +1821,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
     GlassyToast.show(context, 'Preparing to print...', kind: GlassyToastKind.primary);
 
     try {
-      final shop = await ShopRepository().getShopDetails().timeout(
-        const Duration(seconds: 5),
-        onTimeout: () => Shop.empty,
-      );
+      final shop = await ShopRepository().getShopDetailsForPrint();
       await _pdfService
           .printOrder(order: order, shopDetails: shop)
           .timeout(
@@ -2367,10 +2353,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       // Fetch shop details for the report header
       Shop? shopDetails;
       try {
-        shopDetails = await ShopRepository().getShopDetails().timeout(
-          const Duration(seconds: 5),
-          onTimeout: () => Shop.empty,
-        );
+        shopDetails = await ShopRepository().getShopDetailsForPrint();
       } catch (e) {
         debugPrint('[EventOrderList] Failed to get shop details: $e');
         shopDetails = Shop.empty;

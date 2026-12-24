@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'shop_print_images.dart';
+
 /// Shared c-billings.com branding for user-facing report / invoice PDFs.
 ///
 /// Load once via [ensureLogoLoaded], then:
@@ -35,7 +37,14 @@ abstract final class ReportBrandingFooter {
     if (_logoBytes != null) return;
     try {
       final data = await rootBundle.load(logoAssetPath);
-      final bytes = data.buffer.asUint8List();
+      var bytes = data.buffer.asUint8List();
+      try {
+        // The mark prints at 4.2pt. Embedding the full-size logo made every
+        // PDF about 1.8 MB and slow to save, open and share.
+        bytes = await ShopPrintImages.shrink(bytes, 128);
+      } catch (_) {
+        // Keep the original picture.
+      }
       _logoBytes = bytes;
       _logoImage = pw.MemoryImage(bytes);
     } catch (_) {

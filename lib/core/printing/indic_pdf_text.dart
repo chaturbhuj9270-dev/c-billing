@@ -131,6 +131,39 @@ class IndicPdfText {
   }
 }
 
+/// Notes which Devanagari texts a layout draws, and at which size and weight.
+///
+/// Lay the content out once while the probe is active, then [warm] renders
+/// exactly those images: nothing missed, nothing unused.
+class IndicPdfTextProbe {
+  final Map<({double size, bool bold}), Set<String>> _wanted = {};
+
+  void note(String text, pw.TextStyle? style) {
+    if (!IndicPdfText.needsImage(text)) return;
+    final key = (
+      size: style?.fontSize ?? 11.0,
+      bold: style?.fontWeight == pw.FontWeight.bold,
+    );
+    _wanted.putIfAbsent(key, () => {}).add(text);
+  }
+
+  Future<IndicPdfTextCache> warm({
+    bool forThermal = false,
+    double maxWidth = 420,
+  }) async {
+    final cache = IndicPdfTextCache(forThermal: forThermal);
+    for (final MapEntry(:key, value: texts) in _wanted.entries) {
+      await cache.warm(
+        texts,
+        maxWidth: maxWidth,
+        fontSize: key.size,
+        fontWeight: key.bold ? FontWeight.w700 : FontWeight.w400,
+      );
+    }
+    return cache;
+  }
+}
+
 /// Pre-renders Devanagari strings once, then builds sync [pw.Widget]s in PDF
 /// page builders (which cannot await).
 class IndicPdfTextCache {

@@ -1,6 +1,7 @@
 import '../../../billing/domain/entities/bill.dart';
 import '../../../billing/offline/controllers/bill_offline_controller.dart';
 import '../../../inventory_management/offline/controllers/purchase_offline_controller.dart';
+import '../../../inventory_management/offline/entities/purchase_entity.dart';
 import '../../../purchase_return/data/services/purchase_return_service.dart';
 import '../../../shop/data/repositories/shop_repository.dart';
 import '../../../shop/domain/entities/shop.dart';
@@ -26,7 +27,7 @@ class GstDataLoader {
         period.end,
       ),
       ShopRepository().getShopDetails(),
-      _loadPurchaseReturns(period),
+      loadPurchaseReturns(period),
     ]);
 
     final billEntities = results[0] as List;
@@ -82,8 +83,8 @@ class GstDataLoader {
                   returnedQuantity: i.returnedQuantity,
                   sellingPrice: i.sellingPrice,
                   subtotal: i.subtotal,
-                  cgstPercent: useSnapshot ? i.cgstPercent : 0,
-                  sgstPercent: useSnapshot ? i.sgstPercent : 0,
+                  cgstPercent: useSnapshot ? i.effectiveCgstPercent : 0,
+                  sgstPercent: useSnapshot ? i.effectiveSgstPercent : 0,
                 ),
               )
               .toList(),
@@ -91,10 +92,21 @@ class GstDataLoader {
       );
     }
 
-    final purchases = <GstPurchaseInput>[];
-    for (final p in purchaseEntities) {
-      purchases.add(
-        GstPurchaseInput(
+    final purchases = [
+      for (final PurchaseEntity p in purchaseEntities) purchaseInput(p),
+    ];
+
+    return GstSummaryEngine.build(
+      period: period,
+      shopName: shop.shopName,
+      shopGstin: shop.gstNumber,
+      sales: sales,
+      purchases: purchases,
+      purchaseReturns: purchaseReturns,
+    );
+  }
+
+  static GstPurchaseInput purchaseInput(PurchaseEntity p) => GstPurchaseInput(
           id: p.serverId ?? '${p.id}',
           purchaseDate: p.createdAt,
           supplierName: (p.supplierName?.trim().isNotEmpty ?? false)
@@ -116,21 +128,29 @@ class GstDataLoader {
           totalTaxAmount: p.totalTaxAmount,
           totalAmount: p.totalAmount,
           claimItc: p.claimItc,
-        ),
-      );
-    }
+        );
 
-    return GstSummaryEngine.build(
-      period: period,
-      shopName: shop.shopName,
-      shopGstin: shop.gstNumber,
-      sales: sales,
-      purchases: purchases,
-      purchaseReturns: purchaseReturns,
-    );
+  static ({GstPeriod period, Future<List<GstPurchaseReturnInput>> result})?
+  _returnsInFlight;
+
+  /// Both reports of the My GST screen need the same list at the same moment,
+  /// so they share one read.
+  static Future<List<GstPurchaseReturnInput>> loadPurchaseReturns(
+    GstPeriod period,
+  ) {
+    final running = _returnsInFlight;
+    if (running != null && identical(running.period, period)) {
+      return running.result;
+    }
+    final result = _readPurchaseReturns(period);
+    _returnsInFlight = (period: period, result: result);
+    result.whenComplete(() {
+      if (identical(_returnsInFlight?.result, result)) _returnsInFlight = null;
+    });
+    return result;
   }
 
-  static Future<List<GstPurchaseReturnInput>> _loadPurchaseReturns(
+  static Future<List<GstPurchaseReturnInput>> _readPurchaseReturns(
     GstPeriod period,
   ) async {
     try {

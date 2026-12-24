@@ -10,13 +10,16 @@ import '../../../inventory_management/presentation/pages/enhanced_product_page.d
 import '../../../shop/presentation/pages/shop_details_page.dart';
 import '../../../supplier/presentation/pages/enhanced_supplier_page.dart';
 import '../../domain/gst_models.dart';
+import '../../domain/gst_tally_models.dart';
+import 'gst_tax_details_page.dart';
 
 /// Guided fix checklist. Navigates to existing Shop / Products / Suppliers
 /// screens — GST module stays read-only (no ledger or new collections).
 class GstFixIssuesPage extends StatelessWidget {
   final GstSummaryReport report;
+  final GstTallyReport? tallyReport;
 
-  const GstFixIssuesPage({super.key, required this.report});
+  const GstFixIssuesPage({super.key, required this.report, this.tallyReport});
 
   @override
   Widget build(BuildContext context) {
@@ -238,6 +241,8 @@ class GstFixIssuesPage extends StatelessWidget {
         return loc.gstOpenProducts;
       case 'MISSING_SUPPLIER_GSTIN':
         return loc.gstOpenSuppliers;
+      case 'SALES_WITHOUT_GST':
+        return loc.gstSeeTheseBills;
       case 'INVALID_CUSTOMER_GSTIN':
         return loc.gstReviewSales;
       default:
@@ -259,6 +264,16 @@ class GstFixIssuesPage extends StatelessWidget {
       case 'MISSING_SUPPLIER_GSTIN':
         if (WebShell.open(WebShell.suppliers)) return;
         await showAppPage(context, const EnhancedSupplierPage());
+        break;
+      case 'SALES_WITHOUT_GST':
+        await showAppPage(
+          context,
+          GstTaxDetailsPage(
+            report: report,
+            tallyReport: tallyReport,
+            showWithoutGst: true,
+          ),
+        );
         break;
       case 'INVALID_CUSTOMER_GSTIN':
         if (WebShell.open(WebShell.invoices)) return;

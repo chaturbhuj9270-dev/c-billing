@@ -14,7 +14,6 @@ import 'package:c_billing/features/billing/presentation/pages/return_bill_page.d
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/printing/printing.dart';
 import 'package:c_billing/features/shop/data/repositories/shop_repository.dart';
-import 'package:c_billing/features/shop/domain/entities/shop.dart';
 import 'package:c_billing/common_widgets/range_calendar_sheet.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
@@ -208,18 +207,8 @@ class _BillsListPageState extends State<BillsListPage>
       final printData = _createPrintBillData(bill);
 
       debugPrint('[BillsListPage] Fetching shop details...');
-      // Force refresh so shop QR / UPI from Shop Details are never stale.
-      final shop = await _shopRepository
-          .getShopDetails(forceRefresh: true)
-          .timeout(
-            const Duration(seconds: 5),
-            onTimeout: () {
-              debugPrint(
-                '[BillsListPage] Shop details timeout, using empty shop',
-              );
-              return Shop.empty;
-            },
-          );
+      // Current shop QR / UPI without waiting on a slow connection.
+      final shop = await _shopRepository.getShopDetailsForPrint();
       debugPrint(
         '[BillsListPage] Got shop: ${shop.shopName}, '
         'qr=${shop.qrCodeBase64?.isNotEmpty == true}, '
@@ -234,7 +223,7 @@ class _BillsListPageState extends State<BillsListPage>
         final bytes = await _pdfService
             .buildPdfBytes(billData: printData, shopDetails: shop)
             .timeout(
-              const Duration(seconds: 15),
+              const Duration(seconds: 90),
               onTimeout: () => throw Exception('PDF generation timed out'),
             );
         if (!mounted) return;
@@ -278,7 +267,7 @@ class _BillsListPageState extends State<BillsListPage>
       final file = await _pdfService
           .savePdfToFile(billData: printData, shopDetails: shop)
           .timeout(
-            const Duration(seconds: 15),
+            const Duration(seconds: 90),
             onTimeout: () => throw Exception('PDF generation timed out'),
           );
       debugPrint('[BillsListPage] PDF saved to: ${file.path}');
@@ -2834,18 +2823,8 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
       final printData = _createPrintData();
 
       debugPrint('[BillDetailsDialog] Fetching shop details...');
-      // Force refresh so shop QR / UPI from Shop Details are never stale.
-      final shop = await _shopRepository
-          .getShopDetails(forceRefresh: true)
-          .timeout(
-            const Duration(seconds: 10),
-            onTimeout: () {
-              debugPrint(
-                '[BillDetailsDialog] Shop details timeout, using empty shop',
-              );
-              return Shop.empty;
-            },
-          );
+      // Current shop QR / UPI without waiting on a slow connection.
+      final shop = await _shopRepository.getShopDetailsForPrint();
       debugPrint(
         '[BillDetailsDialog] Got shop: ${shop.shopName}, '
         'qr=${shop.qrCodeBase64?.isNotEmpty == true}, '

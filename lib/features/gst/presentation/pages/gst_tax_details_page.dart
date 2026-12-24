@@ -6,18 +6,29 @@ import '../../../../common_widgets/app_top_bar.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/language_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../data/services/gst_tally_pdf_builder.dart';
 import '../../domain/gst_models.dart';
 import '../../domain/gst_sale_report_policy.dart';
+import '../../domain/gst_tally_models.dart';
 import '../gst_export_actions.dart';
 
 /// CA / shop-owner tax detail view with Simple words ↔ CA terms toggle.
 class GstTaxDetailsPage extends StatefulWidget {
   final GstSummaryReport report;
+
+  /// Same report the My GST home shows, so both screens and both exports have
+  /// the same figures.
+  final GstTallyReport? tallyReport;
+
+  /// Opens on the sales list of bills saved without GST.
+  final bool showWithoutGst;
   final ValueChanged<bool>? onExportingChanged;
 
   const GstTaxDetailsPage({
     super.key,
     required this.report,
+    this.tallyReport,
+    this.showWithoutGst = false,
     this.onExportingChanged,
   });
 
@@ -30,6 +41,16 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
   late final TabController _tabs;
   bool _caTerms = false;
   int _salesFilter = 0;
+  static const _withoutGst = 3;
+  static const _allBills = 4;
+  late final List<GstTallySaleLine> _allSales =
+      widget.tallyReport?.allSales ?? const [];
+
+  /// Purchases that are not in the GST purchase list: without GST or returned.
+  late final List<GstTallyPurchaseLine> _otherPurchases = [
+    for (final p in widget.tallyReport?.allPurchases ?? const [])
+      if (!p.gstCharged || p.isReturn) p,
+  ];
   bool _exporting = false;
 
   final _dateFmt = DateFormat('dd MMM yyyy');
@@ -39,15 +60,23 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
   @override
   void initState() {
     super.initState();
-    _salesFilter = GstSaleReportPolicy.defaultSalesFilter(
-      b2bCount: widget.report.b2bRows.length,
-      b2csCount: widget.report.b2csRows.length,
-      cdnCount: widget.report.cdnRows.length,
-    );
-    _tabs = TabController(length: 4, vsync: this)
-      ..addListener(() {
-        if (mounted) setState(() {});
-      });
+    _salesFilter = widget.showWithoutGst
+        ? _withoutGst
+        : _allSales.isNotEmpty
+        ? _allBills
+        : GstSaleReportPolicy.defaultSalesFilter(
+            b2bCount: widget.report.b2bRows.length,
+            b2csCount: widget.report.b2csRows.length,
+            cdnCount: widget.report.cdnRows.length,
+          );
+    _tabs =
+        TabController(
+          length: 4,
+          vsync: this,
+          initialIndex: widget.showWithoutGst ? 1 : 0,
+        )..addListener(() {
+          if (mounted) setState(() {});
+        });
   }
 
   @override
@@ -89,6 +118,7 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
                 onTap: () => GstExportActions.showSheet(
                   context: context,
                   report: report,
+                  tallyReport: widget.tallyReport,
                   onExportingChanged: _setExporting,
                 ),
               ),
@@ -133,12 +163,12 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
                     _tabPill(0, loc.gstTabSummary, Icons.dashboard_outlined),
                     _tabPill(
                       1,
-                      '${loc.gstTabSales} (${report.gstSalesInvoices})',
+                      '${loc.gstTabSales} (${_allSales.isEmpty ? report.gstSalesInvoices : _allSales.length})',
                       Icons.trending_up_rounded,
                     ),
                     _tabPill(
                       2,
-                      '${loc.gstTabPurchases} (${report.gstPurchaseEntries})',
+                      '${loc.gstTabPurchases} (${report.gstPurchaseEntries + _otherPurchases.length})',
                       Icons.shopping_bag_outlined,
                     ),
                     _tabPill(3, loc.gstTabHsn, Icons.category_outlined),
@@ -178,6 +208,7 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
                       : () => GstExportActions.showSheet(
                           context: context,
                           report: report,
+                          tallyReport: widget.tallyReport,
                           onExportingChanged: _setExporting,
                         ),
                   icon: const Icon(Icons.ios_share_rounded, size: 18),
@@ -264,6 +295,66 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
     );
   }
 
+  /// Tax by head from the shop summary (it also has expense credit and the
+  /// month by month set-off), or from the summary report when not loaded.
+  ({
+    MoneyHeads collected,
+    MoneyHeads credit,
+    MoneyHeads net,
+    double used,
+    double carry,
+  })
+  _taxHeads() {
+    final t = widget.tallyReport;
+    if (t != null) {
+      return (
+        collected: t.outputTax,
+        credit: t.totalItc,
+        net: t.netPayable,
+        used: t.itcUsed.totalGst,
+        carry: t.carryForward.totalGst,
+      );
+    }
+    MoneyHeads heads(double cgst, double sgst, double igst) => MoneyHeads(
+      cgstPaise: (cgst * 100).round(),
+      sgstPaise: (sgst * 100).round(),
+      igstPaise: (igst * 100).round(),
+    );
+    final due = report.netPayable;
+    return (
+      collected: heads(
+        report.outputTotals.cgst,
+        report.outputTotals.sgst,
+        report.outputTotals.igst,
+      ),
+      credit: heads(
+        report.itcTotals.cgst,
+        report.itcTotals.sgst,
+        report.itcTotals.igst,
+      ),
+      net: heads(due.cgstPayable, due.sgstPayable, due.igstPayable),
+      used: (report.outputTotals.totalTax - report.netPayable.totalPayable)
+          .clamp(0.0, double.infinity),
+      carry: due.totalCreditCarryForward,
+    );
+  }
+
+  Widget _saleCard(GstTallySaleLine s, AppLocalizations loc) => _card(
+    title: '${s.customerName} • ${s.invoiceNumber}',
+    subtitle: [
+      [_dateFmt.format(s.date), if (s.isB2b) s.customerGstin!].join(' • '),
+      if (s.gstCharged)
+        '${loc.gstTaxableWord} ${_rs(s.taxablePaise / 100)} • '
+            '${loc.gstTaxWord} ${_rs(s.heads.totalGst)}',
+    ].join('\n'),
+    trailing: _rs(s.billPaise / 100),
+    badge: !s.gstCharged
+        ? loc.gstWithoutGst
+        : s.hasMixedRates
+        ? loc.gstMixedRates
+        : GstTallyPdfBuilder.saleRate(s),
+  );
+
   Widget _overview(AppLocalizations loc, Color accent) {
     final textPrimary = AppColors.primaryText(context);
     final textSecondary = AppColors.secondaryText(context);
@@ -275,6 +366,7 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
     final collectedLabel = _caTerms ? loc.gstOutputGstr31 : loc.gstYouCollected;
     final paidLabel = _caTerms ? loc.gstEligibleItc4A : loc.gstYouPaid;
     final netLabel = _caTerms ? loc.gstNetPayableCa : loc.gstNetPay;
+    final (:collected, :credit, :net, :used, :carry) = _taxHeads();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 20),
@@ -308,23 +400,23 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
               Divider(height: 14, color: border),
               _row(
                 head: cgstLabel,
-                a: _rs(report.outputTotals.cgst),
-                b: _rs(report.itcTotals.cgst),
-                c: _rs(report.netPayable.cgstPayable),
+                a: _rs(collected.cgst),
+                b: _rs(credit.cgst),
+                c: _rs(net.cgst),
               ),
               Divider(height: 12, color: border.withValues(alpha: 0.45)),
               _row(
                 head: sgstLabel,
-                a: _rs(report.outputTotals.sgst),
-                b: _rs(report.itcTotals.sgst),
-                c: _rs(report.netPayable.sgstPayable),
+                a: _rs(collected.sgst),
+                b: _rs(credit.sgst),
+                c: _rs(net.sgst),
               ),
               Divider(height: 12, color: border.withValues(alpha: 0.45)),
               _row(
                 head: igstLabel,
-                a: _rs(report.outputTotals.igst),
-                b: _rs(report.itcTotals.igst),
-                c: _rs(report.netPayable.igstPayable),
+                a: _rs(collected.igst),
+                b: _rs(credit.igst),
+                c: _rs(net.igst),
               ),
               const SizedBox(height: 8),
               Container(
@@ -338,9 +430,9 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
                 ),
                 child: _row(
                   head: loc.gstColTotal,
-                  a: _rs(report.outputTotals.totalTax),
-                  b: _rs(report.itcTotals.totalTax),
-                  c: _rs(report.netPayable.totalPayable),
+                  a: _rs(collected.totalGst),
+                  b: _rs(credit.totalGst),
+                  c: _rs(net.totalGst),
                   isTotal: true,
                 ),
               ),
@@ -370,31 +462,30 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
               _calcLine(
                 '+',
                 _caTerms ? loc.gstOutputTaxCa : loc.gstCollectedFromCustomers,
-                _rs(report.outputTotals.totalTax),
+                _rs(collected.totalGst),
                 textPrimary,
               ),
               _calcLine(
                 '−',
-                _caTerms ? loc.gstItcUsedCa : loc.gstPaidOnPurchases,
-                _rs(report.itcTotals.totalTax),
+                _caTerms ? loc.gstItcUsedCa : loc.gstCreditUsed,
+                _rs(used),
                 textPrimary,
               ),
               Divider(height: 18, color: border),
               _calcLine(
                 '=',
-                report.netPayable.hasNetPayable
-                    ? (_caTerms ? loc.gstNetPayableCa : loc.gstCashToPay)
-                    : (_caTerms
-                          ? loc.gstCarryForwardCa
-                          : loc.gstSavedNextMonth),
-                _rs(
-                  report.netPayable.hasNetPayable
-                      ? report.netPayable.totalPayable
-                      : report.netPayable.totalCreditCarryForward,
-                ),
+                _caTerms ? loc.gstNetPayableCa : loc.gstCashToPay,
+                _rs(net.totalGst),
                 accent,
                 bold: true,
               ),
+              if (carry > 0.005)
+                _calcLine(
+                  '→',
+                  _caTerms ? loc.gstCarryForwardCa : loc.gstSavedNextMonth,
+                  _rs(carry),
+                  textPrimary,
+                ),
             ],
           ),
         ),
@@ -501,6 +592,8 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
   }
 
   Widget _sales(AppLocalizations loc) {
+    final withoutGst = widget.tallyReport?.nonGstSales ?? const [];
+    final bills = _salesFilter == _withoutGst ? withoutGst : _allSales;
     return Column(
       children: [
         Padding(
@@ -508,9 +601,29 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
           child: AppHorizontalChipStrip(
             child: Row(
               children: [
-                _filterChip(0, 'B2B (${report.b2bRows.length})'),
+                if (_allSales.isNotEmpty) ...[
+                  _filterChip(
+                    _allBills,
+                    '${loc.gstAllBills} (${_allSales.length})',
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                if (withoutGst.isNotEmpty) ...[
+                  _filterChip(
+                    _withoutGst,
+                    '${loc.gstWithoutGst} (${withoutGst.length})',
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                _filterChip(
+                  0,
+                  '${_caTerms ? 'B2B' : loc.gstBusinessCustomers} (${report.b2bRows.length})',
+                ),
                 const SizedBox(width: 8),
-                _filterChip(1, 'B2CS (${report.b2csRows.length})'),
+                _filterChip(
+                  1,
+                  '${_caTerms ? 'B2CS' : loc.gstOtherCustomers} (${report.b2csRows.length})',
+                ),
                 const SizedBox(width: 8),
                 _filterChip(2, '${loc.gstReturns} (${report.cdnRows.length})'),
               ],
@@ -518,7 +631,14 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
           ),
         ),
         Expanded(
-          child: _salesFilter == 0
+          child: _salesFilter >= _withoutGst
+              ? _listOrEmpty(
+                  bills.isEmpty,
+                  loc.gstNoBillsHere,
+                  bills.length,
+                  (i) => _saleCard(bills[i], loc),
+                )
+              : _salesFilter == 0
               ? _listOrEmpty(
                   report.b2bRows.isEmpty,
                   loc.gstNoB2b,
@@ -576,10 +696,23 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
 
   Widget _purchases(AppLocalizations loc) {
     return _listOrEmpty(
-      report.purchaseRows.isEmpty,
+      report.purchaseRows.isEmpty && _otherPurchases.isEmpty,
       loc.gstNoPurchaseItc,
-      report.purchaseRows.length,
+      report.purchaseRows.length + _otherPurchases.length,
       (i) {
+        if (i >= report.purchaseRows.length) {
+          final p = _otherPurchases[i - report.purchaseRows.length];
+          return _card(
+            title: p.supplierName,
+            subtitle: [
+              _dateFmt.format(p.date),
+              if (p.gstCharged) '${loc.gstItcWord} ${_rs(p.itcPaise / 100)}',
+            ].join(' • '),
+            trailing: _rs(p.invoiceTotalPaise / 100),
+            badge: p.isReturn ? loc.gstReturns : loc.gstWithoutGst,
+            trailingColor: p.isReturn ? AppTheme.error : null,
+          );
+        }
         final p = report.purchaseRows[i];
         return _card(
           title: '${p.supplierName} • ${p.productName}',

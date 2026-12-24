@@ -2,13 +2,7 @@
 /// HSN Summary, IGST-first net payable set-off, and filing readiness checks).
 library;
 
-enum GstPeriodPreset {
-  thisMonth,
-  lastMonth,
-  thisQuarter,
-  thisFy,
-  custom,
-}
+enum GstPeriodPreset { thisMonth, lastMonth, thisQuarter, thisFy, custom }
 
 class GstPeriod {
   final DateTime start;
@@ -33,8 +27,16 @@ class GstPeriod {
     return DateTime(next.year, next.month, 20);
   }
 
-  int get daysUntilGstr3bDue {
-    final due = gstr3bDueDate;
+  /// GSTR-1 is due on the 11th of the month after the period.
+  DateTime get gstr1DueDate => DateTime(end.year, end.month + 1, 11);
+
+  /// CMP-08 (composition) is due on the 18th after the quarter ends.
+  DateTime get cmp08DueDate =>
+      DateTime(end.year, ((end.month - 1) ~/ 3) * 3 + 4, 18);
+
+  int get daysUntilGstr3bDue => daysUntil(gstr3bDueDate);
+
+  static int daysUntil(DateTime due) {
     final today = DateTime.now();
     final start = DateTime(today.year, today.month, today.day);
     return due.difference(start).inDays;
@@ -391,6 +393,7 @@ class Gstr2PurchaseRow {
   final double igst;
   final double cessOrOther;
   final double invoiceValue;
+
   /// When false, listed in GSTR-2 register but excluded from Eligible ITC exports.
   final bool claimItc;
 
@@ -627,8 +630,7 @@ class GstSummaryReport {
 
   /// GST sales or purchase rows in this period (non-GST bills are excluded
   /// from GST totals and from the shop-summary PDF).
-  bool get hasGstActivity =>
-      gstSalesInvoices > 0 || gstPurchaseEntries > 0;
+  bool get hasGstActivity => gstSalesInvoices > 0 || gstPurchaseEntries > 0;
 
   /// Bills exist in the period but GST was off — explain why the PDF is ₹0.
   bool get hasNonGstOnlySales =>
