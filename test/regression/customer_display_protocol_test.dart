@@ -15,7 +15,26 @@ void main() {
     final pairing = CustomerDisplayProtocol.parsePairing(uri);
     expect(pairing?.token, 'tok');
     expect(pairing?.port, 1900);
+    expect(pairing?.connectionHosts, ['10.0.0.4']);
     expect(CustomerDisplayProtocol.wifiPort, 17890);
+
+    final multi = CustomerDisplayProtocol.parsePairing(
+      CustomerDisplayProtocol.pairingUri(
+        shop: 'Shop',
+        token: 'tok',
+        host: '192.168.1.20',
+        port: 17890,
+        hosts: const ['192.168.1.20', '10.55.0.2'],
+      ),
+    );
+    expect(multi?.connectionHosts, ['192.168.1.20', '10.55.0.2']);
+    expect(
+      CustomerDisplayProtocol.rankLanHosts(const [
+        CustomerDisplayLanAddress('rmnet0', '10.55.0.2'),
+        CustomerDisplayLanAddress('wlan0', '192.168.1.20'),
+      ]).first,
+      '192.168.1.20',
+    );
 
     const upi = 'upi://pay?pa=shop@upi&pn=Shop&am=750.00&cu=INR';
     final message = CustomerDisplayProtocol.decode(
@@ -62,6 +81,8 @@ void main() {
     expect(remoteToggle.contains('_stopServer()'), isTrue);
     expect(link.contains('_announceDiscovery'), isTrue);
     expect(link.contains('await _localIpv4()'), isTrue);
+    expect(link.contains('rankLanHosts'), isTrue);
+    expect(link.contains('LanMulticast.acquire'), isTrue);
 
     final settings = File(
       'lib/features/billing/presentation/pages/bill_settings_page.dart',

@@ -1801,11 +1801,15 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
   void initState() {
     super.initState();
     _filteredBatches = widget.batches;
-    // Prefer pack sell unit when configured (matches barcode/index quick-add).
+    // Start on the child unit (matches barcode/index quick-add).
     final preferred = PackUnitConversion.resolveDefaultSalesUnit(
       stockUnit: widget.unit,
       packUnit: widget.packUnit,
       unitsPerPack: widget.unitsPerPack,
+      stockUnitPrice: widget.batches.isEmpty
+          ? widget.baseSalesPrice
+          : _baseListPrice(widget.batches.first),
+      packSalesPrice: widget.packSalesPrice,
     );
     // The product's own default wins when it is one of the chips shown here
     // (nested units open on their last child unit).

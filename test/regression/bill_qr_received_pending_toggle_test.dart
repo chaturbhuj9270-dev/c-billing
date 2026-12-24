@@ -3,6 +3,7 @@
 import 'dart:io';
 
 import 'package:barcode_widget/barcode_widget.dart';
+import 'package:c_billing/common_widgets/glass_qr_frame.dart';
 import 'package:c_billing/core/services/local_database.dart';
 import 'package:c_billing/features/billing/domain/entities/bill.dart';
 import 'package:c_billing/features/billing/offline/controllers/bill_offline_controller.dart';
@@ -103,8 +104,13 @@ void main() {
     pendingAmount: 200,
   );
 
-  Future<void> open(WidgetTester tester, Bill bill, bool showReceived) async {
-    tester.view.physicalSize = const Size(360, 640);
+  Future<void> open(
+    WidgetTester tester,
+    Bill bill,
+    bool showReceived, {
+    Size size = const Size(360, 640),
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -133,6 +139,12 @@ void main() {
     }
   }
 
+  // Drift ends a cancelled watch with a zero timer.
+  Future<void> close(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  }
+
   // The barcode widget keeps its data as bytes.
   String qr(WidgetTester tester) => String.fromCharCodes(
     tester.widget<BarcodeWidget>(find.byType(BarcodeWidget)).data,
@@ -159,6 +171,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 5));
     expect(find.byType(BarcodeWidget), findsNothing);
+    await close(tester);
 
     await tester.runAsync(() async {
       final after = await BillOfflineController.instance.getBillById(entity.id);
@@ -183,9 +196,14 @@ void main() {
       ),
     );
     await open(tester, stale, true);
-    expect(find.byKey(const ValueKey(pending)), findsNothing);
-    expect(qr(tester), contains('am=1000.00'));
+    // Nothing left to pay: no QR, no UPI, only the finished state.
+    expect(find.byType(BarcodeWidget), findsNothing);
+    expect(find.text('Fully paid'), findsOneWidget);
+    expect(find.text('Received ₹1000.00 (100%)'), findsOneWidget);
+    expect(find.text('Share QR'), findsNothing);
+    expect(find.text('Print Bill'), findsOneWidget);
     expect(find.textContaining('as received'), findsNothing);
+    await close(tester);
   });
 
   testWidgets('header names the bill; a draft offers no Print bill', (
@@ -205,6 +223,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.close_rounded));
     await tester.pump();
     await tester.pump(const Duration(seconds: 5));
+    await close(tester);
 
     await open(
       tester,
@@ -220,5 +239,103 @@ void main() {
     expect(find.text('Share QR'), findsOneWidget);
     expect(find.text('Print Bill'), findsNothing);
     expect(find.text('Done'), findsOneWidget);
+  });
+
+  test('progress stays between 0 and 100% and handles a zero total', () {
+    expect(billReceivedShare(received: 0, pending: 0), 0);
+    expect(billReceivedShare(received: 150, pending: 60), closeTo(0.714, 0.01));
+    expect(billReceivedShare(received: 210, pending: 0), 1);
+    expect(billReceivedShare(received: 210, pending: -10), 1);
+    expect(billReceivedShare(received: -5, pending: 100), 0);
+  });
+
+  testWidgets('the QR follows a payment recorded while it is open', (
+    tester,
+  ) async {
+    final entity = (await tester.runAsync(savedBill))!;
+    await open(
+      tester,
+      Bill.fromBillEntity(entity),
+      false,
+      size: const Size(412, 915),
+    );
+    expect(find.text('Received ₹800.00 (80%)'), findsOneWidget);
+    expect(qr(tester), contains('am=200.00'));
+
+    Future<void> pay(double paid, BillPaymentStatus status) async {
+      await tester.runAsync(() async {
+        await BillOfflineController.instance.updatePayment(
+          id: entity.id,
+          paidAmount: paid,
+          paymentStatus: status,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    await pay(950, BillPaymentStatus.partiallyPaid);
+    expect(qr(tester), contains('am=50.00'));
+    expect(find.text('Mark ₹50 as received'), findsOneWidget);
+    await pay(1000, BillPaymentStatus.paid);
+    expect(find.byType(BarcodeWidget), findsNothing);
+    expect(find.text('Fully paid'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('mark as received asks first; cancel records nothing', (
+    tester,
+  ) async {
+    final entity = (await tester.runAsync(savedBill))!;
+    await open(tester, Bill.fromBillEntity(entity), false);
+    final mark = find.widgetWithText(FilledButton, 'Mark ₹200 as received');
+    // Two quick taps open one question.
+    await tester.tap(mark);
+    await tester.tap(mark, warnIfMissed: false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(qr(tester), contains('am=200.00'));
+    await tester.runAsync(() async {
+      final after = await BillOfflineController.instance.getBillById(entity.id);
+      expect(after!.pendingAmount, 200);
+    });
+    await close(tester);
+  });
+
+  testWidgets('only the border turns, and not with animations removed', (
+    tester,
+  ) async {
+    var qrBuilds = 0;
+    Widget frame({required bool still}) => MediaQuery(
+      data: MediaQueryData(disableAnimations: still),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: GlassQrFrame(
+            color: const Color(0xFF186A4A),
+            child: Builder(
+              builder: (_) {
+                qrBuilds++;
+                return const SizedBox.square(dimension: 200);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(frame(still: false));
+    final builds = qrBuilds;
+    await tester.pump(const Duration(seconds: 1));
+    expect(tester.hasRunningAnimations, isTrue);
+    expect(qrBuilds, builds);
+    await tester.pumpWidget(frame(still: true));
+    await tester.pump();
+    expect(tester.hasRunningAnimations, isFalse);
   });
 }

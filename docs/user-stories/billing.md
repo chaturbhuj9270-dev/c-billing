@@ -1,6 +1,6 @@
 # Billing (BILL)
 
-Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, and the order and search of products in Add Items are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the bill list, bill details, returns, settings and the customer display are not written yet.
+Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, the order and search of products in Add Items, and typing a partial payment on the billing page are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the bill list, bill details, returns, settings and the customer display are not written yet.
 
 ### US-BILL-001: Record the payment before a bill is printed
 Status: Implemented
@@ -22,7 +22,7 @@ Acceptance criteria:
 
 Business rules:
 - A bill with no selected customer and no typed name does not get this sheet, unless a typed phone number turns out to belong to a known customer; see US-BILL-008.
-- The sheet starts with the payment type, payment method and received amount chosen on the billing page.
+- The sheet starts with the payment type, payment method and received amount chosen on the billing page (US-BILL-018).
 - Tapping Partial payment in the sheet clears the amount.
 - Payment methods in the sheet: Cash, UPI, Card, Online Transfer and Cheque.
 - Pending after = bill total - amount received, never below 0. An amount up to 0.009 counts as nothing.
@@ -124,14 +124,15 @@ Business rules:
 - In the payment sheet the button is hidden while "Receiving now" is 0.009 or less.
 - The amount is part of the QR, with 2 decimals, in INR.
 - The sheet has the title "Scan to pay". Below it are the customer's name, if there is one, and the bill total. An unsaved bill has no bill number there.
-- The QR is as large as the phone allows, between 180 and 330 points, on a white card in every theme.
-- For an unsaved bill the buttons are "Share QR" (US-BILL-014) and Done. There is no "Print Bill".
+- The QR is as large as the phone allows, between 170 and 330 points, on a white card in every theme.
+- The QR has a glass border in the main colour of the app that turns slowly, once in 4 seconds. The QR itself does not move. When animations are switched off on the phone, the border stands still.
+- For an unsaved bill the buttons are "Share QR" (US-BILL-014) and Done. There is no "Print Bill" and no payment progress.
 - While open, the same QR is shown on a paired customer display.
 - Showing the QR does not check that the money arrived.
 
-Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._showPrePrintPaymentQr`), `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`prePrintPaymentQrAmounts`, `buildDraftBillForPaymentQr`, `billAmountToPay`, `showBillPaymentQrSheet`), `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` (`_BillPostPrintPaymentSheetState.build`), `lib/common_widgets/app_form_sheet.dart` (`AppFormSheetHeader`), `lib/core/printing/upi_payment_uri.dart` (`buildUpiPaymentUri`, `looksLikeUpiId`)
+Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._showPrePrintPaymentQr`), `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`prePrintPaymentQrAmounts`, `buildDraftBillForPaymentQr`, `billAmountToPay`, `showBillPaymentQrSheet`), `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` (`_BillPostPrintPaymentSheetState.build`), `lib/common_widgets/app_form_sheet.dart` (`AppFormSheetHeader`), `lib/common_widgets/glass_qr_frame.dart` (`GlassQrFrame`), `lib/core/printing/upi_payment_uri.dart` (`buildUpiPaymentUri`, `looksLikeUpiId`)
 
-Inventory IDs: INV-BILL-021, INV-BILL-022, INV-BILL-023, INV-BILL-024, INV-BILL-025
+Inventory IDs: INV-BILL-021, INV-BILL-022, INV-BILL-023, INV-BILL-024, INV-BILL-025, INV-BILL-059
 
 ### US-BILL-006: Collect the balance of a saved bill by QR
 Status: Implemented
@@ -142,15 +143,18 @@ Acceptance criteria:
 - Success: Given a saved bill of 1000 with 800 paid, when I open its QR from Invoices (the bill list, the bill details or a preview opened from there), then the QR opens on Pending Amount and asks for 200.
 - Success (after billing): Given the preview that opens after saving that bill on the billing page, when I open its QR and switch to Pending Amount, then the QR asks for 200. It opens on the received amount first (US-BILL-009).
 - Success (unpaid): Given a saved bill with nothing paid, when I open its QR from either place, then it asks for the whole amount due and there is no switch.
-- Success (received): Given the QR for the pending amount, when I tap the button "Mark ₹200 as received", then the bill becomes fully paid by UPI, the customer's ledger gets a payment for the amount due and a receipt preview opens.
-- Validation: Given a fully paid bill, when I ask for its QR from Invoices, then "No amount to collect for this bill" appears.
+- Success (asking first): Given the QR for the pending amount, when I tap the button "Mark ₹200 as received", then a window asks me to confirm: "₹200 will be recorded as received by UPI for <bill number>."
+- Success (received): Given that window, when I tap "Mark as received", then the bill becomes fully paid by UPI, the customer's ledger gets a payment for the amount due and a receipt preview opens.
+- Success (cancel): Given that window, when I tap Cancel or close it, then nothing is recorded and the QR stays open.
+- Validation (double tap): Given I tap "Mark ₹200 as received" twice quickly, when the window opens, then there is only one and at most one payment is recorded.
+- Validation (changed amount): Given the window is open and the pending amount changes, when I confirm, then nothing is recorded and I have to tap the button with the new amount.
 - Validation: Given the shop has no valid UPI ID, when I ask for the QR, then the message to add it in Shop Details appears.
-- Errors: Given the ledger entry fails, when I tap "Mark ₹200 as received", then the bill goes back to its earlier payment, an error is shown and the QR stays open.
-- Empty states: None in code.
+- Errors: Given the ledger entry fails, when I confirm, then the bill goes back to its earlier payment, an error is shown and the QR stays open.
+- Empty states: Given a bill with nothing received and nothing left to pay, for example when its total is 0, when I ask for its QR, then "No amount to collect for this bill" appears. A fully paid bill is described in US-BILL-019.
 - Permissions: Given I am an employee without access to Invoices, when I try to open the bill list from the menu, then it is not available to me.
 
 Business rules:
-- The amounts are read again from the saved bill each time the QR is opened, so money already collected is not asked for again. If the saved bill cannot be read, the amounts on the screen are used.
+- The amounts are read again from the saved bill each time the QR is opened, so money already collected is not asked for again. If the saved bill cannot be read, the amounts on the screen are used. While the QR is open it follows the saved bill (US-BILL-020).
 - "Mark ₹... as received" is only offered for the pending amount. It always records the whole amount due; a smaller amount cannot be entered here. The button shows the amount, without decimals when it is a whole number.
 - Below the title "Scan to pay" are the bill number, the customer's name, if there is one, and the bill total.
 - While the payment is being recorded, the switch, "Share QR" and "Print Bill" cannot be used.
@@ -158,9 +162,9 @@ Business rules:
 - The app does not check with the bank that the money arrived.
 - A bill without a customer gets no ledger entry.
 
-Source: `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`billQrAmountOptions`, `billAmountToPay`, `showBillPaymentQrSheet`, `_latestSavedBill`, `_BillPaymentQrSheetState._onPaymentReceived`), `lib/core/printing/upi_payment_uri.dart` (`billQrAmountToPay`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`BillsListPage`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._showBillPdfPreview`)
+Source: `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`billQrAmountOptions`, `billAmountToPay`, `showBillPaymentQrSheet`, `_latestSavedBill`, `_BillPaymentQrSheetState._confirmReceived`, `_onPaymentReceived`), `lib/core/printing/upi_payment_uri.dart` (`billQrAmountToPay`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`BillsListPage`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._showBillPdfPreview`)
 
-Inventory IDs: INV-BILL-026, INV-BILL-027
+Inventory IDs: INV-BILL-026, INV-BILL-027, INV-BILL-060
 
 ### US-BILL-007: See paid and pending amounts in the Bill Report
 Status: Implemented
@@ -225,7 +229,7 @@ Acceptance criteria:
 - Success: Given a bill of 1000 saved on the billing page with 800 received, when I open the QR from the preview that follows, then it opens on Received Amount and asks for 800.
 - Success (switch): Given a partly paid bill, when I tap Received Amount or Pending Amount at the top of the QR, then the QR and the amount change to the one I tapped. The switch shows both amounts.
 - Success (from Invoices): Given a partly paid bill opened from Invoices, when I open its QR, then it opens on Pending Amount and I can switch to Received Amount.
-- Success (fully paid): Given a fully paid bill in the preview after billing, when I open its QR, then it asks for the received amount and there is no switch.
+- Success (fully paid): Given a fully paid bill, when I open its QR, then there is no QR for the received amount; "Fully paid" is shown instead (US-BILL-019).
 - Success (closing): Given the QR for the received amount, when I tap Done, then it closes and the bill and the customer's ledger stay the same.
 - Validation: Given the received amount is selected, when I look at the QR, then "This amount is already recorded. No new payment entry is made." is shown and the main button is Done, not "Mark ₹... as received".
 - Validation: Given the shop has no valid UPI ID, when I ask for the QR, then the message to add it in Shop Details appears.
@@ -235,7 +239,7 @@ Acceptance criteria:
 
 Business rules:
 - Received amount = everything recorded as paid on the bill, including later payments. An amount up to 0.009 counts as nothing.
-- The received amount is offered whatever the payment method of the bill is, also for cash (see Q-016).
+- The received amount is offered only while something is still pending, whatever the payment method of the bill is, also for cash (see Q-016).
 - Switching also changes the QR on a paired customer display. The switch is as wide as the sheet and is locked while a payment is being recorded.
 - The two QR codes of one bill have different payment references: the one for the received amount ends in "R".
 - The QR of an unsaved bill has one amount and no switch (US-BILL-005).
@@ -251,8 +255,9 @@ As a shop owner or employee with billing access, I want to sell a product by its
 
 Acceptance criteria:
 - Success: Given a product with 1 Bunch = 10 Box = 120 Bottle = 12000 ml, when I open its batch sheet, then there is a chip for ml, Bottle, Box and Bunch.
-- Success (first choice): Given the batch sheet opens, when I have not tapped a chip, then the product's default sales unit is selected. For nested products this is the smallest unit, unless another default was chosen.
-- Success (scan or code): Given I scan the product or enter its code and it is added directly, when it appears in the bill, then it starts at 1 of its default sales unit.
+- Success (first choice): Given the batch sheet opens, when I have not tapped a chip, then the product's own default sales unit is selected. If it has none, the smallest unit is selected.
+- Success (scan or code): Given I scan the product or enter its code and it is added directly, when it appears in the bill, then it starts at 1 of its own default sales unit, or at 1 of the smallest unit if it has none.
+- Success (only the master unit has a price): Given a product without a default sales unit, with a price for a Box but none for a Piece, when I open its batch sheet or it is added directly, then it starts with Box, so that nothing is offered at 0.
 - Success (change in the bill): Given the product is in the bill, when I tap another unit chip on its line, then the quantity becomes 1 of that unit and the price changes with it.
 - Success (own price): Given Box > Pack > Ampoule with sale prices of 350, 40 and 10, when I choose Pack, then one Pack costs 40, even if it holds 5 Ampoule.
 - Success (price): Given a sales price of 0.50 per ml, a pack sale price of 5400 and no prices for the middle units, when I choose a unit, then a Bottle of 100 ml costs 50, a Box of 1200 ml costs 600 and a Bunch costs 5400.
@@ -268,9 +273,11 @@ Business rules:
 - The master unit uses the product's own pack sale price. Without one, it is the sales price of the smallest unit x the pack size.
 - The bill keeps the quantity in the smallest unit, whichever unit is chosen, so stock is reduced in that unit.
 - Tapping the unit that is already selected on a bill line changes nothing.
-- If the product has no default sales unit, the master unit is selected first.
+- A product's own default sales unit is used even if that unit has no price.
+- In the batch sheet, the price of the smallest unit is the product's sales price, or the selling price of the first batch if the product has none.
+- The other units stay available as chips; only the unit it starts with changed on 2026-12-24.
 
-Source: `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` (`BatchSelectionSheet`, `BatchSelectionSheetState`, `AddItemsBottomSheetState`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._buildInlineUnitSelector`, `_quickAddSellDefaults`, `_addScannedProductToBill`), `lib/features/billing/domain/utils/bill_cart_sale_unit.dart` (`BillCartSaleUnit.apply`), `lib/core/services/unit_chain.dart` (`UnitChain.salePack`, `UnitChain.midLevels`), `lib/features/inventory_management/domain/entities/product.dart` (`Product.midUnitLevels`, `Product.salePackFor`), `lib/features/billing/presentation/widgets/billing_line_item_widgets.dart` (`catalogUnitSellPrice`, `showEditBillItemSellPriceDialog`)
+Source: `lib/core/services/pack_unit_conversion.dart` (`PackUnitConversion.resolveDefaultSalesUnit`), `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` (`BatchSelectionSheet`, `BatchSelectionSheetState`, `AddItemsBottomSheetState`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._buildInlineUnitSelector`, `_quickAddSellDefaults`, `_addScannedProductToBill`), `lib/features/billing/domain/utils/bill_cart_sale_unit.dart` (`BillCartSaleUnit.apply`), `lib/core/services/unit_chain.dart` (`UnitChain.salePack`, `UnitChain.midLevels`), `lib/features/inventory_management/domain/entities/product.dart` (`Product.midUnitLevels`, `Product.salePackFor`), `lib/features/billing/presentation/widgets/billing_line_item_widgets.dart` (`catalogUnitSellPrice`, `showEditBillItemSellPriceDialog`)
 
 Inventory IDs: INV-BILL-039, INV-BILL-040, INV-BILL-041, INV-BILL-042, INV-BILL-043, INV-BILL-047
 
@@ -358,7 +365,8 @@ Acceptance criteria:
 
 Business rules:
 - Sharing and copying record no payment and change no bill or ledger entry.
-- The picture has the name of the amount, the amount, the QR and "Scan with any UPI app · amount pre-filled". It does not show the shop, the bill number or the UPI ID.
+- A fully paid bill has no QR, no "Share QR" and no UPI ID to copy (US-BILL-019).
+- The picture has the name of the amount, the amount, the QR with its border and "Scan with any UPI app · amount pre-filled". It does not show the shop, the bill number or the UPI ID.
 - The note that a received amount is already recorded is not in the picture (see Q-016).
 - "Share QR" is offered for saved and unsaved bills. In a web browser it probably does not work (see Q-042).
 
@@ -380,7 +388,8 @@ Acceptance criteria:
 - Permissions: Same as US-BILL-006.
 
 Business rules:
-- Printing here records no payment. The bill shows the paid and pending amounts it had when the QR was opened.
+- Printing here records no payment. The bill shows the paid and pending amounts that the open QR shows, also when they changed while it was open (US-BILL-020).
+- For a fully paid bill "Print Bill" is offered too, without "Share QR" (US-BILL-019).
 - Returned items are always included, also when printing without returns was chosen in the bill details.
 - This preview has no button to open the QR again.
 
@@ -442,3 +451,81 @@ Business rules:
 Source: `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` (`AddItemsBottomSheetState._filterProducts`), `lib/features/billing/domain/utils/billing_product_ranking.dart` (`BillingProductRanking.searchResults`), `lib/features/billing/domain/utils/pharmacy_stock_policy.dart` (`PharmacyStockPolicy.compositionMatches`)
 
 Inventory IDs: INV-BILL-057, INV-BILL-058
+
+### US-BILL-018: Enter a partial payment on the billing page
+Status: Implemented
+
+As a shop owner or employee with billing access, I want to type the received amount directly below Partial Payment, so that I do not have to look for the field.
+
+Acceptance criteria:
+- Success: Given items in the bill on a phone, when I tap Partial Payment, then "Received Amount", "Pending Amount" and the buttons 25%, 50%, 75% and Full are directly below the Full and Partial buttons, above the payment methods.
+- Success (typing at once): Given a selected customer or a typed name, when I choose Partial, also with the button in the bar at the bottom, then the page scrolls to the received amount and the cursor is in it.
+- Success (no customer yet): Given no selected customer and no typed name, when I choose Partial, then the list of customers opens first. After it closes, the cursor goes to the received amount, unless another window such as adding a customer is open.
+- Success (quick amounts): Given a bill of 1000, when I tap 25%, then 250.00 is filled in and 750 is pending. When I tap Full, then the bill changes to Full Payment.
+- Success (tapping again): Given I typed an amount, when I tap Partial again, then the amount stays.
+- Validation: Given I type more than the bill total, when the amount changes, then it becomes the total and "Cannot exceed <total>" appears.
+- Validation: Given something is pending and no customer is selected, when I look below the amounts, then "Customer details required for partial payment. Tap to select." is shown. Tapping it opens the list of customers.
+- Errors: None in code.
+- Empty states: Given I chose Partial and typed nothing, when I look at the amounts, then the received amount is empty and the whole total is pending. Given no items in the bill on a phone, then these fields are not shown.
+- Permissions: Same as US-BILL-001.
+
+Business rules:
+- Pending amount = bill total - received amount.
+- Changing from Full to Partial clears the received amount. Changing back to Full hides the fields.
+- When only a phone number is used for bills, the list of customers does not open when choosing Partial, and tapping the notice does nothing (see Q-046).
+- "Adjustments" on a phone contains only charges, discount and GST. It has no payment fields and does not open by itself when Partial is chosen.
+- On a desktop the fields stay in the payment card, below the payment methods, with a summary of total, received and pending. The page also scrolls to the field and puts the cursor in it.
+- Nothing is saved here. The amount is the starting point of the "Record payment" sheet (US-BILL-001).
+
+Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._buildMobileCheckoutStrip`, `_buildReceivedAmountInputs`, `_buildQuickAmountChip`, `_setPartialPayment`, `_setFullPayment`, `_focusReceivedAmount`, `_buildBillOptionsPanel`, `_buildPaymentSection`, `_buildBottomBar`), `lib/core/utils/payment_amount_input.dart` (`PaymentAmountInput.liveClamp`)
+
+Inventory IDs: INV-BILL-061, INV-BILL-062, INV-BILL-063, INV-BILL-064
+
+### US-BILL-019: See that a bill is fully paid instead of a QR
+Status: Implemented
+
+As a shop owner or employee with access to invoices or billing, I want to see that nothing is left to pay, so that I do not ask the customer for the same money again.
+
+Acceptance criteria:
+- Success: Given a fully paid bill, when I open its QR from Invoices or from the preview after billing, then "Fully paid" and the received amount are shown, and there is no QR.
+- Success (buttons): Given this view, when I look at the buttons, then there are "Print Bill" and Done, but no "Share QR" and no "Mark ₹... as received".
+- Success (closing): Given this view, when I tap Done, then it closes and nothing is recorded.
+- Validation: Given the shop has no valid UPI ID, when I open the QR of a fully paid bill, then "Fully paid" is shown all the same.
+- Errors: None in code.
+- Empty states: Given a bill with nothing received and nothing left to pay, then the message in US-BILL-006 appears instead.
+- Permissions: Same as US-BILL-006.
+
+Business rules:
+- Fully paid means: the bill is saved, more than 0.009 was received and no more than 0.009 is pending.
+- A paired customer display is cleared, so it shows no QR.
+- After a bill is saved as fully paid, its QR can no longer be shown on the screen. The QR before saving (US-BILL-005) is the only one for it (see Q-045).
+- The printed bill is different: it still has a QR without an amount (US-PRNT-008).
+
+Source: `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`isBillFullyPaidForQr`, `showBillPaymentQrSheet`, `_BillPaymentQrSheetState._buildFullyPaidCard`, `_buildShareAndPrint`, `_pushDisplayQr`)
+
+Inventory IDs: INV-BILL-065
+
+### US-BILL-020: Follow the payment of a bill on the open QR
+Status: Implemented
+
+As a shop owner or employee with access to invoices or billing, I want the open QR to show how much is paid and to change when a payment is recorded, so that the customer never scans an old amount.
+
+Acceptance criteria:
+- Success (progress): Given a bill of 1000 with 800 received, when I open its QR, then a bar with "Received ₹800.00 (80%)" and "Pending ₹200.00" is below it.
+- Success (payment elsewhere): Given the QR asks for 200, when a payment of 150 is recorded for this bill somewhere else, then the QR asks for 50, the button says "Mark ₹50 as received" and the bar changes, without opening the QR again.
+- Success (paid elsewhere): Given the QR is open, when the bill becomes fully paid somewhere else, then the QR disappears and "Fully paid" is shown (US-BILL-019).
+- Validation: None in code.
+- Errors: Given the saved bill cannot be followed, when the QR is open, then it keeps the amounts it was opened with. No message is shown.
+- Empty states: Given an unsaved bill, when its QR is open, then there is no progress bar.
+- Permissions: Same as US-BILL-006.
+
+Business rules:
+- Percentage = received / (received + pending), between 0 and 100 and rounded down, so 100% is shown only when nothing is pending. If both are 0 it is 0%.
+- The bill saved on this device is followed. A payment made on another device appears after it has been synced to this one.
+- The chosen amount, received or pending, stays chosen when the amounts change. If it no longer exists, the first one is chosen.
+- The QR on a paired customer display changes too.
+- While this QR is recording its own payment, changes are ignored; it closes afterwards.
+
+Source: `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`billReceivedShare`, `_BillPaymentQrSheetState._followBill`, `_onBillChanged`, `_buildProgressCard`), `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController.watchBillById`), `lib/core/database/local_store.dart` (`LocalStore.watchBillById`)
+
+Inventory IDs: INV-BILL-066, INV-BILL-067

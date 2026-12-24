@@ -726,6 +726,12 @@ class MarathiLocalization {
       '{amount} मिळाले म्हणून नोंदवा';
   static const String shareQrFailed =
       'QR शेअर करता आला नाही';
+  static const String fullyPaidLabel =
+      'पूर्ण पैसे मिळाले';
+  static const String markAsReceived =
+      'मिळाले म्हणून नोंदवा';
+  static const String confirmReceivedTemplate =
+      '{bill} साठी {amount} UPI ने मिळाले म्हणून नोंदवले जातील.';
   static const String scanQrToPayBillAmount =
       'हा QR स्कॅन करा — पेमेंट रक्कम आधीच भरलेली आहे';
   static const String scanShopQrAndPayAmount =
@@ -1038,9 +1044,7 @@ class MarathiLocalization {
       'पर्यायी — नाव किंवा फोन जोडण्यासाठी टॅप करा';
   static const String billOptionsTitle = 'समायोजने';
   static String billOptionsSubtitle(int count) =>
-      'शुल्क, सवलत, GST आणि पेमेंट ($count)';
-  static const String openBillOptionsForReceived =
-      'मिळालेली रक्कम भरण्यासाठी समायोजने उघडा';
+      'शुल्क, सवलत आणि GST ($count)';
 
   // ═══════════════════════════════════════════════════ Availability Module Extended ═══════════════════════════════════════════════════
   static const String exporting = 'निर्यात होत आहे:';

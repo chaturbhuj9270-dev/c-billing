@@ -107,12 +107,10 @@ void main() {
     test('prefers explicit default over pack', () {
       expect(
         PackUnitConversion.resolveDefaultSalesUnit(
-          defaultSalesUnit: 'Meter',
+          defaultSalesUnit: 'Strip',
           stockUnit: 'Meter',
-          packUnit: 'Strip',
-          unitsPerPack: 10,
         ),
-        'Meter',
+        'Strip',
       );
       expect(
         PackUnitConversion.resolveDefaultPurchaseUnit(
@@ -125,9 +123,30 @@ void main() {
       );
     });
 
-    test('falls back to pack when configured and no default', () {
+    test('a sale starts on the child unit, a purchase on the pack', () {
       expect(
         PackUnitConversion.resolveDefaultSalesUnit(
+          stockUnit: 'Tablet',
+          packUnit: 'Strip',
+          unitsPerPack: 10,
+          stockUnitPrice: 2,
+          packSalesPrice: 18,
+        ),
+        'Tablet',
+      );
+      // Only the strip has a price: a tablet is not offered at zero.
+      expect(
+        PackUnitConversion.resolveDefaultSalesUnit(
+          stockUnit: 'Tablet',
+          packUnit: 'Strip',
+          unitsPerPack: 10,
+          stockUnitPrice: 0,
+          packSalesPrice: 18,
+        ),
+        'Strip',
+      );
+      expect(
+        PackUnitConversion.resolveDefaultPurchaseUnit(
           stockUnit: 'Tablet',
           packUnit: 'Strip',
           unitsPerPack: 10,

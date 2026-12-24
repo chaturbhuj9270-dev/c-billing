@@ -7,7 +7,7 @@
 | AUTH | `authentication.md` | Partial | Everything except email and password sign-in | 2026-12-23 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in | 2026-12-23 |
 | DASH | `dashboard.md` | Not started | Everything |  |
-| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, and the order and search of products in Add Items | 2026-12-24 |
+| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, and typing a partial payment on the billing page | 2026-12-24 |
 | CUST | `customer.md` | Not started | Everything |  |
 | SUPP | `supplier.md` | Not started | Everything |  |
 | COMP | `company.md` | Not started | Everything |  |
@@ -123,6 +123,15 @@
 | INV-BILL-056 | Service method | BillOfflineController.getBillCountsByProductName | `lib/features/billing/offline/controllers/bill_offline_controller.dart` | US-BILL-016 |
 | INV-BILL-057 | Search | Product search in Add Items | `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` | US-BILL-017 |
 | INV-BILL-058 | Sort | Order of the search results in Add Items | `lib/features/billing/domain/utils/billing_product_ranking.dart` | US-BILL-017 |
+| INV-BILL-059 | Business rule | Turning glass border around the QR, still with reduced motion | `lib/common_widgets/glass_qr_frame.dart` | US-BILL-005 |
+| INV-BILL-060 | Dialog | Confirm "Mark ₹... as received" | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-006 |
+| INV-BILL-061 | Form field | Received amount below Full and Partial Payment | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-018 |
+| INV-BILL-062 | Button | Quick amounts 25%, 50%, 75% and Full | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-018 |
+| INV-BILL-063 | Business rule | Scroll to the received amount when Partial is chosen | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-018 |
+| INV-BILL-064 | Validation | Notice that a partial payment needs a customer | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-018 |
+| INV-BILL-065 | Empty state | Fully paid instead of a QR | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-019 |
+| INV-BILL-066 | Calculation | Received percentage and pending amount below the QR | `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` | US-BILL-020 |
+| INV-BILL-067 | Service method | BillOfflineController.watchBillById | `lib/features/billing/offline/controllers/bill_offline_controller.dart` | US-BILL-020 |
 
 ## PRNT
 

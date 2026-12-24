@@ -9,7 +9,7 @@ As a shop owner or employee with quotations access, I want to quote a product in
 
 Acceptance criteria:
 - Success: Given a product with nested units and stock in batches, when I enter its product code, then the batch sheet has a chip for every unit, from the smallest to the master.
-- Success (first choice): Given the batch sheet opens, when I have not tapped a chip, then the product's default sales unit is selected. For nested products this is the smallest unit, unless another default was chosen.
+- Success (first choice): Given the batch sheet opens, when I have not tapped a chip, then the product's own default sales unit is selected. If it has none, the smallest unit is selected, or the master unit if only that has a price, as in billing (US-BILL-010).
 - Success (search): Given I open Add Items and choose the product from the list, when I choose a unit, then the same units are offered as in billing (US-BILL-010).
 - Success (scan): Given I scan the product's barcode, when it is added, then the quotation gets 1 of the smallest unit, whatever the product's default sales unit is (see Q-020).
 - Validation: Same quantity checks against stock as in the billing batch sheet.

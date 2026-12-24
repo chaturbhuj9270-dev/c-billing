@@ -3,9 +3,11 @@ package com.cbilling.app
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipDescription
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.net.wifi.WifiManager
 import android.util.Log
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterFragmentActivity
@@ -14,8 +16,24 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 class MainActivity : FlutterFragmentActivity() {
+    private var multicastLock: WifiManager.MulticastLock? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NETWORK_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "acquireMulticast" -> {
+                        acquireMulticastLock()
+                        result.success(null)
+                    }
+                    "releaseMulticast" -> {
+                        releaseMulticastLock()
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, WHATSAPP_CHANNEL)
             .setMethodCallHandler { call, result ->
                 if (call.method == "sendFile") {
@@ -126,8 +144,26 @@ class MainActivity : FlutterFragmentActivity() {
         }
     }
 
+    private fun acquireMulticastLock() {
+        if (multicastLock?.isHeld == true) return
+        val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        multicastLock = wifi.createMulticastLock("cbqr-discovery").apply {
+            setReferenceCounted(false)
+            acquire()
+        }
+    }
+
+    private fun releaseMulticastLock() {
+        try {
+            if (multicastLock?.isHeld == true) multicastLock?.release()
+        } catch (_: Exception) {
+        }
+        multicastLock = null
+    }
+
     companion object {
         private const val WHATSAPP_CHANNEL = "c_billing/whatsapp"
+        private const val NETWORK_CHANNEL = "cbqr/network"
         private const val TAG = "WhatsAppShare"
         private const val EXTRA_SHORTCUT_ID = "android.intent.extra.shortcut.ID"
     }

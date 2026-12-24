@@ -720,6 +720,12 @@ class EnglishLocalization {
       'Mark {amount} as received';
   static const String shareQrFailed =
       'Could not share the QR';
+  static const String fullyPaidLabel =
+      'Fully paid';
+  static const String markAsReceived =
+      'Mark as received';
+  static const String confirmReceivedTemplate =
+      '{amount} will be recorded as received by UPI for {bill}.';
   static const String scanQrToPayBillAmount =
       'Scan this QR — amount is already filled for payment';
   static const String scanShopQrAndPayAmount =
@@ -1030,9 +1036,7 @@ class EnglishLocalization {
       'Optional — tap to add name or phone';
   static const String billOptionsTitle = 'Adjustments';
   static String billOptionsSubtitle(int count) =>
-      'Charges, discount, GST & payment ($count)';
-  static const String openBillOptionsForReceived =
-      'Open Adjustments to enter received amount';
+      'Charges, discount & GST ($count)';
 
   // ═══════════════════════════════════════════════════ Availability Module Extended ═══════════════════════════════════════════════════
   static const String exporting = 'Exporting:';

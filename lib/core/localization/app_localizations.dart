@@ -7127,6 +7127,44 @@ class AppLocalizations {
   String markAmountReceived(String amount) =>
       markAmountReceivedTemplate.replaceAll('{amount}', amount);
 
+  String get fullyPaidLabel {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.fullyPaidLabel;
+      case 'Marathi':
+        return MarathiLocalization.fullyPaidLabel;
+      default:
+        return EnglishLocalization.fullyPaidLabel;
+    }
+  }
+
+  String get markAsReceived {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.markAsReceived;
+      case 'Marathi':
+        return MarathiLocalization.markAsReceived;
+      default:
+        return EnglishLocalization.markAsReceived;
+    }
+  }
+
+  String get confirmReceivedTemplate {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.confirmReceivedTemplate;
+      case 'Marathi':
+        return MarathiLocalization.confirmReceivedTemplate;
+      default:
+        return EnglishLocalization.confirmReceivedTemplate;
+    }
+  }
+
+  /// [amount] already carries the rupee sign.
+  String confirmReceived(String amount, String bill) => confirmReceivedTemplate
+      .replaceAll('{amount}', amount)
+      .replaceAll('{bill}', bill);
+
   String get scanQrToPayBillAmount {
     switch (languageCode) {
       case 'Hindi':
@@ -9899,17 +9937,6 @@ class AppLocalizations {
         return MarathiLocalization.billOptionsSubtitle(count);
       default:
         return EnglishLocalization.billOptionsSubtitle(count);
-    }
-  }
-
-  String get openBillOptionsForReceived {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.openBillOptionsForReceived;
-      case 'Marathi':
-        return MarathiLocalization.openBillOptionsForReceived;
-      default:
-        return EnglishLocalization.openBillOptionsForReceived;
     }
   }
 

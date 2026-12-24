@@ -859,6 +859,12 @@ GROUP BY name''',
     return query.watch().map((rows) => rows.map(billFromRecord).toList());
   }
 
+  /// One bill, again after each change. Null once the row is gone.
+  Stream<BillEntity?> watchBillById(int id) =>
+      (select(billRecords)..where((t) => t.id.equals(id)))
+          .watchSingleOrNull()
+          .map((row) => row == null ? null : billFromRecord(row));
+
   Future<bool> deleteBillById(int id) {
     return (delete(billRecords)..where((t) => t.id.equals(id))).go().then(
       (count) => count > 0,

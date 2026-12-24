@@ -162,6 +162,8 @@ class _BillingPageState extends State<BillingPage> {
   // Quick add by index number / barcode (USB wedge scanners type into this field)
   final _indexNoController = TextEditingController();
   final _indexNoFocusNode = FocusNode();
+  final _receivedAmountFocusNode = FocusNode();
+  final _receivedInputsKey = GlobalKey();
   bool _addItemsSearchHovered = false;
   Timer? _debounceTimer;
   Map<int, Product> _productByIndexNo = {};
@@ -514,6 +516,7 @@ class _BillingPageState extends State<BillingPage> {
     _disposeItemTokenInputs();
     _indexNoController.dispose();
     _indexNoFocusNode.dispose();
+    _receivedAmountFocusNode.dispose();
     _customerNameController.dispose();
     _customerContactController.dispose();
     _patientNameController.dispose();
@@ -1506,7 +1509,8 @@ class _BillingPageState extends State<BillingPage> {
     });
   }
 
-  /// Quick-add (barcode / index) defaults to pack sell when the product has pack.
+  /// Quick-add (barcode / index) starts on the child (stock) unit, unless the
+  /// product has its own default sales unit.
   ({
     String sellUnit,
     double sellingPricePerBase,
@@ -1532,6 +1536,8 @@ class _BillingPageState extends State<BillingPage> {
       stockUnit: baseUnit,
       packUnit: packUnit,
       unitsPerPack: unitsPerPack,
+      stockUnitPrice: baseSalesPrice,
+      packSalesPrice: packSalesPrice,
     );
     final usePack =
         PackUnitConversion.hasPack(packUnit: packUnit, unitsPerPack: n) &&
@@ -3408,6 +3414,11 @@ class _BillingPageState extends State<BillingPage> {
                 ],
               ),
             ),
+            // Exactly below the buttons, so nobody scrolls to type the amount.
+            if (!_isFullPayment) ...[
+              const SizedBox(height: 10),
+              _buildReceivedAmountInputs(),
+            ],
             const SizedBox(height: 10),
             Wrap(
               spacing: 8,
@@ -3427,17 +3438,6 @@ class _BillingPageState extends State<BillingPage> {
                   ),
               ],
             ),
-            if (!_isFullPayment) ...[
-              const SizedBox(height: 8),
-              Text(
-                _localizations.openBillOptionsForReceived,
-                style: AppTextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 11,
-                  color: AppColors.secondaryText(context),
-                ),
-              ),
-            ],
           ],
         ),
       ),
@@ -3455,28 +3455,48 @@ class _BillingPageState extends State<BillingPage> {
 
   void _setPartialPayment() {
     setState(() {
-      _isFullPayment = false;
-      _receivedAmount = 0.0;
-      _receivedExceedsTotal = false;
-      _receivedAmountController.clear();
+      // Tapping Partial again keeps the amount already typed.
+      if (_isFullPayment) {
+        _isFullPayment = false;
+        _receivedAmount = 0.0;
+        _receivedExceedsTotal = false;
+        _receivedAmountController.clear();
+      }
       _customerSectionExpanded = true;
-      _billOptionsExpanded = true;
     });
     if (_selectedCustomer == null &&
         _customerNameController.text.trim().isEmpty &&
         !_generateBillViaContact) {
-      _showCustomerPicker();
+      _showCustomerPicker().then((_) => _focusReceivedAmount());
+    } else {
+      _focusReceivedAmount();
     }
   }
 
-  /// Collapsible block for optional money / GST / full payment details.
+  /// Brings the received amount into view and opens the keyboard for it.
+  void _focusReceivedAmount() {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || _isFullPayment) return;
+      // The picker may have opened "Add customer" on top.
+      if (ModalRoute.of(context)?.isCurrent == false) return;
+      final inputs = _receivedInputsKey.currentContext;
+      if (inputs == null) return;
+      await Scrollable.ensureVisible(
+        inputs,
+        alignment: 0.3,
+        duration: const Duration(milliseconds: 200),
+      );
+      if (mounted && !_isFullPayment) _receivedAmountFocusNode.requestFocus();
+    });
+  }
+
+  /// Collapsible block for optional charges, discount and GST.
   Widget _buildBillOptionsPanel() {
     final optionsCount = [
       if (_showExtraChargesOnBill) 1,
       1, // service charges always available
       1, // discount
       if (_showGstOnBill) 1,
-      1, // payment details
     ].length;
 
     return Padding(
@@ -3524,7 +3544,6 @@ class _BillingPageState extends State<BillingPage> {
               _buildServiceChargesSection(),
               _buildDiscountSection(showNestedSummary: false),
               if (_showGstOnBill) _buildGstModeSection(),
-              _buildPaymentSection(),
             ],
           ),
         ),
@@ -4748,7 +4767,7 @@ class _BillingPageState extends State<BillingPage> {
       return;
     }
 
-    // No batches - fallback to product-level data (prefer pack when configured)
+    // No batches - fallback to product-level data (child unit first)
     final fifoPurchasePrice = resolved.purchasePrice;
     final uniqueKey = resolved.id;
     final defaults = _quickAddSellDefaults(
@@ -7621,231 +7640,9 @@ class _BillingPageState extends State<BillingPage> {
                   ],
                 ),
 
-                // Received amount input (only show for partial payment)
                 if (!_isFullPayment) ...[
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _localizations.receivedAmount,
-                              style: AppTextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.secondaryText(context),
-                              ),
-                            ),
-                            SizedBox(height: 6),
-                            Container(
-                              decoration: BoxDecoration(
-                                color: AppColors.scaffold(context),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: AppColors.border(context),
-                                ),
-                              ),
-                              child: TextField(
-                                controller: _receivedAmountController,
-                                keyboardType: TextInputType.numberWithOptions(
-                                  decimal: true,
-                                ),
-                                style: AppTextStyle(
-                                  fontFamily: 'Poppins',
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.accent(context),
-                                ),
-                                decoration: InputDecoration(
-                                  prefixText: '₹ ',
-                                  prefixStyle: AppTextStyle(
-                                    fontFamily: 'Poppins',
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.mutedText(context),
-                                  ),
-                                  hintText: '0.00',
-                                  hintStyle: AppTextStyle(
-                                    fontFamily: 'Poppins',
-                                    color: AppColors.mutedText(context),
-                                  ),
-                                  errorText: _receivedExceedsTotal
-                                      ? 'Cannot exceed ${MoneyFormat.rupee(_finalAmount)}'
-                                      : null,
-                                  border: InputBorder.none,
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 10,
-                                  ),
-                                ),
-                                onChanged: (value) {
-                                  // Live-clamp via shared PaymentAmountInput
-                                  // (same policy as receive-payment / cart).
-                                  final result = PaymentAmountInput.liveClamp(
-                                    rawText: value,
-                                    maxAmount: _finalAmount,
-                                  );
-                                  if (result.exceeded &&
-                                      result.cappedDisplayText != null) {
-                                    _receivedAmountController
-                                        .value = TextEditingValue(
-                                      text: result.cappedDisplayText!,
-                                      selection: TextSelection.collapsed(
-                                        offset:
-                                            result.cappedDisplayText!.length,
-                                      ),
-                                    );
-                                  }
-                                  setState(() {
-                                    _receivedExceedsTotal = result.exceeded;
-                                    _receivedAmount = result.clamped;
-                                  });
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _localizations.pendingAmount,
-                              style: AppTextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.secondaryText(context),
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: _pendingAmount > 0
-                                      ? [
-                                          AppTheme.orange50,
-                                          AppTheme.orange100.withValues(
-                                            alpha: 0.5,
-                                          ),
-                                        ]
-                                      : [
-                                          AppTheme.green50,
-                                          AppTheme.green100.withValues(
-                                            alpha: 0.5,
-                                          ),
-                                        ],
-                                ),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: _pendingAmount > 0
-                                      ? AppTheme.orange300
-                                      : AppTheme.green300,
-                                ),
-                              ),
-                              child: Text(
-                                '₹ ${_pendingAmount.toStringAsFixed(2)}',
-                                style: AppTextStyle(
-                                  fontFamily: 'Poppins',
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                  color: _pendingAmount > 0
-                                      ? AppTheme.orange700
-                                      : AppTheme.green700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  // Quick amount buttons
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      _buildQuickAmountChip('25%', _finalAmount * 0.25),
-                      _buildQuickAmountChip('50%', _finalAmount * 0.50),
-                      _buildQuickAmountChip('75%', _finalAmount * 0.75),
-                      _buildQuickAmountChip(_localizations.full, _finalAmount),
-                    ],
-                  ),
-                ],
-
-                // Customer requirement notice for pending payment
-                if (!_isFullPayment &&
-                    _pendingAmount > 0 &&
-                    _selectedCustomer == null) ...[
-                  const SizedBox(height: 14),
-                  GestureDetector(
-                    onTap: () {
-                      if (_generateBillViaContact) {
-                        // Focus the phone field
-                      } else {
-                        _showCustomerPicker();
-                      }
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            AppTheme.red50,
-                            AppTheme.red100.withValues(alpha: 0.5),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppTheme.toneRose),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              color: AppTheme.red100,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Icon(
-                              Icons.warning_amber_rounded,
-                              size: 18,
-                              color: AppTheme.red700,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Customer details required for partial payment. Tap to select.',
-                              style: AppTextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: AppTheme.red800,
-                              ),
-                            ),
-                          ),
-                          Icon(
-                            Icons.arrow_forward_ios_rounded,
-                            size: 14,
-                            color: AppTheme.red700,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  _buildReceivedAmountInputs(),
                 ],
 
                 // Summary for partial payment
@@ -7900,6 +7697,240 @@ class _BillingPageState extends State<BillingPage> {
     );
   }
 
+  /// Received / pending amounts of a partial payment. Shown right below the
+  /// Full / Partial buttons on phones, and in the payment card on desktop.
+  Widget _buildReceivedAmountInputs() {
+    return Column(
+      key: _receivedInputsKey,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _localizations.receivedAmount,
+                    style: AppTextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.secondaryText(context),
+                    ),
+                  ),
+                  SizedBox(height: 6),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.scaffold(context),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppColors.border(context),
+                      ),
+                    ),
+                    child: TextField(
+                      controller: _receivedAmountController,
+                      focusNode: _receivedAmountFocusNode,
+                      keyboardType: TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      style: AppTextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.accent(context),
+                      ),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        prefixText: '₹ ',
+                        prefixStyle: AppTextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.mutedText(context),
+                        ),
+                        hintText: '0.00',
+                        hintStyle: AppTextStyle(
+                          fontFamily: 'Poppins',
+                          color: AppColors.mutedText(context),
+                        ),
+                        errorText: _receivedExceedsTotal
+                            ? 'Cannot exceed ${MoneyFormat.rupee(_finalAmount)}'
+                            : null,
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 10,
+                        ),
+                      ),
+                      onChanged: (value) {
+                        // Live-clamp via shared PaymentAmountInput
+                        // (same policy as receive-payment / cart).
+                        final result = PaymentAmountInput.liveClamp(
+                          rawText: value,
+                          maxAmount: _finalAmount,
+                        );
+                        if (result.exceeded &&
+                            result.cappedDisplayText != null) {
+                          _receivedAmountController
+                              .value = TextEditingValue(
+                            text: result.cappedDisplayText!,
+                            selection: TextSelection.collapsed(
+                              offset:
+                                  result.cappedDisplayText!.length,
+                            ),
+                          );
+                        }
+                        setState(() {
+                          _receivedExceedsTotal = result.exceeded;
+                          _receivedAmount = result.clamped;
+                        });
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _localizations.pendingAmount,
+                    style: AppTextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.secondaryText(context),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: _pendingAmount > 0
+                            ? [
+                                AppTheme.orange50,
+                                AppTheme.orange100.withValues(
+                                  alpha: 0.5,
+                                ),
+                              ]
+                            : [
+                                AppTheme.green50,
+                                AppTheme.green100.withValues(
+                                  alpha: 0.5,
+                                ),
+                              ],
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: _pendingAmount > 0
+                            ? AppTheme.orange300
+                            : AppTheme.green300,
+                      ),
+                    ),
+                    child: Text(
+                      '₹ ${_pendingAmount.toStringAsFixed(2)}',
+                      style: AppTextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: _pendingAmount > 0
+                            ? AppTheme.orange700
+                            : AppTheme.green700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+
+        // Quick amount buttons
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            _buildQuickAmountChip('25%', _finalAmount * 0.25),
+            _buildQuickAmountChip('50%', _finalAmount * 0.50),
+            _buildQuickAmountChip('75%', _finalAmount * 0.75),
+            _buildQuickAmountChip(_localizations.full, _finalAmount),
+          ],
+        ),
+
+        // Customer requirement notice for pending payment
+        if (_pendingAmount > 0 && _selectedCustomer == null) ...[
+          const SizedBox(height: 14),
+          GestureDetector(
+            onTap: () {
+              if (_generateBillViaContact) {
+                // Focus the phone field
+              } else {
+                _showCustomerPicker();
+              }
+            },
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppTheme.red50,
+                    AppTheme.red100.withValues(alpha: 0.5),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.toneRose),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: AppTheme.red100,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      Icons.warning_amber_rounded,
+                      size: 18,
+                      color: AppTheme.red700,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Customer details required for partial payment. Tap to select.',
+                      style: AppTextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.red800,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.arrow_forward_ios_rounded,
+                    size: 14,
+                    color: AppTheme.red700,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _buildPaymentTypeButton({
     required String label,
     required bool isSelected,
@@ -7936,13 +7967,18 @@ class _BillingPageState extends State<BillingPage> {
               color: isSelected ? AppTheme.white : AppColors.mutedText(context),
             ),
             const SizedBox(width: 4),
-            Text(
-              label,
-              style: AppTextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: isSelected ? AppTheme.white : AppColors.mutedText(context),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: AppTextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: isSelected ? AppTheme.white : AppColors.mutedText(context),
+                  ),
+                ),
               ),
             ),
           ],
@@ -8776,11 +8812,11 @@ class _BillingPageState extends State<BillingPage> {
     );
   }
 
-  void _showCustomerPicker() {
+  Future<void> _showCustomerPicker() {
     // Refresh customers before showing picker
     _loadCustomers();
 
-    showAppBottomSheet(
+    return showAppBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppTheme.transparent,

@@ -483,16 +483,22 @@ class PackUnitConversion {
     return baseSalesPrice * baseQtyPerInner;
   }
 
-  /// Prefer product default sales unit, else pack when configured, else stock.
+  /// The product's own default sales unit, else the child (stock) unit.
+  /// The master unit is picked only when it alone has a price, so a child unit
+  /// is never sold at zero by default.
   static String resolveDefaultSalesUnit({
     String? defaultSalesUnit,
     String? stockUnit,
     String? packUnit,
     int? unitsPerPack,
+    double? stockUnitPrice,
+    double? packSalesPrice,
   }) {
     final preferred = defaultSalesUnit?.trim();
     if (preferred != null && preferred.isNotEmpty) return preferred;
-    if (hasPack(packUnit: packUnit, unitsPerPack: unitsPerPack)) {
+    if ((stockUnitPrice ?? 0) <= 0 &&
+        (packSalesPrice ?? 0) > 0 &&
+        hasPack(packUnit: packUnit, unitsPerPack: unitsPerPack)) {
       return packUnit!.trim();
     }
     final stock = stockUnit?.trim();

@@ -28,6 +28,7 @@ Business rules:
 - A master unit with only one unit inside keeps the single quantity field.
 - The "Box has bottles inside" switch no longer exists. Products already saved that way keep their bottle fields, unless their units match the levels of the master unit in Purchase Settings; other products cannot start that form.
 - Add Product has no price fields at all, so the prices of the units are set while purchasing (US-PURC-007) or in Edit Product. Edit Product does not compare sale prices with the cost.
+- When no default sales unit was chosen, the form shows the smallest unit as selected. For a product with a simple pack nothing is saved for it. A sale then starts on the smallest unit, or on the master unit if only that has a price (US-BILL-010).
 - A default sales unit chosen earlier stays saved when another master unit is chosen (see Q-021).
 
 Source: `lib/features/inventory_management/presentation/pages/enhanced_product_page.dart` (`_EnhancedProductPageState._buildProductPackPricingSection`, `_showEditProductSheet`, `_productAllowedUnits`), `lib/features/inventory_management/presentation/widgets/unit_chain_fields.dart` (`UnitChainForm`, `UnitChainFieldsView`, `UnitQtyField`), `lib/core/services/unit_chain.dart` (`UnitChain.resolve`, `UnitChain.hint`, `UnitChain.fromProduct`), `lib/core/services/unit_catalog_service.dart` (`ProductUomConversion`, `UnitCatalogService.childrenOf`)

@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-24 (UPDATE, payment QR, first sale unit and partial payment)
+
+- Reason: the open payment QR now follows the bill, asks before a payment is recorded and shows "Fully paid" instead of a QR. A sale starts on the smallest unit instead of the master unit. On a phone the received amount is directly below Partial Payment instead of in Adjustments.
+- Added: US-BILL-018, US-BILL-019, US-BILL-020
+- Updated: US-BILL-001, US-BILL-005, US-BILL-006, US-BILL-009, US-BILL-010, US-BILL-014, US-BILL-015, US-PROD-001, US-QUOT-001
+- Removed: none
+- Questions: Q-045, Q-046 added; Q-047 added and resolved; Q-016 partly resolved; Q-020, Q-021 updated
+- Not written: changes to how the customer display (Remote QR) is found on the network, because that part has no stories yet and is still being changed
+
 ## 2026-12-24 (UPDATE, drug licence number and search by composition)
 
 - Reason: a medical shop wanted its drug licence number on the bill. The field was already there but hard to find, and the number could not be read on the normal A4 bill. It is now printed only for a medical shop. Add Items also finds bought medicines by their composition.

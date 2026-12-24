@@ -130,6 +130,9 @@ class BillOfflineController extends ChangeNotifier {
     });
   }
 
+  /// One bill, again after each change (used by the open payment QR).
+  Stream<BillEntity?> watchBillById(int id) => _db.watchBillById(id);
+
   // Get bill by local id. Deleted rows are still returned, as before.
   Future<BillEntity?> getBillById(int id) => _db.loadBillById(id);
 

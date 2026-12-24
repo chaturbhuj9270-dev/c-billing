@@ -3736,11 +3736,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               packUnit: selectedPackUnit,
               conversions: [...uomConversions, ...?chainForm.fields?.allLevels],
             ),
-            selectedValue:
-                defaultSalesUnit ??
-                (buyAsPack && !chainForm.isActive
-                    ? selectedPackUnit
-                    : selectedBaseUnit),
+            selectedValue: defaultSalesUnit ?? selectedBaseUnit,
             icon: Icons.sell_outlined,
             color: AppTheme.toneCyan,
             onSelected: (u) =>

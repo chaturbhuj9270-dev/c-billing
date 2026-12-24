@@ -12,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/common_widgets/glass_qr_frame.dart';
 import 'package:c_billing/core/customer_display/customer_display_link.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/printing/printing.dart';
@@ -87,6 +88,20 @@ List<BillQrAmountOption> billQrAmountOptions(
   if (due <= 0.009) return [if (showReceived && hasReceived) received];
   if (!hasReceived) return [pending];
   return showReceived ? [received, pending] : [pending, received];
+}
+
+/// True for a saved bill with money received and nothing left to pay.
+bool isBillFullyPaidForQr(Bill bill) =>
+    !isDraftBillForPaymentQr(bill) &&
+    bill.paidAmount > 0.009 &&
+    billAmountToPay(bill) <= 0.009;
+
+/// Received share of the bill, 0 to 1. Returned goods are already out of the
+/// pending amount, so a settled bill is always full. A zero bill is 0.
+double billReceivedShare({required double received, required double pending}) {
+  final total = received + pending;
+  if (total <= 0) return 0;
+  return (received / total).clamp(0.0, 1.0);
 }
 
 /// Paid / pending rows for the bill preview side panel.
@@ -196,8 +211,9 @@ Future<void> showBillPaymentQrSheet({
   // The caller's copy can be older than a payment made from this same sheet.
   final current = await _latestSavedBill(bill);
   if (!context.mounted) return;
-  final options = billQrAmountOptions(current, showReceived: showReceived);
-  if (options.isEmpty) {
+  final fullyPaid = isBillFullyPaidForQr(current);
+  if (!fullyPaid &&
+      billQrAmountOptions(current, showReceived: showReceived).isEmpty) {
     GlassyToast.show(
       context,
       localizations.noAmountToCollect,
@@ -206,26 +222,28 @@ Future<void> showBillPaymentQrSheet({
     return;
   }
 
-  GlassyToast.show(
-    context,
-    localizations.preparingPaymentQr,
-    kind: GlassyToastKind.primary,
-    icon: Icons.qr_code_2_rounded,
-  );
-
-  Shop shop = Shop.empty;
   final repo = shopRepository ?? ShopRepository();
-  try {
-    shop = await repo.getShopDetails(forceRefresh: true);
-  } catch (e) {
-    debugPrint('[BillPaymentQr] Failed to load shop: $e');
+  Shop shop = Shop.empty;
+  // A paid bill shows no QR, so it needs no UPI ID.
+  if (!fullyPaid) {
+    GlassyToast.show(
+      context,
+      localizations.preparingPaymentQr,
+      kind: GlassyToastKind.primary,
+      icon: Icons.qr_code_2_rounded,
+    );
+    try {
+      shop = await repo.getShopDetails(forceRefresh: true);
+    } catch (e) {
+      debugPrint('[BillPaymentQr] Failed to load shop: $e');
+    }
+
+    if (!context.mounted) return;
+    GlassyToast.dismiss();
   }
 
-  if (!context.mounted) return;
-  GlassyToast.dismiss();
-
   final upiId = shop.upiId?.trim() ?? '';
-  if (upiId.isEmpty || !looksLikeUpiId(upiId)) {
+  if (!fullyPaid && !looksLikeUpiId(upiId)) {
     GlassyToast.show(
       context,
       localizations.addUpiIdInShopDetails,
@@ -247,7 +265,7 @@ Future<void> showBillPaymentQrSheet({
     builder: (ctx) {
       return _BillPaymentQrSheet(
         bill: current,
-        options: options,
+        showReceived: showReceived,
         upiId: upiId,
         payeeName: payeeName,
         shopRepository: repo,
@@ -307,7 +325,9 @@ Future<void> _openBillPreview({
 
 class _BillPaymentQrSheet extends StatefulWidget {
   final Bill bill;
-  final List<BillQrAmountOption> options;
+
+  /// Opens on the received amount (billing screen).
+  final bool showReceived;
   final String upiId;
   final String payeeName;
   final ShopRepository shopRepository;
@@ -315,7 +335,7 @@ class _BillPaymentQrSheet extends StatefulWidget {
 
   const _BillPaymentQrSheet({
     required this.bill,
-    required this.options,
+    required this.showReceived,
     required this.upiId,
     required this.payeeName,
     required this.shopRepository,
@@ -334,9 +354,21 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
   /// White card area that [_shareQr] sends as a picture.
   final _qrCardKey = GlobalKey();
 
-  late BillQrAmountOption _selected = widget.options.first;
+  bool _isConfirming = false;
 
-  bool get _isDraft => isDraftBillForPaymentQr(widget.bill);
+  /// Follows the stored bill while the sheet is open.
+  late Bill _bill = widget.bill;
+  StreamSubscription<BillEntity?>? _billChanges;
+
+  late BillQrAmountOption _selected = _options.first;
+
+  bool get _isFullyPaid => isBillFullyPaidForQr(_bill);
+
+  List<BillQrAmountOption> get _options => _isFullyPaid
+      ? [BillQrAmountOption(BillQrAmountKind.received, _bill.paidAmount)]
+      : billQrAmountOptions(_bill, showReceived: widget.showReceived);
+
+  bool get _isDraft => isDraftBillForPaymentQr(_bill);
 
   bool get _isReceived => _selected.kind == BillQrAmountKind.received;
 
@@ -344,12 +376,12 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
   bool get _isViewOnly => _isDraft || _isReceived;
 
   String get _upiData {
-    final ref = widget.bill.billNumber.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
+    final ref = _bill.billNumber.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
     return buildUpiPaymentUri(
       upiId: widget.upiId,
       payeeName: widget.payeeName,
       amount: _selected.amount,
-      note: 'Bill ${widget.bill.billNumber}',
+      note: 'Bill ${_bill.billNumber}',
       // UPI apps can refuse a repeated reference, so each amount has its own.
       transactionRef: 'BILL$ref${_isReceived ? 'R' : ''}',
     );
@@ -364,22 +396,68 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
   void initState() {
     super.initState();
     _pushDisplayQr();
+    unawaited(_followBill());
+  }
+
+  /// A payment or return recorded elsewhere changes the amounts and the QR.
+  Future<void> _followBill() async {
+    try {
+      final entity = await _resolveBillEntity(widget.bill);
+      if (entity == null || !mounted) return;
+      _billChanges = BillOfflineController.instance
+          .watchBillById(entity.id)
+          .listen(
+            _onBillChanged,
+            onError: (Object e) =>
+                debugPrint('[BillPaymentQr] Bill changes stopped: $e'),
+          );
+    } catch (e) {
+      debugPrint('[BillPaymentQr] Not following bill changes: $e');
+    }
+  }
+
+  void _onBillChanged(BillEntity? entity) {
+    // While this sheet records a payment it closes with the final bill.
+    if (entity == null || !mounted || _isProcessing) return;
+    final next = Bill.fromBillEntity(entity);
+    if (next.paidAmount == _bill.paidAmount &&
+        next.pendingAmount == _bill.pendingAmount &&
+        next.finalAmount == _bill.finalAmount) {
+      return;
+    }
+    if (!isBillFullyPaidForQr(next) &&
+        billQrAmountOptions(next, showReceived: widget.showReceived).isEmpty) {
+      return;
+    }
+    setState(() {
+      _bill = next;
+      _selected = _options.firstWhere(
+        (option) => option.kind == _selected.kind,
+        orElse: () => _options.first,
+      );
+    });
+    _pushDisplayQr();
   }
 
   /// Mirror the UPI QR on a paired customer display.
   /// Amount and ledger rules stay on this sheet.
   void _pushDisplayQr() {
+    if (_isFullyPaid) {
+      unawaited(CustomerDisplayLink.instance.clear());
+      return;
+    }
     unawaited(
       CustomerDisplayLink.instance.showQr(
         amount: _selected.amount,
         upi: _upiData,
-        label: 'Bill ${widget.bill.billNumber}',
+        label: 'Bill ${_bill.billNumber}',
       ),
     );
   }
 
   @override
   void dispose() {
+    unawaited(_billChanges?.cancel());
     unawaited(CustomerDisplayLink.instance.clear());
     super.dispose();
   }
@@ -389,15 +467,72 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
     Navigator.of(context).pop();
   }
 
+  /// ₹60 reads better than ₹60.00 on a button; paise stay when there are any.
+  String get _shortAmount =>
+      '₹${_selected.amount.toStringAsFixed(2).replaceFirst('.00', '')}';
+
+  /// Asks first, once: a second tap while asking or saving does nothing.
+  Future<void> _confirmReceived() async {
+    if (_isConfirming || _isProcessing || _isViewOnly) return;
+    _isConfirming = true;
+    try {
+      final l10n = widget.localizations;
+      final amount = _selected.amount;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: AppColors.card(dialogContext),
+          title: Text(
+            l10n.markAmountReceived(_shortAmount),
+            style: AppTextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: AppColors.primaryText(dialogContext),
+            ),
+          ),
+          content: Text(
+            l10n.confirmReceived(_shortAmount, _bill.billNumber),
+            style: AppTextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 14,
+              color: AppColors.secondaryText(dialogContext),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.action(dialogContext),
+                foregroundColor: AppTheme.white,
+              ),
+              child: Text(l10n.markAsReceived),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      // The bill changed while asking: the new amount needs its own yes.
+      if (_isViewOnly || (_selected.amount - amount).abs() > 0.009) return;
+      await _onPaymentReceived();
+    } finally {
+      _isConfirming = false;
+    }
+  }
+
   Future<void> _onPaymentReceived() async {
     if (_isProcessing || _isViewOnly) return;
     setState(() => _isProcessing = true);
 
     final l10n = widget.localizations;
-    Bill paidBill = widget.bill;
+    Bill paidBill = _bill;
 
     try {
-      final entity = await _resolveBillEntity(widget.bill);
+      final entity = await _resolveBillEntity(_bill);
       if (entity != null) {
         final due = entity.pendingAmount > 0.009 ? entity.pendingAmount : 0.0;
 
@@ -425,7 +560,7 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
                     amount: due,
                     paymentMethod: 'UPI',
                     billId: billKey,
-                    description: 'UPI payment for ${widget.bill.billNumber}',
+                    description: 'UPI payment for ${_bill.billNumber}',
                   );
             }
           } catch (ledgerError) {
@@ -525,7 +660,7 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
     try {
       await _openBillPreview(
         context: context,
-        bill: widget.bill,
+        bill: _bill,
         shopRepository: widget.shopRepository,
         localizations: widget.localizations,
         title: widget.localizations.printBill,
@@ -536,12 +671,12 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
   }
 
   String get _subtitle {
-    final customer = widget.bill.customerName?.trim() ?? '';
+    final customer = _bill.customerName?.trim() ?? '';
     return [
-      if (!_isDraft) widget.bill.billNumber,
+      if (!_isDraft) _bill.billNumber,
       if (customer.isNotEmpty) customer,
       '${widget.localizations.total} '
-          '₹${widget.bill.finalAmount.toStringAsFixed(2)}',
+          '₹${_bill.finalAmount.toStringAsFixed(2)}',
     ].join(' · ');
   }
 
@@ -561,22 +696,27 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final hasSwitch = widget.options.length > 1;
+                  final hasSwitch = _options.length > 1;
                   // The QR takes the space the rest of the sheet leaves free.
                   final freeHeight =
                       constraints.maxHeight -
+                      GlassQrFrame.extent -
                       (hasSwitch ? 280 : 210) -
+                      (_isDraft ? 0 : 70) -
                       (_isReceived ? 46 : 0);
                   final qrSize = math
-                      .min(constraints.maxWidth - 72, freeHeight)
-                      .clamp(180.0, 330.0);
+                      .min(
+                        constraints.maxWidth - 56 - GlassQrFrame.extent,
+                        freeHeight,
+                      )
+                      .clamp(170.0, 330.0);
                   return ListView(
                     controller: scrollController,
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                     children: [
                       if (hasSwitch) ...[
                         _QrAmountSwitch(
-                          options: widget.options,
+                          options: _options,
                           selected: _selected,
                           labelFor: _labelFor,
                           onChanged: _isProcessing
@@ -588,7 +728,15 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
                         ),
                         const SizedBox(height: 12),
                       ],
-                      _buildQrCard(qrSize),
+                      if (_isFullyPaid)
+                        _buildFullyPaidCard()
+                      else
+                        _buildQrCard(qrSize),
+                      // An unsaved draft has received nothing yet.
+                      if (!_isDraft) ...[
+                        const SizedBox(height: 12),
+                        _buildProgressCard(),
+                      ],
                     ],
                   );
                 },
@@ -631,11 +779,11 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
             child: Container(
               width: double.infinity,
               color: AppTheme.white,
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+              padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
               child: Column(
                 children: [
                   Text(
-                    widget.options.length > 1 || _isReceived
+                    _options.length > 1 || _isReceived
                         ? _labelFor(_selected.kind)
                         : l10n.amountToPay,
                     style: const AppTextStyle(
@@ -659,18 +807,21 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  SizedBox.square(
-                    dimension: qrSize,
-                    child: BarcodeWidget(
-                      barcode: Barcode.qrCode(
-                        errorCorrectLevel: BarcodeQRCorrectionLevel.medium,
+                  GlassQrFrame(
+                    color: AppColors.action(context),
+                    child: SizedBox.square(
+                      dimension: qrSize,
+                      child: BarcodeWidget(
+                        barcode: Barcode.qrCode(
+                          errorCorrectLevel: BarcodeQRCorrectionLevel.medium,
+                        ),
+                        data: _upiData,
+                        drawText: false,
+                        color: AppTheme.black,
+                        backgroundColor: AppTheme.white,
+                        errorBuilder: (context, error) =>
+                            _QrPlaceholder(message: l10n.failedToGenerateQr),
                       ),
-                      data: _upiData,
-                      drawText: false,
-                      color: AppTheme.black,
-                      backgroundColor: AppTheme.white,
-                      errorBuilder: (context, error) =>
-                          _QrPlaceholder(message: l10n.failedToGenerateQr),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -732,30 +883,155 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
     );
   }
 
+  /// Nothing left to pay: no QR, so the same money is not asked for again.
+  Widget _buildFullyPaidCard() {
+    final l10n = widget.localizations;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: AppColors.accentSoft(context, 0.14),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.check_rounded,
+              size: 42,
+              color: AppColors.actionBright(context),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            l10n.fullyPaidLabel,
+            textAlign: TextAlign.center,
+            style: AppTextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: AppColors.primaryText(context),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${l10n.receivedAmount} '
+            '₹${_bill.paidAmount.toStringAsFixed(2)}',
+            textAlign: TextAlign.center,
+            style: AppTextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 14,
+              color: AppColors.secondaryText(context),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProgressCard() {
+    final l10n = widget.localizations;
+    final pending = billAmountToPay(_bill);
+    final share = billReceivedShare(
+      received: _bill.paidAmount,
+      pending: pending,
+    );
+    // Rounded down, so 100% is shown only when nothing is pending.
+    final percent = (share * 100 + 1e-6).floor();
+    Widget amount(String text, Color color) => Flexible(
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              text,
+              style: AppTextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 11, 14, 9),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(5),
+            child: LinearProgressIndicator(
+              value: share,
+              minHeight: 10,
+              color: AppColors.actionBright(context),
+              backgroundColor: AppColors.accentSoft(context, 0.16),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              amount(
+                '${l10n.received} '
+                '₹${_bill.paidAmount.toStringAsFixed(2)} ($percent%)',
+                AppColors.actionBright(context),
+              ),
+              const SizedBox(width: 8),
+              amount(
+                '${l10n.pending} ₹${pending.toStringAsFixed(2)}',
+                AppColors.secondaryText(context),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   /// An unsaved draft has no bill to print yet, so it only offers Share QR.
+  /// A paid bill has no QR to share, so it only offers Print Bill.
   Widget _buildShareAndPrint() {
     final l10n = widget.localizations;
     return Row(
       children: [
-        Expanded(
-          child: Builder(
-            builder: (buttonContext) => _secondaryButton(
-              l10n.shareQr,
-              _isSharing || _isProcessing
-                  ? null
-                  : () => _shareQr(buttonContext),
+        if (!_isFullyPaid)
+          Expanded(
+            child: Builder(
+              builder: (buttonContext) => _secondaryButton(
+                l10n.shareQr,
+                _isSharing || _isProcessing
+                    ? null
+                    : () => _shareQr(buttonContext),
+              ),
             ),
           ),
-        ),
-        if (!_isDraft) ...[
-          const SizedBox(width: 12),
+        if (!_isDraft && !_isFullyPaid) const SizedBox(width: 12),
+        if (!_isDraft)
           Expanded(
             child: _secondaryButton(
               l10n.printBill,
               _isProcessing ? null : _printBill,
             ),
           ),
-        ],
       ],
     );
   }
@@ -766,7 +1042,7 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.actionBright(context),
         backgroundColor: AppColors.card(context),
-        side: BorderSide(color: AppColors.border(context)),
+        side: BorderSide(color: AppColors.accentSoft(context, 0.3)),
         minimumSize: const Size.fromHeight(46),
         padding: const EdgeInsets.symmetric(horizontal: 8),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -787,16 +1063,13 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
 
   Widget _buildMainButton() {
     final l10n = widget.localizations;
-    // ₹60 reads better than ₹60.00 on a button; paise stay when there are any.
-    final amount =
-        '₹${_selected.amount.toStringAsFixed(2).replaceFirst('.00', '')}';
     return SizedBox(
       width: double.infinity,
       height: 50,
       child: FilledButton.icon(
         onPressed: _isViewOnly
             ? _onDraftDone
-            : (_isProcessing ? null : _onPaymentReceived),
+            : (_isProcessing ? null : _confirmReceived),
         icon: _isProcessing
             ? const SizedBox(
                 width: 18,
@@ -814,7 +1087,7 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
                 ? l10n.done
                 : (_isProcessing
                       ? l10n.generatingLabel
-                      : l10n.markAmountReceived(amount)),
+                      : l10n.markAmountReceived(_shortAmount)),
             style: const AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w800,
@@ -856,9 +1129,8 @@ class _QrAmountSwitch extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.chipFill(context),
+        color: AppColors.accentSoft(context, 0.1),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border(context)),
       ),
       child: Row(
         children: [
@@ -892,8 +1164,8 @@ class _QrAmountSwitch extends StatelessWidget {
                     labelFor(option.kind),
                     style: AppTextStyle(
                       fontFamily: 'Poppins',
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
                       color: color,
                     ),
                   ),
@@ -901,8 +1173,8 @@ class _QrAmountSwitch extends StatelessWidget {
                     '₹${option.amount.toStringAsFixed(2)}',
                     style: AppTextStyle(
                       fontFamily: 'Poppins',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
                       color: color,
                     ),
                   ),

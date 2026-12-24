@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import 'customer_display_protocol.dart';
+import 'lan_multicast.dart';
 
 /// Cashier-side link that pushes an already-built UPI QR to a paired display.
 ///
@@ -27,7 +28,11 @@ class CustomerDisplayLink extends ChangeNotifier {
   String? _token;
   String _shop = 'C-BILLINGS';
   String _host = '';
+  List<String> _hosts = const [];
   int _port = 0;
+  bool _bleStarting = false;
+  bool _bleAdvertising = false;
+  StreamSubscription<BluetoothLowEnergyStateChangedEventArgs>? _bleState;
   bool _paired = false;
   bool _remoteQrEnabled = false;
   bool _displayConnected = false;
@@ -51,6 +56,7 @@ class CustomerDisplayLink extends ChangeNotifier {
       token: _token!,
       host: _host,
       port: _port,
+      hosts: _hosts,
     );
   }
 
@@ -124,7 +130,7 @@ class CustomerDisplayLink extends ChangeNotifier {
         return null;
       }
     }
-    _host = await _localIpv4() ?? _host;
+    await _refreshLanHosts();
     await _startDiscovery();
     unawaited(_startBle());
     notifyListeners();
@@ -246,6 +252,7 @@ class CustomerDisplayLink extends ChangeNotifier {
   Future<void> _startDiscovery() async {
     if (_discovery != null) return;
     try {
+      await LanMulticast.acquire();
       _discovery = await RawDatagramSocket.bind(
         InternetAddress.anyIPv4,
         CustomerDisplayProtocol.discoveryPort,
@@ -266,12 +273,9 @@ class CustomerDisplayLink extends ChangeNotifier {
   Future<void> _announceDiscovery() async {
     final token = _token;
     if (token == null || _port <= 0) return;
-    final host = await _localIpv4() ?? _host;
+    await _refreshLanHosts();
+    final host = _host;
     if (host.isEmpty) return;
-    if (host != _host) {
-      _host = host;
-      notifyListeners();
-    }
     final packet = utf8.encode(
       CustomerDisplayProtocol.discoveryPacket(
         token: token,
@@ -289,12 +293,38 @@ class CustomerDisplayLink extends ChangeNotifier {
   }
 
   Future<void> _startBle() async {
-    if (kIsWeb) return;
+    if (kIsWeb || _bleStarting) return;
+    _bleStarting = true;
     try {
       _ble ??= PeripheralManager();
       final ble = _ble!;
-      if (Platform.isAndroid) {
+      _bleState ??= ble.stateChanged.listen((event) {
+        if (event.state == BluetoothLowEnergyState.poweredOn &&
+            !_bleAdvertising) {
+          unawaited(_startBle());
+        }
+      });
+      if (_bleAdvertising && ble.state == BluetoothLowEnergyState.poweredOn) {
+        return;
+      }
+      if (Platform.isAndroid &&
+          ble.state == BluetoothLowEnergyState.unauthorized) {
         await ble.authorize();
+      }
+      if (ble.state != BluetoothLowEnergyState.poweredOn) {
+        try {
+          await ble.stateChanged
+              .firstWhere(
+                (event) =>
+                    event.state == BluetoothLowEnergyState.poweredOn ||
+                    event.state == BluetoothLowEnergyState.unauthorized,
+              )
+              .timeout(const Duration(seconds: 5));
+        } catch (_) {}
+        if (Platform.isAndroid &&
+            ble.state == BluetoothLowEnergyState.unauthorized) {
+          await ble.authorize();
+        }
       }
       if (ble.state != BluetoothLowEnergyState.poweredOn) return;
       await ble.removeAllServices();
@@ -373,8 +403,11 @@ class CustomerDisplayLink extends ChangeNotifier {
           ],
         ),
       );
+      _bleAdvertising = true;
     } catch (e) {
       debugPrint('[CustomerDisplay] Bluetooth advertise skipped: $e');
+    } finally {
+      _bleStarting = false;
     }
   }
 
@@ -403,31 +436,39 @@ class CustomerDisplayLink extends ChangeNotifier {
     }
   }
 
+  Future<void> _refreshLanHosts() async {
+    final nextHost = await _localIpv4();
+    if (nextHost == null || nextHost.isEmpty) return;
+    final ranked = await _localIpv4Candidates();
+    final changed = nextHost != _host || ranked.join(',') != _hosts.join(',');
+    _hosts = ranked;
+    _host = nextHost;
+    if (changed) {
+      debugPrint('[CustomerDisplay] LAN hosts: $_hosts');
+      notifyListeners();
+    }
+  }
+
   Future<String?> _localIpv4() async {
+    final ranked = await _localIpv4Candidates();
+    return ranked.isEmpty ? null : ranked.first;
+  }
+
+  Future<List<String>> _localIpv4Candidates() async {
     try {
       final interfaces = await NetworkInterface.list(
         type: InternetAddressType.IPv4,
         includeLinkLocal: false,
       );
-      String? fallback;
-      for (final iface in interfaces) {
-        final name = iface.name.toLowerCase();
-        final wifi = name.contains('wlan') ||
-            name.contains('wifi') ||
-            name.startsWith('en') ||
-            name.contains('eth') ||
-            name.contains('ap');
-        for (final addr in iface.addresses) {
-          if (addr.isLoopback || addr.address.startsWith('169.254.')) continue;
-          if (wifi) return addr.address;
-          fallback ??= addr.address;
-        }
-      }
-      if (fallback != null) return fallback;
+      return CustomerDisplayProtocol.rankLanHosts([
+        for (final iface in interfaces)
+          for (final addr in iface.addresses)
+            CustomerDisplayLanAddress(iface.name, addr.address),
+      ]);
     } catch (e) {
       debugPrint('[CustomerDisplay] IP lookup failed: $e');
     }
-    return null;
+    return const [];
   }
 
   Future<void> _stopServer() async {
@@ -435,12 +476,14 @@ class CustomerDisplayLink extends ChangeNotifier {
     _announceTimer = null;
     _discovery?.close();
     _discovery = null;
+    unawaited(LanMulticast.release());
     for (final socket in List<WebSocket>.from(_sockets)) {
       await socket.close();
     }
     _sockets.clear();
     await _server?.close(force: true);
     _server = null;
+    _bleAdvertising = false;
     try {
       await _ble?.stopAdvertising();
       await _ble?.removeAllServices();

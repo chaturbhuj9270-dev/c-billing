@@ -28,6 +28,9 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-BILL-015 | Print the bill from the payment QR | Implemented | [billing.md](billing.md) |
 | US-BILL-016 | See the best sellers first in Add Items | Implemented | [billing.md](billing.md) |
 | US-BILL-017 | Search a product in Add Items | Implemented | [billing.md](billing.md) |
+| US-BILL-018 | Enter a partial payment on the billing page | Implemented | [billing.md](billing.md) |
+| US-BILL-019 | See that a bill is fully paid instead of a QR | Implemented | [billing.md](billing.md) |
+| US-BILL-020 | Follow the payment of a bill on the open QR | Implemented | [billing.md](billing.md) |
 | US-PRNT-001 | Print Balance Due only when money is owed | Implemented | [printing.md](printing.md) |
 | US-PRNT-002 | Print a bill as a POS receipt | Implemented | [printing.md](printing.md) |
 | US-PRNT-003 | Print a bill in Marathi or Hindi | Implemented | [printing.md](printing.md) |
@@ -148,6 +151,15 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-BILL-056 | US-BILL-016 |
 | INV-BILL-057 | US-BILL-017 |
 | INV-BILL-058 | US-BILL-017 |
+| INV-BILL-059 | US-BILL-005 |
+| INV-BILL-060 | US-BILL-006 |
+| INV-BILL-061 | US-BILL-018 |
+| INV-BILL-062 | US-BILL-018 |
+| INV-BILL-063 | US-BILL-018 |
+| INV-BILL-064 | US-BILL-018 |
+| INV-BILL-065 | US-BILL-019 |
+| INV-BILL-066 | US-BILL-020 |
+| INV-BILL-067 | US-BILL-020 |
 | INV-PRNT-001 | US-PRNT-001 |
 | INV-PRNT-002 | US-PRNT-001 |
 | INV-PRNT-003 | US-PRNT-001 |
@@ -274,7 +286,7 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 | AUTH | Partly written: only email and password sign-in is covered. Needs GENERATE. |
 | SUB | Partly written: only the check during sign-in is covered. Needs GENERATE. |
 | DASH | Not generated yet. |
-| BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, and the order and search of products in Add Items are covered. Needs GENERATE. |
+| BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, and typing a partial payment on the billing page are covered. The customer display (Remote QR) is not covered. Needs GENERATE. |
 | CUST | Not generated yet. |
 | SUPP | Not generated yet. |
 | COMP | Not generated yet. |
