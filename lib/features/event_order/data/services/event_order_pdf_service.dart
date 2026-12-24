@@ -85,13 +85,12 @@ class EventOrderPdfService {
   // Maps an event / sales order onto the billing print model so the POS
   // receipt and the billing "normal bill" layout can render it.
   PrintBillData createPrintData(EventOrder order, {String format = 'pos'}) {
-    final isEvent = order.orderType == OrderType.event;
     final items = <PrintBillItem>[];
 
     if (order.eventCharges > 0) {
       items.add(
         PrintBillItem(
-          name: 'Event Charges',
+          name: 'Order Charges',
           quantity: 1,
           rate: order.eventCharges,
           amount: order.eventCharges,
@@ -167,8 +166,8 @@ class EventOrderPdfService {
 
     return PrintBillData(
       billNumber: order.orderName,
-      numberLabelText: isEvent ? 'Event' : 'Order',
-      documentTitle: isEvent ? 'EVENT INVOICE' : 'ORDER INVOICE',
+      numberLabelText: 'Order',
+      documentTitle: 'ORDER INVOICE',
       formatOverride: format,
       dateTime: order.createdAt,
       eventOrderDate: order.eventDate,
@@ -392,7 +391,7 @@ class EventOrderPdfService {
                     borderRadius: pw.BorderRadius.circular(3),
                   ),
                   child: pw.Text(
-                    isEvent ? 'EVENT INVOICE' : 'ORDER INVOICE',
+                    'ORDER INVOICE',
                     style: pw.TextStyle(
                       fontSize: 9,
                       fontWeight: pw.FontWeight.bold,
@@ -458,7 +457,7 @@ class EventOrderPdfService {
                   child: pw.Row(
                     children: [
                       pw.Text(
-                        '${isEvent ? "Event" : "Order"}: ',
+                        'Order: ',
                         style: pw.TextStyle(
                           fontSize: 8,
                           color: PdfColor.fromInt(AppTheme.grey600.toARGB32()),
@@ -785,12 +784,12 @@ class EventOrderPdfService {
                             children: [
                               if (isEvent && mainEventCharges > 0)
                                 _buildCompactSummaryLine(
-                                  'Main Event',
+                                  'Order Charges',
                                   mainEventCharges,
                                 ),
                               if (isEvent && order.subEvents.isNotEmpty)
                                 _buildCompactSummaryLine(
-                                  'Sub-Events',
+                                  'Schedule',
                                   subEventsTotal,
                                 ),
                               if (serviceChargesTotal > 0)
@@ -1192,7 +1191,7 @@ class EventOrderPdfService {
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
               pw.Text(
-                'EVENT DETAILS - ${order.orderName}',
+                'ORDER SCHEDULE - ${order.orderName}',
                 style: pw.TextStyle(
                   fontSize: 9,
                   fontWeight: pw.FontWeight.bold,
@@ -1209,7 +1208,7 @@ class EventOrderPdfService {
                   borderRadius: pw.BorderRadius.circular(2),
                 ),
                 child: pw.Text(
-                  '${order.subEvents.length} Sub-Event(s)',
+                  '${order.subEvents.length} item(s)',
                   style: pw.TextStyle(
                     fontSize: 7,
                     fontWeight: pw.FontWeight.bold,
@@ -1243,7 +1242,7 @@ class EventOrderPdfService {
               children: [
                 _buildTableCellCompact('Sr', isHeader: true),
                 _buildTableCellCompact(
-                  'Event / Sub-Event',
+                  'Particulars',
                   isHeader: true,
                   align: pw.TextAlign.left,
                 ),
@@ -1311,7 +1310,7 @@ class EventOrderPdfService {
               children: [
                 _buildTableCellCompact(''),
                 _buildTableCellCompact(
-                  'EVENTS TOTAL',
+                  'SCHEDULE TOTAL',
                   isHeader: true,
                   align: pw.TextAlign.right,
                 ),
@@ -1773,8 +1772,7 @@ class EventOrderPdfService {
 
       // Write to temp file
       final dir = await getTemporaryDirectory();
-      final isEvent = order.orderType == OrderType.event;
-      final prefix = isEvent ? 'event' : 'order';
+      final prefix = 'order';
       final fileName =
           '${prefix}_${order.orderName.replaceAll(RegExp(r'[^\w\s]'), '_')}_${DateTime.now().millisecondsSinceEpoch}.pdf';
       final file = File('${dir.path}/$fileName');
@@ -1787,9 +1785,9 @@ class EventOrderPdfService {
       final result = await Share.shareXFiles(
         [XFile(file.path)],
         text:
-            '${isEvent ? "Event" : "Order"}: ${order.orderName} - ${shopDetails.shopName}',
+            'Order: ${order.orderName} - ${shopDetails.shopName}',
         subject:
-            '${isEvent ? "Event Order" : "Sales Order"} from ${shopDetails.shopName}',
+            'Order from ${shopDetails.shopName}',
       );
       debugPrint('[EventOrderPdfService] Share result: ${result.status}');
     } catch (e, stackTrace) {
@@ -1821,11 +1819,10 @@ class EventOrderPdfService {
         shopDetails: shopDetails,
       );
 
-      final isEvent = order.orderType == OrderType.event;
       final pos = await isPosFormat();
       await Printing.layoutPdf(
         onLayout: (format) => pdf.save(),
-        name: '${isEvent ? "Event" : "Order"}_${order.orderName}',
+        name: 'Order_${order.orderName}',
         format: pos ? PdfPageFormat.roll80 : PdfPageFormat.a4,
       );
     } finally {
@@ -1873,8 +1870,7 @@ class EventOrderPdfService {
       final dir = await getTemporaryDirectory();
       debugPrint('[EventOrderPdfService] Directory: ${dir.path}');
 
-      final isEvent = order.orderType == OrderType.event;
-      final prefix = isEvent ? 'event_invoice' : 'order_invoice';
+      final prefix = 'order_invoice';
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final safeOrderName = order.orderName
           .replaceAll(RegExp(r'[^\w\s]'), '')

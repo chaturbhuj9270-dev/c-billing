@@ -8416,7 +8416,7 @@ class _BillingPageState extends State<BillingPage> {
         },
       ),
       _QuickStatItem(
-        icon: Icons.celebration_rounded,
+        icon: Icons.event_available_rounded,
         value: '',
         label: _localizations.orders,
         color: AppTheme.paletteFF6C63FF,

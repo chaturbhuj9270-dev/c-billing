@@ -35,6 +35,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
 
   late AppLocalizations _l10n;
   QuotationType _type = QuotationType.product;
+  bool _hasOlderServices = false;
   String? _customerId;
   List<SubEvent> _subEvents = [];
   List<OrderItem> _orderItems = [];
@@ -73,6 +74,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
   void _loadExisting() {
     final q = widget.existing!;
     _type = q.quotationType;
+    _hasOlderServices = _type != QuotationType.product;
     _customerId = q.customerId;
     _customerNameController.text = q.customerName;
     _customerContactController.text = q.customerContact;
@@ -155,7 +157,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(
-          'Add Sub Event',
+          'Add Schedule Item',
           style: const AppTextStyle(fontFamily: 'Poppins'),
         ),
         content: Column(
@@ -164,7 +166,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
             TextField(
               controller: nameController,
               decoration: InputDecoration(
-                labelText: 'Sub Event Name',
+                labelText: 'Name',
                 labelStyle: const AppTextStyle(fontFamily: 'Poppins'),
               ),
             ),
@@ -475,6 +477,8 @@ class _QuotationScreenState extends State<QuotationScreen> {
                 children: [
                   _offlineBanner(),
                   const SizedBox(height: 16),
+                  // Only an older quotation can contain scheduled services.
+                  if (_hasOlderServices) ...[
                   _sectionCard(
                     icon: Icons.category_outlined,
                     title: _l10n.quotation,
@@ -523,7 +527,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                           ButtonSegment(
                             value: QuotationType.event,
                             label: Text(_l10n.eventOnly),
-                            icon: const Icon(Icons.celebration_outlined, size: 16),
+                            icon: const Icon(Icons.handyman_outlined, size: 16),
                           ),
                           ButtonSegment(
                             value: QuotationType.hybrid,
@@ -538,7 +542,8 @@ class _QuotationScreenState extends State<QuotationScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                    const SizedBox(height: 16),
+                  ],
                   _sectionCard(
                     icon: Icons.person_outline_rounded,
                     title: _l10n.customerDetails,
@@ -633,14 +638,14 @@ class _QuotationScreenState extends State<QuotationScreen> {
                   if (_showEvents) ...[
                     const SizedBox(height: 16),
                     _sectionCard(
-                      icon: Icons.event_note_rounded,
+                      icon: Icons.schedule_rounded,
                       title: _l10n.subEvents,
                       trailing: _circleAdd(onTap: _addSubEvent),
                       child: Column(
                         children: [
                           _pillField(
                             controller: _eventChargesController,
-                            label: 'Event Charges',
+                            label: 'Service Charges',
                             icon: Icons.currency_rupee_rounded,
                             keyboardType: TextInputType.number,
                             onChanged: (_) => setState(() {}),

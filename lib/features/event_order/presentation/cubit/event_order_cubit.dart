@@ -89,7 +89,8 @@ class EventOrderCubit extends Cubit<EventOrderState> {
   }
 
   // Create a new event order
-  Future<void> createEventOrder({
+  /// False when nothing was saved.
+  Future<bool> createEventOrder({
     required OrderType orderType,
     String? customerId,
     required String customerName,
@@ -141,14 +142,17 @@ class EventOrderCubit extends Cubit<EventOrderState> {
 
       // Reload list after creating
       await loadEventOrders();
+      return true;
     } catch (e) {
       debugPrint('[EventOrderCubit] Error creating order: $e');
       emit(EventOrderError(message: e.toString()));
+      return false;
     }
   }
 
   // Update an existing event order
-  Future<void> updateEventOrder({
+  /// False when nothing was saved.
+  Future<bool> updateEventOrder({
     required int id,
     OrderType? orderType,
     String? customerId,
@@ -210,9 +214,11 @@ class EventOrderCubit extends Cubit<EventOrderState> {
 
       // Reload list after updating
       await loadEventOrders();
+      return entity != null;
     } catch (e) {
       debugPrint('[EventOrderCubit] Error updating order: $e');
       emit(EventOrderError(message: e.toString()));
+      return false;
     }
   }
 
@@ -334,7 +340,7 @@ class EventOrderCubit extends Cubit<EventOrderState> {
             amount: refundable,
             eventOrderId: orderRef,
             description:
-                'Event cancel advance refund: ${before.orderName} — ${reason.trim()}',
+                'Order cancel advance refund: ${before.orderName} — ${reason.trim()}',
           );
           CustomerTransactionSyncService.instance.syncNow();
         } else {

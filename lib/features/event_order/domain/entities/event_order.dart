@@ -4,7 +4,9 @@ import 'event_service_charge.dart';
 
 // The type of order
 enum OrderType {
-  // Event with sub-events (like wedding event with haldi, sangeet, etc.)
+  // Older bookings only: shown as an order, but its schedule items and order
+  // charges are part of the total. Never change this on a saved order, and
+  // keep the enum position (stored as a number).
   event,
 
   // Sales order/booking with products
@@ -327,7 +329,7 @@ class EventOrder {
   }
 
   // Create an empty event order
-  factory EventOrder.empty({OrderType type = OrderType.event}) {
+  factory EventOrder.empty({OrderType type = OrderType.salesOrder}) {
     final now = DateTime.now();
     return EventOrder(
       id: '',

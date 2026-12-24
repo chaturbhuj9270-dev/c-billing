@@ -112,9 +112,9 @@ class EventCustomColumn {
   static String getTargetDisplayName(EventColumnTarget target) {
     switch (target) {
       case EventColumnTarget.event:
-        return 'Event';
+        return 'Order';
       case EventColumnTarget.subEvent:
-        return 'Sub-Event';
+        return 'Schedule';
     }
   }
 }

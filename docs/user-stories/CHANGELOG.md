@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-24 (UPDATE, add products to an order as in billing)
+
+- Reason: the user asked for the same way of adding products on the order page as in billing. A barcode can now be typed or scanned into the code field, a product that is not on the server yet no longer gets a second line, and a failed save keeps the form open with an error.
+- Added: US-EVNT-010, US-EVNT-011, US-EVNT-012, US-EVNT-013
+- Updated: US-EVNT-001, US-EVNT-002
+- Removed: none
+- Questions: Q-051 resolved; Q-058, Q-059 added
+
+## 2026-12-24 (UPDATE, event and order are one order flow)
+
+- Reason: the user asked for orders only, without the word "event". New orders have no type choice, the list has no type filter, and older event bookings are shown as orders with their amounts unchanged. New quotations have no type choice either. Changing an order that was already sent to the server is now really saved. Orders had no stories yet, so the changed parts were written now.
+- Added: US-EVNT-001, US-EVNT-002, US-EVNT-003, US-EVNT-004, US-EVNT-005, US-EVNT-006, US-EVNT-007, US-EVNT-008, US-EVNT-009, US-QUOT-002, US-QUOT-003, US-CUST-001, US-DASH-001, US-REPT-001
+- Updated: US-PRNT-001, US-PRNT-002, US-PRNT-003, US-PRNT-005, US-PRNT-006, US-PRNT-007, US-PRNT-008, US-PRNT-009, US-BILL-022
+- Removed: none
+- Questions added: Q-051, Q-052, Q-053, Q-054, Q-055, Q-056, Q-057
+
 ## 2026-12-24 (UPDATE, first bill preview faster)
 
 - Reason: the first bill after opening Billing or Invoices showed a loading preview, because it waited for the column settings, the shop details from the server and the Marathi or Hindi shop texts. These are now prepared in the background, the preview can start with the shop details saved on the device, and the progress circle is shown only after 600 milliseconds.

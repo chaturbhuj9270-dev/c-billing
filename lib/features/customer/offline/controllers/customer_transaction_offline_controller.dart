@@ -615,7 +615,7 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
     String? description,
   }) async {
     if (amount <= 0.009) {
-      throw ArgumentError('Event advance refund amount must be positive');
+      throw ArgumentError('Order advance refund amount must be positive');
     }
     debugPrint(
       '[TransactionOffline] Event advance refund: $amount for $customerId '
@@ -636,7 +636,7 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
       balanceAfter: newPending,
       referenceId: eventOrderId,
       referenceType: 'event_order',
-      description: description ?? 'Event cancel advance refund',
+      description: description ?? 'Order cancel advance refund',
       transactionDate: now,
       createdAt: now,
       updatedAt: now,

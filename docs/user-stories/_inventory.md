@@ -6,21 +6,21 @@
 |---|---|---|---|---|
 | AUTH | `authentication.md` | Partial | Everything except email and password sign-in | 2026-12-23 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in | 2026-12-23 |
-| DASH | `dashboard.md` | Not started | Everything |  |
+| DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row | 2026-12-24 |
 | BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, and the payment QR display (Remote QR) | 2026-12-24 |
-| CUST | `customer.md` | Not started | Everything |  |
+| CUST | `customer.md` | Partial | Everything except how orders and returned advances are named | 2026-12-24 |
 | SUPP | `supplier.md` | Not started | Everything |  |
 | COMP | `company.md` | Not started | Everything |  |
 | PROD | `product.md` | Partial | Everything except setting nested units on a product and the unit price on a barcode label | 2026-12-24 |
 | PURC | `purchase.md` | Partial | Everything except the purchase report download, nested units and what a pack purchase changes on the product | 2026-12-24 |
 | PRET | `purchase-return.md` | Not started | Everything |  |
 | STOCK | `availability.md` | Not started | Everything |  |
-| EVNT | `event-order.md` | Not started | Everything |  |
-| QUOT | `quotation.md` | Partial | Everything except choosing the unit of a product with nested units | 2026-12-24 |
+| EVNT | `event-order.md` | Partial | The GST choice for a whole order, creating a product from the order page, the payment QR sheet, sharing and printing, deleting an order, sync | 2026-12-24 |
+| QUOT | `quotation.md` | Partial | Everything except choosing the unit of a product with nested units, and the kind of content of a quotation | 2026-12-24 |
 | EXPN | `expense.md` | Not started | Everything |  |
 | EMPL | `employee.md` | Not started | Everything |  |
 | GST | `gst.md` | Partial | Content of the Tally and GSTR-1 JSON files (`gst_export_service.dart`), the other checks before filing, the HSN tab, `lib/core/gst` | 2026-12-24 |
-| REPT | `reports.md` | Not started | Everything |  |
+| REPT | `reports.md` | Partial | Everything except the content of the Orders report | 2026-12-24 |
 | SHOP | `shop.md` | Partial | Everything except the drug licence number | 2026-12-24 |
 | SYNC | `sync.md` | Not started | Everything |  |
 | PRNT | `printing.md` | Partial | Everything except the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs | 2026-12-24 |
@@ -152,7 +152,7 @@
 | INV-PRNT-002 | Business rule | Bill without saved paid and pending amounts | `lib/core/printing/models/print_bill_data.dart` | US-PRNT-001 |
 | INV-PRNT-003 | Export | Paid and Balance Due in the POS and Normal bill PDF | `lib/core/printing/services/pdf_bill_service.dart` | US-PRNT-001 |
 | INV-PRNT-004 | Integration | Paid and Balance Due on a thermal printer | `lib/core/printing/formatters/esc_pos_bill_formatter.dart` | US-PRNT-001 |
-| INV-PRNT-005 | Export | Paid and Balance Due on the POS event and order receipt | `lib/features/event_order/data/services/event_order_pdf_service.dart` | US-PRNT-001 |
+| INV-PRNT-005 | Export | Paid and Balance Due on the POS receipt of an order | `lib/features/event_order/data/services/event_order_pdf_service.dart` | US-PRNT-001 |
 | INV-PRNT-006 | Export | POS receipt PDF: parts and order | `lib/core/printing/services/pdf_bill_service.dart` | US-PRNT-002 |
 | INV-PRNT-007 | Business rule | Title of the receipt | `lib/core/printing/models/print_bill_data.dart` | US-PRNT-002 |
 | INV-PRNT-008 | Business rule | Small line below an item | `lib/core/printing/receipt_item_details.dart` | US-PRNT-002 |
@@ -162,7 +162,7 @@
 | INV-PRNT-012 | Business rule | Long Marathi and Hindi text continues on the next line | `lib/core/printing/indic_pdf_text.dart` | US-PRNT-003 |
 | INV-PRNT-013 | Integration | Bluetooth receipt | `lib/core/printing/formatters/esc_pos_bill_formatter.dart` | US-PRNT-004 |
 | INV-PRNT-014 | Button | Print in Return Bill | `lib/features/billing/presentation/pages/return_bill_page.dart` | US-PRNT-004 |
-| INV-PRNT-015 | Calculation | Subtotal and tax of an event or sales order on the POS receipt | `lib/features/event_order/data/services/event_order_pdf_service.dart` | US-PRNT-002 |
+| INV-PRNT-015 | Calculation | Subtotal and tax of an order on the POS receipt | `lib/features/event_order/data/services/event_order_pdf_service.dart` | US-PRNT-002 |
 | INV-PRNT-016 | Business rule | Long A4 bill and A4 order invoice continue on more pages | `lib/core/printing/a4_invoice_pages.dart` | US-PRNT-005 |
 | INV-PRNT-017 | Business rule | Long POS receipt on A4 paper continues on more pages | `lib/core/printing/services/pdf_bill_service.dart` | US-PRNT-005 |
 | INV-PRNT-018 | Service method | ShopRepository.getShopDetailsForPrint | `lib/features/shop/data/repositories/shop_repository.dart` | US-PRNT-006 |
@@ -246,6 +246,65 @@
 |---|---|---|---|---|
 | INV-QUOT-001 | Business rule | Units offered and first selected in a quotation | `lib/features/quotation/presentation/widgets/quotation_products_panel.dart` | US-QUOT-001 |
 | INV-QUOT-002 | Calculation | Price per unit in a quotation | `lib/features/quotation/presentation/widgets/quotation_products_panel.dart` | US-QUOT-001 |
+| INV-QUOT-003 | Business rule | New quotations have the type Products, without a choice | `lib/features/quotation/presentation/pages/quotation_screen.dart` | US-QUOT-002 |
+| INV-QUOT-004 | Dialog | Other service charges in a quotation | `lib/features/quotation/presentation/pages/quotation_screen.dart` | US-QUOT-002 |
+| INV-QUOT-005 | Business rule | Type choice and schedule only for older quotations with services | `lib/features/quotation/presentation/pages/quotation_screen.dart` | US-QUOT-003 |
+
+## EVNT
+
+| ID | Type | Name | File | Story |
+|---|---|---|---|---|
+| INV-EVNT-001 | Screen | New Order form | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-001 |
+| INV-EVNT-002 | Validation | Customer name and order name are needed | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-001 |
+| INV-EVNT-003 | Validation | Advance not higher than the total | `lib/features/event_order/domain/utils/event_order_math.dart` | US-EVNT-001 |
+| INV-EVNT-004 | Calculation | Total and due of an order | `lib/features/event_order/domain/utils/event_order_math.dart` | US-EVNT-001 |
+| INV-EVNT-005 | Service method | EventOrderCubit.updateEventOrder | `lib/features/event_order/presentation/cubit/event_order_cubit.dart` | US-EVNT-002 |
+| INV-EVNT-006 | Business rule | Find the order on the device by its local or server number | `lib/features/event_order/presentation/cubit/event_order_cubit.dart` | US-EVNT-002 |
+| INV-EVNT-007 | Business rule | Older event booking keeps its kind and amounts | `lib/features/event_order/domain/utils/event_order_math.dart` | US-EVNT-003 |
+| INV-EVNT-008 | Dialog | Add, edit and delete a schedule item | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-003 |
+| INV-EVNT-009 | Form field | Order Charges of an older event booking | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-003 |
+| INV-EVNT-010 | Screen | Order list | `lib/features/event_order/presentation/pages/event_order_list_page.dart` | US-EVNT-004 |
+| INV-EVNT-011 | Filter | Status chips with numbers | `lib/features/event_order/presentation/pages/event_order_list_page.dart` | US-EVNT-004 |
+| INV-EVNT-012 | Filter | Date chips, starting on All | `lib/features/event_order/presentation/pages/event_order_list_page.dart` | US-EVNT-004 |
+| INV-EVNT-013 | Search | Search orders by name, customer or phone | `lib/features/event_order/offline/controllers/event_order_offline_controller.dart` | US-EVNT-004 |
+| INV-EVNT-014 | Empty state | No orders found, loading and error of the list | `lib/features/event_order/presentation/pages/event_order_list_page.dart` | US-EVNT-004 |
+| INV-EVNT-015 | Export | Order report PDF | `lib/features/event_order/data/services/event_order_report_pdf_generator.dart` | US-EVNT-005 |
+| INV-EVNT-016 | Dialog | Cancel order with a reason | `lib/features/event_order/presentation/pages/event_order_list_page.dart` | US-EVNT-006 |
+| INV-EVNT-017 | Business rule | Returned advance as credit in the customer ledger | `lib/features/event_order/presentation/cubit/event_order_cubit.dart` | US-EVNT-006 |
+| INV-EVNT-018 | Screen | Custom columns of orders and schedule | `lib/features/event_order/presentation/pages/event_order_custom_columns_page.dart` | US-EVNT-007 |
+| INV-EVNT-019 | Business rule | Custom fields shown on every order | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-007 |
+| INV-EVNT-020 | Validation | Required custom fields | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-007 |
+| INV-EVNT-021 | Setting | Bill type for orders | `lib/features/event_order/data/services/event_order_format_settings.dart` | US-EVNT-008 |
+| INV-EVNT-022 | Business rule | Every booking is named an order on screen, print and QR | `lib/features/event_order/data/services/event_order_pdf_service.dart` | US-EVNT-009 |
+| INV-EVNT-023 | Form field | Product code or barcode in Add Items | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-010 |
+| INV-EVNT-024 | Business rule | A product added again raises the quantity of its line | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-010 |
+| INV-EVNT-025 | Dialog | Add Items drawer of an order | `lib/features/event_order/presentation/widgets/order_add_items_sheet.dart` | US-EVNT-011 |
+| INV-EVNT-026 | Search | Search products in Add Items, best sellers first | `lib/features/event_order/presentation/widgets/order_add_items_sheet.dart` | US-EVNT-011 |
+| INV-EVNT-027 | Dialog | Unit, quantity, rate and discount of an ordered product | `lib/features/event_order/presentation/widgets/order_add_items_sheet.dart` | US-EVNT-012 |
+| INV-EVNT-028 | Calculation | Whole stock units and rate per stock unit | `lib/features/event_order/presentation/widgets/order_add_items_sheet.dart` | US-EVNT-012 |
+| INV-EVNT-029 | Form field | Quantity of an order line, typed or with - and + | `lib/features/event_order/presentation/widgets/order_add_items_sheet.dart` | US-EVNT-013 |
+| INV-EVNT-030 | Button | GST switch of an order line | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-013 |
+| INV-EVNT-031 | Gesture | Swipe a line away, and remove all lines with the bin | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-013 |
+
+## CUST
+
+| ID | Type | Name | File | Story |
+|---|---|---|---|---|
+| INV-CUST-001 | Business rule | Older refund entries shown as order refunds | `lib/features/event_order/domain/utils/event_order_cancel_math.dart` | US-CUST-001 |
+| INV-CUST-002 | Business rule | Orders named Order on the customer pages and pending report | `lib/features/customer/presentation/pages/customer_details_page.dart` | US-CUST-001 |
+
+## DASH
+
+| ID | Type | Name | File | Story |
+|---|---|---|---|---|
+| INV-DASH-001 | Button | Upcoming orders row with number | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-DASH-001 |
+| INV-DASH-002 | Business rule | Which orders count as upcoming | `lib/features/event_order/offline/controllers/event_order_offline_controller.dart` | US-DASH-001 |
+
+## REPT
+
+| ID | Type | Name | File | Story |
+|---|---|---|---|---|
+| INV-REPT-001 | Export | Orders Report of a period | `lib/features/reports/data/services/unified_report_data_service.dart` | US-REPT-001 |
 
 ## GST
 

@@ -565,7 +565,7 @@ As a shop owner or employee with billing access, I want the payment QR to appear
 
 Acceptance criteria:
 - Success: Given a connected display, when I open the payment QR of a bill, then the display shows the same QR, the amount and the bill.
-- Success (orders): Given a connected display, when I open the payment QR of an event or sales order, then the display shows it with the name of the order.
+- Success (orders): Given a connected display, when I open the payment QR of an order, then the display shows it with the name of the order.
 - Success (changed amount): Given the QR is open, when I switch between Received and Pending or the amount changes, then the display changes too.
 - Success (closing): Given the display shows a QR, when I close the QR in the cashier app, then the display goes back to its start screen.
 - Success (late display): Given the QR is already open, when a display connects, then it shows this QR.

@@ -1,0 +1,313 @@
+# Orders (EVNT)
+
+Coverage: partial. Creating and changing orders, older event bookings, the order list and its report, cancelling, custom fields, the bill type, the wording and adding products are described here. The GST choice for a whole order, creating a product from the order page, the payment QR of an order, sharing and printing, deleting an order and sync are not written yet.
+
+The app shows only "orders". Bookings that were saved as an event by an older version are still stored as events, but the user sees them as orders.
+
+### US-EVNT-001: Create an order
+Status: Implemented
+
+As a shop owner or employee with access to Orders, I want to book an order with products, charges and an advance, so that I know what to deliver and what is still due.
+
+Acceptance criteria:
+- Success: Given the order list, when I tap New Order, fill in the form and tap Save Order, then the order is saved on the device with status Pending, "Order saved" is shown and it is sent to the server in the background.
+- Success (no type): Given a new order, when the form opens, then there is no choice between event and sales order. Every new order is saved as a sales order.
+- Success (charges): Given an extra service such as labour, when I add it under other service charges with a description and an amount, then it is added to the total.
+- Validation: Given no customer name, when I save, then "Customer name is required" is shown and the customer fields open. Given no order name, then "Name is required" is shown.
+- Validation (advance): Given an advance higher than the total, when I type it, then it is lowered to the total and "Advance cannot be greater than total amount" is shown.
+- Errors: Given the order cannot be saved on the device, when I save, then a message starting with "Error saving order" is shown and the form stays open with what I entered.
+- Empty states: Given no products and no charges, when I save, then the order is saved with total 0.
+- Permissions: Given an employee without the Orders module, when they use the app, then Orders is not offered. There is no separate permission to add an order.
+
+Business rules:
+- Total = products (after discount, with GST as set) + other service charges. Due = total - advance.
+- The delivery date starts at 7 days from today, at 10:00. A new order cannot get a past date; the last date is 2 years (730 days) from today.
+- Saving an order writes nothing to the customer ledger. The due stays on the order and is added to what the customer owes for as long as the order is not cancelled or converted to a bill.
+
+Source: `lib/features/event_order/presentation/pages/event_order_screen.dart` (`EventOrderScreen`, `_EventOrderScreenState._saveOrder`, `_onAdvanceChanged`, `_buildFormBody`), `lib/features/event_order/presentation/cubit/event_order_cubit.dart` (`EventOrderCubit.createEventOrder`), `lib/features/event_order/offline/controllers/event_order_offline_controller.dart` (`EventOrderOfflineController.addEventOrder`), `lib/features/event_order/domain/utils/event_order_math.dart` (`EventOrderMath.computeTotalAmount`, `clampAdvanceAmount`, `countsInBooks`), `lib/core/access/app_module.dart` (`AppModule.events`)
+
+Inventory IDs: INV-EVNT-001, INV-EVNT-002, INV-EVNT-003, INV-EVNT-004
+
+### US-EVNT-002: Change a saved order
+Status: Implemented
+
+As a shop owner or employee with access to Orders, I want to change a saved order, so that it follows what the customer agreed.
+
+Acceptance criteria:
+- Success: Given an order in the list, when I tap it, change something and tap Update Order, then the change is saved, the total and due are calculated again and "Order updated" is shown.
+- Success (already sent to the server): Given an order that was already sent to the server, when I change it, then the change is saved on the device and sent to the server again.
+- Validation: Same checks as for a new order (US-EVNT-001).
+- Errors: Given the order is no longer on the device when I tap Update Order, then "Error saving order" with "Order not found" is shown and the form stays open.
+- Errors (other): Given the order is found but the change cannot be saved, when I tap Update Order, then a message starting with "Error saving order" is shown and the form stays open.
+- Empty states: Given I clear the description, place, notes or customer address, when I save, then the old text stays (see Q-052).
+- Permissions: Same as US-EVNT-001.
+
+Business rules:
+- An order can be opened and changed whatever its status is, also when it is cancelled.
+- The stored kind of the order (event or sales order) never changes when it is saved.
+- An order with a past delivery date keeps that date; a new date cannot be before it.
+
+Source: `lib/features/event_order/presentation/pages/event_order_screen.dart` (`_EventOrderScreenState._saveOrder`, `_loadExistingOrder`, `_buildDatePicker`), `lib/features/event_order/presentation/cubit/event_order_cubit.dart` (`EventOrderCubit.resolveLocalOrderId`, `updateEventOrder`), `lib/features/event_order/offline/controllers/event_order_offline_controller.dart` (`EventOrderOfflineController.updateEventOrder`), `lib/features/event_order/domain/utils/event_order_cancel_math.dart` (`EventOrderCancelMath.tryParseLocalId`)
+
+Inventory IDs: INV-EVNT-005, INV-EVNT-006
+
+### US-EVNT-003: Keep the amounts of an older event booking
+Status: Implemented
+
+As a shop owner, I want bookings that were saved as an event earlier to keep their schedule and amounts, so that the due of my customers stays right.
+
+Acceptance criteria:
+- Success: Given an older event booking with schedule items or order charges, when I open it, then the form is the normal order form with two more sections: "Schedule" and "Order Charges".
+- Success (save): Given such a booking of 500 order charges and one schedule item of 300 with 400 advance, when I change only its name and save, then the total stays 800 and the due 400.
+- Success (schedule): Given the Schedule section, when I add, change or delete an item with name, date, time and charges, then the total follows.
+- Validation: Given a schedule item without a name, when I save the item, then "Please enter a name" is shown.
+- Errors: Same as US-EVNT-002.
+- Empty states: Given an older event booking without schedule items and without order charges, when I open it, then the two sections are not shown. Given I delete the last schedule item, then "Nothing scheduled" is shown.
+- Permissions: Same as US-EVNT-001.
+
+Business rules:
+- Total of an older event booking = order charges + charges of all schedule items + products + other service charges.
+- For all other orders, order charges and schedule items are not part of the total and cannot be entered.
+
+Source: `lib/features/event_order/presentation/pages/event_order_screen.dart` (`_EventOrderScreenState._loadExistingOrder`, `_buildSubEventsSection`, `_showSubEventDialog`, `_buildEventChargesSection`, `_buildGrandTotalSection`), `lib/features/event_order/domain/utils/event_order_math.dart` (`EventOrderMath.computeTotalAmount`), `lib/features/event_order/domain/entities/event_order.dart` (`OrderType`)
+
+Inventory IDs: INV-EVNT-007, INV-EVNT-008, INV-EVNT-009
+
+### US-EVNT-004: Find an order in the list
+Status: Implemented
+
+As a shop owner or employee with access to Orders, I want to filter and search the orders, so that I find the right one quickly.
+
+Acceptance criteria:
+- Success: Given the order list, when it opens, then all orders of all dates are shown, newest entry first, older event bookings included.
+- Success (status): Given the chips All, Pending, Confirmed and Cancelled with their numbers, when I tap one, then only orders with that status are shown. Tapping it again, All or "Clear status" shows every status.
+- Success (date): Given the date chips, when I tap one, then only orders with a delivery date in that period are shown.
+- Success (search): Given a search text, when I type it, then orders are shown with that text in the order name, customer name or phone number. The chosen status and date stay active.
+- Validation: None in code.
+- Errors: Given the orders cannot be read, when the list opens, then "Error loading orders", "Please try again" and a retry button are shown. Retry loads all orders without the search text.
+- Empty states: Given nothing matches, when the list is shown, then it says "No orders found" and "Tap + to create your first order". While loading, a progress circle is shown.
+- Permissions: Same as US-EVNT-001.
+
+Business rules:
+- There is no filter for event or sales order.
+- The numbers on the status chips count all orders that match the search text, whatever date or status is chosen. The number next to the search field counts the orders that are shown.
+- Date chips: All, This Week, Next Week, Today, This Month, Next Month, This Year, Passed, Custom. A week starts on Monday. Passed means a delivery date before today.
+- In Progress, Delivered and Converted to Bill have no chip. No screen changes an order to Confirmed (see Q-056).
+
+Source: `lib/features/event_order/presentation/pages/event_order_list_page.dart` (`EventOrderListPage`, `_EventOrderListPageState._buildStatsSection`, `_visibleOrders`, `_onStatusFilterChanged`, `_getDateRange`, `_buildEmptyState`, `_buildErrorState`), `lib/features/event_order/presentation/cubit/event_order_cubit.dart` (`EventOrderCubit.loadEventOrders`), `lib/features/event_order/offline/controllers/event_order_offline_controller.dart` (`EventOrderOfflineController.searchEventOrders`, `getAllEventOrders`)
+
+Inventory IDs: INV-EVNT-010, INV-EVNT-011, INV-EVNT-012, INV-EVNT-013, INV-EVNT-014
+
+### US-EVNT-005: Make a report of the listed orders
+Status: Implemented
+
+As a shop owner or employee with access to Orders, I want a PDF of the orders I see in the list, so that I can print or share it.
+
+Acceptance criteria:
+- Success: Given orders in the list, when I tap the report button and then "Preview & Generate PDF", then a PDF titled "ORDER REPORT" opens in the preview.
+- Validation: Given no order matches the filters, when the "Generate Order Report" sheet is open, then the button does not work.
+- Errors: Given the report cannot be made, when that happens, then an error message is shown. Making the PDF may take 45 seconds and saving it 15 seconds.
+- Empty states: Given the list has no orders at all, when I look at the report button, then it does nothing.
+- Permissions: Same as US-EVNT-001.
+
+Business rules:
+- The report has the orders that match the search text, status and date chosen in the list.
+- Columns: Sr, Date, Name, Customer, Contact, Status, Total, Advance, Due.
+- Cancelled orders in the list are also counted in the totals.
+
+Source: `lib/features/event_order/presentation/pages/event_order_list_page.dart` (`_EventOrderListPageState._showReportBottomSheet`), `lib/features/event_order/data/services/event_order_report_pdf_generator.dart` (`EventOrderReportPdfGenerator`)
+
+Inventory IDs: INV-EVNT-015
+
+### US-EVNT-006: Cancel an order
+Status: Implemented
+
+As a shop owner or employee with access to Orders, I want to cancel an order and give the advance back, so that the customer no longer owes the due.
+
+Acceptance criteria:
+- Success (advance returned): Given an order of a saved customer with an advance, when I cancel it with a reason and "Return advance to customer" ticked, then the order becomes Cancelled, the advance is credited once in the customer ledger as "Order cancel advance refund: <order name> — <reason>" and "Order cancelled. Advance credited to customer." is shown.
+- Success (advance kept): Given I remove the tick, when I cancel, then nothing is written to the ledger and "Order cancelled" is shown.
+- Validation: Given no reason, when I confirm, then "Please enter a reason" is shown.
+- Errors: Given the credit cannot be written or the order is not found, when I confirm, then the order stays open and "Could not cancel order" is shown.
+- Empty states: Given an order without an advance, when the window opens, then there is no tick box for the advance.
+- Permissions: Same as US-EVNT-001. There is no separate permission to cancel.
+
+Business rules:
+- The tick box is on by default when the advance is more than 0.009.
+- A cancelled order or an order converted to a bill cannot be cancelled.
+- Cancelling removes the due from what the customer owes without a ledger entry.
+- For an order without a linked customer nothing is credited, but the message still says it was (see Q-055).
+
+Source: `lib/features/event_order/presentation/pages/event_order_list_page.dart` (`_EventOrderListPageState._confirmCancel`), `lib/features/event_order/presentation/cubit/event_order_cubit.dart` (`EventOrderCubit.cancelEventOrder`), `lib/features/event_order/domain/utils/event_order_cancel_math.dart` (`EventOrderCancelMath.canCancel`, `refundableAdvance`), `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` (`CustomerTransactionOfflineController.addEventAdvanceRefundTransaction`)
+
+Inventory IDs: INV-EVNT-016, INV-EVNT-017
+
+### US-EVNT-007: Use own fields on orders
+Status: Implemented
+
+As a shop owner or employee with access to Orders, I want my own extra fields on the order form, so that I can note what matters in my shop.
+
+Acceptance criteria:
+- Success (set up): Given order settings, when I open Custom Fields and add a column with a name and a data type, then it is saved for the shop.
+- Success (fill in): Given at least one active field, when I open a new or saved order, then a "Custom Fields" section is shown on every order.
+- Success (schedule fields): Given the shop already has fields for the schedule, when I open Custom Fields, then there are two tabs, Order and Schedule, and a new column can be added for either. Otherwise there is only the order list and no choice.
+- Validation: Given a required text, number, decimal or dropdown field is empty, when I save the order, then "Required" is shown and the order is not saved.
+- Validation (gap): Given a required date field is empty, or a required field of a schedule item, when I save, then it is saved without a warning (see Q-053).
+- Validation (column): Given no name, when I save the column, then "Please enter a column name" is shown. For a dropdown without options it is "Please enter dropdown options".
+- Errors: Given the server cannot be reached, when I add a column, then it is kept on the device. No message about the server is shown.
+- Empty states: Given no order fields, when I open Custom Fields, then "No Order Columns" and "Add First Column" are shown. The order form then has no such section.
+- Permissions: Same as US-EVNT-001.
+
+Business rules:
+- Data types: Text, Number (Integer), Decimal Number, Date, Dropdown, Yes/No.
+- A field can be edited, disabled, enabled, deleted and moved. A disabled field is not shown on the form.
+- A default value is filled in. A dropdown without a default starts with its first option, a Yes/No field with No.
+- A required field also stops the saving of an order that was made before the field existed, until it is filled in.
+
+Source: `lib/features/event_order/presentation/pages/event_order_custom_columns_page.dart` (`EventOrderCustomColumnsPage`), `lib/features/event_order/presentation/pages/event_order_screen.dart` (`_EventOrderScreenState._buildFormBody`, `_buildCustomFieldWidget`, `_initializeCustomFieldControllers`, `_collectCustomData`, `_buildDialogCustomField`), `lib/core/services/event_order_settings_service.dart` (`EventOrderSettingsService`)
+
+Inventory IDs: INV-EVNT-018, INV-EVNT-019, INV-EVNT-020
+
+### US-EVNT-008: Choose the bill type for orders
+Status: Implemented
+
+As a shop owner or employee with access to Orders, I want to choose how an order is printed, so that it suits my printer.
+
+Acceptance criteria:
+- Success: Given order settings, when I tap POS Printer or Normal Bill, then it is saved at once and "Settings saved successfully" is shown.
+- Validation: None in code.
+- Errors: Given the choice cannot be saved, when I tap it, then no message is shown.
+- Empty states: Given nothing was chosen before, when settings open, then Normal Bill is selected.
+- Permissions: Same as US-EVNT-001.
+
+Business rules:
+- The settings page has only the bill type and Custom Fields. The former choice between showing event bookings and sales orders (Display Mode) is gone.
+- The choice is kept on this device only.
+
+Source: `lib/features/event_order/presentation/pages/event_order_settings_page.dart` (`EventOrderSettingsPage`), `lib/features/event_order/data/services/event_order_format_settings.dart` (`EventOrderFormatSettings`)
+
+Inventory IDs: INV-EVNT-021
+
+### US-EVNT-009: See every booking named as an order
+Status: Implemented
+
+As a shop owner, I want the app, the printed papers and the payment QR to say "order" everywhere, so that I and my customers see one clear word.
+
+Acceptance criteria:
+- Success (invoice): Given any order, also an older event booking, when its invoice is printed, then the title is "ORDER INVOICE".
+- Success (receipt lines): Given an older event booking, when it is printed as a POS receipt, then its charges are listed as "Order Charges" and each schedule item by its name and date.
+- Success (A4): Given an older event booking with a schedule, when it is printed on A4, then the table is titled "ORDER SCHEDULE" and ends with "SCHEDULE TOTAL".
+- Success (QR): Given the payment QR of an order, when it is shown, then the sheet and the payment note say "Order" with the order name.
+- Success (languages): Given English, Hindi or Marathi, when I use the app, then the menu and pages use the word for order, delivery date and schedule.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: None in code.
+- Permissions: None in code.
+
+Business rules:
+- Only the wording is changed. The stored kind, amounts and texts of older bookings are not.
+
+Source: `lib/features/event_order/data/services/event_order_pdf_service.dart` (`EventOrderPdfService.createPrintData`, `generateA4EventOrderPdf`, `shareOrderAsPdf`, `printOrder`), `lib/features/event_order/presentation/widgets/event_order_payment_qr_sheet.dart` (`showEventOrderPaymentQrSheet`), `lib/core/localization/english.dart` (`EnglishLocalization`), `lib/core/localization/hindi.dart` (`HindiLocalization`), `lib/core/localization/marathi.dart` (`MarathiLocalization`)
+
+Inventory IDs: INV-EVNT-022
+
+### US-EVNT-010: Add a product to an order by code or barcode
+Status: Implemented
+
+As a shop owner or employee with access to Orders, I want to type or scan a code, so that a product is on the order at once.
+
+Acceptance criteria:
+- Success (code): Given the Add Items card, when I type a product code and wait 0.3 seconds or confirm, then 1 of the product is added, "Added: <product name>" is shown and the field is empty again.
+- Success (barcode in the field): Given the field, when I type a barcode or a USB scanner types it, then the product with that barcode is added in the same way.
+- Success (scan button): Given a product with stock, when I tap the scan button and scan its barcode, then 1 of the product is added.
+- Validation (scan button): Given a product without stock, when I scan it with the scan button, then "Out of stock! <product name>" is shown and it is not added. The code field and the drawer do add it (see Q-059).
+- Success (again): Given the product is already on the order, when I add it again, then its quantity goes up by 1 and there is no second line. This also holds for a product that was not yet sent to the server.
+- Errors: Given an unknown code, when I confirm it, then "Product #<code> not found" is shown.
+- Empty states: Given an empty field, when I confirm, then nothing happens.
+- Permissions: Same as US-EVNT-001.
+
+Business rules:
+- A number is first looked up as a product code, then as a barcode.
+- One stock unit is added at its sale price, without a discount. A product without a sale price is added at 0. With the scan button, the barcode of a purchase batch gives the sale price of that batch.
+- The "+" of the card creates a new product and adds it to the order.
+
+Source: `lib/features/event_order/presentation/pages/event_order_screen.dart` (`_EventOrderScreenState._buildAddItemsCard`, `_productByCode`, `_onProductCodeChanged`, `_lookupProductByCode`, `_addProductEntityToOrder`, `_addScannedProductToOrder`, `_isProduct`, `_showQuickAddProduct`), `lib/features/billing/presentation/widgets/barcode_scanner_sheet.dart` (`BarcodeScannerSheet`)
+
+Inventory IDs: INV-EVNT-023, INV-EVNT-024
+
+### US-EVNT-011: Add several products from the Add Items drawer
+Status: Implemented
+
+As a shop owner or employee with access to Orders, I want a product list that stays open, so that I can add several products in one go.
+
+Acceptance criteria:
+- Success: Given the Add Items card, when I tap the search button, then a drawer lists the products with code, name, company, price and stock.
+- Success (several): Given the drawer, when I add a product, then the drawer stays open, the product shows a tick with its quantity on the order, and the number of items at the bottom goes up. Done closes the drawer.
+- Success (change): Given a product that is already on the order, when I tap it, then I can change or delete its line.
+- Success (search): Given a search text, when I type it, then products are shown with it in the name, company, category, composition, storage place or barcode, or with exactly that product code.
+- Validation: See US-EVNT-012.
+- Errors: Given the sales cannot be counted, when the drawer opens, then it is in A-Z order and no message is shown.
+- Empty states: Given nothing matches, when I search, then "No products found" is shown.
+- Permissions: Same as US-EVNT-001.
+
+Business rules:
+- Best sellers come first and the 10 best have the "Top" label, as in billing (US-BILL-016, US-BILL-017). The bills are counted when the order form opens.
+- Products without stock are listed and can be ordered. An order does not take anything from stock.
+- For a product with several units, the price of the stock unit and of the largest unit are shown.
+- A product is on the order as soon as it is confirmed. Cancel in the drawer only closes it and does not take products off.
+- The "+" in the drawer closes it and opens the form for a new product.
+
+Source: `lib/features/event_order/presentation/widgets/order_add_items_sheet.dart` (`OrderAddItemsSheet`), `lib/features/event_order/presentation/pages/event_order_screen.dart` (`_EventOrderScreenState._showProductSelectionSheet`, `_loadProductBillCounts`), `lib/features/billing/domain/utils/billing_product_ranking.dart` (`BillingProductRanking`)
+
+Inventory IDs: INV-EVNT-025, INV-EVNT-026
+
+### US-EVNT-012: Choose unit, quantity, price and discount of an ordered product
+Status: Implemented
+
+As a shop owner or employee with access to Orders, I want to order in the unit and at the price I agreed, so that the total is right.
+
+Acceptance criteria:
+- Success: Given a product in the drawer, when I tap it, then a window asks for quantity, rate and discount % and shows the total. "Add to Order" puts it on the order.
+- Success (unit): Given a product sold per Tablet and per Strip of 10, when I order 2 Strip at 50, then the order has 20 Tablet and the total is 100.
+- Success (other unit): Given 20 Tablet, when I tap Strip, then the quantity becomes 2 and the rate is that of a Strip.
+- Success (saved line): Given a product on the order, when I open the window, then its own quantity, rate and discount are filled in, and Update and Delete are offered.
+- Validation: Given a quantity of 0, a rate of 0 or a discount above 100, when I look at the window, then it cannot be confirmed. For the quantity "Please enter a valid number" is shown.
+- Errors: None in code.
+- Empty states: Given a product with one unit, when the window opens, then there is no choice of unit.
+- Permissions: Same as US-EVNT-001.
+
+Business rules:
+- Units offered: the stock unit, the middle units and the pack, from small to large. The window starts with the stock unit.
+- The order always keeps whole stock units, with the rate per stock unit = rate / number of stock units in the chosen unit. There are no fractional quantities (at most 6 digits) and no choice of batch.
+- When another unit is chosen and the quantity does not fit in whole units, it starts at 1. A rate that was typed is replaced by the price of the new unit.
+- A larger unit uses its own sale price. Without one, it is the price of the stock unit x the number inside.
+- Total in the window = quantity x rate, less the discount. GST that is added on top is not in it.
+
+Source: `lib/features/event_order/presentation/widgets/order_add_items_sheet.dart` (`showOrderQuantityDialog`, `orderUnitsOf`), `lib/core/services/pack_unit_conversion.dart` (`PackUnitConversion.sellPricePerBaseUnit`), `lib/core/services/unit_chain.dart` (`UnitChain.midLevels`)
+
+Inventory IDs: INV-EVNT-027, INV-EVNT-028
+
+### US-EVNT-013: Change the products on an order
+Status: Implemented
+
+As a shop owner or employee with access to Orders, I want to correct the products on the form, so that the order is right before I save it.
+
+Acceptance criteria:
+- Success (quantity): Given a line in the Order Items card, when I type a quantity or tap - or +, then the line and the totals change at once.
+- Success (price): Given a line, when I tap its price, then the window of US-EVNT-012 opens.
+- Success (GST): Given a product with GST, when I switch GST off on its line, then no GST is counted for that line.
+- Success (remove): Given a line, when I swipe it to the left, or tap - at quantity 1, then it is removed without a question.
+- Success (remove all): Given lines on the order, when I tap the bin of the card, then I am asked first, and Delete removes all lines.
+- Validation: Given I leave the quantity empty or 0, when I leave the field, then the last quantity comes back.
+- Errors: None in code.
+- Empty states: Given no products, when I look at the form, then the Order Items card is not shown.
+- Permissions: Same as US-EVNT-001.
+
+Business rules:
+- Lines are numbered. Below them are the number of lines and the total of the products, with GST as set.
+- The changes are saved only with Save Order or Update Order.
+- The card says "Stock deducted when converted to bill", but no screen converts an order to a bill (see Q-058).
+
+Source: `lib/features/event_order/presentation/pages/event_order_screen.dart` (`_EventOrderScreenState._buildOrderItemsCard`, `_buildInlineOrderItemRow`, `_showEditProductDialog`, `_applyLine`, `_clearOrderItems`), `lib/features/event_order/presentation/widgets/order_add_items_sheet.dart` (`OrderQuantityField`), `lib/features/event_order/domain/entities/order_item.dart` (`OrderItem.copyWith`)
+
+Inventory IDs: INV-EVNT-029, INV-EVNT-030, INV-EVNT-031

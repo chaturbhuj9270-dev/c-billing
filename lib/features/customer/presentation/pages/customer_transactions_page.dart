@@ -1,3 +1,4 @@
+import 'package:c_billing/features/event_order/domain/utils/event_order_cancel_math.dart';
 import 'package:c_billing/core/services/live_refresh_mixin.dart';
 import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/core/utils/payment_amount_input.dart';
@@ -874,7 +875,7 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
             ),
             const SizedBox(height: 8),
             Text(
-              'Bills, payments, and events for this customer will appear here',
+              'Bills, payments, and orders for this customer will appear here',
               style: AppTextStyle(
                 fontSize: 14,
                 color: AppColors.mutedText(context),
@@ -1443,7 +1444,9 @@ class _TransactionCard extends StatelessWidget {
                             if (transaction.description != null)
                               Expanded(
                                 child: Text(
-                                  transaction.description!,
+                                  EventOrderCancelMath.refundLabel(
+                                    transaction.description!,
+                                  ),
                                   style: AppTextStyle(
                                     fontSize: 12,
                                     color: AppColors.mutedText(context),
@@ -2086,9 +2089,9 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
     if (invoice == null) return total;
     final events = widget.pendingAmount - invoice;
     if (events <= 0.009 || invoice <= 0.009) {
-      return events > 0.009 ? '$total (events)' : total;
+      return events > 0.009 ? '$total (orders)' : total;
     }
-    return '$total (invoices ${MoneyFormat.rupee(invoice)} + events ${MoneyFormat.rupee(events)})';
+    return '$total (invoices ${MoneyFormat.rupee(invoice)} + orders ${MoneyFormat.rupee(events)})';
   }
 
   void _savePayment() {
@@ -2123,7 +2126,6 @@ class _EventOrderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dateFormat = DateFormat('dd MMM yyyy, hh:mm a');
-    final isEvent = eventOrder.orderType == OrderType.event.index;
     final statusColor = _getStatusColor(OrderStatus.values[eventOrder.status]);
     final statusName = OrderStatus.values[eventOrder.status].name;
 
@@ -2155,7 +2157,7 @@ class _EventOrderCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
-                    isEvent ? Icons.celebration : Icons.shopping_bag,
+                    Icons.shopping_bag,
                     color: AppColors.accent(context),
                     size: 22,
                   ),
@@ -2173,18 +2175,16 @@ class _EventOrderCard extends StatelessWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: isEvent
-                                  ? AppTheme.purple.withValues(alpha: 0.1)
-                                  : AppTheme.blue.withValues(alpha: 0.1),
+                              color: AppTheme.blue.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              isEvent ? 'Event' : 'Order',
+                              'Order',
                               style: AppTextStyle(
                                 fontFamily: 'Poppins',
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: isEvent ? AppTheme.purple : AppTheme.blue,
+                                color: AppTheme.blue,
                               ),
                             ),
                           ),

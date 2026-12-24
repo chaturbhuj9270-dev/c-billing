@@ -285,7 +285,7 @@ class PrintBillData {
   // Other document kinds (e.g. event / sales orders) reuse the billing layout.
   // `pos` or `normal` – overrides the bill/quotation format preference.
   final String? formatOverride;
-  // Header title shown instead of INVOICE (e.g. EVENT INVOICE).
+  // Header title shown instead of INVOICE (e.g. ORDER INVOICE).
   final String? documentTitle;
   // Label for the document number (default: Bill No / Quotation No).
   final String? numberLabelText;

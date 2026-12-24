@@ -40,8 +40,8 @@ void main() {
     expect(d.paidAmount, 400);
     expect(d.pendingAmount, 600);
     expect(d.qrAmountOverride, 600);
-    expect(d.numberLabel, 'Event');
-    expect(d.documentHeaderTitle, 'EVENT INVOICE');
+    expect(d.numberLabel, 'Order');
+    expect(d.documentHeaderTitle, 'ORDER INVOICE');
     expect(d.items.length, 3); // Event Charges + 2 sub-events
     expect(d.items.fold<double>(0, (t, i) => t + i.amount), 1000);
   });

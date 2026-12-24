@@ -1,6 +1,6 @@
 # Quotation (QUOT)
 
-Coverage: partial. Only choosing the unit of a product with nested units is described here. Creating, editing, listing, printing and converting quotations, and the quotation settings, are not written yet.
+Coverage: partial. Only choosing the unit of a product with nested units, and what kind of content a new or older quotation can have, are described here. The rest of creating and editing, listing, printing and converting quotations, and the quotation settings, are not written yet.
 
 ### US-QUOT-001: Quote a product in any of its units
 Status: Implemented
@@ -26,3 +26,48 @@ Business rules:
 Source: `lib/features/quotation/presentation/widgets/quotation_products_panel.dart` (`_QuotationProductsPanelState._addProductByIndexNo`, `_showAddItemsPopup`, `_showBarcodeScanner`), `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` (`BatchSelectionSheet`, `AddItemsBottomSheet`), `lib/features/inventory_management/domain/entities/product.dart` (`Product.midUnitLevels`, `Product.salePackFor`)
 
 Inventory IDs: INV-QUOT-001, INV-QUOT-002
+
+### US-QUOT-002: Quote products with extra service charges
+Status: Implemented
+
+As a shop owner or employee with quotations access, I want to quote products and extra services in one form, so that I do not have to choose a kind of quotation first.
+
+Acceptance criteria:
+- Success: Given a new quotation, when the form opens, then there is no choice of quotation type. It has products and other service charges.
+- Success (service): Given other service charges, when I add a description and an amount, then the amount is added to the total after the discount.
+- Validation: Given a service without a description, when I add it, then "Enter service description" is shown. Given an amount of 0 or less, then "Enter valid amount" is shown.
+- Validation (form): Given no customer name, when I save, then "Enter the customer name for this quotation" is shown. Given no order name, then "Please enter a title" is shown.
+- Errors: Given the quotation cannot be saved, when I save, then an error message is shown and the form stays open.
+- Empty states: Given no service charges, when I save, then the quotation has products only.
+- Permissions: Same as the quotation page.
+
+Business rules:
+- Every new quotation is saved with the type Products.
+- Total = products after discount, with GST, + other service charges.
+- The date on the form and on the print is called "Delivery Date".
+
+Source: `lib/features/quotation/presentation/pages/quotation_screen.dart` (`_QuotationScreenState._addServiceCharge`, `_save`), `lib/features/quotation/domain/quotation_math.dart` (`QuotationMath.total`)
+
+Inventory IDs: INV-QUOT-003, INV-QUOT-004
+
+### US-QUOT-003: Change an older quotation with scheduled services
+Status: Implemented
+
+As a shop owner or employee with quotations access, I want older quotations with services to keep their content, so that their total stays right.
+
+Acceptance criteria:
+- Success: Given an older quotation with services, when I open it, then I can choose between "Products", "Services" and "Products + Services", and its schedule and service charges are shown.
+- Success (print): Given such a quotation, when it is printed, then its own charge is listed as "Service Charges" and each schedule item with a charge by its name.
+- Validation: Same as US-QUOT-002.
+- Errors: Same as US-QUOT-002.
+- Empty states: Given an older quotation with products only, when I open it, then there is no choice of type.
+- Permissions: Same as the quotation page.
+
+Business rules:
+- Services: total = service charges + schedule items - discount, not below 0, + other service charges.
+- Products + Services: total = service charges + schedule items + products after discount + other service charges.
+- If such a quotation is saved as Products, the choice is not offered the next time it is opened (see Q-057).
+
+Source: `lib/features/quotation/presentation/pages/quotation_screen.dart` (`_QuotationScreenState._loadExisting`, `build`), `lib/features/quotation/domain/entities/quotation.dart` (`QuotationType`), `lib/features/quotation/domain/quotation_math.dart` (`QuotationMath.total`), `lib/features/quotation/data/services/quotation_print_service.dart` (`QuotationPrintService.createPrintData`)
+
+Inventory IDs: INV-QUOT-005

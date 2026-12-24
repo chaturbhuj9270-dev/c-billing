@@ -351,7 +351,7 @@ class UnifiedReportDataService {
       ]);
     }
     return UnifiedReportTable(
-      title: 'Orders / Events Report',
+      title: 'Orders Report',
       filterDescription: rangeLabel,
       headers: headers,
       rows: rows,

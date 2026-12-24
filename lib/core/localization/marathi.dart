@@ -247,6 +247,7 @@ class MarathiLocalization {
   static const String add = 'जोडा';
   static const String searchProduct = 'उत्पादन शोधा';
   static const String billItems = 'बिल आयटम';
+  static const String orderItems = 'ऑर्डर आयटम';
   static const String discount = 'सूट';
   static const String payment = 'पेमेंट';
   static const String fullPayment = 'पूर्ण पेमेंट';
@@ -1004,7 +1005,6 @@ class MarathiLocalization {
   static const String selectPaymentMethod = 'पेमेंट पद्धत निवडा';
   static const String quickActions = 'जलद क्रिया';
   static const String jumpToAnySection = 'कोणत्याही विभागावर जा';
-  static const String events = 'कार्यक्रम';
   static const String quotations = 'कोटेशन';
   static const String quotation = 'कोटेशन';
   static const String newQuotation = 'नवीन कोटेशन';
@@ -1012,7 +1012,7 @@ class MarathiLocalization {
   static const String quotationUpdated = 'कोटेशन अपडेट केले';
   static const String noQuotationsFound = 'कोटेशन सापडले नाहीत';
   static const String validUntil = 'वैध तारीख';
-  static const String eventOrderDate = 'इव्हेंट तारीख';
+  static const String eventOrderDate = 'डिलिव्हरी तारीख';
   static const String quotationType = 'कोटेशन प्रकार';
   static const String quotationSettings = 'कोटेशन सेटिंग्ज';
   static const String quotationFormat = 'कोटेशन स्वरूप';
@@ -1030,8 +1030,8 @@ class MarathiLocalization {
       'या कोटेशनसाठी ग्राहकाचे नाव टाका';
   static const String searchQuotations = 'कोटेशन शोधा';
   static const String productsOnly = 'उत्पादने';
-  static const String eventOnly = 'कार्यक्रम';
-  static const String eventAndProducts = 'कार्यक्रम + उत्पादने';
+  static const String eventOnly = 'सेवा';
+  static const String eventAndProducts = 'उत्पादने + सेवा';
   static const String barcode = 'बारकोड';
   static const String createAndPrintInvoices = 'बिले तयार करा आणि प्रिंट करा';
   static const String printColumnSettings = 'प्रिंट कॉलम सेटिंग्ज';
@@ -1240,9 +1240,8 @@ class MarathiLocalization {
   static const String noBillsYet = 'अजून कोणतेही बिल नाही';
   static const String billsWillAppearHere =
       'या ग्राहकासाठी तयार केलेली बिले येथे दिसतील';
-  static const String noEventsYet = 'अजून कोणतेही कार्यक्रम/ऑर्डर नाही';
-  static const String eventsWillAppearHere =
-      'या ग्राहकासाठी कार्यक्रम आणि ऑर्डर येथे दिसतील';
+  static const String noEventsYet = 'अजून कोणतीही ऑर्डर नाही';
+  static const String eventsWillAppearHere = 'या ग्राहकाच्या ऑर्डर येथे दिसतील';
   static const String customerCredit = 'क्रेडिट';
   static const String customerWallet = 'वॉलेट';
   static const String customerHistory = 'इतिहास';
@@ -1250,43 +1249,29 @@ class MarathiLocalization {
   static const String financeAdvance = 'अॅडव्हान्स';
   static const String financeRemaining = 'शिल्लक';
 
-  // Events & Orders Extended
+  // Orders Extended
   static const String orderUpdated = 'ऑर्डर अपडेट झाला';
   static const String orderSaved = 'ऑर्डर सेव्ह झाला';
   static const String errorSavingOrder = 'ऑर्डर सेव्ह करताना त्रुटी';
-  static const String editEvent = 'इव्हेंट बुकिंग संपादित करा';
   static const String editOrder = 'ऑर्डर संपादित करा';
-  static const String newEvent = 'इव्हेंट बुकिंग';
   static const String newOrder = 'नवीन ऑर्डर';
-  static const String event = 'कार्यक्रम';
-  static const String eventBooking = 'इव्हेंट बुकिंग';
-  static const String eventBookings = 'इव्हेंट बुकिंग';
-  static const String salesOrder = 'सेल्स ऑर्डर';
+  static const String salesOrder = 'ऑर्डर';
   static const String customerDetails = 'ग्राहक तपशील';
   static const String customerNameRequired = 'ग्राहकाचे नाव आवश्यक आहे';
-  static const String eventDetails = 'कार्यक्रम तपशील';
   static const String orderDetails = 'ऑर्डर तपशील';
-  static const String eventName = 'कार्यक्रमाचे नाव';
   static const String orderName = 'ऑर्डरचे नाव';
   static const String nameIsRequired = 'नाव आवश्यक आहे';
   static const String descriptionOptional = 'वर्णन (पर्यायी)';
   static const String locationVenueOptional = 'स्थान/वेन्यू (पर्यायी)';
   static const String dateRequired = 'तारीख *';
   static const String timeRequired = 'वेळ *';
-  static const String subEvents = 'उप-कार्यक्रम';
-  static const String noSubEventsAdded = 'कोणताही उप-कार्यक्रम जोडला नाही';
-  static const String tapToAddSubEvents =
-      'हळद, संगीत इ. सारखे कार्यक्रम जोडण्यासाठी + टॅप करा';
-  static const String eventsAndOrders = 'ऑर्डर';
-  static const String salesOrders = 'सेल्स ऑर्डर';
-  static const String manageYourEvents = 'तुमची इव्हेंट बुकिंग व्यवस्थापित करा';
-  static const String manageYourOrders = 'तुमचे सेल्स ऑर्डर व्यवस्थापित करा';
+  static const String subEvents = 'वेळापत्रक';
+  static const String noSubEventsAdded = 'काहीही ठरवलेले नाही';
+  static const String tapToAddSubEvents = 'तारीख आणि शुल्कासह नोंद जोडण्यासाठी + टॅप करा';
   static const String manageYourEventsAndOrders = 'तुमचे ऑर्डर व्यवस्थापित करा';
   static const String searchEventsOrOrders = 'ऑर्डर शोधा...';
   static const String ordersCount = 'ऑर्डर';
   static const String clearStatus = 'स्थिती साफ करा';
-  static const String noEventsFound = 'कोणतीही इव्हेंट बुकिंग सापडली नाही';
-  static const String noSalesOrdersFound = 'कोणताही सेल्स ऑर्डर सापडला नाही';
   static const String noOrdersFound = 'कोणताही ऑर्डर सापडला नाही';
   static const String tapToCreateFirstOrder =
       'तुमचा पहिला ऑर्डर तयार करण्यासाठी + टॅप करा';
@@ -1298,26 +1283,9 @@ class MarathiLocalization {
   static const String sales = 'विक्री';
   static const String confirmed = 'पुष्टी';
   static const String cancelled = 'रद्द';
-  static const String subEventsCount = 'उप-कार्यक्रम';
   static const String productsCount = 'उत्पादने';
-  static const String displayMode = 'प्रदर्शन मोड';
-  static const String showEvents = 'इव्हेंट बुकिंग दाखवा';
-  static const String eventModeActive = 'इव्हेंट बुकिंग मोड सक्रिय आहे';
-  static const String orderModeActive = 'सेल्स ऑर्डर मोड सक्रिय आहे';
-  static const String eventModeTitle = 'इव्हेंट बुकिंग';
-  static const String orderModeTitle = 'सेल्स ऑर्डर';
-  static const String eventModeDescription =
-      'उप-कार्यक्रम, वेन्यू आणि शेड्यूलसह इव्हेंट बुकिंग व्यवस्थापनासाठी';
-  static const String orderModeDescription =
-      'उत्पादने आणि डिलिव्हरीसह सेल्स ऑर्डर व्यवस्थापनासाठी';
-  static const String howItWorks = 'हे कसे काम करते';
-  static const String settingsDescription =
-      'सक्षम असताना, सूची इव्हेंट-विशिष्ट वैशिष्ट्यांसह इव्हेंट बुकिंगवर केंद्रित असेल. '
-      'अक्षम असताना, ते ऑर्डर-विशिष्ट वैशिष्ट्यांसह सेल्स ऑर्डरवर केंद्रित असेल. '
-      'अहवाल आणि इनव्हॉइस त्यानुसार तयार होतील.';
   static const String addColumn = 'कॉलम जोडा';
-  static const String addCustomFieldsDesc =
-      'कार्यक्रम आणि उप-कार्यक्रमांसाठी कस्टम फील्ड जोडा';
+  static const String addCustomFieldsDesc = 'ऑर्डरसाठी कस्टम फील्ड जोडा';
 
   // ═══════════════════════════════════════════════════════════════════════════ Bill History Extended ═══════════════════════════════════════════════════════════════════════════
 
@@ -1640,8 +1608,7 @@ class MarathiLocalization {
   static const String servicesTotal = 'सेवा एकूण';
   static const String remove = 'काढा';
   static const String addServiceCharge = 'शुल्क जोडा';
-  static const String addServiceChargeSubtitle =
-      'इव्हेंट / ऑर्डर एकूणात जोडा';
+  static const String addServiceChargeSubtitle = 'ऑर्डरच्या एकूण रकमेत जोडा';
   static const String addServiceChargeHelp =
       'सेवेचे वर्णन आणि शुल्क जोडा. हे बुकिंग एकूण आणि बाकीमध्ये समाविष्ट होते.';
   static const String serviceDescription = 'सेवा वर्णन';
@@ -1900,8 +1867,8 @@ class MarathiLocalization {
   static const String pdfBillTime = 'वेळ';
   static const String pdfBillTokenColon = 'टोकन:';
   static const String pdfBillTitleColon = 'शीर्षक:';
-  static const String pdfBillEventDateColon = 'इव्हेंट दिनांक:';
-  static const String pdfBillEventDate = 'इव्हेंट दिनांक';
+  static const String pdfBillEventDateColon = 'डिलिव्हरी तारीख:';
+  static const String pdfBillEventDate = 'डिलिव्हरी तारीख';
   static const String pdfBillBillTo = 'बिल प्राप्तकर्ता';
   static const String pdfBillCash = 'रोख';
   static const String pdfBillMobileColon = 'मोबाइल:';

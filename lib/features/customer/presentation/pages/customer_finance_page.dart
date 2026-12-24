@@ -529,7 +529,7 @@ class _CustomerFinancePageState extends State<CustomerFinancePage>
               children: [
                 const Icon(Icons.event_rounded, size: 16),
                 const SizedBox(width: 6),
-                Text('${_localizations.events} ($_totalEventCount)'),
+                Text('${_localizations.orders} ($_totalEventCount)'),
               ],
             ),
           ),
@@ -1002,7 +1002,6 @@ class _EventOrderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dateFormat = DateFormat('dd MMM yyyy');
-    final isEvent = order.orderType == OrderType.event.index;
     final status = OrderStatus.values[order.status];
 
     Color statusColor;
@@ -1029,7 +1028,7 @@ class _EventOrderCard extends StatelessWidget {
         break;
     }
 
-    typeIcon = isEvent ? Icons.celebration_rounded : Icons.shopping_bag_rounded;
+    typeIcon = Icons.shopping_bag_rounded;
 
     return Container(
       margin: EdgeInsets.only(bottom: 12),
@@ -1055,14 +1054,14 @@ class _EventOrderCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: (isEvent ? AppTheme.purple : AppTheme.blue).withValues(
+                    color: AppTheme.blue.withValues(
                       alpha: 0.1,
                     ),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
                     typeIcon,
-                    color: isEvent ? AppTheme.purple : AppTheme.blue,
+                    color: AppTheme.blue,
                     size: 20,
                   ),
                 ),
@@ -1074,7 +1073,7 @@ class _EventOrderCard extends StatelessWidget {
                       Text(
                         order.orderName.isNotEmpty
                             ? order.orderName
-                            : (isEvent ? 'Event' : 'Sales Order'),
+                            : 'Order',
                         style: AppTextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -1113,17 +1112,17 @@ class _EventOrderCard extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: (isEvent ? AppTheme.purple : AppTheme.blue).withValues(
+                    color: AppTheme.blue.withValues(
                       alpha: 0.1,
                     ),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    isEvent ? 'Event' : 'Order',
+                    'Order',
                     style: AppTextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: isEvent ? AppTheme.purple : AppTheme.blue,
+                      color: AppTheme.blue,
                       fontFamily: 'Poppins',
                     ),
                   ),

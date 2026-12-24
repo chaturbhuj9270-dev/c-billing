@@ -295,7 +295,7 @@ class DashboardOfflineRepository {
     var upcomingEvents = 0;
     var pendingOrders = 0;
     for (final order in orders) {
-      if (order.eventDate.isAfter(now) && order.orderType == OrderType.event) {
+      if (order.eventDate.isAfter(now)) {
         upcomingEvents++;
       }
       if (order.status.index < OrderStatus.delivered.index) pendingOrders++;
@@ -549,7 +549,7 @@ class DashboardOfflineRepository {
 
       return {
         'id': e.serverId ?? e.id.toString(),
-        'orderName': e.orderName.isNotEmpty ? e.orderName : 'Event',
+        'orderName': e.orderName.isNotEmpty ? e.orderName : 'Order',
         'customerName': e.customerName.isNotEmpty ? e.customerName : 'Unknown',
         'customerContact': e.customerContact,
         'eventDate': e.eventDate.toIso8601String(),

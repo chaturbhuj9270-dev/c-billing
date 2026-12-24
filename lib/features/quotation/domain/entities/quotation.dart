@@ -8,10 +8,10 @@ enum QuotationType {
   // Product-only quotation
   product,
 
-  // Event quotation with sub-events
+  // Older quotations only: scheduled services without products
   event,
 
-  // Both products and event items
+  // Older quotations only: products and scheduled services
   hybrid;
 
   String get displayName {
@@ -19,9 +19,9 @@ enum QuotationType {
       case QuotationType.product:
         return 'Products';
       case QuotationType.event:
-        return 'Event';
+        return 'Services';
       case QuotationType.hybrid:
-        return 'Event + Products';
+        return 'Products + Services';
     }
   }
 }

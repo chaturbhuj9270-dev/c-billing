@@ -33,7 +33,7 @@ extension UnifiedReportKindX on UnifiedReportKind {
       case UnifiedReportKind.purchaseReturns:
         return 'Purchase returns';
       case UnifiedReportKind.events:
-        return 'Orders / Events';
+        return 'Orders';
       case UnifiedReportKind.quotations:
         return 'Quotations';
       case UnifiedReportKind.expenses:
@@ -62,7 +62,7 @@ extension UnifiedReportKindX on UnifiedReportKind {
       case UnifiedReportKind.purchaseReturns:
         return 'Stock returned to suppliers';
       case UnifiedReportKind.events:
-        return 'Event / order bookings';
+        return 'Order bookings';
       case UnifiedReportKind.quotations:
         return 'Quotations issued to customers';
       case UnifiedReportKind.expenses:
@@ -205,7 +205,7 @@ extension UnifiedReportKindX on UnifiedReportKind {
       case UnifiedReportKind.purchaseReturns:
         return const ['Date', 'Product', 'Supplier', 'Qty', 'Amount'];
       case UnifiedReportKind.events:
-        return const ['Date', 'Customer', 'Event', 'Status', 'Amount'];
+        return const ['Date', 'Customer', 'Order', 'Status', 'Amount'];
       case UnifiedReportKind.quotations:
         return const ['Date', 'Customer', 'Title', 'Status', 'Amount'];
       case UnifiedReportKind.expenses:

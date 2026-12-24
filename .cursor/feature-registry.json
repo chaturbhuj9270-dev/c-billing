@@ -3303,18 +3303,30 @@
       "name": "Event / sales order screen: customer and product pickers with quick add",
       "files": [
         "lib/features/event_order/presentation/pages/event_order_screen.dart",
+        "lib/features/event_order/presentation/widgets/order_add_items_sheet.dart",
         "lib/features/event_order/presentation/widgets/quick_add_order_sheets.dart",
         "lib/features/event_order/domain/utils/event_order_quick_add_logic.dart"
       ],
       "invariants": [
-        "Customer and product are chosen with a tappable picker tile + round '+' button (like the purchase screen's supplier/product cards); the picker sheets show count, search, selected state and an add-new action.",
+        "The customer is chosen with a tappable picker tile + round '+' button. Products are added like in billing: an Add Items card (code / barcode field, search, scanner, add new product), an Add Items drawer that stays open for several products, a quantity dialog and an Order Items card with numbered lines.",
+        "Order lines always store whole stock units: a pack or mid unit chosen in the dialog is saved as units x factor at the unit price / factor (2 Strip of 10 at 50 = 20 at 5), so totals, profit and a later bill stay right. Orders never check or deduct stock; products without stock are listed.",
+        "One product has one line: drawer, code field, scanner and quick add find the line by server id, local_<id> or plain id (_isProduct).",
+        "An order that was not saved keeps the form open with an error (createEventOrder / updateEventOrder return false).",
         "Order state is unchanged: _selectedCustomerId (serverId ?? local_<id>), the customer name / contact / address controllers, _orderItems and _subEvents are what _saveOrder passes to EventOrderCubit.createEventOrder / updateEventOrder. The order totals (_totalAmount, _advanceAmount, _remainingAmount) and the customer ledger are written only by the cubit / offline controllers, never by this screen.",
         "A walk-in customer can still be typed manually ('Enter details manually'); customer name stays required and saving with an empty name opens the fields and shows the validation message.",
         "Quick add customer reuses an existing customer with the same 10-digit mobile (never duplicates) and creates new ones only through CustomerOfflineController.addCustomer with no opening balance (ledger untouched), then CustomerSyncService.syncNow + DashboardRefreshService notify.",
         "Quick add product reuses an existing product with the same name, otherwise ProductOfflineController.addProduct (stock 0) + ProductSyncService.syncNow; the new product is added to the order with the add-or-increment rule used by the product code field.",
-        "Product code entry, barcode scan, quantity stepper, edit-rate dialog and swipe-to-delete on order items keep working."
+        "Product code entry, barcode scan, quantity stepper, typed quantity, rate / discount dialog, per-line GST switch and swipe-to-delete on order items keep working."
       ],
       "anchors": [
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "OrderAddItemsSheet("
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
+          "contains": "bool _isProduct("
+        },
         {
           "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
           "contains": "QuickAddOrderSheets.customer"
@@ -3383,7 +3395,8 @@
         }
       ],
       "tests": [
-        "test/regression/event_order_pickers_test.dart"
+        "test/regression/event_order_pickers_test.dart",
+        "test/regression/order_flow_ledger_test.dart"
       ]
     },
     {
@@ -3511,7 +3524,7 @@
         "Money model: cancel removes remaining from display pending (EventOrderMath skips cancelled); advance refund is a ledger credit equal to refundable advance. Event figures never include cancelled orders, so the credit does not double-count with Collected / due.",
         "New fields cancellationReason and refundedAdvanceAmount sync through EventOrderSyncService and are optional for old rows (default reason null, refunded 0).",
         "List UI: cancel action on open orders prompts for reason (required) and advance-return checkbox when refundable advance > 0; cancelled cards can show the stored reason.",
-        "Cancel resolves Drift local id from domain id via EventOrderCancelMath.tryParseLocalId (local_N / numeric) or getEventOrderByServerId (Firestore id). Never int.tryParse(serverId) ?? 0. Dialog awaits cancelEventOrder and toasts success only when it returns true; dashboard gets notifyDataChanged(eventOrder + customer) after a successful cancel.",
+        "Cancel resolves Drift local id from domain id via EventOrderCancelMath.tryParseLocalId (local_N / numeric) or getEventOrderByServerId (Firestore id). Never int.tryParse(serverId) ?? 0. Saving an edited order uses the same lookup, so a synced order is really updated. Dialog awaits cancelEventOrder and toasts success only when it returns true; dashboard gets notifyDataChanged(eventOrder + customer) after a successful cancel.",
         "A Cancelled status filter chip sits next to Pending / Confirmed (mobile scroll + desktop stat bar) and uses the same _onStatusFilterChanged(OrderStatus.cancelled) path."
       ],
       "anchors": [
@@ -3557,7 +3570,7 @@
         },
         {
           "file": "lib/features/event_order/presentation/pages/event_order_list_page.dart",
-          "contains": "_onStatusFilterChanged(context, OrderStatus.cancelled)"
+          "contains": "_onStatusFilterChanged(OrderStatus.cancelled)"
         }
       ],
       "forbidden": [
@@ -7383,7 +7396,6 @@
         "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
         "lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart",
         "lib/features/event_order/presentation/pages/event_order_list_page.dart",
-        "lib/features/event_order/domain/utils/order_list_date_default.dart",
         "lib/features/billing/presentation/pages/bills_list_page.dart",
         "lib/features/dashboard/domain/repositories/dashboard_repository_interface.dart",
         "lib/features/dashboard/presentation/cubit/dashboard_state.dart",
@@ -7391,7 +7403,7 @@
         "lib/features/reports/presentation/pages/unified_reports_page.dart"
       ],
       "invariants": [
-        "Purchase tab opens with All selected (_dateFilter / PurchaseListWidget / PurchaseSummaryWidget = PurchaseDateFilter.all). Other screens that expose a Today chip open on Today: Bills (_BillDateFilter.today), Dashboard (DashboardParams / DashboardState / cache default), Unified Reports (preset index 0 / ReportFilterModel.today / _today range). Orders list date default is type-aware via OrderListDateDefault: Event bookings → Today; All + Sales orders → All dates (see orders-module-branding).",
+        "Purchase tab opens with All selected (_dateFilter / PurchaseListWidget / PurchaseSummaryWidget = PurchaseDateFilter.all). Other screens that expose a Today chip open on Today: Bills (_BillDateFilter.today), Dashboard (DashboardParams / DashboardState / cache default), Unified Reports (preset index 0 / ReportFilterModel.today / _today range). The orders list opens on All dates (see orders-module-branding).",
         "User can still tap All / Today / Month / Year / Custom (and clear) using each screen's existing clear behaviour \u2014 do not invent new chips or rewrite filter logic.",
         "TOTAL VALUE / summary cards / reports still respect the active filter (PurchaseTotalsMath.filterByPeriod + sumDisplayLineTotals for purchase; dashboard/report period math unchanged aside from the default preset).",
         "Do not invent a Today chip where the enum has none: Expenses, Customer transactions, Customer list (CustomerDateFilter), GST filing presets, and Sales chart Week/Month/Year stay as-is.",
@@ -7409,10 +7421,6 @@
         {
           "file": "lib/features/billing/presentation/pages/bills_list_page.dart",
           "contains": "_BillDateFilter _dateFilter = _BillDateFilter.today;"
-        },
-        {
-          "file": "lib/features/event_order/domain/utils/order_list_date_default.dart",
-          "contains": "static OrderListDatePreset forFilter(OrderType? filter)"
         },
         {
           "file": "lib/features/dashboard/domain/repositories/dashboard_repository_interface.dart",
@@ -7445,7 +7453,7 @@
         {
           "file": "lib/features/event_order/presentation/pages/event_order_list_page.dart",
           "contains": "DateFilter _selectedDateFilter = DateFilter.thisWeek;",
-          "why": "Orders list must not default to This Week; use OrderListDateDefault (Today for event bookings, All otherwise)"
+          "why": "Orders list must open on All dates"
         },
         {
           "file": "lib/features/dashboard/domain/repositories/dashboard_repository_interface.dart",
@@ -8023,13 +8031,15 @@
     },
     {
       "id": "orders-module-branding",
-      "name": "Orders module chrome rebrand (keep Event + Sales Order types)",
-      "description": "Shell / Quick Actions / list / dashboard / settings labels say Orders while OrderType.event and OrderType.salesOrder remain. Date default is type-aware. Ledger paths unchanged.",
+      "name": "Orders only: event and order are the same thing",
+      "description": "The user sees only orders. Bookings saved by older versions as OrderType.event are shown as orders with their stored type, amounts, schedule and charges unchanged. Ledger paths unchanged.",
       "files": [
-        "lib/features/event_order/domain/utils/order_list_date_default.dart",
+        "lib/features/event_order/domain/entities/event_order.dart",
         "lib/features/event_order/presentation/pages/event_order_list_page.dart",
         "lib/features/event_order/presentation/pages/event_order_screen.dart",
         "lib/features/event_order/presentation/pages/event_order_settings_page.dart",
+        "lib/features/event_order/presentation/pages/event_order_custom_columns_page.dart",
+        "lib/features/quotation/presentation/pages/quotation_screen.dart",
         "lib/common_widgets/quick_actions_overlay.dart",
         "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
         "lib/core/access/app_module.dart",
@@ -8039,42 +8049,30 @@
         "lib/core/localization/app_localizations.dart"
       ],
       "invariants": [
-        "OrderType.event and OrderType.salesOrder both remain; create toggle and list type chips stay dual-mode (Event booking / Sales order labels via l10n).",
-        "Module chrome (WebShell title, sidebar, Quick Actions tile, list default title) uses l10n.orders = Orders. WebShell.events index and QuickActionIds.events id stay unchanged (label-only rebrand).",
-        "Prefs key event_order_show_event_mode is unchanged; settings display-mode copy is Orders-centric via existing showEvents / eventMode* / settingsDescription strings.",
-        "Orders list date default uses OrderListDateDefault.forFilter: Event bookings → Today; All + Sales orders → All dates. User can still pick any DateFilter chip.",
-        "Ledger verify-only: no changes to EventOrderMath, cancel-refund ledger writes, or booking save ledger posts. CustomerTransactionOfflineController remains the only customer-ledger writer for event advance refunds.",
-        "eventBookings / eventBooking / orders / eventsAndOrders / searchEventsOrOrders / upcomingEvents / manageYourEventsAndOrders exist in english, hindi and marathi.",
-        "Create/edit titles use l10n.newEvent/editEvent (Event booking wording) for event mode and l10n.newOrder/editOrder for sales \u2014 not plain 'New Event'."
+        "No visible text says event (English, Hindi, Marathi, PDF, receipt, UPI note). Internal names stay: OrderType.event, eventOrders collection, event_orders table, WebShell.events, QuickActionIds.events, 'event_order' reference type.",
+        "New orders are saved as OrderType.salesOrder; there is no type toggle, type chip or display mode setting. OrderType values keep their position because the index is stored.",
+        "Never rewrite the type of a saved order: EventOrderMath adds eventCharges and subEvents to the total only for OrderType.event, so changing it would change the total, the due and the customer's pending. An older booking with schedule items or charges still shows and edits them as Schedule and Order Charges.",
+        "The list opens on All dates and shows both stored types. Status chips filter on screen, so their counts always cover every order.",
+        "Custom fields of orders show on every order. Schedule fields are offered only when the shop already has some.",
+        "New quotations are product quotations with other service charges. An older quotation with services keeps its type and can still be edited.",
+        "Ledger: no changes to EventOrderMath, cancel-refund ledger writes, or booking save. CustomerTransactionOfflineController remains the only customer-ledger writer for order advance refunds. Old refund entries keep their stored text; EventOrderCancelMath.refundLabel changes it on screen only."
       ],
       "anchors": [
         {
-          "file": "lib/features/event_order/domain/utils/order_list_date_default.dart",
-          "contains": "static OrderListDatePreset forFilter(OrderType? filter)"
-        },
-        {
-          "file": "lib/features/event_order/domain/utils/order_list_date_default.dart",
-          "contains": "if (filter == OrderType.event) return OrderListDatePreset.today;"
-        },
-        {
-          "file": "lib/features/event_order/presentation/pages/event_order_list_page.dart",
-          "contains": "_selectedDateFilter = _dateFilterForType(_selectedType);"
-        },
-        {
-          "file": "lib/features/event_order/presentation/pages/event_order_list_page.dart",
-          "contains": "? l10n.eventBookings"
+          "file": "lib/features/event_order/domain/utils/event_order_math.dart",
+          "contains": "if (orderType == OrderType.event) {"
         },
         {
           "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
-          "contains": ").eventBooking,"
-        },
-        {
-          "file": "lib/core/localization/english.dart",
-          "contains": "static const String newEvent = 'Event booking';"
+          "contains": "OrderType _orderType = OrderType.salesOrder;"
         },
         {
           "file": "lib/features/event_order/presentation/pages/event_order_screen.dart",
-          "contains": "l10n.newEvent"
+          "contains": "_orderType = order.orderType;"
+        },
+        {
+          "file": "lib/features/event_order/presentation/pages/event_order_list_page.dart",
+          "contains": "DateFilter _selectedDateFilter = DateFilter.all;"
         },
         {
           "file": "lib/common_widgets/quick_actions_overlay.dart",
@@ -8093,20 +8091,8 @@
           "contains": "add(WebShell.events, Icons.auto_awesome_rounded, _localizations.orders);"
         },
         {
-          "file": "lib/features/event_order/presentation/pages/event_order_settings_page.dart",
-          "contains": "static const _prefsKey = 'event_order_show_event_mode';"
-        },
-        {
           "file": "lib/core/localization/english.dart",
           "contains": "static const String orders = 'Orders';"
-        },
-        {
-          "file": "lib/core/localization/english.dart",
-          "contains": "static const String eventBookings = 'Event bookings';"
-        },
-        {
-          "file": "lib/core/localization/english.dart",
-          "contains": "static const String eventBooking = 'Event booking';"
         },
         {
           "file": "lib/core/localization/english.dart",
@@ -8115,14 +8101,6 @@
         {
           "file": "lib/core/localization/english.dart",
           "contains": "static const String upcomingEvents = 'Upcoming orders';"
-        },
-        {
-          "file": "lib/core/localization/hindi.dart",
-          "contains": "static const String eventBookings ="
-        },
-        {
-          "file": "lib/core/localization/marathi.dart",
-          "contains": "static const String eventBookings ="
         },
         {
           "file": "lib/core/access/app_module.dart",
@@ -8144,11 +8122,6 @@
           "file": "lib/common_widgets/quick_actions_order.dart",
           "contains": "static const events = 'orders';",
           "why": "QuickActionIds.events id must stay 'events' (label-only rebrand)"
-        },
-        {
-          "file": "lib/features/event_order/presentation/pages/event_order_settings_page.dart",
-          "contains": "static const _prefsKey = 'order_show_event_mode';",
-          "why": "prefs key event_order_show_event_mode must not be renamed"
         }
       ],
       "tests": [

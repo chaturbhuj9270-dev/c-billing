@@ -23,7 +23,7 @@ class QuotationPrintService {
         quotation.eventCharges > 0) {
       items.add(
         PrintBillItem(
-          name: 'Event Charges',
+          name: 'Service Charges',
           quantity: 1,
           rate: quotation.eventCharges,
           amount: quotation.eventCharges,

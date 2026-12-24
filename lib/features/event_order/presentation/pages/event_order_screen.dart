@@ -16,6 +16,7 @@ import '../../domain/entities/order_item.dart';
 import '../../domain/utils/event_order_math.dart';
 import '../cubit/event_order_cubit.dart';
 import '../../domain/utils/event_order_quick_add_logic.dart';
+import '../widgets/order_add_items_sheet.dart';
 import '../widgets/quick_add_order_sheets.dart';
 import '../widgets/event_order_payment_qr_sheet.dart';
 import '../../data/services/event_order_pdf_service.dart';
@@ -25,27 +26,28 @@ import '../../../customer/offline/entities/customer_entity.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
 import '../../../product/offline/entities/product_entity.dart';
 import '../../../billing/domain/entities/bill_tax_settings.dart';
+import '../../../billing/domain/utils/billing_product_ranking.dart';
+import '../../../billing/offline/controllers/bill_offline_controller.dart';
 import '../../../billing/presentation/widgets/barcode_scanner_sheet.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/utils/money_format.dart';
+import 'package:c_billing/core/utils/qty.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
-import 'package:c_billing/common_widgets/app_tab_bar.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 
-// Event Management + Sales Order Screen Supports two modes: Event Mode (with sub-events) and Sales Order Mode (with products)
+// Create / edit an order. Bookings saved by older versions as an event keep
+// their stored type, so their schedule and order charges stay in the total.
 class EventOrderScreen extends StatefulWidget {
   final EventOrder? existingOrder; // null for create, non-null for edit
-  final OrderType? initialMode;
   final String? preSelectedCustomerId;
   final String? preSelectedCustomerName;
 
   const EventOrderScreen({
     super.key,
     this.existingOrder,
-    this.initialMode,
     this.preSelectedCustomerId,
     this.preSelectedCustomerName,
   });
@@ -54,10 +56,8 @@ class EventOrderScreen extends StatefulWidget {
   State<EventOrderScreen> createState() => _EventOrderScreenState();
 }
 
-class _EventOrderScreenState extends State<EventOrderScreen>
-    with SingleTickerProviderStateMixin {
+class _EventOrderScreenState extends State<EventOrderScreen> {
   final _formKey = GlobalKey<FormState>();
-  late TabController _tabController;
   final _uuid = const Uuid();
   final _pdfService = EventOrderPdfService();
   bool _isPdfLoading = false;
@@ -78,7 +78,10 @@ class _EventOrderScreenState extends State<EventOrderScreen>
   final _productCodeFocusNode = FocusNode();
 
   // State
-  OrderType _orderType = OrderType.event;
+  OrderType _orderType = OrderType.salesOrder;
+
+  /// True for an older booking that has schedule items or order charges.
+  bool _hasSchedule = false;
   DateTime _eventDate = DateTime.now().add(const Duration(days: 7));
   TimeOfDay _eventTime = const TimeOfDay(hour: 10, minute: 0);
   List<SubEvent> _subEvents = [];
@@ -98,6 +101,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
   // Product search for Sales Order
   List<ProductEntity> _products = [];
   Map<int, ProductEntity> _productByIndexNo = {};
+  Map<String, int> _productBillCounts = const {};
 
   // Custom fields for events
   final Map<String, TextEditingController> _customTextControllers = {};
@@ -115,9 +119,6 @@ class _EventOrderScreenState extends State<EventOrderScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
-    _tabController.addListener(_onTabChanged);
-
     // Initialize custom field controllers
     _initializeCustomFieldControllers();
 
@@ -125,9 +126,6 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     if (_isEditing) {
       _loadExistingOrder();
     } else {
-      _orderType = widget.initialMode ?? OrderType.event;
-      _tabController.index = _orderType.index;
-
       // Pre-select customer if provided
       if (widget.preSelectedCustomerId != null) {
         _selectedCustomerId = widget.preSelectedCustomerId;
@@ -137,6 +135,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     }
 
     _loadProducts();
+    _loadProductBillCounts();
     _loadTaxSettings();
   }
 
@@ -276,7 +275,9 @@ class _EventOrderScreenState extends State<EventOrderScreen>
   void _loadExistingOrder() {
     final order = widget.existingOrder!;
     _orderType = order.orderType;
-    _tabController.index = order.orderType.index;
+    _hasSchedule =
+        order.orderType == OrderType.event &&
+        (order.subEvents.isNotEmpty || order.eventCharges > 0);
     _selectedCustomerId = order.customerId;
     _customerNameController.text = order.customerName;
     _customerContactController.text = order.customerContact;
@@ -312,14 +313,6 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     }
   }
 
-  void _onTabChanged() {
-    if (!_tabController.indexIsChanging) {
-      setState(() {
-        _orderType = OrderType.values[_tabController.index];
-      });
-    }
-  }
-
   Future<void> _loadCustomerDetails(String customerId) async {
     try {
       final controller = CustomerOfflineController.instance;
@@ -332,6 +325,18 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       }
     } catch (e) {
       debugPrint('[EventOrderScreen] Error loading customer: $e');
+    }
+  }
+
+  Future<void> _loadProductBillCounts() async {
+    try {
+      _productBillCounts = await BillOfflineController.instance
+          .getBillCountsByProductName(
+            DateTime.now().subtract(BillingProductRanking.window),
+          );
+    } catch (e) {
+      // Only the order of the product list depends on this.
+      debugPrint('[EventOrderScreen] Best sellers not loaded: $e');
     }
   }
 
@@ -453,7 +458,6 @@ class _EventOrderScreenState extends State<EventOrderScreen>
 
   @override
   void dispose() {
-    _tabController.dispose();
     _customerNameController.dispose();
     _customerContactController.dispose();
     _customerAddressController.dispose();
@@ -539,15 +543,16 @@ class _EventOrderScreenState extends State<EventOrderScreen>
 
     try {
       final cubit = context.read<EventOrderCubit>();
+      final bool saved;
 
       if (_isEditing) {
-        // Extract local ID from order ID
-        final orderId = widget.existingOrder!.id;
-        final localId = orderId.startsWith('local_')
-            ? int.parse(orderId.substring(6))
-            : int.tryParse(orderId) ?? 0;
+        // A synced order carries its server id, so look up the local row.
+        final localId = await cubit.resolveLocalOrderId(
+          widget.existingOrder!.id,
+        );
+        if (localId == null) throw StateError('Order not found');
 
-        await cubit.updateEventOrder(
+        saved = await cubit.updateEventOrder(
           id: localId,
           orderType: _orderType,
           customerId: _selectedCustomerId,
@@ -575,7 +580,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
           customData: _collectCustomData(),
         );
       } else {
-        await cubit.createEventOrder(
+        saved = await cubit.createEventOrder(
           orderType: _orderType,
           customerId: _selectedCustomerId,
           customerName: _customerNameController.text.trim(),
@@ -602,6 +607,8 @@ class _EventOrderScreenState extends State<EventOrderScreen>
           customData: _collectCustomData(),
         );
       }
+
+      if (!saved) throw StateError('Order was not saved');
 
       if (mounted) {
         Navigator.of(context).pop(true);
@@ -646,8 +653,6 @@ class _EventOrderScreenState extends State<EventOrderScreen>
           child: Column(
             children: [
               _buildHeader(),
-              // Lock mode when editing so type cannot flip mid-order.
-              if (!_isEditing) _buildModeToggle(),
               Expanded(
                 child: SingleChildScrollView(
                   padding: EdgeInsets.fromLTRB(
@@ -674,30 +679,27 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       _buildCustomerSection(),
       const SizedBox(height: 16),
       _buildOrderDetailsSection(),
-      if (_orderType == OrderType.event) ...[
+      if (EventOrderSettingsService.instance.activeEventColumns.isNotEmpty) ...[
         const SizedBox(height: 16),
         _buildCustomFieldsSection(),
       ],
     ];
 
     // Other service charges sit after products (billing parity), before advance.
-    // Always shown for both event and salesOrder — optional empty list, not settings-gated.
+    // Always shown — optional empty list, not settings-gated.
     final composition = <Widget>[
       _buildZoneLabel(
-        _orderType == OrderType.event
-            ? '2. Sub-events, products & charges'
-            : '2. Products & charges',
+        '2. Products & charges',
       ),
       const SizedBox(height: 8),
-      if (_orderType == OrderType.event) ...[
+      if (_hasSchedule) ...[
         _buildSubEventsSection(),
         const SizedBox(height: 16),
-        _buildEventProductsSection(),
-      ] else
-        _buildSalesOrderSection(),
+      ],
+      _buildSalesOrderSection(),
       const SizedBox(height: 16),
       _buildServiceChargesSection(),
-      if (_orderType == OrderType.event) ...[
+      if (_hasSchedule) ...[
         const SizedBox(height: 16),
         _buildEventChargesSection(),
       ],
@@ -833,18 +835,11 @@ class _EventOrderScreenState extends State<EventOrderScreen>
 
   Widget _buildHeader() {
     final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
-    final titleText = _isEditing
-        ? (_orderType == OrderType.event ? l10n.editEvent : l10n.editOrder)
-        : (_orderType == OrderType.event ? l10n.newEvent : l10n.newOrder);
     return AppTopBar(
-      title: titleText,
+      title: _isEditing ? l10n.editOrder : l10n.newOrder,
       subtitle: _isEditing
-          ? (_orderType == OrderType.event
-                ? 'Update event, products & advance'
-                : 'Update products & advance')
-          : (_orderType == OrderType.event
-                ? 'Customer → schedule → payment'
-                : 'Customer → products → payment'),
+          ? 'Update products & advance'
+          : 'Customer → products → payment',
       actions: [
         if (_isEditing && widget.existingOrder != null) ...[
           AppTopBar.action(
@@ -861,53 +856,6 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             onTap: _isPdfLoading ? null : _printOrder,
           ),
         ],
-      ],
-    );
-  }
-
-  Widget _buildModeToggle() {
-    return AppTabBar(
-      controller: _tabController,
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      tabs: [
-        Tab(
-          height: 44,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.celebration_rounded, size: 18),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                AppLocalizations.of(
-                  LanguageService.instance.currentLanguage,
-                ).eventBooking,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        ),
-        Tab(
-          height: 44,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.shopping_bag_rounded, size: 18),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                AppLocalizations.of(
-                  LanguageService.instance.currentLanguage,
-                ).salesOrder,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }
@@ -1250,17 +1198,13 @@ class _EventOrderScreenState extends State<EventOrderScreen>
   Widget _buildOrderDetailsSection() {
     final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
     return _buildSectionCard(
-      title: _orderType == OrderType.event
-          ? l10n.eventDetails
-          : l10n.orderDetails,
-      icon: _orderType == OrderType.event ? Icons.event : Icons.assignment,
+      title: l10n.orderDetails,
+      icon: Icons.assignment,
       child: Column(
         children: [
           _buildTextField(
             controller: _orderNameController,
-            label: _orderType == OrderType.event
-                ? '${l10n.eventName} *'
-                : '${l10n.orderName} *',
+            label: '${l10n.orderName} *',
             icon: Icons.title,
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
@@ -1616,7 +1560,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: const Icon(
-                          Icons.celebration,
+                          Icons.event_note,
                           color: AppTheme.white,
                           size: 16,
                         ),
@@ -1828,16 +1772,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     );
   }
 
-  // Products section for Event type - allows adding products to events
-  Widget _buildEventProductsSection() {
-    return _buildProductsWithInlineSearch(
-      title: 'Event Products',
-      icon: Icons.shopping_bag,
-      emptyHint: 'Add products for this event (optional)',
-    );
-  }
-
-  // Grand total section showing breakdown of sub-events + products
+  // Grand total section showing breakdown of schedule + products
   Widget _buildGrandTotalSection() {
     final hasSubEvents = _subEvents.isNotEmpty;
     final hasProducts = _orderItems.isNotEmpty;
@@ -1868,9 +1803,9 @@ class _EventOrderScreenState extends State<EventOrderScreen>
           const SizedBox(height: 16),
           if (hasSubEvents) ...[
             _buildTotalRow(
-              'Sub-Events (${_subEvents.length})',
+              'Schedule (${_subEvents.length})',
               _subEventsTotal,
-              Icons.celebration,
+              Icons.event_note,
               AppColors.secondaryText(context),
             ),
             const SizedBox(height: 10),
@@ -1886,7 +1821,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
           ],
           if (hasEventCharges) ...[
             _buildTotalRow(
-              'Event Charges',
+              'Order Charges',
               _eventCharges,
               Icons.event_note,
               AppColors.secondaryText(context),
@@ -1968,40 +1903,86 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     );
   }
 
-  Widget _buildSalesOrderSection() {
-    return _buildProductsWithInlineSearch(
-      title: 'Products',
-      icon: Icons.inventory_2,
-      emptyHint: 'Add products to this order',
-      showStockInfo: true,
+  Widget _buildSalesOrderSection() => Column(
+    children: [
+      _buildAddItemsCard(),
+      if (_orderItems.isNotEmpty) _buildOrderItemsCard(),
+    ],
+  );
+
+  /// Dark icon, title and hint on top of a card, as on the billing page.
+  Widget _productCardHeading({
+    required IconData icon,
+    required Color iconColor,
+    required Color iconBackground,
+    required String title,
+    required String subtitle,
+    required Widget trailing,
+  }) {
+    return Row(
+      children: [
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: iconBackground,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: iconColor, size: 20),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: AppTextStyle(
+                  fontFamily: 'Poppins',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 15,
+                  color: AppColors.primaryText(context),
+                ),
+              ),
+              Text(
+                subtitle,
+                style: AppTextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 12,
+                  color: AppColors.mutedText(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+        trailing,
+      ],
     );
   }
 
-  // Shared inline search box + products list widget
-  Widget _buildProductsWithInlineSearch({
-    required String title,
-    required IconData icon,
-    required String emptyHint,
-    bool showStockInfo = false,
-  }) {
+  /// Same Add Items card as billing: code / barcode field, search, scanner.
+  Widget _buildAddItemsCard() {
+    final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
+    final muted = AppColors.mutedText(context);
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(12),
       decoration: _formCardDecoration(),
       child: Column(
         children: [
-          _sectionHeading(icon, title),
-          const SizedBox(height: 6),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              AppLocalizations.of(
-                LanguageService.instance.currentLanguage,
-              ).productPickerHint,
-              style: AppTextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 12,
-                color: AppColors.mutedText(context),
+          _productCardHeading(
+            icon: Icons.shopping_cart_outlined,
+            iconColor: AppTheme.white,
+            iconBackground: AppTheme.headerDarkStart,
+            title: l10n.addItems,
+            subtitle: l10n.quickAddByCodeOrSearch,
+            trailing: IconButton(
+              tooltip: l10n.addNewProduct,
+              onPressed: _showQuickAddProduct,
+              icon: Icon(
+                Icons.add_circle_outline_rounded,
+                color: AppColors.actionBright(context),
+                size: 26,
               ),
             ),
           ),
@@ -2009,47 +1990,40 @@ class _EventOrderScreenState extends State<EventOrderScreen>
             const SizedBox(height: 10),
             _buildOrderGstModeChips(),
           ],
-          const SizedBox(height: 14),
-          _buildAddProductHero(),
           const SizedBox(height: 12),
-          // Quick add by code / scan (unchanged behaviour)
           Row(
             children: [
               Expanded(
                 child: Container(
                   height: 48,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.only(left: 12),
                   decoration: BoxDecoration(
                     color: AppColors.inputFill(context),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.border(context)),
+                    border: Border.all(
+                      color: AppColors.border(context),
+                      width: 1.5,
+                    ),
                   ),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.flash_on_rounded,
-                        color: AppTheme.amber700,
-                        size: 20,
-                      ),
+                      Icon(Icons.barcode_reader, size: 18, color: muted),
                       const SizedBox(width: 8),
                       Expanded(
                         child: TextField(
                           controller: _productCodeController,
                           focusNode: _productCodeFocusNode,
-                          keyboardType: TextInputType.text,
                           textInputAction: TextInputAction.go,
                           style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 14,
-                            fontWeight: FontWeight.w500,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.primaryText(context),
                           ),
                           decoration: InputDecoration(
-                            hintText: AppLocalizations.of(
-                              LanguageService.instance.currentLanguage,
-                            ).quickAddByCodeOrSearch,
+                            hintText: 'Product code or barcode',
                             hintStyle: TextStyle(
-                              color: AppColors.mutedText(context),
+                              color: muted,
                               fontWeight: FontWeight.w400,
                               fontSize: 14,
                             ),
@@ -2063,6 +2037,15 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                           onSubmitted: (_) => _lookupProductByCode(),
                         ),
                       ),
+                      IconButton(
+                        tooltip: l10n.searchProducts,
+                        onPressed: _showProductSelectionSheet,
+                        icon: Icon(
+                          Icons.search_rounded,
+                          color: muted,
+                          size: 20,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -2072,12 +2055,10 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                 color: AppColors.action(context),
                 borderRadius: BorderRadius.circular(14),
                 child: InkWell(
-                  onTap: () {
-                    BarcodeScannerSheet.show(
-                      context,
-                      onProductScanned: _addScannedProductToOrder,
-                    );
-                  },
+                  onTap: () => BarcodeScannerSheet.show(
+                    context,
+                    onProductScanned: _addScannedProductToOrder,
+                  ),
                   borderRadius: BorderRadius.circular(14),
                   child: const SizedBox(
                     width: 48,
@@ -2092,196 +2073,90 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               ),
             ],
           ),
-          // Products list
-          if (_orderItems.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  vertical: 24,
-                  horizontal: 16,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.scaffold(context),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: AppTheme.green.withValues(alpha: 0.1),
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: AppTheme.green.withValues(alpha: 0.06),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        icon,
-                        size: 32,
-                        color: AppTheme.green.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      emptyHint,
-                      style: const AppTextStyle(
-                        fontFamily: 'Poppins',
-                        color: AppTheme.paletteFF4A5568,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-            )
-          else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(top: 14),
-              itemCount: _orderItems.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                final item = _orderItems[index];
-                return _buildInlineOrderItemRow(item, index);
-              },
-            ),
-          // Stock info
-          if (showStockInfo && _orderItems.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppTheme.blue.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: AppTheme.blue.withValues(alpha: 0.15),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.info_outline, color: AppTheme.blue600, size: 14),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Stock deducted when converted to bill',
-                        style: AppTextStyle(
-                          fontFamily: 'Poppins',
-                          color: AppTheme.blue700,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
         ],
       ),
     );
   }
 
-  /// Product picker tile + round "+" (same control as the purchase screen's
-  /// product card). Tap opens the stock picker; "+" creates a new product.
-  Widget _buildAddProductHero() {
+  /// Same card as billing's Bill Items: numbered lines and a total below.
+  Widget _buildOrderItemsCard() {
     final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
-    final isDark = AppColors.isDark(context);
-    final accent = AppColors.action(context);
-    final hasItems = _orderItems.isNotEmpty;
-    return Row(
-      children: [
-        Expanded(
-          child: Material(
-            color: hasItems
-                ? accent.withValues(alpha: isDark ? 0.18 : 0.08)
-                : (isDark ? AppColors.inputFill(context) : AppTheme.grey100),
-            borderRadius: BorderRadius.circular(18),
-            child: InkWell(
-              onTap: _showProductSelectionSheet,
-              borderRadius: BorderRadius.circular(18),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 14, 10, 14),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: isDark ? 0.28 : 0.12),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Icon(
-                        hasItems
-                            ? Icons.shopping_bag_rounded
-                            : Icons.inventory_2_outlined,
-                        color: AppColors.actionBright(context),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            hasItems
-                                ? '${_orderItems.length} • ${MoneyFormat.rupee(_productsTotal)}'
-                                : l10n.selectProduct,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppTextStyle(
-                              fontSize: 15,
-                              fontWeight: hasItems
-                                  ? FontWeight.w700
-                                  : FontWeight.w600,
-                              fontFamily: 'Poppins',
-                              color: hasItems
-                                  ? AppColors.primaryText(context)
-                                  : AppColors.mutedText(context),
-                            ),
-                          ),
-                          Text(
-                            '${_products.length} ${l10n.productsAvailableSuffix}',
-                            style: AppTextStyle(
-                              fontSize: 11,
-                              fontFamily: 'Poppins',
-                              color: AppColors.mutedText(context),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      color: AppColors.mutedText(context),
-                    ),
-                  ],
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: _formCardDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 4, 4),
+            child: _productCardHeading(
+              icon: Icons.receipt_long_outlined,
+              iconColor: AppTheme.toneBlue,
+              iconBackground: AppTheme.paletteFF1A2438,
+              title: l10n.orderItems,
+              subtitle: 'Stock deducted when converted to bill',
+              trailing: IconButton(
+                tooltip: l10n.delete,
+                onPressed: _clearOrderItems,
+                icon: Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppColors.mutedText(context),
+                  size: 22,
                 ),
               ),
             ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Material(
-          color: isDark ? AppColors.card(context) : AppTheme.white,
-          shape: CircleBorder(
-            side: BorderSide(color: accent.withValues(alpha: 0.85), width: 1.4),
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            itemCount: _orderItems.length,
+            separatorBuilder: (_, _) => Divider(
+              height: 1,
+              thickness: 0.5,
+              indent: 12,
+              endIndent: 12,
+              color: AppTheme.grey.withValues(alpha: 0.12),
+            ),
+            itemBuilder: (_, index) =>
+                _buildInlineOrderItemRow(_orderItems[index], index),
           ),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: _showQuickAddProduct,
-            child: SizedBox(
-              width: 48,
-              height: 48,
-              child: Icon(Icons.add, color: AppColors.actionBright(context), size: 22),
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: AppColors.border(context))),
+            ),
+            child: Row(
+              children: [
+                Text(
+                  '${_orderItems.length} ${l10n.items.toLowerCase()}',
+                  style: AppTextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 13,
+                    color: AppColors.secondaryText(context),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${l10n.total}  ${MoneyFormat.rupee(_productsTotal)}',
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primaryText(context),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -2303,10 +2178,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
   }
 
   void _addProductEntityToOrder(ProductEntity product) {
-    final productId = product.serverId ?? product.id.toString();
-    final existingIndex = _orderItems.indexWhere(
-      (item) => item.productId == productId,
-    );
+    final existingIndex = _lineIndexOf(product);
     setState(() {
       if (existingIndex != -1) {
         final existing = _orderItems[existingIndex];
@@ -2328,10 +2200,25 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     GlassyToast.show(context, 'Added: ${product.name}');
   }
 
-  // Inline order item row with quantity stepper (like billing page)
+  /// Order line with the same layout as a bill line.
   Widget _buildInlineOrderItemRow(OrderItem item, int index) {
+    final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
+    final unit = _productOf(item)?.unit?.trim() ?? '';
+    final gst = item.cgstPercent + item.sgstPercent;
+    void setQuantity(int quantity) => setState(
+      () => _orderItems[index] = item.copyWith(quantity: quantity),
+    );
+    Widget tag(String text) => Text(
+      text,
+      style: const AppTextStyle(
+        fontFamily: 'Poppins',
+        fontSize: 11,
+        color: AppTheme.toneAmber,
+        fontWeight: FontWeight.w700,
+      ),
+    );
     return Dismissible(
-      key: Key('${item.productId}_$index'),
+      key: ValueKey(item.id),
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
@@ -2343,265 +2230,148 @@ class _EventOrderScreenState extends State<EventOrderScreen>
           size: 20,
         ),
       ),
-      onDismissed: (_) => _deleteOrderItem(index),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppColors.isDark(context)
-              ? AppColors.inputFill(context)
-              : AppTheme.grey100,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+      onDismissed: (_) => setState(() => _orderItems.removeAt(index)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+        child: Column(
           children: [
-            // Index badge
-            Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                color: AppColors.action(context),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Center(
-                child: Text(
-                  '${index + 1}',
-                  style: const AppTextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.white,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.inputFill(context),
+                    shape: BoxShape.circle,
                   ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            // Product info
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    item.productName,
+                  child: Text(
+                    '${index + 1}',
                     style: AppTextStyle(
                       fontFamily: 'Poppins',
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                      color: AppColors.primaryText(context),
-                      height: 1.2,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  GestureDetector(
-                    onTap: () => _showEditProductDialog(item, index),
-                    child: Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 6,
-                      runSpacing: 2,
-                      children: [
-                        Text(
-                          MoneyFormat.rupee(item.rate),
-                          style: AppTextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.actionBright(context).withValues(alpha: 0.8),
-                          ),
-                        ),
-                        Icon(
-                          Icons.edit_rounded,
-                          size: 10,
-                          color: AppTheme.grey400,
-                        ),
-                        if (item.discountPercent > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 1,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppTheme.orange50,
-                              borderRadius: BorderRadius.circular(3),
-                            ),
-                            child: Text(
-                              '${item.discountPercent.toStringAsFixed(0)}%',
-                              style: AppTextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 9,
-                                color: AppTheme.orange700,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        if (item.cgstPercent > 0 || item.sgstPercent > 0) ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 1,
-                            ),
-                            decoration: BoxDecoration(
-                              color: item.gstApplied
-                                  ? AppTheme.orange50
-                                  : AppTheme.grey100,
-                              borderRadius: BorderRadius.circular(3),
-                            ),
-                            child: Text(
-                              item.gstApplied
-                                  ? 'GST ${(item.cgstPercent + item.sgstPercent).toStringAsFixed(0)}%'
-                                  : AppLocalizations.of(
-                                      LanguageService.instance.currentLanguage,
-                                    ).lineGstOffHint,
-                              style: AppTextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 9,
-                                color: item.gstApplied
-                                    ? AppTheme.orange700
-                                    : AppColors.mutedText(context),
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          SizedBox(
-                            height: 28,
-                            child: FittedBox(
-                              child: Switch(
-                                value: item.gstApplied,
-                                materialTapTargetSize:
-                                    MaterialTapTargetSize.shrinkWrap,
-                                onChanged: (v) {
-                                  setState(() {
-                                    _orderItems[index] = item.copyWith(
-                                      gstApplied: v,
-                                      gstMode: _gstMode == GstMode.noGst
-                                          ? (item.isTaxInclusive
-                                              ? GstMode.includeGst
-                                              : GstMode.excludeGst)
-                                          : _gstMode,
-                                    );
-                                  });
-                                },
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.secondaryText(context),
                     ),
                   ),
-                ],
-              ),
-            ),
-            SizedBox(width: 8),
-            // Quantity stepper
-            Container(
-              height: 30,
-              decoration: BoxDecoration(
-                color: AppColors.scaffold(context),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: AppTheme.grey.withValues(alpha: 0.15),
                 ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Minus button
-                  GestureDetector(
-                    onTap: () {
-                      if (item.quantity > 1) {
-                        setState(() {
-                          _orderItems[index] = item.copyWith(
-                            quantity: item.quantity - 1,
-                          );
-                        });
-                      } else {
-                        _deleteOrderItem(index);
-                      }
-                    },
-                    child: Container(
-                      width: 28,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: AppColors.accentSoft(context, 0.08),
-                        borderRadius: BorderRadius.only(
-                          topLeft: Radius.circular(7),
-                          bottomLeft: Radius.circular(7),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.productName,
+                        style: AppTextStyle(
+                          fontFamily: 'Poppins',
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          color: AppColors.primaryText(context),
+                          height: 1.2,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _showEditProductDialog(item, index),
+                        child: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 6,
+                          runSpacing: 2,
+                          children: [
+                            Text(
+                              '${MoneyFormat.rupee(item.rate)}'
+                              '${unit.isEmpty ? '' : ' / $unit'}',
+                              style: AppTextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.actionBright(context),
+                              ),
+                            ),
+                            Icon(
+                              Icons.edit_outlined,
+                              size: 12,
+                              color: AppColors.mutedText(context),
+                            ),
+                            if (item.discountPercent > 0)
+                              tag('-${Qty.formatDisplay(item.discountPercent)}%'),
+                            if (gst > 0)
+                              tag(
+                                item.gstApplied
+                                    ? 'GST ${Qty.formatDisplay(gst)}%'
+                                    : l10n.lineGstOffHint,
+                              ),
+                          ],
                         ),
                       ),
-                      child: Icon(
-                        Icons.remove,
-                        size: 14,
-                        color: AppColors.accent(context),
-                      ),
-                    ),
+                    ],
                   ),
-                  // Quantity display
-                  Container(
-                    width: 36,
-                    alignment: Alignment.center,
+                ),
+                const SizedBox(width: 8),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 120),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
                     child: Text(
-                      '${item.quantity}',
+                      MoneyFormat.rupee(item.total),
                       style: AppTextStyle(
                         fontFamily: 'Poppins',
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
                         color: AppColors.primaryText(context),
                       ),
                     ),
                   ),
-                  // Plus button
-                  GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _orderItems[index] = item.copyWith(
-                          quantity: item.quantity + 1,
-                        );
-                      });
-                    },
-                    child: Container(
-                      width: 28,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: AppColors.accentSoft(context, 0.08),
-                        borderRadius: BorderRadius.only(
-                          topRight: Radius.circular(7),
-                          bottomRight: Radius.circular(7),
-                        ),
-                      ),
-                      child: Icon(
-                        Icons.add,
-                        size: 14,
-                        color: AppColors.accent(context),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(width: 8),
-            // Line total — no fixed 55px (overflowed on GST rows)
-            Flexible(
-              flex: 0,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 48, maxWidth: 88),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    MoneyFormat.rupee(item.total),
-                    textAlign: TextAlign.right,
-                    maxLines: 1,
-                    style: AppTextStyle(
-                      fontFamily: 'Poppins',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                      color: AppColors.accent(context),
-                    ),
-                  ),
                 ),
-              ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                if (gst > 0)
+                  SizedBox(
+                    height: 28,
+                    child: FittedBox(
+                      child: Switch(
+                        value: item.gstApplied,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        onChanged: (v) => setState(() {
+                          _orderItems[index] = item.copyWith(
+                            gstApplied: v,
+                            gstMode: _gstMode == GstMode.noGst
+                                ? (item.isTaxInclusive
+                                      ? GstMode.includeGst
+                                      : GstMode.excludeGst)
+                                : _gstMode,
+                          );
+                        }),
+                      ),
+                    ),
+                  ),
+                const Spacer(),
+                _roundStepButton(
+                  icon: Icons.remove,
+                  filled: false,
+                  onTap: () => item.quantity > 1
+                      ? setQuantity(item.quantity - 1)
+                      : setState(() => _orderItems.removeAt(index)),
+                ),
+                OrderQuantityField(
+                  key: ValueKey('qty_${item.id}'),
+                  quantity: item.quantity,
+                  unit: unit,
+                  onChanged: setQuantity,
+                ),
+                _roundStepButton(
+                  icon: Icons.add,
+                  filled: true,
+                  onTap: () => setQuantity(item.quantity + 1),
+                ),
+              ],
             ),
           ],
         ),
@@ -2609,14 +2379,37 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     );
   }
 
+  Widget _roundStepButton({
+    required IconData icon,
+    required bool filled,
+    required VoidCallback onTap,
+  }) => InkWell(
+    onTap: onTap,
+    customBorder: const CircleBorder(),
+    child: Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: filled ? AppColors.action(context) : null,
+        border: filled ? null : Border.all(color: AppColors.border(context)),
+      ),
+      child: Icon(
+        icon,
+        size: 16,
+        color: filled ? AppTheme.white : AppColors.primaryText(context),
+      ),
+    ),
+  );
+
   Widget _buildEventChargesSection() {
     return _buildSectionCard(
-      title: 'Event Charges',
+      title: 'Order Charges',
       icon: Icons.event_note,
       accentColor: AppTheme.purple,
       child: _buildTextField(
         controller: _eventChargesController,
-        label: 'Additional Event Charges',
+        label: 'Additional Order Charges',
         icon: Icons.currency_rupee,
         keyboardType: TextInputType.number,
         onChanged: (_) => setState(() {}),
@@ -3021,10 +2814,10 @@ class _EventOrderScreenState extends State<EventOrderScreen>
       parts.add('Products ${MoneyFormat.rupee(_productsTotal)}');
     }
     if (_orderType == OrderType.event && _subEventsTotal > 0) {
-      parts.add('Sub-events ${MoneyFormat.rupee(_subEventsTotal)}');
+      parts.add('Schedule ${MoneyFormat.rupee(_subEventsTotal)}');
     }
     if (_orderType == OrderType.event && _eventCharges > 0) {
-      parts.add('Event ${MoneyFormat.rupee(_eventCharges)}');
+      parts.add('Order charges ${MoneyFormat.rupee(_eventCharges)}');
     }
     if (_serviceChargesTotal > 0) {
       parts.add('Charges ${MoneyFormat.rupee(_serviceChargesTotal)}');
@@ -3389,7 +3182,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
               borderRadius: BorderRadius.circular(20),
             ),
             title: Text(
-              editIndex != null ? 'Edit Sub-Event' : 'Add Sub-Event',
+              editIndex != null ? 'Edit Schedule Item' : 'Add Schedule Item',
               style: AppTextStyle(
                 fontFamily: 'Poppins',
                 color: AppColors.primaryText(context),
@@ -3407,12 +3200,12 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                       color: AppColors.primaryText(context),
                     ),
                     decoration: InputDecoration(
-                      labelText: 'Event Name *',
+                      labelText: 'Name *',
                       labelStyle: AppTextStyle(
                         fontFamily: 'Poppins',
                         color: AppColors.mutedText(context),
                       ),
-                      hintText: 'e.g., Haldi, Sangeet, Reception',
+                      hintText: 'e.g., Setup, Delivery, Pickup',
                       hintStyle: AppTextStyle(
                         fontFamily: 'Poppins',
                         color: AppColors.mutedText(context),
@@ -3642,7 +3435,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
                       double.tryParse(chargesController.text) ?? 0.0;
 
                   if (name.isEmpty) {
-                    GlassyToast.show(context, 'Please enter event name', kind: GlassyToastKind.warning);
+                    GlassyToast.show(context, 'Please enter a name', kind: GlassyToastKind.warning);
                     return;
                   }
 
@@ -3895,7 +3688,7 @@ class _EventOrderScreenState extends State<EventOrderScreen>
         backgroundColor: AppColors.card(context),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
-          'Delete Sub-Event?',
+          'Delete Schedule Item?',
           style: AppTextStyle(
             fontFamily: 'Poppins',
             color: AppColors.primaryText(context),
@@ -3943,33 +3736,82 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     );
   }
 
-  void _showEditProductDialog(OrderItem item, int index) {
-    _showProductDialog(item: item, editIndex: index);
+  Future<void> _showEditProductDialog(OrderItem item, int index) async {
+    final line = await showOrderQuantityDialog(
+      context: context,
+      l10n: AppLocalizations.of(LanguageService.instance.currentLanguage),
+      productName: item.productName,
+      product: _productOf(item),
+      existing: _lineInputOf(item),
+    );
+    if (line != null && mounted) _applyLine(index, line);
   }
 
-  // Show product selection sheet with tabs: Search, Code, Barcode
+  void _applyLine(int index, OrderLineInput line) => setState(() {
+    if (line.quantity <= 0) {
+      _orderItems.removeAt(index);
+    } else {
+      _orderItems[index] = _orderItems[index].copyWith(
+        quantity: line.quantity,
+        rate: line.rate,
+        discountPercent: line.discount,
+      );
+    }
+  });
+
+  OrderLineInput _lineInputOf(OrderItem item) => (
+    quantity: item.quantity,
+    rate: item.rate,
+    discount: item.discountPercent,
+  );
+
+  /// Matches the server id, the local id and the plain id of older lines.
+  bool _isProduct(String itemProductId, ProductEntity product) =>
+      itemProductId.isNotEmpty &&
+      (itemProductId == product.serverId ||
+          itemProductId == 'local_${product.id}' ||
+          itemProductId == '${product.id}');
+
+  int _lineIndexOf(ProductEntity product) =>
+      _orderItems.indexWhere((item) => _isProduct(item.productId, product));
+
+  ProductEntity? _productOf(OrderItem item) {
+    for (final p in _products) {
+      if (_isProduct(item.productId, p)) return p;
+    }
+    return null;
+  }
+
+  // Same Add Items drawer as billing; stays open to add several products.
   void _showProductSelectionSheet() {
     showAppBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppTheme.transparent,
-      builder: (context) => _ProductSelectionSheet(
+      builder: (context) => OrderAddItemsSheet(
         products: _products,
-        productByIndexNo: _productByIndexNo,
-        onProductSelected: (product, quantity, rate, discount) {
-          setState(() {
-            _orderItems.add(
-              _orderItemFromEntity(
-                entity: product,
-                quantity: quantity,
-                rate: rate,
-                discountPercent: discount,
+        billCounts: _productBillCounts,
+        l10n: AppLocalizations.of(LanguageService.instance.currentLanguage),
+        lineOf: (product) {
+          final index = _lineIndexOf(product);
+          return index == -1 ? null : _lineInputOf(_orderItems[index]);
+        },
+        onLineChanged: (product, line) {
+          final index = _lineIndexOf(product);
+          if (index != -1) {
+            _applyLine(index, line);
+          } else if (line.quantity > 0) {
+            setState(
+              () => _orderItems.add(
+                _orderItemFromEntity(
+                  entity: product,
+                  quantity: line.quantity,
+                  rate: line.rate,
+                  discountPercent: line.discount,
+                ),
               ),
             );
-          });
-        },
-        onBarcodeScanned: (productData) {
-          _addScannedProductToOrder(productData);
+          }
         },
         onAddNew: () {
           Navigator.pop(context);
@@ -3988,17 +3830,16 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     // Prefer full product entity so GST/HSN rates are not dropped.
     ProductEntity? matched;
     for (final p in _products) {
-      final id = p.serverId ?? 'local_${p.id}';
-      if (id == productId || 'local_${p.id}' == productId) {
+      if (_isProduct(productId, p)) {
         matched = p;
         break;
       }
     }
 
     // Check if product already exists in order
-    final existingIndex = _orderItems.indexWhere(
-      (item) => item.productId == productId,
-    );
+    final existingIndex = matched != null
+        ? _lineIndexOf(matched)
+        : _orderItems.indexWhere((item) => item.productId == productId);
 
     setState(() {
       if (existingIndex != -1) {
@@ -4039,460 +3880,77 @@ class _EventOrderScreenState extends State<EventOrderScreen>
     GlassyToast.show(context, 'Added: $productName');
   }
 
+  /// Product by code number, or by its barcode (USB scanners type it here).
+  ProductEntity? _productByCode(String text) {
+    final code = int.tryParse(text);
+    final byNumber = code == null ? null : _productByIndexNo[code];
+    if (byNumber != null) return byNumber;
+    for (final p in _products) {
+      if (p.barcode?.trim() == text) return p;
+    }
+    return null;
+  }
+
   // Called when product code field changes - auto-submit on valid code
   void _onProductCodeChanged() {
     final codeText = _productCodeController.text.trim();
-    if (codeText.isEmpty) return;
-
-    // If code is a valid number and exists in product map, auto-add
-    final code = int.tryParse(codeText);
-    if (code != null && _productByIndexNo.containsKey(code)) {
-      // Small delay to allow user to type more if needed
-      Future.delayed(const Duration(milliseconds: 300), () {
-        if (_productCodeController.text.trim() == codeText) {
-          _lookupProductByCode();
-        }
-      });
-    }
+    if (codeText.isEmpty || _productByCode(codeText) == null) return;
+    // Small delay to allow user to type more if needed
+    Future.delayed(const Duration(milliseconds: 300), () {
+      if (mounted && _productCodeController.text.trim() == codeText) {
+        _lookupProductByCode();
+      }
+    });
   }
 
-  // Lookup product by code (index number) and add to order
+  // Lookup product by code and add to order
   void _lookupProductByCode() {
     final codeText = _productCodeController.text.trim();
     if (codeText.isEmpty) return;
-
-    final code = int.tryParse(codeText);
-    if (code == null) {
-      GlassyToast.show(context, 'Invalid product code', kind: GlassyToastKind.warning);
-      _productCodeController.clear();
-      return;
-    }
-
-    final product = _productByIndexNo[code];
-    if (product == null) {
-      GlassyToast.show(context, 'Product #$code not found', kind: GlassyToastKind.warning);
-      _productCodeController.clear();
-      return;
-    }
-
-    // Check if product already exists in order
-    final existingIndex = _orderItems.indexWhere(
-      (item) => item.productId == (product.serverId ?? product.id.toString()),
-    );
-
-    setState(() {
-      if (existingIndex != -1) {
-        // Increment quantity
-        final existing = _orderItems[existingIndex];
-        _orderItems[existingIndex] = existing.copyWith(
-          quantity: existing.quantity + 1,
-        );
-      } else {
-        // Add new item
-        _orderItems.add(
-          _orderItemFromEntity(
-            entity: product,
-            quantity: 1,
-            rate: product.salesPrice,
-            discountPercent: 0,
-          ),
-        );
-      }
-    });
-
+    final product = _productByCode(codeText);
     _productCodeController.clear();
-    HapticFeedback.mediumImpact();
-
-    // Show feedback
-    GlassyToast.dismiss();
-    GlassyToast.show(context, 'Added: ${product.name}');
-  }
-
-  void _showProductDialog({OrderItem? item, int? editIndex}) {
-    ProductEntity? selectedProduct;
-    final quantityController = TextEditingController(
-      text: item?.quantity.toString() ?? '1',
-    );
-    final rateController = TextEditingController(
-      text: item != null ? MoneyFormat.amount(item.rate) : '',
-    );
-    final discountController = TextEditingController(
-      text: item?.discountPercent.toString() ?? '0',
-    );
-    String searchQuery = '';
-
-    // If editing, find the product
-    if (item != null) {
-      for (final p in _products) {
-        if (p.serverId == item.productId || p.id.toString() == item.productId) {
-          selectedProduct = p;
-          break;
-        }
-      }
+    if (product == null) {
+      GlassyToast.show(
+        context,
+        'Product #$codeText not found',
+        kind: GlassyToastKind.warning,
+      );
+      return;
     }
-
-    showDialog(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) {
-          final filteredProducts = searchQuery.isEmpty
-              ? _products
-              : _products
-                    .where(
-                      (p) =>
-                          p.name.toLowerCase().contains(
-                            searchQuery.toLowerCase(),
-                          ) ||
-                          p.indexNo.toString().contains(searchQuery),
-                    )
-                    .toList();
-
-          return AlertDialog(
-            backgroundColor: AppColors.card(context),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            title: Text(
-              editIndex != null ? 'Edit Product' : 'Add Product',
-              style: AppTextStyle(
-                fontFamily: 'Poppins',
-                color: AppColors.primaryText(context),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            content: SizedBox(
-              width: double.maxFinite,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Product search
-                    if (editIndex == null) ...[
-                      TextField(
-                        onChanged: (value) {
-                          setDialogState(() => searchQuery = value);
-                        },
-                        style: AppTextStyle(
-                          fontFamily: 'Poppins',
-                          color: AppColors.primaryText(context),
-                        ),
-                        decoration: InputDecoration(
-                          labelText: 'Search Product',
-                          labelStyle: AppTextStyle(
-                            fontFamily: 'Poppins',
-                            color: AppColors.mutedText(context),
-                          ),
-                          prefixIcon: Icon(
-                            Icons.search,
-                            color: AppColors.mutedText(context),
-                          ),
-                          filled: true,
-                          fillColor: AppColors.scaffold(context),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide.none,
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: 8),
-                      // Product list
-                      Container(
-                        height: 150,
-                        decoration: BoxDecoration(
-                          color: AppColors.scaffold(context),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: ListView.builder(
-                          shrinkWrap: true,
-                          itemCount: filteredProducts.length,
-                          itemBuilder: (context, index) {
-                            final product = filteredProducts[index];
-                            final isSelected =
-                                selectedProduct?.id == product.id;
-                            return ListTile(
-                              dense: true,
-                              selected: isSelected,
-                              selectedTileColor: AppColors.action(
-                                context,
-                              ).withValues(alpha: 0.1),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              title: Text(
-                                product.name,
-                                style: AppTextStyle(
-                                  fontFamily: 'Poppins',
-                                  color: isSelected
-                                      ? AppColors.actionBright(context)
-                                      : AppColors.primaryText(context),
-                                  fontWeight: isSelected
-                                      ? FontWeight.w600
-                                      : FontWeight.normal,
-                                ),
-                              ),
-                              subtitle: Text(
-                                '${MoneyFormat.amount(product.salesPrice)} | Stock: ${product.currentStock}',
-                                style: AppTextStyle(
-                                  fontFamily: 'Poppins',
-                                  color: AppColors.mutedText(context),
-                                  fontSize: 12,
-                                ),
-                              ),
-                              onTap: () {
-                                setDialogState(() {
-                                  selectedProduct = product;
-                                  rateController.text =
-                                      MoneyFormat.amount(product.salesPrice);
-                                });
-                              },
-                            );
-                          },
-                        ),
-                      ),
-                      SizedBox(height: 12),
-                    ],
-                    // Selected product info (for editing)
-                    if (editIndex != null && item != null)
-                      Container(
-                        padding: EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppColors.accentSoft(context, 0.1),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.inventory,
-                              color: AppColors.accent(context),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                item.productName,
-                                style: AppTextStyle(
-                                  fontFamily: 'Poppins',
-                                  color: AppColors.primaryText(context),
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    const SizedBox(height: 12),
-                    // Quantity
-                    TextField(
-                      controller: quantityController,
-                      keyboardType: TextInputType.number,
-                      style: AppTextStyle(
-                        fontFamily: 'Poppins',
-                        color: AppColors.primaryText(context),
-                      ),
-                      decoration: InputDecoration(
-                        labelText: 'Quantity *',
-                        labelStyle: AppTextStyle(
-                          fontFamily: 'Poppins',
-                          color: AppColors.mutedText(context),
-                        ),
-                        filled: true,
-                        fillColor: AppColors.scaffold(context),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    // Rate
-                    TextField(
-                      controller: rateController,
-                      keyboardType: TextInputType.number,
-                      style: AppTextStyle(
-                        fontFamily: 'Poppins',
-                        color: AppColors.primaryText(context),
-                      ),
-                      decoration: InputDecoration(
-                        labelText: 'Rate *',
-                        labelStyle: AppTextStyle(
-                          fontFamily: 'Poppins',
-                          color: AppColors.mutedText(context),
-                        ),
-                        prefixText: '₹ ',
-                        prefixStyle: AppTextStyle(
-                          fontFamily: 'Poppins',
-                          color: AppColors.mutedText(context),
-                        ),
-                        filled: true,
-                        fillColor: AppColors.scaffold(context),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    // Discount
-                    TextField(
-                      controller: discountController,
-                      keyboardType: TextInputType.number,
-                      style: AppTextStyle(
-                        fontFamily: 'Poppins',
-                        color: AppColors.primaryText(context),
-                      ),
-                      decoration: InputDecoration(
-                        labelText: 'Discount %',
-                        labelStyle: AppTextStyle(
-                          fontFamily: 'Poppins',
-                          color: AppColors.mutedText(context),
-                        ),
-                        suffixText: '%',
-                        suffixStyle: AppTextStyle(
-                          fontFamily: 'Poppins',
-                          color: AppColors.mutedText(context),
-                        ),
-                        filled: true,
-                        fillColor: AppColors.scaffold(context),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(
-                  'Cancel',
-                  style: AppTextStyle(
-                    fontFamily: 'Poppins',
-                    color: AppColors.mutedText(context),
-                  ),
-                ),
-              ),
-              ElevatedButton(
-                onPressed: () {
-                  if (editIndex == null && selectedProduct == null) {
-                    GlassyToast.show(context, 'Please select a product', kind: GlassyToastKind.warning);
-                    return;
-                  }
-
-                  final quantity = int.tryParse(quantityController.text) ?? 1;
-                  final rate = double.tryParse(rateController.text) ?? 0.0;
-                  final discount =
-                      double.tryParse(discountController.text) ?? 0.0;
-
-                  if (rate <= 0) {
-                    GlassyToast.show(context, 'Please enter valid rate', kind: GlassyToastKind.warning);
-                    return;
-                  }
-
-                  OrderItem newItem;
-                  if (editIndex != null && item != null) {
-                    // Update existing item - copyWith handles recalculations
-                    newItem = item.copyWith(
-                      quantity: quantity,
-                      rate: rate,
-                      discountPercent: discount,
-                    );
-                  } else {
-                    // Create new item from product
-                    newItem = _orderItemFromEntity(
-                      entity: selectedProduct!,
-                      quantity: quantity,
-                      rate: rate,
-                      discountPercent: discount,
-                    );
-                  }
-
-                  setState(() {
-                    if (editIndex != null) {
-                      _orderItems[editIndex] = newItem;
-                    } else {
-                      _orderItems.add(newItem);
-                    }
-                  });
-                  Navigator.pop(context);
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.action(context),
-                  foregroundColor: AppTheme.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: Text(
-                  editIndex != null ? 'Update' : 'Add',
-                  style: AppTextStyle(
-                    fontFamily: 'Poppins',
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
+    HapticFeedback.mediumImpact();
+    _addProductEntityToOrder(product);
   }
 
-  void _deleteOrderItem(int index) {
-    showDialog(
+  Future<void> _clearOrderItems() async {
+    final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
+    final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.card(context),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
-          'Delete Product?',
+          '${l10n.delete} ${_orderItems.length} ${l10n.items.toLowerCase()}?',
           style: AppTextStyle(
             fontFamily: 'Poppins',
+            fontSize: 16,
             color: AppColors.primaryText(context),
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        content: Text(
-          'Are you sure you want to remove "${_orderItems[index].productName}"?',
-          style: AppTextStyle(
-            fontFamily: 'Poppins',
-            color: AppColors.secondaryText(context),
+            fontWeight: FontWeight.w700,
           ),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              'Cancel',
-              style: AppTextStyle(fontFamily: 'Poppins', color: AppColors.mutedText(context)),
-            ),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.cancel),
           ),
-          ElevatedButton(
-            onPressed: () {
-              setState(() => _orderItems.removeAt(index));
-              Navigator.pop(context);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.red,
-              foregroundColor: AppTheme.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: const Text(
-              'Delete',
-              style: AppTextStyle(
-                fontFamily: 'Poppins',
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: AppTheme.red700),
+            child: Text(l10n.delete),
           ),
         ],
       ),
     );
+    if (confirmed == true && mounted) setState(() => _orderItems.clear());
   }
 
   Future<void> _viewPaymentQr() async {
@@ -4827,636 +4285,6 @@ class _CustomerPickerSheetState extends State<_CustomerPickerSheet> {
 }
 
 // Product Selection Sheet - Billing page style
-class _ProductSelectionSheet extends StatefulWidget {
-  final List<ProductEntity> products;
-  final Map<int, ProductEntity> productByIndexNo;
-  final Function(
-    ProductEntity product,
-    int quantity,
-    double rate,
-    double discount,
-  )
-  onProductSelected;
-  final Function(Map<String, dynamic> productData) onBarcodeScanned;
-  final VoidCallback onAddNew;
-
-  const _ProductSelectionSheet({
-    required this.products,
-    required this.productByIndexNo,
-    required this.onProductSelected,
-    required this.onBarcodeScanned,
-    required this.onAddNew,
-  });
-
-  @override
-  State<_ProductSelectionSheet> createState() => _ProductSelectionSheetState();
-}
-
-class _ProductSelectionSheetState extends State<_ProductSelectionSheet> {
-  final _searchController = TextEditingController();
-  final _codeController = TextEditingController();
-  final _codeFocusNode = FocusNode();
-  final _quantityController = TextEditingController(text: '1');
-  final _rateController = TextEditingController();
-  final _discountController = TextEditingController(text: '0');
-
-  late final AppLocalizations _l = AppLocalizations.of(
-    LanguageService.instance.currentLanguage,
-  );
-
-  ProductEntity? _selectedProduct;
-  String _searchQuery = '';
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    _codeController.dispose();
-    _codeFocusNode.dispose();
-    _quantityController.dispose();
-    _rateController.dispose();
-    _discountController.dispose();
-    super.dispose();
-  }
-
-  void _selectProduct(ProductEntity product) {
-    setState(() {
-      _selectedProduct = product;
-      _rateController.text = MoneyFormat.amount(product.salesPrice);
-    });
-    // Show snackbar feedback
-    GlassyToast.dismiss();
-    GlassyToast.show(context, 'Selected: ${product.name}');
-  }
-
-  void _lookupByCode() {
-    final codeText = _codeController.text.trim();
-    if (codeText.isEmpty) return;
-
-    final code = int.tryParse(codeText);
-    if (code == null) {
-      GlassyToast.show(context, 'Invalid code', kind: GlassyToastKind.warning);
-      _codeController.clear();
-      return;
-    }
-
-    final product = widget.productByIndexNo[code];
-    if (product == null) {
-      GlassyToast.show(context, 'Product not found #$code', kind: GlassyToastKind.warning);
-      _codeController.clear();
-      return;
-    }
-
-    _selectProduct(product);
-    _codeController.clear();
-    HapticFeedback.mediumImpact();
-  }
-
-  void _openBarcodeScanner() {
-    Navigator.pop(context);
-    BarcodeScannerSheet.show(
-      context,
-      onProductScanned: widget.onBarcodeScanned,
-    );
-  }
-
-  void _addProduct() {
-    if (_selectedProduct == null) {
-      GlassyToast.show(context, 'Please select a product', kind: GlassyToastKind.warning);
-      return;
-    }
-
-    final quantity = int.tryParse(_quantityController.text) ?? 1;
-    final rate = double.tryParse(_rateController.text) ?? 0.0;
-    final discount = double.tryParse(_discountController.text) ?? 0.0;
-
-    if (rate <= 0) {
-      GlassyToast.show(context, 'Please enter valid rate', kind: GlassyToastKind.warning);
-      return;
-    }
-
-    widget.onProductSelected(_selectedProduct!, quantity, rate, discount);
-    Navigator.pop(context);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final filteredProducts = _searchQuery.isEmpty
-        ? widget.products
-        : widget.products
-              .where(
-                (p) =>
-                    p.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-                    p.indexNo.toString().contains(_searchQuery),
-              )
-              .toList();
-
-    return GlassDraggableSheet(
-      initialChildSize: 0.85,
-      minChildSize: 0.5,
-      maxChildSize: 0.95,
-      builder: (_, controller) => ColoredBox(
-        color: AppColors.scaffold(context),
-        child: Column(
-        children: [
-          AppFormSheetHeader(
-            icon: Icons.add_shopping_cart_rounded,
-            title: _l.selectProduct,
-            subtitle:
-                '${widget.products.length} ${_l.productsAvailableSuffix}',
-            trailing: Material(
-              color: AppTheme.white.withValues(alpha: 0.16),
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: widget.onAddNew,
-                child: const SizedBox(
-                  width: 40,
-                  height: 40,
-                  child: Icon(Icons.add, color: AppTheme.white, size: 20),
-                ),
-              ),
-            ),
-          ),
-          // Combined search bar (like billing page)
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.scaffold(context),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.accentSoft(context, 0.2)),
-              ),
-              child: Row(
-                children: [
-                  // Flash icon for quick add
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [AppTheme.amber700, AppTheme.amber600],
-                      ),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: const Icon(
-                      Icons.flash_on_rounded,
-                      color: AppTheme.white,
-                      size: 14,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  // Code input field
-                  Expanded(
-                    child: TextField(
-                      controller: _codeController,
-                      focusNode: _codeFocusNode,
-                      keyboardType: TextInputType.number,
-                      style: const AppTextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'Enter product code',
-                        hintStyle: TextStyle(
-                          color: AppColors.mutedText(context),
-                          fontWeight: FontWeight.w400,
-                          fontSize: 13,
-                        ),
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                      onSubmitted: (_) => _lookupByCode(),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  // Search button - scrolls to search section
-                  GestureDetector(
-                    onTap: () {
-                      // Focus on search and trigger keyboard
-                      _codeController.clear();
-                      FocusScope.of(context).requestFocus(FocusNode());
-                      Future.delayed(Duration(milliseconds: 100), () {
-                        _searchController
-                            .selection = TextSelection.fromPosition(
-                          TextPosition(offset: _searchController.text.length),
-                        );
-                      });
-                    },
-                    child: Container(
-                      padding: EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        color: AppColors.accentSoft(context, 0.1),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Icon(
-                        Icons.search_rounded,
-                        color: AppColors.accent(context),
-                        size: 18,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  // Barcode scan button
-                  GestureDetector(
-                    onTap: _openBarcodeScanner,
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: AppColors.headerGradient(context),
-                        ),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Icon(
-                        Icons.barcode_reader,
-                        color: AppTheme.white,
-                        size: 18,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          SizedBox(height: 12),
-          // Search field
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.chipFill(context),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: TextField(
-                controller: _searchController,
-                onChanged: (value) => setState(() => _searchQuery = value),
-                style: AppTextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 14,
-                  color: AppColors.primaryText(context),
-                ),
-                decoration: InputDecoration(
-                  hintText: _l.searchByProduct,
-                  hintStyle: AppTextStyle(
-                    color: AppColors.mutedText(context),
-                    fontFamily: 'Poppins',
-                  ),
-                  prefixIcon: Icon(
-                    Icons.search_rounded,
-                    color: AppColors.mutedText(context),
-                  ),
-                  suffixIcon: _searchQuery.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear, size: 20),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _searchQuery = '');
-                          },
-                        )
-                      : null,
-                  border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          // Products list
-          Expanded(
-            child: filteredProducts.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.inventory_2_outlined,
-                          size: 48,
-                          color: AppTheme.grey400,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          _l.noProductsFound,
-                          style: AppTextStyle(
-                            fontFamily: 'Poppins',
-                            color: AppColors.mutedText(context),
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                : ListView.builder(
-                    controller: controller,
-                    padding: EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: filteredProducts.length,
-                    itemBuilder: (context, index) {
-                      final product = filteredProducts[index];
-                      final isSelected = _selectedProduct?.id == product.id;
-
-                      return Container(
-                        margin: EdgeInsets.only(bottom: 8),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? AppColors.action(
-                                  context,
-                                ).withValues(alpha: 0.08)
-                              : AppColors.scaffold(context),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: isSelected
-                                ? AppColors.action(context)
-                                : AppColors.border(context),
-                            width: isSelected ? 1.5 : 1,
-                          ),
-                        ),
-                        child: Material(
-                          color: AppTheme.transparent,
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(14),
-                            onTap: () => _selectProduct(product),
-                            child: Padding(
-                              padding: EdgeInsets.all(12),
-                              child: Row(
-                                children: [
-                                  // Product index badge
-                                  Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.action(context),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        product.indexNo > 0
-                                            ? '${product.indexNo}'
-                                            : '#',
-                                        style: const AppTextStyle(
-                                          color: AppTheme.white,
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 14,
-                                          fontFamily: 'Poppins',
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  // Product details
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          product.name,
-                                          style: const AppTextStyle(
-                                            fontFamily: 'Poppins',
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 14,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        SizedBox(height: 3),
-                                        Row(
-                                          children: [
-                                            Text(
-                                              MoneyFormat.rupee(product.salesPrice),
-                                              style: AppTextStyle(
-                                                fontFamily: 'Poppins',
-                                                fontWeight: FontWeight.w700,
-                                                fontSize: 13,
-                                                color: AppColors.accent(
-                                                  context,
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              'Stock: ${product.currentStock}',
-                                              style: AppTextStyle(
-                                                fontFamily: 'Poppins',
-                                                fontSize: 11,
-                                                color: AppColors.mutedText(context),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  // Selection indicator
-                                  if (isSelected)
-                                    Icon(
-                                      Icons.check_circle,
-                                      color: AppColors.accent(context),
-                                      size: 24,
-                                    )
-                                  else
-                                    Icon(
-                                      Icons.add_circle_outline,
-                                      color: AppTheme.grey400,
-                                      size: 24,
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-          // Selected product and add button
-          if (_selectedProduct != null) _buildSelectedProductSection(),
-        ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSelectedProductSection() {
-    return Container(
-      padding: EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.transparent,
-        border: Border(
-          top: BorderSide(
-            color: AppColors.action(context).withValues(alpha: 0.18),
-          ),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Selected product card
-            Container(
-              padding: EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.accentSoft(context, 0.1),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.accentSoft(context, 0.3)),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.check_circle, color: AppColors.accent(context)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _selectedProduct!.name,
-                          style: AppTextStyle(
-                            fontFamily: 'Poppins',
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primaryText(context),
-                          ),
-                        ),
-                        Text(
-                          MoneyFormat.rupee(
-                            double.tryParse(_rateController.text) ??
-                                _selectedProduct!.salesPrice,
-                          ),
-                          style: AppTextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 12,
-                            color: AppColors.mutedText(context),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => setState(() => _selectedProduct = null),
-                    icon: const Icon(Icons.close, color: AppTheme.grey),
-                    iconSize: 20,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            // Quantity, Rate, Discount row
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _quantityController,
-                    keyboardType: TextInputType.number,
-                    style: AppTextStyle(fontFamily: 'Poppins'),
-                    decoration: InputDecoration(
-                      labelText: 'Qty',
-                      labelStyle: AppTextStyle(
-                        fontFamily: 'Poppins',
-                        color: AppColors.mutedText(context),
-                        fontSize: 12,
-                      ),
-                      filled: true,
-                      fillColor: AppColors.scaffold(context),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  flex: 2,
-                  child: TextField(
-                    controller: _rateController,
-                    keyboardType: TextInputType.number,
-                    style: AppTextStyle(fontFamily: 'Poppins'),
-                    decoration: InputDecoration(
-                      labelText: 'Rate',
-                      labelStyle: AppTextStyle(
-                        fontFamily: 'Poppins',
-                        color: AppColors.mutedText(context),
-                        fontSize: 12,
-                      ),
-                      prefixText: '₹ ',
-                      filled: true,
-                      fillColor: AppColors.scaffold(context),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _discountController,
-                    keyboardType: TextInputType.number,
-                    style: AppTextStyle(fontFamily: 'Poppins'),
-                    decoration: InputDecoration(
-                      labelText: 'Disc%',
-                      labelStyle: AppTextStyle(
-                        fontFamily: 'Poppins',
-                        color: AppColors.mutedText(context),
-                        fontSize: 12,
-                      ),
-                      filled: true,
-                      fillColor: AppColors.scaffold(context),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            // Add button
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: _addProduct,
-                icon: const Icon(Icons.add_shopping_cart),
-                label: Text(
-                  _l.addToOrder,
-                  style: const AppTextStyle(
-                    fontFamily: 'Poppins',
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.action(context),
-                  foregroundColor: AppTheme.white,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _EventServiceChargeDraft {
   final String description;
   final double amount;

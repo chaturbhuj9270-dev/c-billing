@@ -2889,6 +2889,17 @@ class AppLocalizations {
     }
   }
 
+  String get orderItems {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.orderItems;
+      case 'Marathi':
+        return MarathiLocalization.orderItems;
+      default:
+        return EnglishLocalization.orderItems;
+    }
+  }
+
   String get billItems {
     switch (languageCode) {
       case 'Hindi':
@@ -9588,17 +9599,6 @@ class AppLocalizations {
     }
   }
 
-  String get events {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.events;
-      case 'Marathi':
-        return MarathiLocalization.events;
-      default:
-        return EnglishLocalization.events;
-    }
-  }
-
   String get quotations {
     switch (languageCode) {
       case 'Hindi':
@@ -11786,17 +11786,6 @@ class AppLocalizations {
     }
   }
 
-  String get editEvent {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.editEvent;
-      case 'Marathi':
-        return MarathiLocalization.editEvent;
-      default:
-        return EnglishLocalization.editEvent;
-    }
-  }
-
   String get editOrder {
     switch (languageCode) {
       case 'Hindi':
@@ -11808,17 +11797,6 @@ class AppLocalizations {
     }
   }
 
-  String get newEvent {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.newEvent;
-      case 'Marathi':
-        return MarathiLocalization.newEvent;
-      default:
-        return EnglishLocalization.newEvent;
-    }
-  }
-
   String get newOrder {
     switch (languageCode) {
       case 'Hindi':
@@ -11827,39 +11805,6 @@ class AppLocalizations {
         return MarathiLocalization.newOrder;
       default:
         return EnglishLocalization.newOrder;
-    }
-  }
-
-  String get event {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.event;
-      case 'Marathi':
-        return MarathiLocalization.event;
-      default:
-        return EnglishLocalization.event;
-    }
-  }
-
-  String get eventBooking {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.eventBooking;
-      case 'Marathi':
-        return MarathiLocalization.eventBooking;
-      default:
-        return EnglishLocalization.eventBooking;
-    }
-  }
-
-  String get eventBookings {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.eventBookings;
-      case 'Marathi':
-        return MarathiLocalization.eventBookings;
-      default:
-        return EnglishLocalization.eventBookings;
     }
   }
 
@@ -11896,17 +11841,6 @@ class AppLocalizations {
     }
   }
 
-  String get eventDetails {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.eventDetails;
-      case 'Marathi':
-        return MarathiLocalization.eventDetails;
-      default:
-        return EnglishLocalization.eventDetails;
-    }
-  }
-
   String get orderDetails {
     switch (languageCode) {
       case 'Hindi':
@@ -11915,17 +11849,6 @@ class AppLocalizations {
         return MarathiLocalization.orderDetails;
       default:
         return EnglishLocalization.orderDetails;
-    }
-  }
-
-  String get eventName {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.eventName;
-      case 'Marathi':
-        return MarathiLocalization.eventName;
-      default:
-        return EnglishLocalization.eventName;
     }
   }
 
@@ -12028,50 +11951,6 @@ class AppLocalizations {
     }
   }
 
-  String get eventsAndOrders {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.eventsAndOrders;
-      case 'Marathi':
-        return MarathiLocalization.eventsAndOrders;
-      default:
-        return EnglishLocalization.eventsAndOrders;
-    }
-  }
-
-  String get salesOrders {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.salesOrders;
-      case 'Marathi':
-        return MarathiLocalization.salesOrders;
-      default:
-        return EnglishLocalization.salesOrders;
-    }
-  }
-
-  String get manageYourEvents {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.manageYourEvents;
-      case 'Marathi':
-        return MarathiLocalization.manageYourEvents;
-      default:
-        return EnglishLocalization.manageYourEvents;
-    }
-  }
-
-  String get manageYourOrders {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.manageYourOrders;
-      case 'Marathi':
-        return MarathiLocalization.manageYourOrders;
-      default:
-        return EnglishLocalization.manageYourOrders;
-    }
-  }
-
   String get manageYourEventsAndOrders {
     switch (languageCode) {
       case 'Hindi':
@@ -12113,28 +11992,6 @@ class AppLocalizations {
         return MarathiLocalization.clearStatus;
       default:
         return EnglishLocalization.clearStatus;
-    }
-  }
-
-  String get noEventsFound {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.noEventsFound;
-      case 'Marathi':
-        return MarathiLocalization.noEventsFound;
-      default:
-        return EnglishLocalization.noEventsFound;
-    }
-  }
-
-  String get noSalesOrdersFound {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.noSalesOrdersFound;
-      case 'Marathi':
-        return MarathiLocalization.noSalesOrdersFound;
-      default:
-        return EnglishLocalization.noSalesOrdersFound;
     }
   }
 
@@ -12248,17 +12105,6 @@ class AppLocalizations {
     }
   }
 
-  String get subEventsCount {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.subEventsCount;
-      case 'Marathi':
-        return MarathiLocalization.subEventsCount;
-      default:
-        return EnglishLocalization.subEventsCount;
-    }
-  }
-
   String get productsCount {
     switch (languageCode) {
       case 'Hindi':
@@ -12267,116 +12113,6 @@ class AppLocalizations {
         return MarathiLocalization.productsCount;
       default:
         return EnglishLocalization.productsCount;
-    }
-  }
-
-  String get displayMode {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.displayMode;
-      case 'Marathi':
-        return MarathiLocalization.displayMode;
-      default:
-        return EnglishLocalization.displayMode;
-    }
-  }
-
-  String get showEvents {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.showEvents;
-      case 'Marathi':
-        return MarathiLocalization.showEvents;
-      default:
-        return EnglishLocalization.showEvents;
-    }
-  }
-
-  String get eventModeActive {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.eventModeActive;
-      case 'Marathi':
-        return MarathiLocalization.eventModeActive;
-      default:
-        return EnglishLocalization.eventModeActive;
-    }
-  }
-
-  String get orderModeActive {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.orderModeActive;
-      case 'Marathi':
-        return MarathiLocalization.orderModeActive;
-      default:
-        return EnglishLocalization.orderModeActive;
-    }
-  }
-
-  String get eventModeTitle {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.eventModeTitle;
-      case 'Marathi':
-        return MarathiLocalization.eventModeTitle;
-      default:
-        return EnglishLocalization.eventModeTitle;
-    }
-  }
-
-  String get orderModeTitle {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.orderModeTitle;
-      case 'Marathi':
-        return MarathiLocalization.orderModeTitle;
-      default:
-        return EnglishLocalization.orderModeTitle;
-    }
-  }
-
-  String get eventModeDescription {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.eventModeDescription;
-      case 'Marathi':
-        return MarathiLocalization.eventModeDescription;
-      default:
-        return EnglishLocalization.eventModeDescription;
-    }
-  }
-
-  String get orderModeDescription {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.orderModeDescription;
-      case 'Marathi':
-        return MarathiLocalization.orderModeDescription;
-      default:
-        return EnglishLocalization.orderModeDescription;
-    }
-  }
-
-  String get howItWorks {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.howItWorks;
-      case 'Marathi':
-        return MarathiLocalization.howItWorks;
-      default:
-        return EnglishLocalization.howItWorks;
-    }
-  }
-
-  String get settingsDescription {
-    switch (languageCode) {
-      case 'Hindi':
-        return HindiLocalization.settingsDescription;
-      case 'Marathi':
-        return MarathiLocalization.settingsDescription;
-      default:
-        return EnglishLocalization.settingsDescription;
     }
   }
 

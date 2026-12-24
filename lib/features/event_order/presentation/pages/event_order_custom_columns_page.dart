@@ -6,7 +6,8 @@ import 'package:c_billing/common_widgets/app_tab_bar.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 
-// Settings page for managing custom columns for Events and Sub-Events
+// Custom fields of orders. Schedule fields (made for older bookings) are
+// offered only to shops that already have some.
 class EventOrderCustomColumnsPage extends StatefulWidget {
   const EventOrderCustomColumnsPage({super.key});
 
@@ -19,11 +20,16 @@ class _EventOrderCustomColumnsPageState
     extends State<EventOrderCustomColumnsPage>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
+  late final bool _hasScheduleFields =
+      EventOrderSettingsService.instance.subEventColumns.isNotEmpty;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(
+      length: _hasScheduleFields ? 2 : 1,
+      vsync: this,
+    );
   }
 
   @override
@@ -41,13 +47,14 @@ class _EventOrderCustomColumnsPageState
         child: Column(
           children: [
             _buildHeader(),
-            _buildTabBar(),
+            if (_hasScheduleFields) _buildTabBar(),
             Expanded(
               child: TabBarView(
                 controller: _tabController,
                 children: [
                   _buildColumnsList(EventColumnTarget.event),
-                  _buildColumnsList(EventColumnTarget.subEvent),
+                  if (_hasScheduleFields)
+                    _buildColumnsList(EventColumnTarget.subEvent),
                 ],
               ),
             ),
@@ -73,7 +80,7 @@ class _EventOrderCustomColumnsPageState
   Widget _buildHeader() {
     return const AppTopBar(
       title: 'Custom Columns',
-      subtitle: 'Manage custom fields for events & sub-events',
+      subtitle: 'Manage custom fields for orders',
     );
   }
 
@@ -85,9 +92,9 @@ class _EventOrderCustomColumnsPageState
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.event, size: 18),
+              Icon(Icons.shopping_bag_outlined, size: 18),
               SizedBox(width: 6),
-              Text('Event'),
+              Text('Order'),
             ],
           ),
         ),
@@ -97,7 +104,7 @@ class _EventOrderCustomColumnsPageState
             children: [
               Icon(Icons.subdirectory_arrow_right, size: 18),
               SizedBox(width: 6),
-              Text('Sub-Event'),
+              Text('Schedule'),
             ],
           ),
         ),
@@ -169,7 +176,7 @@ class _EventOrderCustomColumnsPageState
           ),
           SizedBox(height: 16),
           Text(
-            'No ${isEvent ? "Event" : "Sub-Event"} Columns',
+            'No ${isEvent ? "Order" : "Schedule"} Columns',
             style: AppTextStyle(
               fontFamily: 'Poppins',
               fontWeight: FontWeight.w700,
@@ -179,7 +186,7 @@ class _EventOrderCustomColumnsPageState
           ),
           const SizedBox(height: 8),
           Text(
-            'Add custom columns to capture additional\n${isEvent ? "event" : "sub-event"} information',
+            'Add custom columns to capture additional\n${isEvent ? "order" : "schedule"} information',
             textAlign: TextAlign.center,
             style: AppTextStyle(
               fontFamily: 'Poppins',
@@ -566,7 +573,7 @@ class _EventOrderCustomColumnsPageState
                   SizedBox(height: 16),
 
                   // Target Type Dropdown (only for new columns)
-                  if (existingColumn == null) ...[
+                  if (existingColumn == null && _hasScheduleFields) ...[
                     Text(
                       'Column For',
                       style: AppTextStyle(
@@ -594,7 +601,7 @@ class _EventOrderCustomColumnsPageState
                                 children: [
                                   Icon(
                                     target == EventColumnTarget.event
-                                        ? Icons.event
+                                        ? Icons.shopping_bag_outlined
                                         : Icons.subdirectory_arrow_right,
                                     size: 20,
                                     color: AppColors.accent(context),
@@ -758,7 +765,7 @@ class _EventOrderCustomColumnsPageState
                       ),
                     ),
                     subtitle: Text(
-                      'User must fill this field when adding ${selectedTarget == EventColumnTarget.event ? "event" : "sub-event"}',
+                      'User must fill this field when adding ${selectedTarget == EventColumnTarget.event ? "an order" : "a schedule item"}',
                       style: AppTextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,

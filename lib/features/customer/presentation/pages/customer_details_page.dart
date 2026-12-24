@@ -1,3 +1,4 @@
+import 'package:c_billing/features/event_order/domain/utils/event_order_cancel_math.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -129,7 +130,9 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
       transactionType: type,
       paymentMode: paymentMode,
       balanceAfterTransaction: e.balanceAfter,
-      notes: e.description,
+      notes: e.description == null
+          ? null
+          : EventOrderCancelMath.refundLabel(e.description!),
       createdAt: e.createdAt,
     );
   }
@@ -774,7 +777,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
               ),
               const SizedBox(width: 12),
               Text(
-                'Events & Orders',
+                'Orders',
                 style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 16,
@@ -896,7 +899,6 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
   // Build event order item for transaction list
   Widget _buildEventOrderItem(EventOrder order) {
     final dateFormat = DateFormat('dd MMM yyyy, hh:mm a');
-    final isEvent = order.orderType == OrderType.event;
     final statusColor = _getStatusColor(order.status);
 
     return Container(
@@ -920,7 +922,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(
-              isEvent ? Icons.celebration : Icons.shopping_bag,
+              Icons.shopping_bag,
               color: AppColors.accent(context),
               size: 20,
             ),
@@ -982,18 +984,16 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: isEvent
-                        ? AppTheme.purple.withValues(alpha: 0.1)
-                        : AppTheme.blue.withValues(alpha: 0.1),
+                    color: AppTheme.blue.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
-                    isEvent ? 'Event' : 'Sales Order',
+                    'Order',
                     style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 10,
                       fontWeight: FontWeight.w500,
-                      color: isEvent ? AppTheme.purple : AppTheme.blue,
+                      color: AppTheme.blue,
                     ),
                   ),
                 ),

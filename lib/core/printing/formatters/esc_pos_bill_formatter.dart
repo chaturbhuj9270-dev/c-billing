@@ -285,7 +285,7 @@ class EscPosBillFormatter {
     if (d.employeeToken != null) b.addAll(_kv('Token:', '${d.employeeToken}'));
     if (d.eventOrderDate != null) {
       final dateFmt = DateFormat('dd/MM/yyyy');
-      b.addAll(_kv('Event Date:', dateFmt.format(d.eventOrderDate!)));
+      b.addAll(_kv('Delivery Date:', dateFmt.format(d.eventOrderDate!)));
     }
 
     final name = showCustomer ? d.customerName?.trim() ?? '' : '';

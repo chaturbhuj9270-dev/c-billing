@@ -234,7 +234,7 @@ class CustomerPendingReportService {
         ],
     ];
     final eventHeaders = [
-      'Event / order',
+      'Order',
       'Date',
       'Total',
       'Advance',
@@ -467,7 +467,7 @@ class CustomerPendingReportService {
             table(billHeaders, billRows),
           ],
           if (report.events.isNotEmpty) ...[
-            sectionTitle('Pending events / orders'),
+            sectionTitle('Pending orders'),
             table(eventHeaders, eventRows),
           ],
           if (report.hasOther) ...[

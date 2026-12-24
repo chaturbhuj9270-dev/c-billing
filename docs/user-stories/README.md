@@ -57,6 +57,24 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-PROD-001 | Set the units inside a master unit on a product | Implemented | [product.md](product.md) |
 | US-PROD-002 | Print the price of the chosen unit on a barcode label | Implemented | [product.md](product.md) |
 | US-QUOT-001 | Quote a product in any of its units | Implemented | [quotation.md](quotation.md) |
+| US-QUOT-002 | Quote products with extra service charges | Implemented | [quotation.md](quotation.md) |
+| US-QUOT-003 | Change an older quotation with scheduled services | Implemented | [quotation.md](quotation.md) |
+| US-EVNT-001 | Create an order | Implemented | [event-order.md](event-order.md) |
+| US-EVNT-002 | Change a saved order | Implemented | [event-order.md](event-order.md) |
+| US-EVNT-003 | Keep the amounts of an older event booking | Implemented | [event-order.md](event-order.md) |
+| US-EVNT-004 | Find an order in the list | Implemented | [event-order.md](event-order.md) |
+| US-EVNT-005 | Make a report of the listed orders | Implemented | [event-order.md](event-order.md) |
+| US-EVNT-006 | Cancel an order | Implemented | [event-order.md](event-order.md) |
+| US-EVNT-007 | Use own fields on orders | Implemented | [event-order.md](event-order.md) |
+| US-EVNT-008 | Choose the bill type for orders | Implemented | [event-order.md](event-order.md) |
+| US-EVNT-009 | See every booking named as an order | Implemented | [event-order.md](event-order.md) |
+| US-EVNT-010 | Add a product to an order by code or barcode | Implemented | [event-order.md](event-order.md) |
+| US-EVNT-011 | Add several products from the Add Items drawer | Implemented | [event-order.md](event-order.md) |
+| US-EVNT-012 | Choose unit, quantity, price and discount of an ordered product | Implemented | [event-order.md](event-order.md) |
+| US-EVNT-013 | Change the products on an order | Implemented | [event-order.md](event-order.md) |
+| US-CUST-001 | See orders and returned advances of a customer | Implemented | [customer.md](customer.md) |
+| US-DASH-001 | See the upcoming orders | Implemented | [dashboard.md](dashboard.md) |
+| US-REPT-001 | See the orders of a period in a report | Implemented | [reports.md](reports.md) |
 | US-GST-001 | See the GST to pay for a period | Implemented | [gst.md](gst.md) |
 | US-GST-002 | Find the sale bills saved without GST | Implemented | [gst.md](gst.md) |
 | US-GST-003 | See all sales and purchases of a period | Implemented | [gst.md](gst.md) |
@@ -253,6 +271,45 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-PROD-009 | US-PROD-002 |
 | INV-QUOT-001 | US-QUOT-001 |
 | INV-QUOT-002 | US-QUOT-001 |
+| INV-QUOT-003 | US-QUOT-002 |
+| INV-QUOT-004 | US-QUOT-002 |
+| INV-QUOT-005 | US-QUOT-003 |
+| INV-EVNT-001 | US-EVNT-001 |
+| INV-EVNT-002 | US-EVNT-001 |
+| INV-EVNT-003 | US-EVNT-001 |
+| INV-EVNT-004 | US-EVNT-001 |
+| INV-EVNT-005 | US-EVNT-002 |
+| INV-EVNT-006 | US-EVNT-002 |
+| INV-EVNT-007 | US-EVNT-003 |
+| INV-EVNT-008 | US-EVNT-003 |
+| INV-EVNT-009 | US-EVNT-003 |
+| INV-EVNT-010 | US-EVNT-004 |
+| INV-EVNT-011 | US-EVNT-004 |
+| INV-EVNT-012 | US-EVNT-004 |
+| INV-EVNT-013 | US-EVNT-004 |
+| INV-EVNT-014 | US-EVNT-004 |
+| INV-EVNT-015 | US-EVNT-005 |
+| INV-EVNT-016 | US-EVNT-006 |
+| INV-EVNT-017 | US-EVNT-006 |
+| INV-EVNT-018 | US-EVNT-007 |
+| INV-EVNT-019 | US-EVNT-007 |
+| INV-EVNT-020 | US-EVNT-007 |
+| INV-EVNT-021 | US-EVNT-008 |
+| INV-EVNT-022 | US-EVNT-009 |
+| INV-EVNT-023 | US-EVNT-010 |
+| INV-EVNT-024 | US-EVNT-010 |
+| INV-EVNT-025 | US-EVNT-011 |
+| INV-EVNT-026 | US-EVNT-011 |
+| INV-EVNT-027 | US-EVNT-012 |
+| INV-EVNT-028 | US-EVNT-012 |
+| INV-EVNT-029 | US-EVNT-013 |
+| INV-EVNT-030 | US-EVNT-013 |
+| INV-EVNT-031 | US-EVNT-013 |
+| INV-CUST-001 | US-CUST-001 |
+| INV-CUST-002 | US-CUST-001 |
+| INV-DASH-001 | US-DASH-001 |
+| INV-DASH-002 | US-DASH-001 |
+| INV-REPT-001 | US-REPT-001 |
 | INV-GST-001 | US-GST-001 |
 | INV-GST-002 | US-GST-001 |
 | INV-GST-003 | US-GST-001 |
@@ -301,21 +358,21 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 |---|---|
 | AUTH | Partly written: only email and password sign-in is covered. Needs GENERATE. |
 | SUB | Partly written: only the check during sign-in is covered. Needs GENERATE. |
-| DASH | Not generated yet. |
+| DASH | Partly written: only the Upcoming orders row is covered. Needs GENERATE. |
 | BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, and the payment QR display (Remote QR) are covered. Needs GENERATE. |
-| CUST | Not generated yet. |
+| CUST | Partly written: only how orders and returned advances are named is covered. Needs GENERATE. |
 | SUPP | Not generated yet. |
 | COMP | Not generated yet. |
 | PROD | Partly written: only setting nested units on a product and the unit price on a barcode label are covered. Needs GENERATE. |
 | PURC | Partly written: only the purchase report download, nested units and what a pack purchase changes on the product are covered. Needs GENERATE. |
 | PRET | Not generated yet. |
 | STOCK | Not generated yet. |
-| EVNT | Not generated yet. |
-| QUOT | Partly written: only choosing the unit of a product with nested units is covered. Needs GENERATE. |
+| EVNT | Partly written: the GST choice for a whole order, creating a product from the order page, the payment QR sheet, sharing and printing, deleting an order and sync are missing. Needs GENERATE. |
+| QUOT | Partly written: only choosing the unit of a product with nested units and the kind of content of a quotation are covered. Needs GENERATE. |
 | EXPN | Not generated yet. |
 | EMPL | Not generated yet. |
 | GST | Partly written: only the My GST home page, bills without GST, the sale and purchase lists, the GST report and its workings, filing dates, composition dealers and profit are covered. Needs GENERATE. |
-| REPT | Not generated yet. |
+| REPT | Partly written: only the content of the Orders report is covered. Needs GENERATE. |
 | SHOP | Partly written: only the drug licence number is covered. Needs GENERATE. |
 | SYNC | Not generated yet. |
 | PRNT | Partly written: only the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs are covered. Needs GENERATE. |

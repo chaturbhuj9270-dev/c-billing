@@ -245,6 +245,7 @@ class EnglishLocalization {
   static const String add = 'Add';
   static const String searchProduct = 'Search Product';
   static const String billItems = 'Bill Items';
+  static const String orderItems = 'Order Items';
   static const String discount = 'Discount';
   static const String payment = 'Payment';
   static const String fullPayment = 'Full Payment';
@@ -996,7 +997,6 @@ class EnglishLocalization {
   static const String selectPaymentMethod = 'Select payment method';
   static const String quickActions = 'Quick Actions';
   static const String jumpToAnySection = 'Jump to any section';
-  static const String events = 'Events';
   static const String quotations = 'Quotations';
   static const String quotation = 'Quotation';
   static const String newQuotation = 'New Quotation';
@@ -1004,7 +1004,7 @@ class EnglishLocalization {
   static const String quotationUpdated = 'Quotation updated';
   static const String noQuotationsFound = 'No quotations found';
   static const String validUntil = 'Valid Until';
-  static const String eventOrderDate = 'Event Date';
+  static const String eventOrderDate = 'Delivery Date';
   static const String quotationType = 'Quotation Type';
   static const String quotationSettings = 'Quotation Settings';
   static const String quotationFormat = 'Quotation Format';
@@ -1022,8 +1022,8 @@ class EnglishLocalization {
       'Enter the customer name for this quotation';
   static const String searchQuotations = 'Search quotations';
   static const String productsOnly = 'Products';
-  static const String eventOnly = 'Event';
-  static const String eventAndProducts = 'Event + Products';
+  static const String eventOnly = 'Services';
+  static const String eventAndProducts = 'Products + Services';
   static const String barcode = 'Barcode';
   static const String createAndPrintInvoices = 'Create and print invoices';
   static const String printColumnSettings = 'Print Column Settings';
@@ -1231,9 +1231,8 @@ class EnglishLocalization {
   static const String noBillsYet = 'No Bills Yet';
   static const String billsWillAppearHere =
       'Bills created for this customer will appear here';
-  static const String noEventsYet = 'No Events/Orders Yet';
-  static const String eventsWillAppearHere =
-      'Events and orders for this customer will appear here';
+  static const String noEventsYet = 'No Orders Yet';
+  static const String eventsWillAppearHere = 'Orders for this customer will appear here';
   static const String customerCredit = 'Credit';
   static const String customerWallet = 'Wallet';
   static const String customerHistory = 'History';
@@ -1241,43 +1240,29 @@ class EnglishLocalization {
   static const String financeAdvance = 'Advance';
   static const String financeRemaining = 'Remaining';
 
-  // Events & Orders Extended
+  // Orders Extended
   static const String orderUpdated = 'Order updated';
   static const String orderSaved = 'Order saved';
   static const String errorSavingOrder = 'Error saving order';
-  static const String editEvent = 'Edit Event booking';
   static const String editOrder = 'Edit Order';
-  static const String newEvent = 'Event booking';
   static const String newOrder = 'New Order';
-  static const String event = 'Event';
-  static const String eventBooking = 'Event booking';
-  static const String eventBookings = 'Event bookings';
-  static const String salesOrder = 'Sales order';
+  static const String salesOrder = 'Order';
   static const String customerDetails = 'Customer Details';
   static const String customerNameRequired = 'Customer name is required';
-  static const String eventDetails = 'Event Details';
   static const String orderDetails = 'Order Details';
-  static const String eventName = 'Event Name';
   static const String orderName = 'Order Name';
   static const String nameIsRequired = 'Name is required';
   static const String descriptionOptional = 'Description (Optional)';
   static const String locationVenueOptional = 'Location/Venue (Optional)';
   static const String dateRequired = 'Date *';
   static const String timeRequired = 'Time *';
-  static const String subEvents = 'Sub Events';
-  static const String noSubEventsAdded = 'No sub-events added';
-  static const String tapToAddSubEvents =
-      'Tap + to add events like Haldi, Sangeet, etc.';
-  static const String eventsAndOrders = 'Orders';
-  static const String salesOrders = 'Sales orders';
-  static const String manageYourEvents = 'Manage your event bookings';
-  static const String manageYourOrders = 'Manage your sales orders';
+  static const String subEvents = 'Schedule';
+  static const String noSubEventsAdded = 'Nothing scheduled';
+  static const String tapToAddSubEvents = 'Tap + to add a schedule item with date and charges';
   static const String manageYourEventsAndOrders = 'Manage your orders';
   static const String searchEventsOrOrders = 'Search orders...';
   static const String ordersCount = 'orders';
   static const String clearStatus = 'Clear status';
-  static const String noEventsFound = 'No event bookings found';
-  static const String noSalesOrdersFound = 'No sales orders found';
   static const String noOrdersFound = 'No orders found';
   static const String tapToCreateFirstOrder =
       'Tap + to create your first order';
@@ -1289,26 +1274,9 @@ class EnglishLocalization {
   static const String sales = 'Sales';
   static const String confirmed = 'Confirmed';
   static const String cancelled = 'Cancelled';
-  static const String subEventsCount = 'sub-events';
   static const String productsCount = 'products';
-  static const String displayMode = 'Display Mode';
-  static const String showEvents = 'Show event bookings';
-  static const String eventModeActive = 'Event booking mode is active';
-  static const String orderModeActive = 'Sales order mode is active';
-  static const String eventModeTitle = 'Event booking';
-  static const String orderModeTitle = 'Sales order';
-  static const String eventModeDescription =
-      'For managing event bookings with sub-events, venues, and schedules';
-  static const String orderModeDescription =
-      'For managing sales orders with products and deliveries';
-  static const String howItWorks = 'How it works';
-  static const String settingsDescription =
-      'When enabled, the list focuses on event bookings with event-specific features. '
-      'When disabled, it focuses on sales orders with order-specific features. '
-      'Reports and invoices are generated accordingly.';
   static const String addColumn = 'Add Column';
-  static const String addCustomFieldsDesc =
-      'Add custom fields for events & sub-events';
+  static const String addCustomFieldsDesc = 'Add custom fields for orders';
 
   // ═══════════════════════════════════════════════════════════════════════════ Bill History Extended ═══════════════════════════════════════════════════════════════════════════
 
@@ -1632,7 +1600,7 @@ class EnglishLocalization {
   static const String servicesTotal = 'Services total';
   static const String remove = 'Remove';
   static const String addServiceCharge = 'Add Charge';
-  static const String addServiceChargeSubtitle = 'Add to event / order total';
+  static const String addServiceChargeSubtitle = 'Add to order total';
   static const String addServiceChargeHelp =
       'Add a service description and its charge. It is included in the booking total and due.';
   static const String serviceDescription = 'Service Description';
@@ -1893,8 +1861,8 @@ class EnglishLocalization {
   static const String pdfBillTime = 'Time';
   static const String pdfBillTokenColon = 'Token:';
   static const String pdfBillTitleColon = 'Title:';
-  static const String pdfBillEventDateColon = 'Event Date:';
-  static const String pdfBillEventDate = 'Event Date';
+  static const String pdfBillEventDateColon = 'Delivery Date:';
+  static const String pdfBillEventDate = 'Delivery Date';
   static const String pdfBillBillTo = 'BILL TO';
   static const String pdfBillCash = 'CASH';
   static const String pdfBillMobileColon = 'Mobile:';

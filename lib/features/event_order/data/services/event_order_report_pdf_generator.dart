@@ -29,7 +29,6 @@ class EventOrderReportPdfGenerator {
     required List<EventOrder> orders,
     Shop? shopDetails,
     String? filterDescription,
-    bool isEventReport = true,
   }) async {
     debugPrint('[EventOrderReport] START: ${orders.length} orders');
 
@@ -37,7 +36,7 @@ class EventOrderReportPdfGenerator {
       final now = DateTime.now();
       final pdf = pw.Document();
 
-      final reportTitle = isEventReport ? 'EVENT REPORT' : 'ORDER REPORT';
+      final reportTitle = 'ORDER REPORT';
 
       // Calculate totals
       double totalAmount = 0;
@@ -682,14 +681,10 @@ class EventOrderReportPdfGenerator {
   }
 
   // Save PDF to file and return the file.
-  static Future<File> saveToFile(
-    Uint8List pdfBytes, {
-    bool isEvent = true,
-  }) async {
+  static Future<File> saveToFile(Uint8List pdfBytes) async {
     final tempDir = await getTemporaryDirectory();
     final timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-    final name = isEvent ? 'event_report' : 'order_report';
-    final file = File('${tempDir.path}/${name}_$timestamp.pdf');
+    final file = File('${tempDir.path}/order_report_$timestamp.pdf');
     await file.writeAsBytes(pdfBytes);
     debugPrint('[EventOrderReport] Saved to: ${file.path}');
     return file;

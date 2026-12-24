@@ -13,7 +13,6 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/language_service.dart';
 import '../../domain/entities/event_order.dart';
 import '../../domain/utils/event_order_cancel_math.dart';
-import '../../domain/utils/order_list_date_default.dart';
 import '../cubit/event_order_cubit.dart';
 import '../cubit/event_order_state.dart';
 import '../../data/services/event_order_pdf_service.dart';
@@ -57,12 +56,10 @@ enum DateFilter {
 
 // Event Orders List Page - Premium UI Design
 class EventOrderListPage extends StatefulWidget {
-  final OrderType? filterType;
   final bool isEmbedded;
 
   const EventOrderListPage({
     super.key,
-    this.filterType,
     this.isEmbedded = false,
   });
 
@@ -79,10 +76,9 @@ class _EventOrderListPageState extends State<EventOrderListPage>
   final _pdfService = EventOrderPdfService();
   String _searchQuery = '';
   OrderStatus? _selectedStatus;
-  OrderType? _selectedType;
   String? _processingOrderId;
 
-  // Date filter — Event bookings → Today; All / Sales orders → All dates
+  // Opens on all dates, so no upcoming or older order is hidden.
   DateFilter _selectedDateFilter = DateFilter.all;
   DateTime? _customStartDate;
   DateTime? _customEndDate;
@@ -94,22 +90,13 @@ class _EventOrderListPageState extends State<EventOrderListPage>
   // Primary colors - aligned with selected light accent
   Color get _primaryColor => AppColors.action(context);
   Color get _primaryDark => AppColors.primaryDark(context);
-  static const _eventColor = AppTheme.purple;
-  static const _salesColor = AppTheme.blue;
+  static const _orderColor = AppTheme.blue;
 
   @override
   void initState() {
     super.initState();
-    _selectedType = widget.filterType;
-    _selectedDateFilter = _dateFilterForType(_selectedType);
     EventOrderScreenActions.add = () => _navigateToCreate(context);
     _initSyncService();
-  }
-
-  DateFilter _dateFilterForType(OrderType? type) {
-    return OrderListDateDefault.forFilter(type) == OrderListDatePreset.today
-        ? DateFilter.today
-        : DateFilter.all;
   }
 
   void _initSyncService() {
@@ -153,7 +140,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) =>
-          EventOrderCubit()..loadEventOrders(filterType: _selectedType),
+          EventOrderCubit()..loadEventOrders(),
       child: Builder(
         builder: (context) => Scaffold(
           backgroundColor: AppColors.scaffold(context),
@@ -175,7 +162,6 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                         reload: () async {
                           if (!mounted) return;
                           await context.read<EventOrderCubit>().loadEventOrders(
-                            filterType: _selectedType,
                             searchQuery: _searchQuery,
                           );
                         },
@@ -205,20 +191,9 @@ class _EventOrderListPageState extends State<EventOrderListPage>
 
   Widget _buildPremiumAppBar(BuildContext context) {
     final l10n = AppLocalizations.of(LanguageService.instance.currentLanguage);
-    final title = _selectedType == OrderType.event
-        ? l10n.eventBookings
-        : _selectedType == OrderType.salesOrder
-        ? l10n.salesOrders
-        : l10n.orders;
-    final subtitle = _selectedType == OrderType.event
-        ? l10n.manageYourEvents
-        : _selectedType == OrderType.salesOrder
-        ? l10n.manageYourOrders
-        : l10n.manageYourEventsAndOrders;
-
     return AppTopBar(
-      title: title,
-      subtitle: subtitle,
+      title: l10n.orders,
+      subtitle: l10n.manageYourEventsAndOrders,
       actions: _eventBarActions(context),
     );
   }
@@ -279,7 +254,6 @@ class _EventOrderListPageState extends State<EventOrderListPage>
           return AppTopBar.action(
             icon: Icons.refresh_rounded,
             onTap: () => context.read<EventOrderCubit>().loadEventOrders(
-              filterType: _selectedType,
               searchQuery: _searchQuery,
             ),
           );
@@ -296,8 +270,6 @@ class _EventOrderListPageState extends State<EventOrderListPage>
     return BlocBuilder<EventOrderCubit, EventOrderState>(
       builder: (context, state) {
         int totalOrders = 0;
-        int eventCount = 0;
-        int salesCount = 0;
         int pendingCount = 0;
         int confirmedCount = 0;
         int cancelledCount = 0;
@@ -305,12 +277,6 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         if (state is EventOrderLoaded) {
           final orders = state.orders;
           totalOrders = orders.length;
-          eventCount = orders
-              .where((o) => o.orderType == OrderType.event)
-              .length;
-          salesCount = orders
-              .where((o) => o.orderType == OrderType.salesOrder)
-              .length;
           pendingCount = orders
               .where((o) => o.status == OrderStatus.pending)
               .length;
@@ -333,26 +299,8 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             value: totalOrders,
             icon: Icons.all_inbox_rounded,
             gradient: [_primaryColor, _primaryDark],
-            isActive: _selectedType == null,
-            onTap: () => _onTypeFilterChanged(context, null),
-          ),
-          _buildStatCard(
-            expand: expand,
-            title: l10n.eventBookings,
-            value: eventCount,
-            icon: Icons.celebration_rounded,
-            gradient: [_eventColor, AppTheme.purple300],
-            isActive: _selectedType == OrderType.event,
-            onTap: () => _onTypeFilterChanged(context, OrderType.event),
-          ),
-          _buildStatCard(
-            expand: expand,
-            title: l10n.salesOrders,
-            value: salesCount,
-            icon: Icons.shopping_bag_rounded,
-            gradient: [_salesColor, AppTheme.blue300],
-            isActive: _selectedType == OrderType.salesOrder,
-            onTap: () => _onTypeFilterChanged(context, OrderType.salesOrder),
+            isActive: _selectedStatus == null,
+            onTap: () => _onStatusFilterChanged(null),
           ),
           _buildStatCard(
             expand: expand,
@@ -361,7 +309,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             icon: Icons.schedule_rounded,
             gradient: [AppTheme.orange, AppTheme.orangeAccent],
             isActive: _selectedStatus == OrderStatus.pending,
-            onTap: () => _onStatusFilterChanged(context, OrderStatus.pending),
+            onTap: () => _onStatusFilterChanged(OrderStatus.pending),
           ),
           _buildStatCard(
             expand: expand,
@@ -370,7 +318,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             icon: Icons.check_circle_rounded,
             gradient: [AppTheme.green, AppTheme.lightGreen],
             isActive: _selectedStatus == OrderStatus.confirmed,
-            onTap: () => _onStatusFilterChanged(context, OrderStatus.confirmed),
+            onTap: () => _onStatusFilterChanged(OrderStatus.confirmed),
           ),
           _buildStatCard(
             expand: expand,
@@ -380,7 +328,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             gradient: [AppTheme.toneRose, AppTheme.red],
             isActive: _selectedStatus == OrderStatus.cancelled,
             onTap: () =>
-                _onStatusFilterChanged(context, OrderStatus.cancelled),
+                _onStatusFilterChanged(OrderStatus.cancelled),
           ),
         ];
 
@@ -392,42 +340,29 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                 DesktopStat(
                   value: '$totalOrders',
                   label: l10n.all,
-                  selected: _selectedType == null,
-                  onTap: () => _onTypeFilterChanged(context, null),
-                ),
-                DesktopStat(
-                  value: '$eventCount',
-                  label: l10n.eventBookings,
-                  selected: _selectedType == OrderType.event,
-                  onTap: () => _onTypeFilterChanged(context, OrderType.event),
-                ),
-                DesktopStat(
-                  value: '$salesCount',
-                  label: l10n.salesOrders,
-                  selected: _selectedType == OrderType.salesOrder,
-                  onTap: () =>
-                      _onTypeFilterChanged(context, OrderType.salesOrder),
+                  selected: _selectedStatus == null,
+                  onTap: () => _onStatusFilterChanged(null),
                 ),
                 DesktopStat(
                   value: '$pendingCount',
                   label: l10n.pending,
                   selected: _selectedStatus == OrderStatus.pending,
                   onTap: () =>
-                      _onStatusFilterChanged(context, OrderStatus.pending),
+                      _onStatusFilterChanged(OrderStatus.pending),
                 ),
                 DesktopStat(
                   value: '$confirmedCount',
                   label: l10n.confirmed,
                   selected: _selectedStatus == OrderStatus.confirmed,
                   onTap: () =>
-                      _onStatusFilterChanged(context, OrderStatus.confirmed),
+                      _onStatusFilterChanged(OrderStatus.confirmed),
                 ),
                 DesktopStat(
                   value: '$cancelledCount',
                   label: l10n.cancelled,
                   selected: _selectedStatus == OrderStatus.cancelled,
                   onTap: () =>
-                      _onStatusFilterChanged(context, OrderStatus.cancelled),
+                      _onStatusFilterChanged(OrderStatus.cancelled),
                 ),
               ],
             ),
@@ -560,7 +495,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
               final allOrders = state is EventOrderLoaded
                   ? state.orders
                   : <EventOrder>[];
-              final itemCount = _filterOrdersByDate(allOrders).length;
+              final itemCount = _visibleOrders(allOrders).length;
               return Row(
                 children: [
                   Expanded(
@@ -569,8 +504,6 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                       onChanged: (value) {
                         setState(() => _searchQuery = value);
                         context.read<EventOrderCubit>().loadEventOrders(
-                          filterType: _selectedType,
-                          filterStatus: _selectedStatus,
                           searchQuery: value,
                         );
                       },
@@ -607,8 +540,6 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                                   context
                                       .read<EventOrderCubit>()
                                       .loadEventOrders(
-                                        filterType: _selectedType,
-                                        filterStatus: _selectedStatus,
                                       );
                                 },
                               )
@@ -673,7 +604,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(
-                onPressed: () => _onStatusFilterChanged(context, null),
+                onPressed: () => _onStatusFilterChanged(null),
                 icon: const Icon(Icons.filter_alt_off_rounded, size: 16),
                 label: const Text(
                   'Clear status',
@@ -710,7 +641,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
 
         if (state is EventOrderLoaded) {
           final allOrders = state.orders;
-          final orders = _filterOrdersByDate(allOrders);
+          final orders = _visibleOrders(allOrders);
 
           if (orders.isEmpty) {
             return SliverFillRemaining(child: _buildEmptyState());
@@ -749,28 +680,16 @@ class _EventOrderListPageState extends State<EventOrderListPage>
               shape: BoxShape.circle,
             ),
             child: Icon(
-              _selectedType == OrderType.event
-                  ? Icons.celebration_rounded
-                  : _selectedType == OrderType.salesOrder
-                  ? Icons.shopping_bag_rounded
-                  : Icons.event_note_rounded,
+              Icons.shopping_bag_rounded,
               size: 64,
               color: AppColors.actionBright(context).withValues(alpha: 0.5),
             ),
           ),
           const SizedBox(height: 24),
           Text(
-            _selectedType == OrderType.event
-                ? AppLocalizations.of(
-                    LanguageService.instance.currentLanguage,
-                  ).noEventsFound
-                : _selectedType == OrderType.salesOrder
-                ? AppLocalizations.of(
-                    LanguageService.instance.currentLanguage,
-                  ).noSalesOrdersFound
-                : AppLocalizations.of(
-                    LanguageService.instance.currentLanguage,
-                  ).noOrdersFound,
+            AppLocalizations.of(
+              LanguageService.instance.currentLanguage,
+            ).noOrdersFound,
             style: AppTextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
@@ -838,7 +757,6 @@ class _EventOrderListPageState extends State<EventOrderListPage>
           const SizedBox(height: 20),
           ElevatedButton.icon(
             onPressed: () => context.read<EventOrderCubit>().loadEventOrders(
-              filterType: _selectedType,
             ),
             icon: const Icon(Icons.refresh_rounded),
             label: Text(
@@ -861,8 +779,6 @@ class _EventOrderListPageState extends State<EventOrderListPage>
   }
 
   Widget _buildOrderCard(BuildContext context, EventOrder order) {
-    final isEvent = order.orderType == OrderType.event;
-    final typeColor = isEvent ? _eventColor : _salesColor;
     final statusInfo = _getStatusInfo(order.status);
     final dueColor = order.remainingAmount > 0
         ? AppTheme.orange
@@ -870,8 +786,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
     final isBusy = _processingOrderId == order.id;
     final metaParts = <String>[
       DateFormat('dd MMM yyyy').format(order.eventDate),
-      if (isEvent && order.subEvents.isNotEmpty)
-        '${order.subEvents.length} sub-events',
+      if (order.subEvents.isNotEmpty) '${order.subEvents.length} scheduled',
       if (order.items.isNotEmpty) '${order.items.length} items',
       if (order.customerContact.isNotEmpty) order.customerContact,
     ];
@@ -911,14 +826,12 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: typeColor.withValues(alpha: 0.12),
+                        color: _orderColor.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
-                        isEvent
-                            ? Icons.celebration_rounded
-                            : Icons.shopping_bag_rounded,
-                        color: typeColor,
+                        Icons.shopping_bag_rounded,
+                        color: _orderColor,
                         size: 22,
                       ),
                     ),
@@ -1383,7 +1296,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         // Return null to indicate no date filtering
         return null;
       case DateFilter.passed:
-        // Return null - will be handled specially in _filterOrdersByDate
+        // Return null - will be handled specially in _visibleOrders
         return null;
       case DateFilter.today:
         return (today, today.add(const Duration(days: 1)));
@@ -1434,7 +1347,11 @@ class _EventOrderListPageState extends State<EventOrderListPage>
   }
 
   // Filter orders by date range
-  List<EventOrder> _filterOrdersByDate(List<EventOrder> orders) {
+  List<EventOrder> _visibleOrders(List<EventOrder> orders) {
+    final status = _selectedStatus;
+    if (status != null) {
+      orders = orders.where((order) => order.status == status).toList();
+    }
     // Handle 'all' filter - return all orders
     if (_selectedDateFilter == DateFilter.all) {
       return orders;
@@ -1469,31 +1386,10 @@ class _EventOrderListPageState extends State<EventOrderListPage>
     }).toList();
   }
 
-  void _onTypeFilterChanged(BuildContext ctx, OrderType? type) {
+  void _onStatusFilterChanged(OrderStatus? status) {
     setState(() {
-      _selectedType = type;
-      _selectedStatus = null;
-      _selectedDateFilter = _dateFilterForType(type);
+      _selectedStatus = _selectedStatus == status ? null : status;
     });
-    ctx.read<EventOrderCubit>().loadEventOrders(
-      filterType: type,
-      searchQuery: _searchQuery,
-    );
-  }
-
-  void _onStatusFilterChanged(BuildContext ctx, OrderStatus? status) {
-    setState(() {
-      if (_selectedStatus == status) {
-        _selectedStatus = null;
-      } else {
-        _selectedStatus = status;
-      }
-    });
-    ctx.read<EventOrderCubit>().loadEventOrders(
-      filterType: _selectedType,
-      filterStatus: _selectedStatus,
-      searchQuery: _searchQuery,
-    );
   }
 
   void _navigateToCreate(BuildContext context) async {
@@ -1502,11 +1398,11 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       context,
       BlocProvider.value(
         value: cubit,
-        child: EventOrderScreen(initialMode: _selectedType ?? OrderType.event),
+        child: const EventOrderScreen(),
       ),
     );
     if (result == true) {
-      cubit.loadEventOrders(filterType: _selectedType);
+      cubit.loadEventOrders(searchQuery: _searchQuery);
     }
   }
 
@@ -1520,27 +1416,13 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       ),
     );
     if (result == true) {
-      cubit.loadEventOrders(filterType: _selectedType);
+      cubit.loadEventOrders(searchQuery: _searchQuery);
     }
   }
 
   // Open settings page
   void _openSettings(BuildContext context) async {
-    // Capture cubit reference before navigation
-    final cubit = context.read<EventOrderCubit>();
-    await showAppPage(
-      context,
-      EventOrderSettingsPage(
-        currentType: _selectedType,
-        onTypeChanged: (newType) {
-          setState(() {
-            _selectedType = newType;
-            _selectedDateFilter = _dateFilterForType(newType);
-          });
-          cubit.loadEventOrders(filterType: newType, searchQuery: _searchQuery);
-        },
-      ),
-    );
+    await showAppPage(context, const EventOrderSettingsPage());
   }
 
   // Show invoice preview with share/print options
@@ -1664,13 +1546,10 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         closeDialog();
         if (!mounted || !context.mounted) return;
         setState(() => _processingOrderId = null);
-        final title = order.orderType == OrderType.event
-            ? 'Event Invoice'
-            : 'Order Invoice';
         await FilePreviewPage.open(
           context,
           bytes: pdfBytes,
-          fileName: '$title - ${order.orderName}',
+          fileName: 'Order Invoice - ${order.orderName}',
           fileType: FilePreviewType.pdf,
           subtitle: DateFormat('dd MMM yyyy').format(order.eventDate),
           customerPhone: order.customerContact,
@@ -1693,12 +1572,10 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       // Save PDF to temp file for preview
       debugPrint('[EventOrderList] Saving PDF to temp file...');
       final tempDir = await Directory.systemTemp.createTemp('invoice_');
-      final isEvent = order.orderType == OrderType.event;
-      final prefix = isEvent ? 'event_invoice' : 'order_invoice';
       final safeOrderName = order.orderName
           .replaceAll(RegExp(r'[^\w\s]'), '')
           .replaceAll(' ', '_');
-      final fileName = '${prefix}_$safeOrderName.pdf';
+      final fileName = 'order_invoice_$safeOrderName.pdf';
       final file = File('${tempDir.path}/$fileName');
       await file.writeAsBytes(pdfBytes);
       debugPrint('[EventOrderList] PDF saved to: ${file.path}');
@@ -1714,14 +1591,12 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       // Reset processing state before preview
       setState(() => _processingOrderId = null);
 
-      final title = isEvent ? 'Event Invoice' : 'Order Invoice';
-
       // Navigate to FilePreviewPage for preview with share/print/QR options
       debugPrint('[EventOrderList] Opening PDF preview...');
       await FilePreviewPage.open(
         context,
         file: file,
-        fileName: '$title - ${order.orderName}',
+        fileName: 'Order Invoice - ${order.orderName}',
         fileType: FilePreviewType.pdf,
         subtitle: DateFormat('dd MMM yyyy').format(order.eventDate),
         customerPhone: order.customerContact,
@@ -2081,7 +1956,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
     BuildContext context,
     List<EventOrder> allOrders,
   ) {
-    final filteredOrders = _filterOrdersByDate(allOrders);
+    final filteredOrders = _visibleOrders(allOrders);
 
     showAppBottomSheet(
       context: context,
@@ -2114,11 +1989,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _selectedType == OrderType.event
-                            ? 'Generate Event Report'
-                            : _selectedType == OrderType.salesOrder
-                            ? 'Generate Order Report'
-                            : 'Generate Report',
+                        'Generate Order Report',
                         style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 18,
@@ -2168,11 +2039,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                         ),
                       ),
                       Text(
-                        '${filteredOrders.length} ${_selectedType == OrderType.event
-                            ? 'event bookings'
-                            : _selectedType == OrderType.salesOrder
-                            ? 'sales orders'
-                            : 'orders'} will be included',
+                        '${filteredOrders.length} orders will be included',
                         style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 12,
@@ -2315,7 +2182,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
   String _getDateFilterLabel() {
     switch (_selectedDateFilter) {
       case DateFilter.all:
-        return 'All Events';
+        return 'All Orders';
       case DateFilter.today:
         return 'Today';
       case DateFilter.thisWeek:
@@ -2329,7 +2196,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       case DateFilter.thisYear:
         return 'This Year';
       case DateFilter.passed:
-        return 'Passed Events';
+        return 'Past Orders';
       case DateFilter.custom:
         if (_customStartDate != null) {
           final start = DateFormat('dd/MM').format(_customStartDate!);
@@ -2347,7 +2214,6 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       // Show loading
       GlassyToast.show(context, 'Generating report...', kind: GlassyToastKind.primary);
 
-      final isEvent = _selectedType == OrderType.event;
       final filterDesc = _getDateFilterLabel();
 
       // Fetch shop details for the report header
@@ -2365,7 +2231,6 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             orders: orders,
             shopDetails: shopDetails,
             filterDescription: filterDesc,
-            isEventReport: isEvent,
           ).timeout(
             const Duration(seconds: 45),
             onTimeout: () {
@@ -2385,14 +2250,14 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         await FilePreviewPage.open(
           context,
           bytes: pdfBytes,
-          fileName: isEvent ? 'Event Report' : 'Order Report',
+          fileName: 'Order Report',
           fileType: FilePreviewType.pdf,
           subtitle: _getDateFilterLabel(),
           details: FilePreviewDetails(
             title: 'Report preview',
-            documentNo: isEvent ? 'Event Report' : 'Order Report',
+            documentNo: 'Order Report',
             dateLabel: _getDateFilterLabel(),
-            itemsQty: '${orders.length} ${isEvent ? 'events' : 'orders'}',
+            itemsQty: '${orders.length} orders',
           ),
         );
         return;
@@ -2402,7 +2267,6 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       final file =
           await EventOrderReportPdfGenerator.saveToFile(
             pdfBytes,
-            isEvent: isEvent,
           ).timeout(
             const Duration(seconds: 15),
             onTimeout: () {
@@ -2421,14 +2285,14 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       await FilePreviewPage.open(
         context,
         file: file,
-        fileName: isEvent ? 'Event Report' : 'Order Report',
+        fileName: 'Order Report',
         fileType: FilePreviewType.pdf,
         subtitle: _getDateFilterLabel(),
         details: FilePreviewDetails(
           title: 'Report preview',
-          documentNo: isEvent ? 'Event Report' : 'Order Report',
+          documentNo: 'Order Report',
           dateLabel: _getDateFilterLabel(),
-          itemsQty: '${orders.length} ${isEvent ? 'events' : 'orders'}',
+          itemsQty: '${orders.length} orders',
         ),
       );
     } catch (e) {

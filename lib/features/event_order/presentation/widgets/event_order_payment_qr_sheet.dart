@@ -199,9 +199,7 @@ class _EventOrderPaymentQrSheetState extends State<_EventOrderPaymentQrSheet> {
   }
 
   String get _upiData {
-    final note = widget.order.orderType == OrderType.event
-        ? 'Event ${widget.order.orderName}'
-        : 'Order ${widget.order.orderName}';
+    final note = 'Order ${widget.order.orderName}';
     final refSeed = widget.order.id.replaceAll(RegExp(r'[^A-Za-z0-9]'), '');
     return buildUpiPaymentUri(
       upiId: widget.upiId,
@@ -216,9 +214,7 @@ class _EventOrderPaymentQrSheetState extends State<_EventOrderPaymentQrSheet> {
   Widget build(BuildContext context) {
     final l10n = widget.localizations;
     final side = DesktopCanvas.isDesktopPlatform;
-    final title = widget.order.orderType == OrderType.event
-        ? l10n.event
-        : l10n.salesOrder;
+    final title = l10n.salesOrder;
 
     return GlassDraggableSheet(
       initialChildSize: 0.82,

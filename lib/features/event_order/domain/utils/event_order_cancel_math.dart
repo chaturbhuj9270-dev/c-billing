@@ -71,4 +71,11 @@ abstract final class EventOrderCancelMath {
     }
     return int.tryParse(domainId);
   }
+
+  /// Refunds saved by older versions start with "Event"; the stored ledger
+  /// entry stays as it is, only its text on screen changes.
+  static String refundLabel(String description) => description.replaceFirst(
+    RegExp('^Event cancel advance refund'),
+    'Order cancel advance refund',
+  );
 }

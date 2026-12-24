@@ -676,7 +676,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       case WebShell.purchase:
         return _localizations.trackPurchases;
       case WebShell.events:
-        return _localizations.manageYourEvents;
+        return _localizations.manageYourEventsAndOrders;
       case WebShell.employees:
         return 'Manage staff and their access.';
       case WebShell.reports:
@@ -4554,7 +4554,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         );
       case 'events':
         return _buildGlassyEventItem(
-          eventName: item['orderName'] ?? 'Unknown Event',
+          eventName: item['orderName'] ?? 'Unknown Order',
           customerName: item['customerName'] ?? 'Unknown',
           eventDate: _parseDate(item['eventDate']),
           daysUntil: (item['daysUntil'] ?? 0) as int,

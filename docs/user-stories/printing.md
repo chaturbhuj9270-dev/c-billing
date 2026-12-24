@@ -11,7 +11,7 @@ Acceptance criteria:
 - Success (paid): Given a bill of 1000 that is fully paid, when it is printed, then it shows Paid 1000.00 and no Balance Due line.
 - Success (partly paid): Given a bill of 1000 with 400 paid, when it is printed, then it shows Paid 400.00 and Balance Due 600.00.
 - Success (unpaid): Given a bill of 1000 saved with Pay later, when it is printed, then it shows Paid 0.00 and Balance Due 1000.00.
-- Success (event or sales order): Given an order printed in the POS format, when the advance covers the total, then there is no Balance Due line; otherwise the line shows the total minus the advance.
+- Success (order): Given an order printed in the POS format, when the advance covers the total, then there is no Balance Due line; otherwise the line shows the total minus the advance.
 - Validation: None in code.
 - Errors: None in code for these lines.
 - Empty states: Given a bill with neither a paid nor a pending amount saved, when it is printed, then it shows Paid 0.00 and the whole bill total as Balance Due (see Q-011).
@@ -22,7 +22,7 @@ Business rules:
 - The rule is the same for the POS PDF, the Normal (A4) bill PDF and direct thermal printing.
 - On a POS receipt the line is called "Balance due (this bill)".
 - Quotations print neither line.
-- The normal A4 event and order invoice has its own layout and does not follow this rule (see Q-012).
+- The normal A4 order invoice has its own layout and does not follow this rule (see Q-012).
 - The customer's total due, when there is one, is a separate part of the bill and is not affected.
 
 Source: `lib/core/printing/models/print_bill_data.dart` (`PrintBillData.showPendingAmount`, `hasPaymentInfo`, `PrintBillData.fromBill`), `lib/core/printing/services/pdf_bill_service.dart` (`PdfBillService`), `lib/core/printing/formatters/esc_pos_bill_formatter.dart` (`EscPosBillFormatter`), `lib/features/event_order/data/services/event_order_pdf_service.dart` (`EventOrderPdfService.createPrintData`)
@@ -42,7 +42,7 @@ Acceptance criteria:
 - Success (tax): Given a bill with GST, when it is printed, then the taxable amount and the CGST, SGST, IGST or other tax are shown with percentage and amount. If the prices already include GST, "Prices include GST" is added.
 - Success (order with GST inside the price): Given an order with one item of 105 with 5% GST inside, when it is printed in the POS format, then it shows Subtotal 105.00, TOTAL 105.00, Taxable 100.00, CGST 2.5% 2.50, SGST 2.5% 2.50 and "Prices include GST", and no "Total Tax".
 - Success (QR): Given the shop has a UPI ID, when a bill is printed, then the payment QR is to the left of the bank account, with "Scan to pay" below it, and the amount if money is owed (US-PRNT-008).
-- Success (other documents): Given a quotation, or an event or sales order in the POS format, when it is printed, then it uses the same layout.
+- Success (other documents): Given a quotation, or an order in the POS format, when it is printed, then it uses the same layout and also shows the Delivery Date.
 - Validation: None in code.
 - Errors: Given the receipt font cannot be loaded, when the receipt is made, then it is printed in a standard font with "Rs." instead of ₹.
 - Empty states: Given a value is not filled in, when the receipt is printed, then its line or part is left out. Without a shop name, "STORE" is printed.
@@ -50,13 +50,13 @@ Acceptance criteria:
 
 Business rules:
 - The drug licence number is printed only for a medical shop (US-PRNT-009).
-- Title: RETURN BILL for a return, QUOTATION for a quotation, EVENT INVOICE or ORDER INVOICE for an order, TAX INVOICE for a bill on which tax was charged, otherwise INVOICE.
+- Title: RETURN BILL for a return, QUOTATION for a quotation, ORDER INVOICE for every order, also one saved as an event by an older version, TAX INVOICE for a bill on which tax was charged, otherwise INVOICE.
 - Batch and expiry are printed for a medical shop, or when their column is on in Bill Print Settings. Company, HSN and MRP are printed only when their column is on. The unit is always printed.
 - The POS receipt always has Qty, Rate and Amount, also when these columns are off (see Q-028).
 - GST % is shown on an item only when the bill has tax, or on a quotation.
 - Amounts have 2 decimals. The amount beside the QR has no decimals when it is a whole number. Quantities have no decimals when whole, otherwise 2.
 - Taxable amount = tax amount x 100 / tax percentage. With several GST rates it is the sum of the taxed items after the discount, without the GST that is inside the price.
-- Event and sales orders: the subtotal contains the event, sub-event and service charges and the products. "Prices include GST" is shown, without "Total Tax", when every taxed item has GST inside its price. If only some items have, all tax is shown as added on top (see Q-031). The tax percentage is calculated on the amount without tax.
+- Orders: the subtotal contains the service charges and the products, and for an older event booking also its order charges and schedule items. "Prices include GST" is shown, without "Total Tax", when every taxed item has GST inside its price. If only some items have, all tax is shown as added on top (see Q-031). The tax percentage is calculated on the amount without tax.
 - Extra charges are printed below the products.
 - When a QR is printed, and with which amount, is described in US-PRNT-008.
 - Customer name and phone follow the setting to show customer details. The phone can also be printed when bills are made by phone number only.
@@ -84,7 +84,7 @@ Acceptance criteria:
 
 Business rules:
 - On the normal A4 bill the label of the drug licence number is drawn in the same way as the other labels, so it is readable in Marathi and Hindi.
-- Always in English on the POS receipt: the title in the black bar, the total in words, CGST, SGST, IGST and GST %, and the number label of quotations, events and orders.
+- Always in English on the POS receipt: the title in the black bar, the total in words, CGST, SGST, IGST and GST %, and the number label of quotations and orders.
 - Names, addresses and terms are printed as the shop typed them.
 
 Source: `lib/core/printing/print_bill_labels.dart` (`PrintBillLabels`), `lib/core/printing/indic_pdf_text.dart` (`IndicPdfText.wrap`, `IndicPdfTextProbe`, `IndicPdfTextCache`), `lib/core/printing/services/pdf_bill_service.dart` (`_warmIndic`, `_posText`, `_buildDynamicItemsTable`)
@@ -124,7 +124,7 @@ As a shop owner or employee, I want a bill with many items to continue on the ne
 
 Acceptance criteria:
 - Success (normal A4 bill): Given a bill that is longer than one page, when it is printed, then the items continue on the next page and the header row of the item table is repeated there.
-- Success (event or sales order): Given an order that is longer than one page, when its A4 invoice is printed, then its tables continue in the same way.
+- Success (order): Given an order that is longer than one page, when its A4 invoice is printed, then its tables continue in the same way.
 - Success (POS on A4): Given the POS format and A4 paper in the print window, when the receipt is longer than one page, then it continues on the next page, without repeating the item header.
 - Success (short bill): Given a bill that fits on one page, when it is printed, then it stays on one page.
 - Validation: None in code.
@@ -159,7 +159,7 @@ Acceptance criteria:
 
 Business rules:
 - Order: server for 800 milliseconds, details in memory, copy saved on the device (up to 2 seconds), server for up to 10 more seconds, empty shop.
-- Used for the preview from Billing, Invoices, bill details and quotations, for sharing and Bluetooth printing from Return Bill, for the receipt after a QR payment of a bill, on the page of one event or order for share and print, and in the list of events and orders for preview, share, print and the report.
+- Used for the preview from Billing, Invoices, bill details and quotations, for sharing and Bluetooth printing from Return Bill, for the receipt after a QR payment of a bill, on the page of one order for share and print, and in the list of orders for preview, share, print and the report.
 - Showing the bill first and checking after applies to the previews from Billing, Invoices, bill details and quotations and to the receipt after a QR payment. The other prints wait for the check first.
 - Such a preview starts with the details in memory. If there are none, it starts with the saved copy or the result of the check, whichever comes first. Without a saved copy it waits for the check.
 - Any difference in the saved shop details, except the save time, makes the bill be drawn again.
@@ -193,7 +193,7 @@ Business rules:
 - Quotations have no such preparation of their own.
 - The bill is made only once for the preview and for printing, unless the shop details changed or a POS receipt is printed on other paper.
 - A PDF file is saved in the app's folder only when the bill is shared or sent by WhatsApp. On a computer, printing makes a temporary file. In a web browser no file is saved this way.
-- Events and orders are not part of this: their preview opens when the PDF is ready. In their list, making the PDF may take 30 seconds and finishing it 15 seconds.
+- Orders are not part of this: their preview opens when the PDF is ready. In their list, making the PDF may take 30 seconds and finishing it 15 seconds.
 - The preview of a bill on the screen is drawn to suit the screen, between 150 and 300 dots per inch. The PDF itself is not affected.
 - The app logo at the bottom of a PDF is stored small, so an A4 bill file stays small.
 - Each saved PDF gets its own file name.
@@ -223,8 +223,8 @@ Business rules:
 - Text with the amount: "Scan to pay ₹60" on the POS receipt, "Scan to pay Rs.60" on the Bluetooth receipt, and "Scan to pay" with "Rs.60.00" below it on the normal A4 bill.
 - The QR contains the UPI ID, the name of the account holder (otherwise the shop name) and the note "Bill" with the bill number. A payment reference with the bill number is added only when there is an amount.
 - Quotations and return bills never get a QR made from the UPI ID. On a PDF they still show an uploaded picture.
-- Event and sales orders in the POS format have a QR for the balance due. When the balance is cleared, there is no QR, also no uploaded picture.
-- The normal A4 event and order invoice has its own layout: it shows only the uploaded picture, always, also when the order is cleared.
+- Orders in the POS format have a QR for the balance due. When the balance is cleared, there is no QR, also no uploaded picture.
+- The normal A4 order invoice has its own layout: it shows only the uploaded picture, always, also when the order is cleared.
 - A Bluetooth receipt never has the uploaded picture.
 - The QR of a paid bill does not say that the bill is already paid (see Q-043).
 - The QR on the screen (US-BILL-005, US-BILL-006, US-BILL-009) is separate. Printing changes no saved amount or ledger.
@@ -252,7 +252,7 @@ Business rules:
 - The number is printed as it was typed in Shop Details (US-SHOP-001), without spaces before and after it.
 - A saved bill that is printed again uses the shop type and number of today, not those of the day of the sale.
 - On PDF bills the label is in the app language. On the Bluetooth receipt it is always in English.
-- Quotations, return bills, and event and sales orders in the POS format have it too. The normal A4 event and order invoice does not.
+- Quotations, return bills, and orders in the POS format have it too. The normal A4 order invoice does not.
 
 Source: `lib/features/shop/domain/entities/shop.dart` (`Shop.hasDrugLicence`), `lib/core/printing/services/pdf_bill_service.dart` (`_buildNormalBillSections`, `_buildBillContent`), `lib/core/printing/formatters/esc_pos_bill_formatter.dart` (`EscPosBillFormatter.generateBillBytes`), `lib/core/printing/print_bill_labels.dart` (`PrintBillLabels.dlColon`, `receiptDlNo`)
 
