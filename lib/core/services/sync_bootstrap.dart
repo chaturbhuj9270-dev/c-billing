@@ -35,6 +35,9 @@ class SyncBootstrap {
   static bool _initialized = false;
   static bool _syncInFlight = false;
 
+  /// True while rows are being pulled, so local totals may be incomplete.
+  static bool get isSyncing => _syncInFlight || _anySyncing();
+
   // Wire listeners/timers once. Safe to call repeatedly.
   // When [runInitialSync] is false, services only wire listeners — used by
   // startAfterLogin so forceFullRefresh is not raced by initialize syncs.

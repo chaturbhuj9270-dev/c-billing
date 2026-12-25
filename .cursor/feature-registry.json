@@ -506,6 +506,58 @@
       ]
     },
     {
+      "id": "firestore-cost",
+      "name": "One saved record = one sync (Firestore bill)",
+      "files": [
+        "lib/core/services/live_sync_runner.dart",
+        "lib/core/services/live_sync_service.dart",
+        "lib/core/services/live_sync_policy.dart",
+        "lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart",
+        "lib/features/employee/data/services/salary_slip_sync_service.dart",
+        "lib/features/supplier/data/services/supplier_sync_service.dart",
+        "lib/features/company/data/services/company_sync_service.dart"
+      ],
+      "invariants": [
+        "A sync's own table writes never start another sync. LiveSyncRunner repeats only for rows that wait to be pushed or for a signal from another device that came during the sync. Before, one saved record caused about 430 syncs per collection in five minutes.",
+        "Rows that cannot be pushed are retried with LiveSyncPolicy.pushRetryDelay (2 s up to 5 min), never given up; a new edit, network return and app resume start at the first step. No fixed fast retry loop beside it (supplier/company 10 s retry only runs without LiveSync).",
+        "A ledger pull and the repair on opening a customer call recomputeCustomerPending(onlyIfChanged: true): the customer is marked for upload only when the balance really changed. The ledger math itself is the same.",
+        "An edit made while its own upload runs is never lost: markAsSynced / updateWithServerResponse get the uploaded entity (sent / stillSent) and keep the row waiting when sameContentAsSent is false; a row deleted meanwhile stays deleted.",
+        "A new or edited row is sent at once even while other rows keep failing: LiveSyncRunner compares the content of the waiting rows, not their number. Ledger rows of a new customer/supplier go out as soon as that customer/supplier is synced (onSynced).",
+        "A deleted record (ledger rows included) is removed locally only by the push that sent its delete. Never-synced records are kept as deleted too, because their first upload may be running.",
+        "A role answer that belongs to another shop never switches an open app at once (AccessControlService.shopChangePending): the splash stops LiveSyncService, waits until no sync runs, adopts the shop, clears the old data and restarts, so records of two shops never mix.",
+        "SyncSignalService.bump follows own pushes only, never a download; otherwise two devices wake each other without end."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/services/live_sync_service.dart",
+          "contains": "entity.runner.onLocalWrite()"
+        },
+        {
+          "file": "lib/core/services/live_sync_policy.dart",
+          "contains": "static Duration pushRetryDelay(int retries)"
+        },
+        {
+          "file": "lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart",
+          "contains": "recomputeCustomerPending(customerId!, onlyIfChanged: true)"
+        }
+      ],
+      "forbidden": [
+        {
+          "why": "a sync restarted by its own writes never stops",
+          "file": "lib/core/services/live_sync_service.dart",
+          "contains": "entity.rerun"
+        },
+        {
+          "why": "a pull that signals wakes the other device without end",
+          "file": "lib/features/employee/data/services/salary_slip_sync_service.dart",
+          "contains": "downloaded > 0"
+        }
+      ],
+      "tests": [
+        "test/regression/firestore_cost_test.dart"
+      ]
+    },
+    {
       "id": "realtime-sync",
       "name": "Cross-device sync (Firestore <-> local database), low Firestore cost",
       "files": [
@@ -2178,7 +2230,7 @@
         "getSubscriptionAccess rewrites a parseable non-Timestamp subscriptionExpiresAt to a Timestamp, and normalizes Active/ACTIVE status to active, so Firestore shop_details writes are not permission-denied after a paid login.",
         "Admin revoke: subscriptionStatus inactive (Inactive/INACTIVE) hard-denies in Functions, accessExpiryFromUserData, FirestoreSubscriptionAccessPolicy and firestore.rules even when leftover subscriptionExpiresAt remains.",
         "When getSubscriptionAccess (or a read user doc) definitively returns allowed:false / hardDeny, clearAccessCache drops in-memory + SharedPreferences entitlement so offline cannot resurrect access.",
-        "isSubscriptionValidQuick: if offline entitlement is warm, still await isSubscriptionValid(force: true) with a short budget; server false shows the subscription screen; timeout/unreachable keeps the last known paid window (fail-open for paid users). Trial caches and Auth-creation fallback never unlock the app."
+        "isSubscriptionValidQuick: if offline entitlement is warm, still await the server (function, or the user document with the same rules) with a short budget; server false shows the subscription screen, also when it arrives after the app opened (onLateDeny); timeout/unreachable keeps the last known paid window (fail-open for paid users). Trial caches and Auth-creation fallback never unlock the app."
       ],
       "anchors": [
         {
@@ -8974,6 +9026,89 @@
       "forbidden": [],
       "tests": [
         "test/regression/login_speed_test.dart"
+      ]
+    },
+    {
+      "id": "phone-notifications",
+      "name": "Order reminders and low stock alerts on the phone",
+      "files": [
+        "lib/core/notifications/notification_rules.dart",
+        "lib/core/notifications/notification_settings.dart",
+        "lib/core/notifications/notification_gateway.dart",
+        "lib/core/notifications/app_notifications.dart",
+        "lib/core/notifications/notification_settings_page.dart"
+      ],
+      "invariants": [
+        "Notifications only read the local database. They never write orders, stock, bills or the customer ledger, and use no Timer.periodic and no Firestore listener.",
+        "An open order (not delivered, cancelled, billed or deleted) is reminded one day before and on its day at the chosen time (9:00 AM by default); an order due at or before that time, or taken later that same day, is reminded one hour before it. Schedule items on other days get their own reminders. At most 60 are scheduled (iOS limit).",
+        "Reminder texts carry no money amounts, because they can be read on the lock screen.",
+        "Low stock uses minStockLevel or 10, counted from open batches like the dashboard list, and is reported only when a product gets worse than at the last check.",
+        "Staff get only what their modules allow (events, availability). Signing out cancels everything on the phone.",
+        "Tapping a notification opens its page on top; it never closes an unfinished bill."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/notifications/app_notifications.dart",
+          "contains": "if (user == null) unawaited(stop());"
+        },
+        {
+          "file": "android/app/src/main/AndroidManifest.xml",
+          "contains": "ScheduledNotificationBootReceiver"
+        },
+        {
+          "file": "android/app/src/main/res/raw/keep.xml",
+          "contains": "@drawable/ic_stat_notify"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "AppNotifications.instance.start(_openFromNotification)"
+        }
+      ],
+      "forbidden": [],
+      "tests": [
+        "test/regression/notifications_test.dart"
+      ]
+    },
+    {
+      "id": "splash-speed",
+      "name": "Fast app start for a returning user",
+      "files": [
+        "lib/core/services/startup_answer.dart",
+        "lib/core/ui/splash_page.dart",
+        "lib/core/services/active_session_service.dart",
+        "lib/core/access/access_control_service.dart",
+        "lib/core/services/subscription_service.dart"
+      ],
+      "invariants": [
+        "For a returning user the role load and getSubscriptionAccess start together with the two-step check and the session gate, and share one wait (_checkBudget, 2 seconds). No check is repeated within a minute.",
+        "After the wait the app opens only from an answer confirmed before: role stored per uid, a session claimed on this device, a paid window that has not ended. Without one it waits for the server like before. With two-step on, the session gate always waits.",
+        "No check is dropped. A late answer still acts: signed out by another device or deactivated logs out, access denied shows SubscriptionScreen, two-step turned on or a changed shop restarts the splash.",
+        "Order that must hold: session gate, role, LocalUserDataGuard, subscription, post-login sync, dashboard.",
+        "A device that already holds its session slot refreshes it without waiting, and the refresh never takes back a lost slot.",
+        "Without a server answer a staff account keeps its last confirmed modules and is never treated as the owner."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/ui/splash_page.dart",
+          "contains": "_startServerChecks();\n          // Claim now"
+        },
+        {
+          "file": "lib/core/ui/splash_page.dart",
+          "contains": "onLateDeny: () {"
+        },
+        {
+          "file": "lib/core/services/active_session_service.dart",
+          "contains": "onlyIfHeld: true,"
+        },
+        {
+          "file": "lib/core/access/access_control_service.dart",
+          "contains": "if (await restoreLastConfirmed(user.uid)) return;"
+        }
+      ],
+      "forbidden": [],
+      "tests": [
+        "test/regression/splash_speed_test.dart",
+        "test/regression/access_last_confirmed_test.dart"
       ]
     }
   ]

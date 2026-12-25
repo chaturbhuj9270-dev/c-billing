@@ -54,6 +54,21 @@ class TwoStepVerificationService {
     }
   }
 
+  /// Last flag this device read from the server, or null if it has none.
+  Future<bool?> lastKnownEnabled(String uid) async {
+    try {
+      final snap = await _firestore
+          .collection('users')
+          .doc(uid)
+          .get(const GetOptions(source: Source.cache))
+          .timeout(const Duration(seconds: 1));
+      if (!snap.exists) return null;
+      return snap.data()?['twoStepVerificationEnabled'] == true;
+    } catch (_) {
+      return null;
+    }
+  }
+
   // Sends OTP email. Pass [force] when enabling 2FA from settings.
   Future<String> sendLoginOtp({bool force = false}) async {
     final callable = _functions.httpsCallable('sendLoginOtp');

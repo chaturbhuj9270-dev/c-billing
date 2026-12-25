@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_module.dart';
 
@@ -23,6 +25,11 @@ class AccessControlService {
   int? tokenNumber;
   bool counterAccess = true;
   bool _loaded = false;
+
+  /// The server moved this account to another shop while the app was open. The
+  /// old shop stays in use until [adoptNewShop], so a running sync can finish.
+  bool _shopChangePending = false;
+  bool get shopChangePending => _shopChangePending;
 
   bool get isLoaded => _loaded;
   bool get isOwner => _isOwner;
@@ -84,7 +91,95 @@ class AccessControlService {
     }
   }
 
-  Future<void> loadForCurrentUser() async {
+  static const String _cacheKey = 'access_control_last_';
+
+  /// Role and modules last confirmed by the server for [uid]. Lets the app
+  /// open when the server is slow; [loadForCurrentUser] still has the last word.
+  Future<bool> restoreLastConfirmed(String uid) async {
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(
+        '$_cacheKey$uid',
+      );
+      if (raw == null || _auth.currentUser?.uid != uid) return false;
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      final ownerId = data['ownerId'] as String;
+      if (ownerId.isEmpty) return false;
+      _authUid = uid;
+      _isOwner = data['isOwner'] as bool;
+      _dataOwnerId = ownerId;
+      _allowedModules = _isOwner
+          ? AppModule.allKeys
+          : _stringSet(data['modules']);
+      displayName = data['name'] as String?;
+      tokenNumber = data['token'] as int?;
+      counterAccess = data['counter'] as bool;
+      _loaded = true;
+      return true;
+    } catch (e) {
+      debugPrint('[AccessControl] last confirmed access unreadable: $e');
+      return false;
+    }
+  }
+
+  /// Switches to the shop found by the last load. Call when no sync runs.
+  Future<bool> adoptNewShop(String uid) async {
+    _shopChangePending = false;
+    return restoreLastConfirmed(uid);
+  }
+
+  /// Uses the confirmed role and shop, or only stores them when [hold] is set
+  /// and the open app works with another shop.
+  Future<void> _useConfirmed({
+    required String uid,
+    required String ownerId,
+    required bool isOwner,
+    required Set<String> modules,
+    required bool hold,
+  }) async {
+    _shopChangePending = hold && (dataOwnerId ?? uid) != ownerId;
+    if (!_shopChangePending) {
+      _isOwner = isOwner;
+      _dataOwnerId = ownerId;
+      _allowedModules = modules;
+      _loaded = true;
+    }
+    await _rememberConfirmed(uid, ownerId, isOwner, modules);
+  }
+
+  Future<void> _rememberConfirmed(
+    String uid,
+    String ownerId,
+    bool isOwner,
+    Set<String> modules,
+  ) async {
+    try {
+      await (await SharedPreferences.getInstance()).setString(
+        '$_cacheKey$uid',
+        jsonEncode({
+          'ownerId': ownerId,
+          'isOwner': isOwner,
+          'modules': modules.toList(),
+          'name': displayName,
+          'token': tokenNumber,
+          'counter': counterAccess,
+        }),
+      );
+    } catch (e) {
+      debugPrint('[AccessControl] remembering access failed: $e');
+    }
+  }
+
+  Future<void> _forgetConfirmed(String uid) async {
+    try {
+      await (await SharedPreferences.getInstance()).remove('$_cacheKey$uid');
+    } catch (_) {}
+  }
+
+  /// [holdShopChange]: true once the app is open with a shop. Another shop is
+  /// then not used at once, see [shopChangePending].
+  Future<void> loadForCurrentUser({
+    bool Function()? holdShopChange,
+  }) async {
     final user = _auth.currentUser;
     if (user == null) {
       clear();
@@ -118,9 +213,9 @@ class AccessControlService {
         await _applyEmployee(
           ownerId: claimOwner,
           modulesFromClaims: _modulesFromClaims(claims['modules']),
+          hold: holdShopChange,
         );
         // Claims may omit token; live employee doc refresh is inside _applyEmployee.
-        _loaded = true;
         debugPrint(
           '[AccessControl] Employee via claims → owner=$claimOwner modules=${_allowedModules.length}',
         );
@@ -159,8 +254,8 @@ class AccessControlService {
           ownerId: data['tenantOwnerId'] as String,
           modulesFromClaims: _stringSet(data['allowedModules']),
           name: data['displayName'] as String?,
+          hold: holdShopChange,
         );
-        _loaded = true;
         debugPrint(
           '[AccessControl] Employee via profile → owner=${data['tenantOwnerId']}',
         );
@@ -168,14 +263,26 @@ class AccessControlService {
       }
 
       // Default: shop owner / admin - full access (backward compatible)
-      _isOwner = true;
-      _dataOwnerId = user.uid;
-      _allowedModules = AppModule.allKeys;
       displayName = data?['firstName'] as String? ?? user.displayName;
-      _loaded = true;
+      await _useConfirmed(
+        uid: user.uid,
+        ownerId: user.uid,
+        isOwner: true,
+        modules: AppModule.allKeys,
+        hold: holdShopChange?.call() ?? false,
+      );
       debugPrint('[AccessControl] Owner session uid=${user.uid}');
     } catch (e) {
       debugPrint('[AccessControl] load failed: $e');
+      // StateError is this service's own "deactivated" answer.
+      if (e is StateError) {
+        await _forgetConfirmed(user.uid);
+        clear();
+        rethrow;
+      }
+      // No answer from the server: keep the role it confirmed last, so an
+      // employee without a connection is never treated as the owner.
+      if (await restoreLastConfirmed(user.uid)) return;
       // Fail closed for employees; owners can still proceed with own uid.
       final roleHint = (await _safeRoleHint(user.uid));
       if (roleHint == 'employee') {
@@ -194,10 +301,9 @@ class AccessControlService {
     required String ownerId,
     Set<String>? modulesFromClaims,
     String? name,
+    bool Function()? hold,
   }) async {
-    _isOwner = false;
-    _dataOwnerId = ownerId;
-
+    final uid = _authUid!;
     // Prefer live modules from owner employees/{uid} when online.
     Set<String> modules = modulesFromClaims ?? {};
     try {
@@ -205,7 +311,7 @@ class AccessControlService {
           .collection('users')
           .doc(ownerId)
           .collection('employees')
-          .doc(_authUid)
+          .doc(uid)
           .get()
           .timeout(const Duration(seconds: 4));
       if (empDoc.exists) {
@@ -241,7 +347,13 @@ class AccessControlService {
     }
     // Password always allowed for self-service.
     modules.add(AppModule.password.key);
-    _allowedModules = modules;
+    await _useConfirmed(
+      uid: uid,
+      ownerId: ownerId,
+      isOwner: false,
+      modules: modules,
+      hold: hold?.call() ?? false,
+    );
   }
 
   Future<String?> _safeRoleHint(String uid) async {
@@ -265,7 +377,10 @@ class AccessControlService {
   }
 
   void clear() {
+    final uid = _authUid;
+    if (uid != null) unawaited(_forgetConfirmed(uid));
     _authUid = null;
+    _shopChangePending = false;
     _dataOwnerId = null;
     _isOwner = true;
     _allowedModules = AppModule.allKeys;

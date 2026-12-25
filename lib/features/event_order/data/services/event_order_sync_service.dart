@@ -10,6 +10,7 @@ import '../../../../core/services/sync_query_helper.dart';
 import '../../../../core/services/sync_cost_gate.dart';
 import '../../../../core/services/sync_cost_policy.dart';
 import '../../../../core/services/sync_signal_service.dart';
+import '../../../../core/services/sync_sent_check.dart';
 
 // Helper to parse DateTime from Firestore Timestamp or ISO8601 string
 DateTime? _parseDateTime(dynamic value) {
@@ -224,7 +225,7 @@ class EventOrderSyncService extends ChangeNotifier {
       downloadedCount = await _pullServerChanges();
 
       // Step 3: Clean up deleted records
-      await _offlineController.purgeDeletedRecords();
+      await _offlineController.purgeDeletedRecords(_deletedOnServer);
 
       _status = EventOrderSyncStatusIndicator.success;
       _lastSyncTime = DateTime.now();
@@ -260,10 +261,14 @@ class EventOrderSyncService extends ChangeNotifier {
     }
   }
 
+  /// Local ids whose delete reached the server in the running sync.
+  final Set<int> _deletedOnServer = {};
+
   // Push local changes to server
   Future<Map<String, int>> _pushLocalChanges() async {
     int uploaded = 0;
     int failed = 0;
+    _deletedOnServer.clear();
 
     final ordersNeedingPush = await _offlineController.getRecordsToSync();
 
@@ -275,6 +280,7 @@ class EventOrderSyncService extends ChangeNotifier {
             await _apiService.deleteEventOrder(order.serverId!);
           }
           // Will be purged in cleanup step
+          _deletedOnServer.add(order.id);
         } else if (order.serverId == null) {
           // Create on server
           final response = await _apiService.createEventOrder(
@@ -283,6 +289,8 @@ class EventOrderSyncService extends ChangeNotifier {
           await _offlineController.markAsSynced(
             order.id,
             response['id'] as String,
+            stillSent: (now) =>
+                sameContentAsSent(_toSyncPayload(order), _toSyncPayload(now)),
           );
         } else {
           // Update on server
@@ -290,7 +298,12 @@ class EventOrderSyncService extends ChangeNotifier {
             order.serverId!,
             _toSyncPayload(order),
           );
-          await _offlineController.markAsSynced(order.id, order.serverId!);
+          await _offlineController.markAsSynced(
+            order.id,
+            order.serverId!,
+            stillSent: (now) =>
+                sameContentAsSent(_toSyncPayload(order), _toSyncPayload(now)),
+          );
         }
         uploaded++;
       } catch (e) {

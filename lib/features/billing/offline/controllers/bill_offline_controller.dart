@@ -4,6 +4,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/dashboard_refresh_service.dart';
 import '../../../../core/services/local_database.dart';
+import '../../../../core/services/sync_sent_check.dart';
 import '../../../customer/offline/controllers/customer_transaction_offline_controller.dart';
 import '../../domain/entities/bill_extra_charge.dart';
 import '../entities/bill_entity.dart';
@@ -392,18 +393,12 @@ class BillOfflineController extends ChangeNotifier {
       return false;
     }
 
-    if (existing.syncStatus == BillSyncStatus.newRecord) {
-      // Never synced, just remove locally
-      await _db.deleteBillById(id);
-      debugPrint(
-        '[BillOffline] Bill permanently deleted (was never synced): $id',
-      );
-    } else {
-      // Mark for deletion, will be synced then removed
-      final deleted = existing.copyWith(syncStatus: BillSyncStatus.deleted);
-      await _db.saveBill(deleted);
-      debugPrint('[BillOffline] Bill marked for deletion: $id');
-    }
+    // Always kept until the next sync, also when it was never synced: its
+    // first upload may be running, and then the server copy must go too.
+    // Mark for deletion, will be synced then removed
+    final deleted = existing.copyWith(syncStatus: BillSyncStatus.deleted);
+    await _db.saveBill(deleted);
+    debugPrint('[BillOffline] Bill marked for deletion: $id');
 
     notifyListeners();
     DashboardRefreshService.instance.notifyDataChanged(DataChangeType.bill);
@@ -419,18 +414,28 @@ class BillOfflineController extends ChangeNotifier {
   Future<int> getUnsyncedCount() => _db.countUnsyncedBills();
 
   // Mark a bill as synced with server ID
-  Future<void> markAsSynced(int localId, String serverId) async {
-    final existing = await getBillById(localId);
-    if (existing == null) return;
+  /// [sent]: the record as uploaded. If it was edited meanwhile, it keeps
+  /// waiting so the edit is uploaded too.
+  Future<void> markAsSynced(int localId, String serverId, {BillEntity? sent}) async {
+    await _db.transaction(() async {
+      final existing = await getBillById(localId);
+      if (existing == null) return;
 
-    final synced = existing.copyWith(
-      serverId: serverId,
-      syncStatus: BillSyncStatus.synced,
-    );
+      final isSame = sent == null ||
+          sameContentAsSent(sent.toSyncPayload(), existing.toSyncPayload());
+      final status = existing.syncStatus == BillSyncStatus.deleted
+          ? BillSyncStatus.deleted
+          : (isSame ? BillSyncStatus.synced : BillSyncStatus.updated);
 
-    await _db.saveBill(synced);
+      final synced = existing.copyWith(
+        serverId: serverId,
+        syncStatus: status,
+      );
 
-    debugPrint('[BillOffline] Bill marked as synced: $localId -> $serverId');
+      await _db.saveBill(synced);
+
+      debugPrint('[BillOffline] Bill marked as synced: $localId -> $serverId');
+    });
     notifyListeners();
   }
 

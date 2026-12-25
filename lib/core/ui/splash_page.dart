@@ -5,13 +5,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-import '../../main.dart' show initializeServices, syncAfterLogin;
+import '../../main.dart' show MyApp, initializeServices, syncAfterLogin;
 import '../../features/authentication/presentation/pages/login.dart';
 import '../../features/authentication/presentation/pages/email_verification_page.dart';
 import '../../features/authentication/presentation/pages/login_otp_page.dart';
 import '../../features/dashboard/presentation/pages/optimized_dashboard_page.dart';
 import '../services/two_step_verification_service.dart';
+import '../services/live_sync_service.dart';
 import '../services/local_user_data_guard.dart';
+import '../services/sync_bootstrap.dart';
 import '../services/bill_report_settings_service.dart';
 import '../services/gst_settings_service.dart';
 import '../services/purchase_report_settings_service.dart';
@@ -23,6 +25,8 @@ import '../services/credentials_manager.dart';
 import '../services/language_service.dart';
 import '../services/subscription_service.dart';
 import '../services/active_session_service.dart';
+import '../services/logout_service.dart';
+import '../services/startup_answer.dart';
 import '../localization/app_localizations.dart';
 import 'active_session_prompts.dart';
 import 'subscription_screen.dart';
@@ -182,13 +186,131 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     Future.microtask(() => _initializeApp());
   }
 
+  // Server checks of a returning user run together and share this time. After
+  // it the last confirmed answers open the app; a late "no" still ends the
+  // session (see [_endSession]).
+  static const _checkBudget = Duration(milliseconds: 2000);
+  final Stopwatch _checkClock = Stopwatch();
+  Duration get _budgetLeft {
+    final left = _checkBudget - _checkClock.elapsed;
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  Future<bool>? _tenantLoad;
+  Future<Map<String, dynamic>?>? _accessAnswer;
+  DateTime? _gatePassedAt;
+
+  /// Set when no code was asked because two-step was off at the last check.
+  bool _openedWithoutCode = false;
+
+  /// Requests everything that does not depend on another answer.
+  void _startServerChecks() {
+    _checkClock
+      ..reset()
+      ..start();
+    _tenantLoad = _loadTenant()..ignore();
+    _accessAnswer = _subscriptionService.fetchAccessFromApi(force: true);
+  }
+
+  /// True once the app may work with a shop: from an earlier start in this
+  /// process, or the last confirmed one.
+  bool _shopInUse = AccessControlService.instance.isLoaded;
+
+  Future<bool> _loadTenant() {
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    var gaveUp = false;
+    final access = AccessControlService.instance;
+    final load = access.loadForCurrentUser(holdShopChange: () => _shopInUse);
+    // The load can answer after the limit below, and still counts.
+    load.then<void>(
+      (_) {
+        if (gaveUp && access.shopChangePending) {
+          unawaited(_startWithNewShop(uid));
+        }
+      },
+      onError: (Object e) {
+        if (gaveUp && e is StateError) unawaited(_endSession(uid, '$e'));
+      },
+    );
+    return load
+        .then((_) => true)
+        .timeout(
+          const Duration(seconds: 6),
+          onTimeout: () {
+            gaveUp = _shopInUse = true;
+            throw TimeoutException('Account load');
+          },
+        );
+  }
+
+  /// The server refused this session after the app was already open.
+  static Future<void> _endSession(String uid, String reason) async {
+    if (FirebaseAuth.instance.currentUser?.uid != uid) return;
+    debugPrint('[Splash] Ending session: $reason');
+    final context = MyApp.navigatorKey.currentContext;
+    if (context == null || !context.mounted) {
+      await FirebaseAuth.instance.signOut();
+      return;
+    }
+    await LogoutService.instance.logout(context);
+  }
+
+  /// The account now belongs to another shop. Running syncs finish with the
+  /// old shop first, so records of the two shops never mix.
+  static Future<bool> _switchShop(String uid) async {
+    final access = AccessControlService.instance;
+    LiveSyncService.instance.stop();
+    while (SyncBootstrap.isSyncing) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    // Signed out, or handled already, while waiting.
+    if (FirebaseAuth.instance.currentUser?.uid != uid) return false;
+    return access.shopChangePending && await access.adoptNewShop(uid);
+  }
+
+  /// Same, when the app is already open: clear the old data and open again.
+  static Future<void> _startWithNewShop(String uid) async {
+    if (!await _switchShop(uid)) return;
+    try {
+      await LocalUserDataGuard.ensureBoundToCurrentUser();
+    } catch (e) {
+      debugPrint('[Splash] Clearing old shop data failed: $e');
+    }
+    _replaceAll(const SplashPage());
+  }
+
+  static void _replaceAll(Widget page) {
+    MyApp.navigatorKey.currentState?.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => page),
+      (_) => false,
+    );
+  }
+
   Future<void> _prepareSession({bool force = false}) async {
     if (_sessionPrepared && !force && AccessControlService.instance.isLoaded) {
       return;
     }
-    await AccessControlService.instance
-        .loadForCurrentUser()
-        .timeout(const Duration(seconds: 6));
+    final access = AccessControlService.instance;
+    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    await answerWithin<bool>(
+      _tenantLoad ?? _loadTenant(),
+      budget: _budgetLeft,
+      known: () async {
+        // First, so an answer that arrives right now does not switch the shop.
+        final before = _shopInUse;
+        _shopInUse = true;
+        if (await access.restoreLastConfirmed(uid)) return true;
+        _shopInUse = before;
+        return null;
+      },
+      onLate: (_) {
+        if (access.shopChangePending) unawaited(_startWithNewShop(uid));
+      },
+      onLateError: (e) {
+        if (e is StateError) unawaited(_endSession(uid, '$e'));
+      },
+    );
+    if (access.shopChangePending) await _switchShop(uid);
     await LocalUserDataGuard.ensureBoundToCurrentUser().timeout(
       const Duration(seconds: 3),
     );
@@ -266,11 +388,14 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
           debugPrint(
             '[DEBUG] Firebase user already authenticated: ${currentUser.uid}',
           );
-          try {
-            await currentUser.reload().timeout(const Duration(seconds: 3));
-          } catch (e) {
-            debugPrint('[ERROR] User reload on splash failed: $e');
-          }
+          final reload = currentUser
+              .reload()
+              .timeout(const Duration(seconds: 3))
+              .catchError((Object e) {
+                debugPrint('[ERROR] User reload on splash failed: $e');
+              });
+          // A verified email stays verified, so only an unverified one waits.
+          if (!currentUser.emailVerified) await reload;
           final refreshed = FirebaseAuth.instance.currentUser ?? currentUser;
           if (!refreshed.emailVerified) {
             debugPrint('[DEBUG] Email not verified — opening verification page');
@@ -278,18 +403,32 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
             _goToEmailVerification(refreshed.email ?? '');
             return;
           }
+          _startServerChecks();
           // Claim now unless OTP is required (OTP page claims after verify).
           // Claiming before biometric unlock closes the race where another
           // device could log in while this splash is waiting for fingerprint.
-          final twoStepOn = await TwoStepVerificationService.instance
-              .isEnabledForUid(refreshed.uid);
+          final twoStep = TwoStepVerificationService.instance;
+          final twoStepOn = await answerWithin<bool>(
+            twoStep.isEnabledForUid(refreshed.uid),
+            budget: _budgetLeft,
+            known: () => twoStep.lastKnownEnabled(refreshed.uid),
+            onLate: (enabled) {
+              // Turned on elsewhere: start again and ask for the code.
+              if (enabled &&
+                  _openedWithoutCode &&
+                  FirebaseAuth.instance.currentUser?.uid == refreshed.uid) {
+                _replaceAll(const SplashPage());
+              }
+            },
+          );
+          _openedWithoutCode = !twoStepOn;
           if (!await _passActiveSessionGate(
             user: refreshed,
             claimIfAllowed: !twoStepOn,
           )) {
             return;
           }
-          if (await _requireLoginOtpIfEnabled(refreshed)) {
+          if (twoStepOn && await _requireLoginOtpIfEnabled(refreshed)) {
             return;
           }
           unawaited(_setLoadState(step: 3, progress: 0.92));
@@ -377,15 +516,18 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
           _goToEmailVerification(refreshed.email ?? email);
           return;
         }
+        _startServerChecks();
         final twoStepOn = await TwoStepVerificationService.instance
             .isEnabledForUid(refreshed.uid);
+        _openedWithoutCode = !twoStepOn;
         if (!await _passActiveSessionGate(
           user: refreshed,
           claimIfAllowed: !twoStepOn,
         )) {
           return;
         }
-        if (await _requireLoginOtpIfEnabled(refreshed, emailHint: email)) {
+        if (twoStepOn &&
+            await _requireLoginOtpIfEnabled(refreshed, emailHint: email)) {
           return;
         }
         unawaited(_setLoadState(step: 3, progress: 0.95));
@@ -604,11 +746,33 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
     required User user,
     required bool claimIfAllowed,
   }) async {
-    final gate = await ActiveSessionService.instance.gateLogin(
-      uid: user.uid,
-      claimIfAllowed: claimIfAllowed,
+    // The gate already ran moments ago; ask again only after a long unlock.
+    final passedAt = _gatePassedAt;
+    if (passedAt != null &&
+        DateTime.now().difference(passedAt) < const Duration(minutes: 1)) {
+      return true;
+    }
+    if (passedAt != null) _checkClock.reset();
+    final sessions = ActiveSessionService.instance;
+    final gate = await answerWithin<ActiveSessionGateResult>(
+      sessions.gateLogin(uid: user.uid, claimIfAllowed: claimIfAllowed),
+      budget: _budgetLeft,
+      // With two-step on, the slot is only given after the server's answer.
+      known: () async =>
+          _openedWithoutCode && await sessions.wasClaimedHere(user.uid)
+          ? const ActiveSessionGateResult.allowed()
+          : null,
+      onLate: (late) {
+        if (late.status == ActiveSessionGateStatus.sessionRevoked ||
+            late.status == ActiveSessionGateStatus.blockedOtherDevice) {
+          unawaited(_endSession(user.uid, 'signed out by another device'));
+        }
+      },
     );
-    if (gate.isAllowed) return true;
+    if (gate.isAllowed) {
+      if (claimIfAllowed) _gatePassedAt = DateTime.now();
+      return true;
+    }
 
     if (!mounted) return false;
     final continued = await ActiveSessionPrompts.handleGateFailure(
@@ -667,7 +831,15 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
       // Offline-warm devices still recheck the server briefly so admin
       // Inactive revoke wins; timeout keeps last-known window (fail-open).
       final isSubscriptionValid = await _subscriptionService
-          .isSubscriptionValidQuick()
+          .isSubscriptionValidQuick(
+            pending: _accessAnswer,
+            warmBudget: _budgetLeft,
+            onLateDeny: () {
+              if (FirebaseAuth.instance.currentUser?.uid == authed.uid) {
+                _replaceAll(const SubscriptionScreen());
+              }
+            },
+          )
           .timeout(
             const Duration(seconds: 8),
             onTimeout: () => _subscriptionService.isWithinLastKnownWindow(),

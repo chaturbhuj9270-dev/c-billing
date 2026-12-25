@@ -1,6 +1,6 @@
 # Authentication (AUTH)
 
-Coverage: partial. Only email and password sign-in is described here. Google sign-in, sign-up, password change, email verification, entering the login code, "Remember me", automatic sign-in, biometric unlock and logout are not written yet.
+Coverage: partial. Only email and password sign-in, and the server checks when a signed-in user starts the app, are described here. Google sign-in, sign-up, password change, email verification, entering the login code, "Remember me", signing in with a stored password, biometric unlock and logout are not written yet.
 
 ### US-AUTH-001: Sign in with email and password
 Status: Implemented
@@ -50,8 +50,9 @@ Business rules:
 - The device list and the two-step check are read at the same time. No slot is taken until both have answered.
 - The device list must come from the server and has 10 seconds to answer.
 - A slot is taken in one database transaction, so two devices cannot both take the last slot.
+- When this device already has a slot, only its sign-in time is updated. This happens in the background, does not delay the user, and never takes back a slot that was lost in the meantime.
 
-Source: `lib/core/services/active_session_service.dart` (`ActiveSessionService.gateLogin`, `claimReplacingOtherDevice`), `lib/core/services/active_session_policy.dart` (`ActiveSessionPolicy`), `lib/core/services/login_verified_policy.dart` (`LoginVerifiedPolicy`), `lib/core/ui/active_session_prompts.dart` (`ActiveSessionPrompts.handleGateFailure`), `firestore.rules` (`/users/{userId}/session`)
+Source: `lib/core/services/active_session_service.dart` (`ActiveSessionService.gateLogin`, `_refreshOwnSlot`, `claimReplacingOtherDevice`), `lib/core/services/active_session_policy.dart` (`ActiveSessionPolicy`), `lib/core/services/login_verified_policy.dart` (`LoginVerifiedPolicy`), `lib/core/ui/active_session_prompts.dart` (`ActiveSessionPrompts.handleGateFailure`), `firestore.rules` (`/users/{userId}/session`)
 
 Inventory IDs: INV-AUTH-010, INV-AUTH-011, INV-AUTH-012, INV-AUTH-013, INV-AUTH-014
 
@@ -96,3 +97,74 @@ Business rules:
 Source: `lib/features/authentication/presentation/pages/login.dart` (`_LoginPageV2State._hydrateOwnerSettings`, `_enterApp`), `lib/core/services/product_settings_service.dart`, `lib/core/services/unit_catalog_service.dart`, `lib/core/services/gst_settings_service.dart` (`reload` in each), `lib/core/services/sync_bootstrap.dart` (`SyncBootstrap.startAfterLogin`)
 
 Inventory IDs: INV-AUTH-017, INV-AUTH-018, INV-AUTH-019, INV-AUTH-020
+
+### US-AUTH-005: Open the app quickly when I am already signed in
+Status: Implemented
+
+As a shop owner or employee who is still signed in, I want the app to open without a long wait on the start page, so that I can start billing at once.
+
+Acceptance criteria:
+- Success: Given I am remembered and signed in and the server answers fast, when I start the app, then it opens as soon as all checks have passed.
+- Success (slow server): Given the server does not answer within 2 seconds, when this device has confirmed answers from before, then the app opens with those answers. The checks go on in the background (US-AUTH-006).
+- Validation: Given my email is not verified, when I start the app, then the email verification page opens.
+- Errors: Given a check has no confirmed answer from before, when the server is slow, then the start page waits for the server as long as that check allows.
+- Errors: Given the server refuses in time, when I start the app, then the app does not open: a deactivated employee sees "Account access denied. Contact your shop admin." and the login page, a device without a slot is handled as in US-AUTH-002, and a shop without paid access gets the subscription screen (US-SUB-002).
+- Errors: Given the start page has not finished after 18 seconds and is not waiting for the biometric unlock, then the login page opens.
+- Empty states: Given "Remember me" is off, when I start the app, then I am signed out and the login page opens.
+- Permissions: Given two-step verification is on, when I start the app, then the device limit check always waits for the server, and a login code is asked unless one was accepted recently.
+
+Business rules:
+- Four checks: two-step setting, device limit, role with modules, and paid access. They share one wait of 2 seconds, which starts when the first one is sent. The start of the app itself and removing another account's offline data come on top.
+- The role and the paid access are requested at the start, together with the two-step setting.
+- Confirmed answers from before are: the two-step setting in the copy on this device, a device slot taken here and not signed out since, the role stored for this user, and a paid period that has not ended.
+- A device limit check that passed is not repeated within 1 minute. After a longer biometric unlock it is asked again, with a new wait of 2 seconds.
+
+Source: `lib/core/ui/splash_page.dart` (`_SplashPageState._initializeApp`, `_startServerChecks`, `_passActiveSessionGate`, `_prepareSession`, `_navigateToDashboard`), `lib/core/services/startup_answer.dart` (`answerWithin`), `lib/core/services/active_session_service.dart` (`ActiveSessionService.wasClaimedHere`), `lib/core/services/two_step_verification_service.dart` (`TwoStepVerificationService.lastKnownEnabled`), `lib/core/access/access_control_service.dart` (`AccessControlService.restoreLastConfirmed`)
+
+Inventory IDs: INV-AUTH-021, INV-AUTH-022, INV-AUTH-023
+
+### US-AUTH-006: Act on a server answer that comes after the app has opened
+Status: Implemented
+
+As the system, I want to act on late server answers, so that opening the app quickly gives nobody access that was taken away.
+
+Acceptance criteria:
+- Success (other device): Given the app opened before the device limit check answered, when the server says this device lost its slot or two other devices are active, then the user is logged out.
+- Success (deactivated): Given the app opened with the stored role, when the server says that the employee is deactivated, then the user is logged out, however late the answer is.
+- Success (two-step): Given the app opened without a login code, when the server says two-step verification is on, then the start page runs again and asks for the code.
+- Success (other shop): Given the app opened with the stored role, when the server says that the account belongs to another shop, then, however late the answer is, no new sync starts and the app waits until a running sync has ended. Only then it uses the new shop, removes the data of the old shop from the device, runs the start page again and downloads the data of the new shop. This does not wait for the fingerprint.
+- Success (paid access): See US-SUB-002.
+- Validation: None in code.
+- Errors: Given the late answer is an error, such as no connection, then nothing happens and the app stays open.
+- Empty states: None in code.
+- Permissions: Given another user has signed in meanwhile, when a late answer for the first user comes, then it is ignored.
+
+Business rules:
+- The reason is not shown to the user, and all open pages are closed (see Q-067).
+- Waiting for a running sync has no time limit. Until it ends, the open app keeps working with the old shop and its modules.
+- Changes for the old shop that are not sent when that sync has ended are removed with its data. This includes what is saved while the app waits.
+
+Source: `lib/core/ui/splash_page.dart` (`_SplashPageState._endSession`, `_replaceAll`, `_prepareSession`, `_passActiveSessionGate`, `_loadTenant`, `_switchShop`, `_startWithNewShop`), `lib/core/access/access_control_service.dart` (`AccessControlService.loadForCurrentUser`, `shopChangePending`, `adoptNewShop`), `lib/core/services/startup_answer.dart` (`answerWithin`), `lib/core/services/local_user_data_guard.dart` (`LocalUserDataGuard.ensureBoundToCurrentUser`), `lib/core/services/sync_bootstrap.dart` (`SyncBootstrap.isSyncing`, `startAfterLogin`), `lib/core/services/logout_service.dart` (`LogoutService.logout`)
+
+Inventory IDs: INV-AUTH-024
+
+### US-AUTH-007: Keep the limits of an employee without a server answer
+Status: Implemented
+
+As a shop owner, I want an employee to keep the modules I allowed when there is no connection, so that nobody gets more access by going offline.
+
+Acceptance criteria:
+- Success: Given an employee whose role was confirmed on this device before, when the account cannot be loaded from the server, then the employee keeps that shop and those modules.
+- Success (sign out): Given the user logs out, when the logout runs, then the stored role is removed from the device.
+- Validation: None in code.
+- Errors: Given the server says the employee is deactivated, when the account is loaded, then the stored role is removed and access is refused.
+- Empty states: Given no role was stored on this device, when the account cannot be loaded and the role cannot be read, then the user is treated as a shop owner of their own account (see Q-005).
+- Permissions: Given a stored role, when another user is signed in, then it is not used.
+
+Business rules:
+- Stored per user on the device: shop, owner or employee, allowed modules, name, token number and counter access. It is stored each time the account is loaded. If the app is already open with another shop, the new shop and modules are stored at once but used only after the change of shop (US-AUTH-006).
+- If the employee record cannot be read, the modules in the login token are used and stored (see Q-065).
+
+Source: `lib/core/access/access_control_service.dart` (`AccessControlService.loadForCurrentUser`, `restoreLastConfirmed`, `_useConfirmed`, `_rememberConfirmed`, `_forgetConfirmed`, `_applyEmployee`, `clear`)
+
+Inventory IDs: INV-AUTH-025, INV-AUTH-026

@@ -480,17 +480,13 @@ class EventOrderOfflineController extends ChangeNotifier {
       return false;
     }
 
-    // If it's a new record, just delete it permanently (never synced)
-    if (existing.syncStatus == EventOrderSyncStatus.newRecord) {
-      await _db.deleteEventOrderById(id);
-      debugPrint('[EventOrderOffline] New order permanently deleted: $id');
-    } else {
-      // Mark as deleted for sync
-      existing.syncStatus = EventOrderSyncStatus.deleted;
-      existing.updatedAt = DateTime.now();
-      await _db.saveEventOrder(existing);
-      debugPrint('[EventOrderOffline] Order marked deleted: $id');
-    }
+    // Always kept until the next sync, also when it was never synced: its
+    // first upload may be running, and then the server copy must go too.
+    // Mark as deleted for sync
+    existing.syncStatus = EventOrderSyncStatus.deleted;
+    existing.updatedAt = DateTime.now();
+    await _db.saveEventOrder(existing);
+    debugPrint('[EventOrderOffline] Order marked deleted: $id');
 
     notifyListeners();
     return true;
@@ -568,22 +564,37 @@ class EventOrderOfflineController extends ChangeNotifier {
   }
 
   // Mark a record as synced (call after successful server sync)
-  Future<void> markAsSynced(int id, String serverId) async {
-    final existing = await getEventOrderById(id);
-    if (existing == null) return;
+  /// [stillSent]: whether the row is as uploaded. If it was edited, it keeps
+  /// waiting so the edit is uploaded too.
+  Future<void> markAsSynced(int id, String serverId, {bool Function(EventOrderEntity now)? stillSent}) async {
+    await _db.transaction(() async {
+      final existing = await getEventOrderById(id);
+      if (existing == null) return;
 
-    existing.serverId = serverId;
-    existing.syncStatus = EventOrderSyncStatus.synced;
+      final isSame = stillSent?.call(existing) ?? true;
+      final status = existing.syncStatus == EventOrderSyncStatus.deleted
+          ? EventOrderSyncStatus.deleted
+          : (isSame ? EventOrderSyncStatus.synced : EventOrderSyncStatus.updated);
 
-    await _db.saveEventOrder(existing);
+      existing.serverId = serverId;
+      existing.syncStatus = status;
 
-    debugPrint('[EventOrderOffline] Marked synced: $id -> $serverId');
+      await _db.saveEventOrder(existing);
+
+      debugPrint('[EventOrderOffline] Marked synced: $id -> $serverId');
+    });
   }
 
   // Permanently delete all records marked as deleted (call after sync)
-  Future<int> purgeDeletedRecords() async {
+  /// Only [ids]: a delete that has not reached the server yet stays waiting,
+  /// otherwise the order would live on there and on the other devices.
+  Future<int> purgeDeletedRecords(Set<int> ids) async {
     final toDelete = (await _db.loadEventOrders())
-        .where((order) => order.syncStatus == EventOrderSyncStatus.deleted)
+        .where(
+          (order) =>
+              ids.contains(order.id) &&
+              order.syncStatus == EventOrderSyncStatus.deleted,
+        )
         .toList();
 
     if (toDelete.isEmpty) return 0;

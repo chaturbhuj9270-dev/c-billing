@@ -2331,4 +2331,54 @@ class EnglishLocalization {
       'Download CB-Agent from Play Store and scan this QR in the app.';
   static const String remoteQrDownloadAgent = 'Download CB-Agent';
   static const String remoteQrPlayStoreFailed = 'Could not open Play Store';
+  static const String notifications =
+      'Notifications';
+  static const String notificationsSubtitle =
+      'Order reminders and low stock alerts';
+  static const String notificationsOff =
+      'Notifications are off';
+  static const String notificationsOffHint =
+      'Turn them on to get order reminders and low stock alerts on this phone.';
+  static const String turnOn =
+      'Turn on';
+  static const String notNow =
+      'Not now';
+  static const String orderReminders =
+      'Order reminders';
+  static const String remindDayBefore =
+      '1 day before';
+  static const String remindDayBeforeHint =
+      'A reminder on the day before the order';
+  static const String remindSameDay =
+      'On the order day';
+  static const String remindSameDayHint =
+      'A reminder on the day of the order';
+  static const String reminderTime =
+      'Reminder time';
+  static const String reminderTimeHint =
+      'An order due before this time is reminded 1 hour earlier';
+  static const String lowStockAlerts =
+      'Low stock alerts';
+  static const String lowStockAlertsHint =
+      'When a product reaches its minimum stock level (10 if not set) or runs out';
+  static const String notificationsThisPhone =
+      'These settings are only for this phone.';
+  static const String sendTestNotification =
+      'Send a test notification';
+  static const String testNotificationBody =
+      'Notifications are working on this phone.';
+  static const String notificationPromptTitle =
+      'Never miss an order';
+  static const String notificationPromptBody =
+      'Get a reminder one day before and on the day of each order, and know when a product is running low.';
+  static const String orderTomorrow =
+      'Order tomorrow';
+  static const String orderToday =
+      'Order today';
+  static const String timeToRestock =
+      'Time to buy more stock.';
+  static String onlyStockLeft(String quantity) =>
+      'Only $quantity left';
+  static String productsNeedRestock(int count) =>
+      '$count products are low on stock';
 }

@@ -1031,7 +1031,14 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
   }
 
   /// Rebuild receivable from non-deleted ledger rows (source of truth).
-  Future<double> recomputeCustomerPending(String customerId) async {
+  ///
+  /// [onlyIfChanged]: leave the customer row alone when the balance is already
+  /// right. Used where nothing was edited here (pull, repair on open); marking
+  /// the row as changed there uploaded it again after every pull.
+  Future<double> recomputeCustomerPending(
+    String customerId, {
+    bool onlyIfChanged = false,
+  }) async {
     final customer = await _getCustomerByIdOrServerId(customerId);
     if (customer == null) return 0;
 
@@ -1054,6 +1061,11 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
       }
     }
 
+    if (onlyIfChanged &&
+        (customer.currentPendingAmount - pending).abs() < 0.0001) {
+      return pending;
+    }
+
     customer.currentPendingAmount = pending;
     customer.updatedAt = DateTime.now();
     customer.isSynced = false;
@@ -1065,7 +1077,7 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
 
   /// Public entry to repair + recompute one customer's AR (safe to call on open).
   Future<double> repairAndRecomputePending(String customerId) =>
-      recomputeCustomerPending(customerId);
+      recomputeCustomerPending(customerId, onlyIfChanged: true);
 
   // Get unsynced transactions count
   Future<int> getUnsyncedCount() => _db.countUnsyncedTransactions();
@@ -1164,7 +1176,7 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
     // Recompute AR from ledger (also purges dual-write ghost payments).
     for (final customerId in uniqueCustomerIds) {
       try {
-        await recomputeCustomerPending(customerId!);
+        await recomputeCustomerPending(customerId!, onlyIfChanged: true);
       } catch (e) {
         debugPrint(
           '[TransactionOffline] Pending recompute failed for $customerId: $e',
@@ -1439,18 +1451,23 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
     int localId,
     Map<String, dynamic> serverResponse,
   ) async {
-    final transaction = await getTransactionById(localId);
-    if (transaction == null) return;
+    await _db.transaction(() async {
+      final transaction = await getTransactionById(localId);
+      if (transaction == null) return;
 
-    transaction.serverId = serverResponse['id'] as String?;
-    transaction.syncStatus = TransactionSyncStatus.synced;
-    transaction.updatedAt = DateTime.now();
+      transaction.serverId = serverResponse['id'] as String?;
+      // Deleted while it was uploaded: the delete still has to be sent.
+      if (transaction.syncStatus != TransactionSyncStatus.deleted) {
+        transaction.syncStatus = TransactionSyncStatus.synced;
+      }
+      transaction.updatedAt = DateTime.now();
 
-    await _db.saveTransaction(transaction);
+      await _db.saveTransaction(transaction);
 
-    debugPrint(
-      '[TransactionOffline] Updated transaction $localId with server ID: ${transaction.serverId}',
-    );
+      debugPrint(
+        '[TransactionOffline] Updated transaction $localId with server ID: ${transaction.serverId}',
+      );
+    });
   }
 
   // Mark a transaction as synced
@@ -1470,20 +1487,4 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
     debugPrint('[TransactionOffline] Permanently deleted transaction: $id');
   }
 
-  // Clear all synced deleted records
-  Future<void> clearSyncedDeletedRecords() async {
-    final deletedRecords = await _db.loadSyncedDeletedTransactions();
-
-    if (deletedRecords.isEmpty) return;
-
-    await _db.transaction(() async {
-      for (final record in deletedRecords) {
-        await _db.deleteTransactionById(record.id);
-      }
-    });
-
-    debugPrint(
-      '[TransactionOffline] Cleared ${deletedRecords.length} synced deleted records',
-    );
-  }
 }

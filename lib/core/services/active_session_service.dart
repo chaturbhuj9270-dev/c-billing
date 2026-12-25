@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -131,6 +133,17 @@ class ActiveSessionService {
       return _blockedResult(identity.deviceId, occupied);
     }
 
+    if (claimIfAllowed &&
+        ActiveSessionPolicy.containsDevice(
+          localDeviceId: identity.deviceId,
+          occupied: occupied,
+        )) {
+      // This device already holds its slot, so nobody can take it and a failed
+      // refresh never blocks. Only the sign-in time is updated; do not wait.
+      unawaited(_refreshOwnSlot(uid, identity));
+      return const ActiveSessionGateResult.allowed();
+    }
+
     if (claimIfAllowed) {
       try {
         await _claimSessionTransactional(
@@ -161,6 +174,24 @@ class ActiveSessionService {
     }
     return const ActiveSessionGateResult.allowed();
   }
+
+  Future<void> _refreshOwnSlot(String uid, DeviceIdentity identity) async {
+    try {
+      await _claimSessionTransactional(
+        uid: uid,
+        identity: identity,
+        replaceDeviceId: null,
+        onlyIfHeld: true,
+      );
+      await _setLocallyClaimedUid(uid);
+    } catch (e) {
+      debugPrint('[ActiveSession] slot refresh failed: $e');
+    }
+  }
+
+  /// True when this device was allowed for [uid] before and not signed out.
+  Future<bool> wasClaimedHere(String uid) async =>
+      await _locallyClaimedUid() == uid;
 
   /// One-shot server read used on splash/resume. True when this device was
   /// previously claimed here and is no longer in the occupied slots.
@@ -276,11 +307,20 @@ class ActiveSessionService {
     required String uid,
     required DeviceIdentity identity,
     required String? replaceDeviceId,
+    bool onlyIfHeld = false,
   }) async {
     await _db.runTransaction((tx) async {
       final ref = _sessionRef(uid);
       final snap = await tx.get(ref);
       final occupied = _occupiedFromDoc(snap);
+      // Signed out meanwhile: a refresh must not take the slot back.
+      if (onlyIfHeld &&
+          !ActiveSessionPolicy.containsDevice(
+            localDeviceId: identity.deviceId,
+            occupied: occupied,
+          )) {
+        throw StateError('slot no longer held');
+      }
       final local = ActiveSessionSnapshot(
         deviceId: identity.deviceId,
         deviceName: identity.deviceName,

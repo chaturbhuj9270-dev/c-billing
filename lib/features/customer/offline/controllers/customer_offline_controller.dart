@@ -5,6 +5,7 @@ import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
 import '../../../../core/utils/date_time_parser.dart';
 import '../../../../core/utils/list_ordering.dart';
+import '../../../../core/services/sync_sent_check.dart';
 import '../entities/customer_entity.dart';
 import 'customer_transaction_offline_controller.dart';
 
@@ -215,16 +216,23 @@ class CustomerOfflineController extends ChangeNotifier {
   }
 
   // Mark customer as synced (called after successful server sync)
-  Future<void> markAsSynced(int id, {String? serverId}) async {
-    final existing = await getCustomerById(id);
-    if (existing == null) return;
+  /// [sent]: the record as uploaded. If it was edited meanwhile, it keeps
+  /// waiting so the edit is uploaded too.
+  Future<void> markAsSynced(int id, {String? serverId, CustomerEntity? sent}) async {
+    await _db.transaction(() async {
+      final existing = await getCustomerById(id);
+      if (existing == null) return;
 
-    final updated = existing.copyWith(
-      serverId: serverId ?? existing.serverId,
-      isSynced: true,
-    );
+      final isSame = sent == null ||
+          sameContentAsSent(sent.toSyncPayload(), existing.toSyncPayload());
 
-    await _db.saveCustomer(updated);
+      final updated = existing.copyWith(
+        serverId: serverId ?? existing.serverId,
+        isSynced: isSame,
+      );
+
+      await _db.saveCustomer(updated);
+    });
   }
 
   // Bulk mark as synced
@@ -248,19 +256,16 @@ class CustomerOfflineController extends ChangeNotifier {
     final existing = await getCustomerById(id);
     if (existing == null) return;
 
-    // If never synced to server, we can hard delete
-    if (existing.serverId == null) {
-      await _db.deleteCustomerById(id);
-    } else {
-      // Soft delete - mark for server sync
-      final updated = existing.copyWith(
-        isDeleted: true,
-        isSynced: false,
-        updatedAt: DateTime.now(),
-      );
+    // Always kept until the next sync, also when it was never synced: its
+    // first upload may be running, and then the server copy must go too.
+    // Soft delete - mark for server sync
+    final updated = existing.copyWith(
+      isDeleted: true,
+      isSynced: false,
+      updatedAt: DateTime.now(),
+    );
 
-      await _db.saveCustomer(updated);
-    }
+    await _db.saveCustomer(updated);
 
     notifyListeners();
   }
@@ -367,19 +372,27 @@ class CustomerOfflineController extends ChangeNotifier {
   }
 
   // Update customer with server response (after successful create/update)
+  /// [sent]: the record as uploaded. If it was edited meanwhile, it keeps
+  /// waiting so the edit is uploaded too.
   Future<void> updateWithServerResponse(
     int localId,
-    Map<String, dynamic> serverResponse,
-  ) async {
-    final existing = await getCustomerById(localId);
-    if (existing == null) return;
+    Map<String, dynamic> serverResponse, {
+    CustomerEntity? sent,
+  }) async {
+    await _db.transaction(() async {
+      final existing = await getCustomerById(localId);
+      if (existing == null) return;
 
-    final updated = existing.copyWith(
-      serverId: serverResponse['id'] as String?,
-      isSynced: true,
-    );
+      final isSame = sent == null ||
+          sameContentAsSent(sent.toSyncPayload(), existing.toSyncPayload());
 
-    await _db.saveCustomer(updated);
+      final updated = existing.copyWith(
+        serverId: serverResponse['id'] as String?,
+        isSynced: isSame,
+      );
+
+      await _db.saveCustomer(updated);
+    });
   }
 
   // ==================== STATISTICS ====================

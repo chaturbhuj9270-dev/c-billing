@@ -29,6 +29,18 @@ class LiveSyncPolicy {
   /// Debounce before pushing a local Drift write to Firestore.
   static const Duration localPushDebounce = Duration(milliseconds: 500);
 
+  /// Wait before the one repeat that follows a sync (edit or signal during it).
+  static const Duration repeatDelay = Duration(milliseconds: 300);
+
+  /// Wait before attempt [retries] + 1 to push rows that could not be sent.
+  /// It grows to five minutes: each attempt costs reads, and a row the server
+  /// refuses would otherwise be retried every 30 seconds for ever. A new edit,
+  /// a network return and an app resume start again at the first step.
+  static Duration pushRetryDelay(int retries) {
+    const steps = [2, 5, 15, 30, 60, 120, 300];
+    return Duration(seconds: steps[retries.clamp(0, steps.length - 1)]);
+  }
+
   /// Ignore rapid resume / reconnect soft-refresh waves (focus flicker,
   /// connectivity flapping). Shared gate for lifecycle + network restore.
   static const Duration resumeDebounce = Duration(seconds: 120);

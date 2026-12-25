@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
+import '../../../../core/services/sync_sent_check.dart';
 import '../entities/salary_slip_entity.dart';
 
 /// Offline-first CRUD for salary slips. Never writes customer ledger.
@@ -122,16 +123,13 @@ class SalarySlipOfflineController extends ChangeNotifier {
   Future<bool> softDelete(int id) async {
     final existing = await getById(id);
     if (existing == null) return false;
-    if (existing.syncStatus == SalarySlipSyncStatus.newRecord &&
-        existing.serverId == null) {
-      await _db.deleteSalarySlipById(id);
-    } else {
-      final deleted = existing.copyWith(
-        syncStatus: SalarySlipSyncStatus.deleted,
-        updatedAt: DateTime.now(),
-      )..id = existing.id;
-      await _db.saveSalarySlip(deleted);
-    }
+    // Always kept until the next sync, also when it was never synced: its
+    // first upload may be running, and then the server copy must go too.
+    final deleted = existing.copyWith(
+      syncStatus: SalarySlipSyncStatus.deleted,
+      updatedAt: DateTime.now(),
+    )..id = existing.id;
+    await _db.saveSalarySlip(deleted);
     notifyListeners();
     return true;
   }
@@ -141,15 +139,25 @@ class SalarySlipOfflineController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> markAsSynced(int id, String serverId) async {
-    final existing = await getById(id);
-    if (existing == null) return;
-    final synced = existing.copyWith(
-      serverId: serverId,
-      syncStatus: SalarySlipSyncStatus.synced,
-      updatedAt: DateTime.now(),
-    )..id = existing.id;
-    await _db.saveSalarySlip(synced);
+  /// [sent]: the record as uploaded. If it was edited meanwhile, it keeps
+  /// waiting so the edit is uploaded too.
+  Future<void> markAsSynced(int id, String serverId, {SalarySlipEntity? sent}) async {
+    await _db.transaction(() async {
+      final existing = await getById(id);
+      if (existing == null) return;
+
+      final isSame = sent == null ||
+          sameContentAsSent(sent.toSyncPayload(), existing.toSyncPayload());
+      final status = existing.syncStatus == SalarySlipSyncStatus.deleted
+          ? SalarySlipSyncStatus.deleted
+          : (isSame ? SalarySlipSyncStatus.synced : SalarySlipSyncStatus.updated);
+      final synced = existing.copyWith(
+        serverId: serverId,
+        syncStatus: status,
+        updatedAt: DateTime.now(),
+      )..id = existing.id;
+      await _db.saveSalarySlip(synced);
+    });
   }
 
   Future<List<SalarySlipEntity>> getPendingSync() async {

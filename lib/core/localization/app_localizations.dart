@@ -18908,6 +18908,281 @@ class AppLocalizations {
         MarathiLocalization.remoteQrPlayStoreFailed,
       );
 
+  String get notifications {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.notifications;
+      case 'Marathi':
+        return MarathiLocalization.notifications;
+      default:
+        return EnglishLocalization.notifications;
+    }
+  }
+
+  String get notificationsSubtitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.notificationsSubtitle;
+      case 'Marathi':
+        return MarathiLocalization.notificationsSubtitle;
+      default:
+        return EnglishLocalization.notificationsSubtitle;
+    }
+  }
+
+  String get notificationsOff {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.notificationsOff;
+      case 'Marathi':
+        return MarathiLocalization.notificationsOff;
+      default:
+        return EnglishLocalization.notificationsOff;
+    }
+  }
+
+  String get notificationsOffHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.notificationsOffHint;
+      case 'Marathi':
+        return MarathiLocalization.notificationsOffHint;
+      default:
+        return EnglishLocalization.notificationsOffHint;
+    }
+  }
+
+  String get turnOn {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.turnOn;
+      case 'Marathi':
+        return MarathiLocalization.turnOn;
+      default:
+        return EnglishLocalization.turnOn;
+    }
+  }
+
+  String get notNow {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.notNow;
+      case 'Marathi':
+        return MarathiLocalization.notNow;
+      default:
+        return EnglishLocalization.notNow;
+    }
+  }
+
+  String get orderReminders {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.orderReminders;
+      case 'Marathi':
+        return MarathiLocalization.orderReminders;
+      default:
+        return EnglishLocalization.orderReminders;
+    }
+  }
+
+  String get remindDayBefore {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.remindDayBefore;
+      case 'Marathi':
+        return MarathiLocalization.remindDayBefore;
+      default:
+        return EnglishLocalization.remindDayBefore;
+    }
+  }
+
+  String get remindDayBeforeHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.remindDayBeforeHint;
+      case 'Marathi':
+        return MarathiLocalization.remindDayBeforeHint;
+      default:
+        return EnglishLocalization.remindDayBeforeHint;
+    }
+  }
+
+  String get remindSameDay {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.remindSameDay;
+      case 'Marathi':
+        return MarathiLocalization.remindSameDay;
+      default:
+        return EnglishLocalization.remindSameDay;
+    }
+  }
+
+  String get remindSameDayHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.remindSameDayHint;
+      case 'Marathi':
+        return MarathiLocalization.remindSameDayHint;
+      default:
+        return EnglishLocalization.remindSameDayHint;
+    }
+  }
+
+  String get reminderTime {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.reminderTime;
+      case 'Marathi':
+        return MarathiLocalization.reminderTime;
+      default:
+        return EnglishLocalization.reminderTime;
+    }
+  }
+
+  String get reminderTimeHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.reminderTimeHint;
+      case 'Marathi':
+        return MarathiLocalization.reminderTimeHint;
+      default:
+        return EnglishLocalization.reminderTimeHint;
+    }
+  }
+
+  String get lowStockAlerts {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.lowStockAlerts;
+      case 'Marathi':
+        return MarathiLocalization.lowStockAlerts;
+      default:
+        return EnglishLocalization.lowStockAlerts;
+    }
+  }
+
+  String get lowStockAlertsHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.lowStockAlertsHint;
+      case 'Marathi':
+        return MarathiLocalization.lowStockAlertsHint;
+      default:
+        return EnglishLocalization.lowStockAlertsHint;
+    }
+  }
+
+  String get notificationsThisPhone {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.notificationsThisPhone;
+      case 'Marathi':
+        return MarathiLocalization.notificationsThisPhone;
+      default:
+        return EnglishLocalization.notificationsThisPhone;
+    }
+  }
+
+  String get sendTestNotification {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.sendTestNotification;
+      case 'Marathi':
+        return MarathiLocalization.sendTestNotification;
+      default:
+        return EnglishLocalization.sendTestNotification;
+    }
+  }
+
+  String get testNotificationBody {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.testNotificationBody;
+      case 'Marathi':
+        return MarathiLocalization.testNotificationBody;
+      default:
+        return EnglishLocalization.testNotificationBody;
+    }
+  }
+
+  String get notificationPromptTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.notificationPromptTitle;
+      case 'Marathi':
+        return MarathiLocalization.notificationPromptTitle;
+      default:
+        return EnglishLocalization.notificationPromptTitle;
+    }
+  }
+
+  String get notificationPromptBody {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.notificationPromptBody;
+      case 'Marathi':
+        return MarathiLocalization.notificationPromptBody;
+      default:
+        return EnglishLocalization.notificationPromptBody;
+    }
+  }
+
+  String get orderTomorrow {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.orderTomorrow;
+      case 'Marathi':
+        return MarathiLocalization.orderTomorrow;
+      default:
+        return EnglishLocalization.orderTomorrow;
+    }
+  }
+
+  String get orderToday {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.orderToday;
+      case 'Marathi':
+        return MarathiLocalization.orderToday;
+      default:
+        return EnglishLocalization.orderToday;
+    }
+  }
+
+  String get timeToRestock {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.timeToRestock;
+      case 'Marathi':
+        return MarathiLocalization.timeToRestock;
+      default:
+        return EnglishLocalization.timeToRestock;
+    }
+  }
+
+  String onlyStockLeft(String quantity) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.onlyStockLeft(quantity);
+      case 'Marathi':
+        return MarathiLocalization.onlyStockLeft(quantity);
+      default:
+        return EnglishLocalization.onlyStockLeft(quantity);
+    }
+  }
+
+  String productsNeedRestock(int count) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.productsNeedRestock(count);
+      case 'Marathi':
+        return MarathiLocalization.productsNeedRestock(count);
+      default:
+        return EnglishLocalization.productsNeedRestock(count);
+    }
+  }
+
   String _tokenText(String english, String hindi, String marathi) {
     switch (languageCode) {
       case 'Hindi':

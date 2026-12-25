@@ -5,6 +5,7 @@ import '../../../../core/database/import_index.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
 import '../../../../core/utils/list_ordering.dart';
+import '../../../../core/services/sync_sent_check.dart';
 import '../entities/supplier_entity.dart';
 
 // Controller for handling offline-first Supplier CRUD operations All UI reads should go through this controller (never directly from API) Key features: - Immediate local saves (no...
@@ -228,20 +229,16 @@ class SupplierOfflineController extends ChangeNotifier {
     final existing = await getSupplierById(id);
     if (existing == null) return;
 
-    // If never synced to server (NEW), we can hard delete immediately
-    if (existing.syncStatus == SupplierSyncStatus.newRecord) {
-      debugPrint('[SupplierOffline] Hard deleting NEW supplier: $id');
-      await _db.deleteSupplierById(id);
-    } else {
-      // Soft delete - mark for server sync
-      debugPrint('[SupplierOffline] Soft deleting supplier: $id');
-      final updated = existing.copyWith(
-        syncStatus: SupplierSyncStatus.deleted,
-        updatedAt: DateTime.now(),
-      );
+    // Always kept until the next sync, also when it was never synced: its
+    // first upload may be running, and then the server copy must go too.
+    // Soft delete - mark for server sync
+    debugPrint('[SupplierOffline] Soft deleting supplier: $id');
+    final updated = existing.copyWith(
+      syncStatus: SupplierSyncStatus.deleted,
+      updatedAt: DateTime.now(),
+    );
 
-      await _db.saveSupplier(updated);
-    }
+    await _db.saveSupplier(updated);
 
     notifyListeners();
   }
@@ -290,16 +287,26 @@ class SupplierOfflineController extends ChangeNotifier {
   }
 
   // Mark supplier as synced (called after successful server sync)
-  Future<void> markAsSynced(int id, {String? serverId}) async {
-    final existing = await getSupplierById(id);
-    if (existing == null) return;
+  /// [sent]: the record as uploaded. If it was edited meanwhile, it keeps
+  /// waiting so the edit is uploaded too.
+  Future<void> markAsSynced(int id, {String? serverId, SupplierEntity? sent}) async {
+    await _db.transaction(() async {
+      final existing = await getSupplierById(id);
+      if (existing == null) return;
 
-    final updated = existing.copyWith(
-      serverId: serverId ?? existing.serverId,
-      syncStatus: SupplierSyncStatus.synced,
-    );
+      final isSame = sent == null ||
+          sameContentAsSent(sent.toSyncPayload(), existing.toSyncPayload());
+      final status = existing.syncStatus == SupplierSyncStatus.deleted
+          ? SupplierSyncStatus.deleted
+          : (isSame ? SupplierSyncStatus.synced : SupplierSyncStatus.updated);
 
-    await _db.saveSupplier(updated);
+      final updated = existing.copyWith(
+        serverId: serverId ?? existing.serverId,
+        syncStatus: status,
+      );
+
+      await _db.saveSupplier(updated);
+    });
   }
 
   // Import suppliers from server (for initial sync or refresh) Merges by serverId, only updates if server version is newer
@@ -392,19 +399,30 @@ class SupplierOfflineController extends ChangeNotifier {
   }
 
   // Update supplier with server response (after successful create)
+  /// [sent]: the record as uploaded. If it was edited meanwhile, it keeps
+  /// waiting so the edit is uploaded too.
   Future<void> updateWithServerResponse(
     int localId,
-    Map<String, dynamic> serverResponse,
-  ) async {
-    final existing = await getSupplierById(localId);
-    if (existing == null) return;
+    Map<String, dynamic> serverResponse, {
+    SupplierEntity? sent,
+  }) async {
+    await _db.transaction(() async {
+      final existing = await getSupplierById(localId);
+      if (existing == null) return;
 
-    final updated = existing.copyWith(
-      serverId: serverResponse['id'] as String?,
-      syncStatus: SupplierSyncStatus.synced,
-    );
+      final isSame = sent == null ||
+          sameContentAsSent(sent.toSyncPayload(), existing.toSyncPayload());
+      final status = existing.syncStatus == SupplierSyncStatus.deleted
+          ? SupplierSyncStatus.deleted
+          : (isSame ? SupplierSyncStatus.synced : SupplierSyncStatus.updated);
 
-    await _db.saveSupplier(updated);
+      final updated = existing.copyWith(
+        serverId: serverResponse['id'] as String?,
+        syncStatus: status,
+      );
+
+      await _db.saveSupplier(updated);
+    });
   }
 
   // Get total supplier count

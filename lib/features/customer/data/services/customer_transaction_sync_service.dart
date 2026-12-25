@@ -223,8 +223,6 @@ class CustomerTransactionSyncService extends ChangeNotifier {
       // Step 2: Pull changes from server
       downloadedCount = await _pullServerChanges();
 
-      // Step 3: Clean up deleted records
-      await _offlineController.clearSyncedDeletedRecords();
 
       _status = CustomerTransactionSyncStatus.success;
       _lastSyncTime = DateTime.now();

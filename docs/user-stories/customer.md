@@ -1,6 +1,6 @@
 # Customer (CUST)
 
-Coverage: partial. Only how orders and returned advances are named on the customer pages is described here. Adding and changing customers, the ledger itself, receiving payments and the pending report are not written yet.
+Coverage: partial. Only how orders and returned advances are named on the customer pages, and how the balance is recalculated after a download or on opening a customer, are described here. Adding and changing customers, the rest of the ledger, receiving payments and the pending report are not written yet.
 
 ### US-CUST-001: See orders and returned advances of a customer
 Status: Implemented
@@ -25,3 +25,26 @@ Business rules:
 Source: `lib/features/customer/presentation/pages/customer_details_page.dart` (`CustomerDetailsPage`), `lib/features/customer/presentation/pages/customer_transactions_page.dart` (`CustomerTransactionsPage`, `_ReceivePaymentSheetState._pendingLine`), `lib/features/customer/presentation/pages/customer_finance_page.dart` (`CustomerFinancePage`), `lib/features/customer/data/services/customer_pending_report_service.dart` (`CustomerPendingReportService`), `lib/features/event_order/domain/utils/event_order_cancel_math.dart` (`EventOrderCancelMath.refundLabel`)
 
 Inventory IDs: INV-CUST-001, INV-CUST-002
+
+### US-CUST-002: Keep the balance of a customer equal to the ledger
+Status: Implemented
+
+As the system, I want to recalculate what a customer owes from the ledger, so that the balance is right on every device without sending unchanged customers again.
+
+Acceptance criteria:
+- Success (download): Given ledger entries of a customer are downloaded, when they change the balance, then the new balance is saved and the customer is sent to the server.
+- Success (nothing changed): Given the same entries are downloaded again, when the balance is already right, then the customer is not changed and not sent.
+- Success (open): Given a wrong balance on the device, when I open the ledger or finance page of the customer, then it is corrected and sent. A right balance is left alone.
+- Validation: None in code.
+- Errors: Given the recalculation fails, then no message is shown and the page shows the data on the device.
+- Empty states: Given a customer who is not on the device, then nothing happens.
+- Permissions: None in code for this step.
+
+Business rules:
+- Balance = bills - payments - returned bills + adjustments (an adjustment can be negative). Open orders are not in it.
+- A difference below 0.0001 counts as unchanged.
+- When a bill of the customer is deleted on this device, the customer is always sent after the recalculation.
+
+Source: `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` (`CustomerTransactionOfflineController.recomputeCustomerPending`, `repairAndRecomputePending`, `importFromServer`), `lib/features/customer/presentation/pages/customer_transactions_page.dart` (`CustomerTransactionsPage`), `lib/features/customer/presentation/pages/customer_finance_page.dart` (`CustomerFinancePage`), `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController`)
+
+Inventory IDs: INV-CUST-003

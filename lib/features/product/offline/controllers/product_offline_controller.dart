@@ -8,6 +8,7 @@ import '../../../../core/services/unit_catalog_service.dart' show ProductUomConv
 import '../../../../core/services/unit_chain.dart';
 import '../../../../core/utils/list_ordering.dart';
 import '../../../../core/utils/qty.dart';
+import '../../../../core/services/sync_sent_check.dart';
 import '../../../inventory_management/offline/controllers/purchase_batch_offline_controller.dart';
 import '../entities/product_entity.dart';
 
@@ -522,17 +523,14 @@ class ProductOfflineController extends ChangeNotifier {
     final existing = await _findById(id);
     if (existing == null) return;
 
-    if (existing.syncStatus == SyncStatus.newRecord) {
-      debugPrint('[ProductOffline] Hard deleting NEW product: $id');
-      await _db.deleteProductById(id);
-    } else {
-      debugPrint('[ProductOffline] Soft deleting product: $id');
-      final updated = existing.copyWith(
-        syncStatus: SyncStatus.deleted,
-        updatedAt: DateTime.now(),
-      );
-      await _db.saveProduct(updated);
-    }
+    // Always kept until the next sync, also when it was never synced: its
+    // first upload may be running, and then the server copy must go too.
+    debugPrint('[ProductOffline] Soft deleting product: $id');
+    final updated = existing.copyWith(
+      syncStatus: SyncStatus.deleted,
+      updatedAt: DateTime.now(),
+    );
+    await _db.saveProduct(updated);
 
     notifyListeners();
   }
@@ -567,16 +565,26 @@ class ProductOfflineController extends ChangeNotifier {
     return (await getProductsNeedingSync()).length;
   }
 
-  Future<void> markAsSynced(int id, {String? serverId}) async {
-    final existing = await _findById(id);
-    if (existing == null) return;
+  /// [sent]: the record as uploaded. If it was edited meanwhile, it keeps
+  /// waiting so the edit is uploaded too.
+  Future<void> markAsSynced(int id, {String? serverId, ProductEntity? sent}) async {
+    await _db.transaction(() async {
+      final existing = await _findById(id);
+      if (existing == null) return;
 
-    final updated = existing.copyWith(
-      serverId: serverId ?? existing.serverId,
-      syncStatus: SyncStatus.synced,
-    );
+      final isSame = sent == null ||
+          sameContentAsSent(sent.toSyncPayload(), existing.toSyncPayload());
+      final status = existing.syncStatus == SyncStatus.deleted
+          ? SyncStatus.deleted
+          : (isSame ? SyncStatus.synced : SyncStatus.updated);
 
-    await _db.saveProduct(updated);
+      final updated = existing.copyWith(
+        serverId: serverId ?? existing.serverId,
+        syncStatus: status,
+      );
+
+      await _db.saveProduct(updated);
+    });
   }
 
   Future<int> importFromServer(
@@ -651,23 +659,37 @@ class ProductOfflineController extends ChangeNotifier {
     return imported;
   }
 
+  /// [sent]: the record as uploaded. If it was edited meanwhile, it keeps
+  /// waiting so the edit is uploaded too.
   Future<void> updateWithServerResponse(
     int localId,
-    Map<String, dynamic> serverResponse,
-  ) async {
-    final existing = await _findById(localId);
-    if (existing == null) return;
+    Map<String, dynamic> serverResponse, {
+    ProductEntity? sent,
+  }) async {
+    await _db.transaction(() async {
+      final existing = await _findById(localId);
+      if (existing == null) return;
 
-    final updated = existing.copyWith(
-      serverId: serverResponse['id'] as String?,
-      syncStatus: SyncStatus.synced,
-    );
+      final isSame = sent == null ||
+          sameContentAsSent(sent.toSyncPayload(), existing.toSyncPayload());
+      final status = existing.syncStatus == SyncStatus.deleted
+          ? SyncStatus.deleted
+          : (isSame ? SyncStatus.synced : SyncStatus.updated);
 
-    await _db.saveProduct(updated);
+      final updated = existing.copyWith(
+        serverId: serverResponse['id'] as String?,
+        syncStatus: status,
+      );
+
+      await _db.saveProduct(updated);
+    });
   }
 
   Future<int> clearDeletedRecords() async {
-    final deleted = await getDeletedProducts();
+    // A product the server still has keeps waiting until its delete is sent.
+    final deleted = (await getDeletedProducts())
+        .where((product) => product.serverId == null)
+        .toList();
     if (deleted.isEmpty) return 0;
 
     await _db.transaction(() async {

@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:c_billing/core/access/access_control_service.dart';
 import 'package:c_billing/core/access/tenant_context.dart';
+import 'package:c_billing/core/services/startup_answer.dart';
 
 /// Pricing from backend (`app_config/subscription`).
 ///
@@ -459,32 +460,36 @@ class SubscriptionService {
   /// Splash / session restore gate: when offline says yes, still ask the
   /// server with a short budget so admin Inactive revoke wins. Timeout or
   /// unreachable network keeps offline entitlement (fail-open for valid users).
+  ///
+  /// [pending] is an answer already requested with [fetchAccessFromApi].
+  /// [warmBudget] is the wait for a device with a confirmed paid window: the
+  /// user document read from the server is enough to open, because it follows
+  /// the same rules as the function. The full check always finishes, and
+  /// [onLateDeny] runs when it denies access after the app was opened.
   Future<bool> isSubscriptionValidQuick({
     Duration networkBudget = const Duration(seconds: 5),
+    Duration? warmBudget,
+    Future<Map<String, dynamic>?>? pending,
+    void Function()? onLateDeny,
   }) async {
+    Future<Map<String, dynamic>?> ask() =>
+        pending ?? fetchAccessFromApi(force: true);
+
     if (await hasOfflineEntitlement()) {
-      try {
-        return await isSubscriptionValid(force: true).timeout(
-          networkBudget,
-          onTimeout: () {
-            debugPrint(
-              '[SubscriptionService] Quick server recheck timed out after '
-              '${networkBudget.inSeconds}s — keeping last known paid window',
-            );
-            return isWithinLastKnownWindow();
-          },
-        );
-      } catch (e) {
-        debugPrint(
-          '[SubscriptionService] Quick server recheck failed ($e) — '
-          'keeping last known paid window',
-        );
-        return isWithinLastKnownWindow();
-      }
+      final doc = _accessFromUserDoc();
+      return warmAccessAnswer(
+        full: _decideAccess(ask, userDoc: doc),
+        documentAllows: doc.then(
+          (d) => d != null && !d.hardDeny && _isActiveExpiry(d.expiry),
+        ),
+        budget: warmBudget ?? networkBudget,
+        lastKnown: isWithinLastKnownWindow,
+        onLateDeny: onLateDeny,
+      );
     }
 
     try {
-      return await isSubscriptionValid(force: true).timeout(
+      return await _decideAccess(ask).timeout(
         networkBudget,
         onTimeout: () {
           debugPrint(
@@ -559,8 +564,9 @@ class SubscriptionService {
   ) => _decideAccess(() => pending);
 
   Future<bool> _decideAccess(
-    Future<Map<String, dynamic>?> Function() askApi,
-  ) async {
+    Future<Map<String, dynamic>?> Function() askApi, {
+    Future<({DateTime? expiry, bool hardDeny, bool exists})?>? userDoc,
+  }) async {
     try {
       if (FirebaseAuth.instance.currentUser == null && _userId == null) {
         debugPrint(
@@ -571,7 +577,7 @@ class SubscriptionService {
 
       // Read the user doc alongside the API so a missing or slow function
       // does not add its own delay before the fallback answer.
-      final docFuture = _accessFromUserDoc();
+      final docFuture = userDoc ?? _accessFromUserDoc();
       final api = await askApi();
       if (api != null) {
         unawaited(docFuture.then((_) {}, onError: (Object _, StackTrace _) {}));

@@ -308,28 +308,23 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
     await _db.deleteSupplierTransactionById(id);
   }
 
-  Future<void> clearSyncedDeletedRecords() async {
-    final rows = await _db.loadSupplierTransactions();
-    for (final tx in rows) {
-      if (tx.syncStatus == SupplierTransactionSyncStatus.deleted &&
-          tx.serverId != null) {
-        await _db.deleteSupplierTransactionById(tx.id);
-      }
-    }
-  }
-
   Future<void> updateWithServerResponse(
     int localId,
     Map<String, dynamic> serverResponse,
   ) async {
-    for (final tx in await _db.loadSupplierTransactions()) {
-      if (tx.id != localId) continue;
-      tx.serverId = serverResponse['id'] as String?;
-      tx.syncStatus = SupplierTransactionSyncStatus.synced;
-      tx.updatedAt = DateTime.now();
-      await _db.saveSupplierTransaction(tx);
-      return;
-    }
+    await _db.transaction(() async {
+      for (final tx in await _db.loadSupplierTransactions()) {
+        if (tx.id != localId) continue;
+        tx.serverId = serverResponse['id'] as String?;
+        // Deleted while it was uploaded: the delete still has to be sent.
+        if (tx.syncStatus != SupplierTransactionSyncStatus.deleted) {
+          tx.syncStatus = SupplierTransactionSyncStatus.synced;
+        }
+        tx.updatedAt = DateTime.now();
+        await _db.saveSupplierTransaction(tx);
+        return;
+      }
+    });
   }
 
   Future<String?> resolveFirebaseSupplierId(String supplierKey) async {

@@ -126,7 +126,6 @@ class SalarySlipSyncService extends ChangeNotifier {
     var created = 0;
     var updated = 0;
     var deleted = 0;
-    var downloaded = 0;
 
     try {
       final pending = await _offlineController.getPendingSync();
@@ -135,7 +134,7 @@ class SalarySlipSyncService extends ChangeNotifier {
           switch (slip.syncStatus) {
             case SalarySlipSyncStatus.newRecord:
               final docRef = await _collection.add(slip.toSyncPayload());
-              await _offlineController.markAsSynced(slip.id, docRef.id);
+              await _offlineController.markAsSynced(slip.id, docRef.id, sent: slip);
               created++;
               break;
             case SalarySlipSyncStatus.updated:
@@ -145,8 +144,7 @@ class SalarySlipSyncService extends ChangeNotifier {
                     .update(slip.toSyncPayload());
                 await _offlineController.markAsSynced(
                   slip.id,
-                  slip.serverId!,
-                );
+                  slip.serverId!, sent: slip);
                 updated++;
               }
               break;
@@ -184,11 +182,9 @@ class SalarySlipSyncService extends ChangeNotifier {
             final remote = SalarySlipEntity.fromServer(data);
             if (existing == null) {
               await _offlineController.importFromServer(remote);
-              downloaded++;
             } else if (existing.syncStatus == SalarySlipSyncStatus.synced &&
                 remote.updatedAt.isAfter(existing.updatedAt)) {
               await _offlineController.importFromServer(remote);
-              downloaded++;
             }
           } catch (e) {
             debugPrint('[SalarySlipSync] skip bad doc ${data['id']}: $e');
@@ -202,7 +198,9 @@ class SalarySlipSyncService extends ChangeNotifier {
       _lastError = null;
       _status = SalarySlipSyncServiceStatus.success;
 
-      if (created > 0 || updated > 0 || deleted > 0 || downloaded > 0) {
+      // Only own changes: signalling a download made two devices wake each
+      // other again and again.
+      if (created > 0 || updated > 0 || deleted > 0) {
         SyncSignalService.instance.bump(dirtyEntities: const {'salary_slips'});
       }
       notifyListeners();

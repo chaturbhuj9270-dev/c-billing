@@ -4,6 +4,8 @@ Coverage: partial. Creating and changing orders, order charges, the schedule of 
 
 The app shows only "orders". Bookings that were saved as an event by an older version are still stored as events, and so is every order with order charges or schedule items. The user sees them all as orders.
 
+Phone reminders of orders are described in US-CORE-004.
+
 ### US-EVNT-001: Create an order
 Status: Implemented
 

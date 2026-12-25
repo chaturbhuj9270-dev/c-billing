@@ -15,6 +15,8 @@ import '../../features/quotation/offline/entities/quotation_entity.dart';
 import '../../features/shop/offline/entities/shop_image_cache_entity.dart';
 import '../../features/supplier/offline/entities/supplier_entity.dart';
 import '../../features/supplier/offline/entities/supplier_transaction_entity.dart';
+import '../../features/event_order/domain/entities/event_order.dart';
+import '../notifications/notification_rules.dart' show StockItem;
 import 'app_database.dart';
 import 'entity_mappers.dart';
 
@@ -890,6 +892,72 @@ GROUP BY name''',
     return rows.map(eventOrderFromRecord).toList();
   }
 
+  /// Orders still to be delivered, for reminders.
+  Future<List<EventOrderEntity>> loadOrdersToRemind() async {
+    final query = select(eventOrderRecords)
+      ..where(
+        (t) =>
+            t.status.isIn([
+              OrderStatus.delivered.index,
+              OrderStatus.cancelled.index,
+              OrderStatus.convertedToBill.index,
+            ]).not() &
+            t.syncStatus.equals(EventOrderSyncStatus.deleted.index).not(),
+      );
+    return (await query.get()).map(eventOrderFromRecord).toList();
+  }
+
+  /// Stock of every active product, counted like the dashboard low stock list:
+  /// open batches, or the product's own stock when it has none.
+  Future<List<StockItem>> loadStockItems() async {
+    final batches = await customSelect(
+      'SELECT product_id, SUM(quantity_remaining) AS stock '
+      'FROM purchase_batches WHERE is_consumed = 0 AND sync_status <> ? '
+      'GROUP BY product_id',
+      variables: [Variable.withInt(BatchSyncStatus.deleted.index)],
+      readsFrom: {purchaseBatchRecords},
+    ).get();
+    final stockById = {
+      for (final row in batches)
+        row.read<String>('product_id'): row.read<double>('stock'),
+    };
+    final p = productRecords;
+    final query = selectOnly(p)
+      ..addColumns([
+        p.id,
+        p.serverId,
+        p.name,
+        p.currentStock,
+        p.unit,
+        p.minStockLevel,
+      ])
+      ..where(
+        p.isActive.equals(true) &
+            p.syncStatus.equals(SyncStatus.deleted.index).not(),
+      );
+    return [
+      for (final row in await query.get())
+        () {
+          final localId = row.read(p.id)!;
+          final serverId = row.read(p.serverId);
+          final stocks = [
+            for (final id in {?serverId, '$localId', 'local_$localId'})
+              ?stockById[id],
+          ];
+          return StockItem(
+            key: serverId ?? 'local_$localId',
+            oldKey: serverId == null ? null : 'local_$localId',
+            name: row.read(p.name)!,
+            stock: stocks.isEmpty
+                ? row.read(p.currentStock)!
+                : stocks.reduce((a, b) => a + b),
+            unit: row.read(p.unit) ?? '',
+            minLevel: row.read(p.minStockLevel),
+          );
+        }(),
+    ];
+  }
+
   /// Event orders with a balance due for any of [customerIds], filtered in SQL.
   Future<List<EventOrderEntity>> loadOpenEventOrdersForCustomers(
     Set<String> customerIds,
@@ -1318,17 +1386,6 @@ GROUP BY name''',
             .not(),
       );
     return (await query.getSingle()).read(count) ?? 0;
-  }
-
-  Future<List<CustomerTransactionEntity>> loadSyncedDeletedTransactions() async {
-    final query = select(customerTransactionRecords)
-      ..where(
-        (t) =>
-            t.syncStatus.equals(TransactionSyncStatus.deleted.index) &
-            t.serverId.isNotNull(),
-      );
-    final rows = await query.get();
-    return rows.map(transactionFromRecord).toList();
   }
 
   /// Payment rows in the inclusive date range, excluding deleted rows.

@@ -268,7 +268,7 @@ class BillSyncService extends ChangeNotifier {
               debugPrint(
                 '[BillSync] Bill ${bill.id} created on server with serverId: $serverId',
               );
-              await _offlineController.markAsSynced(bill.id, serverId);
+              await _offlineController.markAsSynced(bill.id, serverId, sent: bill);
               debugPrint('[BillSync] Bill ${bill.id} marked as synced');
               created++;
               break;
@@ -280,7 +280,7 @@ class BillSyncService extends ChangeNotifier {
                   bill.serverId!,
                   bill.toSyncPayload(),
                 );
-                await _offlineController.markAsSynced(bill.id, bill.serverId!);
+                await _offlineController.markAsSynced(bill.id, bill.serverId!, sent: bill);
                 updated++;
               }
               break;
@@ -433,7 +433,7 @@ class BillSyncService extends ChangeNotifier {
               final serverId = await _apiService.createBill(
                 bill.toSyncPayload(),
               );
-              await _offlineController.markAsSynced(bill.id, serverId);
+              await _offlineController.markAsSynced(bill.id, serverId, sent: bill);
               created++;
               debugPrint('[BillSync] Created bill: ${bill.id} -> $serverId');
               break;
@@ -443,7 +443,7 @@ class BillSyncService extends ChangeNotifier {
                   bill.serverId!,
                   bill.toSyncPayload(),
                 );
-                await _offlineController.markAsSynced(bill.id, bill.serverId!);
+                await _offlineController.markAsSynced(bill.id, bill.serverId!, sent: bill);
                 updated++;
               }
               break;

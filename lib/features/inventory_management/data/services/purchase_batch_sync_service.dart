@@ -279,7 +279,11 @@ class PurchaseBatchSyncService extends ChangeNotifier {
               final serverId = await _apiService.createBatch(
                 batch.toSyncPayload(),
               );
-              await _offlineController.markAsSynced(batch.id, serverId);
+              await _offlineController.markAsSynced(
+                batch.id,
+                serverId,
+                sent: batch,
+              );
               createdCount++;
               debugPrint(
                 '[PurchaseBatchSync] Created: ${batch.productName} -> $serverId',
@@ -296,6 +300,7 @@ class PurchaseBatchSyncService extends ChangeNotifier {
                 await _offlineController.markAsSynced(
                   batch.id,
                   batch.serverId!,
+                  sent: batch,
                 );
                 updatedCount++;
                 debugPrint('[PurchaseBatchSync] Updated: ${batch.productName}');
@@ -304,7 +309,11 @@ class PurchaseBatchSyncService extends ChangeNotifier {
                 final serverId = await _apiService.createBatch(
                   batch.toSyncPayload(),
                 );
-                await _offlineController.markAsSynced(batch.id, serverId);
+                await _offlineController.markAsSynced(
+                  batch.id,
+                  serverId,
+                  sent: batch,
+                );
                 createdCount++;
               }
               break;

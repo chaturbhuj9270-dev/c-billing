@@ -8,6 +8,7 @@ import '../../../../core/services/inventory_batch_sort.dart';
 import '../../../../core/services/local_database.dart';
 import '../../../../core/utils/product_id_matching.dart';
 import '../../../../core/utils/qty.dart';
+import '../../../../core/services/sync_sent_check.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
 import '../../../product/offline/entities/product_entity.dart';
 import '../entities/purchase_batch_entity.dart';
@@ -502,18 +503,28 @@ class PurchaseBatchOfflineController extends ChangeNotifier {
       _db.loadBatchesNeedingSync();
 
   // Mark batch as synced
-  Future<void> markAsSynced(int id, String serverId) async {
-    final existing = await getBatchById(id);
-    if (existing == null) return;
+  /// [sent]: the record as uploaded. If it was edited meanwhile, it keeps
+  /// waiting so the edit is uploaded too.
+  Future<void> markAsSynced(int id, String serverId, {PurchaseBatchEntity? sent}) async {
+    await _db.transaction(() async {
+      final existing = await getBatchById(id);
+      if (existing == null) return;
 
-    final updated = existing.copyWith(
-      serverId: serverId,
-      syncStatus: BatchSyncStatus.synced,
-    );
+      final isSame = sent == null ||
+          sameContentAsSent(sent.toSyncPayload(), existing.toSyncPayload());
+      final status = existing.syncStatus == BatchSyncStatus.deleted
+          ? BatchSyncStatus.deleted
+          : (isSame ? BatchSyncStatus.synced : BatchSyncStatus.updated);
 
-    await _db.saveBatch(updated);
+      final updated = existing.copyWith(
+        serverId: serverId,
+        syncStatus: status,
+      );
 
-    debugPrint('[BatchOffline] Batch marked as synced: $id -> $serverId');
+      await _db.saveBatch(updated);
+
+      debugPrint('[BatchOffline] Batch marked as synced: $id -> $serverId');
+    });
     notifyListeners();
   }
 

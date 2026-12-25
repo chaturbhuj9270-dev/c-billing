@@ -4,11 +4,11 @@
 
 | Module | Story file | Status | What is left | Date |
 |---|---|---|---|---|
-| AUTH | `authentication.md` | Partial | Everything except email and password sign-in | 2026-12-23 |
-| SUB | `subscription.md` | Partial | Everything except the check during sign-in | 2026-12-23 |
+| AUTH | `authentication.md` | Partial | Everything except email and password sign-in and the server checks at app start | 2026-12-24 |
+| SUB | `subscription.md` | Partial | Everything except the check during sign-in and at app start | 2026-12-24 |
 | DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row | 2026-12-24 |
 | BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, and the payment QR display (Remote QR) | 2026-12-24 |
-| CUST | `customer.md` | Partial | Everything except how orders and returned advances are named | 2026-12-24 |
+| CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, and recalculating the balance after a download or on opening | 2026-12-25 |
 | SUPP | `supplier.md` | Not started | Everything |  |
 | COMP | `company.md` | Not started | Everything |  |
 | PROD | `product.md` | Partial | Everything except setting nested units on a product and the unit price on a barcode label | 2026-12-24 |
@@ -22,9 +22,9 @@
 | GST | `gst.md` | Partial | Content of the Tally and GSTR-1 JSON files (`gst_export_service.dart`), the other checks before filing, the HSN tab, `lib/core/gst` | 2026-12-24 |
 | REPT | `reports.md` | Partial | Everything except the content of the Orders report | 2026-12-24 |
 | SHOP | `shop.md` | Partial | Everything except the drug licence number | 2026-12-24 |
-| SYNC | `sync.md` | Not started | Everything |  |
+| SYNC | `sync.md` | Partial | Everything except when changes are sent and downloaded while the app is open | 2026-12-25 |
 | PRNT | `printing.md` | Partial | Everything except the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs | 2026-12-24 |
-| CORE | `core.md` | Partial | Everything except the Theme drawer | 2026-12-24 |
+| CORE | `core.md` | Partial | Everything except the Theme drawer and the phone notifications | 2026-12-24 |
 | ADMN | `admin-and-website.md` | Not started | Everything |  |
 
 ## AUTH
@@ -51,6 +51,12 @@
 | INV-AUTH-018 | Service method | UnitCatalogService.reload | `lib/core/services/unit_catalog_service.dart` | US-AUTH-004 |
 | INV-AUTH-019 | Service method | GstSettingsService.reload | `lib/core/services/gst_settings_service.dart` | US-AUTH-004 |
 | INV-AUTH-020 | Background job | Report column settings load after sign-in | `lib/features/authentication/presentation/pages/login.dart` | US-AUTH-004 |
+| INV-AUTH-021 | Screen | Start page (splash) and its order of checks | `lib/core/ui/splash_page.dart` | US-AUTH-005 |
+| INV-AUTH-022 | Business rule | Shared wait of 2 seconds, then confirmed answers from before | `lib/core/services/startup_answer.dart` | US-AUTH-005 |
+| INV-AUTH-023 | Business rule | Login page after 18 seconds on the start page | `lib/core/ui/splash_page.dart` | US-AUTH-005 |
+| INV-AUTH-024 | Session rule | Late refusal logs out or runs the start page again | `lib/core/ui/splash_page.dart` | US-AUTH-006 |
+| INV-AUTH-025 | Offline behaviour | Last confirmed role and modules per user | `lib/core/access/access_control_service.dart` | US-AUTH-007 |
+| INV-AUTH-026 | Session rule | Stored role removed at logout or deactivation | `lib/core/access/access_control_service.dart` | US-AUTH-007 |
 
 ## SUB
 
@@ -60,6 +66,8 @@
 | INV-SUB-002 | Service method | SubscriptionService.isValidFromPendingAccess | `lib/core/services/subscription_service.dart` | US-SUB-001 |
 | INV-SUB-003 | Business rule | When access counts as paid | `functions/index.js` | US-SUB-001 |
 | INV-SUB-004 | Offline behaviour | Last known paid period | `lib/core/services/subscription_service.dart` | US-SUB-001 |
+| INV-SUB-005 | Service method | SubscriptionService.isSubscriptionValidQuick | `lib/core/services/subscription_service.dart` | US-SUB-002 |
+| INV-SUB-006 | Business rule | Denial after opening shows the subscription screen | `lib/core/services/startup_answer.dart` | US-SUB-002 |
 
 ## BILL
 
@@ -194,6 +202,21 @@
 | INV-CORE-008 | Setting | Light, Dark or System | `lib/features/dashboard/presentation/widgets/theme_sheet.dart` | US-CORE-002 |
 | INV-CORE-009 | Setting | Accent colour | `lib/features/dashboard/presentation/widgets/theme_sheet.dart` | US-CORE-003 |
 | INV-CORE-010 | Dialog | Custom accent colour | `lib/features/dashboard/presentation/widgets/theme_sheet.dart` | US-CORE-003 |
+| INV-CORE-011 | Notification | Order reminders: when, also for an order taken late for the same day, and with which text | `lib/core/notifications/notification_rules.dart` | US-CORE-004 |
+| INV-CORE-012 | Background job | Set reminders on the phone, also after a restart | `lib/core/notifications/notification_gateway.dart` | US-CORE-004 |
+| INV-CORE-013 | Service method | loadOrdersToRemind | `lib/core/database/local_store.dart` | US-CORE-004 |
+| INV-CORE-014 | Notification | Low stock and out of stock alert | `lib/core/notifications/app_notifications.dart` | US-CORE-005 |
+| INV-CORE-015 | Business rule | A product is reported only when its stock got worse | `lib/core/notifications/notification_rules.dart` | US-CORE-005 |
+| INV-CORE-016 | Service method | loadStockItems | `lib/core/database/local_store.dart` | US-CORE-005 |
+| INV-CORE-017 | Screen | Notifications page | `lib/core/notifications/notification_settings_page.dart` | US-CORE-006 |
+| INV-CORE-018 | Setting | Switches for the two order reminders and low stock | `lib/core/notifications/notification_settings.dart` | US-CORE-006 |
+| INV-CORE-019 | Setting | Reminder time | `lib/core/notifications/notification_settings.dart` | US-CORE-006 |
+| INV-CORE-020 | Button | Send a test notification | `lib/core/notifications/notification_settings_page.dart` | US-CORE-006 |
+| INV-CORE-021 | Menu | Notifications in the side menu, Android and iOS only | `lib/features/dashboard/presentation/pages/flyout_menu.dart` | US-CORE-006 |
+| INV-CORE-022 | Dialog | One-time explanation before the phone asks | `lib/core/notifications/notification_settings_page.dart` | US-CORE-007 |
+| INV-CORE-023 | Permission | Phone permission, with a banner when it is off | `lib/core/notifications/notification_settings_page.dart` | US-CORE-007 |
+| INV-CORE-024 | Deep link | Tap on a notification opens Orders or Availability | `lib/core/notifications/app_notifications.dart` | US-CORE-008 |
+| INV-CORE-025 | Session rule | Signing out cancels all notifications | `lib/core/notifications/app_notifications.dart` | US-CORE-009 |
 
 ## PURC
 
@@ -297,6 +320,7 @@
 |---|---|---|---|---|
 | INV-CUST-001 | Business rule | Older refund entries shown as order refunds | `lib/features/event_order/domain/utils/event_order_cancel_math.dart` | US-CUST-001 |
 | INV-CUST-002 | Business rule | Orders named Order on the customer pages and pending report | `lib/features/customer/presentation/pages/customer_details_page.dart` | US-CUST-001 |
+| INV-CUST-003 | Calculation | Balance from the ledger, sent only when it changed | `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` | US-CUST-002 |
 
 ## DASH
 
@@ -359,3 +383,19 @@
 | INV-SHOP-001 | Form field | Drug licence no. (DL), with help line | `lib/features/shop/presentation/pages/shop_details_page.dart` | US-SHOP-001 |
 | INV-SHOP-002 | Business rule | Drug licence field only for shop type Medical | `lib/features/shop/domain/entities/shop_type.dart` | US-SHOP-001 |
 | INV-SHOP-003 | Permission | Shop Details only for the shop owner | `lib/core/access/app_module.dart` | US-SHOP-001 |
+
+## SYNC
+
+| ID | Type | Name | File | Story |
+|---|---|---|---|---|
+| INV-SYNC-001 | Sync behaviour | Send a saved record after half a second | `lib/core/services/live_sync_service.dart` | US-SYNC-001 |
+| INV-SYNC-002 | Business rule | A sync's own writes start no new sync | `lib/core/services/live_sync_runner.dart` | US-SYNC-001 |
+| INV-SYNC-003 | Business rule | Growing wait before a retry, up to 5 minutes | `lib/core/services/live_sync_policy.dart` | US-SYNC-002 |
+| INV-SYNC-004 | Offline behaviour | Send waiting records when the connection or the app is back | `lib/core/services/live_sync_service.dart` | US-SYNC-002 |
+| INV-SYNC-005 | Database table | Firestore users/{ownerId}/syncMeta/clock, the signal to other devices | `lib/core/services/sync_signal_service.dart` | US-SYNC-003 |
+| INV-SYNC-006 | Sync behaviour | Download on a signal, on opening a page, a tab or the app | `lib/core/services/live_sync_service.dart` | US-SYNC-003 |
+| INV-SYNC-007 | Business rule | Downloading salary slips gives no signal | `lib/features/employee/data/services/salary_slip_sync_service.dart` | US-SYNC-003 |
+| INV-SYNC-008 | Sync behaviour | Ledger entries follow a new customer or supplier | `lib/core/services/live_sync_service.dart` | US-SYNC-001 |
+| INV-SYNC-009 | Business rule | Compare a record with what was sent before marking it as sent | `lib/core/services/sync_sent_check.dart` | US-SYNC-004 |
+| INV-SYNC-010 | Sync behaviour | Remove a deleted record only after the server delete | `lib/features/event_order/data/services/event_order_sync_service.dart` | US-SYNC-005 |
+| INV-SYNC-011 | Sync behaviour | Remove a deleted ledger entry only after the server delete | `lib/features/customer/data/services/customer_transaction_sync_service.dart` | US-SYNC-005 |

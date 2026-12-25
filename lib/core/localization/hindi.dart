@@ -2337,4 +2337,54 @@ class HindiLocalization {
       'Play Store से CB-Agent डाउनलोड करें और इस QR को ऐप में स्कैन करें।';
   static const String remoteQrDownloadAgent = 'CB-Agent डाउनलोड करें';
   static const String remoteQrPlayStoreFailed = 'Play Store नहीं खुल सका';
+  static const String notifications =
+      'सूचनाएँ';
+  static const String notificationsSubtitle =
+      'ऑर्डर रिमाइंडर और कम स्टॉक अलर्ट';
+  static const String notificationsOff =
+      'सूचनाएँ बंद हैं';
+  static const String notificationsOffHint =
+      'इस फ़ोन पर ऑर्डर रिमाइंडर और कम स्टॉक अलर्ट पाने के लिए इन्हें चालू करें।';
+  static const String turnOn =
+      'चालू करें';
+  static const String notNow =
+      'अभी नहीं';
+  static const String orderReminders =
+      'ऑर्डर रिमाइंडर';
+  static const String remindDayBefore =
+      '1 दिन पहले';
+  static const String remindDayBeforeHint =
+      'ऑर्डर से एक दिन पहले रिमाइंडर';
+  static const String remindSameDay =
+      'ऑर्डर के दिन';
+  static const String remindSameDayHint =
+      'ऑर्डर वाले दिन रिमाइंडर';
+  static const String reminderTime =
+      'रिमाइंडर का समय';
+  static const String reminderTimeHint =
+      'इस समय से पहले के ऑर्डर का रिमाइंडर 1 घंटा पहले आएगा';
+  static const String lowStockAlerts =
+      'कम स्टॉक अलर्ट';
+  static const String lowStockAlertsHint =
+      'जब प्रोडक्ट न्यूनतम स्टॉक स्तर (सेट न हो तो 10) पर पहुँचे या खत्म हो जाए';
+  static const String notificationsThisPhone =
+      'ये सेटिंग्स सिर्फ़ इस फ़ोन के लिए हैं।';
+  static const String sendTestNotification =
+      'टेस्ट सूचना भेजें';
+  static const String testNotificationBody =
+      'इस फ़ोन पर सूचनाएँ काम कर रही हैं।';
+  static const String notificationPromptTitle =
+      'कोई ऑर्डर न चूकें';
+  static const String notificationPromptBody =
+      'हर ऑर्डर से एक दिन पहले और उसी दिन रिमाइंडर पाएँ, और जानें कि कौन सा प्रोडक्ट कम हो रहा है।';
+  static const String orderTomorrow =
+      'कल का ऑर्डर';
+  static const String orderToday =
+      'आज का ऑर्डर';
+  static const String timeToRestock =
+      'नया स्टॉक खरीदने का समय है।';
+  static String onlyStockLeft(String quantity) =>
+      'सिर्फ़ $quantity बचा है';
+  static String productsNeedRestock(int count) =>
+      '$count प्रोडक्ट का स्टॉक कम है';
 }

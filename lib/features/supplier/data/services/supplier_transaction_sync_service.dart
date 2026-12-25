@@ -166,7 +166,6 @@ class SupplierTransactionSyncService extends ChangeNotifier {
       uploadedCount = pushResult['uploaded'] ?? 0;
       failedCount = pushResult['failed'] ?? 0;
       downloadedCount = await _pullServerChanges();
-      await _offlineController.clearSyncedDeletedRecords();
 
       _status = SupplierTxnSyncServiceStatus.success;
       _lastSyncTime = DateTime.now();

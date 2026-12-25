@@ -260,7 +260,11 @@ class CompanySyncService extends ChangeNotifier {
               final serverId = await _apiService.createCompany(
                 company.toSyncPayload(),
               );
-              await _offlineController.markAsSynced(company.id, serverId);
+              await _offlineController.markAsSynced(
+                company.id,
+                serverId,
+                sent: company,
+              );
               createdCount++;
               debugPrint(
                 '[CompanySync] Created: ${company.companyName} -> $serverId',
@@ -277,6 +281,7 @@ class CompanySyncService extends ChangeNotifier {
                 await _offlineController.markAsSynced(
                   company.id,
                   company.serverId!,
+                  sent: company,
                 );
                 updatedCount++;
                 debugPrint('[CompanySync] Updated: ${company.companyName}');
@@ -285,7 +290,11 @@ class CompanySyncService extends ChangeNotifier {
                 final serverId = await _apiService.createCompany(
                   company.toSyncPayload(),
                 );
-                await _offlineController.markAsSynced(company.id, serverId);
+                await _offlineController.markAsSynced(
+                  company.id,
+                  serverId,
+                  sent: company,
+                );
                 createdCount++;
               }
               break;
@@ -335,8 +344,9 @@ class CompanySyncService extends ChangeNotifier {
 
       debugPrint('[CompanySync] $result');
 
-      // If there were failures, retry after a short delay
-      if (failedCount > 0) {
+      // If there were failures, retry after a short delay. LiveSync has its own
+      // retry with a growing delay; a second one every 10 s only cost reads.
+      if (failedCount > 0 && !SyncCostGate.liveSyncOwnsReconnect) {
         debugPrint(
           '[CompanySync] $failedCount items failed, scheduling retry...',
         );

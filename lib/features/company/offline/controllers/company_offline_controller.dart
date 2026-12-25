@@ -5,6 +5,7 @@ import '../../../../core/database/import_index.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
 import '../../../../core/utils/list_ordering.dart';
+import '../../../../core/services/sync_sent_check.dart';
 import '../entities/company_entity.dart';
 
 // Offline-first controller for Company CRUD operations. All operations go to the local database first, then sync in the background.
@@ -203,19 +204,14 @@ class CompanyOfflineController extends ChangeNotifier {
       return;
     }
 
-    if (existing.syncStatus == CompanySyncStatus.newRecord) {
-      await _db.deleteCompanyById(id);
-      debugPrint(
-        '[CompanyOffline] Company hard deleted (was never synced): $id',
-      );
-    } else {
-      final deleted = existing.copyWith(
-        syncStatus: CompanySyncStatus.deleted,
-        updatedAt: DateTime.now(),
-      );
-      await _db.saveCompany(deleted);
-      debugPrint('[CompanyOffline] Company marked for deletion: $id');
-    }
+    // Always kept until the next sync, also when it was never synced: its
+    // first upload may be running, and then the server copy must go too.
+    final deleted = existing.copyWith(
+      syncStatus: CompanySyncStatus.deleted,
+      updatedAt: DateTime.now(),
+    );
+    await _db.saveCompany(deleted);
+    debugPrint('[CompanyOffline] Company marked for deletion: $id');
 
     notifyListeners();
   }
@@ -236,18 +232,28 @@ class CompanyOfflineController extends ChangeNotifier {
     return (await getCompaniesNeedingSync()).length;
   }
 
-  Future<void> markAsSynced(int id, String serverId) async {
-    final existing = await getCompanyById(id);
-    if (existing == null) return;
+  /// [sent]: the record as uploaded. If it was edited meanwhile, it keeps
+  /// waiting so the edit is uploaded too.
+  Future<void> markAsSynced(int id, String serverId, {CompanyEntity? sent}) async {
+    await _db.transaction(() async {
+      final existing = await getCompanyById(id);
+      if (existing == null) return;
 
-    final synced = existing.copyWith(
-      serverId: serverId,
-      syncStatus: CompanySyncStatus.synced,
-    );
+      final isSame = sent == null ||
+          sameContentAsSent(sent.toSyncPayload(), existing.toSyncPayload());
+      final status = existing.syncStatus == CompanySyncStatus.deleted
+          ? CompanySyncStatus.deleted
+          : (isSame ? CompanySyncStatus.synced : CompanySyncStatus.updated);
 
-    await _db.saveCompany(synced);
+      final synced = existing.copyWith(
+        serverId: serverId,
+        syncStatus: status,
+      );
 
-    debugPrint('[CompanyOffline] Company marked as synced: $id -> $serverId');
+      await _db.saveCompany(synced);
+
+      debugPrint('[CompanyOffline] Company marked as synced: $id -> $serverId');
+    });
   }
 
   Future<void> importFromServer(

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
+import '../../../../core/services/sync_sent_check.dart';
 import '../entities/expense_entity.dart';
 
 // Offline-first controller for Expense CRUD operations. All operations go to the local database first, then sync in the background.
@@ -331,16 +332,26 @@ class ExpenseOfflineController extends ChangeNotifier {
   }
 
   // Mark expense as synced (after successful server sync)
-  Future<void> markAsSynced(int id, String serverId) async {
-    final expense = await getExpenseById(id);
-    if (expense == null) return;
+  /// [sent]: the record as uploaded. If it was edited meanwhile, it keeps
+  /// waiting so the edit is uploaded too.
+  Future<void> markAsSynced(int id, String serverId, {ExpenseEntity? sent}) async {
+    await _db.transaction(() async {
+      final expense = await getExpenseById(id);
+      if (expense == null) return;
 
-    expense.serverId = serverId;
-    expense.syncStatus = ExpenseSyncStatus.synced;
-    expense.updatedAt = DateTime.now();
+      final isSame = sent == null ||
+          sameContentAsSent(sent.toJson(), expense.toJson());
+      final status = expense.syncStatus == ExpenseSyncStatus.deleted
+          ? ExpenseSyncStatus.deleted
+          : (isSame ? ExpenseSyncStatus.synced : ExpenseSyncStatus.updated);
 
-    await _db.saveExpense(expense);
+      expense.serverId = serverId;
+      expense.syncStatus = status;
+      expense.updatedAt = DateTime.now();
 
+      await _db.saveExpense(expense);
+
+    });
     notifyListeners();
   }
 
@@ -354,20 +365,14 @@ class ExpenseOfflineController extends ChangeNotifier {
       return;
     }
 
-    // If never synced (NEW), just hard delete
-    if (expense.syncStatus == ExpenseSyncStatus.newRecord) {
-      await _db.deleteExpenseById(id);
-      debugPrint(
-        '[ExpenseOffline] Expense hard deleted (was never synced): $id',
-      );
-    } else {
-      // Mark for deletion (sync will handle server delete)
-      expense.syncStatus = ExpenseSyncStatus.deleted;
-      expense.updatedAt = DateTime.now();
+    // Always kept until the next sync, also when it was never synced: its
+    // first upload may be running, and then the server copy must go too.
+    // Mark for deletion (sync will handle server delete)
+    expense.syncStatus = ExpenseSyncStatus.deleted;
+    expense.updatedAt = DateTime.now();
 
-      await _db.saveExpense(expense);
-      debugPrint('[ExpenseOffline] Expense marked for deletion: $id');
-    }
+    await _db.saveExpense(expense);
+    debugPrint('[ExpenseOffline] Expense marked for deletion: $id');
 
     notifyListeners();
   }

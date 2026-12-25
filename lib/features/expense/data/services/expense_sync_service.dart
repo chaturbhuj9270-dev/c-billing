@@ -221,7 +221,11 @@ class ExpenseSyncService extends ChangeNotifier {
             case ExpenseSyncStatus.newRecord:
               // Create on server
               final docRef = await _expensesCollection.add(expense.toJson());
-              await _offlineController.markAsSynced(expense.id, docRef.id);
+              await _offlineController.markAsSynced(
+                expense.id,
+                docRef.id,
+                sent: expense,
+              );
               created++;
               debugPrint(
                 '[ExpenseSync] Created expense on server: ${docRef.id}',
@@ -237,6 +241,7 @@ class ExpenseSyncService extends ChangeNotifier {
                 await _offlineController.markAsSynced(
                   expense.id,
                   expense.serverId!,
+                  sent: expense,
                 );
                 updated++;
                 debugPrint(

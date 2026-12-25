@@ -302,7 +302,11 @@ class ProductSyncService extends ChangeNotifier {
         final response = await _apiService.createProduct(
           product.toSyncPayload(),
         );
-        await _offlineController.updateWithServerResponse(product.id, response);
+        await _offlineController.updateWithServerResponse(
+          product.id,
+          response,
+          sent: product,
+        );
         created++;
       } catch (e) {
         debugPrint('[ProductSync] Failed to create product ${product.id}: $e');
@@ -323,7 +327,7 @@ class ProductSyncService extends ChangeNotifier {
             product.serverId!,
             product.toSyncPayload(),
           );
-          await _offlineController.markAsSynced(product.id);
+          await _offlineController.markAsSynced(product.id, sent: product);
           updated++;
         } else {
           // No server ID means it was never synced - treat as new
@@ -333,6 +337,7 @@ class ProductSyncService extends ChangeNotifier {
           await _offlineController.updateWithServerResponse(
             product.id,
             response,
+            sent: product,
           );
           created++;
         }

@@ -233,7 +233,11 @@ class PurchaseSyncService extends ChangeNotifier {
               final serverId = await _apiService.createPurchase(
                 purchase.toSyncPayload(),
               );
-              await _offlineController.markAsSynced(purchase.id, serverId);
+              await _offlineController.markAsSynced(
+                purchase.id,
+                serverId,
+                sent: purchase,
+              );
               createdCount++;
               debugPrint(
                 '[PurchaseSync] Created: ${purchase.productName} -> $serverId',
@@ -250,6 +254,7 @@ class PurchaseSyncService extends ChangeNotifier {
                 await _offlineController.markAsSynced(
                   purchase.id,
                   purchase.serverId!,
+                  sent: purchase,
                 );
                 updatedCount++;
                 debugPrint('[PurchaseSync] Updated: ${purchase.productName}');
@@ -258,7 +263,11 @@ class PurchaseSyncService extends ChangeNotifier {
                 final serverId = await _apiService.createPurchase(
                   purchase.toSyncPayload(),
                 );
-                await _offlineController.markAsSynced(purchase.id, serverId);
+                await _offlineController.markAsSynced(
+                  purchase.id,
+                  serverId,
+                  sent: purchase,
+                );
                 createdCount++;
               }
               break;

@@ -12,9 +12,7 @@ import '../../features/customer/data/services/customer_sync_service.dart';
 import '../../features/customer/data/services/customer_transaction_sync_service.dart';
 import '../../features/event_order/data/services/event_order_sync_service.dart';
 import '../../features/employee/data/services/salary_slip_sync_service.dart';
-import '../../features/employee/offline/controllers/salary_slip_offline_controller.dart';
 import '../../features/expense/data/services/expense_sync_service.dart';
-import '../../features/expense/offline/controllers/expense_offline_controller.dart';
 import '../../features/inventory_management/data/services/purchase_batch_sync_service.dart';
 import '../../features/inventory_management/data/services/purchase_sync_service.dart';
 import '../../features/product/data/services/product_sync_service.dart';
@@ -24,6 +22,7 @@ import '../access/tenant_context.dart';
 import '../database/app_database.dart';
 import 'dashboard_refresh_service.dart';
 import 'live_sync_policy.dart';
+import 'live_sync_runner.dart';
 import 'local_database.dart';
 import 'network_status_service.dart';
 import 'sync_bootstrap.dart';
@@ -38,8 +37,8 @@ import 'sync_signal_service.dart';
 ///
 ///  * PUSH: any local write (Drift table update) triggers that entity's
 ///    `syncNow()` after a short debounce, so edits reach Firestore (and so the
-///    web) within about a second. Failed pushes are retried with back-off and
-///    then every [_slowRetry] while anything is still pending. Successful
+///    web) within about a second. Failed pushes are retried with a growing
+///    delay (see [LiveSyncRunner]) while anything is still pending. Successful
 ///    pushes bump `users/{ownerId}/syncMeta/clock` (debounced).
 ///  * PULL (screens): a screen that shows synced data registers the entities it
 ///    needs with [watchScreen] (see LiveRefreshMixin). Collection deltas run
@@ -58,13 +57,6 @@ import 'sync_signal_service.dart';
 class LiveSyncService with WidgetsBindingObserver {
   LiveSyncService._();
   static final LiveSyncService instance = LiveSyncService._();
-
-  static const Duration _slowRetry = Duration(seconds: 30);
-  static const List<Duration> _retryBackoff = [
-    Duration(seconds: 2),
-    Duration(seconds: 5),
-    Duration(seconds: 15),
-  ];
 
   final List<_LiveEntity> _entities = [];
   final Connectivity _connectivity = Connectivity();
@@ -199,6 +191,7 @@ class LiveSyncService with WidgetsBindingObserver {
     final becameInteractive = allowPulls && !_interactive;
     _interactive = allowPulls;
     if (!becameInteractive || _uid == null) return;
+    _retryPendingPushes();
     final now = DateTime.now();
     if (!SyncCostPolicy.allowResumeOrReconnectWave(
       lastWaveAt: _lastSoftWave,
@@ -219,6 +212,7 @@ class LiveSyncService with WidgetsBindingObserver {
     }
     if (!_wasOffline || _uid == null) return;
     _wasOffline = false;
+    _retryPendingPushes();
     final now = DateTime.now();
     if (!SyncCostPolicy.allowResumeOrReconnectWave(
       lastWaveAt: _lastSoftWave,
@@ -411,7 +405,8 @@ class LiveSyncService with WidgetsBindingObserver {
     final stamp = DateTime.now();
     for (final entity in targets) {
       entity.lastRefresh = stamp;
-      unawaited(_runSync(entity));
+      // [scheduleReconcile] marks a signal from another device.
+      unawaited(entity.runner.requestSync(repeatIfBusy: scheduleReconcile));
       await Future<void>.delayed(const Duration(milliseconds: 150));
     }
     // count() reconcile only after remote clock bumps (not every tab/screen).
@@ -430,98 +425,28 @@ class LiveSyncService with WidgetsBindingObserver {
     final db = LocalDatabase.instance.db;
     entity.tableSub = db
         .tableUpdates(TableUpdateQuery.onTable(entity.tableOf(db)))
-        .listen((_) => _onLocalWrite(entity));
-  }
-
-  void _onLocalWrite(_LiveEntity entity) {
-    // Writes made by the sync itself (marking synced / importing) must not
-    // re-trigger a sync. User writes during a sync are queued via [rerun] and
-    // also re-checked for pending rows in _afterSync.
-    if (entity.isSyncing()) {
-      entity.rerun = true;
-      return;
-    }
-    entity.retries = 0;
-    entity.localTimer?.cancel();
-    entity.localTimer = Timer(
-      LiveSyncPolicy.localPushDebounce,
-      () => unawaited(_pushIfPending(entity)),
-    );
-  }
-
-  Future<void> _pushIfPending(_LiveEntity entity) async {
-    if (_uid == null) return;
-    if (entity.isSyncing()) {
-      // Debounced push fired while a sync was still running — do not drop it.
-      entity.rerun = true;
-      return;
-    }
-    try {
-      if (await entity.pending() <= 0) return;
-    } catch (_) {
-      return;
-    }
-    await _runSync(entity);
+        .listen((_) => entity.runner.onLocalWrite());
   }
 
   // ───────────────────────── sync plumbing ─────────────────────────
 
-  Future<void> _runSync(_LiveEntity entity) async {
-    if (_uid == null) return;
-    if (entity.isSyncing()) {
-      // Something changed while a sync was running: run once more afterwards.
-      entity.rerun = true;
-      return;
-    }
-    try {
-      await entity.sync();
-    } catch (e) {
-      debugPrint('[LiveSync] ${entity.name} sync error: $e');
-    }
-  }
-
   void _attachServiceListener(_LiveEntity entity) {
-    void onNotify() {
-      final syncing = entity.isSyncing();
-      if (syncing) {
-        entity.wasSyncing = true;
-      } else if (entity.wasSyncing) {
-        entity.wasSyncing = false;
-        unawaited(_afterSync(entity));
-      }
-    }
-
+    final onNotify = entity.runner.onServiceNotify;
     entity.serviceListenable.addListener(onNotify);
     entity.detachService = () => entity.serviceListenable.removeListener(onNotify);
   }
 
-  Future<void> _afterSync(_LiveEntity entity) async {
-    if (_uid == null) return;
-    if (entity.rerun) {
-      entity.rerun = false;
-      entity.retryTimer?.cancel();
-      entity.retryTimer = Timer(
-        const Duration(milliseconds: 300),
-        () => unawaited(_runSync(entity)),
-      );
-      return;
+  void _pushWaiting(String name) {
+    for (final entity in _entities) {
+      if (entity.name == name) entity.runner.retryNow();
     }
-    int pending;
-    try {
-      pending = await entity.pending();
-    } catch (_) {
-      return;
+  }
+
+  /// Sends rows that wait since the app was offline or in the background.
+  void _retryPendingPushes() {
+    for (final entity in _entities) {
+      entity.runner.retryNow();
     }
-    if (pending <= 0) {
-      entity.retries = 0;
-      return;
-    }
-    // Local changes are still unsynced (offline, error, or edited mid-sync).
-    final delay = entity.retries < _retryBackoff.length
-        ? _retryBackoff[entity.retries++]
-        : _slowRetry;
-    entity.retryTimer?.cancel();
-    entity.retryTimer = Timer(delay, () => unawaited(_pushIfPending(entity)));
   }
 
   // ───────────────────────── deletes made elsewhere ─────────────────────────
@@ -591,7 +516,7 @@ class LiveSyncService with WidgetsBindingObserver {
           entity.lastCursorInvalidate = now;
           entity.invalidateCursor?.call();
         }
-        unawaited(_runSync(entity));
+        unawaited(entity.runner.requestSync(repeatIfBusy: true));
         return;
       }
 
@@ -677,11 +602,13 @@ class LiveSyncService with WidgetsBindingObserver {
         liveWhere: 'server_id IS NOT NULL AND is_deleted = 0',
         syncedWhere:
             'server_id IS NOT NULL AND is_synced = 1 AND is_deleted = 0',
+        waitingWhere: 'is_synced = 0',
+        // Ledger rows of a new customer wait for the customer's server id.
+        onSynced: () => _pushWaiting('customer_transactions'),
         tableOf: (db) => db.customerRecords,
         serviceListenable: CustomerSyncService.instance,
         isSyncing: () => CustomerSyncService.instance.isSyncing,
         sync: () => CustomerSyncService.instance.syncNow(),
-        pending: () => CustomerSyncService.instance.getPendingSyncCount(),
         invalidateCursor: CustomerSyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.customer,
       ),
@@ -696,8 +623,6 @@ class LiveSyncService with WidgetsBindingObserver {
         serviceListenable: CustomerTransactionSyncService.instance,
         isSyncing: () => CustomerTransactionSyncService.instance.isSyncing,
         sync: () => CustomerTransactionSyncService.instance.syncNow(),
-        pending: () =>
-            CustomerTransactionSyncService.instance.getPendingSyncCount(),
         invalidateCursor:
             CustomerTransactionSyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.customer,
@@ -710,9 +635,9 @@ class LiveSyncService with WidgetsBindingObserver {
         syncedWhere: _syncedByStatus,
         tableOf: (db) => db.supplierRecords,
         serviceListenable: SupplierSyncService.instance,
+        onSynced: () => _pushWaiting('supplier_transactions'),
         isSyncing: () => SupplierSyncService.instance.isSyncing,
         sync: () => SupplierSyncService.instance.syncNow(),
-        pending: () => SupplierSyncService.instance.getPendingSyncCount(),
         invalidateCursor: SupplierSyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.supplier,
       ),
@@ -727,8 +652,6 @@ class LiveSyncService with WidgetsBindingObserver {
         serviceListenable: SupplierTransactionSyncService.instance,
         isSyncing: () => SupplierTransactionSyncService.instance.isSyncing,
         sync: () => SupplierTransactionSyncService.instance.syncNow(),
-        pending: () =>
-            SupplierTransactionSyncService.instance.getPendingSyncCount(),
         invalidateCursor:
             SupplierTransactionSyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.supplier,
@@ -743,7 +666,6 @@ class LiveSyncService with WidgetsBindingObserver {
         serviceListenable: CompanySyncService.instance,
         isSyncing: () => CompanySyncService.instance.isSyncing,
         sync: () => CompanySyncService.instance.syncNow(),
-        pending: () => CompanySyncService.instance.getPendingSyncCount(),
         invalidateCursor: CompanySyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.company,
       ),
@@ -757,7 +679,6 @@ class LiveSyncService with WidgetsBindingObserver {
         serviceListenable: ProductSyncService.instance,
         isSyncing: () => ProductSyncService.instance.isSyncing,
         sync: () => ProductSyncService.instance.syncNow(),
-        pending: () => ProductSyncService.instance.getPendingSyncCount(),
         invalidateCursor: ProductSyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.product,
       ),
@@ -771,7 +692,6 @@ class LiveSyncService with WidgetsBindingObserver {
         serviceListenable: PurchaseSyncService.instance,
         isSyncing: () => PurchaseSyncService.instance.isSyncing,
         sync: () => PurchaseSyncService.instance.syncNow(),
-        pending: () => PurchaseSyncService.instance.getPendingSyncCount(),
         invalidateCursor: PurchaseSyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.purchase,
       ),
@@ -785,7 +705,6 @@ class LiveSyncService with WidgetsBindingObserver {
         serviceListenable: PurchaseBatchSyncService.instance,
         isSyncing: () => PurchaseBatchSyncService.instance.isSyncing,
         sync: () => PurchaseBatchSyncService.instance.syncNow(),
-        pending: () => PurchaseBatchSyncService.instance.getPendingSyncCount(),
         invalidateCursor:
             PurchaseBatchSyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.purchase,
@@ -800,7 +719,6 @@ class LiveSyncService with WidgetsBindingObserver {
         serviceListenable: BillSyncService.instance,
         isSyncing: () => BillSyncService.instance.isSyncing,
         sync: () => BillSyncService.instance.syncNow(),
-        pending: () => BillSyncService.instance.getPendingSyncCount(),
         invalidateCursor: BillSyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.bill,
       ),
@@ -814,7 +732,6 @@ class LiveSyncService with WidgetsBindingObserver {
         serviceListenable: EventOrderSyncService.instance,
         isSyncing: () => EventOrderSyncService.instance.isSyncing,
         sync: () => EventOrderSyncService.instance.syncNow(),
-        pending: () => EventOrderSyncService.instance.getPendingSyncCount(),
         invalidateCursor: EventOrderSyncService.instance.invalidatePullCursor,
         changeType: DataChangeType.eventOrder,
       ),
@@ -828,9 +745,6 @@ class LiveSyncService with WidgetsBindingObserver {
         serviceListenable: ExpenseSyncService.instance,
         isSyncing: () => ExpenseSyncService.instance.isSyncing,
         sync: () => ExpenseSyncService.instance.syncNow(),
-        pending: () async =>
-            (await ExpenseOfflineController.instance.getPendingSyncExpenses())
-                .length,
         invalidateCursor: ExpenseSyncService.instance.invalidatePullCursor,
         changeType: null,
       ),
@@ -844,8 +758,6 @@ class LiveSyncService with WidgetsBindingObserver {
         serviceListenable: SalarySlipSyncService.instance,
         isSyncing: () => SalarySlipSyncService.instance.isSyncing,
         sync: () => SalarySlipSyncService.instance.syncNow(),
-        pending: () async =>
-            (await SalarySlipOfflineController.instance.getPendingSync()).length,
         invalidateCursor: SalarySlipSyncService.instance.invalidatePullCursor,
         changeType: null,
       ),
@@ -862,13 +774,20 @@ class _LiveEntity {
     required this.syncedWhere,
     required this.tableOf,
     required this.serviceListenable,
-    required this.isSyncing,
+    required bool Function() isSyncing,
     required Future<Object?> Function() sync,
-    required this.pending,
+    void Function()? onSynced,
     required this.changeType,
     this.invalidateCursor,
     this.cursorField = 'updatedAt',
-  }) : _sync = sync;
+    String waitingWhere = 'sync_status != 3',
+  }) : runner = LiveSyncRunner(
+         name: name,
+         sync: () async => sync(),
+         isSyncing: isSyncing,
+         waiting: () => _waitingRows(table, waitingWhere),
+         onSynced: onSynced,
+       );
 
   final String name;
   final String collection;
@@ -885,24 +804,22 @@ class _LiveEntity {
 
   final TableInfo Function(AppDatabase db) tableOf;
   final Listenable serviceListenable;
-  final bool Function() isSyncing;
-  final Future<Object?> Function() _sync;
-  final Future<int> Function() pending;
+
+  static Future<Set<String>> _waitingRows(String table, String where) async {
+    final rows = await LocalDatabase.instance.db
+        .customSelect('SELECT * FROM $table WHERE $where')
+        .get();
+    return {for (final row in rows) '${row.data}'};
+  }
+
+  /// Decides when this collection syncs.
+  final LiveSyncRunner runner;
   final VoidCallback? invalidateCursor;
   final DataChangeType? changeType;
-
-  Future<void> sync() async {
-    await _sync();
-  }
 
   // Mutable runtime state.
   StreamSubscription<dynamic>? tableSub;
   VoidCallback? detachService;
-  Timer? localTimer;
-  Timer? retryTimer;
-  int retries = 0;
-  bool wasSyncing = false;
-  bool rerun = false;
   bool reconciling = false;
   DateTime? lastCountCheck;
   DateTime? lastRefresh;
@@ -915,7 +832,6 @@ class _LiveEntity {
     tableSub = null;
     detachService?.call();
     detachService = null;
-    localTimer?.cancel();
-    retryTimer?.cancel();
+    runner.dispose();
   }
 }

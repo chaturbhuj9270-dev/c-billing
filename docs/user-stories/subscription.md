@@ -1,6 +1,6 @@
 # Subscription (SUB)
 
-Coverage: partial. Only the paid access check during sign-in is described here. The subscription and payment screens, Play Store purchases, pricing, the check on app start and the admin functions are not written yet.
+Coverage: partial. Only the paid access check during sign-in and at app start is described here. The subscription and payment screens, Play Store purchases, pricing and the admin functions are not written yet.
 
 ### US-SUB-001: Confirm paid access during sign-in
 Status: Implemented
@@ -26,3 +26,26 @@ Business rules:
 Source: `lib/features/authentication/presentation/pages/login.dart` (`_LoginPageV2State._submit`, `_enterApp`), `lib/core/services/subscription_service.dart` (`SubscriptionService.fetchAccessFromApi`, `isValidFromPendingAccess`, `isWithinLastKnownWindow`), `functions/index.js` (`getSubscriptionAccess`, `resolveSubscriptionAccess`)
 
 Inventory IDs: INV-SUB-001, INV-SUB-002, INV-SUB-003, INV-SUB-004
+
+### US-SUB-002: Confirm paid access when the app starts
+Status: Implemented
+
+As the system, I want to confirm paid access for a user who is already signed in, so that a paying shop opens fast and a stopped shop is still locked.
+
+Acceptance criteria:
+- Success: Given this device remembers a paid period that has not ended, when the server function or the shop owner's account record first says that access is paid, then the app opens.
+- Success (slow server): Given the same, when neither has answered at the end of the shared wait of 2 seconds (US-AUTH-005), then the app opens if the last known paid period has not ended.
+- Validation: Given the server function denies access before the app is open, then the subscription screen opens, also when the account record says it is paid.
+- Validation (late): Given the app is already open, when the check still ends in a denial, then all pages are closed and the subscription screen opens.
+- Errors: Given the server function does not answer, then the account record decides, then the paid period remembered on this device, as in US-SUB-001.
+- Empty states: Given this device remembers no paid period, when the app starts, then it waits up to 5 seconds for the check and then uses the last known paid period. Without one the subscription screen opens.
+- Permissions: Given an employee, then the shop owner's subscription decides.
+
+Business rules:
+- The server function is asked once per app start, at the same time as the other checks.
+- An account record with status "inactive" never opens the app.
+- When the function denies access, or it does not answer and the record is "inactive", the paid period remembered on this device is deleted.
+
+Source: `lib/core/services/subscription_service.dart` (`SubscriptionService.isSubscriptionValidQuick`, `_decideAccess`, `_accessFromUserDoc`, `isWithinLastKnownWindow`), `lib/core/services/startup_answer.dart` (`warmAccessAnswer`), `lib/core/ui/splash_page.dart` (`_SplashPageState._navigateToDashboard`)
+
+Inventory IDs: INV-SUB-005, INV-SUB-006

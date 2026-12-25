@@ -67,6 +67,8 @@ dependencies:
   device_info_plus: ^12.4.0
   # Customer QR display link (peripheral role). Printer scan stays on flutter_blue_plus.
   bluetooth_low_energy: ^6.2.1
+  flutter_local_notifications: ^22.3.3
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:

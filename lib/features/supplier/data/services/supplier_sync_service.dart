@@ -276,6 +276,7 @@ class SupplierSyncService extends ChangeNotifier {
           await _offlineController.updateWithServerResponse(
             supplier.id,
             serverResponse,
+            sent: supplier,
           );
           created++;
           debugPrint('[SupplierSync] Created: ${supplier.fullName}');
@@ -301,7 +302,7 @@ class SupplierSyncService extends ChangeNotifier {
             supplier.serverId!,
             supplier.toSyncPayload(),
           );
-          await _offlineController.markAsSynced(supplier.id);
+          await _offlineController.markAsSynced(supplier.id, sent: supplier);
           updated++;
           debugPrint('[SupplierSync] Updated: ${supplier.fullName}');
         } catch (e) {
@@ -386,8 +387,9 @@ class SupplierSyncService extends ChangeNotifier {
 
       debugPrint('[SupplierSync] $result');
 
-      // If there were failures, retry after a short delay
-      if (failed > 0) {
+      // If there were failures, retry after a short delay. LiveSync has its own
+      // retry with a growing delay; a second one every 10 s only cost reads.
+      if (failed > 0 && !SyncCostGate.liveSyncOwnsReconnect) {
         debugPrint('[SupplierSync] $failed items failed, scheduling retry...');
         Future.delayed(const Duration(seconds: 10), () => syncNow());
       }

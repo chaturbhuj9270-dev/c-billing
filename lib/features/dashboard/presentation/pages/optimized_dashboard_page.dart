@@ -60,6 +60,9 @@ import '../../../../core/services/network_status_policy.dart';
 import '../../../../core/services/network_status_service.dart';
 import '../../../../core/services/theme_service.dart';
 import '../../../../core/access/access_control_service.dart';
+import '../../../../core/notifications/app_notifications.dart';
+import '../../../../core/notifications/notification_gateway.dart';
+import '../../../../core/notifications/notification_settings_page.dart';
 import '../../../employee/presentation/pages/employees_page.dart';
 import '../../../reports/presentation/pages/unified_reports_page.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -160,6 +163,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
 
   // Dashboard refresh subscription
   StreamSubscription<void>? _refreshSubscription;
+  Timer? _notificationTimer;
 
   @override
   void initState() {
@@ -204,6 +208,35 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     if (_selectedIndex == WebShell.dashboard) {
       _ensureDashboardReady(forceInsights: false);
     }
+
+    if (AppNotifications.isSupported) {
+      _notificationTimer = Timer(const Duration(seconds: 2), _startNotifications);
+    }
+  }
+
+  // After the first screen is up, so opening the app stays fast.
+  Future<void> _startNotifications() async {
+    await AppNotifications.instance.start(_openFromNotification);
+    try {
+      if (!await AppNotifications.instance.shouldAsk()) return;
+    } catch (e) {
+      debugPrint('[OptimizedDashboardPage] Notification check failed: $e');
+      return;
+    }
+    // Never on top of a page or sheet that is in use; asked next time instead.
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    await showNotificationPrompt(context);
+  }
+
+  // Opens on top, so an unfinished bill below stays as it is.
+  void _openFromNotification(String payload) {
+    if (!mounted) return;
+    showAppPage(
+      context,
+      payload == stockPayload
+          ? const AvailabilityPage()
+          : const EventOrderListPage(),
+    );
   }
 
   void _ensureDashboardReady({required bool forceInsights}) {
@@ -303,6 +336,8 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
   void dispose() {
     if (DesktopCanvas.isDesktopPlatform) WebShell.register(null);
     _refreshSubscription?.cancel();
+    _notificationTimer?.cancel();
+    AppNotifications.instance.detach(_openFromNotification);
     LanguageService.instance.removeListener(_onLanguageChanged);
     _fadeController.dispose();
     _dashboardScrollController.dispose();

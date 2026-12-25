@@ -13,6 +13,7 @@ import '../../features/inventory_management/data/datasources/purchase_cache_data
 import '../../features/shop/data/repositories/shop_repository.dart';
 import '../../features/supplier/data/datasources/supplier_cache_datasource.dart';
 import 'biometric_service.dart';
+import 'live_sync_service.dart';
 import 'local_database.dart';
 import 'sync_bootstrap.dart';
 import 'sync_cursor_store.dart';
@@ -65,6 +66,9 @@ class LocalUserDataGuard {
     debugPrint(
       '[LocalUserDataGuard] Owner changed ($previous → $ownerId) — clearing local data',
     );
+    // The old shop's unsent rows and its change signal must not be used for
+    // the new shop. startAfterLogin() starts the sync again.
+    LiveSyncService.instance.stop();
     previousOwnerIdForWipe = previous;
     await clearAllUserData();
     previousOwnerIdForWipe = null;

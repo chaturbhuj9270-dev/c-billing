@@ -1,5 +1,61 @@
 # Changelog
 
+## 2026-12-25 (UPDATE, change of shop waits for the running sync)
+
+- Reason: when an employee was moved to another shop, a running sync could mix the data of the two shops. The open app now keeps the old shop until that sync has ended, and only then changes to the new one.
+- Added: none
+- Updated: US-AUTH-006, US-AUTH-007
+- Removed: none
+- Questions: Q-072 resolved; Q-073 stays open
+
+## 2026-12-25 (UPDATE, deletes always reach the server)
+
+- Reason: a deleted ledger entry, or a new record deleted during its first sending, could stay on the server and come back. A deleted record is now kept hidden until the sync has handled it. When the account belongs to another shop, the sync is stopped before the old data is removed, and the new shop is downloaded.
+- Added: none
+- Updated: US-SYNC-001, US-SYNC-005, US-AUTH-006
+- Removed: none
+- Questions: Q-070, Q-071 resolved; Q-072 partly resolved; Q-073 added
+
+## 2026-12-25 (UPDATE, saved and edited records sync at once)
+
+- Reason: a saved record could wait up to 5 minutes when older ones kept failing, and an edit made while a record was being sent stayed on the device only. Both are fixed. Ledger entries follow a new customer or supplier directly. A deleted product or order is removed from the device only after the server deleted it. The start page runs again when a late answer names another shop.
+- Added: US-SYNC-004, US-SYNC-005
+- Updated: US-SYNC-001, US-SYNC-002, US-AUTH-006
+- Removed: none
+- Questions: Q-068, Q-069 resolved; Q-070, Q-071, Q-072 added
+
+## 2026-12-25 (UPDATE, sync no longer repeats itself)
+
+- Reason: one saved record kept its kind of record syncing for minutes, which the shop had to pay for. A sync now follows only a waiting record, a signal from another device or a request by the app. Unsent records are retried with growing waits, a customer is sent again only when the balance changed, and downloading salary slips gives no signal. Also, a late "deactivated" answer at app start always logs out.
+- Added: US-SYNC-001, US-SYNC-002, US-SYNC-003, US-CUST-002
+- Updated: US-AUTH-006
+- Removed: none
+- Questions: Q-066 resolved; Q-068, Q-069 added
+
+## 2026-12-24 (UPDATE, faster app start for a signed-in user)
+
+- Reason: the start page took too long, because the server checks ran one after another and some ran twice. They now run together with one wait of 2 seconds, after which the app opens from answers confirmed before. Late refusals still act. An employee keeps the last confirmed modules without a connection.
+- Added: US-AUTH-005, US-AUTH-006, US-AUTH-007, US-SUB-002
+- Updated: US-AUTH-002
+- Removed: none
+- Questions: Q-005 partly resolved; Q-065, Q-066, Q-067 added
+
+## 2026-12-24 (UPDATE, reminder for an order taken late for the same day)
+
+- Reason: an order taken after the reminder time for later the same day got no reminder. It is now reminded 1 hour before.
+- Added: none
+- Updated: US-CORE-004
+- Removed: none
+- Questions: Q-061 partly resolved
+
+## 2026-12-24 (UPDATE, order reminders and low stock alerts on the phone)
+
+- Reason: the shop asked to be notified one day before and on the day of an order, and when the stock of a product is low. New on Android and iOS. Orders, stock, bills and the ledger are only read.
+- Added: US-CORE-004, US-CORE-005, US-CORE-006, US-CORE-007, US-CORE-008, US-CORE-009
+- Updated: none (only a reference to US-CORE-004 in `event-order.md`)
+- Removed: none
+- Questions: Q-061, Q-062, Q-063, Q-064 added
+
 ## 2026-12-24 (UPDATE, order charges and schedule on every order)
 
 - Reason: the user asked for order charges, a switch to add schedule items and a placeholder instead of 0 in amount fields. Every order can now have order charges and a schedule, and both count in its total and due. Reopening a quotation no longer rounds its service charges and discount to whole rupees.

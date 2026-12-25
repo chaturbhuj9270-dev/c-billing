@@ -281,6 +281,7 @@ class CustomerSyncService extends ChangeNotifier {
           await _offlineController.updateWithServerResponse(
             customer.id,
             response,
+            sent: customer,
           );
         } else {
           // Update on server
@@ -288,7 +289,7 @@ class CustomerSyncService extends ChangeNotifier {
             customer.serverId!,
             customer.toSyncPayload(),
           );
-          await _offlineController.markAsSynced(customer.id);
+          await _offlineController.markAsSynced(customer.id, sent: customer);
         }
         uploaded++;
       } catch (e) {

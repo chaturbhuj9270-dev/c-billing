@@ -1,6 +1,6 @@
 # Shared parts of the app (CORE)
 
-Coverage: partial. Only the Theme drawer (font, light or dark mode and accent colour) is described here. Language, app start, shared dialogs and fields, and the native platform code are not written yet.
+Coverage: partial. Only the Theme drawer (font, light or dark mode and accent colour) and the phone notifications (order reminders and low stock alerts) are described here. Language, app start, shared dialogs and fields, and the native platform code are not written yet.
 
 ### US-CORE-001: Choose the app font
 Status: Implemented
@@ -76,3 +76,152 @@ Business rules:
 Source: `lib/features/dashboard/presentation/widgets/theme_sheet.dart` (`_buildSwatches`, `_pickCustomColor`), `lib/core/theme/brand_accent.dart` (`AppAccentPalette`, `BrandAccent`), `lib/core/services/theme_service.dart` (`ThemeService.applyPreferences`)
 
 Inventory IDs: INV-CORE-009, INV-CORE-010
+
+### US-CORE-004: Get reminded of an order on the phone
+Status: Implemented
+
+As a shop owner or employee with access to Orders, I want a phone notification one day before and on the day of an order, so that I do not forget to deliver it.
+
+Acceptance criteria:
+- Success (day before): Given an open order for 5 January 17:00 and the reminder time 9:00 AM, when it is 4 January 9:00 AM, then the phone shows "Order tomorrow: <order name>" with the customer, date and time.
+- Success (order day): Given the same order, when it is 5 January 9:00 AM, then the phone shows "Order today: <order name>".
+- Success (early order): Given an order at or before the reminder time, when its day comes, then the reminder for that day is shown 1 hour before the order.
+- Success (order taken late): Given the reminder time 9:00 AM, when I take an order at 10:00 for 17:00 the same day, then it is reminded at 16:00.
+- Success (schedule): Given schedule items on other days than the order, when those days come, then each day has its own reminders. The names of the schedule items of that day are in the text.
+- Success (app closed): Given the reminders were set on this phone, when the app is closed or there is no internet, then they are still shown. On Android they are set again after the phone restarts.
+- Success (change): Given an order that gets another date, or becomes delivered, cancelled, converted to a bill or deleted, when this phone has the change, then its reminders are moved or removed.
+- Validation: None in code.
+- Errors: Given the reminders cannot be set, when that happens, then no message is shown. The app tries again at the next change of an order or the next time it is opened.
+- Empty states: Given no open orders, when the app checks, then no reminder is set. Given an order without a name, then the title is only "Order tomorrow" or "Order today".
+- Permissions: Given an employee without the Orders module, when the app checks, then no order reminders are set on that phone.
+
+Business rules:
+- Orders that are Pending, Confirmed or In Progress get reminders.
+- The text has no amounts, because it can be read on a locked phone.
+- A time of 00:00 counts as "no time": only the date is shown.
+- If a day has several times, the earliest one is used.
+- At most 60 reminders are set, the nearest first. Later ones are added when the app is opened again.
+- A reminder whose moment has already passed when the order is saved is not shown. So an order taken after the reminder time for the next day gets only the reminder on the day itself, and an order taken less than 1 hour before it is due gets none.
+- An order taken after the reminder time for later the same day is reminded 1 hour before only when it has a time. What counts is when the order was first made: an older order that is moved to later today after the reminder time gets no reminder (see Q-061).
+- An order made on another phone is reminded here only after the app on this phone has received it.
+- Android may show a reminder a few minutes late.
+- For an order between 00:00 and 01:00, the reminder of 1 hour before comes on the evening before and still says "Order today" (see Q-062).
+- Reminders only read orders. They change no order, stock, bill or ledger.
+
+Source: `lib/core/notifications/app_notifications.dart` (`AppNotifications.refresh`, `_syncOrderReminders`, `_openOrders`, `_orderText`), `lib/core/notifications/notification_rules.dart` (`NotificationRules.planOrderReminders`), `lib/core/notifications/notification_gateway.dart` (`PluginNotificationGateway.schedule`), `lib/core/database/local_store.dart` (`loadOrdersToRemind`), `android/app/src/main/AndroidManifest.xml` (`ScheduledNotificationBootReceiver`)
+
+Inventory IDs: INV-CORE-011, INV-CORE-012, INV-CORE-013
+
+### US-CORE-005: Get an alert when stock is low
+Status: Implemented
+
+As a shop owner or employee with access to Availability, I want a phone notification when a product is running low, so that I can buy more in time.
+
+Acceptance criteria:
+- Success (low): Given a product with enough stock, when its stock reaches the minimum stock level, then the phone shows "Low Stock: <product name>" with "Only <quantity> <unit> left".
+- Success (empty): Given a product with some stock, when it runs out, then the phone shows "Out of Stock: <product name>" with "Time to buy more stock."
+- Success (once): Given a product that was already reported as low, when more is sold but some is left, then there is no new notification.
+- Success (again): Given a low product that was restocked above its level, when it gets low again, then it is reported again.
+- Success (several): Given several products that get low together, when the app checks, then one notification "<number> products are low on stock" lists the first 5 and "+<number>" for the rest, with empty products first.
+- Success (first check): Given the first check on this phone, when some products are already low, then they are reported once in one notification. Products that are already out of stock are not in it (see Q-063).
+- Validation: None in code.
+- Errors: Given the check fails, when that happens, then no message is shown and it is tried again at the next change of stock or the next time the app is opened.
+- Empty states: Given no active products, when the app checks, then nothing is reported.
+- Permissions: Given an employee without the Availability module, when the app checks, then no stock alert is shown on that phone.
+
+Business rules:
+- Low = stock at or below the minimum stock level of the product, or 10 when none is set (see Q-064). Out of stock = 0.
+- The stock is the sum of the open purchase batches, or the product's own stock when it has none, in the stock unit.
+- The check runs only while the app is running: about 4 seconds after the last change of a product or batch, and when the app is opened. It waits while data is being synced.
+- A product that the app sees for the first time after the first check is only remembered, not reported, even when it is low (see Q-063).
+- Nothing is checked while low stock alerts are switched off or the phone does not allow notifications.
+
+Source: `lib/core/notifications/app_notifications.dart` (`AppNotifications.checkStock`, `_stockChanged`, `_stockText`), `lib/core/notifications/notification_rules.dart` (`NotificationRules.checkStock`, `StockItem.level`), `lib/core/notifications/notification_settings.dart` (`NotificationSettings.loadStockLevels`, `saveStockLevels`), `lib/core/database/local_store.dart` (`loadStockItems`), `lib/core/services/sync_bootstrap.dart` (`SyncBootstrap.isSyncing`)
+
+Inventory IDs: INV-CORE-014, INV-CORE-015, INV-CORE-016
+
+### US-CORE-006: Choose which notifications this phone gets
+Status: Implemented
+
+As a shop owner or employee, I want to choose my notifications and the time of the reminders, so that the phone tells me only what I need.
+
+Acceptance criteria:
+- Success: Given the side menu, when I tap Notifications under the settings, then a page opens with the switches "1 day before", "On the order day" and "Low stock alerts", and the "Reminder time".
+- Success (change): Given that page, when I change a switch or the time, then it is saved at once and the reminders are set again.
+- Success (test): Given the phone allows notifications, when I tap "Send a test notification", then "Notifications are working on this phone." is shown as a notification.
+- Validation: Given both order switches are off, when I tap the reminder time, then nothing happens.
+- Errors: None in code.
+- Empty states: Given nothing was changed before, when the page opens, then all three switches are on and the time is 9:00 AM. While loading, a progress circle is shown.
+- Permissions: Given an employee without the Orders module, then the order settings are not shown. Without the Availability module, the stock setting is not shown. The menu item itself is shown to everyone.
+
+Business rules:
+- Only on Android and iOS. On Windows, macOS, Linux and in a web browser the menu item is not shown and there are no notifications.
+- The choices are kept on this phone only and are not sent to other devices. They stay after logout, so the next user of the phone has them too.
+
+Source: `lib/core/notifications/notification_settings_page.dart` (`NotificationSettingsPage`), `lib/core/notifications/notification_settings.dart` (`NotificationSettings`), `lib/core/notifications/app_notifications.dart` (`AppNotifications.isSupported`, `saveSettings`, `sendTest`), `lib/features/dashboard/presentation/pages/flyout_menu.dart` (`_FlyoutMenuState`)
+
+Inventory IDs: INV-CORE-017, INV-CORE-018, INV-CORE-019, INV-CORE-020, INV-CORE-021
+
+### US-CORE-007: Allow notifications on the phone
+Status: Implemented
+
+As a shop owner or employee, I want to be told why the app wants to send notifications, so that I can decide to turn them on.
+
+Acceptance criteria:
+- Success: Given I am signed in and the phone does not allow notifications yet, when the app has been open for about 2 seconds, then "Never miss an order" explains them once, with "Turn on" and "Not now".
+- Success (turn on): Given that explanation, when I tap "Turn on", then the phone asks for its permission. When I allow it, the reminders and alerts start.
+- Success (not now): Given that explanation, when I tap "Not now", then the phone asks nothing and the explanation does not come back.
+- Success (later): Given notifications are off, when I open the Notifications page, then "Notifications are off" is shown with "Turn on".
+- Validation: None in code.
+- Errors: Given the phone no longer shows its question, when I tap "Turn on" on the Notifications page, then the phone settings of the app open. When I come back, the page checks the permission again.
+- Empty states: Given the phone already allows notifications, when the app opens, then no explanation is shown.
+- Permissions: Given an employee with neither the Orders nor the Availability module, when the app opens, then the explanation is not shown.
+
+Business rules:
+- The explanation is shown once per phone. If another page or window is open at that moment, it is shown the next time the app starts.
+
+Source: `lib/core/notifications/notification_settings_page.dart` (`showNotificationPrompt`, `_NotificationSettingsPageState._turnOn`), `lib/core/notifications/app_notifications.dart` (`AppNotifications.shouldAsk`, `requestPermission`), `lib/core/notifications/notification_settings.dart` (`NotificationSettings.wasAsked`, `markAsked`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_OptimizedDashboardViewState._startNotifications`)
+
+Inventory IDs: INV-CORE-022, INV-CORE-023
+
+### US-CORE-008: Open the right page from a notification
+Status: Implemented
+
+As a shop owner or employee, I want to tap a notification and see what it is about, so that I can act at once.
+
+Acceptance criteria:
+- Success (order): Given an order reminder, when I tap it, then the order list opens.
+- Success (stock): Given a low stock alert or the test notification, when I tap it, then the Availability page opens.
+- Success (open work): Given an unfinished bill, when I tap a notification, then the page opens on top and the bill is still there when I go back.
+- Success (app closed): Given the app is closed, when I tap a notification, then the app starts and opens the page once the shop is open.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: None in code.
+- Permissions: Given an employee who no longer has access to the module, when they tap the notification, then no page opens.
+
+Business rules:
+- The page opens as a whole. The order or product of the notification is not selected.
+
+Source: `lib/core/notifications/app_notifications.dart` (`AppNotifications.start`, `_onTap`, `_deliverWaiting`), `lib/core/notifications/notification_gateway.dart` (`PluginNotificationGateway.launchPayload`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_OptimizedDashboardViewState._openFromNotification`)
+
+Inventory IDs: INV-CORE-024
+
+### US-CORE-009: Stop the notifications of a shop after signing out
+Status: Implemented
+
+As the system, I want to remove all notifications when the user signs out, so that nothing of the shop appears on the phone any more.
+
+Acceptance criteria:
+- Success: Given reminders are set on the phone, when the user signs out, then all of them are cancelled and the stock is no longer checked.
+- Success (sign in again): Given the user signs in again, when the shop is open, then the reminders are set again.
+- Validation: None in code.
+- Errors: Given cancelling fails, when that happens, then no message is shown.
+- Empty states: None in code.
+- Permissions: None in code.
+
+Business rules:
+- The last known stock level of each product is kept on the phone per shop. After signing in again, only products that got worse since then are reported.
+
+Source: `lib/core/notifications/app_notifications.dart` (`AppNotifications.stop`, `_listen`), `lib/core/notifications/notification_settings.dart` (`NotificationSettings.loadStockLevels`)
+
+Inventory IDs: INV-CORE-025

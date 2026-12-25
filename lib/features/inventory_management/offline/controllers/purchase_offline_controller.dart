@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
+import '../../../../core/services/sync_sent_check.dart';
 import '../../domain/utils/purchase_tax_calculator.dart';
 import '../../../billing/domain/entities/bill_tax_settings.dart';
 import '../../../supplier/domain/utils/supplier_ledger_math.dart';
@@ -283,19 +284,14 @@ class PurchaseOfflineController extends ChangeNotifier {
       return;
     }
 
-    if (existing.syncStatus == PurchaseSyncStatus.newRecord) {
-      await _db.deletePurchaseById(id);
-      debugPrint(
-        '[PurchaseOffline] Purchase hard deleted (was never synced): $id',
-      );
-    } else {
-      final deleted = existing.copyWith(
-        syncStatus: PurchaseSyncStatus.deleted,
-        updatedAt: DateTime.now(),
-      );
-      await _db.savePurchase(deleted);
-      debugPrint('[PurchaseOffline] Purchase marked for deletion: $id');
-    }
+    // Always kept until the next sync, also when it was never synced: its
+    // first upload may be running, and then the server copy must go too.
+    final deleted = existing.copyWith(
+      syncStatus: PurchaseSyncStatus.deleted,
+      updatedAt: DateTime.now(),
+    );
+    await _db.savePurchase(deleted);
+    debugPrint('[PurchaseOffline] Purchase marked for deletion: $id');
 
     notifyListeners();
   }
@@ -314,18 +310,28 @@ class PurchaseOfflineController extends ChangeNotifier {
     return (await getPurchasesNeedingSync()).length;
   }
 
-  Future<void> markAsSynced(int id, String serverId) async {
-    final existing = await _findById(id);
-    if (existing == null) return;
+  /// [sent]: the record as uploaded. If it was edited meanwhile, it keeps
+  /// waiting so the edit is uploaded too.
+  Future<void> markAsSynced(int id, String serverId, {PurchaseEntity? sent}) async {
+    await _db.transaction(() async {
+      final existing = await _findById(id);
+      if (existing == null) return;
 
-    final synced = existing.copyWith(
-      serverId: serverId,
-      syncStatus: PurchaseSyncStatus.synced,
-    );
+      final isSame = sent == null ||
+          sameContentAsSent(sent.toSyncPayload(), existing.toSyncPayload());
+      final status = existing.syncStatus == PurchaseSyncStatus.deleted
+          ? PurchaseSyncStatus.deleted
+          : (isSame ? PurchaseSyncStatus.synced : PurchaseSyncStatus.updated);
 
-    await _db.savePurchase(synced);
+      final synced = existing.copyWith(
+        serverId: serverId,
+        syncStatus: status,
+      );
 
-    debugPrint('[PurchaseOffline] Purchase marked as synced: $id -> $serverId');
+      await _db.savePurchase(synced);
+
+      debugPrint('[PurchaseOffline] Purchase marked as synced: $id -> $serverId');
+    });
   }
 
   Future<void> importFromServer(
