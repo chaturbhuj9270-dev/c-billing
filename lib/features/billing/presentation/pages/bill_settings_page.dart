@@ -630,6 +630,10 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                                   Text(
                                     CustomerDisplayLink.instance.isDisplayConnected
                                         ? _localizations.remoteQrConnected
+                                        : CustomerDisplayLink
+                                              .instance
+                                              .isCloudReady
+                                        ? _localizations.remoteQrInternet
                                         : _localizations.remoteQrWaiting,
                                     textAlign: TextAlign.center,
                                     style: AppTextStyle(
@@ -660,7 +664,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                                         ),
                                       ),
                                     ),
-                                  if (CustomerDisplayLink.instance.isPaired) ...[
+                                  if (CustomerDisplayLink.instance.canUnpair) ...[
                                     const SizedBox(height: 4),
                                     Center(
                                       child: TextButton(

@@ -10,6 +10,7 @@ import 'package:c_billing/core/notifications/notification_settings.dart';
 import 'package:c_billing/core/notifications/notification_settings_page.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/services/local_database.dart';
+import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/features/customer/offline/controllers/customer_offline_controller.dart';
 import 'package:c_billing/features/event_order/domain/entities/event_order.dart';
 import 'package:c_billing/features/event_order/domain/entities/sub_event.dart';
@@ -30,6 +31,7 @@ class FakeGateway implements NotificationGateway {
   bool allowed = true;
   int scheduleCalls = 0;
   int settingsOpened = 0;
+  int permissionAsked = 0;
   String? launch;
   // The service connects to the phone once per app start.
   static late void Function(String) tap;
@@ -42,7 +44,11 @@ class FakeGateway implements NotificationGateway {
   @override
   Future<bool> isAllowed() async => allowed;
   @override
-  Future<bool> requestPermission() async => allowed;
+  Future<bool> requestPermission() async {
+    permissionAsked++;
+    return allowed;
+  }
+
   @override
   Future<void> openSettings() async => settingsOpened++;
   @override
@@ -182,15 +188,13 @@ void main() {
       ]);
       expect(result, hasLength(NotificationRules.maxReminders));
       expect(result.first.fireAt, DateTime(2027, 1, 4, 9));
-      expect(
-        result.every((r) => r.id < NotificationRules.stockIdBase),
-        isTrue,
-      );
+      expect(result.every((r) => r.id < NotificationRules.stockIdBase), isTrue);
     });
 
     test('ids stay the same between app starts', () {
-      List<int> ids() =>
-          [for (final r in plan([order(DateTime(2027, 1, 5, 17))])) r.id];
+      List<int> ids() => [
+        for (final r in plan([order(DateTime(2027, 1, 5, 17))])) r.id,
+      ];
       expect(ids(), ids());
     });
   });
@@ -364,10 +368,10 @@ void main() {
         ..subEvents = [];
       await LocalDatabase.instance.db.saveEventOrder(row);
       await service.refresh();
-      expect({for (final s in phone.scheduled.values) s.$1}, {
-        DateTime(2027, 1, 19, 9),
-        DateTime(2027, 1, 20, 9),
-      });
+      expect(
+        {for (final s in phone.scheduled.values) s.$1},
+        {DateTime(2027, 1, 19, 9), DateTime(2027, 1, 20, 9)},
+      );
     });
 
     test('a reminder the phone delivers late is not cancelled', () async {
@@ -381,18 +385,21 @@ void main() {
       expect(phone.scheduled, hasLength(1));
     });
 
-    test('staff without orders access and signed-out phones get none', () async {
-      await addOrder();
-      await service.refresh();
-      blocked = {AppModule.events};
-      await service.refresh();
-      expect(phone.scheduled, isEmpty);
-      blocked = {};
-      await service.refresh();
-      expect(phone.scheduled, hasLength(2));
-      await service.stop();
-      expect(phone.scheduled, isEmpty);
-    });
+    test(
+      'staff without orders access and signed-out phones get none',
+      () async {
+        await addOrder();
+        await service.refresh();
+        blocked = {AppModule.events};
+        await service.refresh();
+        expect(phone.scheduled, isEmpty);
+        blocked = {};
+        await service.refresh();
+        expect(phone.scheduled, hasLength(2));
+        await service.stop();
+        expect(phone.scheduled, isEmpty);
+      },
+    );
 
     test('switching reminders off removes them', () async {
       await addOrder();
@@ -528,31 +535,68 @@ void main() {
 
     for (final language in ['English', 'Hindi', 'Marathi']) {
       for (final dark in [false, true]) {
-        testWidgets('settings page fits a small phone ($language, dark $dark)', (
+        testWidgets(
+          'settings page fits a small phone ($language, dark $dark)',
+          (tester) async {
+            await LanguageService.instance.setLanguage(language);
+            addTearDown(() => LanguageService.instance.setLanguage('English'));
+            tester.view.physicalSize = const Size(320, 640);
+            tester.view.devicePixelRatio = 1;
+            addTearDown(tester.view.reset);
+            phone.allowed = false;
+            await tester.pumpWidget(
+              MaterialApp(
+                theme: dark ? ThemeData.dark() : ThemeData.light(),
+                home: const NotificationSettingsPage(),
+              ),
+            );
+            await settle(tester);
+            expect(tester.takeException(), isNull);
+            expect(
+              find.byIcon(Icons.notifications_off_outlined),
+              findsOneWidget,
+            );
+            await tester.tap(find.byType(TextButton).first);
+            await settle(tester);
+            expect(phone.settingsOpened, 1);
+
+            await tester.tap(find.byType(Switch).first);
+            await settle(tester);
+            expect((await NotificationSettings.load()).dayBefore, isFalse);
+          },
+        );
+
+        testWidgets('question is a popup ($language, dark $dark)', (
           tester,
         ) async {
           await LanguageService.instance.setLanguage(language);
           addTearDown(() => LanguageService.instance.setLanguage('English'));
-          tester.view.physicalSize = const Size(320, 640);
+          tester.view.physicalSize = const Size(320, 480);
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
-          phone.allowed = false;
           await tester.pumpWidget(
             MaterialApp(
-              theme: dark ? ThemeData.dark() : ThemeData.light(),
-              home: const NotificationSettingsPage(),
+              theme: dark ? AppTheme.dark : AppTheme.light,
+              home: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => showNotificationPrompt(context),
+                  child: const Text('open'),
+                ),
+              ),
             ),
           );
-          await settle(tester);
-          expect(tester.takeException(), isNull);
-          expect(find.byIcon(Icons.notifications_off_outlined), findsOneWidget);
-          await tester.tap(find.byType(TextButton).first);
-          await settle(tester);
-          expect(phone.settingsOpened, 1);
-
-          await tester.tap(find.byType(Switch).first);
-          await settle(tester);
-          expect((await NotificationSettings.load()).dayBefore, isFalse);
+          for (final button in [OutlinedButton, FilledButton]) {
+            phone.permissionAsked = 0;
+            await tester.tap(find.text('open'));
+            await settle(tester);
+            expect(tester.takeException(), isNull);
+            expect(find.byType(AlertDialog), findsOneWidget);
+            await tester.tap(find.byType(button));
+            await settle(tester);
+            expect(find.byType(AlertDialog), findsNothing);
+            // Only "Turn on" asks the phone for permission.
+            expect(phone.permissionAsked, button == FilledButton ? 1 : 0);
+          }
         });
       }
     }

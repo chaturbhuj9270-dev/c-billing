@@ -7,7 +7,7 @@
 | AUTH | `authentication.md` | Partial | Everything except email and password sign-in and the server checks at app start | 2026-12-24 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in and at app start | 2026-12-24 |
 | DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row | 2026-12-24 |
-| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, and the payment QR display (Remote QR) | 2026-12-24 |
+| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, and the payment QR display (Remote QR) | 2026-12-26 |
 | CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, and the WhatsApp reminders | 2026-12-26 |
 | SUPP | `supplier.md` | Not started | Everything |  |
 | COMP | `company.md` | Not started | Everything |  |
@@ -151,6 +151,23 @@
 | INV-BILL-076 | Background job | Address announced on the network every 2 seconds | `lib/core/customer_display/customer_display_link.dart` | US-BILL-023 |
 | INV-BILL-077 | Permission | Android receives network broadcasts for the display link | `lib/core/customer_display/lan_multicast.dart` | US-BILL-023 |
 | INV-BILL-078 | Button | Disconnect QR agent | `lib/features/billing/presentation/widgets/remote_qr_pairing_sheet.dart` | US-BILL-024 |
+| INV-BILL-079 | Integration | Internet route to the display, also from a web browser | `lib/core/customer_display/customer_display_cloud.dart` | US-BILL-025 |
+| INV-BILL-080 | Database table | Firestore qr_displays/{channel}, the last display message | `lib/core/customer_display/customer_display_cloud.dart` | US-BILL-025 |
+| INV-BILL-081 | Permission | Read a display channel by its secret number, write only by its account | `firestore.rules` | US-BILL-025 |
+| INV-BILL-082 | Error state | Advice on the waiting display: what to switch on | `../CB-Agent/lib/l10n/display_strings.dart` | US-BILL-023 |
+| INV-BILL-083 | Screen | Payment QR on the display, for all screen sizes | `../CB-Agent/lib/ui/display_home.dart` | US-BILL-026 |
+| INV-BILL-084 | Business rule | Turning border around the QR on the display | `../CB-Agent/lib/ui/glass_qr_frame.dart` | US-BILL-026 |
+| INV-BILL-085 | Gesture | Press and hold the display to open Offers | `../CB-Agent/lib/ui/display_home.dart` | US-BILL-027 |
+| INV-BILL-086 | Screen | Offers list | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-027 |
+| INV-BILL-087 | Screen | Add offer, with Photo or Video | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-027 |
+| INV-BILL-088 | Validation | Photo offer needs image, name, price and seconds | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-027 |
+| INV-BILL-089 | Database table | offers on the display device, version 2 | `../CB-Agent/lib/offers/offer_store.dart` | US-BILL-027 |
+| INV-BILL-090 | Form field | Video from the gallery | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-028 |
+| INV-BILL-091 | Setting | Play with sound | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-028 |
+| INV-BILL-092 | Validation | Video must be playable, price more than 0 when typed | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-028 |
+| INV-BILL-093 | Business rule | Offers follow each other on the waiting screen | `../CB-Agent/lib/ui/offer_carousel.dart` | US-BILL-029 |
+| INV-BILL-094 | Error state | Video that cannot be played is skipped | `../CB-Agent/lib/ui/offer_video.dart` | US-BILL-029 |
+| INV-BILL-095 | Button | Delete an offer | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-030 |
 
 ## PRNT
 

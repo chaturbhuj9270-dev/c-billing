@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
+import 'customer_display_cloud.dart';
 import 'customer_display_protocol.dart';
 import 'lan_multicast.dart';
 
@@ -13,7 +14,9 @@ import 'lan_multicast.dart';
 ///
 /// Best-effort only. Failures never block bill save, payment, or ledger writes.
 class CustomerDisplayLink extends ChangeNotifier {
-  CustomerDisplayLink._();
+  CustomerDisplayLink._() : _cloud = const CustomerDisplayCloud();
+  @visibleForTesting
+  CustomerDisplayLink.forTest(this._cloud);
   static final CustomerDisplayLink instance = CustomerDisplayLink._();
 
   static const _tokenKey = 'customer_display_token';
@@ -43,6 +46,13 @@ class CustomerDisplayLink extends ChangeNotifier {
   bool _displayConnected = false;
   CustomerDisplayMessage? _lastShow;
 
+  final CustomerDisplayCloud _cloud;
+  String? _channel;
+  bool _cloudReady = false;
+  bool _loaded = false;
+  int _seq = 0;
+  Future<String?>? _starting;
+
   PeripheralManager? _ble;
   GATTCharacteristic? _notifyChar;
   final List<Central> _bleCentrals = [];
@@ -55,18 +65,26 @@ class CustomerDisplayLink extends ChangeNotifier {
   bool get isPaired => _paired;
   bool get isRemoteQrEnabled => _remoteQrEnabled;
   bool get isDisplayConnected => _displayConnected;
+  /// The server accepted this device, so a QR can go over the internet.
+  bool get isCloudReady => _cloudReady;
+
+  /// A browser never learns that an agent is connected.
+  bool get canUnpair => _paired || (kIsWeb && _cloudReady);
   String get shop => _shop;
   String? get pairingUri {
-    if (_token == null || _host.isEmpty || _port <= 0) return null;
+    final local = _host.isNotEmpty && _port > 0;
+    if (_token == null || (!local && _channel == null)) return null;
     return CustomerDisplayProtocol.pairingUri(
       shop: _shop,
       token: _token!,
-      host: _host,
+      host: local ? _host : '',
       port: _port,
       hosts: _hosts,
+      cloud: _channel,
     );
   }
 
+  /// Runs at every app start and sign-in, see syncAfterLogin in main.dart.
   Future<void> startIfPaired({String? shopName}) async {
     final prefs = await SharedPreferences.getInstance();
     _paired = prefs.getBool(_pairedKey) ?? false;
@@ -76,6 +94,7 @@ class CustomerDisplayLink extends ChangeNotifier {
     if (storedRemote == null && _remoteQrEnabled) {
       await prefs.setBool(remoteQrKey, true);
     }
+    _loaded = true;
     _token = prefs.getString(_tokenKey);
     _shop = shopName?.trim().isNotEmpty == true
         ? shopName!.trim()
@@ -98,6 +117,8 @@ class CustomerDisplayLink extends ChangeNotifier {
       // agent reconnect instead of rejecting the saved token with HTTP 401.
       _lastShow = null;
       _displayConnected = false;
+      _cloudReady = false;
+      _channel = null;
       await _stopServer();
       notifyListeners();
       return null;
@@ -106,10 +127,17 @@ class CustomerDisplayLink extends ChangeNotifier {
   }
 
   /// Starts the local link and returns the pairing QR payload.
-  Future<String?> startServer({String? shopName}) async {
+  ///
+  /// One start at a time: a second one would find the port taken and move to
+  /// a port the agent does not know.
+  Future<String?> startServer({String? shopName}) {
     if (shopName != null && shopName.trim().isNotEmpty) {
       _shop = shopName.trim();
     }
+    return _starting ??= _start().whenComplete(() => _starting = null);
+  }
+
+  Future<String?> _start() async {
     final prefs = await SharedPreferences.getInstance();
     _token ??= prefs.getString(_tokenKey);
     if (_token == null || _token!.isEmpty) {
@@ -118,7 +146,8 @@ class CustomerDisplayLink extends ChangeNotifier {
     }
     await prefs.setString(_shopKey, _shop);
 
-    if (_server == null) {
+    // A browser cannot open a server; it only has the internet route.
+    if (_server == null && !kIsWeb) {
       try {
         try {
           _server = await HttpServer.bind(
@@ -134,12 +163,14 @@ class CustomerDisplayLink extends ChangeNotifier {
         });
       } catch (e) {
         debugPrint('[CustomerDisplay] bind failed: $e');
-        return null;
       }
     }
-    await _refreshLanHosts();
-    await _startDiscovery();
-    unawaited(_startBle());
+    if (_server != null) {
+      await _refreshLanHosts();
+      await _startDiscovery();
+      unawaited(_startBle());
+    }
+    await _openChannel();
     notifyListeners();
     return pairingUri;
   }
@@ -153,6 +184,10 @@ class CustomerDisplayLink extends ChangeNotifier {
 
   Future<void> unpair() async {
     await clear();
+    final channel = _channel;
+    if (channel != null) unawaited(_forgetChannel(channel));
+    _channel = null;
+    _cloudReady = false;
     _paired = false;
     _displayConnected = false;
     final prefs = await SharedPreferences.getInstance();
@@ -175,9 +210,10 @@ class CustomerDisplayLink extends ChangeNotifier {
     String? label,
   }) async {
     if (amount <= 0 || !upi.startsWith('upi://pay?')) return;
-    if (!_remoteQrEnabled && !_paired && _sockets.isEmpty) return;
     try {
-      if (_server == null) await startServer();
+      if (!_loaded) await startIfPaired();
+      if (!_remoteQrEnabled && _sockets.isEmpty) return;
+      if (_server == null || _channel == null) await startServer();
       final message = CustomerDisplayMessage(
         type: 'show_qr',
         token: _token ?? '',
@@ -185,6 +221,7 @@ class CustomerDisplayLink extends ChangeNotifier {
         amount: amount,
         upi: upi,
         label: label,
+        seq: _nextSeq(),
       );
       _lastShow = message;
       await _broadcast(message);
@@ -198,7 +235,12 @@ class CustomerDisplayLink extends ChangeNotifier {
     try {
       _lastShow = null;
       await _broadcast(
-        CustomerDisplayMessage(type: 'clear', token: _token ?? '', shop: _shop),
+        CustomerDisplayMessage(
+          type: 'clear',
+          token: _token ?? '',
+          shop: _shop,
+          seq: _nextSeq(),
+        ),
       );
     } catch (e) {
       debugPrint('[CustomerDisplay] clear skipped: $e');
@@ -224,7 +266,7 @@ class CustomerDisplayLink extends ChangeNotifier {
     await markPaired();
     socket.add(
       CustomerDisplayProtocol.encode(
-        CustomerDisplayMessage(type: 'hello', token: _token!, shop: _shop),
+        _hello(),
       ),
     );
     final last = _lastShow;
@@ -247,6 +289,8 @@ class CustomerDisplayLink extends ChangeNotifier {
 
   Future<void> _broadcast(CustomerDisplayMessage message) async {
     final payload = CustomerDisplayProtocol.encode(message);
+    // Not awaited: without internet the answer may never come.
+    unawaited(_sendCloud(payload));
     for (final socket in List<WebSocket>.from(_sockets)) {
       try {
         socket.add(payload);
@@ -257,6 +301,60 @@ class CustomerDisplayLink extends ChangeNotifier {
     await _notifyBle(payload);
     _displayConnected = _sockets.isNotEmpty || _bleCentrals.isNotEmpty;
     notifyListeners();
+  }
+
+  int _nextSeq() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return _seq = now > _seq ? now : _seq + 1;
+  }
+
+  CustomerDisplayMessage _hello() => CustomerDisplayMessage(
+    type: 'hello',
+    token: _token ?? '',
+    shop: _shop,
+    seq: _seq,
+    cloud: _channel,
+  );
+
+  /// Opens the internet route once per account and app start. The first message
+  /// removes a QR that a closed app left behind.
+  Future<void> _openChannel() async {
+    try {
+      final channel = await _cloud.channel();
+      if (channel == _channel) return;
+      _channel = channel;
+      _cloudReady = false;
+      if (channel == null) return;
+      if (_lastShow == null) _nextSeq();
+      unawaited(
+        _sendCloud(CustomerDisplayProtocol.encode(_lastShow ?? _hello())),
+      );
+    } catch (e) {
+      debugPrint('[CustomerDisplay] internet route skipped: $e');
+    }
+  }
+
+  Future<void> _sendCloud(String payload) async {
+    final channel = _channel;
+    if (channel == null) return;
+    var ready = true;
+    try {
+      await _cloud.send(channel, payload);
+    } catch (e) {
+      debugPrint('[CustomerDisplay] internet route failed: $e');
+      ready = false;
+    }
+    if (channel != _channel || ready == _cloudReady) return;
+    _cloudReady = ready;
+    notifyListeners();
+  }
+
+  Future<void> _forgetChannel(String channel) async {
+    try {
+      await _cloud.forget(channel);
+    } catch (e) {
+      debugPrint('[CustomerDisplay] channel not removed: $e');
+    }
   }
 
   Future<void> _startDiscovery() async {
@@ -404,11 +502,7 @@ class CustomerDisplayLink extends ChangeNotifier {
         if (message.type == 'hello') {
           await _notifyBle(
             CustomerDisplayProtocol.encode(
-              CustomerDisplayMessage(
-                type: 'hello',
-                token: _token ?? '',
-                shop: _shop,
-              ),
+              _hello(),
             ),
           );
           final last = _lastShow;

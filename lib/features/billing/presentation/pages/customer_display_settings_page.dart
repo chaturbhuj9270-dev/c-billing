@@ -72,6 +72,8 @@ class _CustomerDisplaySettingsPageState extends State<CustomerDisplaySettingsPag
     final link = CustomerDisplayLink.instance;
     final status = link.isDisplayConnected
         ? _loc.remoteQrConnected
+        : link.isCloudReady
+        ? _loc.remoteQrInternet
         : (link.isPaired ? _loc.remoteQrWaiting : _loc.customerQrDisplayNotPaired);
     return Scaffold(
       backgroundColor: AppColors.scaffold(context),
@@ -125,7 +127,7 @@ class _CustomerDisplaySettingsPageState extends State<CustomerDisplaySettingsPag
                           ),
                         ),
                       const SizedBox(height: 24),
-                      if (link.isPaired)
+                      if (link.canUnpair)
                         OutlinedButton(
                           onPressed: _unpair,
                           child: Text(_loc.remoteQrUnpair),

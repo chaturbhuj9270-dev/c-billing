@@ -2327,6 +2327,8 @@ class HindiLocalization {
       'QR एजेंट ऐप खोलें और यह QR स्कैन करें। उसके बाद दोनों ऐप चालू होने पर एजेंट जुड़ा रहता है। व्यू QR दबाने पर भुगतान QR एजेंट पर दिखता है।';
   static const String remoteQrConnected = 'QR एजेंट ऐप जुड़ गया';
   static const String remoteQrWaiting = 'QR एजेंट ऐप का इंतज़ार है';
+  static const String remoteQrInternet =
+      'तैयार। QR इंटरनेट से भी एजेंट ऐप तक पहुँचता है';
   static const String remoteQrUnpair = 'QR एजेंट डिस्कनेक्ट करें';
   static const String remoteQrUnpaired = 'QR एजेंट डिस्कनेक्ट हो गया';
   static const String remoteQrPairTitle = 'QR एजेंट जोड़ें';

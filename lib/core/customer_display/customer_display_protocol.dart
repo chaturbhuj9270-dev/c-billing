@@ -20,6 +20,7 @@ abstract final class CustomerDisplayProtocol {
     required String host,
     required int port,
     List<String> hosts = const [],
+    String? cloud,
   }) {
     final extras = <String>{
       host.trim(),
@@ -32,8 +33,10 @@ abstract final class CustomerDisplayProtocol {
         'v': '1',
         'shop': shop,
         'token': token,
-        'host': host,
-        'port': '$port',
+        // A browser cannot be reached directly: internet only.
+        if (host.isNotEmpty) 'host': host,
+        if (host.isNotEmpty) 'port': '$port',
+        'cloud': ?cloud,
         'svc': bleServiceUuid,
         if (extras.length > 1) 'hosts': extras.join(','),
       },
@@ -48,10 +51,12 @@ abstract final class CustomerDisplayProtocol {
     final token = uri.queryParameters['token']?.trim() ?? '';
     final host = uri.queryParameters['host']?.trim() ?? '';
     final port = int.tryParse(uri.queryParameters['port'] ?? '') ?? 0;
-    if (token.isEmpty || host.isEmpty || port <= 0) return null;
+    final cloud = uri.queryParameters['cloud']?.trim() ?? '';
+    final local = host.isNotEmpty && port > 0;
+    if (token.isEmpty || (!local && cloud.isEmpty)) return null;
     final shop = uri.queryParameters['shop']?.trim();
     final hosts = <String>{
-      host,
+      if (host.isNotEmpty) host,
       for (final candidate in (uri.queryParameters['hosts'] ?? '').split(','))
         if (candidate.trim().isNotEmpty) candidate.trim(),
     }.toList();
@@ -61,6 +66,7 @@ abstract final class CustomerDisplayProtocol {
       host: host,
       port: port,
       hosts: hosts,
+      cloud: cloud.isEmpty ? null : cloud,
       serviceUuid: uri.queryParameters['svc']?.trim().isNotEmpty == true
           ? uri.queryParameters['svc']!.trim()
           : bleServiceUuid,
@@ -205,6 +211,9 @@ class CustomerDisplayPairing {
   final String serviceUuid;
   final List<String> hosts;
 
+  /// Internet channel, when the cashier has one.
+  final String? cloud;
+
   const CustomerDisplayPairing({
     required this.shop,
     required this.token,
@@ -212,7 +221,11 @@ class CustomerDisplayPairing {
     required this.port,
     required this.serviceUuid,
     this.hosts = const [],
+    this.cloud,
   });
+
+  /// False for a cashier in a browser.
+  bool get isLocal => host.isNotEmpty && port > 0;
 
   List<String> get connectionHosts {
     final ordered = <String>[];
@@ -228,6 +241,7 @@ class CustomerDisplayPairing {
     int? port,
     String? shop,
     List<String>? hosts,
+    String? cloud,
   }) {
     final nextHost = host ?? this.host;
     return CustomerDisplayPairing(
@@ -237,6 +251,7 @@ class CustomerDisplayPairing {
       port: port ?? this.port,
       serviceUuid: serviceUuid,
       hosts: hosts ?? this.hosts,
+      cloud: cloud ?? this.cloud,
     );
   }
 }
@@ -261,6 +276,13 @@ class CustomerDisplayMessage {
   final String? upi;
   final String? label;
 
+  /// Grows with every change on the cashier, so that a message that took the
+  /// slower route cannot bring back an older state.
+  final int? seq;
+
+  /// Internet channel, sent with "hello" to agents paired without one.
+  final String? cloud;
+
   const CustomerDisplayMessage({
     required this.type,
     required this.token,
@@ -268,6 +290,8 @@ class CustomerDisplayMessage {
     this.amount,
     this.upi,
     this.label,
+    this.seq,
+    this.cloud,
   });
 
   bool get isShowQr =>
@@ -282,6 +306,8 @@ class CustomerDisplayMessage {
         if (amount != null) 'amount': amount,
         if (upi != null) 'upi': upi,
         if (label != null) 'label': label,
+        if (seq != null) 'seq': seq,
+        if (cloud != null) 'cloud': cloud,
       };
 
   factory CustomerDisplayMessage.fromJson(Map<String, dynamic> json) {
@@ -295,6 +321,8 @@ class CustomerDisplayMessage {
           : double.tryParse('$amountRaw'),
       upi: json['upi']?.toString(),
       label: json['label']?.toString(),
+      seq: json['seq'] is num ? (json['seq'] as num).toInt() : null,
+      cloud: json['cloud']?.toString(),
     );
   }
 }

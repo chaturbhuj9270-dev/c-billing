@@ -2321,6 +2321,8 @@ class EnglishLocalization {
       'Open the QR agent app and scan this QR. After that, the agent stays connected whenever both apps are on. View QR then shows the payment QR on the agent.';
   static const String remoteQrConnected = 'QR agent app connected';
   static const String remoteQrWaiting = 'Waiting for the QR agent app';
+  static const String remoteQrInternet =
+      'Ready. The QR also reaches the agent app over the internet';
   static const String remoteQrUnpair = 'Disconnect QR agent';
   static const String remoteQrUnpaired = 'QR agent disconnected';
   static const String remoteQrPairTitle = 'Pair QR agent';

@@ -18919,6 +18919,12 @@ class AppLocalizations {
     }
   }
 
+  String get remoteQrInternet => _tokenText(
+        EnglishLocalization.remoteQrInternet,
+        HindiLocalization.remoteQrInternet,
+        MarathiLocalization.remoteQrInternet,
+      );
+
   String get notificationsSubtitle {
     switch (languageCode) {
       case 'Hindi':

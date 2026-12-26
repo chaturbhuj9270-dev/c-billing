@@ -150,6 +150,43 @@ void main() {
     tester.widget<BarcodeWidget>(find.byType(BarcodeWidget)).data,
   );
 
+  Bill draft() => buildDraftBillForPaymentQr(
+    finalAmount: 210,
+    totalAmount: 210,
+    totalQuantity: 1,
+    pendingAmount: 210,
+  );
+
+  testWidgets('QR and amount are in the middle of a tall screen', (
+    tester,
+  ) async {
+    await open(tester, draft(), false, size: const Size(360, 900));
+    final area = tester.getRect(
+      find.ancestor(
+        of: find.byType(BarcodeWidget),
+        matching: find.byType(SingleChildScrollView),
+      ),
+    );
+    final amount = tester.getRect(find.text('₹210.00'));
+    final upiId = tester.getRect(find.textContaining('shop@upi'));
+    final above = amount.top - area.top;
+    final below = area.bottom - upiId.bottom;
+    expect(above, greaterThan(60));
+    expect((above - below).abs(), lessThan(24));
+    await close(tester);
+  });
+
+  testWidgets('a very small screen scrolls instead of cutting the QR', (
+    tester,
+  ) async {
+    await open(tester, draft(), false, size: const Size(320, 480));
+    expect(tester.takeException(), isNull);
+    await tester.drag(find.byType(BarcodeWidget), const Offset(0, -200));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('shop@upi').hitTestable(), findsOneWidget);
+    await close(tester);
+  });
+
   testWidgets('received view only closes; bill and ledger stay the same', (
     tester,
   ) async {

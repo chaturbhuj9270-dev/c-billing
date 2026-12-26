@@ -710,34 +710,44 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
                         freeHeight,
                       )
                       .clamp(170.0, 330.0);
-                  return ListView(
+                  // In the middle of the free space; scrolls when there is none.
+                  return SingleChildScrollView(
                     controller: scrollController,
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                    children: [
-                      if (hasSwitch) ...[
-                        _QrAmountSwitch(
-                          options: _options,
-                          selected: _selected,
-                          labelFor: _labelFor,
-                          onChanged: _isProcessing
-                              ? null
-                              : (option) {
-                                  setState(() => _selected = option);
-                                  _pushDisplayQr();
-                                },
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      if (_isFullyPaid)
-                        _buildFullyPaidCard()
-                      else
-                        _buildQrCard(qrSize),
-                      // An unsaved draft has received nothing yet.
-                      if (!_isDraft) ...[
-                        const SizedBox(height: 12),
-                        _buildProgressCard(),
-                      ],
-                    ],
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: math.max(0, constraints.maxHeight - 20),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (hasSwitch) ...[
+                            _QrAmountSwitch(
+                              options: _options,
+                              selected: _selected,
+                              labelFor: _labelFor,
+                              onChanged: _isProcessing
+                                  ? null
+                                  : (option) {
+                                      setState(() => _selected = option);
+                                      _pushDisplayQr();
+                                    },
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          if (_isFullyPaid)
+                            _buildFullyPaidCard()
+                          else
+                            _buildQrCard(qrSize),
+                          // An unsaved draft has received nothing yet.
+                          if (!_isDraft) ...[
+                            const SizedBox(height: 12),
+                            _buildProgressCard(),
+                          ],
+                        ],
+                      ),
+                    ),
                   );
                 },
               ),

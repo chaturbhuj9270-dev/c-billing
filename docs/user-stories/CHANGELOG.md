@@ -1,5 +1,53 @@
 # Changelog
 
+## 2026-12-26 (UPDATE, saving an offer while a payment QR arrives)
+
+- Reason: saving an offer at the moment a payment QR arrived could close the payment screen on the display. This is fixed. No story impact.
+- Added: none
+- Updated: none
+- Removed: none
+- Questions: Q-083 resolved
+
+## 2026-12-26 (UPDATE, a payment QR closes the Offers page on the display)
+
+- Reason: a payment QR stayed hidden while the Offers page or the form for an offer was open on the display. These pages now close when a QR arrives.
+- Added: none
+- Updated: US-BILL-022, US-BILL-027, US-BILL-028, US-BILL-029
+- Removed: none
+- Questions: Q-081 resolved, Q-083 added
+
+## 2026-12-26 (UPDATE, the QR display fits all screens and plays videos)
+
+- Reason: on some devices the QR agent app did not show the whole QR. It now fits all screen sizes and has the same turning border as the cashier app. The owner can also add advertisement videos. The offers of the agent app had no stories yet.
+- Added: US-BILL-026, US-BILL-027, US-BILL-028, US-BILL-029, US-BILL-030
+- Updated: none
+- Removed: none
+- Questions: Q-080, Q-081, Q-082 added
+
+## 2026-12-26 (UPDATE, a QR display paired with a browser asks for internet)
+
+- Reason: a display paired with C-BILLINGS in a web browser gave advice about Wi-Fi, although it can use only the internet. It now asks to check the internet and to open C-BILLINGS in the browser.
+- Added: none
+- Updated: US-BILL-023, US-BILL-025
+- Removed: none
+- Questions: Q-079 resolved
+
+## 2026-12-26 (UPDATE, the waiting QR display says what to switch on)
+
+- Reason: a QR agent app that could not connect did not say why. It now gives advice about Wi-Fi and Bluetooth. A refused internet route is tried again after 15 seconds instead of 1 minute.
+- Added: none
+- Updated: US-BILL-023, US-BILL-025
+- Removed: none
+- Questions: Q-079 added
+
+## 2026-12-26 (UPDATE, payment QR display works after every start and over the internet)
+
+- Reason: "View QR" did not show the QR on the agent app, because the link was started only when Bill Settings was opened. It now starts with the app and at sign-in. A new internet route also works from a web browser. The server rule for it is not published yet. The folder of the agent app is now `../CB-Agent`; the paths were corrected.
+- Added: US-BILL-025
+- Updated: US-BILL-021, US-BILL-022, US-BILL-023, US-BILL-024
+- Removed: none
+- Questions: Q-050 resolved; Q-049 partly resolved; Q-048 extended; Q-078 added
+
 ## 2026-12-26 (UPDATE, WhatsApp reminders use the changed mobile number)
 
 - Reason: for older customer records a reminder could go to an old mobile number. The number last saved in the app is now used first.

@@ -350,34 +350,79 @@ class _OffBanner extends StatelessWidget {
   }
 }
 
+const _promptButton = AppTextStyle(
+  fontFamily: 'Poppins',
+  fontSize: 13.5,
+  fontWeight: FontWeight.w700,
+);
+
 /// Explains the notifications once, before the system asks for permission.
 Future<void> showNotificationPrompt(BuildContext context) async {
   await NotificationSettings.markAsked();
   if (!context.mounted) return;
-  final accepted = await showAppFormSheet<bool>(
+  final accepted = await showDialog<bool>(
     context: context,
-    initialChildSize: 0.38,
-    minChildSize: 0.3,
-    builder: (sheetContext, controller) => AppFormSheetScaffold(
-      icon: Icons.notifications_active_outlined,
-      title: _loc.notificationPromptTitle,
-      scrollController: controller,
-      body: Text(
-        _loc.notificationPromptBody,
-        style: AppTextStyle(
-          fontFamily: 'Poppins',
-          fontSize: 14,
-          height: 1.5,
-          color: AppColors.primaryText(sheetContext),
+    builder: (dialogContext) => AlertDialog(
+      icon: CircleAvatar(
+        radius: 28,
+        backgroundColor: AppColors.softFill(dialogContext, 0.12),
+        child: Icon(
+          Icons.notifications_active_outlined,
+          size: 28,
+          color: AppColors.actionBright(dialogContext),
         ),
       ),
-      footer: AppFormSheetFooter(
-        cancelLabel: _loc.notNow,
-        onCancel: () => Navigator.of(sheetContext).pop(false),
-        primaryLabel: _loc.turnOn,
-        primaryIcon: Icons.notifications_active_outlined,
-        onPrimary: () => Navigator.of(sheetContext).pop(true),
+      title: Text(
+        _loc.notificationPromptTitle,
+        textAlign: TextAlign.center,
+        style: _titleStyle(dialogContext).copyWith(fontSize: 18),
       ),
+      // Long translations and large phone fonts scroll.
+      scrollable: true,
+      content: Text(
+        _loc.notificationPromptBody,
+        textAlign: TextAlign.center,
+        style: AppTextStyle(
+          fontFamily: 'Poppins',
+          fontSize: 13.5,
+          height: 1.5,
+          color: AppColors.secondaryText(dialogContext),
+        ),
+      ),
+      actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      actions: [
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.actionBright(dialogContext),
+                  side: BorderSide(color: AppColors.border(dialogContext)),
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  textStyle: _promptButton,
+                ),
+                child: Text(_loc.notNow, textAlign: TextAlign.center),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.action(dialogContext),
+                  foregroundColor: AppTheme.white,
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  textStyle: _promptButton,
+                ),
+                child: Text(_loc.turnOn, textAlign: TextAlign.center),
+              ),
+            ),
+          ],
+        ),
+      ],
     ),
   );
   if (accepted == true) await AppNotifications.instance.requestPermission();

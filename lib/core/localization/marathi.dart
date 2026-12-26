@@ -2329,6 +2329,8 @@ class MarathiLocalization {
       'QR एजंट अॅप उघडा आणि हा QR स्कॅन करा. त्यानंतर दोन्ही अॅप सुरू असताना एजंट जोडलेला राहतो. व्ह्यू QR दाबल्यावर पेमेंट QR एजंटवर दिसतो.';
   static const String remoteQrConnected = 'QR एजंट अॅप जोडला';
   static const String remoteQrWaiting = 'QR एजंट अॅपची वाट पाहत आहे';
+  static const String remoteQrInternet =
+      'तयार. QR इंटरनेटवरूनही एजंट ॲपपर्यंत पोहोचतो';
   static const String remoteQrUnpair = 'QR एजंट डिस्कनेक्ट करा';
   static const String remoteQrUnpaired = 'QR एजंट डिस्कनेक्ट झाला';
   static const String remoteQrPairTitle = 'QR एजंट जोडा';

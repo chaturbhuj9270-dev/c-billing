@@ -8390,7 +8390,11 @@
         "If C-BILLINGS rejects a stale pairing token, the agent returns to the scan screen so the current Remote QR can be scanned again.",
         "UDP discovery refreshes the LAN IP on each announce so agents do not keep a stale host after hotspot or Wi-Fi changes.",
         "When the agent cannot reach the cashier over Wi-Fi (guest or isolated Wi-Fi, mobile data) the QR goes over Bluetooth. An Android cashier advertises without a name: a name renames the phone and blocks advertising from the second start on.",
-        "Bluetooth messages are sent one at a time, as ASCII, in chunks no longer than one packet. A lost Wi-Fi link is noticed by ping (5 s). customer_display_protocol.dart is the same file in the CB-Agent app (c-billing-qr-display); change both."
+        "Bluetooth messages are sent one at a time, as ASCII, in chunks no longer than one packet. A lost Wi-Fi link is noticed by ping (5 s). customer_display_protocol.dart is the same file in the CB-Agent app (../CB-Agent/lib/protocol); change both.",
+        "The link starts at every app start and sign-in (syncAfterLogin in main.dart), and showQr starts it when that has not happened yet. Before, only Bill Settings started it, so after a restart View QR never reached the agent.",
+        "Every message also goes to qr_displays/{secret channel} in Firestore, next to Wi-Fi and Bluetooth. It is the only route of a browser cashier. The agent reads by id without an account; ids cannot be listed; only the account that made the document writes it. View QR never waits for it.",
+        "Messages carry a growing seq: the agent ignores an older one, so a slow route cannot bring back a closed QR. A QR older than 10 minutes found when the internet route opens is not shown.",
+        "Remote QR off sends nothing, also for a shop that paired before. Disconnecting the agent gives up the channel id."
       ],
       "anchors": [
         {
@@ -8415,7 +8419,7 @@
         },
         {
           "file": "lib/main.dart",
-          "contains": "CustomerDisplayLink.instance.startIfPaired()"
+          "contains": "CustomerDisplayLink.instance.startIfPaired().catchError"
         },
         {
           "file": "lib/features/billing/presentation/pages/bill_settings_page.dart",
@@ -8461,6 +8465,7 @@
       ],
       "tests": [
         "test/regression/customer_display_protocol_test.dart",
+        "test/regression/customer_display_link_test.dart",
         "test/regression/remote_qr_pairing_drawer_test.dart",
         "test/regression/bill_payment_qr_draft_test.dart",
         "test/regression/bill_payment_qr_ledger_guard_test.dart"

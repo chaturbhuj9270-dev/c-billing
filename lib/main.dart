@@ -155,13 +155,19 @@ void initializeSyncServices() {
   // Real-time push/pull between devices and the web (free: Firestore
   // listeners + local DB change events drive the services above).
   LiveSyncService.instance.start();
-
-  // Reconnect a previously paired customer QR display. Best-effort and local.
-  unawaited(CustomerDisplayLink.instance.startIfPaired());
 }
 
 // Full server → local pull right after login / session restore.
-Future<void> syncAfterLogin() => SyncBootstrap.startAfterLogin();
+Future<void> syncAfterLogin() {
+  // Reconnect the paired QR agent. Every start and sign-in comes through here.
+  // Best-effort: it never holds up or fails the sync.
+  unawaited(
+    CustomerDisplayLink.instance.startIfPaired().catchError((Object e) {
+      debugPrint('Customer display start error: $e');
+    }),
+  );
+  return SyncBootstrap.startAfterLogin();
+}
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});

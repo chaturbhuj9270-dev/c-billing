@@ -39,6 +39,12 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-BILL-022 | Show the payment QR on the paired display | Implemented | [billing.md](billing.md) |
 | US-BILL-023 | Keep the paired display connected | Implemented | [billing.md](billing.md) |
 | US-BILL-024 | Disconnect the payment QR display | Implemented | [billing.md](billing.md) |
+| US-BILL-025 | Send the payment QR to the display over the internet | Implemented | [billing.md](billing.md) |
+| US-BILL-026 | See the payment QR on a display of any screen size | Implemented | [billing.md](billing.md) |
+| US-BILL-027 | Add a photo offer to the display | Implemented | [billing.md](billing.md) |
+| US-BILL-028 | Add an advertisement video to the display | Implemented | [billing.md](billing.md) |
+| US-BILL-029 | Show the offers on the waiting display | Implemented | [billing.md](billing.md) |
+| US-BILL-030 | Delete an offer from the display | Implemented | [billing.md](billing.md) |
 | US-PRNT-001 | Print Balance Due only when money is owed | Implemented | [printing.md](printing.md) |
 | US-PRNT-002 | Print a bill as a POS receipt | Implemented | [printing.md](printing.md) |
 | US-PRNT-003 | Print a bill in Marathi or Hindi | Implemented | [printing.md](printing.md) |
@@ -224,6 +230,23 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-BILL-076 | US-BILL-023 |
 | INV-BILL-077 | US-BILL-023 |
 | INV-BILL-078 | US-BILL-024 |
+| INV-BILL-079 | US-BILL-025 |
+| INV-BILL-080 | US-BILL-025 |
+| INV-BILL-081 | US-BILL-025 |
+| INV-BILL-082 | US-BILL-023 |
+| INV-BILL-083 | US-BILL-026 |
+| INV-BILL-084 | US-BILL-026 |
+| INV-BILL-085 | US-BILL-027 |
+| INV-BILL-086 | US-BILL-027 |
+| INV-BILL-087 | US-BILL-027 |
+| INV-BILL-088 | US-BILL-027 |
+| INV-BILL-089 | US-BILL-027 |
+| INV-BILL-090 | US-BILL-028 |
+| INV-BILL-091 | US-BILL-028 |
+| INV-BILL-092 | US-BILL-028 |
+| INV-BILL-093 | US-BILL-029 |
+| INV-BILL-094 | US-BILL-029 |
+| INV-BILL-095 | US-BILL-030 |
 | INV-PRNT-001 | US-PRNT-001 |
 | INV-PRNT-002 | US-PRNT-001 |
 | INV-PRNT-003 | US-PRNT-001 |

@@ -314,6 +314,26 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // QR shown on a paired CB-Agent. The agent has no account: the random id
+    // from the pairing QR is its key, so ids can never be listed. Only the
+    // account that created a document can change the QR in it.
+    match /qr_displays/{channel} {
+      function validDisplay() {
+        return request.resource.data.keys().hasOnly(['owner', 'payload', 'at'])
+          && request.resource.data.owner == request.auth.uid
+          && request.resource.data.payload is string
+          && request.resource.data.payload.size() < 4000
+          && request.resource.data.at == request.time;
+      }
+      allow get: if true;
+      allow list: if false;
+      allow create: if isSignedIn() && channel.size() >= 32 && validDisplay();
+      allow update: if isSignedIn()
+        && resource.data.owner == request.auth.uid && validDisplay();
+      allow delete: if isSignedIn()
+        && (resource == null || resource.data.owner == request.auth.uid);
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

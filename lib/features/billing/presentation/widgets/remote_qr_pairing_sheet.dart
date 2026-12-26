@@ -91,6 +91,8 @@ class _RemoteQrPairingSheetState extends State<RemoteQrPairingSheet> {
         ? _loc.enableRemoteQrSubtitle
         : (link.isDisplayConnected
             ? _loc.remoteQrConnected
+            : link.isCloudReady
+            ? _loc.remoteQrInternet
             : (link.isPaired
                 ? _loc.remoteQrWaiting
                 : _loc.customerQrDisplayNotPaired));
@@ -179,7 +181,7 @@ class _RemoteQrPairingSheetState extends State<RemoteQrPairingSheet> {
                         child: CircularProgressIndicator(),
                       ),
                     ),
-                  if (link.isPaired) ...[
+                  if (link.canUnpair) ...[
                     const SizedBox(height: 16),
                     Center(
                       child: TextButton(
