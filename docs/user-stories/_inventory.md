@@ -4,7 +4,7 @@
 
 | Module | Story file | Status | What is left | Date |
 |---|---|---|---|---|
-| AUTH | `authentication.md` | Partial | Everything except email and password sign-in and the server checks at app start | 2026-12-24 |
+| AUTH | `authentication.md` | Partial | Everything except sign-in with email or contact number, sign-up, the server checks at app start and resetting a forgotten password | 2026-12-26 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in and at app start | 2026-12-24 |
 | DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row | 2026-12-24 |
 | BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, and the payment QR display (Remote QR) | 2026-12-26 |
@@ -32,7 +32,7 @@
 | ID | Type | Name | File | Story |
 |---|---|---|---|---|
 | INV-AUTH-001 | Screen | Login page | `lib/features/authentication/presentation/pages/login.dart` | US-AUTH-001 |
-| INV-AUTH-002 | Form field | Email | `lib/features/authentication/presentation/pages/login.dart` | US-AUTH-001 |
+| INV-AUTH-002 | Form field | Email or contact number | `lib/features/authentication/presentation/pages/login.dart` | US-AUTH-001 |
 | INV-AUTH-003 | Form field | Password | `lib/features/authentication/presentation/pages/login.dart` | US-AUTH-001 |
 | INV-AUTH-004 | Button | Sign In | `lib/features/authentication/presentation/pages/login.dart` | US-AUTH-001 |
 | INV-AUTH-005 | Loading state | Sign In button spinner | `lib/features/authentication/presentation/pages/login.dart` | US-AUTH-001 |
@@ -57,6 +57,28 @@
 | INV-AUTH-024 | Session rule | Late refusal logs out or runs the start page again | `lib/core/ui/splash_page.dart` | US-AUTH-006 |
 | INV-AUTH-025 | Offline behaviour | Last confirmed role and modules per user | `lib/core/access/access_control_service.dart` | US-AUTH-007 |
 | INV-AUTH-026 | Session rule | Stored role removed at logout or deactivation | `lib/core/access/access_control_service.dart` | US-AUTH-007 |
+| INV-AUTH-027 | Button | Forgot password? on the login page | `lib/features/authentication/presentation/pages/login.dart` | US-AUTH-008 |
+| INV-AUTH-028 | Screen | Forgot password, with the steps email, code and link | `lib/features/authentication/presentation/pages/forgot_password_page.dart` | US-AUTH-008 |
+| INV-AUTH-029 | Validation | Email, 6-digit code, new password and confirmation | `lib/features/authentication/presentation/pages/forgot_password_page.dart` | US-AUTH-008 |
+| INV-AUTH-030 | Button | Send again after 60 seconds | `lib/features/authentication/presentation/pages/forgot_password_page.dart` | US-AUTH-008 |
+| INV-AUTH-031 | API endpoint | requestPasswordReset | `functions/password_reset.js` | US-AUTH-008 |
+| INV-AUTH-032 | API endpoint | confirmPasswordReset | `functions/password_reset.js` | US-AUTH-008 |
+| INV-AUTH-033 | Database table | Firestore password_reset_otps, for the server only | `functions/password_reset.js` | US-AUTH-008 |
+| INV-AUTH-034 | Business rule | Code valid 10 minutes, 5 tries, 45 seconds apart, 5 an hour | `functions/password_reset.js` | US-AUTH-008 |
+| INV-AUTH-035 | Session rule | Sign-ins on all devices end after a reset | `functions/password_reset.js` | US-AUTH-008 |
+| INV-AUTH-036 | Integration | Email with the reset code | `functions/index.js` | US-AUTH-008 |
+| INV-AUTH-037 | Service method | PasswordResetService.updateRemembered | `lib/core/services/password_reset_service.dart` | US-AUTH-008 |
+| INV-AUTH-038 | Integration | Reset link from Firebase when no code can be sent | `lib/core/services/password_reset_service.dart` | US-AUTH-009 |
+| INV-AUTH-039 | Button | Code not received? Email me a reset link | `lib/features/authentication/presentation/pages/forgot_password_page.dart` | US-AUTH-009 |
+| INV-AUTH-040 | API endpoint | resolvePhoneLogin | `functions/phone_login.js` | US-AUTH-010 |
+| INV-AUTH-041 | Validation | Which texts count as a contact number | `lib/core/services/phone_login_service.dart` | US-AUTH-010 |
+| INV-AUTH-042 | Business rule | 10 tries per number and 60 per internet address in 15 minutes | `functions/phone_login.js` | US-AUTH-010 |
+| INV-AUTH-043 | Database table | Firestore phone_login_limits, for the server only | `functions/phone_login.js` | US-AUTH-010 |
+| INV-AUTH-044 | Screen | Sign up, with the steps About you and Sign-in details | `lib/features/authentication/presentation/pages/signup.dart` | US-AUTH-011 |
+| INV-AUTH-045 | Validation | First name, contact number, email, password and confirmation | `lib/features/authentication/presentation/pages/signup.dart` | US-AUTH-011 |
+| INV-AUTH-046 | Button | Create Account, once only | `lib/features/authentication/presentation/pages/signup.dart` | US-AUTH-011 |
+| INV-AUTH-047 | Database table | Firestore users/{uid}, written at sign-up | `lib/features/authentication/presentation/pages/signup.dart` | US-AUTH-011 |
+| INV-AUTH-048 | Calculation | Strength of the password | `lib/features/authentication/presentation/pages/signup.dart` | US-AUTH-011 |
 
 ## SUB
 
@@ -154,7 +176,7 @@
 | INV-BILL-079 | Integration | Internet route to the display, also from a web browser | `lib/core/customer_display/customer_display_cloud.dart` | US-BILL-025 |
 | INV-BILL-080 | Database table | Firestore qr_displays/{channel}, the last display message | `lib/core/customer_display/customer_display_cloud.dart` | US-BILL-025 |
 | INV-BILL-081 | Permission | Read a display channel by its secret number, write only by its account | `firestore.rules` | US-BILL-025 |
-| INV-BILL-082 | Error state | Advice on the waiting display: what to switch on | `../CB-Agent/lib/l10n/display_strings.dart` | US-BILL-023 |
+| INV-BILL-082 | Error state | Advice in the connection popup: what to switch on | `../CB-Agent/lib/l10n/display_strings.dart` | US-BILL-023 |
 | INV-BILL-083 | Screen | Payment QR on the display, for all screen sizes | `../CB-Agent/lib/ui/display_home.dart` | US-BILL-026 |
 | INV-BILL-084 | Business rule | Turning border around the QR on the display | `../CB-Agent/lib/ui/glass_qr_frame.dart` | US-BILL-026 |
 | INV-BILL-085 | Gesture | Press and hold the display to open Offers | `../CB-Agent/lib/ui/display_home.dart` | US-BILL-027 |
@@ -168,6 +190,12 @@
 | INV-BILL-093 | Business rule | Offers follow each other on the waiting screen | `../CB-Agent/lib/ui/offer_carousel.dart` | US-BILL-029 |
 | INV-BILL-094 | Error state | Video that cannot be played is skipped | `../CB-Agent/lib/ui/offer_video.dart` | US-BILL-029 |
 | INV-BILL-095 | Button | Delete an offer | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-030 |
+| INV-BILL-096 | Business rule | Texts with the QR on the display: bill number, how to pay, fixed waiting text | `../CB-Agent/lib/ui/display_home.dart` | US-BILL-022 |
+| INV-BILL-097 | Dialog | Unpair this display?, opened by a tap on the logo | `../CB-Agent/lib/ui/display_home.dart` | US-BILL-024 |
+| INV-BILL-098 | Button | Scan pairing QR again in the connection popup | `../CB-Agent/lib/ui/display_home.dart` | US-BILL-024 |
+| INV-BILL-099 | Dialog | Connection information, opened by the i icon while disconnected | `../CB-Agent/lib/ui/display_home.dart` | US-BILL-023 |
+| INV-BILL-100 | Screen | Pair display, with steps and camera | `../CB-Agent/lib/ui/display_home.dart` | US-BILL-021 |
+| INV-BILL-101 | Setting | Language of the display | `../CB-Agent/lib/ui/display_home.dart` | US-BILL-021 |
 
 ## PRNT
 

@@ -2540,4 +2540,57 @@ class HindiLocalization {
       'पढ़ा गया';
   static const String waStatusFailed =
       'विफल';
+
+  static const String resetIntro =
+      'अपने खाते का ईमेल पता लिखें। नया पासवर्ड बनाने के लिए हम आपको ईमेल पर कोड भेजेंगे।';
+  static const String resetSendCode =
+      'कोड भेजें';
+  static const String resetNewPasswordTitle =
+      'नया पासवर्ड बनाएँ';
+  static const String resetCodeSent =
+      'अगर इस ईमेल का खाता है, तो 6 अंकों का कोड भेजा गया है। यह 10 मिनट तक मान्य है। स्पैम फ़ोल्डर भी देखें।';
+  static const String resetCodeWrong =
+      'कोड गलत है या उसका समय समाप्त हो गया है। जाँचें या नया कोड मँगाएँ।';
+  static const String resetPasswordAction =
+      'पासवर्ड रीसेट करें';
+  static const String resetOtherDevices =
+      'आपको अपने दूसरे डिवाइस पर फिर से साइन इन करना होगा।';
+  static const String resetUseLink =
+      'कोड नहीं मिला? ईमेल पर रीसेट लिंक भेजें';
+  static const String resetCheckEmail =
+      'अपना ईमेल देखें';
+  static const String resetLinkSent =
+      'अगर इस ईमेल का खाता है, तो पासवर्ड रीसेट करने का लिंक भेजा गया है।';
+  static const String resetLinkSteps =
+      'लिंक खोलें, नया पासवर्ड बनाएँ, फिर यहाँ आकर साइन इन करें। स्पैम फ़ोल्डर भी देखें।';
+  static const String resetSendAgain =
+      'फिर से भेजें';
+  static const String resetChangeEmail =
+      'बदलें';
+  static const String resetDone =
+      'पासवर्ड बदल गया। नए पासवर्ड से साइन इन करें।';
+  static const String resetTooMany =
+      'बहुत अधिक प्रयास हुए। कुछ समय बाद फिर कोशिश करें।';
+  static const String resetNoInternet =
+      'सर्वर से संपर्क नहीं हुआ। इंटरनेट जाँचें और फिर कोशिश करें।';
+  static const String resetFailed =
+      'पासवर्ड रीसेट नहीं हुआ। फिर कोशिश करें।';
+  static const String emailOrContact = 'ईमेल या संपर्क नंबर';
+  static const String emailOrContactInvalid =
+      'मान्य ईमेल पता या 10 अंकों का संपर्क नंबर दर्ज करें';
+  static const String contactLoginWrong = 'संपर्क नंबर या पासवर्ड गलत है';
+  static const String contactLoginUseEmail =
+      'इस संपर्क नंबर से साइन इन नहीं हो सका। अपने ईमेल पते से साइन इन करें।';
+  static const String signupStep = 'चरण {n} / 2';
+  static const String signupAboutYou = 'आपकी जानकारी';
+  static const String signupLoginDetails = 'साइन इन की जानकारी';
+  static const String signupContinue = 'आगे बढ़ें';
+  static const String signupEmailNote =
+      'खाता सत्यापित करने के लिए हम इस ईमेल पर लिंक भेजेंगे।';
+  static const String signupEmailInUse =
+      'इस ईमेल का खाता पहले से है। साइन इन करें।';
+  static const String signupFailed = 'खाता नहीं बन सका। फिर कोशिश करें।';
+  static const String passwordWeak = 'कमज़ोर पासवर्ड';
+  static const String passwordGood = 'अच्छा पासवर्ड';
+  static const String passwordStrong = 'मज़बूत पासवर्ड';
 }

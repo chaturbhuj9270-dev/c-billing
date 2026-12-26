@@ -7,6 +7,8 @@
     "logs": "firebase functions:log",
     "test": "node --test admin_access.test.js cash_payment.test.js whatsapp_rules.test.js",
     "test:whatsapp": "firebase emulators:exec --only firestore --project demo-cbilling \"node --test whatsapp.emulator.test.js\"",
+    "test:password": "firebase emulators:exec --only firestore,auth --project demo-cbilling \"node --test password_reset.emulator.test.js\"",
+    "test:phone": "firebase emulators:exec --only firestore,auth --project demo-cbilling \"node --test phone_login.emulator.test.js\"",
     "test:qr": "firebase emulators:exec --only firestore --project demo-cbilling \"node --test qr_display_rules.emulator.test.js\""
   },
   "engines": {

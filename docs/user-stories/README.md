@@ -13,6 +13,10 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-AUTH-005 | Open the app quickly when I am already signed in | Implemented | [authentication.md](authentication.md) |
 | US-AUTH-006 | Act on a server answer that comes after the app has opened | Implemented | [authentication.md](authentication.md) |
 | US-AUTH-007 | Keep the limits of an employee without a server answer | Implemented | [authentication.md](authentication.md) |
+| US-AUTH-008 | Reset a forgotten password with a code from my email | Implemented | [authentication.md](authentication.md) |
+| US-AUTH-009 | Reset a forgotten password with a link from my email | Implemented | [authentication.md](authentication.md) |
+| US-AUTH-010 | Sign in with my contact number | Implemented | [authentication.md](authentication.md) |
+| US-AUTH-011 | Create an account in two steps | Implemented | [authentication.md](authentication.md) |
 | US-SUB-001 | Confirm paid access during sign-in | Implemented | [subscription.md](subscription.md) |
 | US-SUB-002 | Confirm paid access when the app starts | Implemented | [subscription.md](subscription.md) |
 | US-BILL-001 | Record the payment before a bill is printed | Implemented | [billing.md](billing.md) |
@@ -146,6 +150,28 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-AUTH-024 | US-AUTH-006 |
 | INV-AUTH-025 | US-AUTH-007 |
 | INV-AUTH-026 | US-AUTH-007 |
+| INV-AUTH-027 | US-AUTH-008 |
+| INV-AUTH-028 | US-AUTH-008 |
+| INV-AUTH-029 | US-AUTH-008 |
+| INV-AUTH-030 | US-AUTH-008 |
+| INV-AUTH-031 | US-AUTH-008 |
+| INV-AUTH-032 | US-AUTH-008 |
+| INV-AUTH-033 | US-AUTH-008 |
+| INV-AUTH-034 | US-AUTH-008 |
+| INV-AUTH-035 | US-AUTH-008 |
+| INV-AUTH-036 | US-AUTH-008 |
+| INV-AUTH-037 | US-AUTH-008 |
+| INV-AUTH-038 | US-AUTH-009 |
+| INV-AUTH-039 | US-AUTH-009 |
+| INV-AUTH-040 | US-AUTH-010 |
+| INV-AUTH-041 | US-AUTH-010 |
+| INV-AUTH-042 | US-AUTH-010 |
+| INV-AUTH-043 | US-AUTH-010 |
+| INV-AUTH-044 | US-AUTH-011 |
+| INV-AUTH-045 | US-AUTH-011 |
+| INV-AUTH-046 | US-AUTH-011 |
+| INV-AUTH-047 | US-AUTH-011 |
+| INV-AUTH-048 | US-AUTH-011 |
 | INV-SUB-001 | US-SUB-001 |
 | INV-SUB-002 | US-SUB-001 |
 | INV-SUB-003 | US-SUB-001 |
@@ -247,6 +273,12 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-BILL-093 | US-BILL-029 |
 | INV-BILL-094 | US-BILL-029 |
 | INV-BILL-095 | US-BILL-030 |
+| INV-BILL-096 | US-BILL-022 |
+| INV-BILL-097 | US-BILL-024 |
+| INV-BILL-098 | US-BILL-024 |
+| INV-BILL-099 | US-BILL-023 |
+| INV-BILL-100 | US-BILL-021 |
+| INV-BILL-101 | US-BILL-021 |
 | INV-PRNT-001 | US-PRNT-001 |
 | INV-PRNT-002 | US-PRNT-001 |
 | INV-PRNT-003 | US-PRNT-001 |
@@ -467,7 +499,7 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 
 | Module | Reason |
 |---|---|
-| AUTH | Partly written: only email and password sign-in and the server checks at app start are covered. Needs GENERATE. |
+| AUTH | Partly written: only sign-in with email or contact number, sign-up, the server checks at app start and resetting a forgotten password are covered. Needs GENERATE. |
 | SUB | Partly written: only the check during sign-in and at app start is covered. Needs GENERATE. |
 | DASH | Partly written: only the Upcoming orders row is covered. Needs GENERATE. |
 | BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, and the payment QR display (Remote QR) are covered. Needs GENERATE. |

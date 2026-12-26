@@ -1,5 +1,53 @@
 # Changelog
 
+## 2026-12-26 (UPDATE, sign up in two steps and sign in with a contact number)
+
+- Reason: the owner asked for better sign-up pages and for sign-in with email or contact number. The first name is now required at sign-up. The server part for the contact number is not published yet.
+- Added: US-AUTH-010, US-AUTH-011
+- Updated: US-AUTH-001, US-AUTH-008
+- Removed: none
+- Questions: Q-086, Q-087, Q-088 added
+
+## 2026-12-26 (UPDATE, new design of the pairing screen on the QR display)
+
+- Reason: the scan screen of the QR agent app got a new design, with three steps that show where the pairing QR is, and a card when the pairing has expired.
+- Added: none
+- Updated: US-BILL-021, US-BILL-024, US-BILL-026
+- Removed: none
+- Questions: none
+
+## 2026-12-26 (UPDATE, connection advice of the QR display behind an i icon)
+
+- Reason: the owner did not want the connection warning on the waiting screen. The advice and "Scan pairing QR again" are now in a popup that an i icon opens while the display is disconnected.
+- Added: none
+- Updated: US-BILL-022, US-BILL-023, US-BILL-024, US-BILL-025
+- Removed: none
+- Questions: none
+
+## 2026-12-26 (UPDATE, unpair the QR display from a popup)
+
+- Reason: Unpair could be tapped by accident on the display, also by a customer. The button is gone; a tap on the logo of the waiting screen now asks first.
+- Added: none
+- Updated: US-BILL-022, US-BILL-024, US-BILL-026
+- Removed: none
+- Questions: none
+
+## 2026-12-26 (UPDATE, new design of the payment screen on the QR display)
+
+- Reason: the payment screen of the QR agent app got a new design, with the bill number, a second language and the website. The UPI ID and phone number are no longer shown with the QR.
+- Added: none
+- Updated: US-BILL-022, US-BILL-026
+- Removed: none
+- Questions: Q-016 extended
+
+## 2026-12-26 (UPDATE, reset a forgotten password)
+
+- Reason: "Forgot password?" on the login page opened the page to change a password, which needs the old one. It now opens a page that sends a code or a link by email. The server part for the code is not published yet, so users get the link.
+- Added: US-AUTH-008, US-AUTH-009
+- Updated: none
+- Removed: none
+- Questions: Q-084, Q-085 added
+
 ## 2026-12-26 (UPDATE, saving an offer while a payment QR arrives)
 
 - Reason: saving an offer at the moment a payment QR arrived could close the payment screen on the display. This is fixed. No story impact.

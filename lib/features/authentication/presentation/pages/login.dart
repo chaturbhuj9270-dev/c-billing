@@ -16,15 +16,16 @@ import '../../../../main.dart' show syncAfterLogin;
 import '../../../dashboard/presentation/pages/optimized_dashboard_page.dart';
 import '../../../../core/services/session_manager.dart';
 import '../../../../core/services/credentials_manager.dart';
+import '../../../../core/services/phone_login_service.dart';
 import '../../../../core/services/subscription_service.dart';
 import '../../../../core/services/logout_service.dart';
 import '../../../../core/services/active_session_service.dart';
 import '../../../../core/ui/active_session_prompts.dart';
 import '../../../../core/ui/subscription_screen.dart';
 import 'signup.dart';
-import 'change_password_page.dart';
 import 'email_verification_page.dart';
 import 'login_otp_page.dart';
+import 'forgot_password_page.dart';
 import 'package:c_billing/common_widgets/app_logo_mark.dart';
 import 'package:c_billing/common_widgets/twinkling_slogan.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
@@ -176,17 +177,27 @@ class _LoginPageV2State extends State<LoginPageV2>
   }
 
   void _submit() {
-    final emailOrPhone = _emailOrPhoneController.text.trim();
+    // Becomes the account's email when a contact number was typed, so Remember
+    // me and the next pages always work with the email.
+    var emailOrPhone = _emailOrPhoneController.text.trim();
     final password = _passwordController.text;
     if (emailOrPhone.isEmpty || password.isEmpty) {
       GlassyToast.show(context, _localizations.enterEmailPhone, kind: GlassyToastKind.warning);
+      return;
+    }
+    final phone = PhoneLoginService.normalize(emailOrPhone);
+    if (phone == null && !emailOrPhone.contains('@')) {
+      GlassyToast.show(context, _localizations.emailOrContactInvalid, kind: GlassyToastKind.warning);
       return;
     }
 
     setState(() => _loading = true);
     debugPrint('[DEBUG] Attempting login');
 
-    _applyAuthPersistence().then((_) {
+    _applyAuthPersistence().then((_) async {
+      if (phone != null) {
+        emailOrPhone = await const PhoneLoginService().emailFor(phone, password);
+      }
       return FirebaseAuth.instance.signInWithEmailAndPassword(
         email: emailOrPhone,
         password: password,
@@ -308,6 +319,15 @@ class _LoginPageV2State extends State<LoginPageV2>
           if (!mounted) return;
           debugPrint('[ERROR] Login failed: $e');
           setState(() => _loading = false);
+          if (e is PhoneLoginException) {
+            GlassyToast.show(context, switch (e.error) {
+              PhoneLoginError.wrong => _localizations.contactLoginWrong,
+              PhoneLoginError.useEmail => _localizations.contactLoginUseEmail,
+              PhoneLoginError.tooMany => _localizations.resetTooMany,
+              PhoneLoginError.network => _localizations.resetNoInternet,
+            }, isError: true);
+            return;
+          }
           final msg = e is FirebaseAuthException
               ? e.message ?? 'Auth error'
               : e.toString();
@@ -727,8 +747,8 @@ class _LoginPageV2State extends State<LoginPageV2>
                                                 controller:
                                                     _emailOrPhoneController,
                                                 hintText:
-                                                    _localizations.emailAddress,
-                                                icon: Icons.mail_outline,
+                                                    _localizations.emailOrContact,
+                                                icon: Icons.person_outline,
                                                 keyboardType:
                                                     TextInputType.emailAddress,
                                               ),
@@ -936,6 +956,21 @@ class _LoginPageV2State extends State<LoginPageV2>
     );
   }
 
+  Future<void> _openForgotPassword() async {
+    final typed = _emailOrPhoneController.text;
+    final email = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        // The reset is by email, so a contact number is not carried over.
+        builder: (_) =>
+            ForgotPasswordPage(email: typed.contains('@') ? typed : ''),
+      ),
+    );
+    if (!mounted || email == null || email.isEmpty) return;
+    // Ready to sign in with the new password.
+    _emailOrPhoneController.text = email;
+    _passwordController.clear();
+  }
+
   Widget _buildRememberMeRow({required Color forgotColor}) {
     return Row(
       children: [
@@ -979,11 +1014,7 @@ class _LoginPageV2State extends State<LoginPageV2>
         ),
         const Spacer(),
         TextButton(
-          onPressed: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ChangePasswordPage()),
-            );
-          },
+          onPressed: _loading ? null : _openForgotPassword,
           style: TextButton.styleFrom(
             padding: EdgeInsets.zero,
             minimumSize: Size.zero,
@@ -1036,8 +1067,8 @@ class _LoginPageV2State extends State<LoginPageV2>
             opacity: _fieldFadeAnimations[0],
             child: _buildAnimatedInputField(
               controller: _emailOrPhoneController,
-              hintText: _localizations.emailAddress,
-              icon: Icons.mail_outline,
+              hintText: _localizations.emailOrContact,
+              icon: Icons.person_outline,
               keyboardType: TextInputType.emailAddress,
             ),
           ),

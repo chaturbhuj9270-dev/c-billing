@@ -1786,3 +1786,33 @@ Object.assign(
   exports,
   require("./whatsapp").createFunctions({ db, resolveSubscriptionAccess })
 );
+
+// ─── Forgot password (email code) ──────────────────────────────────────────
+
+Object.assign(
+  exports,
+  require("./password_reset").createFunctions({
+    db,
+    auth: getAuth(),
+    mailReady: () => Boolean(SMTP_USER.value().trim() && SMTP_PASS.value().trim()),
+    sendMail: (mail) => {
+      const port = Number(SMTP_PORT.value() || 465);
+      const user = SMTP_USER.value().trim();
+      return nodemailer
+        .createTransport({
+          host: SMTP_HOST.value() || "smtp.gmail.com",
+          port,
+          secure: port === 465,
+          auth: { user, pass: SMTP_PASS.value().trim() },
+        })
+        .sendMail({ from: SMTP_FROM.value().trim() || user, ...mail });
+    },
+  })
+);
+
+// ─── Sign in with a contact number ─────────────────────────────────────────
+
+Object.assign(
+  exports,
+  require("./phone_login").createFunctions({ db, auth: getAuth() })
+);

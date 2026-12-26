@@ -19983,4 +19983,190 @@ class AppLocalizations {
         return EnglishLocalization.waStatusFailed;
     }
   }
+
+  String get resetIntro => _tokenText(
+        EnglishLocalization.resetIntro,
+        HindiLocalization.resetIntro,
+        MarathiLocalization.resetIntro,
+      );
+
+  String get resetSendCode => _tokenText(
+        EnglishLocalization.resetSendCode,
+        HindiLocalization.resetSendCode,
+        MarathiLocalization.resetSendCode,
+      );
+
+  String get resetNewPasswordTitle => _tokenText(
+        EnglishLocalization.resetNewPasswordTitle,
+        HindiLocalization.resetNewPasswordTitle,
+        MarathiLocalization.resetNewPasswordTitle,
+      );
+
+  String get resetCodeSent => _tokenText(
+        EnglishLocalization.resetCodeSent,
+        HindiLocalization.resetCodeSent,
+        MarathiLocalization.resetCodeSent,
+      );
+
+  String get resetCodeWrong => _tokenText(
+        EnglishLocalization.resetCodeWrong,
+        HindiLocalization.resetCodeWrong,
+        MarathiLocalization.resetCodeWrong,
+      );
+
+  String get resetPasswordAction => _tokenText(
+        EnglishLocalization.resetPasswordAction,
+        HindiLocalization.resetPasswordAction,
+        MarathiLocalization.resetPasswordAction,
+      );
+
+  String get resetOtherDevices => _tokenText(
+        EnglishLocalization.resetOtherDevices,
+        HindiLocalization.resetOtherDevices,
+        MarathiLocalization.resetOtherDevices,
+      );
+
+  String get resetUseLink => _tokenText(
+        EnglishLocalization.resetUseLink,
+        HindiLocalization.resetUseLink,
+        MarathiLocalization.resetUseLink,
+      );
+
+  String get resetCheckEmail => _tokenText(
+        EnglishLocalization.resetCheckEmail,
+        HindiLocalization.resetCheckEmail,
+        MarathiLocalization.resetCheckEmail,
+      );
+
+  String get resetLinkSent => _tokenText(
+        EnglishLocalization.resetLinkSent,
+        HindiLocalization.resetLinkSent,
+        MarathiLocalization.resetLinkSent,
+      );
+
+  String get resetLinkSteps => _tokenText(
+        EnglishLocalization.resetLinkSteps,
+        HindiLocalization.resetLinkSteps,
+        MarathiLocalization.resetLinkSteps,
+      );
+
+  String get resetSendAgain => _tokenText(
+        EnglishLocalization.resetSendAgain,
+        HindiLocalization.resetSendAgain,
+        MarathiLocalization.resetSendAgain,
+      );
+
+  String get resetChangeEmail => _tokenText(
+        EnglishLocalization.resetChangeEmail,
+        HindiLocalization.resetChangeEmail,
+        MarathiLocalization.resetChangeEmail,
+      );
+
+  String get resetDone => _tokenText(
+        EnglishLocalization.resetDone,
+        HindiLocalization.resetDone,
+        MarathiLocalization.resetDone,
+      );
+
+  String get resetTooMany => _tokenText(
+        EnglishLocalization.resetTooMany,
+        HindiLocalization.resetTooMany,
+        MarathiLocalization.resetTooMany,
+      );
+
+  String get resetNoInternet => _tokenText(
+        EnglishLocalization.resetNoInternet,
+        HindiLocalization.resetNoInternet,
+        MarathiLocalization.resetNoInternet,
+      );
+
+  String get resetFailed => _tokenText(
+        EnglishLocalization.resetFailed,
+        HindiLocalization.resetFailed,
+        MarathiLocalization.resetFailed,
+      );
+
+  String get emailOrContact => _tokenText(
+        EnglishLocalization.emailOrContact,
+        HindiLocalization.emailOrContact,
+        MarathiLocalization.emailOrContact,
+      );
+
+  String get emailOrContactInvalid => _tokenText(
+        EnglishLocalization.emailOrContactInvalid,
+        HindiLocalization.emailOrContactInvalid,
+        MarathiLocalization.emailOrContactInvalid,
+      );
+
+  String get contactLoginWrong => _tokenText(
+        EnglishLocalization.contactLoginWrong,
+        HindiLocalization.contactLoginWrong,
+        MarathiLocalization.contactLoginWrong,
+      );
+
+  String get contactLoginUseEmail => _tokenText(
+        EnglishLocalization.contactLoginUseEmail,
+        HindiLocalization.contactLoginUseEmail,
+        MarathiLocalization.contactLoginUseEmail,
+      );
+
+  String get signupStep => _tokenText(
+        EnglishLocalization.signupStep,
+        HindiLocalization.signupStep,
+        MarathiLocalization.signupStep,
+      );
+
+  String get signupAboutYou => _tokenText(
+        EnglishLocalization.signupAboutYou,
+        HindiLocalization.signupAboutYou,
+        MarathiLocalization.signupAboutYou,
+      );
+
+  String get signupLoginDetails => _tokenText(
+        EnglishLocalization.signupLoginDetails,
+        HindiLocalization.signupLoginDetails,
+        MarathiLocalization.signupLoginDetails,
+      );
+
+  String get signupContinue => _tokenText(
+        EnglishLocalization.signupContinue,
+        HindiLocalization.signupContinue,
+        MarathiLocalization.signupContinue,
+      );
+
+  String get signupEmailNote => _tokenText(
+        EnglishLocalization.signupEmailNote,
+        HindiLocalization.signupEmailNote,
+        MarathiLocalization.signupEmailNote,
+      );
+
+  String get signupEmailInUse => _tokenText(
+        EnglishLocalization.signupEmailInUse,
+        HindiLocalization.signupEmailInUse,
+        MarathiLocalization.signupEmailInUse,
+      );
+
+  String get signupFailed => _tokenText(
+        EnglishLocalization.signupFailed,
+        HindiLocalization.signupFailed,
+        MarathiLocalization.signupFailed,
+      );
+
+  String get passwordWeak => _tokenText(
+        EnglishLocalization.passwordWeak,
+        HindiLocalization.passwordWeak,
+        MarathiLocalization.passwordWeak,
+      );
+
+  String get passwordGood => _tokenText(
+        EnglishLocalization.passwordGood,
+        HindiLocalization.passwordGood,
+        MarathiLocalization.passwordGood,
+      );
+
+  String get passwordStrong => _tokenText(
+        EnglishLocalization.passwordStrong,
+        HindiLocalization.passwordStrong,
+        MarathiLocalization.passwordStrong,
+      );
 }

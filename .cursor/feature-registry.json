@@ -9154,6 +9154,79 @@
       "tests": [
         "test/regression/whatsapp_reminder_test.dart"
       ]
+    },
+    {
+      "id": "forgot-password",
+      "name": "Forgot password by email code or link",
+      "files": [
+        "functions/password_reset.js",
+        "lib/core/services/password_reset_service.dart",
+        "lib/features/authentication/presentation/pages/forgot_password_page.dart",
+        "lib/features/authentication/presentation/pages/login.dart"
+      ],
+      "invariants": [
+        "Forgot password on the login page works without being signed in. It never opens ChangePasswordPage, which needs the old password.",
+        "The server checks the code: 6 digits, 10 minutes, five attempts, used once, stored only as a salted hash in password_reset_otps, which clients cannot read. A wrong attempt is counted by returning from the transaction, never by throwing inside it.",
+        "When the server cannot send a code (functions not published, SMTP not set, Windows) the app falls back to the Firebase reset link. After a timeout it does not send a link as well.",
+        "Neither the app nor the server tells whether an account exists. A disabled employee gets no code.",
+        "The reset signs nobody in and touches no shop data, ledger, session or subscription. The user signs in again through the normal login checks."
+      ],
+      "anchors": [
+        {
+          "file": "functions/index.js",
+          "contains": "require(\"./password_reset\").createFunctions"
+        },
+        {
+          "file": "lib/features/authentication/presentation/pages/login.dart",
+          "contains": "ForgotPasswordPage(email:"
+        }
+      ],
+      "forbidden": [
+        {
+          "why": "It needs the old password and a signed-in user",
+          "file": "lib/features/authentication/presentation/pages/login.dart",
+          "contains": "ChangePasswordPage"
+        }
+      ],
+      "tests": [
+        "test/regression/forgot_password_test.dart"
+      ]
+    },
+    {
+      "id": "signup-phone-login",
+      "name": "Two-step sign up, and sign in with email or contact number",
+      "files": [
+        "functions/phone_login.js",
+        "lib/core/services/phone_login_service.dart",
+        "lib/features/authentication/presentation/pages/signup.dart",
+        "lib/features/authentication/presentation/pages/login.dart",
+        "lib/features/authentication/presentation/widgets/auth_form.dart"
+      ],
+      "invariants": [
+        "Sign up writes the same users/{uid} fields as before, in the same order of calls. The contact number is stored as 10 digits.",
+        "A contact number is only turned into an email by the server, and only after the password matches. Wrong password and unknown number give the same answer. Contact numbers are not unique and not verified.",
+        "The login page then signs in with that email through the unchanged checks (email verified, two-step code, device limit, tenant, data guard, subscription). Remember me stores the email, never the number.",
+        "The server counts tries per number (10) and per internet address (60) in 15 minutes in phone_login_limits, which clients cannot read. The count is made before the password is checked.",
+        "When the server part is not available (not published, Windows, Linux) sign-in by email still works and the message says to use the email.",
+        "After the account exists, trying again only repeats the profile write. It never creates a second account."
+      ],
+      "anchors": [
+        {
+          "file": "functions/index.js",
+          "contains": "require(\"./phone_login\").createFunctions"
+        },
+        {
+          "file": "lib/features/authentication/presentation/pages/login.dart",
+          "contains": "PhoneLoginService.normalize(emailOrPhone)"
+        },
+        {
+          "file": "lib/features/authentication/presentation/pages/signup.dart",
+          "contains": "PhoneLoginService.normalize(_contactController.text)"
+        }
+      ],
+      "tests": [
+        "test/regression/signup_phone_login_test.dart"
+      ]
     }
   ]
 }

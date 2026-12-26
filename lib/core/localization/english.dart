@@ -2534,4 +2534,57 @@ class EnglishLocalization {
       'Read';
   static const String waStatusFailed =
       'Failed';
+
+  static const String resetIntro =
+      'Enter the email address of your account. We will email you a code to set a new password.';
+  static const String resetSendCode =
+      'Send code';
+  static const String resetNewPasswordTitle =
+      'Set a new password';
+  static const String resetCodeSent =
+      'If this email has an account, a 6-digit code has been sent. It is valid for 10 minutes. Check the spam folder too.';
+  static const String resetCodeWrong =
+      'The code is wrong or has expired. Check it or ask for a new one.';
+  static const String resetPasswordAction =
+      'Reset password';
+  static const String resetOtherDevices =
+      'You will need to sign in again on your other devices.';
+  static const String resetUseLink =
+      'Code not received? Email me a reset link';
+  static const String resetCheckEmail =
+      'Check your email';
+  static const String resetLinkSent =
+      'If this email has an account, a link to reset the password has been sent.';
+  static const String resetLinkSteps =
+      'Open the link, set a new password, then come back and sign in. Check the spam folder too.';
+  static const String resetSendAgain =
+      'Send again';
+  static const String resetChangeEmail =
+      'Change';
+  static const String resetDone =
+      'Password changed. Sign in with the new password.';
+  static const String resetTooMany =
+      'Too many attempts. Try again after some time.';
+  static const String resetNoInternet =
+      'Could not reach the server. Check the internet and try again.';
+  static const String resetFailed =
+      'Could not reset the password. Try again.';
+  static const String emailOrContact = 'Email or contact number';
+  static const String emailOrContactInvalid =
+      'Enter a valid email address or 10-digit contact number';
+  static const String contactLoginWrong = 'Wrong contact number or password';
+  static const String contactLoginUseEmail =
+      'Could not sign in with this contact number. Sign in with your email address.';
+  static const String signupStep = 'Step {n} of 2';
+  static const String signupAboutYou = 'About you';
+  static const String signupLoginDetails = 'Sign-in details';
+  static const String signupContinue = 'Continue';
+  static const String signupEmailNote =
+      'We will send a link to this email to verify your account.';
+  static const String signupEmailInUse =
+      'This email already has an account. Sign in instead.';
+  static const String signupFailed = 'Could not create the account. Try again.';
+  static const String passwordWeak = 'Weak password';
+  static const String passwordGood = 'Good password';
+  static const String passwordStrong = 'Strong password';
 }

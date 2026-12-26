@@ -539,7 +539,9 @@ Acceptance criteria:
 - Success (menu): Given I tap Remote QR in the side menu, when the page opens, then Remote QR is switched on and a pairing QR is shown.
 - Success (Bill Settings): Given I switch on "Enable Remote QR", when it is ready, then "Pair QR agent" opens with the pairing QR.
 - Success (pairing): Given the pairing QR, when I scan it with the agent app, then the agent connects, the cashier app shows "QR agent app connected" and the agent shows the shop name and "Paired".
-- Success (help): Given I tap the help icon, when the help opens, then it says to download CB-Agent and has a button that opens the Play Store.
+- Success (help in the agent app): Given the agent app is not paired, when it opens, then "Pair display" shows the steps "Open C-BILLINGS", "Bill Settings" and "Scan Remote QR", the camera with a frame, and "Align the Remote QR inside the frame".
+- Success (language): Given that screen, when I choose English, Hindi or Marathi, then the agent app changes to that language and keeps it.
+- Success (help): Given I tap the help icon in the cashier app, when the help opens, then it says to download CB-Agent and has a button that opens the Play Store.
 - Validation: Given another QR is scanned with the agent app, when it is read, then "This is not a C-BILLINGS pairing QR" appears and nothing is paired.
 - Errors: Given the Play Store cannot be opened, when I tap the download button, then "Could not open Play Store" appears.
 - Empty states: Given nothing was paired yet, when I open the pairing QR, then the status is "Not paired yet", or "Ready. The QR also reaches the agent app over the internet" when the internet route works (US-BILL-025). Given the cashier device has no network address and nobody is signed in, then there is no pairing QR.
@@ -553,9 +555,9 @@ Business rules:
 - The pairing code belongs to the device and stays after logout. The internet channel belongs to the account on this device (see Q-078).
 - Pairing changes no bill, stock or ledger.
 
-Source: `lib/core/customer_display/customer_display_link.dart` (`CustomerDisplayLink.setRemoteQrEnabled`, `startServer`, `pairingUri`), `lib/core/customer_display/customer_display_protocol.dart` (`CustomerDisplayProtocol.pairingUri`, `rankLanHosts`), `lib/features/billing/presentation/pages/customer_display_settings_page.dart` (`CustomerDisplaySettingsPage`), `lib/features/billing/presentation/pages/bill_settings_page.dart` (`_setRemoteQr`, `_openPairingDrawer`), `lib/features/billing/presentation/widgets/remote_qr_pairing_sheet.dart` (`RemoteQrPairingSheet`), `lib/features/dashboard/presentation/pages/flyout_menu.dart`; agent app, in its own project: `../CB-Agent/lib/link/display_link.dart` (`DisplayLink.pairFromQr`), `../CB-Agent/lib/ui/display_home.dart`
+Source: `lib/core/customer_display/customer_display_link.dart` (`CustomerDisplayLink.setRemoteQrEnabled`, `startServer`, `pairingUri`), `lib/core/customer_display/customer_display_protocol.dart` (`CustomerDisplayProtocol.pairingUri`, `rankLanHosts`), `lib/features/billing/presentation/pages/customer_display_settings_page.dart` (`CustomerDisplaySettingsPage`), `lib/features/billing/presentation/pages/bill_settings_page.dart` (`_setRemoteQr`, `_openPairingDrawer`), `lib/features/billing/presentation/widgets/remote_qr_pairing_sheet.dart` (`RemoteQrPairingSheet`), `lib/features/dashboard/presentation/pages/flyout_menu.dart`; agent app, in its own project: `../CB-Agent/lib/link/display_link.dart` (`DisplayLink.pairFromQr`, `setLanguage`), `../CB-Agent/lib/ui/display_home.dart` (`_PairScreen`, `_LanguagePill`), `../CB-Agent/lib/l10n/display_strings.dart` (`DisplayStrings.pairSteps`)
 
-Inventory IDs: INV-BILL-068, INV-BILL-069, INV-BILL-070, INV-BILL-071, INV-BILL-072
+Inventory IDs: INV-BILL-068, INV-BILL-069, INV-BILL-070, INV-BILL-071, INV-BILL-072, INV-BILL-100, INV-BILL-101
 
 ### US-BILL-022: Show the payment QR on the paired display
 Status: Implemented
@@ -563,8 +565,8 @@ Status: Implemented
 As a shop owner or employee with billing access, I want the payment QR to appear on the paired display when I open it, so that the customer can scan it without taking my phone.
 
 Acceptance criteria:
-- Success: Given a connected display, when I open the payment QR of a bill, then the display shows the same QR, the amount and the bill.
-- Success (orders): Given a connected display, when I open the payment QR of an order, then the display shows it with the name of the order.
+- Success: Given a connected display, when I open the payment QR of a bill, then the display shows the shop name, "Bill No. <number>", "Amount to pay" with the amount, and the same QR.
+- Success (orders): Given a connected display, when I open the payment QR of an order, then the display shows it with the name of the order instead of a bill number.
 - Success (changed amount): Given the QR is open, when I switch between Received and Pending or the amount changes, then the display changes too.
 - Success (closing): Given the display shows a QR, when I close the QR in the cashier app, then the display goes back to its start screen.
 - Success (late display): Given the QR is already open, when a display connects, then it shows this QR.
@@ -572,18 +574,22 @@ Acceptance criteria:
 - Success (link not started): Given the link to the display is not running yet, when I open the payment QR, then it is started first.
 - Validation: Given Remote QR is off, when I open a payment QR, then nothing is sent, also when a display was paired before.
 - Errors: Given the display cannot be reached, when I open the payment QR, then the QR on the cashier device works as usual and no message is shown.
-- Empty states: Given no QR is open, when I look at the display, then it shows the shop name and "Ask the cashier to show the amount". Given the bill is fully paid, then the display is cleared (US-BILL-019).
+- Empty states: Given no QR is open, when I look at the display, then it shows the shop name, moving dots, and "Paired" or "Disconnected". "Ask the cashier to show the amount" is only read out by a screen reader. Given the bill is fully paid, then the display is cleared (US-BILL-019).
 - Permissions: Same as the payment QR that is opened (US-BILL-005, US-BILL-006).
 
 Business rules:
 - Only the shop name, the amount, the UPI QR and the name of the bill or order are sent. The display cannot record a payment.
+- For a bill that is not saved yet, the ending "-DRAFT" of the number is not shown on the display.
+- Below the QR the display shows "Scan with any UPI app", always in English, and the same request in Hindi when the display language is Hindi, otherwise in Marathi. Then follows "visit : www.cbillings.com". The UPI ID and a phone number are not shown with the QR.
+- "Waiting for payment..." is a fixed text in the language of the display. The display does not notice when the customer has paid; the text stays until the QR is closed in the cashier app.
+- The payment screen has no Unpair. If the question to unpair is open when a payment QR arrives, it is closed without unpairing (US-BILL-024).
 - Every connected display gets the same QR.
 - Messages are numbered. The display ignores one that is older than what it already got, so a slow message cannot bring back an old QR.
 - If Wi-Fi is lost while a QR is shown, closing it still reaches the display over the internet. If one of the devices has no connection at all, the display keeps showing the QR until it is connected again (see Q-049).
 
-Source: `lib/core/customer_display/customer_display_link.dart` (`CustomerDisplayLink.showQr`, `clear`, `_broadcast`), `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`_BillPaymentQrSheetState._pushDisplayQr`), `lib/features/event_order/presentation/widgets/event_order_payment_qr_sheet.dart` (`_pushDisplayQr`); agent app: `../CB-Agent/lib/link/display_link.dart` (`DisplayLink._onPayload`, `_isLate`), `../CB-Agent/lib/ui/display_home.dart`
+Source: `lib/core/customer_display/customer_display_link.dart` (`CustomerDisplayLink.showQr`, `clear`, `_broadcast`), `lib/features/billing/presentation/widgets/bill_payment_qr_sheet.dart` (`_BillPaymentQrSheetState._pushDisplayQr`), `lib/features/event_order/presentation/widgets/event_order_payment_qr_sheet.dart` (`_pushDisplayQr`); agent app: `../CB-Agent/lib/link/display_link.dart` (`DisplayLink._onPayload`, `_isLate`), `../CB-Agent/lib/ui/display_home.dart` (`_DisplayHomeState._refresh`, `_PayScreen`), `../CB-Agent/lib/l10n/display_strings.dart` (`DisplayStrings`)
 
-Inventory IDs: INV-BILL-073
+Inventory IDs: INV-BILL-073, INV-BILL-096
 
 ### US-BILL-023: Keep the paired display connected
 Status: Implemented
@@ -596,10 +602,12 @@ Acceptance criteria:
 - Success (restart): Given a paired display, when the cashier app is started again or a user signs in, then the link starts by itself and the display connects without a new scan, also by Bluetooth.
 - Success (lost Wi-Fi): Given a Wi-Fi link, when one device leaves the network, then this is noticed within about 10 seconds and the display tries again by itself. A QR that is open on the cashier device is shown again after connecting.
 - Validation (other shop): Given a display that was paired with another cashier device, when it finds this one, then it does not connect or show its QR. By Bluetooth it leaves this device alone for 30 seconds before trying again.
-- Errors: Given Bluetooth is off or not allowed, Wi-Fi does not work and there is no internet route (US-BILL-025), when I open the payment QR, then it does not reach the display. The cashier app shows "Waiting for the QR agent app" and the display "Waiting to reconnect".
-- Errors (Wi-Fi and Bluetooth off): Given the display is waiting to reconnect without Wi-Fi and with Bluetooth off or not allowed, then it says that both are off and asks to use the same Wi-Fi or hotspot as C-BILLINGS, or to turn on Bluetooth on both phones.
-- Errors (only Wi-Fi off): Given the display is waiting to reconnect without Wi-Fi, then it says "Not on Wi-Fi." and asks to use the same Wi-Fi or hotspot, or to keep Bluetooth on and both phones close.
-- Errors (Wi-Fi on): Given the display is waiting to reconnect and is on a Wi-Fi, then it says "Open C-BILLINGS and check that both phones use the same Wi-Fi or hotspot." It says the same when Bluetooth is off.
+- Errors: Given Bluetooth is off or not allowed, Wi-Fi does not work and there is no internet route (US-BILL-025), when I open the payment QR, then it does not reach the display. The cashier app shows "Waiting for the QR agent app" and the display "Disconnected", with an i icon at the top right.
+- Errors (advice): Given the display is disconnected, when I tap the i icon, then a popup shows "Waiting to reconnect", advice on what to do, "Scan pairing QR again" (US-BILL-024) and OK. The screen itself shows no advice.
+- Success (connected again): Given this popup is open, when the display connects, then the popup shows "Paired" without advice, and the i icon is gone. A payment QR that arrives closes the popup.
+- Errors (Wi-Fi and Bluetooth off): Given the display is disconnected without Wi-Fi and with Bluetooth off or not allowed, then the advice says that both are off and asks to use the same Wi-Fi or hotspot as C-BILLINGS, or to turn on Bluetooth on both phones.
+- Errors (only Wi-Fi off): Given the display is disconnected without Wi-Fi, then the advice says "Not on Wi-Fi." and asks to use the same Wi-Fi or hotspot, or to keep Bluetooth on and both phones close.
+- Errors (Wi-Fi on): Given the display is disconnected and is on a Wi-Fi, then the advice says "Open C-BILLINGS and check that both phones use the same Wi-Fi or hotspot." It says the same when Bluetooth is off.
 - Empty states: Given nothing was paired and Remote QR is off, when the app starts, then no link is started.
 - Permissions: Given an Android phone has not allowed Bluetooth yet, when the link starts, then the phone asks for it. The agent app asks at pairing and at most once after each start.
 
@@ -608,15 +616,15 @@ Business rules:
 - The cashier app announces its address on the network every 2 seconds, on every Wi-Fi or hotspot network it is in, so the display finds it after the address changed.
 - Both sides check a Wi-Fi link every 5 seconds. The display also checks a Bluetooth link every 5 seconds; there it can take longer than 10 seconds to notice that the link is lost.
 - When Bluetooth is switched on later, the cashier app becomes visible again by itself.
-- The advice on the waiting display is in English, Hindi or Marathi and is checked again after each failed try. Mobile data does not count as Wi-Fi; a hotspot or a network cable does. This advice does not mention the internet route; a display paired with a web browser gets its own advice (US-BILL-025).
+- The advice in the popup of the display is in English, Hindi or Marathi and is checked again after each failed try. Mobile data does not count as Wi-Fi; a hotspot or a network cable does. This advice does not mention the internet route; a display paired with a web browser gets its own advice (US-BILL-025).
 - By Bluetooth one message is sent at a time, in small parts. If a part is lost, the next message still arrives whole.
 - An Android phone keeps its own Bluetooth name. Before this change the cashier phone could not be found by Bluetooth from the second start of the app on.
 - The Bluetooth link needs the new version of both apps. The cashier app also accepts a display with an older version by Wi-Fi.
 - Tested by the developers on two Android emulators only, not on real phones or an iPhone.
 
-Source: `lib/core/customer_display/customer_display_link.dart` (`CustomerDisplayLink.startIfPaired`, `_onRequest`, `_announceDiscovery`, `_startBle`, `_notifyBle`), `lib/core/customer_display/customer_display_protocol.dart` (`CustomerDisplayProtocol.chunk`, `chunkSizeFor`, `subnetBroadcast`, `CustomerDisplayChunkBuffer.add`), `lib/core/customer_display/lan_multicast.dart` (`LanMulticast`), `android/app/src/main/kotlin/com/cbilling/app/MainActivity.kt` (`acquireMulticastLock`), `lib/main.dart` (`syncAfterLogin`); agent app: `../CB-Agent/lib/link/display_link.dart` (`DisplayLink.connect`, `_connectBle`, `_attachPeripheral`, `_startHeartbeat`, `_checkRoutes`, `hasLocalNetwork`), `../CB-Agent/lib/l10n/display_strings.dart` (`DisplayStrings.connectHint`), `../CB-Agent/lib/ui/display_home.dart`
+Source: `lib/core/customer_display/customer_display_link.dart` (`CustomerDisplayLink.startIfPaired`, `_onRequest`, `_announceDiscovery`, `_startBle`, `_notifyBle`), `lib/core/customer_display/customer_display_protocol.dart` (`CustomerDisplayProtocol.chunk`, `chunkSizeFor`, `subnetBroadcast`, `CustomerDisplayChunkBuffer.add`), `lib/core/customer_display/lan_multicast.dart` (`LanMulticast`), `android/app/src/main/kotlin/com/cbilling/app/MainActivity.kt` (`acquireMulticastLock`), `lib/main.dart` (`syncAfterLogin`); agent app: `../CB-Agent/lib/link/display_link.dart` (`DisplayLink.connect`, `_connectBle`, `_attachPeripheral`, `_startHeartbeat`, `_checkRoutes`, `hasLocalNetwork`), `../CB-Agent/lib/l10n/display_strings.dart` (`DisplayStrings.connectHint`), `../CB-Agent/lib/ui/display_home.dart` (`_DisplayHomeState._showConnectionInfo`)
 
-Inventory IDs: INV-BILL-074, INV-BILL-075, INV-BILL-076, INV-BILL-077, INV-BILL-082
+Inventory IDs: INV-BILL-074, INV-BILL-075, INV-BILL-076, INV-BILL-077, INV-BILL-082, INV-BILL-099
 
 ### US-BILL-024: Disconnect the payment QR display
 Status: Implemented
@@ -625,11 +633,13 @@ As a shop owner or employee with billing access, I want to disconnect a display 
 
 Acceptance criteria:
 - Success (disconnect): Given a paired display, when I tap "Disconnect QR agent", then the display is cleared, "QR agent disconnected" appears and a new pairing QR is made.
-- Success (old pairing): Given I disconnected a display, when it tries to connect again by Wi-Fi, then it is refused, forgets the pairing and shows "Pairing expired. Scan the Remote QR from C-BILLINGS Bill Settings again."
-- Success (old pairing, internet only): Given a disconnected display can use only the internet, then its QR is removed and it shows "Waiting to reconnect". It gets no new QR, but keeps the old pairing until it is unpaired or scans a new pairing QR.
+- Success (old pairing): Given I disconnected a display, when it tries to connect again by Wi-Fi, then it is refused, forgets the pairing and shows its scan screen with a yellow card: "Pairing expired" and "Scan the Remote QR from C-BILLINGS Bill Settings again."
+- Success (old pairing, internet only): Given a disconnected display can use only the internet, then its QR is removed and it shows "Disconnected". It gets no new QR, but keeps the old pairing until it is unpaired or scans a new pairing QR.
 - Success (switch off): Given Remote QR is on, when I switch it off in Bill Settings, then the link stops, also after a restart of the app. When I switch it on again, the same display connects without a new scan.
-- Success (from the display): Given the agent app, when I tap Unpair there, then it forgets the pairing and shows its scan screen.
-- Validation: None in code. There is no question before disconnecting.
+- Success (from the display): Given the waiting screen of the agent app, when I tap the logo at the top, then a popup asks "Unpair this display?" and says "Payment QRs will stop showing here until you scan the pairing QR again." When I tap Unpair, then it forgets the pairing and shows its scan screen.
+- Success (cancel): Given that popup, when I tap Cancel or beside it, then the display stays paired.
+- Success (scan again): Given the display is disconnected, when I tap the i icon and then "Scan pairing QR again", then it forgets the pairing without another question and shows its scan screen.
+- Validation: None in code. In the cashier app there is no question before disconnecting.
 - Errors: None in code.
 - Empty states: Given nothing is paired, when I open Remote QR, then "Disconnect QR agent" is not shown. A web browser cannot see if a display is paired, so there it is shown as soon as the internet route works.
 - Permissions: Same as US-BILL-021.
@@ -638,10 +648,11 @@ Business rules:
 - "Disconnect QR agent" ends the pairing of all displays, because they share one pairing code. The internet channel is given up as well, and a new one is made.
 - Remote QR can only be switched off in Bill Settings. Opening the Remote QR page in the side menu switches it on.
 - Unpairing in the agent app does not change the cashier app, which keeps waiting for the display.
+- The popup to unpair is in English, Hindi or Marathi. No text on the waiting screen says that the logo opens it.
 
-Source: `lib/core/customer_display/customer_display_link.dart` (`CustomerDisplayLink.unpair`, `setRemoteQrEnabled`, `_stopServer`), `lib/features/billing/presentation/pages/bill_settings_page.dart` (`_setRemoteQr`), `lib/features/billing/presentation/pages/customer_display_settings_page.dart` (`_unpair`), `lib/features/billing/presentation/widgets/remote_qr_pairing_sheet.dart` (`_unpair`); `lib/core/customer_display/customer_display_cloud.dart` (`CustomerDisplayCloud.forget`); agent app: `../CB-Agent/lib/link/display_link.dart` (`DisplayLink.unpair`, `_dropRejectedPairing`, `_onCloud`)
+Source: `lib/core/customer_display/customer_display_link.dart` (`CustomerDisplayLink.unpair`, `setRemoteQrEnabled`, `_stopServer`), `lib/features/billing/presentation/pages/bill_settings_page.dart` (`_setRemoteQr`), `lib/features/billing/presentation/pages/customer_display_settings_page.dart` (`_unpair`), `lib/features/billing/presentation/widgets/remote_qr_pairing_sheet.dart` (`_unpair`); `lib/core/customer_display/customer_display_cloud.dart` (`CustomerDisplayCloud.forget`); agent app: `../CB-Agent/lib/link/display_link.dart` (`DisplayLink.unpair`, `_dropRejectedPairing`, `_onCloud`), `../CB-Agent/lib/ui/display_home.dart` (`_DisplayHomeState._confirmUnpair`, `_LandingCard`), `../CB-Agent/lib/l10n/display_strings.dart`
 
-Inventory IDs: INV-BILL-078
+Inventory IDs: INV-BILL-078, INV-BILL-097, INV-BILL-098
 
 ### US-BILL-025: Send the payment QR to the display over the internet
 Status: Implemented
@@ -656,7 +667,7 @@ Acceptance criteria:
 - Success (status): Given the server accepted this device and no display is connected directly, when I look at Remote QR, then "Ready. The QR also reaches the agent app over the internet" is shown.
 - Validation: Given a QR that is older than 10 minutes, when the display opens the internet route, then this QR is not shown.
 - Errors: Given there is no internet or the server refuses, when I open the payment QR, then Wi-Fi and Bluetooth go on as before and the cashier does not wait.
-- Errors (web browser): Given a display that was paired with C-BILLINGS in a browser, when it is waiting to reconnect, then it says "Check the internet on this phone, and open C-BILLINGS in the browser." in English, Hindi or Marathi, whatever the state of Wi-Fi and Bluetooth.
+- Errors (web browser): Given a display that was paired with C-BILLINGS in a browser, when it is disconnected and I tap the i icon, then the popup says "Check the internet on this phone, and open C-BILLINGS in the browser." in English, Hindi or Marathi, whatever the state of Wi-Fi and Bluetooth.
 - Empty states: Given the cashier app was closed with an open QR, when it starts again, then its first message removes that QR from the display.
 - Permissions: Given the secret channel, then the agent app can read it without an account. Only the account that made the channel can change or delete it, and nobody can list channels.
 
@@ -679,23 +690,26 @@ As a shop owner, I want the QR agent app to fit the screen of the device I use a
 
 Acceptance criteria:
 - Success: Given a payment QR on the display, when the screen is a phone, tablet or TV, then the whole QR and the amount are visible without scrolling.
-- Success (sideways): Given a screen that is wider than high, when the QR is shown, then it stands beside the shop name, amount and contact lines.
-- Success (short screen): Given a short upright screen, when the QR is shown, then the UPI ID and contact lines can be below the visible part and are reached by scrolling.
-- Success (large text): Given the phone uses very large text, when the display shows its screens, then text grows to at most 1.3 times the normal size.
+- Success (sideways): Given a screen that is wider than high, when the QR is shown, then it stands beside the amount and the texts. The shop name and bill number are centred above.
+- Success (very small screen): Given an upright screen with very little height, when the QR is shown, then the white card has only the amount, the QR and "visit : www.cbillings.com". The shop name and bill number are centred above.
+- Success (large text): Given the phone uses large text, when a payment QR is shown, then the text on this screen does not grow. On the waiting and pairing screens it grows to at most 1.3 times the normal size.
 - Success (waiting screen): Given a short screen, when no QR is open, then the waiting screen can be scrolled.
 - Validation: None in code.
 - Errors: None in code.
-- Empty states: Given the payment has no shop name, when the QR is shown, then the shop name card is left out.
+- Empty states: Given the payment has no shop name, or no bill or order name, when the QR is shown, then that line is left out.
 - Permissions: None in code.
 
 Business rules:
-- Side by side is used when the space below the header is more than 1.1 times as wide as high. The QR then takes at most 55% of the width.
-- On an upright screen the shop name card is hidden when there are less than 300 points of height below the header. The QR with its border is never smaller than 120 points.
-- The pairing screen hides the hint at the bottom when the screen is less than 480 points high.
+- The payment screen is green with a white card for the amount, the QR and the texts. It does not scroll: the QR is the largest square that fits in the space the other parts leave free.
+- Side by side is used when the screen is more than 1.1 times as wide as high. The QR then takes at most half of the width.
+- An upright screen of less than 420 points high gets the layout for very small screens.
+- A line that is too long becomes smaller, so that it stays on one line.
+- The pairing screen puts the camera beside the help when the free space is more than 1.3 times as wide as high. There the help can be scrolled.
+- On an upright pairing screen the steps and the hint are hidden when less than 500 points of height are free, so that the camera keeps its space. Below 320 points the card for an expired pairing shows only its title.
 - The QR has the same turning glass border as the payment QR in the cashier app (US-BILL-005), once in 4 seconds. It stands still when animations are switched off on the phone. The QR itself does not move.
 - Amount, QR content and pairing are not changed by the layout.
 
-Source: `../CB-Agent/lib/ui/display_home.dart` (`_DisplayHomeState.build`, `_PayScreen._buildSideBySide`, `_buildStacked`, `_buildQr`, `_ScrollWhenShort`, `_PairScreenState.build`), `../CB-Agent/lib/ui/glass_qr_frame.dart` (`GlassQrFrame`)
+Source: `../CB-Agent/lib/ui/display_home.dart` (`_DisplayHomeState.build`, `_PayScreen._buildTall`, `_buildWide`, `_buildTiny`, `_buildQr`, `_ScrollWhenShort`, `_PairScreenState._buildTall`, `_buildWide`), `../CB-Agent/lib/ui/glass_qr_frame.dart` (`GlassQrFrame`)
 
 Inventory IDs: INV-BILL-083, INV-BILL-084
 
