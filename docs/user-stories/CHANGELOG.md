@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-26 (UPDATE, discount of an offer rounded to 2 decimals)
+
+- Reason: the typed discount is now rounded before it is checked, shown and saved, so "100% OFF" can no longer appear.
+- Added: none
+- Updated: US-BILL-031, US-BILL-032
+- Removed: none
+
+## 2026-12-26 (UPDATE, discounts and changing offers on the QR display)
+
+- Reason: the owner wants to advertise a discount percent on the QR display. Offers can now also be changed, and the app asks before it deletes one.
+- Added: US-BILL-031, US-BILL-032
+- Updated: US-BILL-027, US-BILL-028, US-BILL-029, US-BILL-030
+- Removed: none
+- Questions: Q-080 resolved, Q-082 updated
+
 ## 2026-12-26 (UPDATE, sign up in two steps and sign in with a contact number)
 
 - Reason: the owner asked for better sign-up pages and for sign-in with email or contact number. The first name is now required at sign-up. The server part for the contact number is not published yet.

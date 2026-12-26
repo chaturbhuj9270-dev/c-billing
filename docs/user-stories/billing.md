@@ -720,9 +720,10 @@ As a shop owner, I want to add a product photo with its price in the QR agent ap
 
 Acceptance criteria:
 - Success: Given the waiting or pairing screen of the agent app, when I press and hold it, then the Offers page opens. "Add offer" opens the form with Photo selected.
-- Success (save): Given a photo from the gallery, a product name, an offer price and "Change after (seconds)", when I tap "Save offer", then the offer is added at the end of the list.
+- Success (save): Given a photo from the gallery, a product name, a price and "Change after (seconds)", when I tap "Save offer", then the offer is added at the end of the list. A discount can be added too (US-BILL-031).
+- Success (another photo): Given a chosen photo, when I tap "Choose another photo" and pick one, then it replaces the first.
 - Success (changing the type): Given I chose a photo, when I switch to Video, then the chosen photo is removed from the form.
-- Validation: Given the photo or name is missing, the price is not more than 0 or the seconds are less than 1, when I save, then "Add image, product name, offer price, and seconds (1 or more)." appears.
+- Validation: Given the photo or name is missing, the price is not more than 0 or the seconds are less than 1, when I save, then "Add image, product name, price, and seconds (1 or more)." appears.
 - Errors: Given the file or offer cannot be saved, for example when the storage is full, then "Could not save the file. Check the free storage on this phone." appears.
 - Empty states: Given no offers, when I open the page, then "No offers yet. Long press and hold the landing screen to add a product." is shown.
 - Permissions: None in code. Everybody who holds the display can open the page (see Q-082).
@@ -731,8 +732,9 @@ Business rules:
 - The seconds start at 5.
 - Offers are stored only on this device. They are not sent to C-BILLINGS and stay after Unpair.
 - The page and messages are in English, Hindi or Marathi.
-- Offers from before the videos were added are kept as photo offers.
-- A saved offer cannot be changed, only deleted (see Q-080).
+- Offers from before the videos were added are kept as photo offers. Offers from before the discounts were added are kept without a discount.
+- "Save offer" and the error text stay visible at the bottom, also while the keyboard is open.
+- The price of an offer is only an advertisement. Bills, product prices, the payment QR, stock and ledger do not use it.
 - When a payment QR arrives while the form is open, the form closes without a question (US-BILL-022). An offer that was not saved is lost, for photos and videos. If the gallery of the phone is open, it covers the QR until it is closed.
 
 Source: `../CB-Agent/lib/ui/offers_page.dart` (`OffersPage`, `OfferEditorPage`, `_OfferEditorPageState._pick`, `_save`), `../CB-Agent/lib/offers/offer_store.dart` (`OfferStore.load`, `add`, `saveImageFile`), `../CB-Agent/lib/offers/offer_product.dart` (`OfferProduct`), `../CB-Agent/lib/ui/display_home.dart` (`_DisplayHomeState._openOffers`), `../CB-Agent/lib/l10n/display_strings.dart`
@@ -756,7 +758,7 @@ Acceptance criteria:
 - Permissions: Same as US-BILL-027.
 
 Business rules:
-- Product name and price are optional. "Play with sound" is off at first.
+- Product name, price and discount (US-BILL-031) are optional. "Play with sound" is off at first.
 - A payment QR that arrives closes the form, as for a photo (US-BILL-027). The copy of a video that was not saved is deleted.
 - There is no field for seconds. The form says "The whole video plays, then the next offer is shown."
 - The app keeps its own copy of the video on the device. There is no limit for size or length. A video that needs more than 20 seconds to open counts as one that cannot be played.
@@ -784,7 +786,7 @@ Acceptance criteria:
 
 Business rules:
 - Offers are shown in the order in which they were added.
-- The name and price are below the photo or video. The price is shown with 2 decimals, only when it is more than 0.
+- The name and price are below the photo or video. The price is shown with 2 decimals, only when it is more than 0. A discount is shown as in US-BILL-031.
 - A video is shown whole, with black edges when needed. A photo fills the space and can be cut off at the edges.
 - When animations are switched off on the phone, the offers still change, but without fading.
 - When a payment QR arrives while the Offers page is open on the display, that page is closed (US-BILL-022).
@@ -799,8 +801,10 @@ Status: Implemented
 As a shop owner, I want to delete an offer in the QR agent app, so that customers no longer see it.
 
 Acceptance criteria:
-- Success: Given the Offers page, when I tap the bin beside an offer, then the offer and its photo or video file are deleted at once.
-- Validation: None in code. There is no question before deleting.
+- Success: Given the Offers page, when I tap the bin beside an offer, then a window asks "Delete this offer?" with the name of the offer and "It will no longer show on the landing screen." When I tap Delete, then the offer and its photo or video file are deleted.
+- Success (cancel): Given that window, when I tap Cancel or beside it, then the offer stays.
+- Success (payment): Given that window is open, when a payment QR arrives, then the window closes and the offer stays.
+- Validation: None in code.
 - Errors: None in code.
 - Empty states: Given I deleted the last offer, then the text for no offers is shown (US-BILL-027).
 - Permissions: Same as US-BILL-027.
@@ -808,6 +812,54 @@ Acceptance criteria:
 Business rules:
 - A deleted offer cannot be brought back.
 
-Source: `../CB-Agent/lib/ui/offers_page.dart` (`OffersPage.build`), `../CB-Agent/lib/offers/offer_store.dart` (`OfferStore.remove`)
+Source: `../CB-Agent/lib/ui/offers_page.dart` (`OffersPage._confirmDelete`), `../CB-Agent/lib/offers/offer_store.dart` (`OfferStore.remove`)
 
-Inventory IDs: INV-BILL-095
+Inventory IDs: INV-BILL-095, INV-BILL-106
+
+### US-BILL-031: Show a discount on an offer
+Status: Implemented
+
+As a shop owner, I want to give an offer a discount percent, so that customers see at once how much they save.
+
+Acceptance criteria:
+- Success (form): Given a price of 100 in the form of an offer, when I type 20 in "Discount %", then the form shows the offer price ₹80.00, the old price ₹100.00 struck out and "Customer saves ₹20.00". When a photo or video is chosen, "20% OFF" is shown on it.
+- Success (display): Given a saved offer with a price and a discount, when its turn comes on the waiting screen, then "20% OFF" is on the photo or video, with the new price large and the old price struck out below it.
+- Success (video without a price): Given a video with a discount but no price, when it is shown, then only the discount is on it and no price is shown.
+- Validation: Given a discount that is not more than 0 and less than 100, when I type or save it, then "Discount must be more than 0 and less than 100." appears and the offer is not saved.
+- Errors: Same as US-BILL-027 and US-BILL-028.
+- Empty states: Given no discount, then only the price is shown, as before.
+- Permissions: Same as US-BILL-027.
+
+Business rules:
+- Offer price = price x (100 - discount) / 100, rounded to 2 decimals. The saving is the price minus the offer price. The offer price must still be more than 0 after rounding, otherwise the offer is not saved.
+- Without a discount the price is kept as typed.
+- The discount can have decimals. It is rounded to 2 decimals before it is checked, shown and saved: 33.333 becomes 33.33, and 99.999 or 0.001 is refused. It is shown without zeros at the end, for example "12.5% OFF".
+- The list on the Offers page shows the discount and both prices too.
+- The texts are in English, Hindi or Marathi.
+- The discount is only an advertisement. The cashier has to give it on the bill; bills, the payment QR, stock and ledger do not use it.
+
+Source: `../CB-Agent/lib/offers/offer_product.dart` (`OfferProduct.discounted`, `percentText`), `../CB-Agent/lib/ui/offers_page.dart` (`_OfferEditorPageState._percent`, `_save`, `_buildSummary`, `_OfferCard`), `../CB-Agent/lib/ui/offer_price.dart` (`DiscountBadge`, `OfferPriceLine`), `../CB-Agent/lib/ui/offer_carousel.dart` (`OfferCarousel`), `../CB-Agent/lib/offers/offer_store.dart` (`OfferStore.load`)
+
+Inventory IDs: INV-BILL-102, INV-BILL-103, INV-BILL-104
+
+### US-BILL-032: Change a saved offer
+Status: Implemented
+
+As a shop owner, I want to change an offer on the display, so that I need not delete it and add it again.
+
+Acceptance criteria:
+- Success: Given the Offers page, when I tap an offer or its pencil, then "Edit offer" opens with everything that was saved. "Save offer" stores the changes and the offer keeps its place in the list.
+- Success (another file): Given I chose another photo or video, when I save, then the old file is deleted from the device.
+- Success (leaving): Given I changed something, when I leave the page without saving, then the offer stays as it was. There is no question.
+- Validation: Same as US-BILL-027, US-BILL-028 and US-BILL-031.
+- Errors: Given the changes cannot be saved, then "Could not save the file. Check the free storage on this phone." appears and the page stays open.
+- Empty states: None in code.
+- Permissions: Same as US-BILL-027.
+
+Business rules:
+- An offer with a discount opens with the price before the discount.
+- A payment QR that arrives closes the page, and changes that were not saved are lost (US-BILL-022).
+
+Source: `../CB-Agent/lib/ui/offers_page.dart` (`OffersPage._openEditor`, `_OfferCard`, `_OfferEditorPageState.initState`, `_save`), `../CB-Agent/lib/offers/offer_store.dart` (`OfferStore.update`)
+
+Inventory IDs: INV-BILL-105

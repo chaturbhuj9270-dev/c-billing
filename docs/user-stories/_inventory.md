@@ -183,7 +183,7 @@
 | INV-BILL-086 | Screen | Offers list | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-027 |
 | INV-BILL-087 | Screen | Add offer, with Photo or Video | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-027 |
 | INV-BILL-088 | Validation | Photo offer needs image, name, price and seconds | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-027 |
-| INV-BILL-089 | Database table | offers on the display device, version 2 | `../CB-Agent/lib/offers/offer_store.dart` | US-BILL-027 |
+| INV-BILL-089 | Database table | offers on the display device, version 3 | `../CB-Agent/lib/offers/offer_store.dart` | US-BILL-027 |
 | INV-BILL-090 | Form field | Video from the gallery | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-028 |
 | INV-BILL-091 | Setting | Play with sound | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-028 |
 | INV-BILL-092 | Validation | Video must be playable, price more than 0 when typed | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-028 |
@@ -196,6 +196,11 @@
 | INV-BILL-099 | Dialog | Connection information, opened by the i icon while disconnected | `../CB-Agent/lib/ui/display_home.dart` | US-BILL-023 |
 | INV-BILL-100 | Screen | Pair display, with steps and camera | `../CB-Agent/lib/ui/display_home.dart` | US-BILL-021 |
 | INV-BILL-101 | Setting | Language of the display | `../CB-Agent/lib/ui/display_home.dart` | US-BILL-021 |
+| INV-BILL-102 | Form field | Discount % of an offer | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-031 |
+| INV-BILL-103 | Calculation | Offer price after the discount | `../CB-Agent/lib/offers/offer_product.dart` | US-BILL-031 |
+| INV-BILL-104 | Business rule | Discount and old price on the waiting screen | `../CB-Agent/lib/ui/offer_price.dart` | US-BILL-031 |
+| INV-BILL-105 | Screen | Edit offer | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-032 |
+| INV-BILL-106 | Dialog | Delete this offer? | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-030 |
 
 ## PRNT
 
