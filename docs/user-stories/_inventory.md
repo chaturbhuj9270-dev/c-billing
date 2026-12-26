@@ -202,6 +202,7 @@
 | INV-BILL-105 | Screen | Edit offer | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-032 |
 | INV-BILL-106 | Dialog | Delete this offer? | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-030 |
 | INV-BILL-107 | Calculation | Label "You saved" on the waiting screen | `../CB-Agent/lib/ui/offer_carousel.dart` | US-BILL-031 |
+| INV-BILL-108 | Setting | Language choice in the popup behind the logo | `../CB-Agent/lib/ui/display_home.dart` | US-BILL-033 |
 
 ## PRNT
 

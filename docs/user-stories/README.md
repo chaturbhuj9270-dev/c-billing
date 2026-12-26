@@ -51,6 +51,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-BILL-030 | Delete an offer from the display | Implemented | [billing.md](billing.md) |
 | US-BILL-031 | Show a discount on an offer | Implemented | [billing.md](billing.md) |
 | US-BILL-032 | Change a saved offer | Implemented | [billing.md](billing.md) |
+| US-BILL-033 | Change the language of the paired display | Implemented | [billing.md](billing.md) |
 | US-PRNT-001 | Print Balance Due only when money is owed | Implemented | [printing.md](printing.md) |
 | US-PRNT-002 | Print a bill as a POS receipt | Implemented | [printing.md](printing.md) |
 | US-PRNT-003 | Print a bill in Marathi or Hindi | Implemented | [printing.md](printing.md) |
@@ -287,6 +288,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-BILL-105 | US-BILL-032 |
 | INV-BILL-106 | US-BILL-030 |
 | INV-BILL-107 | US-BILL-031 |
+| INV-BILL-108 | US-BILL-033 |
 | INV-PRNT-001 | US-PRNT-001 |
 | INV-PRNT-002 | US-PRNT-001 |
 | INV-PRNT-003 | US-PRNT-001 |

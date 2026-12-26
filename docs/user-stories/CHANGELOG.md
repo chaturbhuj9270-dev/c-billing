@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-26 (UPDATE, language of the QR display)
+
+- Reason: the payment screen showed Marathi text although another language was selected. All its fixed texts now follow the selected language, which can also be changed without pairing again.
+- Added: US-BILL-033
+- Updated: US-BILL-021, US-BILL-022, US-BILL-024
+- Removed: none
+
 ## 2026-12-26 (UPDATE, new waiting screen of the QR display)
 
 - Reason: the owner wanted a bigger offer card, the discount in the right corner and no "Paired" label. A label with the saving was added.

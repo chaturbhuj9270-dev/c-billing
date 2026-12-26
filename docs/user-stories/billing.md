@@ -540,7 +540,7 @@ Acceptance criteria:
 - Success (Bill Settings): Given I switch on "Enable Remote QR", when it is ready, then "Pair QR agent" opens with the pairing QR.
 - Success (pairing): Given the pairing QR, when I scan it with the agent app, then the agent connects, the cashier app shows "QR agent app connected" and the agent shows its waiting screen with the shop name.
 - Success (help in the agent app): Given the agent app is not paired, when it opens, then "Pair display" shows the steps "Open C-BILLINGS", "Bill Settings" and "Scan Remote QR", the camera with a frame, and "Align the Remote QR inside the frame".
-- Success (language): Given that screen, when I choose English, Hindi or Marathi, then the agent app changes to that language and keeps it.
+- Success (language): Given that screen, when I choose English, Hindi or Marathi, then the agent app changes to that language and keeps it. Later it can be changed on the waiting screen (US-BILL-033).
 - Success (help): Given I tap the help icon in the cashier app, when the help opens, then it says to download CB-Agent and has a button that opens the Play Store.
 - Validation: Given another QR is scanned with the agent app, when it is read, then "This is not a C-BILLINGS pairing QR" appears and nothing is paired.
 - Errors: Given the Play Store cannot be opened, when I tap the download button, then "Could not open Play Store" appears.
@@ -580,7 +580,7 @@ Acceptance criteria:
 Business rules:
 - Only the shop name, the amount, the UPI QR and the name of the bill or order are sent. The display cannot record a payment.
 - For a bill that is not saved yet, the ending "-DRAFT" of the number is not shown on the display.
-- Below the QR the display shows "Scan with any UPI app", always in English, and the same request in Hindi when the display language is Hindi, otherwise in Marathi. Then follows "visit : www.cbillings.com". The UPI ID and a phone number are not shown with the QR.
+- Below the QR the display shows "Scan with any UPI app" and "visit : www.cbillings.com". All fixed texts on this screen are in the language of the display (US-BILL-033). The shop name and the name of an order are shown as they were sent. The UPI ID and a phone number are not shown with the QR.
 - "Waiting for payment..." is a fixed text in the language of the display. The display does not notice when the customer has paid; the text stays until the QR is closed in the cashier app.
 - The payment screen has no Unpair. If the question to unpair is open when a payment QR arrives, it is closed without unpairing (US-BILL-024).
 - Every connected display gets the same QR.
@@ -648,7 +648,7 @@ Business rules:
 - "Disconnect QR agent" ends the pairing of all displays, because they share one pairing code. The internet channel is given up as well, and a new one is made.
 - Remote QR can only be switched off in Bill Settings. Opening the Remote QR page in the side menu switches it on.
 - Unpairing in the agent app does not change the cashier app, which keeps waiting for the display.
-- The popup to unpair is in English, Hindi or Marathi. No text on the waiting screen says that the logo opens it.
+- The popup to unpair is in English, Hindi or Marathi. The language can be changed in it too (US-BILL-033). No text on the waiting screen says that the logo opens it.
 
 Source: `lib/core/customer_display/customer_display_link.dart` (`CustomerDisplayLink.unpair`, `setRemoteQrEnabled`, `_stopServer`), `lib/features/billing/presentation/pages/bill_settings_page.dart` (`_setRemoteQr`), `lib/features/billing/presentation/pages/customer_display_settings_page.dart` (`_unpair`), `lib/features/billing/presentation/widgets/remote_qr_pairing_sheet.dart` (`_unpair`); `lib/core/customer_display/customer_display_cloud.dart` (`CustomerDisplayCloud.forget`); agent app: `../CB-Agent/lib/link/display_link.dart` (`DisplayLink.unpair`, `_dropRejectedPairing`, `_onCloud`), `../CB-Agent/lib/ui/display_home.dart` (`_DisplayHomeState._confirmUnpair`, `_LandingCard`), `../CB-Agent/lib/l10n/display_strings.dart`
 
@@ -866,3 +866,27 @@ Business rules:
 Source: `../CB-Agent/lib/ui/offers_page.dart` (`OffersPage._openEditor`, `_OfferCard`, `_OfferEditorPageState.initState`, `_save`), `../CB-Agent/lib/offers/offer_store.dart` (`OfferStore.update`)
 
 Inventory IDs: INV-BILL-105
+
+### US-BILL-033: Change the language of the paired display
+Status: Implemented
+
+As a shop owner, I want to change the language of the QR agent app while it is paired, so that customers can read it and I need not pair again.
+
+Acceptance criteria:
+- Success: Given the waiting screen of the agent app, when I tap the logo and choose English, हिन्दी or मराठी beside the language label in the popup, then the popup and the screen behind it change at once.
+- Success (still paired): Given I chose a language, when I tap Cancel or beside the popup, then the display stays paired and keeps the new language.
+- Success (payment QR): Given a chosen language, when a payment QR arrives, then the fixed texts of the payment screen are in that language only.
+- Success (restart): Given a chosen language, when the agent app is started again, then it uses that language.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: Given no language was ever chosen, then the agent app is in English.
+- Permissions: None in code. Everybody who holds the display can open the popup.
+
+Business rules:
+- The language can be chosen in this popup and on the pairing screen (US-BILL-021). It is the same setting.
+- It is a setting of the display. The language of the cashier app has no effect on it.
+- The popup is the one to unpair (US-BILL-024). No text on the waiting screen says that the logo opens it. While a payment QR is shown the language cannot be changed.
+
+Source: `../CB-Agent/lib/ui/display_home.dart` (`_DisplayHomeState._confirmUnpair`, `_LanguagePill`, `_PayScreen`), `../CB-Agent/lib/link/display_link.dart` (`DisplayLink.setLanguage`), `../CB-Agent/lib/l10n/display_strings.dart` (`DisplayStrings`)
+
+Inventory IDs: INV-BILL-108
