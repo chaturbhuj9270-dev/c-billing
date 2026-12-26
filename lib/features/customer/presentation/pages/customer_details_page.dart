@@ -2,6 +2,7 @@ import 'package:c_billing/features/event_order/domain/utils/event_order_cancel_m
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:intl/intl.dart';
 import 'package:c_billing/features/customer/domain/entities/customer.dart';
 import 'package:c_billing/features/customer/domain/entities/customer_transaction.dart';
@@ -1365,11 +1366,14 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
             const SizedBox(height: 16),
             TextField(
               controller: _notesController,
+              textCapitalization: TextCapitalization.sentences,
+              inputFormatters: AppTextCase.formatters(
+                TextCapitalization.sentences,
+              ),
               style: const AppTextStyle(fontFamily: 'Poppins'),
               maxLines: 2,
               decoration: InputDecoration(
                 labelText: 'Notes (Optional)',
-                hintText: 'Add any notes...',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),

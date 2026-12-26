@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -12,7 +13,7 @@ import '../../../../core/services/purchase_report_settings_service.dart';
 import '../../../../core/services/bill_report_settings_service.dart';
 import '../../../../core/services/gst_settings_service.dart';
 import '../../../../core/services/stock_report_settings_service.dart';
-import '../../../../main.dart' show syncAfterLogin;
+import '../../../../main.dart' show MyApp, syncAfterLogin;
 import '../../../dashboard/presentation/pages/optimized_dashboard_page.dart';
 import '../../../../core/services/session_manager.dart';
 import '../../../../core/services/credentials_manager.dart';
@@ -29,6 +30,8 @@ import 'forgot_password_page.dart';
 import 'package:c_billing/common_widgets/app_logo_mark.dart';
 import 'package:c_billing/common_widgets/twinkling_slogan.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
+import 'package:c_billing/core/ui/owner_settings_gate.dart';
+import 'package:c_billing/features/authentication/presentation/widgets/landing_preview.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/access/access_control_service.dart';
 import 'package:c_billing/core/services/two_step_verification_service.dart';
@@ -47,6 +50,7 @@ class _LoginPageV2State extends State<LoginPageV2>
   final _passwordController = TextEditingController();
   bool _obscure = true;
   bool _loading = false;
+  final Stopwatch _sinceTap = Stopwatch();
   bool _rememberMe = false;
   late AppLocalizations _localizations;
   late final AnimationController _animController;
@@ -151,7 +155,36 @@ class _LoginPageV2State extends State<LoginPageV2>
     _pulseController.repeat(reverse: true);
     _ringController.repeat();
     _loadRememberedLogin();
+    _warmUp();
   }
+
+  /// Opens the connections while the user types, so that is not added to the
+  /// sign-in. Both answers are only "not signed in".
+  void _warmUp() {
+    unawaited(_timed('warm-up server', SubscriptionService().fetchAccessFromApi()));
+    unawaited(
+      _timed(
+        'warm-up database',
+        FirebaseFirestore.instance
+            .doc('app_config/subscription')
+            .get(const GetOptions(source: Source.server)),
+      ).then((_) {}, onError: (Object _) {}),
+    );
+  }
+
+  /// Writes how long a step of the sign-in took to the log.
+  static Future<T> _timed<T>(String step, Future<T> work) {
+    final clock = Stopwatch()..start();
+    return work.whenComplete(
+      () => debugPrint('[LoginTime] $step: ${clock.elapsedMilliseconds} ms'),
+    );
+  }
+
+  /// No animation: the preview already shows the landing screen's shape.
+  static Route<void> _landing() => PageRouteBuilder<void>(
+    pageBuilder: (_, _, _) => const OptimizedDashboardPage(),
+    transitionDuration: Duration.zero,
+  );
 
   Future<void> _loadRememberedLogin() async {
     final manager = CredentialsManager();
@@ -191,16 +224,23 @@ class _LoginPageV2State extends State<LoginPageV2>
       return;
     }
 
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _loading = true);
     debugPrint('[DEBUG] Attempting login');
+    _sinceTap
+      ..reset()
+      ..start();
 
     _applyAuthPersistence().then((_) async {
       if (phone != null) {
         emailOrPhone = await const PhoneLoginService().emailFor(phone, password);
       }
-      return FirebaseAuth.instance.signInWithEmailAndPassword(
-        email: emailOrPhone,
-        password: password,
+      return _timed(
+        'password',
+        FirebaseAuth.instance.signInWithEmailAndPassword(
+          email: emailOrPhone,
+          password: password,
+        ),
       );
     }).then((cred) async {
           if (!mounted) return;
@@ -222,12 +262,11 @@ class _LoginPageV2State extends State<LoginPageV2>
               debugPrint('[ERROR] User reload failed: $e');
             }
           }
-          // Refresh the token while the two-step flag loads; both finish
-          // before the session gate writes to Firestore.
-          final tokenRefresh = _refreshIdToken(user);
           final refreshed = FirebaseAuth.instance.currentUser ?? user;
+          // Sign-in just made a new token. Only a verification that was read
+          // after it is missing in there.
+          if (!user.emailVerified) await _refreshIdToken(user);
           if (!refreshed.emailVerified) {
-            await tokenRefresh;
             if (!mounted) return;
             setState(() => _loading = false);
             GlassyToast.show(
@@ -245,23 +284,48 @@ class _LoginPageV2State extends State<LoginPageV2>
             return;
           }
 
-          // Optional email OTP second factor (flyout setting).
-          final twoStepOn = await TwoStepVerificationService.instance
-              .isEnabledForUid(refreshed.uid);
-          await tokenRefresh;
+          // The database is far away, so every question that waits for the one
+          // before it adds up. These do not depend on each other: ask them all
+          // now, and use the answers below in the safe order.
+          final uid = refreshed.uid;
+          final subscription = SubscriptionService();
+          final earlyAccess = _timed(
+            'access from server',
+            subscription.fetchAccessFromApi(force: true),
+          );
+          final accessDoc = _timed(
+            'access from database',
+            subscription.readAccessDoc(),
+          );
+          final slots = _timed(
+            'device places',
+            ActiveSessionService.instance.readSlots(uid),
+          )..ignore();
+          final tenantLoad = _timed(
+            'account',
+            AccessControlService.instance.loadForCurrentUser(),
+          )..ignore();
 
-          // Ask the server for paid access now, so its answer is ready by the
-          // time the session gate and tenant load finish. Never throws.
-          final Future<Map<String, dynamic>?> earlyAccess = twoStepOn
-              ? Future.value()
-              : SubscriptionService().fetchAccessFromApi(force: true);
+          // Optional email OTP second factor (flyout setting).
+          final twoStep = await _timed(
+            'two-step setting',
+            TwoStepVerificationService.instance.readEnabled(uid),
+          );
+          final twoStepOn = twoStep ?? false;
 
           // Two-device gate: conflict check before OTP; claim only when
           // entering the app (OTP path claims after code verification).
           final sessionGate = await ActiveSessionService.instance.gateLogin(
-            uid: refreshed.uid,
+            uid: uid,
             claimIfAllowed: !twoStepOn,
+            slots: slots,
+            twoStepOff: twoStep == false,
+            onLateRefusal: () => _signOutLate(uid),
           );
+          // Until the user is let in, nothing may work with the shop.
+          if (!sessionGate.isAllowed || twoStepOn) {
+            await tenantLoad.then((_) {}, onError: (Object _) {});
+          }
           if (!sessionGate.isAllowed) {
             if (!mounted) return;
             setState(() => _loading = false);
@@ -271,11 +335,13 @@ class _LoginPageV2State extends State<LoginPageV2>
               gate: sessionGate,
               uid: refreshed.uid,
             );
+            if (!continued) AccessControlService.instance.clear();
             if (!continued || !mounted) return;
             setState(() => _loading = true);
           }
 
           if (twoStepOn) {
+            AccessControlService.instance.clear();
             await _updateRememberedLogin(
               emailOrPhone: emailOrPhone,
               password: password,
@@ -312,7 +378,9 @@ class _LoginPageV2State extends State<LoginPageV2>
             user: refreshed,
             emailOrPhone: emailOrPhone,
             password: password,
+            tenantLoad: tenantLoad,
             earlyAccess: earlyAccess,
+            accessDoc: accessDoc,
           );
         })
         .catchError((e) {
@@ -364,20 +432,43 @@ class _LoginPageV2State extends State<LoginPageV2>
     }
   }
 
+  /// Another device took the last free place while this one was signing in.
+  static Future<void> _signOutLate(String uid) async {
+    final context = MyApp.navigatorKey.currentContext;
+    if (context == null || FirebaseAuth.instance.currentUser?.uid != uid) {
+      return;
+    }
+    await LogoutService.instance.logout(context);
+  }
+
+  /// The server says there is no paid window, after the app was opened.
+  static void _showSubscriptionLate(String uid) {
+    if (FirebaseAuth.instance.currentUser?.uid != uid) return;
+    MyApp.navigatorKey.currentState?.pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
+      (_) => false,
+    );
+  }
+
   // The button keeps its spinner until this has opened the next screen.
   Future<void> _enterApp({
     required User user,
     required String emailOrPhone,
     required String password,
+    required Future<void> tenantLoad,
     required Future<Map<String, dynamic>?> earlyAccess,
+    required Future<AccessDoc?> accessDoc,
   }) async {
     final subscriptionService = SubscriptionService();
     var tenantReady = false;
     try {
       // Tenant path must be the newly signed-in user before settings reads and
       // sync, and the previous account's offline data must be gone.
-      await AccessControlService.instance.loadForCurrentUser();
-      await LocalUserDataGuard.ensureBoundToCurrentUser();
+      await tenantLoad;
+      await _timed(
+        'clear old data',
+        LocalUserDataGuard.ensureBoundToCurrentUser(),
+      );
       tenantReady = true;
 
       // Initialize session with 2-hour timeout
@@ -391,31 +482,46 @@ class _LoginPageV2State extends State<LoginPageV2>
       });
       debugPrint('[DEBUG] Session timeout set for 2 hours');
 
-      final settingsReady = Future.wait([
-        _hydrateOwnerSettings(),
+      // The dashboard does not calculate with these. The pages that do wait
+      // for them in OwnerSettingsGate.
+      final settingsReady = _timed('settings', _hydrateOwnerSettings());
+      OwnerSettingsGate.waitFor(settingsReady);
+      // Local, and never throws. Nothing on the next screen needs it.
+      unawaited(
         _updateRememberedLogin(
           emailOrPhone: emailOrPhone,
           password: password,
           userId: user.uid,
         ),
-      ]);
+      );
 
-      // Entitlement first: getSubscriptionAccess confirms a paid window so
-      // Firestore rules allow reads before post-login sync pulls data.
       final isValid = await subscriptionService
-          .isValidFromPendingAccess(earlyAccess)
+          .isValidFromPendingAccess(
+            earlyAccess,
+            // Staff use the paid window of the shop owner.
+            userDoc: AccessControlService.instance.isOwner ? accessDoc : null,
+            onLateDeny: () => _showSubscriptionLate(user.uid),
+          )
           .timeout(
         const Duration(seconds: 14),
         onTimeout: () => subscriptionService.isWithinLastKnownWindow(),
       );
-      await settingsReady;
 
       // Full server → local sync in background; do not block navigation.
-      syncAfterLogin().catchError((e) {
-        debugPrint('[ERROR] Post-login sync failed: $e');
-      });
+      // Entitlement first: getSubscriptionAccess repairs the paid window so
+      // Firestore rules allow the reads. Units first: both load the catalog.
+      unawaited(
+        Future.wait<void>([earlyAccess, settingsReady]).then((_) async {
+          if (FirebaseAuth.instance.currentUser?.uid != user.uid) return;
+          await syncAfterLogin();
+        }).catchError((Object e) {
+          debugPrint('[ERROR] Post-login sync failed: $e');
+        }),
+      );
 
-      if (!mounted) return;
+      if (!mounted || FirebaseAuth.instance.currentUser?.uid != user.uid) {
+        return;
+      }
       final welcomeName = user.displayName?.trim().isNotEmpty == true
           ? user.displayName!.trim()
           : (user.email ?? user.phoneNumber ?? 'user');
@@ -426,9 +532,10 @@ class _LoginPageV2State extends State<LoginPageV2>
       );
 
       if (isValid) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const OptimizedDashboardPage()),
+        debugPrint(
+          '[LoginTime] tap to landing: ${_sinceTap.elapsedMilliseconds} ms',
         );
+        Navigator.of(context).pushReplacement(_landing());
       } else {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
@@ -505,6 +612,20 @@ class _LoginPageV2State extends State<LoginPageV2>
 
   @override
   Widget build(BuildContext context) {
+    // Over the form, not instead of it: after a wrong password everything
+    // typed is still there.
+    return Stack(
+      children: [
+        _buildLogin(context),
+        if (_loading)
+          Positioned.fill(
+            child: LandingPreview(label: _localizations.openingYourShop),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildLogin(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.scaffold(context),
       body: Container(

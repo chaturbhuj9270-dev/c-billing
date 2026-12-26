@@ -72,3 +72,22 @@ Business rules:
 Source: `lib/features/quotation/presentation/pages/quotation_screen.dart` (`_QuotationScreenState._loadExisting`, `_amountText`, `_addSubEvent`, `build`), `lib/features/quotation/domain/entities/quotation.dart` (`QuotationType`), `lib/features/quotation/domain/quotation_math.dart` (`QuotationMath.total`), `lib/features/quotation/data/services/quotation_print_service.dart` (`QuotationPrintService.createPrintData`)
 
 Inventory IDs: INV-QUOT-005, INV-QUOT-006
+
+### US-QUOT-004: Clear a text of a saved quotation
+Status: Implemented
+
+As a shop owner or employee with quotations access, I want to empty a text of a saved quotation, so that it no longer has notes that do not apply.
+
+Acceptance criteria:
+- Success: Given a saved quotation with a description, place, notes or customer address, when I clear one of them and save, then it is saved empty.
+- Validation: Given I clear the customer name or the title, when I save, then it is refused as in US-QUOT-002.
+- Errors: Same as US-QUOT-002.
+- Empty states: None in code.
+- Permissions: Same as the quotation page.
+
+Business rules:
+- The amounts of the quotation do not depend on these texts.
+
+Source: `lib/features/quotation/presentation/pages/quotation_screen.dart` (`_QuotationScreenState._save`), `lib/features/quotation/offline/controllers/quotation_offline_controller.dart` (`updateQuotation`)
+
+Inventory IDs: INV-QUOT-007

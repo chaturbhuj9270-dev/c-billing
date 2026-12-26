@@ -376,6 +376,15 @@ class BillEntity {
     return itemsCharged / totalAmount;
   }
 
+  /// Value of the returned goods, the same amount their return refunded.
+  double get returnedValue {
+    final listValue = items.fold<double>(
+      0.0,
+      (sum, item) => sum + item.sellingPrice * item.returnedQuantity,
+    );
+    return listValue * itemChargeRatio;
+  }
+
   // Factory constructor for creating new bill with defaults
   factory BillEntity.create({
     String? serverId,
@@ -493,20 +502,33 @@ class BillEntity {
     var pendingAmount = (data['pendingAmount'] as num?)?.toDouble() ?? 0.0;
     var paymentStatus = _parsePaymentStatus(data['paymentStatus'] as String?);
     // Older/partial server docs often omit paid/pending — derive from status.
+    // Returned goods are not charged: a fully returned bill really has 0 paid
+    // and 0 pending, and filling it up again made it due a second time.
+    final chargeable =
+        finalAmount -
+        BillEntity(
+          items: billItems,
+          totalAmount: (data['totalAmount'] as num?)?.toDouble() ?? 0.0,
+          finalAmount: finalAmount,
+          extraCharges: charges,
+          billDate: now,
+          createdAt: now,
+          updatedAt: now,
+        ).returnedValue;
     if (paidAmount <= 0.009 &&
         pendingAmount <= 0.009 &&
-        finalAmount > 0.009) {
+        chargeable > 0.009) {
       switch (paymentStatus) {
         case BillPaymentStatus.paid:
-          paidAmount = finalAmount;
+          paidAmount = chargeable;
           pendingAmount = 0;
         case BillPaymentStatus.pending:
           paidAmount = 0;
-          pendingAmount = finalAmount;
+          pendingAmount = chargeable;
         case BillPaymentStatus.partiallyPaid:
           // Unknown split — keep as fully due until ledger reconcile heals it.
           paidAmount = 0;
-          pendingAmount = finalAmount;
+          pendingAmount = chargeable;
           paymentStatus = BillPaymentStatus.pending;
       }
     }

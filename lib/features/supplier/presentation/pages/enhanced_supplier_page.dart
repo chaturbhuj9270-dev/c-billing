@@ -1,6 +1,7 @@
 import '../../../../core/services/live_refresh_mixin.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../core/services/communication_service.dart';
 import '../../../../core/services/session_manager.dart';
@@ -359,6 +360,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
                           child: _buildInputField(
                             label: _localizations.firstName,
                             controller: _firstNameController,
+                            textCapitalization: TextCapitalization.words,
                             isRequired: true,
                           ),
                         ),
@@ -367,6 +369,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
                           child: _buildInputField(
                             label: _localizations.lastName,
                             controller: _lastNameController,
+                            textCapitalization: TextCapitalization.words,
                             isRequired: true,
                           ),
                         ),
@@ -434,6 +437,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
                     _buildInputField(
                       label: _localizations.address,
                       controller: _addressController,
+                      textCapitalization: TextCapitalization.words,
                       icon: Icons.location_on_outlined,
                       maxLines: 2,
                       isOptional: true,
@@ -468,6 +472,7 @@ class _EnhancedSupplierPageState extends State<EnhancedSupplierPage>
       controller: controller,
       keyboardType: keyboardType,
       textCapitalization: textCapitalization,
+      inputFormatters: AppTextCase.formatters(textCapitalization),
       maxLines: maxLines,
       minLines: maxLines,
       maxLength: maxLength,

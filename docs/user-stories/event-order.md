@@ -46,7 +46,8 @@ Acceptance criteria:
 - Validation: Same checks as for a new order (US-EVNT-001).
 - Errors: Given the order is no longer on the device when I tap Update Order, then "Error saving order" with "Order not found" is shown and the form stays open.
 - Errors (other): Given the order is found but the change cannot be saved, when I tap Update Order, then a message starting with "Error saving order" is shown and the form stays open.
-- Empty states: Given I clear the description, place, notes or customer address, when I save, then the old text stays (see Q-052).
+- Success (clearing): Given I clear the description, place, notes or customer address, when I save, then the field is saved empty and the old text is no longer printed.
+- Empty states: None in code.
 - Permissions: Same as US-EVNT-001.
 
 Business rules:
@@ -57,7 +58,7 @@ Business rules:
 
 Source: `lib/features/event_order/presentation/pages/event_order_screen.dart` (`_EventOrderScreenState._saveOrder`, `_loadExistingOrder`, `_buildDatePicker`), `lib/features/event_order/presentation/cubit/event_order_cubit.dart` (`EventOrderCubit.resolveLocalOrderId`, `updateEventOrder`), `lib/features/event_order/offline/controllers/event_order_offline_controller.dart` (`EventOrderOfflineController.updateEventOrder`), `lib/features/event_order/domain/utils/event_order_cancel_math.dart` (`EventOrderCancelMath.tryParseLocalId`), `lib/features/event_order/domain/utils/event_order_math.dart` (`EventOrderMath.storedTypeFor`)
 
-Inventory IDs: INV-EVNT-005, INV-EVNT-006, INV-EVNT-035
+Inventory IDs: INV-EVNT-005, INV-EVNT-006, INV-EVNT-035, INV-EVNT-036
 
 ### US-EVNT-003: Keep the amounts of an older event booking
 Status: Implemented

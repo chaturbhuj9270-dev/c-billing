@@ -125,6 +125,9 @@ class SubscriptionPricing {
   }
 }
 
+/// Access fields read from a `users/{uid}` document.
+typedef AccessDoc = ({DateTime? expiry, bool hardDeny, bool exists});
+
 // Service to manage user subscription status.
 //
 // **Source of truth = Cloud Function `getSubscriptionAccess`** (server clock).
@@ -559,9 +562,30 @@ class SubscriptionService {
 
   /// Same decision and fallbacks as [isSubscriptionValid], using an answer that
   /// was already requested with [fetchAccessFromApi] (sign-in asks early).
+  ///
+  /// The user document follows the same rules as the function, so when it shows
+  /// a paid window first, that opens the app. The function still has the last
+  /// word: [onLateDeny] runs when it denies after the app was opened.
+  /// [userDoc] is the owner's document from [readAccessDoc], if already asked.
   Future<bool> isValidFromPendingAccess(
-    Future<Map<String, dynamic>?> pending,
-  ) => _decideAccess(() => pending);
+    Future<Map<String, dynamic>?> pending, {
+    Future<AccessDoc?>? userDoc,
+    void Function()? onLateDeny,
+  }) {
+    final doc = userDoc ?? _accessFromUserDoc();
+    return warmAccessAnswer(
+      full: _decideAccess(() => pending, userDoc: doc),
+      documentAllows: doc.then(
+        (d) => d != null && !d.hardDeny && _isActiveExpiry(d.expiry),
+      ),
+      budget: const Duration(seconds: 14),
+      lastKnown: isWithinLastKnownWindow,
+      onLateDeny: onLateDeny,
+    );
+  }
+
+  /// Access fields of the signed-in user's document.
+  Future<AccessDoc?> readAccessDoc() => _accessFromUserDoc();
 
   Future<bool> _decideAccess(
     Future<Map<String, dynamic>?> Function() askApi, {

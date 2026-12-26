@@ -2587,4 +2587,6 @@ class EnglishLocalization {
   static const String passwordWeak = 'Weak password';
   static const String passwordGood = 'Good password';
   static const String passwordStrong = 'Strong password';
+
+  static const String openingYourShop = 'Opening your shop…';
 }

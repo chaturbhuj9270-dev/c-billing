@@ -37,6 +37,7 @@ import '../cubit/optimized_dashboard_cubit.dart';
 import '../cubit/optimized_dashboard_state.dart';
 import '../widgets/sales_analysis_chart.dart';
 import '../widgets/shimmer_widgets.dart';
+import 'package:c_billing/core/ui/owner_settings_gate.dart';
 import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/common_widgets/app_pill_button.dart';
 import 'package:c_billing/core/utils/money_format.dart';
@@ -233,9 +234,11 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     if (!mounted) return;
     showAppPage(
       context,
-      payload == stockPayload
-          ? const AvailabilityPage()
-          : const EventOrderListPage(),
+      OwnerSettingsGate(
+        child: payload == stockPayload
+            ? const AvailabilityPage()
+            : const EventOrderListPage(),
+      ),
     );
   }
 
@@ -465,7 +468,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     if (_selectedIndex == WebShell.dashboard) {
       _webPanes[WebShell.dashboard] = _dashboardPane();
     } else {
-      _webPanes[_selectedIndex] ??= _createWebPane(_selectedIndex);
+      _webPanes[_selectedIndex] ??= _gatedPane(_selectedIndex);
     }
     // Only the selected page is laid out. IndexedStack still lays out every visited page, so one page's layout error freezes every other screen on its last frame (the loading shimmer).
     final stack = Stack(
@@ -770,6 +773,12 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     }
   }
 
+  /// Billing is the first screen after sign-in. It loads its own GST setting
+  /// and uses no units or product columns, so it does not wait.
+  Widget _gatedPane(int index) => index == WebShell.billing
+      ? _createWebPane(index)
+      : OwnerSettingsGate(child: _createWebPane(index));
+
   Widget _createWebPane(int index) {
     switch (index) {
       case WebShell.dashboard:
@@ -851,7 +860,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     if (index == WebShell.dashboard) {
       _mobilePanes[WebShell.dashboard] = _dashboardPane();
     } else {
-      _mobilePanes[index] ??= _createWebPane(index);
+      _mobilePanes[index] ??= _gatedPane(index);
     }
     return Stack(
       fit: StackFit.expand,
@@ -1204,10 +1213,14 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         _selectedIndex == WebShell.purchase) {
       add(Icons.settings_outlined, _localizations.settings, () async {
         if (_selectedIndex == WebShell.billing) {
-          final result = await WebShell.push<bool>(const BillSettingsPage());
+          final result = await WebShell.push<bool>(
+            const OwnerSettingsGate(child: BillSettingsPage()),
+          );
           if (result == true && mounted) setState(() {});
         } else {
-          await WebShell.push(const PurchaseSettingsPage());
+          await WebShell.push(
+            const OwnerSettingsGate(child: PurchaseSettingsPage()),
+          );
           if (mounted) setState(() {});
         }
       });
@@ -1469,7 +1482,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                   : _selectedIndex == 3
                   ? const AvailabilityPage()
                   : const EnhancedPurchaseScreen();
-              showAppPage(context, page);
+              showAppPage(context, OwnerSettingsGate(child: page));
             }
           : null,
       onDownloadTap: (_selectedIndex == 2 ||

@@ -44,6 +44,38 @@ class SupplierLedgerMath {
     return !existingPurchaseReferenceIds.contains(ref);
   }
 
+  /// True when an existing purchase row with this reference is the same
+  /// purchase as one posted at [postedAt].
+  ///
+  /// Cloud ids are unique. Numbers of one phone (`local_5`) are used again
+  /// after a new sign-in, so they also have to be from the same moment.
+  static bool isSamePurchasePost({
+    required String referenceId,
+    required DateTime existingPostedAt,
+    required DateTime postedAt,
+  }) {
+    if (!referenceId.startsWith('local_')) return true;
+    return existingPostedAt.difference(postedAt).abs() <
+        const Duration(minutes: 1);
+  }
+
+  /// Order of ledger rows: by day, then as they were entered.
+  ///
+  /// A date picked in the calendar has no time (00:00). Ordered by time, a
+  /// payment for a purchase of the same day came first and showed a negative
+  /// balance.
+  static int compareLedgerOrder({
+    required DateTime dateA,
+    required DateTime createdA,
+    required DateTime dateB,
+    required DateTime createdB,
+  }) {
+    final dayA = DateTime(dateA.year, dateA.month, dateA.day);
+    final dayB = DateTime(dateB.year, dateB.month, dateB.day);
+    final byDay = dayA.compareTo(dayB);
+    return byDay != 0 ? byDay : createdA.compareTo(createdB);
+  }
+
   /// Reference for a single-line purchase row (today's path).
   static String purchaseLineReference(int localId, {String? serverId}) {
     if (serverId != null && serverId.isNotEmpty) return serverId;

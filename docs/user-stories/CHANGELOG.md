@@ -1,5 +1,53 @@
 # Changelog
 
+## 2026-12-26 (UPDATE, right balances after returns, and a faster look at sign-in)
+
+- Reason: a returned bill became due again after a sync, a payment dated today could show a negative supplier balance, and entries could go to the wrong bill after a new sign-in. Sign-in now shows the shape of the first screen at once.
+- Added: US-BILL-034, US-BILL-035, US-CUST-009, US-SUPP-001, US-SUPP-002 (new file `supplier.md`)
+- Updated: US-CUST-002, US-PRNT-001, US-AUTH-001, US-AUTH-004
+- Removed: none
+- Questions: Q-011 partly resolved, Q-093 and Q-094 added
+
+## 2026-12-26 (UPDATE, more pages wait for the settings after sign-in)
+
+- Reason: on a phone, pages from Quick Actions and the side menu could open before the GST, unit and product settings were loaded.
+- Added: none
+- Updated: US-AUTH-004
+- Removed: none
+- Questions: Q-092 resolved
+
+## 2026-12-26 (UPDATE, faster sign-in)
+
+- Reason: the Sign In button showed its spinner for a long time, because the app asked the server one question after another. The questions are now asked together, and more steps go on after the app has opened.
+- Added: none
+- Updated: US-AUTH-001, US-AUTH-002, US-AUTH-003, US-AUTH-004, US-SUB-001
+- Removed: none
+- Questions: Q-067 extended, Q-092 added
+
+## 2026-12-26 (UPDATE, new design of the password reset emails)
+
+- Reason: the emails looked very plain. They now have the C-Billing logo and a clear design. The change is not published yet, and the text for the link email must still be pasted into the Firebase Console.
+- Added: none
+- Updated: US-AUTH-008, US-AUTH-009
+- Removed: none
+- Questions: Q-091 added
+
+## 2026-12-26 (UPDATE, corrections stay while typing)
+
+- Reason: small first letters such as in "de Souza" could not be kept, the full name in My Profile was left out, and the note of a manual supplier entry still had a sample text.
+- Added: none
+- Updated: US-CORE-010, US-CORE-011
+- Removed: none
+- Questions: Q-089 and Q-090 resolved
+
+## 2026-12-26 (UPDATE, capital letters while typing and empty description fields)
+
+- Reason: the owner asked for tidy names in the whole app and for description fields without sample text. Cleared texts of saved orders and quotations are now saved empty.
+- Added: US-CORE-010, US-CORE-011, US-QUOT-004
+- Updated: US-EVNT-002, US-AUTH-011
+- Removed: none
+- Questions: Q-052 resolved, Q-089 and Q-090 added
+
 ## 2026-12-26 (UPDATE, language of the QR display)
 
 - Reason: the payment screen showed Marathi text although another language was selected. All its fixed texts now follow the selected language, which can also be changed without pairing again.

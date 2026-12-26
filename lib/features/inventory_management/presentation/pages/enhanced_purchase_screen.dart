@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
@@ -1380,6 +1381,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
                   children: [
                     _buildEditField(
                       controller: notesController,
+                      textCapitalization: TextCapitalization.sentences,
                       label: _localizations.notes,
                       icon: Icons.notes_rounded,
                       maxLines: 3,
@@ -1422,9 +1424,12 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
     int maxLines = 1,
     ValueChanged<String>? onChanged,
     bool readOnly = false,
+    TextCapitalization textCapitalization = TextCapitalization.none,
   }) {
     return TextField(
       controller: controller,
+      textCapitalization: textCapitalization,
+      inputFormatters: AppTextCase.formatters(textCapitalization),
       keyboardType: keyboardType,
       maxLines: maxLines,
       onChanged: onChanged,

@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../core/services/language_service.dart';
@@ -1701,6 +1702,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 FormSectionTitle(_localizations.sectionBasicDetails),
                 _buildTextField(
                   controller: nameController,
+                  textCapitalization: TextCapitalization.words,
                   label: _localizations.productName,
                   icon: Icons.inventory_2_outlined,
                 ),
@@ -1765,6 +1767,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 const SizedBox(height: 12),
                 _buildTextField(
                   controller: categoryController,
+                  textCapitalization: TextCapitalization.words,
                   label: _localizations.category,
                   icon: Icons.category_outlined,
                 ),
@@ -1783,6 +1786,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                     Expanded(
                       child: _buildTextField(
                         controller: colorController,
+                        textCapitalization: TextCapitalization.words,
                         label: 'Color',
                         icon: Icons.palette_outlined,
                       ),
@@ -1800,6 +1804,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 const SizedBox(height: 12),
                 _buildTextField(
                   controller: compositionController,
+                  textCapitalization: TextCapitalization.words,
                   label: 'Composition',
                   icon: Icons.science_outlined,
                 ),
@@ -1908,6 +1913,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                 FormSectionTitle(_localizations.description),
                 _buildTextField(
                   controller: descriptionController,
+                  textCapitalization: TextCapitalization.sentences,
                   label:
                       '${_localizations.description} (${_localizations.optional})',
                   icon: Icons.notes_rounded,
@@ -2559,18 +2565,21 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                       FormSectionTitle(_localizations.sectionBasicDetails),
                       _buildTextField(
                         controller: nameController,
+                        textCapitalization: TextCapitalization.words,
                         label: _localizations.productName,
                         icon: Icons.inventory_2_outlined,
                       ),
                       const SizedBox(height: 12),
                       _buildTextField(
                         controller: companyController,
+                        textCapitalization: TextCapitalization.words,
                         label: _localizations.companyName,
                         icon: Icons.business_rounded,
                       ),
                       const SizedBox(height: 12),
                       _buildTextField(
                         controller: categoryController,
+                        textCapitalization: TextCapitalization.words,
                         label: _localizations.category,
                         icon: Icons.category_outlined,
                       ),
@@ -2589,6 +2598,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                           Expanded(
                             child: _buildTextField(
                               controller: colorController,
+                              textCapitalization: TextCapitalization.words,
                               label: 'Color',
                               icon: Icons.palette_outlined,
                             ),
@@ -2606,6 +2616,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                       const SizedBox(height: 12),
                       _buildTextField(
                         controller: compositionController,
+                        textCapitalization: TextCapitalization.words,
                         label: 'Composition',
                         icon: Icons.science_outlined,
                       ),
@@ -2835,6 +2846,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                       FormSectionTitle(_localizations.description),
                       _buildTextField(
                         controller: descriptionController,
+                        textCapitalization: TextCapitalization.sentences,
                         label:
                             '${_localizations.description} (${_localizations.optional})',
                         icon: Icons.notes_rounded,
@@ -4009,14 +4021,17 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
     int maxLines = 1,
     String? helperText,
     List<TextInputFormatter>? inputFormatters,
+    TextCapitalization textCapitalization = TextCapitalization.none,
   }) {
     return TextField(
       controller: controller,
+      textCapitalization: textCapitalization,
       keyboardType: keyboardType,
       maxLength: maxLength,
       onChanged: onChanged,
       maxLines: maxLines,
-      inputFormatters: inputFormatters,
+      inputFormatters:
+          inputFormatters ?? AppTextCase.formatters(textCapitalization),
       decoration: InputDecoration(
         labelText: label,
         hintText: label,

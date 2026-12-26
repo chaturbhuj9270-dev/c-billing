@@ -2593,4 +2593,6 @@ class HindiLocalization {
   static const String passwordWeak = 'कमज़ोर पासवर्ड';
   static const String passwordGood = 'अच्छा पासवर्ड';
   static const String passwordStrong = 'मज़बूत पासवर्ड';
+
+  static const String openingYourShop = 'आपकी दुकान खुल रही है…';
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:flutter/services.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
@@ -237,7 +238,8 @@ class _QuickAddPartyBodyState extends State<_QuickAddPartyBody> {
             controller: controller,
             keyboardType: keyboardType,
             maxLength: maxLength,
-            inputFormatters: formatters,
+            inputFormatters:
+                formatters ?? AppTextCase.formatters(capitalization),
             textCapitalization: capitalization,
             onChanged: (_) => setState(() {}),
             style: AppTextStyle(

@@ -3,6 +3,7 @@ import 'package:c_billing/core/utils/money_format.dart';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -1777,6 +1778,10 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                 const SizedBox(height: 6),
                 TextField(
                   controller: reasonController,
+                  textCapitalization: TextCapitalization.sentences,
+                  inputFormatters: AppTextCase.formatters(
+                    TextCapitalization.sentences,
+                  ),
                   maxLines: 3,
                   autofocus: true,
                   decoration: InputDecoration(

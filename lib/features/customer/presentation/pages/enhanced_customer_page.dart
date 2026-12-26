@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:io' show Directory, File;
 import 'dart:ui';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -1218,6 +1219,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
                       child: _buildField(
                         label: _localizations.firstName,
                         controller: _firstNameController,
+                        textCapitalization: TextCapitalization.words,
                         isRequired: true,
                       ),
                     ),
@@ -1226,6 +1228,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
                       child: _buildField(
                         label: _localizations.lastName,
                         controller: _lastNameController,
+                        textCapitalization: TextCapitalization.words,
                         isRequired: true,
                       ),
                     ),
@@ -1276,6 +1279,7 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
                 _buildField(
                   label: _localizations.address,
                   controller: _addressController,
+                  textCapitalization: TextCapitalization.words,
                   icon: Icons.location_on_outlined,
                   maxLines: 2,
                   isOptional: true,
@@ -1331,12 +1335,15 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
     bool isRequired = false,
     bool isOptional = false,
     String? Function(String text)? extraValidator,
+    TextCapitalization textCapitalization = TextCapitalization.none,
   }) {
     final labelText = isRequired
         ? '$label *'
         : (isOptional ? '$label (${_localizations.optional})' : label);
     return TextFormField(
       controller: controller,
+      textCapitalization: textCapitalization,
+      inputFormatters: AppTextCase.formatters(textCapitalization),
       keyboardType: keyboardType,
       maxLines: maxLines,
       maxLength: maxLength,

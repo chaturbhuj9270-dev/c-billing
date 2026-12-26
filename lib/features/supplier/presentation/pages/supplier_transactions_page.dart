@@ -14,6 +14,7 @@ import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/core/utils/payment_amount_input.dart';
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
@@ -202,9 +203,12 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: noteCtrl,
+                          textCapitalization: TextCapitalization.sentences,
+                          inputFormatters: AppTextCase.formatters(
+                            TextCapitalization.sentences,
+                          ),
                           decoration: InputDecoration(
                             labelText: _localizations.notes,
-                            hintText: _localizations.manualPayableEntry,
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -437,6 +441,10 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                         const SizedBox(height: 12),
                         TextFormField(
                           controller: noteCtrl,
+                          textCapitalization: TextCapitalization.sentences,
+                          inputFormatters: AppTextCase.formatters(
+                            TextCapitalization.sentences,
+                          ),
                           decoration: InputDecoration(
                             labelText: _localizations.notes,
                             border: OutlineInputBorder(

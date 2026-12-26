@@ -7,6 +7,7 @@ import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/utils/qty.dart';
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -1979,6 +1980,10 @@ class _EditItemDialogState extends State<_EditItemDialog> {
             const SizedBox(height: 16),
             TextField(
               controller: _nameController,
+              textCapitalization: TextCapitalization.words,
+              inputFormatters: AppTextCase.formatters(
+                TextCapitalization.words,
+              ),
               decoration: InputDecoration(
                 labelText: l10n.scanInvoiceProductName,
                 border: const OutlineInputBorder(),

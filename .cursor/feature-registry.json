@@ -18,7 +18,9 @@
         "Receive Payment is hidden when pending <= 0 and the amount can never exceed pending (button gate, PaymentAmountInput.liveClamp while typing, sheet validator, save guard). Pending here = invoice (ledger) balance + open event dues: a payment first settles the invoice balance through addPaymentTransaction (never above the ledger pending, so the ledger is never driven below zero), the rest settles open events oldest first by raising their advance (ReceivePaymentSplit). No ledger row is written for the event part.",
         "Every 'Bill Created' ledger row shows Bill Total / Received / Pending taken from the bill itself.",
         "The duplicate-entry repair only matches rows with the legacy wording AND a same-amount original within 3 minutes.",
-        "A Bill Return ledger row reduces pending only by the part of the refund that was still owed on the bill (ReturnSettlement.clearedPending); it can be 0 for a fully paid bill. reconcileBillBalancesFromLedger takes the returned value from the bill lines (_returnedValueOf), not only from return row amounts.",
+        "A Bill Return ledger row reduces pending only by the part of the refund that was still owed on the bill (ReturnSettlement.clearedPending); it can be 0 for a fully paid bill. reconcileBillBalancesFromLedger takes the returned value from the bill lines (BillEntity.returnedValue), not only from return row amounts; after a return the bill's chargeable is always total minus returned goods, never the stored paid+pending.",
+        "A fully returned bill is stored and synced as 0 paid / 0 pending. BillEntity.fromServer must not refill it from finalAmount and importFromServer must take it over: that made returned bills due again (5000 sold, 3000 paid, returned -> 2000 pending).",
+        "local_N on a ledger row is the number the bill had on the phone that wrote it. Link rows to bills only through BillLedgerLinks (server id, else the bill-created row with the same total and moment). deleteBill passes bill: so rows of another customer with the same number are never reversed.",
         "Customers page overview Pending Amount (GlassSummaryCard collapsed and expanded, and desktop stat bar) is sumCustomerOverviewPending: sum of per-customer currentPendingAmount (ledger + open event dues already on the list map) that are > 0 only. Credits/advances (negative) are never netted into the overview total \u2014 that produced misleading negative totals. Display-only; ledger writes stay in CustomerTransactionOfflineController. Matches dashboard _getTotalPendingAmount positive-only rule.",
         "ADJUSTED sync preserves signed amounts via AdjustedAmountSync + amountIsSigned on push: positive orphanPaid reverse stays positive on import; negative credits/refunds stay negative. Legacy cloud ADJUSTED without amountIsSigned still treats positive magnitude as credit (negated on import). Twin matching uses the same mapping so unsynced local rows link correctly.",
         "reverseTransactionsForBill matches ledger rows by referenceId keys and BillLedgerReference.descriptionMentionsBill (word-boundary). Never String.contains('Bill #local_1') \u2014 that also matched local_10 / local_100 and reversed other customers' rows.",
@@ -89,7 +91,7 @@
         },
         {
           "file": "lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart",
-          "contains": "double _returnedValueOf(BillEntity bill)"
+          "contains": "links.billFor(tx.referenceId)"
         },
         {
           "file": "lib/features/customer/presentation/pages/customer_transactions_page.dart",
@@ -139,6 +141,7 @@
       "tests": [
         "test/regression/ledger_duplicates_test.dart",
         "test/regression/return_settlement_test.dart",
+        "test/regression/return_balance_sync_test.dart",
         "test/regression/receive_payment_split_test.dart",
         "test/regression/customer_overview_pending_test.dart",
         "test/regression/adjusted_amount_sync_test.dart",
@@ -1255,7 +1258,7 @@
         },
         {
           "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
-          "contains": "_mobilePanes[index] ??= _createWebPane(index)"
+          "contains": "_mobilePanes[index] ??= _gatedPane(index)"
         }
       ],
       "forbidden": [
@@ -7626,6 +7629,7 @@
         "lib/core/localization/marathi.dart"
       ],
       "invariants": [
+        "A purchase reference local_N counts as already posted only when it was posted within the same minute (SupplierLedgerMath.isSamePurchasePost): the numbers start again after a new sign-in. Ledger rows are ordered by day, then by entry time (compareLedgerOrder), so a payment dated today never comes before today's purchase.",
         "Supplier ledger rows and SupplierEntity.pendingPayable are written ONLY through SupplierTransactionOfflineController (addPurchaseTransaction / addPaymentTransaction / addPurchaseReturnCreditTransaction). Never use CustomerTransactionOfflineController for suppliers.",
         "One purchase/invoice document posts one payable increase for the invoice total (invoiceReferenceId). Duplicate posts for the same reference are skipped. Future bulk purchase must post once with the batch/invoice id and bill total \u2014 never per line item.",
         "Supplier Ledger always shows Add payable and Record payment (empty-state CTAs and/or sticky footer). Record payment posting is blocked when pendingPayable <= 0 (toast addPayableFirst); amount cannot exceed pending (PaymentAmountInput.liveClamp + validator + clamp on submit). Payment method is Cash, UPI or Bank (Check/Cheque/CHQ normalize to Bank).",
@@ -7797,6 +7801,7 @@
         }
       ],
       "tests": [
+        "test/regression/return_balance_sync_test.dart",
         "test/regression/supplier_ledger_test.dart"
       ]
     },
@@ -9006,18 +9011,24 @@
       "files": [
         "lib/features/authentication/presentation/pages/login.dart",
         "lib/core/services/active_session_service.dart",
-        "lib/core/services/subscription_service.dart"
+        "lib/core/services/subscription_service.dart",
+        "lib/core/ui/owner_settings_gate.dart",
+        "lib/features/authentication/presentation/widgets/landing_preview.dart"
       ],
       "invariants": [
         "Sign-in never repeats a network step: tenant load and LocalUserDataGuard run once, and the getSubscriptionAccess answer requested right after sign-in is reused through isValidFromPendingAccess (same decision and fallbacks as isSubscriptionValid).",
-        "Independent steps run together: token refresh with the two-step flag; session slot read with the two-step check inside gateLogin; product/unit/GST settings and remembered login with the subscription answer. Report column settings finish in the background.",
-        "Order that must hold: token refresh, session gate, tenant load, data guard, then subscription + product/unit/GST settings, then post-login sync, then navigation. If tenant load or the data guard fails the app does not open.",
-        "The Sign In button keeps its spinner until the next screen opens."
+        "Right after the password is accepted these are asked together: getSubscriptionAccess, the user document, the session slots, the tenant load and the two-step flag. The answers are used in the safe order. Never put one of them behind another again: the database is in the USA, so each extra round trip is felt.",
+        "Order that must hold: two-step flag, session gate, tenant answer, data guard, paid access, navigation. If the tenant load or the data guard fails the app does not open. A refused sign-in or a two-step code page clears the tenant first.",
+        "A paid user document opens the app before the function answers; a later denial shows the subscription screen. Staff use the owner's document.",
+        "A free session slot is claimed in the background in the same transaction as before. When another device took it, this device is signed out. Sign-out waits for the claim. When the two-step flag could not be read the gate checks it itself.",
+        "Post-login sync starts after the function answer and the settings. The dashboard and Billing do not wait for GST, unit and product settings; other pages that use them wait in OwnerSettingsGate (tabs, Quick Actions, side menu reports and GST, notifications), so tax defaults are never wrong.",
+        "From the tap on Sign In LandingPreview covers the form (no shop data, no taps) until the checks open the real screen. After an error the form is back with everything typed.",
+        "Billing is the first screen after sign-in and never waits for the settings: it loads its own GST setting. LoginPage opens the server and database connections before the user signs in, and writes [LoginTime] lines per step."
       ],
       "anchors": [
         {
           "file": "lib/features/authentication/presentation/pages/login.dart",
-          "contains": "isValidFromPendingAccess(earlyAccess)"
+          "contains": ".isValidFromPendingAccess("
         },
         {
           "file": "lib/features/authentication/presentation/pages/login.dart",
@@ -9026,6 +9037,10 @@
         {
           "file": "lib/core/services/active_session_service.dart",
           "contains": "occupied = await occupiedRead;"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "OwnerSettingsGate("
         }
       ],
       "forbidden": [],
@@ -9160,11 +9175,15 @@
       "name": "Forgot password by email code or link",
       "files": [
         "functions/password_reset.js",
+        "functions/email_layout.js",
+        "functions/email_templates/firebase_password_reset.html",
+        "hosting/public/images/email-logo.png",
         "lib/core/services/password_reset_service.dart",
         "lib/features/authentication/presentation/pages/forgot_password_page.dart",
         "lib/features/authentication/presentation/pages/login.dart"
       ],
       "invariants": [
+        "Both reset emails use functions/email_layout.js. firebase_password_reset.html is generated from it and pasted by hand into Firebase Console; it keeps %LINK% and %EMAIL% and loads the logo from hosting. The code email carries the logo inside it and keeps the code in its plain text.",
         "Forgot password on the login page works without being signed in. It never opens ChangePasswordPage, which needs the old password.",
         "The server checks the code: 6 digits, 10 minutes, five attempts, used once, stored only as a salted hash in password_reset_otps, which clients cannot read. A wrong attempt is counted by returning from the transaction, never by throwing inside it.",
         "When the server cannot send a code (functions not published, SMTP not set, Windows) the app falls back to the Firebase reset link. After a timeout it does not send a link as well.",
@@ -9226,6 +9245,57 @@
       ],
       "tests": [
         "test/regression/signup_phone_login_test.dart"
+      ]
+    },
+    {
+      "id": "typed-text-case",
+      "name": "Capital letters while typing, and empty description fields",
+      "files": [
+        "lib/core/utils/app_text_case.dart",
+        "lib/features/authentication/presentation/pages/signup.dart",
+        "lib/features/authentication/presentation/widgets/auth_form.dart",
+        "lib/features/billing/presentation/pages/bill_settings_page.dart",
+        "lib/features/billing/presentation/pages/billing_page.dart",
+        "lib/features/company/presentation/pages/enhanced_company_page.dart",
+        "lib/features/customer/presentation/pages/customer_details_page.dart",
+        "lib/features/customer/presentation/pages/customer_transactions_page.dart",
+        "lib/features/customer/presentation/pages/enhanced_customer_page.dart",
+        "lib/features/dashboard/presentation/pages/profile_page.dart",
+        "lib/features/employee/presentation/pages/employees_page.dart",
+        "lib/features/event_order/presentation/pages/event_order_custom_columns_page.dart",
+        "lib/features/event_order/presentation/pages/event_order_list_page.dart",
+        "lib/features/event_order/presentation/pages/event_order_screen.dart",
+        "lib/features/event_order/presentation/widgets/quick_add_order_sheets.dart",
+        "lib/features/expense/presentation/pages/expenses_page.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_product_page.dart",
+        "lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart",
+        "lib/features/inventory_management/presentation/pages/invoice_scanner_page.dart",
+        "lib/features/inventory_management/presentation/pages/product_settings_page.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+        "lib/features/inventory_management/presentation/widgets/quick_add_party_sheet.dart",
+        "lib/features/quotation/presentation/pages/quotation_screen.dart",
+        "lib/features/shop/presentation/pages/shop_details_page.dart",
+        "lib/features/supplier/presentation/pages/enhanced_supplier_page.dart",
+        "lib/features/supplier/presentation/pages/supplier_transactions_page.dart"
+      ],
+      "invariants": [
+        "Names, addresses and titles get a capital first letter in every word while typing; notes and descriptions at the start of each sentence. Only first letters change, so GST and LED stay as typed. Units after a number (5 kg) stay small.",
+        "Only typing in a form changes text. Saved records, imports, sync and automatic ledger descriptions are never changed.",
+        "Email, password, OTP, UPI ID, IFSC, GST, codes, barcode, batch, reference numbers, units and search have no capital letter rule.",
+        "Description and notes fields start empty with no sample text. Clearing description, location, notes or address of a saved order or quotation saves it empty."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/utils/app_text_case.dart",
+          "contains": "static List<TextInputFormatter> formatters("
+        },
+        {
+          "file": "lib/features/authentication/presentation/widgets/auth_form.dart",
+          "contains": "AppTextCase.formatters(textCapitalization)"
+        }
+      ],
+      "tests": [
+        "test/regression/text_case_test.dart"
       ]
     }
   ]

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'dart:ui';
 import '../../../../core/services/product_settings_service.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
@@ -462,6 +463,10 @@ class _ProductSettingsPageState extends State<ProductSettingsPage> {
                   // Column Name
                   TextField(
                     controller: nameController,
+                    textCapitalization: TextCapitalization.words,
+                    inputFormatters: AppTextCase.formatters(
+                      TextCapitalization.words,
+                    ),
                     decoration: InputDecoration(
                       labelText: 'Column Name *',
                       hintText: 'e.g., Warranty, Color, Size',

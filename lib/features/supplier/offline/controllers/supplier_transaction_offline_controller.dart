@@ -49,7 +49,11 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
     final ref = invoiceReferenceId.trim();
     if (ref.isEmpty) return null;
 
-    final existingRefs = await _purchaseReferenceIdsForSupplier(supplierId);
+    final now = DateTime.now();
+    final existingRefs = await _purchaseReferenceIdsForSupplier(
+      supplierId,
+      postedAt: transactionDate ?? now,
+    );
     if (!SupplierLedgerMath.shouldPostPurchase(
       existingPurchaseReferenceIds: existingRefs,
       invoiceReferenceId: ref,
@@ -63,7 +67,6 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
     final supplier = await _getSupplierByIdOrServerId(supplierId);
     final current = supplier?.pendingPayable ?? 0.0;
     final newPending = SupplierLedgerMath.afterPurchase(current, amount);
-    final now = DateTime.now();
 
     final transaction = SupplierTransactionEntity.purchase(
       supplierId: supplierId,
@@ -221,8 +224,21 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
       if (tx.syncStatus == SupplierTransactionSyncStatus.deleted) return false;
       return aliases.contains(tx.supplierId) || tx.supplierId == supplierId;
     }).toList();
-    rows.sort((a, b) => b.transactionDate.compareTo(a.transactionDate));
+    rows.sort((a, b) => _inLedgerOrder(b, a));
     return rows;
+  }
+
+  static int _inLedgerOrder(
+    SupplierTransactionEntity a,
+    SupplierTransactionEntity b,
+  ) {
+    final c = SupplierLedgerMath.compareLedgerOrder(
+      dateA: a.transactionDate,
+      createdA: a.createdAt,
+      dateB: b.transactionDate,
+      createdB: b.createdAt,
+    );
+    return c != 0 ? c : a.id.compareTo(b.id);
   }
 
   Future<double> getPendingPayable(String supplierId) async {
@@ -247,11 +263,7 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
       if (tx.syncStatus == SupplierTransactionSyncStatus.deleted) return false;
       return aliases.contains(tx.supplierId) || tx.supplierId == supplierId;
     }).toList();
-    rows.sort((a, b) {
-      final c = a.transactionDate.compareTo(b.transactionDate);
-      if (c != 0) return c;
-      return a.id.compareTo(b.id);
-    });
+    rows.sort(_inLedgerOrder);
 
     var pending = 0.0;
     var wroteRow = false;
@@ -478,7 +490,15 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
     return null;
   }
 
-  Future<Set<String>> _purchaseReferenceIdsForSupplier(String supplierId) async {
+  /// References of purchases that are already on this supplier's ledger.
+  ///
+  /// A number like local_5 counts only when it was posted at [postedAt]: after
+  /// a new sign-in the phone starts counting again, and an old local_5 made
+  /// the ledger skip a new purchase. Paying it then went below zero.
+  Future<Set<String>> _purchaseReferenceIdsForSupplier(
+    String supplierId, {
+    required DateTime postedAt,
+  }) async {
     final aliases = await _aliasesForSupplierKey(supplierId);
     final refs = <String>{};
     for (final tx in await _db.loadSupplierTransactions()) {
@@ -490,7 +510,14 @@ class SupplierTransactionOfflineController extends ChangeNotifier {
         continue;
       }
       final ref = tx.referenceId;
-      if (ref != null && ref.isNotEmpty) refs.add(ref);
+      if (ref == null || ref.isEmpty) continue;
+      if (SupplierLedgerMath.isSamePurchasePost(
+        referenceId: ref,
+        existingPostedAt: tx.transactionDate,
+        postedAt: postedAt,
+      )) {
+        refs.add(ref);
+      }
     }
     return refs;
   }

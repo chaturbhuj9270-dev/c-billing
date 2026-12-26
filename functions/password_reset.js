@@ -8,6 +8,7 @@
 const crypto = require("crypto");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { Timestamp } = require("firebase-admin/firestore");
+const { codeEmail } = require("./email_layout");
 
 const REGION = "asia-south1";
 const MINUTE = 60 * 1000;
@@ -24,18 +25,36 @@ const TEXTS = {
     intro: "आपका C-Billing पासवर्ड रीसेट कोड है:",
     note: "यह 10 मिनट तक मान्य है। इसे किसी को न बताएँ।",
     ignore: "अगर आपने यह नहीं माँगा, तो इस ईमेल को अनदेखा करें। आपका पासवर्ड नहीं बदला है।",
+    lang: "hi",
+    title: "पासवर्ड रीसेट करें",
+    lead: "आपके C-Billing खाते का पासवर्ड रीसेट करने का अनुरोध मिला है। नया पासवर्ड चुनने के लिए यह कोड ऐप में डालें।",
+    codeLabel: "आपका कोड",
+    ignoreTitle: "आपने यह नहीं माँगा?",
+    footer: "C-Billing का स्वचालित संदेश। कृपया जवाब न दें।",
   },
   Marathi: {
     subject: "C-Billing पासवर्ड रीसेट कोड",
     intro: "तुमचा C-Billing पासवर्ड रीसेट कोड आहे:",
     note: "तो 10 मिनिटे वैध आहे. तो कोणालाही सांगू नका.",
     ignore: "तुम्ही ही विनंती केली नसेल तर या ईमेलकडे दुर्लक्ष करा. तुमचा पासवर्ड बदललेला नाही.",
+    lang: "mr",
+    title: "पासवर्ड रीसेट करा",
+    lead: "तुमच्या C-Billing खात्याचा पासवर्ड रीसेट करण्याची विनंती मिळाली आहे. नवीन पासवर्ड निवडण्यासाठी हा कोड ॲपमध्ये टाका.",
+    codeLabel: "तुमचा कोड",
+    ignoreTitle: "तुम्ही ही विनंती केली नाही?",
+    footer: "C-Billing कडून स्वयंचलित संदेश. कृपया उत्तर देऊ नका.",
   },
   English: {
     subject: "C-Billing password reset code",
     intro: "Your C-Billing password reset code is:",
     note: "It is valid for 10 minutes. Do not share it with anyone.",
     ignore: "If you did not ask for this, ignore this email. Your password has not changed.",
+    lang: "en",
+    title: "Reset your password",
+    lead: "We got a request to reset the password for your C-Billing account. Enter this code in the app to choose a new one.",
+    codeLabel: "Your code",
+    ignoreTitle: "Didn’t ask for this?",
+    footer: "Automated message from C-Billing. Please don’t reply.",
   },
 };
 
@@ -44,10 +63,7 @@ function buildEmail(code, language) {
   return {
     subject: t.subject,
     text: `${t.intro} ${code}\n\n${t.note}\n${t.ignore}`,
-    html:
-      `<p>${t.intro}</p>` +
-      `<p style="font-size:28px;font-weight:700;letter-spacing:4px;">${code}</p>` +
-      `<p>${t.note}</p><p>${t.ignore}</p>`,
+    ...codeEmail(code, t),
   };
 }
 
@@ -65,7 +81,7 @@ function readEmail(raw) {
 }
 
 /**
- * [sendMail] sends { to, subject, text, html }; [mailReady] tells whether
+ * [sendMail] sends { to, subject, text, html, attachments }; [mailReady] tells whether
  * email sending is set up.
  */
 function createService({ db, auth, sendMail, mailReady }) {
@@ -190,4 +206,4 @@ function createFunctions(deps) {
   };
 }
 
-module.exports = { createFunctions, createService };
+module.exports = { buildEmail, createFunctions, createService };

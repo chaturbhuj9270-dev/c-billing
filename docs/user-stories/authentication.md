@@ -9,7 +9,8 @@ As a shop owner or employee, I want to sign in with my email and password, so th
 
 Acceptance criteria:
 - Success: Given a verified account without two-step verification, a free device slot and paid access, when I tap Sign In, then the message "Login successful" with "Welcome Back, <name>" appears and the app shell opens in place of the login page.
-- Success (progress): Given sign-in is running, when I look at the Sign In button, then it is disabled and shows a spinner until the next screen opens. It stops only for an error, or while the device limit sheet is shown.
+- Success (progress): Given I tapped Sign In and both fields are filled in correctly, then the shape of the first screen with "Opening your shop…" covers the login page at once, until the next screen opens. It shows no shop data, and nothing on it can be tapped.
+- Success (progress ends): Given an error, or the device limit sheet, then the login page is shown again with everything I typed.
 - Validation: Given the email or the password is empty, when I tap Sign In, then the warning "Enter email/phone and password" appears and no request is sent.
 - Validation: Given a text without "@" that is not a contact number either, when I tap Sign In, then the warning "Enter a valid email address or 10-digit contact number" appears and no request is sent.
 - Validation: Given my email is not verified, when I sign in, then "Please verify your email before continuing." appears and the email verification page opens.
@@ -22,14 +23,20 @@ Business rules:
 - The field is called "Email or contact number". Signing in with a number is described in US-AUTH-010.
 - Spaces around the email are removed. The password is used exactly as typed.
 - The profile is read again from the server only when the email is still marked as unverified.
-- Steps before the app opens, in this order: refresh the login token, check the device limit, load the account (owner or employee), remove another account's offline data, then confirm paid access and load shop settings, then start sync.
+- After the password is accepted, the app asks the server for the two-step setting, the device list, the account (owner or employee), the paid access and the user's account record at the same time.
+- The answers are used in this order before the app opens: two-step setting, device limit, account, removing another account's offline data, paid access. If the device limit refuses or a login code is needed, the loaded account is cleared again.
+- The login page opens the connections to the server while the user is still typing. No answer of this step is used.
+- "Remember me" is saved in the background.
+- The app opens without waiting for the shop settings (US-AUTH-004), for the sync, or for taking a free device slot (US-AUTH-002).
+- The login token is refreshed only when the email was marked as unverified at first.
+- Signing in through the login code page or the email verification page does not use these faster steps.
 - The name in the welcome message is the display name; if it is empty, the email; then the phone number; then "user".
 - Error messages show the first line only, up to 160 characters.
 - A 2-hour session timer starts after the account is loaded (see Q-001).
 
-Source: `lib/features/authentication/presentation/pages/login.dart` (`_LoginPageV2State._submit`, `_refreshIdToken`, `_enterApp`), `lib/core/access/access_control_service.dart` (`AccessControlService.loadForCurrentUser`), `lib/core/services/local_user_data_guard.dart` (`LocalUserDataGuard.ensureBoundToCurrentUser`), `lib/core/services/session_manager.dart` (`SessionManager`), `lib/core/ui/glassy_toast_style.dart` (`GlassyToastStyle.userFacingMessage`)
+Source: `lib/features/authentication/presentation/pages/login.dart` (`_LoginPageV2State._submit`, `_refreshIdToken`, `_enterApp`), `lib/core/access/access_control_service.dart` (`AccessControlService.loadForCurrentUser`), `lib/core/services/local_user_data_guard.dart` (`LocalUserDataGuard.ensureBoundToCurrentUser`), `lib/core/services/session_manager.dart` (`SessionManager`), `lib/core/ui/glassy_toast_style.dart` (`GlassyToastStyle.userFacingMessage`), `lib/features/authentication/presentation/widgets/landing_preview.dart` (`LandingPreview`)
 
-Inventory IDs: INV-AUTH-001, INV-AUTH-002, INV-AUTH-003, INV-AUTH-004, INV-AUTH-005, INV-AUTH-006, INV-AUTH-007, INV-AUTH-008, INV-AUTH-009
+Inventory IDs: INV-AUTH-001, INV-AUTH-002, INV-AUTH-003, INV-AUTH-004, INV-AUTH-005, INV-AUTH-006, INV-AUTH-007, INV-AUTH-008, INV-AUTH-009, INV-AUTH-053, INV-AUTH-054
 
 ### US-AUTH-002: Limit an account to two devices at sign-in
 Status: Implemented
@@ -37,26 +44,30 @@ Status: Implemented
 As a shop owner or employee, I want my account to be active on at most two devices, so that I stay in control of where it is used.
 
 Acceptance criteria:
-- Success: Given fewer than two other devices are signed in, or this device already has a slot, when I sign in, then this device takes or refreshes its slot and sign-in continues.
+- Success: Given fewer than two other devices are signed in, or this device already has a slot, when I sign in, then sign-in continues at once. The slot is taken or refreshed in the background.
+- Errors (late): Given another device took the last free slot in that moment, when the background step finds out, then this device is logged out, also when the app is already open. No reason is shown.
+- Errors (no connection, late): Given the free slot cannot be taken after 3 tries, for example without internet, then the app stays open. The next start or sign-in checks the limit again.
 - Validation: Given two other devices are signed in, when I sign in, then a sheet titled "You're signed in on two devices" lists both, and I can continue only after choosing the one to sign out.
 - Success (replace): Given that sheet is open, when I choose a device and confirm, then this device takes its place and sign-in continues.
 - Errors: Given that sheet is open, when I cancel, then I am signed out and stay on the login page.
 - Errors: Given the device list cannot be read from the server, when I sign in, then sign-in continues only if this device had a slot for this account before; otherwise "Unable to verify device session. Check your internet connection and try again." appears and I am signed out.
 - Errors: Given this device had a slot and it was given to another device, when I sign in, then "This device was signed out because the account is already active on two other devices." appears and I am signed out.
-- Empty states: Given no device is registered yet, when I sign in, then this device takes the first slot.
+- Empty states: Given no device is registered yet, when I sign in, then this device takes the first slot, in the background.
 - Permissions: Given I am signed in, then I can read and change only my own account's device list.
 
 Business rules:
 - The limit is 2 devices per login account; owners and employees each have their own list.
 - With two-step verification on, a slot is taken only after a login code was accepted within the last 15 minutes.
-- The device list and the two-step check are read at the same time. No slot is taken until both have answered.
+- The device list and the two-step check are read at the same time. No slot is taken until both have answered. If the two-step setting gave no answer, it is read once more before the slot is taken.
 - The device list must come from the server and has 10 seconds to answer.
 - A slot is taken in one database transaction, so two devices cannot both take the last slot.
 - When this device already has a slot, only its sign-in time is updated. This happens in the background, does not delay the user, and never takes back a slot that was lost in the meantime.
+- Logging out waits up to 5 seconds for a slot that is still being taken, so that it is given back.
+- Only sign-in with a password takes a free slot in the background. The start of the app waits for it.
 
-Source: `lib/core/services/active_session_service.dart` (`ActiveSessionService.gateLogin`, `_refreshOwnSlot`, `claimReplacingOtherDevice`), `lib/core/services/active_session_policy.dart` (`ActiveSessionPolicy`), `lib/core/services/login_verified_policy.dart` (`LoginVerifiedPolicy`), `lib/core/ui/active_session_prompts.dart` (`ActiveSessionPrompts.handleGateFailure`), `firestore.rules` (`/users/{userId}/session`)
+Source: `lib/core/services/active_session_service.dart` (`ActiveSessionService.gateLogin`, `readSlots`, `_claimFreeSlot`, `_refreshOwnSlot`, `claimReplacingOtherDevice`, `clearIfOwned`), `lib/features/authentication/presentation/pages/login.dart` (`_LoginPageV2State._signOutLate`), `lib/core/services/active_session_policy.dart` (`ActiveSessionPolicy`), `lib/core/services/login_verified_policy.dart` (`LoginVerifiedPolicy`), `lib/core/ui/active_session_prompts.dart` (`ActiveSessionPrompts.handleGateFailure`), `firestore.rules` (`/users/{userId}/session`)
 
-Inventory IDs: INV-AUTH-010, INV-AUTH-011, INV-AUTH-012, INV-AUTH-013, INV-AUTH-014
+Inventory IDs: INV-AUTH-010, INV-AUTH-011, INV-AUTH-012, INV-AUTH-013, INV-AUTH-014, INV-AUTH-051
 
 ### US-AUTH-003: Ask for a login code when two-step verification is on
 Status: Implemented
@@ -68,37 +79,42 @@ Acceptance criteria:
 - Validation: None in code (the code itself is checked on the login code page, which is not described yet).
 - Errors: Given the code cannot be sent, when I sign in, then the server's message is shown and I stay on the login page.
 - Empty states: None in code.
-- Permissions: Given two-step verification is on, when only my password was accepted, then no device slot is taken, paid access is not requested, and no shop data is loaded.
+- Permissions: Given two-step verification is on, when only my password was accepted, then no device slot is taken and no shop data is loaded. The account and the paid access are already asked for, but the account is cleared again before the login code page opens.
 
 Business rules:
 - Sending the code has 15 seconds to succeed.
 - Reading the two-step setting has 3 seconds. If it fails, sign-in treats two-step verification as off (see Q-002).
 
-Source: `lib/features/authentication/presentation/pages/login.dart` (`_LoginPageV2State._submit`), `lib/core/services/two_step_verification_service.dart` (`TwoStepVerificationService.isEnabledForUid`, `sendLoginOtp`), `functions/index.js` (`sendLoginOtp`)
+Source: `lib/features/authentication/presentation/pages/login.dart` (`_LoginPageV2State._submit`), `lib/core/services/two_step_verification_service.dart` (`TwoStepVerificationService.readEnabled`, `isEnabledForUid`, `sendLoginOtp`), `functions/index.js` (`sendLoginOtp`)
 
 Inventory IDs: INV-AUTH-015, INV-AUTH-016
 
 ### US-AUTH-004: Load shop settings during sign-in
 Status: Implemented
 
-As a shop owner or employee, I want my shop's settings to be ready when the app opens, so that my first bill or purchase uses the right units and tax defaults.
+As a shop owner or employee, I want my shop's settings to be loaded before I use a page that needs them, so that my first bill or purchase uses the right units and tax defaults.
 
 Acceptance criteria:
-- Success: Given sign-in was accepted, when the app opens, then product columns, units and GST defaults have been loaded from the server.
+- Success: Given sign-in was accepted, when the app opens, then the first screen is shown without waiting for product columns, units and GST defaults. For a user with the Billing module this is Billing.
+- Success (Billing and Dashboard): Given these settings are still loading, when I open Billing or the Dashboard from the bar, then there is no loader. Billing loads its GST setting itself.
+- Success (other pages): Given these settings are still loading, when I open any other page from the bottom bar, a page from Quick Actions, Business Reports or GST from the side menu, or any other section on web and desktop, then a loader is shown until they are loaded. After that pages open without this loader.
+- Success (phone, other side menu pages): Given these settings are still loading, when I open My Profile, Shop Details, Expenses, Employees, the password or two-step page, Notifications, the QR display or a legal text from the side menu on a phone, then it opens at once. These pages do not use the settings.
 - Success (reports): Given sign-in was accepted, when the app opens, then purchase, bill and stock report column settings may still be loading, and finish in the background.
 - Validation: None in code.
-- Errors: Given these settings are not loaded within 6 seconds, or loading fails, when sign-in continues, then the app opens anyway and unfinished loading continues in the background.
+- Errors: Given these settings are not loaded within 6 seconds, or loading fails, when I wait at the loader, then the page opens anyway and unfinished loading continues in the background.
 - Empty states: Given the shop has no saved GST settings on the server, then the settings saved on this device are used; if there are none, the built-in defaults are used.
 - Permissions: Given I am an employee, then the shop owner's settings are loaded.
 
 Business rules:
-- Settings load at the same time as the paid access check, so they do not add their own waiting time.
+- Loading starts after the account is loaded and another account's offline data is removed, at the same time as the paid access check.
+- An employee without the Billing module starts on the first page they may use. If that is not the Dashboard, the loader can appear on it.
+- The loader is also used for the full-page view of Billing, Stock and Purchase, for Bill Settings and Purchase Settings in the web and desktop header, and for the page opened from a notification.
 - Report columns load after product columns, because reports include the shop's custom product columns.
-- Data sync starts after these settings and does not delay opening the app.
+- Data sync starts after the server function for paid access has answered or given up and after these settings, and does not delay opening the app.
 
-Source: `lib/features/authentication/presentation/pages/login.dart` (`_LoginPageV2State._hydrateOwnerSettings`, `_enterApp`), `lib/core/services/product_settings_service.dart`, `lib/core/services/unit_catalog_service.dart`, `lib/core/services/gst_settings_service.dart` (`reload` in each), `lib/core/services/sync_bootstrap.dart` (`SyncBootstrap.startAfterLogin`)
+Source: `lib/features/authentication/presentation/pages/login.dart` (`_LoginPageV2State._hydrateOwnerSettings`, `_enterApp`), `lib/core/services/product_settings_service.dart`, `lib/core/services/unit_catalog_service.dart`, `lib/core/services/gst_settings_service.dart` (`reload` in each), `lib/core/ui/owner_settings_gate.dart` (`OwnerSettingsGate`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_OptimizedDashboardViewState`), `lib/common_widgets/quick_actions_overlay.dart` (`buildQuickActionItems`), `lib/features/dashboard/presentation/pages/flyout_menu.dart` (`_FlyoutMenuState._navigateToPage`), `lib/core/services/sync_bootstrap.dart` (`SyncBootstrap.startAfterLogin`)
 
-Inventory IDs: INV-AUTH-017, INV-AUTH-018, INV-AUTH-019, INV-AUTH-020
+Inventory IDs: INV-AUTH-017, INV-AUTH-018, INV-AUTH-019, INV-AUTH-020, INV-AUTH-052
 
 ### US-AUTH-005: Open the app quickly when I am already signed in
 Status: Implemented
@@ -180,6 +196,7 @@ As a shop owner or employee who forgot the password, I want to set a new one wit
 Acceptance criteria:
 - Success (open): Given the login page, when I tap "Forgot password?", then a page opens with the email I typed on the login page already filled in. A contact number is not taken over, because the reset is by email.
 - Success (code): Given a valid email address, when I tap "Send code", then the step "Set a new password" opens and says that a 6-digit code was sent if this email has an account.
+- Success (email): Given a code was sent, when I open the email, then I see the C-Billing logo, "Reset your password", a green card with "Your code" and the 6 digits, "It is valid for 10 minutes. Do not share it with anyone.", help below "Didn’t ask for this?" and a line asking not to reply.
 - Success (reset): Given the right code and a new password that I typed twice, when I tap "Reset password", then "Password changed. Sign in with the new password." appears. The login page is shown with my email filled in and an empty password. I am not signed in yet.
 - Success (send again): Given the code step, when 60 seconds have passed, then I can tap "Send again". Until then "Resend in <seconds> s" is shown.
 - Success (wrong address): Given the code step, when I tap "Change" beside my email, then I can correct it and ask for a new code.
@@ -198,14 +215,14 @@ Business rules:
 - The server keeps only a scrambled form of the code. No app user can read it.
 - The new password can have at most 128 characters.
 - After a reset the email counts as verified, and the server ends the sign-ins on all devices (see Q-084). If "Remember me" is on for this email on this device, the remembered password is replaced.
-- The email with the code is in English, Hindi or Marathi, like the app.
+- The email with the code is in English, Hindi or Marathi, like the app. The logo is part of the email, so it is not loaded from the internet. A mail app that shows only plain text gets the code, the 10 minutes and the help without the design.
 - The next sign-in is a normal one, with the device limit, two-step verification and paid access checks. Shop data, bills and ledger are not touched.
 - There is no code by SMS.
 - It works only after both server functions are published and email sending is set up on the server. Until then every user gets the link (US-AUTH-009).
 
-Source: `lib/features/authentication/presentation/pages/login.dart` (`_LoginPageV2State._openForgotPassword`), `lib/features/authentication/presentation/pages/forgot_password_page.dart` (`_ForgotPasswordPageState._send`, `_reset`, `_buildCodeStep`), `lib/core/services/password_reset_service.dart` (`PasswordResetService.request`, `confirm`, `updateRemembered`), `functions/password_reset.js` (`createService`: `request`, `confirm`), `functions/index.js`, `firestore.rules`
+Source: `lib/features/authentication/presentation/pages/login.dart` (`_LoginPageV2State._openForgotPassword`), `lib/features/authentication/presentation/pages/forgot_password_page.dart` (`_ForgotPasswordPageState._send`, `_reset`, `_buildCodeStep`), `lib/core/services/password_reset_service.dart` (`PasswordResetService.request`, `confirm`, `updateRemembered`), `functions/password_reset.js` (`createService`: `request`, `confirm`), `functions/email_layout.js` (`codeEmail`, `layout`), `functions/email_templates/logo.png`, `functions/index.js`, `firestore.rules`
 
-Inventory IDs: INV-AUTH-027, INV-AUTH-028, INV-AUTH-029, INV-AUTH-030, INV-AUTH-031, INV-AUTH-032, INV-AUTH-033, INV-AUTH-034, INV-AUTH-035, INV-AUTH-036, INV-AUTH-037
+Inventory IDs: INV-AUTH-027, INV-AUTH-028, INV-AUTH-029, INV-AUTH-030, INV-AUTH-031, INV-AUTH-032, INV-AUTH-033, INV-AUTH-034, INV-AUTH-035, INV-AUTH-036, INV-AUTH-037, INV-AUTH-049
 
 ### US-AUTH-009: Reset a forgotten password with a link from my email
 Status: Implemented
@@ -225,12 +242,14 @@ Acceptance criteria:
 
 Business rules:
 - The link is used when the server functions are not published, when email sending is not set up or fails, and on devices where the functions cannot be called, such as Windows.
-- The email with the link and the page behind it come from Firebase, not from the app. The language is asked for in English, Hindi or Marathi.
+- The email with the link and the page behind it come from Firebase, not from the app. The app asks for English, Hindi or Marathi.
+- For this email the project has a ready text in the same design as the email with the code: the email address of the account, a button "Choose a new password", the link to copy, "This link works once and expires soon." and help. It is only in English (see Q-091). Its logo is loaded from the website.
+- This text is not used by itself. It has to be pasted into the Firebase Console by hand, again after each change, and the logo has to be on the website. Until then the email looks as set in Firebase.
 - The app does not learn that the password was changed. A password kept by "Remember me" stays the old one until the next sign-in.
 
-Source: `lib/core/services/password_reset_service.dart` (`PasswordResetService.request`, `sendLink`, `sendFirebaseLink`), `lib/features/authentication/presentation/pages/forgot_password_page.dart` (`_ForgotPasswordPageState._sendLink`, `_buildLinkStep`)
+Source: `lib/core/services/password_reset_service.dart` (`PasswordResetService.request`, `sendLink`, `sendFirebaseLink`), `lib/features/authentication/presentation/pages/forgot_password_page.dart` (`_ForgotPasswordPageState._sendLink`, `_buildLinkStep`), `functions/email_layout.js` (`firebaseResetTemplate`), `functions/email_templates/firebase_password_reset.html`, `hosting/public/images/email-logo.png`
 
-Inventory IDs: INV-AUTH-038, INV-AUTH-039
+Inventory IDs: INV-AUTH-038, INV-AUTH-039, INV-AUTH-050
 
 ### US-AUTH-010: Sign in with my contact number
 Status: Implemented
@@ -281,7 +300,7 @@ Acceptance criteria:
 - Permissions: None in code. Everybody can sign up.
 
 Business rules:
-- Middle name, last name and address are optional.
+- Middle name, last name and address are optional. Names and address get capital letters while typing (US-CORE-010).
 - The contact number can be typed as in US-AUTH-010 and is saved as 10 digits. It is not checked if another account has it.
 - While the account is being made, the button shows a spinner, and tapping again or going back does nothing.
 - If saving the details takes more than 20 seconds, the page goes on to email verification, and the details are sent when the network is back.

@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import '../../../../core/services/event_order_settings_service.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_tab_bar.dart';
@@ -552,6 +553,10 @@ class _EventOrderCustomColumnsPageState
                   // Column Name
                   TextField(
                     controller: nameController,
+                    textCapitalization: TextCapitalization.words,
+                    inputFormatters: AppTextCase.formatters(
+                      TextCapitalization.words,
+                    ),
                     decoration: InputDecoration(
                       labelText: 'Column Name *',
                       hintText: 'e.g., Venue, Decoration Theme',

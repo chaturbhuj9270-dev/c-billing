@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
@@ -1102,6 +1103,10 @@ class _BillingPageState extends State<BillingPage> {
                 if (phoneNumber.isNotEmpty) const SizedBox(height: 20),
                 TextFormField(
                   controller: firstNameController,
+                  textCapitalization: TextCapitalization.words,
+                  inputFormatters: AppTextCase.formatters(
+                    TextCapitalization.words,
+                  ),
                   autofocus: true,
                   decoration: InputDecoration(
                     labelText: '${_localizations.firstName} *',
@@ -1127,6 +1132,10 @@ class _BillingPageState extends State<BillingPage> {
                 SizedBox(height: 16),
                 TextFormField(
                   controller: lastNameController,
+                  textCapitalization: TextCapitalization.words,
+                  inputFormatters: AppTextCase.formatters(
+                    TextCapitalization.words,
+                  ),
                   decoration: InputDecoration(
                     labelText: '${_localizations.lastName} *',
                     prefixIcon: Icon(Icons.person_outline),
@@ -3333,6 +3342,10 @@ class _BillingPageState extends State<BillingPage> {
             const SizedBox(height: 10),
             TextField(
               controller: _patientNameController,
+              textCapitalization: TextCapitalization.words,
+              inputFormatters: AppTextCase.formatters(
+                TextCapitalization.words,
+              ),
               decoration: deco(_localizations.patientName),
               style: AppTextStyle(
                 fontFamily: 'Poppins',
@@ -3342,6 +3355,10 @@ class _BillingPageState extends State<BillingPage> {
             const SizedBox(height: 10),
             TextField(
               controller: _doctorNameController,
+              textCapitalization: TextCapitalization.words,
+              inputFormatters: AppTextCase.formatters(
+                TextCapitalization.words,
+              ),
               decoration: deco(_localizations.doctorName),
               style: AppTextStyle(
                 fontFamily: 'Poppins',
@@ -4406,6 +4423,7 @@ class _BillingPageState extends State<BillingPage> {
             Expanded(
               child: _buildInputField(
                 controller: _customerNameController,
+                textCapitalization: TextCapitalization.words,
                 label: _localizations.name,
                 icon: Icons.person_outline_rounded,
               ),
@@ -4520,6 +4538,7 @@ class _BillingPageState extends State<BillingPage> {
     required IconData icon,
     TextInputType keyboardType = TextInputType.text,
     Widget? suffixIcon,
+    TextCapitalization textCapitalization = TextCapitalization.none,
   }) {
     final isPhone = keyboardType == TextInputType.phone;
     return Container(
@@ -4532,6 +4551,7 @@ class _BillingPageState extends State<BillingPage> {
       ),
       child: TextField(
         controller: controller,
+        textCapitalization: textCapitalization,
         keyboardType: keyboardType,
         textAlign: TextAlign.center,
         textAlignVertical: TextAlignVertical.center,
@@ -4541,7 +4561,7 @@ class _BillingPageState extends State<BillingPage> {
                 FilteringTextInputFormatter.digitsOnly,
                 LengthLimitingTextInputFormatter(10),
               ]
-            : null,
+            : AppTextCase.formatters(textCapitalization),
         style: AppTextStyle(
           fontFamily: 'Poppins',
           fontSize: 14,
@@ -6662,6 +6682,10 @@ class _BillingPageState extends State<BillingPage> {
                           flex: 3,
                           child: TextField(
                             controller: draft.labelController,
+                            textCapitalization: TextCapitalization.words,
+                            inputFormatters: AppTextCase.formatters(
+                              TextCapitalization.words,
+                            ),
                             style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 13,
@@ -9549,11 +9573,13 @@ class _AddServiceChargePageState extends State<_AddServiceChargePage> {
                     const SizedBox(height: 20),
                     TextFormField(
                       controller: _descController,
-                      textCapitalization: TextCapitalization.sentences,
+                      textCapitalization: TextCapitalization.words,
+                      inputFormatters: AppTextCase.formatters(
+                        TextCapitalization.words,
+                      ),
                       autofocus: true,
                       decoration: InputDecoration(
                         labelText: 'Service Description',
-                        hintText: 'e.g. Labour, Delivery, Installation',
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),

@@ -11,6 +11,7 @@ import 'package:c_billing/features/billing/domain/entities/bill.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_item.dart';
 import 'package:c_billing/features/billing/domain/utils/return_settlement.dart';
 import 'package:c_billing/features/customer/data/services/customer_transaction_sync_service.dart';
+import 'package:c_billing/features/customer/offline/controllers/customer_transaction_offline_controller.dart';
 import 'package:c_billing/features/product/data/services/product_sync_service.dart';
 import 'package:c_billing/features/shop/data/repositories/shop_repository.dart';
 import 'package:c_billing/common_widgets/printer_selection_widget.dart';
@@ -85,6 +86,30 @@ class _ReturnBillPageState extends State<ReturnBillPage>
       _currentBill = widget.initialBill;
       _searchController.text = widget.initialBill!.billNumber;
       _initializeReturnQuantities(widget.initialBill!);
+      unawaited(_matchBillWithLedger());
+    }
+  }
+
+  /// Takes what the customer paid from the ledger, so the refund shown here is
+  /// the same one that is recorded.
+  Future<void> _matchBillWithLedger() async {
+    final bill = _currentBill;
+    if (bill == null) return;
+    try {
+      final local = await _resolveLocalBill(bill);
+      final customerId = local?.customerId?.trim() ?? '';
+      if (local == null || customerId.isEmpty) return;
+      await CustomerTransactionOfflineController.instance
+          .reconcileBillBalancesFromLedger(customerId);
+      final checked = await BillOfflineController.instance.getBillById(
+        local.id,
+      );
+      // Another bill was opened, or this one is being returned already.
+      if (!mounted || checked == null || _isProcessing) return;
+      if (!identical(_currentBill, bill)) return;
+      setState(() => _currentBill = Bill.fromBillEntity(checked));
+    } catch (e) {
+      debugPrint('[ReturnBill] Ledger check failed: $e');
     }
   }
 
@@ -166,6 +191,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
             _errorMessage = _localizations.billNotFound;
           }
         });
+        unawaited(_matchBillWithLedger());
       }
     } catch (e) {
       if (mounted) {

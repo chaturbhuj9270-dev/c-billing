@@ -5,6 +5,7 @@ import 'package:c_billing/core/utils/payment_amount_input.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:intl/intl.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
 import '../../offline/controllers/customer_offline_controller.dart';
@@ -12,6 +13,7 @@ import '../../../billing/offline/controllers/bill_offline_controller.dart';
 import '../../../billing/offline/entities/bill_entity.dart';
 import '../../offline/controllers/customer_transaction_offline_controller.dart';
 import '../../offline/entities/customer_transaction_entity.dart';
+import '../../offline/utils/bill_ledger_links.dart';
 import '../../data/services/customer_sync_service.dart';
 import '../../data/services/customer_transaction_sync_service.dart';
 import '../../../billing/data/services/bill_sync_service.dart';
@@ -317,14 +319,17 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
           if (int.tryParse(widget.customerLocalId) != null)
             'local_${widget.customerLocalId}',
         }..removeWhere((id) => id.isEmpty);
-        for (final id in billIds) {
-          for (final bill in await BillOfflineController.instance
-              .getBillsByCustomerId(id)) {
-            if (bill.serverId != null && bill.serverId!.isNotEmpty) {
-              billsByRef[bill.serverId!] = bill;
-            }
-            billsByRef['local_${bill.id}'] = bill;
-          }
+        final customerBills = await BillOfflineController.instance
+            .getBillsByCustomerIds(billIds);
+        final links = BillLedgerLinks(
+          bills: customerBills,
+          rows: _selectedFilter == TransactionDateFilter.all
+              ? transactions
+              : await controller.getTransactionsByCustomerId(customerId),
+        );
+        for (final tx in transactions) {
+          final bill = links.billFor(tx.referenceId);
+          if (bill != null) billsByRef[tx.referenceId!] = bill;
         }
       } catch (e) {
         debugPrint('[CustomerTransactions] Failed to load bills: $e');
@@ -2037,6 +2042,10 @@ class _ReceivePaymentSheetState extends State<_ReceivePaymentSheet> {
               // Description field
               TextFormField(
                 controller: _descriptionController,
+                textCapitalization: TextCapitalization.sentences,
+                inputFormatters: AppTextCase.formatters(
+                  TextCapitalization.sentences,
+                ),
                 maxLines: 2,
                 decoration: InputDecoration(
                   labelText: 'Notes (Optional)',

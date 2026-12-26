@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'dart:io';
@@ -261,6 +262,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     // Form Section
                     _buildFormField(
                       controller: _nameController,
+                      textCapitalization: TextCapitalization.words,
                       label: _localizations.fullName,
                       hint: _localizations.enterFullName,
                       icon: Icons.person_outline,
@@ -284,6 +286,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     const SizedBox(height: 16),
                     _buildFormField(
                       controller: _addressController,
+                      textCapitalization: TextCapitalization.words,
                       label: _localizations.address,
                       hint: _localizations.enterAddress,
                       icon: Icons.location_on_outlined,
@@ -591,6 +594,7 @@ class _ProfilePageState extends State<ProfilePage> {
     required IconData icon,
     bool readOnly = false,
     TextInputType keyboardType = TextInputType.text,
+    TextCapitalization textCapitalization = TextCapitalization.none,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -618,6 +622,8 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           child: TextField(
             controller: controller,
+            textCapitalization: textCapitalization,
+            inputFormatters: AppTextCase.formatters(textCapitalization),
             readOnly: readOnly,
             keyboardType: keyboardType,
             decoration: InputDecoration(

@@ -623,7 +623,13 @@ class InventoryIntegrationService {
             returnItem.sellingPrice * returnItem.returnQuantity;
       }
 
-      // 3. Update BillEntity with return info
+      // 3. Update BillEntity with return info. The split below needs what the
+      // customer really paid, so the bill is first matched with the ledger.
+      final payerId = billForGuard.customerId?.trim() ?? '';
+      if (payerId.isNotEmpty) {
+        await CustomerTransactionOfflineController.instance
+            .reconcileBillBalancesFromLedger(payerId);
+      }
       final bill = await _billController.getBillById(billLocalId);
       var customerRefund = totalRefundAmount;
       var cashRefund = totalRefundAmount;

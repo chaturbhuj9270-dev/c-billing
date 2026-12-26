@@ -3,6 +3,7 @@ import 'package:c_billing/core/utils/money_format.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -1880,6 +1881,10 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
         _buildLabel('Expense Title *'),
         TextFormField(
           controller: _titleController,
+          textCapitalization: TextCapitalization.words,
+          inputFormatters: AppTextCase.formatters(
+            TextCapitalization.words,
+          ),
           decoration: _inputDecoration(_t.expTitleHint),
           validator: (v) =>
               v?.trim().isEmpty ?? true ? 'Title is required' : null,
@@ -1896,6 +1901,10 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
         _buildLabel(_t.expPaidToOptional),
         TextFormField(
           controller: _vendorController,
+          textCapitalization: TextCapitalization.words,
+          inputFormatters: AppTextCase.formatters(
+            TextCapitalization.words,
+          ),
           decoration: _inputDecoration('e.g., State Electricity Board'),
         ),
         if (_recentVendors.isNotEmpty) ...[
@@ -2057,13 +2066,21 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
           _buildLabel(_t.description),
           TextFormField(
             controller: _descriptionController,
+            textCapitalization: TextCapitalization.sentences,
+            inputFormatters: AppTextCase.formatters(
+              TextCapitalization.sentences,
+            ),
             maxLines: 2,
-            decoration: _inputDecoration('Additional details...'),
+            decoration: _inputDecoration(''),
           ),
           const SizedBox(height: 16),
           _buildLabel(_t.expNotesLabel),
           TextFormField(
             controller: _notesController,
+            textCapitalization: TextCapitalization.sentences,
+            inputFormatters: AppTextCase.formatters(
+              TextCapitalization.sentences,
+            ),
             maxLines: 2,
             decoration: _inputDecoration(_t.expNotesLabel),
           ),

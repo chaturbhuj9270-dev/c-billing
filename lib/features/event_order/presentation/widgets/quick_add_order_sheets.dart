@@ -5,6 +5,7 @@
 // touches the customer ledger (opening balance is always 0).
 // Feature: event-order-pickers.
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:flutter/services.dart';
 
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
@@ -216,7 +217,8 @@ class _QuickAddBodyState extends State<_QuickAddBody> {
             controller: controller,
             keyboardType: keyboardType,
             maxLength: maxLength,
-            inputFormatters: formatters,
+            inputFormatters:
+                formatters ?? AppTextCase.formatters(capitalization),
             textCapitalization: capitalization,
             onChanged: (_) => setState(() {}),
             style: AppTextStyle(

@@ -52,6 +52,8 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-BILL-031 | Show a discount on an offer | Implemented | [billing.md](billing.md) |
 | US-BILL-032 | Change a saved offer | Implemented | [billing.md](billing.md) |
 | US-BILL-033 | Change the language of the paired display | Implemented | [billing.md](billing.md) |
+| US-BILL-034 | Settle returned goods with what the customer paid | Implemented | [billing.md](billing.md) |
+| US-BILL-035 | Take a deleted bill out of the ledger of its customer | Implemented | [billing.md](billing.md) |
 | US-PRNT-001 | Print Balance Due only when money is owed | Implemented | [printing.md](printing.md) |
 | US-PRNT-002 | Print a bill as a POS receipt | Implemented | [printing.md](printing.md) |
 | US-PRNT-003 | Print a bill in Marathi or Hindi | Implemented | [printing.md](printing.md) |
@@ -70,6 +72,8 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-CORE-007 | Allow notifications on the phone | Implemented | [core.md](core.md) |
 | US-CORE-008 | Open the right page from a notification | Implemented | [core.md](core.md) |
 | US-CORE-009 | Stop the notifications of a shop after signing out | Implemented | [core.md](core.md) |
+| US-CORE-010 | Get capital letters while I type | Implemented | [core.md](core.md) |
+| US-CORE-011 | Start with an empty description field | Implemented | [core.md](core.md) |
 | US-PURC-001 | Download the purchase report | Implemented | [purchase.md](purchase.md) |
 | US-PURC-002 | Download the purchase report from the filter bar | Removed (2026-12-23) | [purchase.md](purchase.md) |
 | US-PURC-003 | Create a master unit with units inside it | Implemented | [purchase.md](purchase.md) |
@@ -82,6 +86,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-QUOT-001 | Quote a product in any of its units | Implemented | [quotation.md](quotation.md) |
 | US-QUOT-002 | Quote products with extra service charges | Implemented | [quotation.md](quotation.md) |
 | US-QUOT-003 | Change an older quotation with scheduled services | Implemented | [quotation.md](quotation.md) |
+| US-QUOT-004 | Clear a text of a saved quotation | Implemented | [quotation.md](quotation.md) |
 | US-EVNT-001 | Create an order | Implemented | [event-order.md](event-order.md) |
 | US-EVNT-002 | Change a saved order | Implemented | [event-order.md](event-order.md) |
 | US-EVNT-003 | Keep the amounts of an older event booking | Implemented | [event-order.md](event-order.md) |
@@ -104,6 +109,9 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-CUST-006 | See what happened to the WhatsApp reminders | Implemented | [customer.md](customer.md) |
 | US-CUST-007 | Stop WhatsApp reminders after a STOP reply | Implemented | [customer.md](customer.md) |
 | US-CUST-008 | Control WhatsApp reminders for all shops | Implemented | [customer.md](customer.md) |
+| US-CUST-009 | Keep ledger entries with their bill after a new sign-in | Implemented | [customer.md](customer.md) |
+| US-SUPP-001 | Add every purchase to the supplier ledger once | Implemented | [supplier.md](supplier.md) |
+| US-SUPP-002 | See the supplier ledger in the order of entry | Implemented | [supplier.md](supplier.md) |
 | US-DASH-001 | See the upcoming orders | Implemented | [dashboard.md](dashboard.md) |
 | US-REPT-001 | See the orders of a period in a report | Implemented | [reports.md](reports.md) |
 | US-GST-001 | See the GST to pay for a period | Implemented | [gst.md](gst.md) |
@@ -175,12 +183,19 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-AUTH-046 | US-AUTH-011 |
 | INV-AUTH-047 | US-AUTH-011 |
 | INV-AUTH-048 | US-AUTH-011 |
+| INV-AUTH-049 | US-AUTH-008 |
+| INV-AUTH-050 | US-AUTH-009 |
+| INV-AUTH-051 | US-AUTH-002 |
+| INV-AUTH-052 | US-AUTH-004 |
+| INV-AUTH-053 | US-AUTH-001 |
+| INV-AUTH-054 | US-AUTH-001 |
 | INV-SUB-001 | US-SUB-001 |
 | INV-SUB-002 | US-SUB-001 |
 | INV-SUB-003 | US-SUB-001 |
 | INV-SUB-004 | US-SUB-001 |
 | INV-SUB-005 | US-SUB-002 |
 | INV-SUB-006 | US-SUB-002 |
+| INV-SUB-007 | US-SUB-001 |
 | INV-BILL-001 | US-BILL-001 |
 | INV-BILL-002 | US-BILL-001 |
 | INV-BILL-003 | US-BILL-001 |
@@ -289,6 +304,10 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-BILL-106 | US-BILL-030 |
 | INV-BILL-107 | US-BILL-031 |
 | INV-BILL-108 | US-BILL-033 |
+| INV-BILL-109 | US-BILL-034 |
+| INV-BILL-110 | US-BILL-034 |
+| INV-BILL-111 | US-BILL-034 |
+| INV-BILL-112 | US-BILL-035 |
 | INV-PRNT-001 | US-PRNT-001 |
 | INV-PRNT-002 | US-PRNT-001 |
 | INV-PRNT-003 | US-PRNT-001 |
@@ -345,6 +364,11 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-CORE-023 | US-CORE-007 |
 | INV-CORE-024 | US-CORE-008 |
 | INV-CORE-025 | US-CORE-009 |
+| INV-CORE-026 | US-CORE-010 |
+| INV-CORE-027 | US-CORE-010 |
+| INV-CORE-028 | US-CORE-010 |
+| INV-CORE-029 | US-CORE-011 |
+| INV-CORE-030 | US-CORE-010 |
 | INV-PURC-001 | US-PURC-001 |
 | INV-PURC-002 | US-PURC-001 |
 | INV-PURC-003 | US-PURC-001 |
@@ -386,6 +410,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-QUOT-004 | US-QUOT-002 |
 | INV-QUOT-005 | US-QUOT-003 |
 | INV-QUOT-006 | US-QUOT-003 |
+| INV-QUOT-007 | US-QUOT-004 |
 | INV-EVNT-001 | US-EVNT-001 |
 | INV-EVNT-002 | US-EVNT-001 |
 | INV-EVNT-003 | US-EVNT-001 |
@@ -421,6 +446,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-EVNT-033 | US-EVNT-001 |
 | INV-EVNT-034 | US-EVNT-001 |
 | INV-EVNT-035 | US-EVNT-002 |
+| INV-EVNT-036 | US-EVNT-002 |
 | INV-CUST-001 | US-CUST-001 |
 | INV-CUST-002 | US-CUST-001 |
 | INV-CUST-003 | US-CUST-002 |
@@ -449,6 +475,11 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-CUST-026 | US-CUST-008 |
 | INV-CUST-027 | US-CUST-008 |
 | INV-CUST-028 | US-CUST-008 |
+| INV-CUST-029 | US-CUST-009 |
+| INV-CUST-030 | US-CUST-002 |
+| INV-SUPP-001 | US-SUPP-001 |
+| INV-SUPP-002 | US-SUPP-001 |
+| INV-SUPP-003 | US-SUPP-002 |
 | INV-DASH-001 | US-DASH-001 |
 | INV-DASH-002 | US-DASH-001 |
 | INV-REPT-001 | US-REPT-001 |
@@ -512,9 +543,9 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 | AUTH | Partly written: only sign-in with email or contact number, sign-up, the server checks at app start and resetting a forgotten password are covered. Needs GENERATE. |
 | SUB | Partly written: only the check during sign-in and at app start is covered. Needs GENERATE. |
 | DASH | Partly written: only the Upcoming orders row is covered. Needs GENERATE. |
-| BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, and the payment QR display (Remote QR) are covered. Needs GENERATE. |
+| BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), and how returned and deleted bills change the ledger are covered. Needs GENERATE. |
 | CUST | Partly written: only how orders and returned advances are named, recalculating the balance after a download or on opening, and the WhatsApp reminders are covered. Needs GENERATE. |
-| SUPP | Not generated yet. |
+| SUPP | Partly written: only adding a purchase to the ledger and the order of the ledger are covered. Needs GENERATE. |
 | COMP | Not generated yet. |
 | PROD | Partly written: only setting nested units on a product and the unit price on a barcode label are covered. Needs GENERATE. |
 | PURC | Partly written: only the purchase report download, nested units and what a pack purchase changes on the product are covered. Needs GENERATE. |
@@ -529,5 +560,5 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 | SHOP | Partly written: only the drug licence number is covered. Needs GENERATE. |
 | SYNC | Partly written: only when changes are sent and downloaded while the app is open is covered. Needs GENERATE. |
 | PRNT | Partly written: only the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs are covered. Needs GENERATE. |
-| CORE | Partly written: only the Theme drawer and the phone notifications are covered. Needs GENERATE. |
+| CORE | Partly written: only the Theme drawer, the phone notifications and capital letters while typing are covered. Needs GENERATE. |
 | ADMN | Not generated yet. |

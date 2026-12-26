@@ -407,7 +407,7 @@ class _SignupPageState extends State<SignupPage> {
       icon: Icons.location_on_outlined,
       keyboardType: TextInputType.streetAddress,
       autofillHints: const [AutofillHints.fullStreetAddress],
-      textCapitalization: TextCapitalization.sentences,
+      textCapitalization: TextCapitalization.words,
       onSubmitted: _continue,
     ),
     const SizedBox(height: 22),

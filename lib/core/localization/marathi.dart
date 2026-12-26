@@ -2596,4 +2596,6 @@ class MarathiLocalization {
   static const String passwordWeak = 'कमकुवत पासवर्ड';
   static const String passwordGood = 'चांगला पासवर्ड';
   static const String passwordStrong = 'मजबूत पासवर्ड';
+
+  static const String openingYourShop = 'तुमचे दुकान उघडत आहे…';
 }

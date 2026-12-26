@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_theme.dart';
@@ -131,7 +132,7 @@ class AuthTextField extends StatelessWidget {
       maxLength: maxLength,
       inputFormatters: keyboardType == TextInputType.number
           ? [FilteringTextInputFormatter.digitsOnly]
-          : null,
+          : AppTextCase.formatters(textCapitalization),
       textInputAction: onSubmitted == null
           ? TextInputAction.next
           : TextInputAction.done,

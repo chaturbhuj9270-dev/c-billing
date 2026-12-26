@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -570,25 +571,18 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
           customerId: _selectedCustomerId,
           customerName: _customerNameController.text.trim(),
           customerContact: _customerContactController.text.trim(),
-          customerAddress: _customerAddressController.text.trim().isEmpty
-              ? null
-              : _customerAddressController.text.trim(),
+          // Empty, not null: null keeps the old text.
+          customerAddress: _customerAddressController.text.trim(),
           orderName: _orderNameController.text.trim(),
-          description: _descriptionController.text.trim().isEmpty
-              ? null
-              : _descriptionController.text.trim(),
+          description: _descriptionController.text.trim(),
           eventDate: eventDateTime,
-          eventLocation: _locationController.text.trim().isEmpty
-              ? null
-              : _locationController.text.trim(),
+          eventLocation: _locationController.text.trim(),
           subEvents: _subEvents,
           items: _orderItems,
           eventCharges: _eventCharges,
           serviceCharges: List<EventServiceCharge>.from(_serviceCharges),
           advanceAmount: _advanceAmount,
-          notes: _notesController.text.trim().isEmpty
-              ? null
-              : _notesController.text.trim(),
+          notes: _notesController.text.trim(),
           customData: _collectCustomData(),
         );
       } else {
@@ -934,6 +928,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
             // Customer name with autocomplete
             _buildTextField(
               controller: _customerNameController,
+              textCapitalization: TextCapitalization.words,
               label: '${l10n.customerName} *',
               icon: Icons.person,
               onChanged: (value) => _searchCustomers(value),
@@ -955,6 +950,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
             const SizedBox(height: 12),
             _buildTextField(
               controller: _customerAddressController,
+              textCapitalization: TextCapitalization.words,
               label: '${l10n.address} (${l10n.optional})',
               icon: Icons.location_on,
               maxLines: 2,
@@ -1211,6 +1207,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
         children: [
           _buildTextField(
             controller: _orderNameController,
+            textCapitalization: TextCapitalization.words,
             label: '${l10n.orderName} *',
             icon: Icons.title,
             validator: (value) {
@@ -1223,6 +1220,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
           const SizedBox(height: 12),
           _buildTextField(
             controller: _descriptionController,
+            textCapitalization: TextCapitalization.sentences,
             label: l10n.descriptionOptional,
             icon: Icons.description,
             maxLines: 2,
@@ -1230,6 +1228,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
           const SizedBox(height: 12),
           _buildTextField(
             controller: _locationController,
+            textCapitalization: TextCapitalization.words,
             label: l10n.locationVenueOptional,
             icon: Icons.location_on,
           ),
@@ -2581,6 +2580,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
       accentColor: AppTheme.amber700,
       child: _buildTextField(
         controller: _notesController,
+        textCapitalization: TextCapitalization.sentences,
         label: 'Additional Notes (Optional)',
         icon: Icons.note_add,
         maxLines: 3,
@@ -3051,6 +3051,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
     bool required = false,
     bool isAmount = false,
     String? errorText,
+    TextCapitalization textCapitalization = TextCapitalization.none,
   }) {
     final isDark = AppColors.isDark(context);
     return Column(
@@ -3060,10 +3061,12 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
+          textCapitalization: textCapitalization,
           keyboardType: isAmount
               ? const TextInputType.numberWithOptions(decimal: true)
               : keyboardType,
           inputFormatters: [
+            ...AppTextCase.formatters(textCapitalization),
             if (isAmount)
               FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
           ],
@@ -3210,6 +3213,10 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
                 children: [
                   TextField(
                     controller: nameController,
+                    textCapitalization: TextCapitalization.words,
+                    inputFormatters: AppTextCase.formatters(
+                      TextCapitalization.words,
+                    ),
                     style: AppTextStyle(
                       fontFamily: 'Poppins',
                       color: AppColors.primaryText(context),
@@ -3387,6 +3394,10 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: notesController,
+                    textCapitalization: TextCapitalization.sentences,
+                    inputFormatters: AppTextCase.formatters(
+                      TextCapitalization.sentences,
+                    ),
                     maxLines: 2,
                     style: AppTextStyle(
                       fontFamily: 'Poppins',
@@ -4398,11 +4409,13 @@ class _AddEventServiceChargePageState extends State<_AddEventServiceChargePage> 
                     const SizedBox(height: 20),
                     TextFormField(
                       controller: _descController,
-                      textCapitalization: TextCapitalization.sentences,
+                      textCapitalization: TextCapitalization.words,
+                      inputFormatters: AppTextCase.formatters(
+                        TextCapitalization.words,
+                      ),
                       autofocus: true,
                       decoration: InputDecoration(
                         labelText: _l10n.serviceDescription,
-                        hintText: _l10n.serviceDescriptionHint,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),

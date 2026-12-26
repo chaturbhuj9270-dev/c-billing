@@ -629,7 +629,11 @@ class PrintBillData {
 
     // Print-only fallback: unpaid bills that stored 0/0 still show the
     // unpaid total as pending. Never rewrite the saved bill or ledger.
-    final payable = (bill.finalAmount as num).toDouble();
+    // Returned goods are not owed: a fully returned bill stays at 0/0.
+    var payable = (bill.finalAmount as num).toDouble();
+    try {
+      payable -= (bill.totalReturnedAmount as num).toDouble();
+    } catch (_) {}
     if (!isReturn &&
         (paidAmount ?? 0) <= 0.009 &&
         (pendingAmount ?? 0) <= 0.009 &&

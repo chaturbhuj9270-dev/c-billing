@@ -1,6 +1,6 @@
 # Customer (CUST)
 
-Coverage: partial. Only how orders and returned advances are named on the customer pages, how the balance is recalculated after a download or on opening a customer, and the WhatsApp reminders for pending amounts are described here. Adding and changing customers, the rest of the ledger, receiving payments and the pending report are not written yet.
+Coverage: partial. Only how orders and returned advances are named on the customer pages, how the balance and the bills are recalculated after a download or on opening a customer, how ledger entries find their bill, and the WhatsApp reminders for pending amounts are described here. Adding and changing customers, the rest of the ledger, receiving payments and the pending report are not written yet.
 
 ### US-CUST-001: See orders and returned advances of a customer
 Status: Implemented
@@ -35,6 +35,7 @@ Acceptance criteria:
 - Success (download): Given ledger entries of a customer are downloaded, when they change the balance, then the new balance is saved and the customer is sent to the server.
 - Success (nothing changed): Given the same entries are downloaded again, when the balance is already right, then the customer is not changed and not sent.
 - Success (open): Given a wrong balance on the device, when I open the ledger or finance page of the customer, then it is corrected and sent. A right balance is left alone.
+- Success (bills): Given a bill was saved with a wrong paid or pending amount, for example a fully returned bill that became due again, when the customer is opened or ledger entries are downloaded, then the bill is corrected from the ledger.
 - Validation: None in code.
 - Errors: Given the recalculation fails, then no message is shown and the page shows the data on the device.
 - Empty states: Given a customer who is not on the device, then nothing happens.
@@ -42,12 +43,15 @@ Acceptance criteria:
 
 Business rules:
 - Balance = bills - payments - returned bills + adjustments (an adjustment can be negative). Open orders are not in it.
-- A difference below 0.0001 counts as unchanged.
+- After a return, a bill can only be due for its total minus the returned goods.
+- Payments that name no bill are applied to the oldest bills first. A bill without any entry in the ledger keeps its saved amounts, unless both are 0.
+- If the ledger has payments for a bill that is not found on the device, a returned bill without its own payment entry keeps its saved paid amount.
+- A difference below 0.0001 counts as unchanged. For the amounts of a bill it is 0.05.
 - When a bill of the customer is deleted on this device, the customer is always sent after the recalculation.
 
-Source: `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` (`CustomerTransactionOfflineController.recomputeCustomerPending`, `repairAndRecomputePending`, `importFromServer`), `lib/features/customer/presentation/pages/customer_transactions_page.dart` (`CustomerTransactionsPage`), `lib/features/customer/presentation/pages/customer_finance_page.dart` (`CustomerFinancePage`), `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController`)
+Source: `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` (`CustomerTransactionOfflineController.recomputeCustomerPending`, `repairAndRecomputePending`, `reconcileBillBalancesFromLedger`, `importFromServer`), `lib/features/customer/presentation/pages/customer_transactions_page.dart` (`CustomerTransactionsPage`), `lib/features/customer/presentation/pages/customer_finance_page.dart` (`CustomerFinancePage`), `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController`)
 
-Inventory IDs: INV-CUST-003
+Inventory IDs: INV-CUST-003, INV-CUST-030
 
 ### US-CUST-003: Send WhatsApp reminders to chosen customers
 Status: Implemented
@@ -200,3 +204,27 @@ Business rules:
 Source: `functions/whatsapp.js` (`loadConfig`, `reserve`, `giveBack`, `handleWebhook`, `createFunctions`), `functions/index.js`, `lib/features/customer/presentation/pages/whatsapp_reminders_page.dart` (`_WhatsAppRemindersPageState._customersTab`, `_bottomBar`), `firestore.rules`
 
 Inventory IDs: INV-CUST-026, INV-CUST-027, INV-CUST-028
+
+### US-CUST-009: Keep ledger entries with their bill after a new sign-in
+Status: Implemented
+
+As the system, I want payments and returns to find their bill also when the bill has a new number on the device, so that a paid bill does not become due again.
+
+Acceptance criteria:
+- Success: Given an entry with the old device number of a bill, such as "local_5", when the bill has another number after a new sign-in or on another device, then the entry still counts for that bill.
+- Success (number used again): Given another bill of the customer now has the number 5, when the balance is calculated, then the old entry does not count for this other bill.
+- Success (opening the bill): Given the ledger of a customer, when an entry belongs to a bill on the device, then it is linked to that bill.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: Given no bill fits, then the entry counts for no bill. The balance of the customer does not change, because it is the sum of all entries.
+- Permissions: None in code for this step.
+
+Business rules:
+- A bill number from the cloud is unique and is used first.
+- For a device number, the "bill created" entry with the same number decides: the bill must have the same total (0.05 allowed) and be created within 10 minutes of that entry. The nearest one is taken.
+- If the total was changed later, the bill with that number is taken when the time still fits. Without a "bill created" entry, the bill with that number is taken.
+- The saved entries themselves are not changed (see Q-093).
+
+Source: `lib/features/customer/offline/utils/bill_ledger_links.dart` (`BillLedgerLinks.billFor`), `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` (`CustomerTransactionOfflineController.reconcileBillBalancesFromLedger`, `cashRefundForBill`, `_ledgerRowsOfBill`), `lib/features/customer/presentation/pages/customer_transactions_page.dart` (`CustomerTransactionsPage`)
+
+Inventory IDs: INV-CUST-029

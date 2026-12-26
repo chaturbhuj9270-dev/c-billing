@@ -1,6 +1,6 @@
 # Billing (BILL)
 
-Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, the order and search of products in Add Items, typing a partial payment on the billing page, and the payment QR display (Remote QR) are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the bill list, bill details, returns and the other settings are not written yet.
+Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), and how returned and deleted bills change the ledger are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the bill list, bill details, returns and the other settings are not written yet.
 
 ### US-BILL-001: Record the payment before a bill is printed
 Status: Implemented
@@ -890,3 +890,50 @@ Business rules:
 Source: `../CB-Agent/lib/ui/display_home.dart` (`_DisplayHomeState._confirmUnpair`, `_LanguagePill`, `_PayScreen`), `../CB-Agent/lib/link/display_link.dart` (`DisplayLink.setLanguage`), `../CB-Agent/lib/l10n/display_strings.dart` (`DisplayStrings`)
 
 Inventory IDs: INV-BILL-108
+
+### US-BILL-034: Settle returned goods with what the customer paid
+Status: Implemented
+
+As a shop owner or employee, I want a return to lower the pending amount first and to pay back only money that was received, so that a returned bill leaves nothing owed that is not real.
+
+Acceptance criteria:
+- Success (whole bill): Given a bill of 5000 with 3000 paid, when all goods are returned, then the 2000 pending is cleared, 3000 is paid back to the customer, and the bill ends with 0 paid and 0 pending.
+- Success (part): Given a bill of 5000 for 5 pieces with 3000 paid, when 1 piece is returned, then 1000 is taken off the pending amount and nothing is paid back. The bill then has 3000 paid and 1000 pending.
+- Success (preview): Given the return page of a bill, when I choose quantities, then "Refund to customer (paid amount)" shows the money to pay back, and "Cleared from pending" the part taken off the pending amount.
+- Success (after a sync): Given a returned bill, when it is sent and downloaded again, also on another device, then its amounts stay as they were and it is not due again.
+- Validation: Given more is returned than is left on the bill, when I confirm, then the return is refused.
+- Errors: Given the bill cannot be matched with the ledger when the page opens, then no message is shown and the page uses the amounts saved on the bill.
+- Empty states: Given a bill without a customer, then there is no ledger and the amounts saved on the bill are used.
+- Permissions: None in code for this step.
+
+Business rules:
+- Value of the returned goods = selling price x returned quantity x the charged share of the items (after discount and tax). Labour and other extra charges are not in it.
+- The pending amount of the bill is cleared first. Only the rest is paid back, at most what was paid.
+- Before the split, the bill is matched with the ledger of the customer: when the return page opens and again when the return is saved.
+- Only the cleared pending amount changes what the customer owes. Money that was paid back does not lower older debts.
+- When a downloaded bill has no paid and pending amount, they are filled in from its status, but only for the goods that were not returned.
+
+Source: `lib/features/billing/presentation/pages/return_bill_page.dart` (`_ReturnBillPageState._matchBillWithLedger`, `_settlement`), `lib/core/services/inventory_integration_service.dart` (`InventoryIntegrationService.processReturn`), `lib/features/billing/domain/utils/return_settlement.dart` (`ReturnSettlement.forBill`, `split`), `lib/features/billing/offline/entities/bill_entity.dart` (`BillEntity.returnedValue`, `fromServer`), `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController.importFromServer`)
+
+Inventory IDs: INV-BILL-109, INV-BILL-110, INV-BILL-111
+
+### US-BILL-035: Take a deleted bill out of the ledger of its customer
+Status: Implemented
+
+As the system, I want to remove only the ledger entries of the deleted bill, so that no other customer gets a wrong or negative balance.
+
+Acceptance criteria:
+- Success: Given a bill with a customer, when it is deleted, then its entries (bill, payments and returns) are removed from the ledger of this customer and the balance is calculated again.
+- Success (same number): Given another customer has older entries with the same number as this bill, for example "local_5" from before a new sign-in, when the bill is deleted, then those entries and that balance stay.
+- Success (payment without a bill): Given money was applied to the bill from a payment that names no bill, when the bill is deleted, then an adjustment for that amount is added to the ledger.
+- Validation: None in code for this step.
+- Errors: Given the ledger entries cannot be removed, when I delete the bill, then the bill is not deleted.
+- Empty states: Given a bill without a customer, when it is deleted, then only entries with its number in the cloud are removed.
+- Permissions: None in code for this step.
+
+Business rules:
+- How an entry finds its bill is described in US-CUST-009.
+
+Source: `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController.deleteBill`), `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` (`CustomerTransactionOfflineController.reverseTransactionsForBill`, `_ledgerRowsOfBill`)
+
+Inventory IDs: INV-BILL-112

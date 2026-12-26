@@ -1,6 +1,7 @@
 import '../../../../core/services/live_refresh_mixin.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../core/services/communication_service.dart';
 import '../../../../core/services/session_manager.dart';
@@ -343,6 +344,7 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
                     _buildInputField(
                       label: _localizations.companyName,
                       controller: _companyNameController,
+                      textCapitalization: TextCapitalization.words,
                       icon: Icons.business_outlined,
                       isRequired: true,
                     ),
@@ -364,6 +366,7 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
                     _buildInputField(
                       label: _localizations.contactPerson,
                       controller: _contactPersonController,
+                      textCapitalization: TextCapitalization.words,
                       icon: Icons.person_outline_rounded,
                       isOptional: true,
                     ),
@@ -396,6 +399,7 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
                     _buildInputField(
                       label: _localizations.address,
                       controller: _addressController,
+                      textCapitalization: TextCapitalization.words,
                       icon: Icons.location_on_outlined,
                       maxLines: 2,
                       isOptional: true,
@@ -430,6 +434,7 @@ class _EnhancedCompanyPageState extends State<EnhancedCompanyPage>
       controller: controller,
       keyboardType: keyboardType,
       textCapitalization: textCapitalization,
+      inputFormatters: AppTextCase.formatters(textCapitalization),
       maxLines: maxLines,
       minLines: maxLines,
       maxLength: maxLength,

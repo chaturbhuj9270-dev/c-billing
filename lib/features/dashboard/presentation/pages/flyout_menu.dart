@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/ui/owner_settings_gate.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../../../core/services/language_service.dart';
@@ -394,13 +395,19 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
       case 'Reports':
         afterClose((ctx) {
           if (WebShell.open(WebShell.reports)) return;
-          showAppPage(ctx, const UnifiedReportsPage());
+          showAppPage(
+            ctx,
+            const OwnerSettingsGate(child: UnifiedReportsPage()),
+          );
         });
         break;
       case 'Gst':
         afterClose((ctx) {
           if (WebShell.open(WebShell.gst)) return;
-          showAppPage(ctx, const GstModulePage());
+          showAppPage(
+            ctx,
+            const OwnerSettingsGate(child: GstModulePage()),
+          );
         });
         break;
       case 'Employees':

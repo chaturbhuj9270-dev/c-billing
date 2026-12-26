@@ -5,26 +5,26 @@
 | Module | Story file | Status | What is left | Date |
 |---|---|---|---|---|
 | AUTH | `authentication.md` | Partial | Everything except sign-in with email or contact number, sign-up, the server checks at app start and resetting a forgotten password | 2026-12-26 |
-| SUB | `subscription.md` | Partial | Everything except the check during sign-in and at app start | 2026-12-24 |
+| SUB | `subscription.md` | Partial | Everything except the check during sign-in and at app start | 2026-12-26 |
 | DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row | 2026-12-24 |
-| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, and the payment QR display (Remote QR) | 2026-12-26 |
+| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), and how returned and deleted bills change the ledger | 2026-12-26 |
 | CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, and the WhatsApp reminders | 2026-12-26 |
-| SUPP | `supplier.md` | Not started | Everything |  |
+| SUPP | `supplier.md` | Partial | Everything except adding a purchase to the ledger and the order of the ledger | 2026-12-26 |
 | COMP | `company.md` | Not started | Everything |  |
 | PROD | `product.md` | Partial | Everything except setting nested units on a product and the unit price on a barcode label | 2026-12-24 |
 | PURC | `purchase.md` | Partial | Everything except the purchase report download, nested units and what a pack purchase changes on the product | 2026-12-24 |
 | PRET | `purchase-return.md` | Not started | Everything |  |
 | STOCK | `availability.md` | Not started | Everything |  |
-| EVNT | `event-order.md` | Partial | The GST choice for a whole order, creating a product from the order page, the payment QR sheet, sharing and printing, deleting an order, sync | 2026-12-24 |
-| QUOT | `quotation.md` | Partial | Everything except choosing the unit of a product with nested units, and the kind of content of a quotation | 2026-12-24 |
+| EVNT | `event-order.md` | Partial | The GST choice for a whole order, creating a product from the order page, the payment QR sheet, sharing and printing, deleting an order, sync | 2026-12-26 |
+| QUOT | `quotation.md` | Partial | Everything except choosing the unit of a product with nested units, and the kind of content of a quotation | 2026-12-26 |
 | EXPN | `expense.md` | Not started | Everything |  |
 | EMPL | `employee.md` | Not started | Everything |  |
 | GST | `gst.md` | Partial | Content of the Tally and GSTR-1 JSON files (`gst_export_service.dart`), the other checks before filing, the HSN tab, `lib/core/gst` | 2026-12-24 |
 | REPT | `reports.md` | Partial | Everything except the content of the Orders report | 2026-12-24 |
 | SHOP | `shop.md` | Partial | Everything except the drug licence number | 2026-12-24 |
 | SYNC | `sync.md` | Partial | Everything except when changes are sent and downloaded while the app is open | 2026-12-25 |
-| PRNT | `printing.md` | Partial | Everything except the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs | 2026-12-24 |
-| CORE | `core.md` | Partial | Everything except the Theme drawer and the phone notifications | 2026-12-24 |
+| PRNT | `printing.md` | Partial | Everything except the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs | 2026-12-26 |
+| CORE | `core.md` | Partial | Everything except the Theme drawer, the phone notifications and capital letters while typing | 2026-12-26 |
 | ADMN | `admin-and-website.md` | Not started | Everything |  |
 
 ## AUTH
@@ -79,6 +79,12 @@
 | INV-AUTH-046 | Button | Create Account, once only | `lib/features/authentication/presentation/pages/signup.dart` | US-AUTH-011 |
 | INV-AUTH-047 | Database table | Firestore users/{uid}, written at sign-up | `lib/features/authentication/presentation/pages/signup.dart` | US-AUTH-011 |
 | INV-AUTH-048 | Calculation | Strength of the password | `lib/features/authentication/presentation/pages/signup.dart` | US-AUTH-011 |
+| INV-AUTH-049 | Business rule | Design and texts of the email with the code, 3 languages, logo inside | `functions/email_layout.js` | US-AUTH-008 |
+| INV-AUTH-050 | Integration | Text for the Firebase email with the link, pasted by hand | `functions/email_templates/firebase_password_reset.html` | US-AUTH-009 |
+| INV-AUTH-051 | Background job | Free device slot taken after the app has opened | `lib/core/services/active_session_service.dart` | US-AUTH-002 |
+| INV-AUTH-052 | Loading state | Pages that use GST, unit and product settings wait for them after sign-in | `lib/core/ui/owner_settings_gate.dart` | US-AUTH-004 |
+| INV-AUTH-053 | Loading state | Shape of the first screen while signing in | `lib/features/authentication/presentation/widgets/landing_preview.dart` | US-AUTH-001 |
+| INV-AUTH-054 | Service method | Connections opened while the login page is shown | `lib/features/authentication/presentation/pages/login.dart` | US-AUTH-001 |
 
 ## SUB
 
@@ -90,6 +96,7 @@
 | INV-SUB-004 | Offline behaviour | Last known paid period | `lib/core/services/subscription_service.dart` | US-SUB-001 |
 | INV-SUB-005 | Service method | SubscriptionService.isSubscriptionValidQuick | `lib/core/services/subscription_service.dart` | US-SUB-002 |
 | INV-SUB-006 | Business rule | Denial after opening shows the subscription screen | `lib/core/services/startup_answer.dart` | US-SUB-002 |
+| INV-SUB-007 | Business rule | Late denial after sign-in opens the subscription screen | `lib/features/authentication/presentation/pages/login.dart` | US-SUB-001 |
 
 ## BILL
 
@@ -203,6 +210,10 @@
 | INV-BILL-106 | Dialog | Delete this offer? | `../CB-Agent/lib/ui/offers_page.dart` | US-BILL-030 |
 | INV-BILL-107 | Calculation | Label "You saved" on the waiting screen | `../CB-Agent/lib/ui/offer_carousel.dart` | US-BILL-031 |
 | INV-BILL-108 | Setting | Language choice in the popup behind the logo | `../CB-Agent/lib/ui/display_home.dart` | US-BILL-033 |
+| INV-BILL-109 | Calculation | Split of a return into cleared pending and money paid back | `lib/features/billing/domain/utils/return_settlement.dart` | US-BILL-034 |
+| INV-BILL-110 | Business rule | Bill matched with the ledger before a return | `lib/features/billing/presentation/pages/return_bill_page.dart` | US-BILL-034 |
+| INV-BILL-111 | Sync behaviour | Downloaded returned bill is not due again | `lib/features/billing/offline/entities/bill_entity.dart` | US-BILL-034 |
+| INV-BILL-112 | Business rule | Deleting a bill removes only its own ledger entries | `lib/features/billing/offline/controllers/bill_offline_controller.dart` | US-BILL-035 |
 
 ## PRNT
 
@@ -269,6 +280,11 @@
 | INV-CORE-023 | Permission | Phone permission, with a banner when it is off | `lib/core/notifications/notification_settings_page.dart` | US-CORE-007 |
 | INV-CORE-024 | Deep link | Tap on a notification opens Orders or Availability | `lib/core/notifications/app_notifications.dart` | US-CORE-008 |
 | INV-CORE-025 | Session rule | Signing out cancels all notifications | `lib/core/notifications/app_notifications.dart` | US-CORE-009 |
+| INV-CORE-026 | Business rule | Capital first letter in every word of names, addresses and titles | `lib/core/utils/app_text_case.dart` | US-CORE-010 |
+| INV-CORE-027 | Business rule | Capital letter at the start of each sentence in notes and descriptions | `lib/core/utils/app_text_case.dart` | US-CORE-010 |
+| INV-CORE-028 | Business rule | Units after a number stay small | `lib/core/utils/app_text_case.dart` | US-CORE-010 |
+| INV-CORE-029 | Empty state | Description and notes fields without a sample text | `lib/features/billing/presentation/pages/billing_page.dart` | US-CORE-011 |
+| INV-CORE-030 | Business rule | Only the typed word changes, a corrected first letter stays | `lib/core/utils/app_text_case.dart` | US-CORE-010 |
 
 ## PURC
 
@@ -325,6 +341,7 @@
 | INV-QUOT-004 | Dialog | Other service charges in a quotation | `lib/features/quotation/presentation/pages/quotation_screen.dart` | US-QUOT-002 |
 | INV-QUOT-005 | Business rule | Type choice and schedule only for older quotations with services | `lib/features/quotation/presentation/pages/quotation_screen.dart` | US-QUOT-003 |
 | INV-QUOT-006 | Form field | Service charges and discount keep their decimals, empty instead of 0 | `lib/features/quotation/presentation/pages/quotation_screen.dart` | US-QUOT-003 |
+| INV-QUOT-007 | Business rule | Cleared texts of a quotation are saved empty | `lib/features/quotation/presentation/pages/quotation_screen.dart` | US-QUOT-004 |
 
 ## EVNT
 
@@ -365,6 +382,7 @@
 | INV-EVNT-033 | Business rule | Stored kind follows order charges and schedule items | `lib/features/event_order/domain/utils/event_order_math.dart` | US-EVNT-001 |
 | INV-EVNT-034 | Empty state | Amount fields of an order empty with a placeholder | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-001 |
 | INV-EVNT-035 | Business rule | Charges and schedule items never counted in a saved order are not loaded | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-002 |
+| INV-EVNT-036 | Business rule | Cleared texts of an order are saved empty | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-002 |
 
 ## CUST
 
@@ -398,6 +416,16 @@
 | INV-CUST-026 | Setting | Firestore app_config/whatsapp, off until set | `functions/whatsapp.js` | US-CUST-008 |
 | INV-CUST-027 | Business rule | Limits per shop and month and per day (Firestore whatsapp_usage) | `functions/whatsapp.js` | US-CUST-008 |
 | INV-CUST-028 | Business rule | Pause when Meta charges marketing prices | `functions/whatsapp.js` | US-CUST-008 |
+| INV-CUST-029 | Business rule | Ledger entry finds its bill by total and moment | `lib/features/customer/offline/utils/bill_ledger_links.dart` | US-CUST-009 |
+| INV-CUST-030 | Calculation | Paid and pending of bills rebuilt from the ledger | `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` | US-CUST-002 |
+
+## SUPP
+
+| ID | Type | Name | File | Story |
+|---|---|---|---|---|
+| INV-SUPP-001 | Service method | SupplierTransactionOfflineController.addPurchaseTransaction | `lib/features/supplier/offline/controllers/supplier_transaction_offline_controller.dart` | US-SUPP-001 |
+| INV-SUPP-002 | Business rule | Same device number counts as the same purchase only within 1 minute | `lib/features/supplier/domain/utils/supplier_ledger_math.dart` | US-SUPP-001 |
+| INV-SUPP-003 | Sort | Supplier ledger by day, then by time of entry | `lib/features/supplier/domain/utils/supplier_ledger_math.dart` | US-SUPP-002 |
 
 ## DASH
 

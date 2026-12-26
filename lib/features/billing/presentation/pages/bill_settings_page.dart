@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:c_billing/core/customer_display/customer_display_link.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
@@ -490,6 +491,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                                   const SizedBox(height: 12),
                                   _buildTextInput(
                                     controller: _otherTaxNameController,
+                                    textCapitalization: TextCapitalization.words,
                                     label: _localizations.otherTaxName,
                                     icon: Icons.label_outline_rounded,
                                     onChanged: (val) async {
@@ -1417,6 +1419,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
     required IconData icon,
     required ValueChanged<String> onChanged,
     TextInputType? keyboardType,
+    TextCapitalization textCapitalization = TextCapitalization.none,
   }) {
     return Container(
       margin: EdgeInsets.only(left: 56),
@@ -1427,6 +1430,8 @@ class _BillSettingsPageState extends State<BillSettingsPage>
       ),
       child: TextField(
         controller: controller,
+        textCapitalization: textCapitalization,
+        inputFormatters: AppTextCase.formatters(textCapitalization),
         keyboardType: keyboardType,
         style: AppTextStyle(
           fontFamily: 'Poppins',

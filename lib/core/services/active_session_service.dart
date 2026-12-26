@@ -74,19 +74,27 @@ class ActiveSessionService {
   /// [claimIfAllowed] false = conflict check only (e.g. before OTP), no write.
   /// When claiming, if two-step is enabled, requires a recent loginVerified
   /// stamp (or in-session OTP success) before writing session/active.
+  ///
+  /// Sign-in passes what it already asked for: [slots] from [readSlots], and
+  /// [twoStepOff] when the server just said that two-step is off. With
+  /// [onLateRefusal] a free slot is claimed after the gate has opened; it is
+  /// called when another device took that slot in the meantime.
   Future<ActiveSessionGateResult> gateLogin({
     required String uid,
     bool claimIfAllowed = true,
+    Future<List<ActiveSessionSnapshot>>? slots,
+    bool twoStepOff = false,
+    void Function()? onLateRefusal,
   }) async {
     final identity = await DeviceIdentityService.instance.getIdentity();
 
     // Read the slots while the two-step check runs: they do not depend on each
     // other, and nothing is claimed until both have answered.
-    final occupiedRead = _readServerOccupied(uid);
+    final occupiedRead = slots ?? _readServerOccupied(uid);
     if (claimIfAllowed) {
       // The error is still handled where the read is awaited below.
       occupiedRead.ignore();
-      final mfaOk = await _mfaAllowsClaim(uid);
+      final mfaOk = twoStepOff || await _mfaAllowsClaim(uid);
       if (!mfaOk) {
         return const ActiveSessionGateResult.verificationFailed();
       }
@@ -144,6 +152,11 @@ class ActiveSessionService {
       return const ActiveSessionGateResult.allowed();
     }
 
+    if (claimIfAllowed && onLateRefusal != null) {
+      _pendingClaim = _claimFreeSlot(uid, identity, onLateRefusal);
+      return const ActiveSessionGateResult.allowed();
+    }
+
     if (claimIfAllowed) {
       try {
         await _claimSessionTransactional(
@@ -173,6 +186,40 @@ class ActiveSessionService {
       }
     }
     return const ActiveSessionGateResult.allowed();
+  }
+
+  /// Occupied slots from the server, for [gateLogin].
+  Future<List<ActiveSessionSnapshot>> readSlots(String uid) =>
+      _readServerOccupied(uid)..ignore();
+
+  /// Sign-out waits for it, so the slot is not taken again afterwards.
+  Future<void>? _pendingClaim;
+
+  /// Without an answer the app stays open: signing out offline would lose new
+  /// bills. The next start or sign-in goes through the gate again.
+  Future<void> _claimFreeSlot(
+    String uid,
+    DeviceIdentity identity,
+    void Function() onRefused,
+  ) async {
+    for (var attempt = 1; attempt <= 3; attempt++) {
+      try {
+        await _claimSessionTransactional(
+          uid: uid,
+          identity: identity,
+          replaceDeviceId: null,
+        );
+        await _setLocallyClaimedUid(uid);
+        return;
+      } catch (e) {
+        debugPrint('[ActiveSession] claim $attempt after opening failed: $e');
+        if (e.toString().contains('blockedOtherDevice')) {
+          // Not awaited: the sign-out it starts waits for this claim.
+          onRefused();
+          return;
+        }
+      }
+    }
   }
 
   Future<void> _refreshOwnSlot(String uid, DeviceIdentity identity) async {
@@ -247,6 +294,8 @@ class ActiveSessionService {
   /// could not be cleared (usually offline) — caller should warn the user.
   Future<bool> clearIfOwned(String uid) async {
     if (uid.trim().isEmpty) return true;
+    await _pendingClaim?.timeout(const Duration(seconds: 5), onTimeout: () {});
+    _pendingClaim = null;
     final identity = await DeviceIdentityService.instance.getIdentity();
     try {
       await _db.runTransaction((tx) async {

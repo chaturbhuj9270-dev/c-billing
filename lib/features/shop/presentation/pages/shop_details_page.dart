@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:signature/signature.dart';
 
@@ -792,6 +793,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
     TextInputType keyboardType = TextInputType.text,
     int maxLines = 1,
     String? hint,
+    TextCapitalization textCapitalization = TextCapitalization.none,
   }) {
     final border = AppColors.border(context);
     final action = AppColors.action(context);
@@ -816,6 +818,8 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
+          textCapitalization: textCapitalization,
+          inputFormatters: AppTextCase.formatters(textCapitalization),
           keyboardType: keyboardType,
           maxLines: maxLines,
           minLines: maxLines > 1 ? maxLines : 1,
@@ -1438,6 +1442,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                   _buildInputField(
                                     label: _localizations.shopName,
                                     controller: _shopNameController,
+                                    textCapitalization: TextCapitalization.words,
                                     icon: Icons.storefront_outlined,
                                     isRequired: true,
                                     hint: _localizations.enterShopName,
@@ -1446,6 +1451,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                   _buildInputField(
                                     label: _localizations.ownerName,
                                     controller: _ownerNameController,
+                                    textCapitalization: TextCapitalization.words,
                                     icon: Icons.person_outline,
                                     isRequired: true,
                                     hint: _localizations.enterOwnerName,
@@ -1479,6 +1485,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                   _buildInputField(
                                     label: _localizations.address,
                                     controller: _addressController,
+                                    textCapitalization: TextCapitalization.words,
                                     icon: Icons.location_on_outlined,
                                     maxLines: 3,
                                     isRequired: true,
@@ -1669,6 +1676,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                   _buildInputField(
                                     label: _localizations.bankName,
                                     controller: _bankNameController,
+                                    textCapitalization: TextCapitalization.words,
                                     icon: Icons.account_balance_outlined,
                                     hint: _localizations.enterBankName,
                                   ),
@@ -1691,6 +1699,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                   _buildInputField(
                                     label: _localizations.accountHolderName,
                                     controller: _accountHolderNameController,
+                                    textCapitalization: TextCapitalization.words,
                                     icon: Icons.badge_outlined,
                                     hint: _localizations.enterAccountHolderName,
                                   ),
@@ -1766,6 +1775,10 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                 children: [
                                   TextFormField(
                                     controller: _termsConditionsController,
+                                    textCapitalization: TextCapitalization.sentences,
+                                    inputFormatters: AppTextCase.formatters(
+                                      TextCapitalization.sentences,
+                                    ),
                                     maxLines: 5,
                                     style: AppTextStyle(
                                       fontSize: 14,

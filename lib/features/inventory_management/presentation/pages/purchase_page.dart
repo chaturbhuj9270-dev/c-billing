@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
 import 'package:c_billing/core/services/purchase_settings_service.dart';
@@ -500,6 +501,7 @@ class _PurchasePageState extends State<PurchasePage>
                   children: [
                     _buildAddProductTextField(
                       controller: nameController,
+                      textCapitalization: TextCapitalization.words,
                       label: _localizations.productName,
                       hint: _localizations.enterProductName,
                       icon: Icons.inventory_2_outlined,
@@ -600,6 +602,7 @@ class _PurchasePageState extends State<PurchasePage>
     TextInputType keyboardType = TextInputType.text,
     int? maxLength,
     Function(String)? onChanged,
+    TextCapitalization textCapitalization = TextCapitalization.none,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -622,6 +625,8 @@ class _PurchasePageState extends State<PurchasePage>
         const SizedBox(height: 8),
         TextField(
           controller: controller,
+          textCapitalization: textCapitalization,
+          inputFormatters: AppTextCase.formatters(textCapitalization),
           keyboardType: keyboardType,
           maxLength: maxLength,
           onChanged: onChanged,
@@ -3424,6 +3429,7 @@ class _PurchasePageState extends State<PurchasePage>
           ],
           _buildTextField(
             controller: _storageLocationController,
+            textCapitalization: TextCapitalization.words,
             label: _localizations.medicineCompartment,
             hint: _localizations.medicineCompartmentHint,
             icon: Icons.grid_view_rounded,
@@ -3661,17 +3667,16 @@ class _PurchasePageState extends State<PurchasePage>
                   const SizedBox(height: 8),
                   TextField(
                     controller: _notesController,
+                    textCapitalization: TextCapitalization.sentences,
+                    inputFormatters: AppTextCase.formatters(
+                      TextCapitalization.sentences,
+                    ),
                     maxLines: 3,
                     style: AppTextStyle(
                       fontFamily: 'Poppins',
                       color: AppColors.primaryText(context),
                     ),
                     decoration: InputDecoration(
-                      hintText: _localizations.addNotesAboutPurchase,
-                      hintStyle: AppTextStyle(
-                        color: AppColors.mutedText(context),
-                        fontFamily: 'Poppins',
-                      ),
                       filled: true,
                       fillColor: AppColors.inputFill(context),
                       border: OutlineInputBorder(
@@ -3937,6 +3942,7 @@ class _PurchasePageState extends State<PurchasePage>
     required IconData icon,
     TextInputType keyboardType = TextInputType.text,
     Function(String)? onChanged,
+    TextCapitalization textCapitalization = TextCapitalization.none,
   }) {
     final isDark = AppColors.isDark(context);
     return Column(
@@ -3954,6 +3960,8 @@ class _PurchasePageState extends State<PurchasePage>
         const SizedBox(height: 8),
         TextField(
           controller: controller,
+          textCapitalization: textCapitalization,
+          inputFormatters: AppTextCase.formatters(textCapitalization),
           keyboardType: keyboardType,
           onChanged: onChanged,
           style: AppTextStyle(

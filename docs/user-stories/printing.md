@@ -14,7 +14,7 @@ Acceptance criteria:
 - Success (order): Given an order printed in the POS format, when the advance covers the total, then there is no Balance Due line; otherwise the line shows the total minus the advance.
 - Validation: None in code.
 - Errors: None in code for these lines.
-- Empty states: Given a bill with neither a paid nor a pending amount saved, when it is printed, then it shows Paid 0.00 and the whole bill total as Balance Due (see Q-011).
+- Empty states: Given a bill with neither a paid nor a pending amount saved, when it is printed, then it shows Paid 0.00 and the bill total minus returned goods as Balance Due (see Q-011). Given all goods were returned and nothing else was charged, then there is no Balance Due line.
 - Permissions: None in code.
 
 Business rules:

@@ -364,13 +364,10 @@ class BillOfflineController extends ChangeNotifier {
     final customerId = existing.customerId;
     try {
       final txCtrl = CustomerTransactionOfflineController.instance;
-      final reversedPayments = await txCtrl.reverseTransactionsForBill(billKey);
-      var totalReversedPayments = reversedPayments;
-      if (existing.serverId != null) {
-        totalReversedPayments += await txCtrl.reverseTransactionsForBill(
-          'local_${existing.id}',
-        );
-      }
+      final totalReversedPayments = await txCtrl.reverseTransactionsForBill(
+        billKey,
+        bill: existing,
+      );
       // Payments allocated via FIFO without billId stay as ledger credits.
       // Voiding the invoice must reverse that orphaned credit or pending goes negative.
       final orphanPaid = existing.paidAmount - totalReversedPayments;
@@ -469,9 +466,11 @@ class BillOfflineController extends ChangeNotifier {
                 serverUpdatedAt.isAfter(existing.updatedAt)) {
               final updated = BillEntity.fromServer(billData);
               updated.id = existing.id;
-              // Never wipe local paid/pending with empty server amounts.
+              // Never wipe local paid/pending with empty server amounts. After
+              // a return 0 and 0 are the real amounts.
               if (updated.paidAmount <= 0.009 &&
                   updated.pendingAmount <= 0.009 &&
+                  updated.returnedValue <= 0.009 &&
                   (existing.paidAmount > 0.009 ||
                       existing.pendingAmount > 0.009)) {
                 updated.paidAmount = existing.paidAmount;

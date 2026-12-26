@@ -138,6 +138,7 @@ void main() {
       customerName: 'Asha Patil',
       customerContact: '9000000001',
       orderName: 'Hall decoration',
+      description: 'Old description',
       eventDate: DateTime(2027, 1, 5, 10),
       eventCharges: 500,
       subEvents: [
@@ -171,6 +172,10 @@ void main() {
         find.widgetWithText(TextFormField, 'Hall decoration'),
         'Hall decoration 2',
       );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Old description'),
+        '',
+      );
       await tester.tap(find.text('Update Order'));
       await settle(tester);
 
@@ -178,6 +183,7 @@ void main() {
         () => orders.getEventOrderById(row.id),
       ))!;
       expect(saved.orderName, 'Hall decoration 2');
+      expect(saved.description, '');
       expect(saved.orderType, OrderType.event.index);
       expect(saved.totalAmount, 800);
       expect(saved.advanceAmount, 400);
@@ -212,7 +218,7 @@ void main() {
     await settle(tester);
     final saved = (await tester.runAsync(
       orders.getAllEventOrders,
-    ))!.firstWhere((o) => o.orderName == 'Cake order');
+    ))!.firstWhere((o) => o.orderName == 'Cake Order');
     expect(saved.orderType, OrderType.salesOrder.index);
     expect(saved.customerName, 'Ravi');
     await close(tester);
@@ -293,7 +299,7 @@ void main() {
     await settle(tester);
     final saved = (await tester.runAsync(
       orders.getAllEventOrders,
-    ))!.firstWhere((o) => o.orderName == 'Medicine order');
+    ))!.firstWhere((o) => o.orderName == 'Medicine Order');
     expect(saved.items, hasLength(2));
     final dolo = saved.items[0].toDomain();
     final cake = saved.items[1].toDomain();

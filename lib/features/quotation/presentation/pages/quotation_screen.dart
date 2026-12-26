@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
@@ -169,6 +170,10 @@ class _QuotationScreenState extends State<QuotationScreen> {
           children: [
             TextField(
               controller: nameController,
+              textCapitalization: TextCapitalization.words,
+              inputFormatters: AppTextCase.formatters(
+                TextCapitalization.words,
+              ),
               decoration: InputDecoration(
                 labelText: 'Name',
                 labelStyle: const AppTextStyle(fontFamily: 'Poppins'),
@@ -291,10 +296,12 @@ class _QuotationScreenState extends State<QuotationScreen> {
           children: [
             TextField(
               controller: descController,
-              textCapitalization: TextCapitalization.sentences,
+              textCapitalization: TextCapitalization.words,
+              inputFormatters: AppTextCase.formatters(
+                TextCapitalization.words,
+              ),
               decoration: InputDecoration(
                 labelText: _l10n.serviceDescription,
-                hintText: _l10n.serviceDescriptionHint,
               ),
             ),
             const SizedBox(height: 12),
@@ -388,26 +395,19 @@ class _QuotationScreenState extends State<QuotationScreen> {
           customerId: _customerId,
           customerName: _customerNameController.text.trim(),
           customerContact: _customerContactController.text.trim(),
-          customerAddress: _customerAddressController.text.trim().isEmpty
-              ? null
-              : _customerAddressController.text.trim(),
+          // Empty, not null: null keeps the old text.
+          customerAddress: _customerAddressController.text.trim(),
           title: _titleController.text.trim(),
-          description: _descriptionController.text.trim().isEmpty
-              ? null
-              : _descriptionController.text.trim(),
+          description: _descriptionController.text.trim(),
           referenceDate: _referenceDate,
-          eventLocation: _locationController.text.trim().isEmpty
-              ? null
-              : _locationController.text.trim(),
+          eventLocation: _locationController.text.trim(),
           validUntil: _referenceDate,
           subEvents: _subEvents,
           items: _orderItems,
           eventCharges: _eventCharges,
           discountAmount: _discountAmount,
           serviceCharges: _serviceCharges,
-          notes: _notesController.text.trim().isEmpty
-              ? null
-              : _notesController.text.trim(),
+          notes: _notesController.text.trim(),
         );
       } else {
         await controller.addQuotation(
@@ -555,6 +555,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                       children: [
                         _pillField(
                           controller: _customerNameController,
+                          textCapitalization: TextCapitalization.words,
                           label: _l10n.customerName,
                           icon: Icons.person_outline_rounded,
                           onChanged: _searchCustomers,
@@ -595,6 +596,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                         const SizedBox(height: 14),
                         _pillField(
                           controller: _customerAddressController,
+                          textCapitalization: TextCapitalization.words,
                           label: _l10n.address,
                           icon: Icons.location_on_outlined,
                         ),
@@ -609,12 +611,14 @@ class _QuotationScreenState extends State<QuotationScreen> {
                       children: [
                         _pillField(
                           controller: _titleController,
+                          textCapitalization: TextCapitalization.words,
                           label: _l10n.orderName,
                           icon: Icons.title_rounded,
                         ),
                         const SizedBox(height: 14),
                         _pillField(
                           controller: _descriptionController,
+                          textCapitalization: TextCapitalization.sentences,
                           label: _l10n.description,
                           icon: Icons.notes_rounded,
                           maxLines: 2,
@@ -632,6 +636,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                           const SizedBox(height: 14),
                           _pillField(
                             controller: _locationController,
+                            textCapitalization: TextCapitalization.words,
                             label: _l10n.locationVenueOptional,
                             icon: Icons.location_on_outlined,
                           ),
@@ -726,6 +731,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
                         const SizedBox(height: 14),
                         _pillField(
                           controller: _notesController,
+                          textCapitalization: TextCapitalization.sentences,
                           label: _l10n.notes,
                           icon: Icons.notes_rounded,
                           maxLines: 2,
@@ -1096,6 +1102,7 @@ class _QuotationScreenState extends State<QuotationScreen> {
     TextInputType? keyboardType,
     int maxLines = 1,
     ValueChanged<String>? onChanged,
+    TextCapitalization textCapitalization = TextCapitalization.none,
   }) {
     final isDark = AppColors.isDark(context);
     return Column(
@@ -1113,6 +1120,8 @@ class _QuotationScreenState extends State<QuotationScreen> {
         const SizedBox(height: 8),
         TextFormField(
           controller: controller,
+          textCapitalization: textCapitalization,
+          inputFormatters: AppTextCase.formatters(textCapitalization),
           keyboardType: keyboardType,
           maxLines: maxLines,
           onChanged: onChanged,

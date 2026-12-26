@@ -12,6 +12,7 @@ import '../../domain/utils/bill_ledger_reference.dart';
 import '../../domain/utils/dual_write_ghost_payment.dart';
 import '../entities/customer_transaction_entity.dart';
 import '../entities/customer_entity.dart';
+import '../utils/bill_ledger_links.dart';
 
 // Controller for handling customer transaction CRUD operations
 class CustomerTransactionOfflineController extends ChangeNotifier {
@@ -198,54 +199,61 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
     return 0;
   }
 
-  BillEntity? _findBillForReference(
-    List<BillEntity> bills,
-    String? referenceId,
-  ) {
-    if (referenceId == null || referenceId.isEmpty) return null;
-    if (referenceId.startsWith('opening_')) return null;
-    for (final bill in bills) {
-      final keys = <String>{
-        if (bill.serverId != null && bill.serverId!.isNotEmpty) bill.serverId!,
-        'local_${bill.id}',
-        '${bill.id}',
-      };
-      if (keys.contains(referenceId)) return bill;
-    }
-    return null;
-  }
-
-  /// Value of the goods returned on a bill (list price x returned quantity x
-  /// the item charge ratio), the same amount a return refunds.
-  double _returnedValueOf(BillEntity bill) {
-    var value = 0.0;
-    for (final item in bill.items) {
-      value += item.sellingPrice * item.returnedQuantity;
-    }
-    return value * bill.itemChargeRatio;
-  }
-
   /// Paid money already handed back to the customer for [bill]: returned value
   /// minus what the return ledger rows took off the pending amount. 0 when the
   /// bill has no return row (walk-in bill or a return from before this split).
   Future<double> cashRefundForBill(BillEntity bill) async {
-    final keys = <String>{
-      if (bill.serverId != null && bill.serverId!.isNotEmpty) bill.serverId!,
-      'local_${bill.id}',
-      '${bill.id}',
-    };
     var cleared = 0.0;
     var rows = 0;
-    for (final tx in await _db.loadTransactionsByReferenceIds(keys)) {
+    for (final tx in await _ledgerRowsOfBill(bill)) {
       if (tx.transactionType != TransactionType.billReturn) continue;
       cleared += tx.amount;
       rows++;
     }
     if (rows == 0) return 0;
     return ReturnSettlement.cashRefundFromLedger(
-      returnedValue: _returnedValueOf(bill),
+      returnedValue: bill.returnedValue,
       clearedPending: cleared,
     );
+  }
+
+  /// Ledger rows that belong to [bill], whatever number it had when they were
+  /// written (see [BillLedgerLinks]).
+  Future<List<CustomerTransactionEntity>> _ledgerRowsOfBill(
+    BillEntity bill,
+  ) async {
+    final customerId = bill.customerId?.trim() ?? '';
+    if (customerId.isEmpty) {
+      // No customer: a number like local_5 cannot be told apart from the
+      // number of another customer's bill.
+      final serverId = bill.serverId ?? '';
+      return serverId.isEmpty
+          ? const []
+          : _db.loadTransactionsByReferenceIds({serverId});
+    }
+    final keys = {...await _aliasesForCustomerKey(customerId), customerId};
+    final rows = await _db.loadTransactionsForCustomerKeys(keys);
+    final bills = await BillOfflineController.instance.getBillsByCustomerIds(
+      keys,
+    );
+    final links = BillLedgerLinks(bills: bills, rows: rows);
+    final localKey = 'local_${bill.id}';
+    final names = [
+      if ((bill.serverId ?? '').isNotEmpty) bill.serverId!,
+      if (links.billFor(localKey)?.id == bill.id) localKey,
+    ];
+    bool belongs(CustomerTransactionEntity tx) {
+      if ((tx.referenceId ?? '').isNotEmpty) {
+        return links.billFor(tx.referenceId)?.id == bill.id;
+      }
+      // Old rows name the bill only in their text.
+      return names.any(
+        (name) =>
+            BillLedgerReference.descriptionMentionsBill(tx.description, name),
+      );
+    }
+
+    return rows.where(belongs).toList();
   }
 
   /// Rebuild each bill's paid/pending from ledger payments/returns for a customer.
@@ -262,18 +270,23 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
     final linkedPaid = <int, double>{for (final b in bills) b.id: 0.0};
     final linkedReturned = <int, double>{for (final b in bills) b.id: 0.0};
     var unallocatedPayments = 0.0;
+    var hasUnplacedPayments = false;
 
-    for (final tx in await _db.loadTransactionsForCustomerKeys(keys)) {
+    final rows = await _db.loadTransactionsForCustomerKeys(keys);
+    final links = BillLedgerLinks(bills: bills, rows: rows);
+    for (final tx in rows) {
       switch (tx.transactionType) {
         case TransactionType.payment:
-          final bill = _findBillForReference(bills, tx.referenceId);
+          final bill = links.billFor(tx.referenceId);
           if (bill != null) {
             linkedPaid[bill.id] = linkedPaid[bill.id]! + tx.amount;
           } else if (tx.referenceId == null || tx.referenceId!.isEmpty) {
             unallocatedPayments += tx.amount;
+          } else {
+            hasUnplacedPayments = true;
           }
         case TransactionType.billReturn:
-          final bill = _findBillForReference(bills, tx.referenceId);
+          final bill = links.billFor(tx.referenceId);
           if (bill != null) {
             linkedReturned[bill.id] =
                 linkedReturned[bill.id]! + tx.amount;
@@ -296,15 +309,19 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
       // the paid money handed back is not in it. The returned value therefore
       // comes from the bill lines (older rows hold the same full value).
       final ledgerReturned = linkedReturned[bill.id] ?? 0.0;
-      final returned = ledgerReturned > _returnedValueOf(bill)
+      final returned = ledgerReturned > bill.returnedValue
           ? ledgerReturned
-          : _returnedValueOf(bill);
+          : bill.returnedValue;
       final linked = linkedPaid[bill.id] ?? 0.0;
       final fromLedger =
           (bill.finalAmount - returned).clamp(0.0, double.infinity);
       final stored = bill.paidAmount + bill.pendingAmount;
-      // Prefer stored chargeable when present (return flows adjust paid+pending).
-      final chargeable = stored > 0.009 ? stored : fromLedger;
+      // Prefer stored chargeable when present. After a return it is always the
+      // bill minus the returned goods: a stored amount from before the return
+      // (another phone, a download) must not make the bill due again.
+      final chargeable = stored > 0.009 && returned <= 0.009
+          ? stored
+          : fromLedger;
       chargeableByBill[bill.id] = chargeable;
 
       final hasLedgerSignal = linked > 0.009 || returned > 0.009;
@@ -314,8 +331,11 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
       rebuildFromLedger[bill.id] = hasLedgerSignal || isZeroed;
 
       if (hasLedgerSignal) {
-        effectivePaid[bill.id] =
-            linked > chargeable ? chargeable : linked;
+        // A payment of an unknown bill may be this bill's: keep what it says.
+        final paid = linked <= 0.009 && hasUnplacedPayments
+            ? bill.paidAmount
+            : linked;
+        effectivePaid[bill.id] = paid > chargeable ? chargeable : paid;
       } else if (isZeroed) {
         effectivePaid[bill.id] =
             bill.paymentStatus == BillPaymentStatus.paid ? chargeable : 0.0;
@@ -890,22 +910,35 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
 
   /// Reverse all ledger rows tied to a bill (on bill delete).
   /// Returns the sum of payment amounts that were reversed (for orphan detection).
-  Future<double> reverseTransactionsForBill(String billId) async {
+  ///
+  /// With [bill] only rows of that bill are touched. A number like local_5
+  /// alone can also be on rows of another customer, written before a new
+  /// sign-in, and reversing those made that customer's balance negative.
+  Future<double> reverseTransactionsForBill(
+    String billId, {
+    BillEntity? bill,
+  }) async {
     if (billId.isEmpty) return 0;
     final keys = BillLedgerReference.referenceKeysFor(billId);
 
-    final matches = (await _db.loadActiveTransactions()).where((tx) {
-      if (tx.syncStatus == TransactionSyncStatus.deleted) return false;
-      final ref = tx.referenceId;
-      if (ref != null && keys.contains(ref)) return true;
-      // Exact bill-key match only — never String.contains (local_1 ≠ local_10).
-      for (final key in keys) {
-        if (BillLedgerReference.descriptionMentionsBill(tx.description, key)) {
-          return true;
-        }
-      }
-      return false;
-    }).toList();
+    final matches = bill != null
+        ? await _ledgerRowsOfBill(bill)
+        : (await _db.loadActiveTransactions()).where((tx) {
+            if (tx.syncStatus == TransactionSyncStatus.deleted) return false;
+            final ref = tx.referenceId;
+            if (ref != null && keys.contains(ref)) return true;
+            // Exact bill-key match only — never String.contains
+            // (local_1 ≠ local_10).
+            for (final key in keys) {
+              if (BillLedgerReference.descriptionMentionsBill(
+                tx.description,
+                key,
+              )) {
+                return true;
+              }
+            }
+            return false;
+          }).toList();
 
     var reversedPayments = 0.0;
     for (final tx in matches) {

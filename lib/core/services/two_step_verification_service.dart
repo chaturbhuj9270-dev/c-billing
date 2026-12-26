@@ -40,7 +40,11 @@ class TwoStepVerificationService {
     }
   }
 
-  Future<bool> isEnabledForUid(String uid) async {
+  Future<bool> isEnabledForUid(String uid) async =>
+      await readEnabled(uid) ?? false;
+
+  /// Like [isEnabledForUid], but null when the server gave no answer.
+  Future<bool?> readEnabled(String uid) async {
     try {
       final snap = await _firestore
           .collection('users')
@@ -49,8 +53,8 @@ class TwoStepVerificationService {
           .timeout(const Duration(seconds: 3));
       return snap.data()?['twoStepVerificationEnabled'] == true;
     } catch (e) {
-      debugPrint('[TwoStep] isEnabledForUid failed: $e');
-      return false;
+      debugPrint('[TwoStep] readEnabled failed: $e');
+      return null;
     }
   }
 

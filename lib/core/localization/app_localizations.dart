@@ -20169,4 +20169,10 @@ class AppLocalizations {
         HindiLocalization.passwordStrong,
         MarathiLocalization.passwordStrong,
       );
+
+  String get openingYourShop => _tokenText(
+    EnglishLocalization.openingYourShop,
+    HindiLocalization.openingYourShop,
+    MarathiLocalization.openingYourShop,
+  );
 }

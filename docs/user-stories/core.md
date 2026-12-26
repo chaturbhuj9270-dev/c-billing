@@ -1,6 +1,6 @@
 # Shared parts of the app (CORE)
 
-Coverage: partial. Only the Theme drawer (font, light or dark mode and accent colour) and the phone notifications (order reminders and low stock alerts) are described here. Language, app start, shared dialogs and fields, and the native platform code are not written yet.
+Coverage: partial. Only the Theme drawer (font, light or dark mode and accent colour), the phone notifications (order reminders and low stock alerts) and the capital letters while typing are described here. Language, app start, shared dialogs and fields, and the native platform code are not written yet.
 
 ### US-CORE-001: Choose the app font
 Status: Implemented
@@ -225,3 +225,56 @@ Business rules:
 Source: `lib/core/notifications/app_notifications.dart` (`AppNotifications.stop`, `_listen`), `lib/core/notifications/notification_settings.dart` (`NotificationSettings.loadStockLevels`)
 
 Inventory IDs: INV-CORE-025
+
+### US-CORE-010: Get capital letters while I type
+Status: Implemented
+
+As a shop owner or employee, I want names, addresses and notes to get capital letters by themselves, so that my records and prints look tidy.
+
+Acceptance criteria:
+- Success (names): Given a field for a name, address or title, when I type or paste "rahul hajare", then it becomes "Rahul Hajare".
+- Success (notes): Given a field for notes or a description, when I type "call first. pay later", then it becomes "Call first. Pay later".
+- Success (own capitals): Given I type "GST" or "LED TV", then it stays as typed.
+- Success (units): Given a name field, when I type "sugar 500 gm", then it becomes "Sugar 500 gm". A unit after a number stays small.
+- Success (correction): Given "De Souza", when I delete the D and type a small d in front of "e", then "de Souza" stays, also when I type more words after it.
+- Success (saved text): Given a saved text with small first letters, when I add a word, then only the new word gets a capital.
+- Success (deleting): Given I delete letters, then nothing else is changed.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: None in code.
+- Permissions: None in code.
+
+Business rules:
+- Every word gets a capital: names and addresses at sign-up and of customers, suppliers and employees; company name, contact person and address; full name and address in My Profile; shop name, owner, address, bank and account holder; titles, customer, address and place of orders and quotations; schedule items; expense title and paid to; product name, category, company, colour and composition; storage location in a purchase; patient and doctor; service charge descriptions, names of extra charges on a bill, the name of the other tax and names of own columns.
+- Only the first letter of a sentence gets a capital: descriptions of products, orders, quotations and expenses; notes of orders, quotations, schedule items, expenses, purchases and payments of customers and suppliers; the reason for cancelling an order; the shop terms.
+- A new word starts after a space or one of . , / & ( ) -. A sentence starts after . ! or ? with a space, or on a new line.
+- These units stay small after a number: kg, g, gm, gms, gram, grams, mg, mcg, q, l, lt, ltr, litre, ml, m, mm, cm, ft, feet, inch, in, mtr, sqft, w, v, pc, pcs, pkt, nos, x.
+- Only the word that is typed or pasted is changed. When letters are added at the end of a word in small letters, that word gets its capital again.
+- A word that already has a capital inside, such as "iPhone" or "mAh", stays as it is when pasted. When "iPhone" is typed letter by letter, the first letter becomes a capital and must be corrected as above. "5000 mAh" stays, because a small m after a number is kept.
+- Email, password, codes, UPI ID, IFSC, GST number, drug licence, batch, reference number, phone, units and search are left as typed. For the names of the units in a master unit, only the keyboard of the phone suggests capitals.
+- Hindi and Marathi letters are not changed.
+- Saved records change only when somebody edits them. Downloads, imports and the texts the app writes in the ledger are not changed.
+
+Source: `lib/core/utils/app_text_case.dart` (`AppTextCase.words`, `sentences`, `formatters`), `lib/features/authentication/presentation/widgets/auth_form.dart` (`AuthTextField`), `lib/features/billing/presentation/pages/billing_page.dart`, `lib/features/billing/presentation/pages/bill_settings_page.dart`, `lib/features/customer/presentation/pages/enhanced_customer_page.dart`, `lib/features/customer/presentation/pages/customer_details_page.dart`, `lib/features/customer/presentation/pages/customer_transactions_page.dart`, `lib/features/supplier/presentation/pages/enhanced_supplier_page.dart`, `lib/features/supplier/presentation/pages/supplier_transactions_page.dart`, `lib/features/company/presentation/pages/enhanced_company_page.dart`, `lib/features/employee/presentation/pages/employees_page.dart`, `lib/features/dashboard/presentation/pages/profile_page.dart`, `lib/features/shop/presentation/pages/shop_details_page.dart`, `lib/features/expense/presentation/pages/expenses_page.dart`, `lib/features/event_order/presentation/pages/event_order_screen.dart`, `lib/features/event_order/presentation/pages/event_order_list_page.dart`, `lib/features/event_order/presentation/pages/event_order_custom_columns_page.dart`, `lib/features/event_order/presentation/widgets/quick_add_order_sheets.dart`, `lib/features/quotation/presentation/pages/quotation_screen.dart`, `lib/features/inventory_management/presentation/pages/enhanced_product_page.dart`, `lib/features/inventory_management/presentation/pages/product_settings_page.dart`, `lib/features/inventory_management/presentation/pages/purchase_page.dart`, `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart`, `lib/features/inventory_management/presentation/pages/invoice_scanner_page.dart`, `lib/features/inventory_management/presentation/widgets/quick_add_party_sheet.dart`
+
+Inventory IDs: INV-CORE-026, INV-CORE-027, INV-CORE-028, INV-CORE-030
+
+### US-CORE-011: Start with an empty description field
+Status: Implemented
+
+As a shop owner or employee, I want description and notes fields to be empty, so that I do not take a sample text for something that is saved.
+
+Acceptance criteria:
+- Success: Given a new service charge on a bill, order or quotation, a new expense, a new purchase, the receipt of a customer payment or a manual supplier entry, when the form opens, then its description or notes field is empty and shows only its name, without a sample text.
+- Validation: Given a service charge without a description, when I add it, then it is refused as before. The other fields are optional.
+- Errors: None in code.
+- Empty states: Same as Success.
+- Permissions: Same as the page with the field.
+
+Business rules:
+- An expense, order or quotation that is opened again shows its saved text.
+- The reason for cancelling an order still shows an example.
+
+Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_AddServiceChargePageState`), `lib/features/event_order/presentation/pages/event_order_screen.dart` (`_AddEventServiceChargePageState`), `lib/features/quotation/presentation/pages/quotation_screen.dart` (`_QuotationScreenState._addServiceCharge`), `lib/features/expense/presentation/pages/expenses_page.dart` (`_AddExpenseSheetState`), `lib/features/customer/presentation/pages/customer_details_page.dart` (`ReceivePaymentSheet`), `lib/features/inventory_management/presentation/pages/purchase_page.dart` (`_PurchasePageState`), `lib/features/supplier/presentation/pages/supplier_transactions_page.dart` (`_SupplierTransactionsPageState`)
+
+Inventory IDs: INV-CORE-029

@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
@@ -1592,6 +1593,10 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _nameCtrl,
+              textCapitalization: TextCapitalization.words,
+              inputFormatters: AppTextCase.formatters(
+                TextCapitalization.words,
+              ),
               enabled: !_saving,
               decoration: const InputDecoration(
                 labelText: 'Full name',
@@ -1689,6 +1694,10 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _addressCtrl,
+              textCapitalization: TextCapitalization.words,
+              inputFormatters: AppTextCase.formatters(
+                TextCapitalization.words,
+              ),
               enabled: !_saving,
               maxLines: 2,
               decoration: const InputDecoration(
