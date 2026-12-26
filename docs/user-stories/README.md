@@ -286,6 +286,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-BILL-104 | US-BILL-031 |
 | INV-BILL-105 | US-BILL-032 |
 | INV-BILL-106 | US-BILL-030 |
+| INV-BILL-107 | US-BILL-031 |
 | INV-PRNT-001 | US-PRNT-001 |
 | INV-PRNT-002 | US-PRNT-001 |
 | INV-PRNT-003 | US-PRNT-001 |

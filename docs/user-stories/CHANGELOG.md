@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-26 (UPDATE, new waiting screen of the QR display)
+
+- Reason: the owner wanted a bigger offer card, the discount in the right corner and no "Paired" label. A label with the saving was added.
+- Added: none
+- Updated: US-BILL-021, US-BILL-022, US-BILL-025, US-BILL-026, US-BILL-029, US-BILL-031
+- Removed: none
+- Questions: Q-049 reworded
+
 ## 2026-12-26 (UPDATE, discount of an offer rounded to 2 decimals)
 
 - Reason: the typed discount is now rounded before it is checked, shown and saved, so "100% OFF" can no longer appear.

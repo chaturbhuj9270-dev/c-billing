@@ -538,7 +538,7 @@ As a shop owner or employee with billing access, I want to pair a phone that run
 Acceptance criteria:
 - Success (menu): Given I tap Remote QR in the side menu, when the page opens, then Remote QR is switched on and a pairing QR is shown.
 - Success (Bill Settings): Given I switch on "Enable Remote QR", when it is ready, then "Pair QR agent" opens with the pairing QR.
-- Success (pairing): Given the pairing QR, when I scan it with the agent app, then the agent connects, the cashier app shows "QR agent app connected" and the agent shows the shop name and "Paired".
+- Success (pairing): Given the pairing QR, when I scan it with the agent app, then the agent connects, the cashier app shows "QR agent app connected" and the agent shows its waiting screen with the shop name.
 - Success (help in the agent app): Given the agent app is not paired, when it opens, then "Pair display" shows the steps "Open C-BILLINGS", "Bill Settings" and "Scan Remote QR", the camera with a frame, and "Align the Remote QR inside the frame".
 - Success (language): Given that screen, when I choose English, Hindi or Marathi, then the agent app changes to that language and keeps it.
 - Success (help): Given I tap the help icon in the cashier app, when the help opens, then it says to download CB-Agent and has a button that opens the Play Store.
@@ -574,7 +574,7 @@ Acceptance criteria:
 - Success (link not started): Given the link to the display is not running yet, when I open the payment QR, then it is started first.
 - Validation: Given Remote QR is off, when I open a payment QR, then nothing is sent, also when a display was paired before.
 - Errors: Given the display cannot be reached, when I open the payment QR, then the QR on the cashier device works as usual and no message is shown.
-- Empty states: Given no QR is open, when I look at the display, then it shows the shop name, moving dots, and "Paired" or "Disconnected". "Ask the cashier to show the amount" is only read out by a screen reader. Given the bill is fully paid, then the display is cleared (US-BILL-019).
+- Empty states: Given no QR is open, when I look at the display, then it shows the shop name and moving dots. "Disconnected" is added only while the cashier device cannot be reached; there is no sign for a working connection. "Ask the cashier to show the amount" is only read out by a screen reader. Given the bill is fully paid, then the display is cleared (US-BILL-019).
 - Permissions: Same as the payment QR that is opened (US-BILL-005, US-BILL-006).
 
 Business rules:
@@ -674,7 +674,7 @@ Acceptance criteria:
 Business rules:
 - The channel is a random number per account and device. It always holds only the last message: shop name, amount, UPI QR, name of the bill or order, and the pairing code.
 - The internet route stays open next to Wi-Fi and Bluetooth. After an error or a refusal the display tries it again after about 15 seconds.
-- The status "Ready" does not say that a display is connected. The display shows "Paired" while it is online itself, also when the cashier app is closed (see Q-049).
+- The status "Ready" does not say that a display is connected. The display shows no "Disconnected" while it is online itself, also when the cashier app is closed (see Q-049).
 - A pairing QR without a network address counts as one from a browser. A phone or computer that had no network address when its pairing QR was scanned therefore gets the same advice, and this pairing uses only the internet until a new scan.
 - It works only after the new server rule for this data is published, and with the new version of both apps.
 - Bills, stock and ledger are not used.
@@ -707,6 +707,7 @@ Business rules:
 - The pairing screen puts the camera beside the help when the free space is more than 1.3 times as wide as high. There the help can be scrolled.
 - On an upright pairing screen the steps and the hint are hidden when less than 500 points of height are free, so that the camera keeps its space. Below 320 points the card for an expired pairing shows only its title.
 - The QR has the same turning glass border as the payment QR in the cashier app (US-BILL-005), once in 4 seconds. It stands still when animations are switched off on the phone. The QR itself does not move.
+- On a big screen the card of the waiting screen is at most 420 points wide and 760 high. With offers it may be 520 wide and 980 high.
 - Amount, QR content and pairing are not changed by the layout.
 
 Source: `../CB-Agent/lib/ui/display_home.dart` (`_DisplayHomeState.build`, `_PayScreen._buildTall`, `_buildWide`, `_buildTiny`, `_buildQr`, `_ScrollWhenShort`, `_PairScreenState._buildTall`, `_buildWide`), `../CB-Agent/lib/ui/glass_qr_frame.dart` (`GlassQrFrame`)
@@ -788,6 +789,7 @@ Business rules:
 - Offers are shown in the order in which they were added.
 - The name and price are below the photo or video. The price is shown with 2 decimals, only when it is more than 0. A discount is shown as in US-BILL-031.
 - A video is shown whole, with black edges when needed. A photo fills the space and can be cut off at the edges.
+- The offer card fills the free height of the waiting screen.
 - When animations are switched off on the phone, the offers still change, but without fading.
 - When a payment QR arrives while the Offers page is open on the display, that page is closed (US-BILL-022).
 
@@ -822,9 +824,9 @@ Status: Implemented
 As a shop owner, I want to give an offer a discount percent, so that customers see at once how much they save.
 
 Acceptance criteria:
-- Success (form): Given a price of 100 in the form of an offer, when I type 20 in "Discount %", then the form shows the offer price ₹80.00, the old price ₹100.00 struck out and "Customer saves ₹20.00". When a photo or video is chosen, "20% OFF" is shown on it.
-- Success (display): Given a saved offer with a price and a discount, when its turn comes on the waiting screen, then "20% OFF" is on the photo or video, with the new price large and the old price struck out below it.
-- Success (video without a price): Given a video with a discount but no price, when it is shown, then only the discount is on it and no price is shown.
+- Success (form): Given a price of 100 in the form of an offer, when I type 20 in "Discount %", then the form shows the offer price ₹80.00, the old price ₹100.00 struck out and "Customer saves ₹20.00". When a photo or video is chosen, a red ribbon with "20%" and "OFF" is shown at its top right.
+- Success (display): Given a saved offer with a price and a discount, when its turn comes on the waiting screen, then a red ribbon with "20%" and "OFF" is at the top right of the offer card. Below the photo or video are the new price, large, and the old price struck out. A yellow label at the lower edge says how much is saved, for example "You saved ₹20".
+- Success (video without a price): Given a video with a discount but no price, when it is shown, then only the ribbon is shown, without a price or the yellow label.
 - Validation: Given a discount that is not more than 0 and less than 100, when I type or save it, then "Discount must be more than 0 and less than 100." appears and the offer is not saved.
 - Errors: Same as US-BILL-027 and US-BILL-028.
 - Empty states: Given no discount, then only the price is shown, as before.
@@ -833,14 +835,15 @@ Acceptance criteria:
 Business rules:
 - Offer price = price x (100 - discount) / 100, rounded to 2 decimals. The saving is the price minus the offer price. The offer price must still be more than 0 after rounding, otherwise the offer is not saved.
 - Without a discount the price is kept as typed.
-- The discount can have decimals. It is rounded to 2 decimals before it is checked, shown and saved: 33.333 becomes 33.33, and 99.999 or 0.001 is refused. It is shown without zeros at the end, for example "12.5% OFF".
-- The list on the Offers page shows the discount and both prices too.
+- The discount can have decimals. It is rounded to 2 decimals before it is checked, shown and saved: 33.333 becomes 33.33, and 99.999 or 0.001 is refused. It is shown without zeros at the end, for example "12.5%".
+- The yellow label shows the price minus the offer price. Paise are shown only when there are any, for example "₹135" or "₹12.50".
+- The list on the Offers page shows both prices and the discount as a small label, for example "20% OFF".
 - The texts are in English, Hindi or Marathi.
 - The discount is only an advertisement. The cashier has to give it on the bill; bills, the payment QR, stock and ledger do not use it.
 
-Source: `../CB-Agent/lib/offers/offer_product.dart` (`OfferProduct.discounted`, `percentText`), `../CB-Agent/lib/ui/offers_page.dart` (`_OfferEditorPageState._percent`, `_save`, `_buildSummary`, `_OfferCard`), `../CB-Agent/lib/ui/offer_price.dart` (`DiscountBadge`, `OfferPriceLine`), `../CB-Agent/lib/ui/offer_carousel.dart` (`OfferCarousel`), `../CB-Agent/lib/offers/offer_store.dart` (`OfferStore.load`)
+Source: `../CB-Agent/lib/offers/offer_product.dart` (`OfferProduct.discounted`, `percentText`), `../CB-Agent/lib/ui/offers_page.dart` (`_OfferEditorPageState._percent`, `_save`, `_buildSummary`, `_OfferCard`), `../CB-Agent/lib/ui/offer_price.dart` (`DiscountRibbon`, `SavedPill`, `DiscountBadge`, `OfferPriceLine`), `../CB-Agent/lib/ui/offer_carousel.dart` (`OfferCarousel`), `../CB-Agent/lib/offers/offer_store.dart` (`OfferStore.load`)
 
-Inventory IDs: INV-BILL-102, INV-BILL-103, INV-BILL-104
+Inventory IDs: INV-BILL-102, INV-BILL-103, INV-BILL-104, INV-BILL-107
 
 ### US-BILL-032: Change a saved offer
 Status: Implemented
