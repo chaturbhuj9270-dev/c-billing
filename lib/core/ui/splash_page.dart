@@ -214,12 +214,14 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
 
   /// True once the app may work with a shop: from an earlier start in this
   /// process, or the last confirmed one.
-  bool _shopInUse = AccessControlService.instance.isLoaded;
+  /// Set in [_loadTenant]: Firebase is not ready yet when this page is made.
+  bool _shopInUse = false;
 
   Future<bool> _loadTenant() {
     final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
     var gaveUp = false;
     final access = AccessControlService.instance;
+    _shopInUse = access.isLoaded;
     final load = access.loadForCurrentUser(holdShopChange: () => _shopInUse);
     // The load can answer after the limit below, and still counts.
     load.then<void>(

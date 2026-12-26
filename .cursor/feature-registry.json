@@ -9110,6 +9110,45 @@
         "test/regression/splash_speed_test.dart",
         "test/regression/access_last_confirmed_test.dart"
       ]
+    },
+    {
+      "id": "whatsapp-reminders",
+      "name": "Automatic WhatsApp reminders for pending amounts",
+      "files": [
+        "functions/whatsapp.js",
+        "functions/whatsapp_rules.js",
+        "lib/features/customer/data/services/whatsapp_reminder_service.dart",
+        "lib/features/customer/presentation/pages/whatsapp_reminders_page.dart"
+      ],
+      "invariants": [
+        "Reminders only read the ledger and orders. They never write a bill, payment, balance, order or stock, on the phone or the server.",
+        "Only customers whose agreement is saved for their current mobile number are messaged. STOP blocks the number for all shops.",
+        "At most one reminder per customer and day (fixed document id), 9 AM to 8 PM in India, within the monthly shop limit and the daily limit of all shops.",
+        "The amount is currentPendingAmount plus remainingAmount of open orders, as on the Customers page. A customer whose amount on the screen differs from the server is left out.",
+        "The app never repeats a send by itself and queues nothing while offline.",
+        "Sending is off until app_config/whatsapp has enabled and phoneNumberId, and stops when Meta moves the text to marketing.",
+        "The template name, its five values and their order match docs/whatsapp-reminders-setup.md and waMessagePreview."
+      ],
+      "anchors": [
+        {
+          "file": "functions/index.js",
+          "contains": "require(\"./whatsapp\").createFunctions"
+        },
+        {
+          "file": "lib/features/customer/presentation/pages/enhanced_customer_page.dart",
+          "contains": "WhatsAppRemindersEntry(customers: () => _customers)"
+        }
+      ],
+      "forbidden": [
+        {
+          "why": "Reminders must not touch the local ledger or database",
+          "file": "lib/features/customer/presentation/pages/whatsapp_reminders_page.dart",
+          "contains": "OfflineController"
+        }
+      ],
+      "tests": [
+        "test/regression/whatsapp_reminder_test.dart"
+      ]
     }
   ]
 }

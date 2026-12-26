@@ -19194,4 +19194,787 @@ class AppLocalizations {
     }
   }
 
+  // ── WhatsApp reminders ──
+
+  String get waReminders {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waReminders;
+      case 'Marathi':
+        return MarathiLocalization.waReminders;
+      default:
+        return EnglishLocalization.waReminders;
+    }
+  }
+
+  String get waRemindersHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waRemindersHint;
+      case 'Marathi':
+        return MarathiLocalization.waRemindersHint;
+      default:
+        return EnglishLocalization.waRemindersHint;
+    }
+  }
+
+  String waLeftThisMonth(int left) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waLeftThisMonth(left);
+      case 'Marathi':
+        return MarathiLocalization.waLeftThisMonth(left);
+      default:
+        return EnglishLocalization.waLeftThisMonth(left);
+    }
+  }
+
+  String get waNotStarted {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waNotStarted;
+      case 'Marathi':
+        return MarathiLocalization.waNotStarted;
+      default:
+        return EnglishLocalization.waNotStarted;
+    }
+  }
+
+  String get waNotStartedHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waNotStartedHint;
+      case 'Marathi':
+        return MarathiLocalization.waNotStartedHint;
+      default:
+        return EnglishLocalization.waNotStartedHint;
+    }
+  }
+
+  String get waPaused {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waPaused;
+      case 'Marathi':
+        return MarathiLocalization.waPaused;
+      default:
+        return EnglishLocalization.waPaused;
+    }
+  }
+
+  String get waPausedHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waPausedHint;
+      case 'Marathi':
+        return MarathiLocalization.waPausedHint;
+      default:
+        return EnglishLocalization.waPausedHint;
+    }
+  }
+
+  String get waNoInternet {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waNoInternet;
+      case 'Marathi':
+        return MarathiLocalization.waNoInternet;
+      default:
+        return EnglishLocalization.waNoInternet;
+    }
+  }
+
+  String get waNoInternetHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waNoInternetHint;
+      case 'Marathi':
+        return MarathiLocalization.waNoInternetHint;
+      default:
+        return EnglishLocalization.waNoInternetHint;
+    }
+  }
+
+  String get waLoadFailed {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waLoadFailed;
+      case 'Marathi':
+        return MarathiLocalization.waLoadFailed;
+      default:
+        return EnglishLocalization.waLoadFailed;
+    }
+  }
+
+  String get waLoadFailedHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waLoadFailedHint;
+      case 'Marathi':
+        return MarathiLocalization.waLoadFailedHint;
+      default:
+        return EnglishLocalization.waLoadFailedHint;
+    }
+  }
+
+  String get waNoAccess {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waNoAccess;
+      case 'Marathi':
+        return MarathiLocalization.waNoAccess;
+      default:
+        return EnglishLocalization.waNoAccess;
+    }
+  }
+
+  String get waNoAccessHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waNoAccessHint;
+      case 'Marathi':
+        return MarathiLocalization.waNoAccessHint;
+      default:
+        return EnglishLocalization.waNoAccessHint;
+    }
+  }
+
+  String get waHistory {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waHistory;
+      case 'Marathi':
+        return MarathiLocalization.waHistory;
+      default:
+        return EnglishLocalization.waHistory;
+    }
+  }
+
+  String get waSearch {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waSearch;
+      case 'Marathi':
+        return MarathiLocalization.waSearch;
+      default:
+        return EnglishLocalization.waSearch;
+    }
+  }
+
+  String get waNobody {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waNobody;
+      case 'Marathi':
+        return MarathiLocalization.waNobody;
+      default:
+        return EnglishLocalization.waNobody;
+    }
+  }
+
+  String get waNoHistory {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waNoHistory;
+      case 'Marathi':
+        return MarathiLocalization.waNoHistory;
+      default:
+        return EnglishLocalization.waNoHistory;
+    }
+  }
+
+  String waSelected(int count) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waSelected(count);
+      case 'Marathi':
+        return MarathiLocalization.waSelected(count);
+      default:
+        return EnglishLocalization.waSelected(count);
+    }
+  }
+
+  String get waAgreed {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waAgreed;
+      case 'Marathi':
+        return MarathiLocalization.waAgreed;
+      default:
+        return EnglishLocalization.waAgreed;
+    }
+  }
+
+  String get waNeedsAgreement {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waNeedsAgreement;
+      case 'Marathi':
+        return MarathiLocalization.waNeedsAgreement;
+      default:
+        return EnglishLocalization.waNeedsAgreement;
+    }
+  }
+
+  String get waNoMobile {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waNoMobile;
+      case 'Marathi':
+        return MarathiLocalization.waNoMobile;
+      default:
+        return EnglishLocalization.waNoMobile;
+    }
+  }
+
+  String get waNotSynced {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waNotSynced;
+      case 'Marathi':
+        return MarathiLocalization.waNotSynced;
+      default:
+        return EnglishLocalization.waNotSynced;
+    }
+  }
+
+  String waSendTo(int count) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waSendTo(count);
+      case 'Marathi':
+        return MarathiLocalization.waSendTo(count);
+      default:
+        return EnglishLocalization.waSendTo(count);
+    }
+  }
+
+  String get waSaveAgreement {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waSaveAgreement;
+      case 'Marathi':
+        return MarathiLocalization.waSaveAgreement;
+      default:
+        return EnglishLocalization.waSaveAgreement;
+    }
+  }
+
+  String waConfirmTitle(int count) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waConfirmTitle(count);
+      case 'Marathi':
+        return MarathiLocalization.waConfirmTitle(count);
+      default:
+        return EnglishLocalization.waConfirmTitle(count);
+    }
+  }
+
+  String waConfirmTotal(String amount) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waConfirmTotal(amount);
+      case 'Marathi':
+        return MarathiLocalization.waConfirmTotal(amount);
+      default:
+        return EnglishLocalization.waConfirmTotal(amount);
+    }
+  }
+
+  String get waConfirmNote {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waConfirmNote;
+      case 'Marathi':
+        return MarathiLocalization.waConfirmNote;
+      default:
+        return EnglishLocalization.waConfirmNote;
+    }
+  }
+
+  String waAgreementCheck(int count) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waAgreementCheck(count);
+      case 'Marathi':
+        return MarathiLocalization.waAgreementCheck(count);
+      default:
+        return EnglishLocalization.waAgreementCheck(count);
+    }
+  }
+
+  String get waAgreementRule {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waAgreementRule;
+      case 'Marathi':
+        return MarathiLocalization.waAgreementRule;
+      default:
+        return EnglishLocalization.waAgreementRule;
+    }
+  }
+
+  String get waMessageText {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waMessageText;
+      case 'Marathi':
+        return MarathiLocalization.waMessageText;
+      default:
+        return EnglishLocalization.waMessageText;
+    }
+  }
+
+  String waMessagePreview(String name, String shop, String amount, String date, String phone) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waMessagePreview(name, shop, amount, date, phone);
+      case 'Marathi':
+        return MarathiLocalization.waMessagePreview(name, shop, amount, date, phone);
+      default:
+        return EnglishLocalization.waMessagePreview(name, shop, amount, date, phone);
+    }
+  }
+
+  String waStopFor(String name) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waStopFor(name);
+      case 'Marathi':
+        return MarathiLocalization.waStopFor(name);
+      default:
+        return EnglishLocalization.waStopFor(name);
+    }
+  }
+
+  String get waStopForHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waStopForHint;
+      case 'Marathi':
+        return MarathiLocalization.waStopForHint;
+      default:
+        return EnglishLocalization.waStopForHint;
+    }
+  }
+
+  String get waStop {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waStop;
+      case 'Marathi':
+        return MarathiLocalization.waStop;
+      default:
+        return EnglishLocalization.waStop;
+    }
+  }
+
+  String get waSchedule {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waSchedule;
+      case 'Marathi':
+        return MarathiLocalization.waSchedule;
+      default:
+        return EnglishLocalization.waSchedule;
+    }
+  }
+
+  String get waScheduleOff {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waScheduleOff;
+      case 'Marathi':
+        return MarathiLocalization.waScheduleOff;
+      default:
+        return EnglishLocalization.waScheduleOff;
+    }
+  }
+
+  String get waWeekly {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waWeekly;
+      case 'Marathi':
+        return MarathiLocalization.waWeekly;
+      default:
+        return EnglishLocalization.waWeekly;
+    }
+  }
+
+  String get waMonthly {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waMonthly;
+      case 'Marathi':
+        return MarathiLocalization.waMonthly;
+      default:
+        return EnglishLocalization.waMonthly;
+    }
+  }
+
+  String get waDay {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waDay;
+      case 'Marathi':
+        return MarathiLocalization.waDay;
+      default:
+        return EnglishLocalization.waDay;
+    }
+  }
+
+  /// Monday first.
+  List<String> get waWeekdays {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waWeekdays;
+      case 'Marathi':
+        return MarathiLocalization.waWeekdays;
+      default:
+        return EnglishLocalization.waWeekdays;
+    }
+  }
+
+  String get waDate {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waDate;
+      case 'Marathi':
+        return MarathiLocalization.waDate;
+      default:
+        return EnglishLocalization.waDate;
+    }
+  }
+
+  String get waTime {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waTime;
+      case 'Marathi':
+        return MarathiLocalization.waTime;
+      default:
+        return EnglishLocalization.waTime;
+    }
+  }
+
+  String get waMinimum {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waMinimum;
+      case 'Marathi':
+        return MarathiLocalization.waMinimum;
+      default:
+        return EnglishLocalization.waMinimum;
+    }
+  }
+
+  String get waMinimumHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waMinimumHint;
+      case 'Marathi':
+        return MarathiLocalization.waMinimumHint;
+      default:
+        return EnglishLocalization.waMinimumHint;
+    }
+  }
+
+  String get waMessageLanguage {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waMessageLanguage;
+      case 'Marathi':
+        return MarathiLocalization.waMessageLanguage;
+      default:
+        return EnglishLocalization.waMessageLanguage;
+    }
+  }
+
+  String get waScheduleNote {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waScheduleNote;
+      case 'Marathi':
+        return MarathiLocalization.waScheduleNote;
+      default:
+        return EnglishLocalization.waScheduleNote;
+    }
+  }
+
+  String get waScheduleSave {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waScheduleSave;
+      case 'Marathi':
+        return MarathiLocalization.waScheduleSave;
+      default:
+        return EnglishLocalization.waScheduleSave;
+    }
+  }
+
+  String get waSaved {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waSaved;
+      case 'Marathi':
+        return MarathiLocalization.waSaved;
+      default:
+        return EnglishLocalization.waSaved;
+    }
+  }
+
+  String get waSaveFailed {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waSaveFailed;
+      case 'Marathi':
+        return MarathiLocalization.waSaveFailed;
+      default:
+        return EnglishLocalization.waSaveFailed;
+    }
+  }
+
+  String waResultSent(int count) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waResultSent(count);
+      case 'Marathi':
+        return MarathiLocalization.waResultSent(count);
+      default:
+        return EnglishLocalization.waResultSent(count);
+    }
+  }
+
+  String get waResultNone {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waResultNone;
+      case 'Marathi':
+        return MarathiLocalization.waResultNone;
+      default:
+        return EnglishLocalization.waResultNone;
+    }
+  }
+
+  String get waResultTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waResultTitle;
+      case 'Marathi':
+        return MarathiLocalization.waResultTitle;
+      default:
+        return EnglishLocalization.waResultTitle;
+    }
+  }
+
+  String waLastRun(String when, int sent, int left) {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waLastRun(when, sent, left);
+      case 'Marathi':
+        return MarathiLocalization.waLastRun(when, sent, left);
+      default:
+        return EnglishLocalization.waLastRun(when, sent, left);
+    }
+  }
+
+  String get waUnknownResult {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waUnknownResult;
+      case 'Marathi':
+        return MarathiLocalization.waUnknownResult;
+      default:
+        return EnglishLocalization.waUnknownResult;
+    }
+  }
+
+  String get waOutsideHours {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waOutsideHours;
+      case 'Marathi':
+        return MarathiLocalization.waOutsideHours;
+      default:
+        return EnglishLocalization.waOutsideHours;
+    }
+  }
+
+  String get waShopDetails {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waShopDetails;
+      case 'Marathi':
+        return MarathiLocalization.waShopDetails;
+      default:
+        return EnglishLocalization.waShopDetails;
+    }
+  }
+
+  String get waReasonNotSynced {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waReasonNotSynced;
+      case 'Marathi':
+        return MarathiLocalization.waReasonNotSynced;
+      default:
+        return EnglishLocalization.waReasonNotSynced;
+    }
+  }
+
+  String get waReasonNothingDue {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waReasonNothingDue;
+      case 'Marathi':
+        return MarathiLocalization.waReasonNothingDue;
+      default:
+        return EnglishLocalization.waReasonNothingDue;
+    }
+  }
+
+  String get waReasonMinimum {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waReasonMinimum;
+      case 'Marathi':
+        return MarathiLocalization.waReasonMinimum;
+      default:
+        return EnglishLocalization.waReasonMinimum;
+    }
+  }
+
+  String get waReasonStopped {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waReasonStopped;
+      case 'Marathi':
+        return MarathiLocalization.waReasonStopped;
+      default:
+        return EnglishLocalization.waReasonStopped;
+    }
+  }
+
+  String get waReasonToday {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waReasonToday;
+      case 'Marathi':
+        return MarathiLocalization.waReasonToday;
+      default:
+        return EnglishLocalization.waReasonToday;
+    }
+  }
+
+  String get waReasonMonthLimit {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waReasonMonthLimit;
+      case 'Marathi':
+        return MarathiLocalization.waReasonMonthLimit;
+      default:
+        return EnglishLocalization.waReasonMonthLimit;
+    }
+  }
+
+  String get waReasonDayLimit {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waReasonDayLimit;
+      case 'Marathi':
+        return MarathiLocalization.waReasonDayLimit;
+      default:
+        return EnglishLocalization.waReasonDayLimit;
+    }
+  }
+
+  String get waReasonService {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waReasonService;
+      case 'Marathi':
+        return MarathiLocalization.waReasonService;
+      default:
+        return EnglishLocalization.waReasonService;
+    }
+  }
+
+  String get waReasonFailed {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waReasonFailed;
+      case 'Marathi':
+        return MarathiLocalization.waReasonFailed;
+      default:
+        return EnglishLocalization.waReasonFailed;
+    }
+  }
+
+  String get waStatusSending {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waStatusSending;
+      case 'Marathi':
+        return MarathiLocalization.waStatusSending;
+      default:
+        return EnglishLocalization.waStatusSending;
+    }
+  }
+
+  String get waStatusUnknown {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waStatusUnknown;
+      case 'Marathi':
+        return MarathiLocalization.waStatusUnknown;
+      default:
+        return EnglishLocalization.waStatusUnknown;
+    }
+  }
+
+  String get waStatusSent {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waStatusSent;
+      case 'Marathi':
+        return MarathiLocalization.waStatusSent;
+      default:
+        return EnglishLocalization.waStatusSent;
+    }
+  }
+
+  String get waStatusDelivered {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waStatusDelivered;
+      case 'Marathi':
+        return MarathiLocalization.waStatusDelivered;
+      default:
+        return EnglishLocalization.waStatusDelivered;
+    }
+  }
+
+  String get waStatusRead {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waStatusRead;
+      case 'Marathi':
+        return MarathiLocalization.waStatusRead;
+      default:
+        return EnglishLocalization.waStatusRead;
+    }
+  }
+
+  String get waStatusFailed {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.waStatusFailed;
+      case 'Marathi':
+        return MarathiLocalization.waStatusFailed;
+      default:
+        return EnglishLocalization.waStatusFailed;
+    }
+  }
 }

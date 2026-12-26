@@ -2381,4 +2381,155 @@ class EnglishLocalization {
       'Only $quantity left';
   static String productsNeedRestock(int count) =>
       '$count products are low on stock';
+
+  // ── WhatsApp reminders ──
+  static const String waReminders =
+      'WhatsApp reminders';
+  static const String waRemindersHint =
+      'Ask customers for pending amounts';
+  static String waLeftThisMonth(int left) =>
+      '$left messages left this month';
+  static const String waNotStarted =
+      'WhatsApp reminders are not started yet';
+  static const String waNotStartedHint =
+      'You will be able to send from here once C-Billing turns them on.';
+  static const String waPaused =
+      'WhatsApp reminders are paused';
+  static const String waPausedHint =
+      'Nothing is sent until C-Billing turns them on again.';
+  static const String waNoInternet =
+      'No internet connection';
+  static const String waNoInternetHint =
+      'Reminders are sent only while you are online. Nothing is saved to send later.';
+  static const String waLoadFailed =
+      'Could not load WhatsApp reminders';
+  static const String waLoadFailedHint =
+      'Check your internet connection and try again.';
+  static const String waNoAccess =
+      'You do not have access to send reminders';
+  static const String waNoAccessHint =
+      'Check the subscription, or ask the shop owner.';
+  static const String waHistory =
+      'History';
+  static const String waSearch =
+      'Search name or mobile number';
+  static const String waNobody =
+      'No customer has a pending amount';
+  static const String waNoHistory =
+      'No reminders sent yet';
+  static String waSelected(int count) =>
+      '$count selected';
+  static const String waAgreed =
+      'Agreed';
+  static const String waNeedsAgreement =
+      'Agreement needed';
+  static const String waNoMobile =
+      'No valid mobile number';
+  static const String waNotSynced =
+      'Waiting for sync';
+  static String waSendTo(int count) =>
+      'Send to $count';
+  static const String waSaveAgreement =
+      'Save agreement';
+  static String waConfirmTitle(int count) =>
+      'Send $count WhatsApp reminders?';
+  static String waConfirmTotal(String amount) =>
+      'Total pending amount: $amount';
+  static const String waConfirmNote =
+      'Messages are sent at once from the C-Billing WhatsApp number and cannot be taken back. A customer gets at most one reminder a day.';
+  static String waAgreementCheck(int count) =>
+      '$count of these customers told me that they agree to get WhatsApp messages about their payments';
+  static const String waAgreementRule =
+      'WhatsApp allows messages only to people who agreed. You confirm this once for each customer.';
+  static const String waMessageText =
+      'Message';
+  static String waMessagePreview(String name, String shop, String amount, String date, String phone) =>
+      'Hello $name, this is a payment reminder from $shop. Your pending amount is ₹$amount as on $date. If you have already paid, please ignore this message. For questions, call $phone. Reply STOP to stop these reminders.';
+  static String waStopFor(String name) =>
+      'Stop reminders to $name?';
+  static const String waStopForHint =
+      'This customer gets no WhatsApp reminders until you confirm the agreement again.';
+  static const String waStop =
+      'Stop reminders';
+  static const String waSchedule =
+      'Send automatically';
+  static const String waScheduleOff =
+      'Off. Weekly or monthly, to customers who agreed.';
+  static const String waWeekly =
+      'Every week';
+  static const String waMonthly =
+      'Every month';
+  static const String waDay =
+      'Day';
+  static const List<String> waWeekdays = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+  static const String waDate =
+      'Date';
+  static const String waTime =
+      'Time';
+  static const String waMinimum =
+      'Minimum pending amount';
+  static const String waMinimumHint =
+      'Customers who owe less are left out';
+  static const String waMessageLanguage =
+      'Message language';
+  static const String waScheduleNote =
+      'Automatic reminders use synced data. Keep the app online after you take payments, so that amounts are correct.';
+  static const String waScheduleSave =
+      'Save schedule';
+  static const String waSaved =
+      'Saved';
+  static const String waSaveFailed =
+      'Could not save. Please try again.';
+  static String waResultSent(int count) =>
+      '$count reminders sent';
+  static const String waResultNone =
+      'No reminder was sent';
+  static const String waResultTitle =
+      'Not sent';
+  static String waLastRun(String when, int sent, int left) =>
+      'Last time: $when · $sent sent, $left not sent';
+  static const String waUnknownResult =
+      'No answer from the server. Some reminders may have been sent; check History before trying again.';
+  static const String waOutsideHours =
+      'Reminders can be sent only from 9 AM to 8 PM';
+  static const String waShopDetails =
+      'Add the shop name and phone number in Shop Details first';
+  static const String waReasonNotSynced =
+      'Amount not synced yet';
+  static const String waReasonNothingDue =
+      'Nothing pending';
+  static const String waReasonMinimum =
+      'Below the minimum amount';
+  static const String waReasonStopped =
+      'Customer replied STOP';
+  static const String waReasonToday =
+      'Already reminded today';
+  static const String waReasonMonthLimit =
+      'Monthly limit reached';
+  static const String waReasonDayLimit =
+      'Daily limit reached, try tomorrow';
+  static const String waReasonService =
+      'WhatsApp service problem';
+  static const String waReasonFailed =
+      'WhatsApp could not deliver';
+  static const String waStatusSending =
+      'Sending';
+  static const String waStatusUnknown =
+      'Not confirmed';
+  static const String waStatusSent =
+      'Sent';
+  static const String waStatusDelivered =
+      'Delivered';
+  static const String waStatusRead =
+      'Read';
+  static const String waStatusFailed =
+      'Failed';
 }

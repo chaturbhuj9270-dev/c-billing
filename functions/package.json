@@ -5,7 +5,8 @@
     "serve": "firebase emulators:start --only functions",
     "deploy": "firebase deploy --only functions",
     "logs": "firebase functions:log",
-    "test": "node --test admin_access.test.js cash_payment.test.js"
+    "test": "node --test admin_access.test.js cash_payment.test.js whatsapp_rules.test.js",
+    "test:whatsapp": "firebase emulators:exec --only firestore --project demo-cbilling \"node --test whatsapp.emulator.test.js\""
   },
   "engines": {
     "node": "22"

@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-26 (UPDATE, WhatsApp reminders use the changed mobile number)
+
+- Reason: for older customer records a reminder could go to an old mobile number. The number last saved in the app is now used first.
+- Added: none
+- Updated: US-CUST-003, US-CUST-004
+- Removed: none
+- Questions: Q-076 resolved; Q-077 added
+
+## 2026-12-26 (UPDATE, WhatsApp reminders for pending amounts)
+
+- Reason: shops want to collect pending amounts by WhatsApp without pressing Send in each chat. One C-Billing number sends for all shops, by hand or on a schedule. The code is complete, but nothing is sent until the server part is published and switched on. Also, the start page no longer causes an error when it opens before the services of the app are ready.
+- Added: US-CUST-003, US-CUST-004, US-CUST-005, US-CUST-006, US-CUST-007, US-CUST-008
+- Updated: US-AUTH-005
+- Removed: none
+- Questions: Q-074, Q-075, Q-076 added
+
 ## 2026-12-25 (UPDATE, change of shop waits for the running sync)
 
 - Reason: when an employee was moved to another shop, a running sync could mix the data of the two shops. The open app now keeps the old shop until that sync has ended, and only then changes to the new one.

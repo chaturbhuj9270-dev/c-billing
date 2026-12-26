@@ -85,6 +85,12 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-EVNT-014 | Add a schedule to an order | Implemented | [event-order.md](event-order.md) |
 | US-CUST-001 | See orders and returned advances of a customer | Implemented | [customer.md](customer.md) |
 | US-CUST-002 | Keep the balance of a customer equal to the ledger | Implemented | [customer.md](customer.md) |
+| US-CUST-003 | Send WhatsApp reminders to chosen customers | Implemented | [customer.md](customer.md) |
+| US-CUST-004 | Record that a customer agreed to WhatsApp reminders | Implemented | [customer.md](customer.md) |
+| US-CUST-005 | Send WhatsApp reminders on a schedule | Implemented | [customer.md](customer.md) |
+| US-CUST-006 | See what happened to the WhatsApp reminders | Implemented | [customer.md](customer.md) |
+| US-CUST-007 | Stop WhatsApp reminders after a STOP reply | Implemented | [customer.md](customer.md) |
+| US-CUST-008 | Control WhatsApp reminders for all shops | Implemented | [customer.md](customer.md) |
 | US-DASH-001 | See the upcoming orders | Implemented | [dashboard.md](dashboard.md) |
 | US-REPT-001 | See the orders of a period in a report | Implemented | [reports.md](reports.md) |
 | US-GST-001 | See the GST to pay for a period | Implemented | [gst.md](gst.md) |
@@ -353,6 +359,31 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-CUST-001 | US-CUST-001 |
 | INV-CUST-002 | US-CUST-001 |
 | INV-CUST-003 | US-CUST-002 |
+| INV-CUST-004 | US-CUST-003 |
+| INV-CUST-005 | US-CUST-003 |
+| INV-CUST-006 | US-CUST-003 |
+| INV-CUST-007 | US-CUST-003 |
+| INV-CUST-008 | US-CUST-003 |
+| INV-CUST-009 | US-CUST-003 |
+| INV-CUST-010 | US-CUST-003 |
+| INV-CUST-011 | US-CUST-003 |
+| INV-CUST-012 | US-CUST-003 |
+| INV-CUST-013 | US-CUST-003 |
+| INV-CUST-014 | US-CUST-004 |
+| INV-CUST-015 | US-CUST-004 |
+| INV-CUST-016 | US-CUST-004 |
+| INV-CUST-017 | US-CUST-004 |
+| INV-CUST-018 | US-CUST-005 |
+| INV-CUST-019 | US-CUST-005 |
+| INV-CUST-020 | US-CUST-005 |
+| INV-CUST-021 | US-CUST-006 |
+| INV-CUST-022 | US-CUST-006 |
+| INV-CUST-023 | US-CUST-006 |
+| INV-CUST-024 | US-CUST-006 |
+| INV-CUST-025 | US-CUST-007 |
+| INV-CUST-026 | US-CUST-008 |
+| INV-CUST-027 | US-CUST-008 |
+| INV-CUST-028 | US-CUST-008 |
 | INV-DASH-001 | US-DASH-001 |
 | INV-DASH-002 | US-DASH-001 |
 | INV-REPT-001 | US-REPT-001 |
@@ -417,7 +448,7 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 | SUB | Partly written: only the check during sign-in and at app start is covered. Needs GENERATE. |
 | DASH | Partly written: only the Upcoming orders row is covered. Needs GENERATE. |
 | BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, and the payment QR display (Remote QR) are covered. Needs GENERATE. |
-| CUST | Partly written: only how orders and returned advances are named, and recalculating the balance after a download or on opening, are covered. Needs GENERATE. |
+| CUST | Partly written: only how orders and returned advances are named, recalculating the balance after a download or on opening, and the WhatsApp reminders are covered. Needs GENERATE. |
 | SUPP | Not generated yet. |
 | COMP | Not generated yet. |
 | PROD | Partly written: only setting nested units on a product and the unit price on a barcode label are covered. Needs GENERATE. |

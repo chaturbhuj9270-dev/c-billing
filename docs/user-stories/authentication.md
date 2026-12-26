@@ -104,6 +104,7 @@ Status: Implemented
 As a shop owner or employee who is still signed in, I want the app to open without a long wait on the start page, so that I can start billing at once.
 
 Acceptance criteria:
+- Success (first page): Given I start the app, when its services are not ready yet, then the start page is already shown, without an error.
 - Success: Given I am remembered and signed in and the server answers fast, when I start the app, then it opens as soon as all checks have passed.
 - Success (slow server): Given the server does not answer within 2 seconds, when this device has confirmed answers from before, then the app opens with those answers. The checks go on in the background (US-AUTH-006).
 - Validation: Given my email is not verified, when I start the app, then the email verification page opens.

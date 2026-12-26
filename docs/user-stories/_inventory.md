@@ -8,7 +8,7 @@
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in and at app start | 2026-12-24 |
 | DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row | 2026-12-24 |
 | BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, and the payment QR display (Remote QR) | 2026-12-24 |
-| CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, and recalculating the balance after a download or on opening | 2026-12-25 |
+| CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, and the WhatsApp reminders | 2026-12-26 |
 | SUPP | `supplier.md` | Not started | Everything |  |
 | COMP | `company.md` | Not started | Everything |  |
 | PROD | `product.md` | Partial | Everything except setting nested units on a product and the unit price on a barcode label | 2026-12-24 |
@@ -321,6 +321,31 @@
 | INV-CUST-001 | Business rule | Older refund entries shown as order refunds | `lib/features/event_order/domain/utils/event_order_cancel_math.dart` | US-CUST-001 |
 | INV-CUST-002 | Business rule | Orders named Order on the customer pages and pending report | `lib/features/customer/presentation/pages/customer_details_page.dart` | US-CUST-001 |
 | INV-CUST-003 | Calculation | Balance from the ledger, sent only when it changed | `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` | US-CUST-002 |
+| INV-CUST-004 | Button | WhatsApp reminders row on the Customers page | `lib/features/customer/presentation/pages/enhanced_customer_page.dart` | US-CUST-003 |
+| INV-CUST-005 | Screen | WhatsApp reminders page with loading, empty and error states | `lib/features/customer/presentation/pages/whatsapp_reminders_page.dart` | US-CUST-003 |
+| INV-CUST-006 | Search | Name or mobile number of a customer who owes money | `lib/features/customer/presentation/pages/whatsapp_reminders_page.dart` | US-CUST-003 |
+| INV-CUST-007 | Validation | Who can be selected, Select all up to 200 | `lib/features/customer/presentation/pages/whatsapp_reminders_page.dart` | US-CUST-003 |
+| INV-CUST-008 | Dialog | Confirm sheet with count, total and message | `lib/features/customer/presentation/pages/whatsapp_reminders_page.dart` | US-CUST-003 |
+| INV-CUST-009 | Dialog | Result with the reasons for customers left out | `lib/features/customer/presentation/pages/whatsapp_reminders_page.dart` | US-CUST-003 |
+| INV-CUST-010 | API endpoint | sendPendingReminders | `functions/whatsapp.js` | US-CUST-003 |
+| INV-CUST-011 | Calculation | Amount on the server compared with the screen | `functions/whatsapp_rules.js` | US-CUST-003 |
+| INV-CUST-012 | Business rule | 9 AM to 8 PM and one reminder per customer and day | `functions/whatsapp.js` | US-CUST-003 |
+| INV-CUST-013 | Integration | WhatsApp Cloud API of Meta | `functions/whatsapp.js` | US-CUST-003 |
+| INV-CUST-014 | Dialog | Save agreement and stop reminders to a customer | `lib/features/customer/presentation/pages/whatsapp_reminders_page.dart` | US-CUST-004 |
+| INV-CUST-015 | API endpoint | saveReminderSettings | `functions/whatsapp.js` | US-CUST-004 |
+| INV-CUST-016 | Database table | Firestore users/{owner}/whatsapp/agreed | `functions/whatsapp.js` | US-CUST-004 |
+| INV-CUST-017 | Business rule | WhatsApp text on the privacy page | `hosting/public/privacy.html` | US-CUST-004 |
+| INV-CUST-018 | Dialog | Schedule sheet and switch, owner only | `lib/features/customer/presentation/pages/whatsapp_reminders_page.dart` | US-CUST-005 |
+| INV-CUST-019 | Background job | runReminderSchedules, every hour from 9:05 AM to 7:05 PM | `functions/whatsapp.js` | US-CUST-005 |
+| INV-CUST-020 | Database table | Firestore whatsapp_due and users/{owner}/whatsapp/main | `functions/whatsapp.js` | US-CUST-005 |
+| INV-CUST-021 | Tab | History of reminders | `lib/features/customer/presentation/pages/whatsapp_reminders_page.dart` | US-CUST-006 |
+| INV-CUST-022 | API endpoint | getReminderStatus | `functions/whatsapp.js` | US-CUST-006 |
+| INV-CUST-023 | Database table | Firestore users/{owner}/whatsapp_messages | `functions/whatsapp.js` | US-CUST-006 |
+| INV-CUST-024 | API endpoint | whatsappWebhook, signed calls from Meta | `functions/whatsapp.js` | US-CUST-006 |
+| INV-CUST-025 | Business rule | STOP blocks a number for all shops (Firestore whatsapp_blocked) | `functions/whatsapp.js` | US-CUST-007 |
+| INV-CUST-026 | Setting | Firestore app_config/whatsapp, off until set | `functions/whatsapp.js` | US-CUST-008 |
+| INV-CUST-027 | Business rule | Limits per shop and month and per day (Firestore whatsapp_usage) | `functions/whatsapp.js` | US-CUST-008 |
+| INV-CUST-028 | Business rule | Pause when Meta charges marketing prices | `functions/whatsapp.js` | US-CUST-008 |
 
 ## DASH
 

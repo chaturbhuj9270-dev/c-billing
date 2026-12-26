@@ -1779,3 +1779,10 @@ exports.adminSetEmployeeLoginLimit = onCall(
     return { success: true, employeeLoginLimit: limit };
   }
 );
+
+// ─── WhatsApp reminders for pending amounts ────────────────────────────────
+
+Object.assign(
+  exports,
+  require("./whatsapp").createFunctions({ db, resolveSubscriptionAccess })
+);

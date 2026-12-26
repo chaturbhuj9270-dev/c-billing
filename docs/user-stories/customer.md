@@ -1,6 +1,6 @@
 # Customer (CUST)
 
-Coverage: partial. Only how orders and returned advances are named on the customer pages, and how the balance is recalculated after a download or on opening a customer, are described here. Adding and changing customers, the rest of the ledger, receiving payments and the pending report are not written yet.
+Coverage: partial. Only how orders and returned advances are named on the customer pages, how the balance is recalculated after a download or on opening a customer, and the WhatsApp reminders for pending amounts are described here. Adding and changing customers, the rest of the ledger, receiving payments and the pending report are not written yet.
 
 ### US-CUST-001: See orders and returned advances of a customer
 Status: Implemented
@@ -48,3 +48,155 @@ Business rules:
 Source: `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` (`CustomerTransactionOfflineController.recomputeCustomerPending`, `repairAndRecomputePending`, `importFromServer`), `lib/features/customer/presentation/pages/customer_transactions_page.dart` (`CustomerTransactionsPage`), `lib/features/customer/presentation/pages/customer_finance_page.dart` (`CustomerFinancePage`), `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController`)
 
 Inventory IDs: INV-CUST-003
+
+### US-CUST-003: Send WhatsApp reminders to chosen customers
+Status: Implemented
+
+As a shop owner or employee with the Customers module, I want to send a reminder to many customers who owe money at once, so that I do not have to press Send in each WhatsApp chat.
+
+Acceptance criteria:
+- Success (open): Given the Customers page, when I tap "WhatsApp reminders", then a page opens with the customers who owe money, highest amount first. The top shows how many messages are left this month.
+- Success (choose): Given the list, when I tap customers or "Select all", then they are selected, up to 200. The button at the bottom shows the number and the total amount.
+- Success (confirm): Given selected customers, when I tap "Send to" with the number, then a sheet shows the count, the total and the message for the first customer. Nothing is sent before I confirm there.
+- Success (sent): Given I confirmed, when all were sent, then "... reminders sent" is shown and the selection is cleared.
+- Success (some left out): Given some customers got no reminder, when the sending ends, then a list shows their names under each reason.
+- Validation: Given a customer without a valid Indian mobile number, or one who is not synced, then the customer is shown but cannot be selected.
+- Validation: Given a selected customer without a saved agreement, when I confirm, then I must first tick that they agreed (US-CUST-004). If saving that fails, nothing is sent.
+- Errors: Given the time is outside 9 AM to 8 PM in India, or the shop name or phone is missing in Shop Details, when I send, then a message says so and nothing is sent.
+- Errors: Given no answer comes back, when I sent, then the app says that some may have been sent and to check History. It does not send again by itself.
+- Errors: Given the page cannot be loaded the first time, then the reason is shown with "Retry": not started yet, no internet, no access or could not load. Nothing is kept to send later.
+- Empty states: Given nobody owes money, then "No customer has a pending amount" is shown. A search without a match says that nothing was found.
+- Permissions: Given an inactive employee, an employee without the Customers module or a shop without paid access, when the page asks the server, then it is refused.
+
+Business rules:
+- Owing money means more than 0.009. The amount is the balance plus what is open on orders that are not cancelled and not turned into a bill, as on the Customers page.
+- The server works out the amount again from its own data. If it differs by more than 0.009 from the amount on the screen, the customer gets no reminder ("Amount not synced yet"). The same happens when an open order with an amount due is linked only to a customer number of one phone and has the same mobile number.
+- One reminder per customer and day in India. After a message that WhatsApp refused, another one is allowed the same day. After an unclear answer it is not.
+- The limit is per customer record of one shop, not per mobile number (see Q-075).
+- A valid number has 10 digits, starts with 6 to 9 and may have 0, 91 or 0091 in front.
+- The reminder goes to the number last saved in the app. A number that only an older record has is used when there is no other.
+- When WhatsApp reports a problem that affects every message, such as the token, payment or text, the rest is not sent ("WhatsApp service problem").
+- The message is in the language of the app: Hindi, Marathi or otherwise English. It holds the customer name, shop name, amount, date and shop phone.
+- An unclear answer counts as sent in the result, and is "Not confirmed" in History.
+- The row on the Customers page is hidden when there is little height, for example while the keyboard is open.
+- Balances, payments, bills, orders and stock are only read.
+
+Source: `lib/features/customer/presentation/pages/whatsapp_reminders_page.dart` (`WhatsAppRemindersEntry`, `WhatsAppRemindersPage`, `_WhatsAppRemindersPageState._confirmAndSend`, `_showResult`, `_ConfirmSheet`), `lib/features/customer/presentation/pages/enhanced_customer_page.dart` (`EnhancedCustomerPage`), `lib/features/customer/data/services/whatsapp_reminder_service.dart` (`WhatsAppReminderService.send`, `mobile`, `problemOf`), `functions/whatsapp.js` (`sendNow`, `sendForShop`, `authorize`, `claim`, `sendToMeta`), `functions/whatsapp_rules.js` (`planReminder`, `orderDues`, `normalizePhone`, `withinSendingHours`, `templateMessage`)
+
+Inventory IDs: INV-CUST-004, INV-CUST-005, INV-CUST-006, INV-CUST-007, INV-CUST-008, INV-CUST-009, INV-CUST-010, INV-CUST-011, INV-CUST-012, INV-CUST-013
+
+### US-CUST-004: Record that a customer agreed to WhatsApp reminders
+Status: Implemented
+
+As a shop owner or employee with the Customers module, I want to record once that a customer agreed, so that only people who agreed get messages.
+
+Acceptance criteria:
+- Success (while sending): Given selected customers without an agreement, when I tick the box in the confirm sheet and send, then the agreement is saved first.
+- Success (without sending): Given such customers are selected, when I tap "Save agreement" and confirm, then they are shown as "Agreed" and nothing is sent.
+- Success (take back): Given a customer shown as "Agreed", when I tap the stop button and confirm, then the agreement is removed and no reminder is sent until I confirm it again.
+- Validation: Given the mobile number of a customer changed, then the customer is shown as "Agreement needed" again.
+- Errors: Given saving fails, then "Could not save. Please try again." or the reason is shown.
+- Empty states: Given all selected customers agreed, then "Save agreement" is not shown.
+- Permissions: Same as US-CUST-003.
+
+Business rules:
+- The agreement is stored on the server for the customer and the mobile number the server has at that moment, chosen as in US-CUST-003. It is shared by all devices of the shop.
+- The privacy page in the project says which data goes to WhatsApp (Meta), that the customer must agree first and that STOP ends the reminders.
+
+Source: `lib/features/customer/presentation/pages/whatsapp_reminders_page.dart` (`_WhatsAppRemindersPageState._saveAgreement`, `_removeAgreement`, `_changeAgreement`, `_agreed`), `lib/features/customer/data/services/whatsapp_reminder_service.dart` (`WhatsAppReminderService.save`), `functions/whatsapp.js` (`saveSettings`), `hosting/public/privacy.html`
+
+Inventory IDs: INV-CUST-014, INV-CUST-015, INV-CUST-016, INV-CUST-017
+
+### US-CUST-005: Send WhatsApp reminders on a schedule
+Status: Implemented
+
+As a shop owner, I want reminders to go out every week or month by themselves, so that I do not have to think of them.
+
+Acceptance criteria:
+- Success (set): Given the reminders page, when I turn on "Send automatically", choose the day, time, minimum amount and language and save, then the schedule is on and shown in short.
+- Success (run): Given a schedule, when its time comes, then every customer who agreed and owes at least the minimum gets a reminder, without the app being open.
+- Success (turn off): Given a schedule, when I turn the switch off, then nothing more is sent by itself. The settings are kept.
+- Success (last run): Given reminders were sent before, by hand or by the schedule, then the card shows the last date and how many were sent and not sent.
+- Validation: Given a value outside the allowed ones reaches the server, then the schedule is refused.
+- Errors: Given the shop name or phone is missing, a run is more than a day late or the shop has no paid access, when the time comes, then nothing is sent and the next date is planned.
+- Errors: Given the daily limit of all shops is used up, when a run is not finished, then it goes on the next day with the customers who are left, unless the next planned run comes first.
+- Empty states: Given no schedule is on, then "Off. Weekly or monthly, to customers who agreed." is shown.
+- Permissions: Given an employee, then the schedule is not shown, and the server refuses to change it.
+
+Business rules:
+- Off by default. Choices: Monday to Sunday or date 1 to 28, at a full hour from 9 AM to 7 PM in India. First suggestion: every week, Monday, 10 AM, no minimum, language of the app.
+- The server looks for due shops at 5 minutes past each hour from 9 AM to 7 PM.
+- The minimum amount counts only for the schedule, not for sending by hand.
+- The amount comes from the data on the server. A payment that is not synced yet is not counted. The sheet tells the owner to keep the app online.
+- The other rules of US-CUST-003 also apply, but there is no amount on a screen to compare with.
+- When the monthly limit is reached during a run, the remaining customers are left out of that run.
+
+Source: `lib/features/customer/presentation/pages/whatsapp_reminders_page.dart` (`_ScheduleSheet`, `_WhatsAppRemindersPageState._scheduleCard`, `_editSchedule`, `_saveSchedule`), `lib/features/customer/data/services/whatsapp_reminder_service.dart` (`ReminderSchedule`), `functions/whatsapp.js` (`runSchedules`, `saveSettings`, `runReminderSchedules`), `functions/whatsapp_rules.js` (`parseSchedule`, `nextRunAt`)
+
+Inventory IDs: INV-CUST-018, INV-CUST-019, INV-CUST-020
+
+### US-CUST-006: See what happened to the WhatsApp reminders
+Status: Implemented
+
+As a shop owner or employee with the Customers module, I want to see if reminders arrived, so that I know whom to call.
+
+Acceptance criteria:
+- Success: Given reminders were sent, when I open "History", then the last 100 are shown, newest first, with name, date, time, amount and state.
+- Success (update): Given WhatsApp reports that a message was delivered or read, when I load the page again, then the new state is shown.
+- Validation: None in code.
+- Errors: Given WhatsApp reports later that a message failed, then it is shown as "Failed" and the message is given back to the monthly count.
+- Empty states: Given no reminder was sent, then "No reminders sent yet" is shown.
+- Permissions: Same as US-CUST-003.
+
+Business rules:
+- States: "Sending", "Sent", "Delivered", "Read", "Failed" and "Not confirmed". A later state is never replaced by an earlier one, and a delivered or read message does not become failed.
+- Reminders of the schedule and those sent by hand are in the same list. Only calls signed by WhatsApp (Meta) can report a state.
+- The app cannot read or write this data directly, only through the server.
+
+Source: `lib/features/customer/presentation/pages/whatsapp_reminders_page.dart` (`_WhatsAppRemindersPageState._history`), `lib/features/customer/data/services/whatsapp_reminder_service.dart` (`WhatsAppReminderService.status`), `functions/whatsapp.js` (`status`, `handleWebhook`, `whatsappWebhook`), `functions/whatsapp_rules.js` (`nextStatus`, `parseWebhook`, `validSignature`), `firestore.rules`
+
+Inventory IDs: INV-CUST-021, INV-CUST-022, INV-CUST-023, INV-CUST-024
+
+### US-CUST-007: Stop WhatsApp reminders after a STOP reply
+Status: Implemented
+
+As the system, I want to block a number that answers STOP, so that this person gets no more reminders.
+
+Acceptance criteria:
+- Success: Given a person got a reminder, when they answer STOP, then their number is blocked for all shops.
+- Success (next time): Given a blocked number, when a shop sends to it, then nothing is sent and the reason is "Customer replied STOP".
+- Validation: Given the answer holds more than the stop word, such as a sentence, then it is not treated as STOP.
+- Errors: None in code.
+- Empty states: None in code.
+- Permissions: Given a shop confirms the agreement again, then the number stays blocked. Nothing in the app removes the block (see Q-074).
+
+Business rules:
+- Stop words: stop, unsubscribe, cancel, and Hindi and Marathi words for it. Capital letters and simple punctuation do not matter.
+
+Source: `functions/whatsapp.js` (`handleWebhook`, `sendForShop`), `functions/whatsapp_rules.js` (`isStop`, `parseWebhook`)
+
+Inventory IDs: INV-CUST-025
+
+### US-CUST-008: Control WhatsApp reminders for all shops
+Status: Implemented
+
+As a platform admin, I want to switch the reminders on and limit them, so that costs stay under control.
+
+Acceptance criteria:
+- Success (switch on): Given the setting is on and has a WhatsApp phone number ID, when shops open the page, then they can send.
+- Success (monthly limit): Given a shop has used its messages of the month, then it cannot send more until the next month. Customers above the limit are left out with "Monthly limit reached".
+- Success (daily limit): Given all shops together have used the messages of the day, when a shop sends, then the rest is left out with "Daily limit reached, try tomorrow".
+- Success (higher price): Given WhatsApp (Meta) treats the text as marketing, when it reports this, then sending stops for all shops and the page says "WhatsApp reminders are paused".
+- Validation: Given a limit is not a whole number of 0 or more, then the default is used.
+- Errors: Given the setting is missing or off, when shops open the page, then "WhatsApp reminders are not started yet" is shown and sending is not possible. Agreements and the schedule can still be saved.
+- Empty states: None in code.
+- Permissions: Given an app user, then the setting cannot be changed from the app. There is no page for it; it is changed directly on the server.
+
+Business rules:
+- Defaults: 500 messages per shop and month, 250 per day for all shops. Days and months follow the time in India.
+- Refused messages are given back to both counts. A message that fails later is given back only to the month.
+- The pause for marketing does not happen when the setting allows marketing prices.
+
+Source: `functions/whatsapp.js` (`loadConfig`, `reserve`, `giveBack`, `handleWebhook`, `createFunctions`), `functions/index.js`, `lib/features/customer/presentation/pages/whatsapp_reminders_page.dart` (`_WhatsAppRemindersPageState._customersTab`, `_bottomBar`), `firestore.rules`
+
+Inventory IDs: INV-CUST-026, INV-CUST-027, INV-CUST-028

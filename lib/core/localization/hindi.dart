@@ -2387,4 +2387,155 @@ class HindiLocalization {
       'सिर्फ़ $quantity बचा है';
   static String productsNeedRestock(int count) =>
       '$count प्रोडक्ट का स्टॉक कम है';
+
+  // ── WhatsApp reminders ──
+  static const String waReminders =
+      'WhatsApp रिमाइंडर';
+  static const String waRemindersHint =
+      'ग्राहकों को बकाया राशि याद दिलाएँ';
+  static String waLeftThisMonth(int left) =>
+      'इस महीने $left मैसेज बाकी';
+  static const String waNotStarted =
+      'WhatsApp रिमाइंडर अभी शुरू नहीं हुए हैं';
+  static const String waNotStartedHint =
+      'C-Billing के चालू करने के बाद आप यहाँ से भेज सकेंगे।';
+  static const String waPaused =
+      'WhatsApp रिमाइंडर रोके गए हैं';
+  static const String waPausedHint =
+      'C-Billing के दोबारा चालू करने तक कुछ नहीं भेजा जाएगा।';
+  static const String waNoInternet =
+      'इंटरनेट कनेक्शन नहीं है';
+  static const String waNoInternetHint =
+      'रिमाइंडर सिर्फ़ ऑनलाइन होने पर भेजे जाते हैं। बाद में भेजने के लिए कुछ सेव नहीं होता।';
+  static const String waLoadFailed =
+      'WhatsApp रिमाइंडर लोड नहीं हो सके';
+  static const String waLoadFailedHint =
+      'इंटरनेट कनेक्शन जाँचें और फिर कोशिश करें।';
+  static const String waNoAccess =
+      'आपको रिमाइंडर भेजने की अनुमति नहीं है';
+  static const String waNoAccessHint =
+      'सब्सक्रिप्शन जाँचें या दुकान मालिक से पूछें।';
+  static const String waHistory =
+      'इतिहास';
+  static const String waSearch =
+      'नाम या मोबाइल नंबर खोजें';
+  static const String waNobody =
+      'किसी ग्राहक की राशि बकाया नहीं है';
+  static const String waNoHistory =
+      'अभी तक कोई रिमाइंडर नहीं भेजा गया';
+  static String waSelected(int count) =>
+      '$count चुने गए';
+  static const String waAgreed =
+      'सहमति है';
+  static const String waNeedsAgreement =
+      'सहमति चाहिए';
+  static const String waNoMobile =
+      'सही मोबाइल नंबर नहीं है';
+  static const String waNotSynced =
+      'सिंक होना बाकी है';
+  static String waSendTo(int count) =>
+      '$count को भेजें';
+  static const String waSaveAgreement =
+      'सहमति सेव करें';
+  static String waConfirmTitle(int count) =>
+      '$count WhatsApp रिमाइंडर भेजें?';
+  static String waConfirmTotal(String amount) =>
+      'कुल बकाया राशि: $amount';
+  static const String waConfirmNote =
+      'मैसेज C-Billing के WhatsApp नंबर से तुरंत भेजे जाते हैं और वापस नहीं लिए जा सकते। एक ग्राहक को दिन में ज़्यादा से ज़्यादा एक रिमाइंडर जाता है।';
+  static String waAgreementCheck(int count) =>
+      'इनमें से $count ग्राहकों ने मुझे भुगतान के WhatsApp मैसेज पाने की सहमति दी है';
+  static const String waAgreementRule =
+      'WhatsApp सिर्फ़ सहमति देने वालों को मैसेज भेजने देता है। हर ग्राहक के लिए यह एक बार पक्का करना है।';
+  static const String waMessageText =
+      'मैसेज';
+  static String waMessagePreview(String name, String shop, String amount, String date, String phone) =>
+      'नमस्ते $name, यह $shop की ओर से भुगतान का रिमाइंडर है। आपकी बकाया राशि ₹$amount है ($date तक)। अगर आपने भुगतान कर दिया है, तो कृपया इस मैसेज को अनदेखा करें। सवाल हो तो $phone पर कॉल करें। ये रिमाइंडर बंद करने के लिए STOP लिखकर भेजें।';
+  static String waStopFor(String name) =>
+      '$name को रिमाइंडर बंद करें?';
+  static const String waStopForHint =
+      'सहमति दोबारा पक्की करने तक इस ग्राहक को WhatsApp रिमाइंडर नहीं जाएगा।';
+  static const String waStop =
+      'रिमाइंडर बंद करें';
+  static const String waSchedule =
+      'अपने आप भेजें';
+  static const String waScheduleOff =
+      'बंद। हर हफ़्ते या महीने, सहमति देने वाले ग्राहकों को।';
+  static const String waWeekly =
+      'हर हफ़्ते';
+  static const String waMonthly =
+      'हर महीने';
+  static const String waDay =
+      'दिन';
+  static const List<String> waWeekdays = [
+    'सोमवार',
+    'मंगलवार',
+    'बुधवार',
+    'गुरुवार',
+    'शुक्रवार',
+    'शनिवार',
+    'रविवार',
+  ];
+  static const String waDate =
+      'तारीख';
+  static const String waTime =
+      'समय';
+  static const String waMinimum =
+      'कम से कम बकाया राशि';
+  static const String waMinimumHint =
+      'इससे कम बकाया वाले ग्राहक छोड़े जाते हैं';
+  static const String waMessageLanguage =
+      'मैसेज की भाषा';
+  static const String waScheduleNote =
+      'अपने आप जाने वाले रिमाइंडर सिंक किया हुआ डेटा इस्तेमाल करते हैं। सही राशि के लिए भुगतान लेने के बाद ऐप को ऑनलाइन रखें।';
+  static const String waScheduleSave =
+      'शेड्यूल सेव करें';
+  static const String waSaved =
+      'सेव हो गया';
+  static const String waSaveFailed =
+      'सेव नहीं हो सका। कृपया फिर कोशिश करें।';
+  static String waResultSent(int count) =>
+      '$count रिमाइंडर भेजे गए';
+  static const String waResultNone =
+      'कोई रिमाइंडर नहीं भेजा गया';
+  static const String waResultTitle =
+      'नहीं भेजे गए';
+  static String waLastRun(String when, int sent, int left) =>
+      'पिछली बार: $when · $sent भेजे, $left नहीं भेजे';
+  static const String waUnknownResult =
+      'सर्वर से जवाब नहीं मिला। कुछ रिमाइंडर भेजे गए हो सकते हैं; दोबारा भेजने से पहले इतिहास देखें।';
+  static const String waOutsideHours =
+      'रिमाइंडर सिर्फ़ सुबह 9 से रात 8 बजे तक भेजे जा सकते हैं';
+  static const String waShopDetails =
+      'पहले दुकान की जानकारी में नाम और फ़ोन नंबर जोड़ें';
+  static const String waReasonNotSynced =
+      'राशि अभी सिंक नहीं हुई';
+  static const String waReasonNothingDue =
+      'कुछ बकाया नहीं';
+  static const String waReasonMinimum =
+      'तय राशि से कम';
+  static const String waReasonStopped =
+      'ग्राहक ने STOP भेजा';
+  static const String waReasonToday =
+      'आज रिमाइंडर जा चुका है';
+  static const String waReasonMonthLimit =
+      'महीने की सीमा पूरी हो गई';
+  static const String waReasonDayLimit =
+      'आज की सीमा पूरी हो गई, कल कोशिश करें';
+  static const String waReasonService =
+      'WhatsApp सेवा में समस्या';
+  static const String waReasonFailed =
+      'WhatsApp पहुँचा नहीं सका';
+  static const String waStatusSending =
+      'भेजा जा रहा है';
+  static const String waStatusUnknown =
+      'पक्का नहीं';
+  static const String waStatusSent =
+      'भेजा गया';
+  static const String waStatusDelivered =
+      'पहुँच गया';
+  static const String waStatusRead =
+      'पढ़ा गया';
+  static const String waStatusFailed =
+      'विफल';
 }

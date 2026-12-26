@@ -27,6 +27,7 @@ import '../widgets/customer_list_widget.dart';
 import 'customer_details_page.dart';
 import 'customer_finance_page.dart';
 import 'customer_transactions_page.dart';
+import 'whatsapp_reminders_page.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/file_preview_page.dart';
@@ -687,110 +688,119 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
                   position: _offsetAnimation,
                   child: FadeTransition(
                     opacity: _opacityAnimation,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 16),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 16),
 
-                        // Summary stats
-                        CustomerSummaryWidget(
-                          customers: _customers,
-                          searchQuery: _searchQuery,
-                          dateFilter: _dateFilter,
-                          customStartDate: _customStartDate,
-                          customEndDate: _customEndDate,
-                          customersLabel: _localizations.customers,
-                          pendingLabel: _localizations.pendingAmount,
-                          syncedLabel: _localizations.synced,
-                          unsyncedLabel: _localizations.unsynced,
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        // Filters
-                        CustomerFilterWidget(
-                          searchQuery: _searchQuery,
-                          sortField: _sortField,
-                          sortAscending: _sortAscending,
-                          onSearchChanged: (query) {
-                            setState(() => _searchQuery = query);
-                          },
-                          onSortFieldChanged: (field) {
-                            setState(() {
-                              _sortField = field;
-                              // Date defaults to newest first, others to A-Z / low-high
-                              _sortAscending =
-                                  field != CustomerSortField.createdDate;
-                            });
-                          },
-                          onSortDirectionToggle: () {
-                            setState(() => _sortAscending = !_sortAscending);
-                          },
-                          searchHint: _localizations.searchCustomers,
-                          sortByNameLabel: _localizations.sortByName,
-                          sortByDateLabel: _localizations.sortByDate,
-                          sortByPendingLabel: _localizations.pendingAmount,
-                          dateFilter: _dateFilter,
-                          customStartDate: _customStartDate,
-                          customEndDate: _customEndDate,
-                          onDateFilterChanged: (filter) {
-                            setState(() => _dateFilter = filter);
-                          },
-                          onCustomDateRangeSelected: (start, end) {
-                            setState(() {
-                              _customStartDate = DateTime(
-                                start.year,
-                                start.month,
-                                start.day,
-                              );
-                              _customEndDate = DateTime(
-                                end.year,
-                                end.month,
-                                end.day,
-                              );
-                              _dateFilter = CustomerDateFilter.custom;
-                            });
-                          },
-                          dateAllLabel: _localizations.all,
-                          dateThisMonthLabel: _localizations.thisMonth,
-                          dateThisYearLabel: _localizations.thisYear,
-                          dateLastYearLabel: _localizations.lastYear,
-                          dateCustomLabel: _localizations.custom,
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        // Customer list
-                        Expanded(
-                          child: CustomerListWidget(
+                          // Summary stats
+                          CustomerSummaryWidget(
                             customers: _customers,
-                            isLoading: _isLoading,
                             searchQuery: _searchQuery,
-                            sortField: _sortField,
-                            sortAscending: _sortAscending,
                             dateFilter: _dateFilter,
                             customStartDate: _customStartDate,
                             customEndDate: _customEndDate,
-                            onRefresh: _onPullRefresh,
-                            onCustomerTap: _showCustomerDetails,
-                            onCustomerLongPress: _showCustomerContextMenu,
-                            onFinanceTap: _openCustomerFinance,
-                            onTransactionsTap: _openCustomerTransactions,
-                            onCollectTap: _openCollectPayment,
-                            onReportTap: _openPendingReport,
-                            reportTooltip: _localizations.customerPendingReport,
-                            emptyTitle: _localizations.noCustomersYet,
-                            emptySubtitle: _localizations.createFirstCustomer,
-                            noResultsTitle: _localizations.noResultsFound,
-                            noResultsSubtitle:
-                                _localizations.tryDifferentSearch,
-                            pendingLabel: _localizations.syncPending
-                                .toLowerCase(),
-                            birthdayTodayLabel:
-                                _localizations.customerBirthdayToday,
+                            customersLabel: _localizations.customers,
+                            pendingLabel: _localizations.pendingAmount,
+                            syncedLabel: _localizations.synced,
+                            unsyncedLabel: _localizations.unsynced,
                           ),
-                        ),
-                      ],
+
+                          const SizedBox(height: 16),
+
+                          // Filters
+                          CustomerFilterWidget(
+                            searchQuery: _searchQuery,
+                            sortField: _sortField,
+                            sortAscending: _sortAscending,
+                            onSearchChanged: (query) {
+                              setState(() => _searchQuery = query);
+                            },
+                            onSortFieldChanged: (field) {
+                              setState(() {
+                                _sortField = field;
+                                // Date defaults to newest first, others to A-Z / low-high
+                                _sortAscending =
+                                    field != CustomerSortField.createdDate;
+                              });
+                            },
+                            onSortDirectionToggle: () {
+                              setState(() => _sortAscending = !_sortAscending);
+                            },
+                            searchHint: _localizations.searchCustomers,
+                            sortByNameLabel: _localizations.sortByName,
+                            sortByDateLabel: _localizations.sortByDate,
+                            sortByPendingLabel: _localizations.pendingAmount,
+                            dateFilter: _dateFilter,
+                            customStartDate: _customStartDate,
+                            customEndDate: _customEndDate,
+                            onDateFilterChanged: (filter) {
+                              setState(() => _dateFilter = filter);
+                            },
+                            onCustomDateRangeSelected: (start, end) {
+                              setState(() {
+                                _customStartDate = DateTime(
+                                  start.year,
+                                  start.month,
+                                  start.day,
+                                );
+                                _customEndDate = DateTime(
+                                  end.year,
+                                  end.month,
+                                  end.day,
+                                );
+                                _dateFilter = CustomerDateFilter.custom;
+                              });
+                            },
+                            dateAllLabel: _localizations.all,
+                            dateThisMonthLabel: _localizations.thisMonth,
+                            dateThisYearLabel: _localizations.thisYear,
+                            dateLastYearLabel: _localizations.lastYear,
+                            dateCustomLabel: _localizations.custom,
+                          ),
+
+                          const SizedBox(height: 10),
+                          // Leaves the room to the list while the keyboard is open.
+                          if (constraints.maxHeight >= 460)
+                            WhatsAppRemindersEntry(customers: () => _customers)
+                          else
+                            const SizedBox.shrink(),
+                          const SizedBox(height: 12),
+
+                          // Customer list
+                          Expanded(
+                            child: CustomerListWidget(
+                              customers: _customers,
+                              isLoading: _isLoading,
+                              searchQuery: _searchQuery,
+                              sortField: _sortField,
+                              sortAscending: _sortAscending,
+                              dateFilter: _dateFilter,
+                              customStartDate: _customStartDate,
+                              customEndDate: _customEndDate,
+                              onRefresh: _onPullRefresh,
+                              onCustomerTap: _showCustomerDetails,
+                              onCustomerLongPress: _showCustomerContextMenu,
+                              onFinanceTap: _openCustomerFinance,
+                              onTransactionsTap: _openCustomerTransactions,
+                              onCollectTap: _openCollectPayment,
+                              onReportTap: _openPendingReport,
+                              reportTooltip:
+                                  _localizations.customerPendingReport,
+                              emptyTitle: _localizations.noCustomersYet,
+                              emptySubtitle: _localizations.createFirstCustomer,
+                              noResultsTitle: _localizations.noResultsFound,
+                              noResultsSubtitle:
+                                  _localizations.tryDifferentSearch,
+                              pendingLabel: _localizations.syncPending
+                                  .toLowerCase(),
+                              birthdayTodayLabel:
+                                  _localizations.customerBirthdayToday,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -893,7 +903,11 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
     final pending = (customer['currentPendingAmount'] as num?)?.toDouble() ?? 0;
     if (pending <= 0) {
       if (mounted) {
-        GlassyToast.show(context, 'No pending amount to collect', kind: GlassyToastKind.warning);
+        GlassyToast.show(
+          context,
+          'No pending amount to collect',
+          kind: GlassyToastKind.warning,
+        );
       }
       return;
     }
@@ -1182,8 +1196,9 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
           _clearForm();
           Navigator.pop(context);
         },
-        primaryLabel:
-            _isEditing ? _localizations.update : _localizations.addCustomer,
+        primaryLabel: _isEditing
+            ? _localizations.update
+            : _localizations.addCustomer,
         primaryIcon: Icons.check_rounded,
         primaryLoading: _isSaving,
         onPrimary: _isSaving ? null : _saveCustomer,
