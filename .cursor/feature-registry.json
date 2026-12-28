@@ -1422,7 +1422,7 @@
       "invariants": [
         "A Normal A4 bill, the event order A4 invoice and a POS receipt on A4 paper that do not fit one page continue on more pages (A4InvoicePages; item header row repeated). Never put variable-length content in a single fixed-height pw.Page: package:pdf then paints a blank page. A bill that fits keeps its one-page layout.",
         "Print / PDF taps use ShopRepository.getShopDetailsForPrint: server first for 800 ms so QR / UPI stay current, then the copy on the phone, and Shop.empty only when the shop was never loaded. Never wait on the network longer than that when a saved copy exists.",
-        "Bill, receipt and quotation previews open on the tap (FilePreviewPage.source = BillPdfSource) and build the PDF while on screen, first with the shop copy in memory, else the copy saved on the phone (getShopDetailsForPreview), never waiting for the server when one exists. BillPdfSource.warmUp builds an unused sample when a billing screen opens, so column settings, fonts, shop pictures and Marathi/Hindi shop texts are ready before the first tap; the spinner appears only after 600 ms. Printing, sharing and WhatsApp use FilePreviewPage._outputBytes, which waits for the server check of at most 800 ms and for the rebuilt copy when ShopRepository.printsSame is false. Never print or share the unchecked first copy.",
+        "Bill, receipt and quotation previews open on the tap (FilePreviewPage.source = BillPdfSource) and build the PDF while on screen, first with the shop copy in memory, else the copy saved on the phone (getShopDetailsForPreview), never waiting for the server when one exists. BillPdfSource.warmUp builds an unused sample when a billing screen opens, so column settings, fonts, shop pictures and Marathi/Hindi shop texts are ready before the first tap; the spinner appears only after 600 ms. On a new install (no saved copy) the preview waits at most 700 ms, opens without the shop header and is rebuilt when the shop arrives; SyncBootstrap.startAfterLogin calls ShopRepository.preload before the first sync so this is rare. Printing, sharing and WhatsApp use FilePreviewPage._outputBytes, which waits for the server check of at most 800 ms and for the rebuilt copy when ShopRepository.printsSame is false. Never print or share the unchecked first copy.",
         "Shop logo / signature / QR go through ShopPrintImages.prepare before a bill PDF, so an unreadable image is skipped instead of failing the bill. The branding logo is reduced once in ReportBrandingFooter.ensureLogoLoaded.",
         "PdfBillService.resolvePdfFormat order: formatOverride, then quotation_type for quotations, then bill_type. Default 'pos'.",
         "The POS receipt (PdfBillService._buildBillContent and EscPosBillFormatter) has one layout for every document: shop name, address, Prop / Ph, GSTIN / D.L. No, black title bar (PrintBillData.receiptTitle: TAX INVOICE only when GST was charged), number + date, customer + phone, Item/Qty/Rate/Amount, one small line per item (receiptItemDetails: unit, batch, expiry, GST; company, HSN and MRP only when their Bill Print Settings column is on), Items / Qty / Subtotal, TOTAL, amount in words, Paid / Balance due (this bill) / Total due till date, Taxable and tax split (receiptTaxParts), QR + bank, terms, thank you. It is print only: every amount is read from the stored bill and PrintBillData.taxableAmount is derived from the stored tax. The A4 invoice keeps its own look and labels. New document kinds opt in through PrintBillData fields (formatOverride, documentTitle, numberLabelText, qrAmountOverride) instead of editing bill-only branches.",
@@ -1830,6 +1830,7 @@
       "name": "Customer pending-amount report + send to the customer's WhatsApp chat",
       "files": [
         "lib/features/customer/data/services/customer_pending_report_service.dart",
+        "lib/features/customer/data/services/customer_pending_report_source.dart",
         "lib/core/services/whatsapp_share_service.dart",
         "lib/common_widgets/file_preview_page.dart",
         "lib/core/services/communication_service.dart",
@@ -1841,6 +1842,7 @@
       "invariants": [
         "The report is READ-ONLY: it reads bills / event orders and takes the total from the customer card's ledger value. It never writes ledger entries or changes balances (no CustomerTransactionOfflineController in the report service).",
         "The statement always adds up to the customer's pending total: open bills + open events + an 'Opening balance / adjustments' row for any difference.",
+        "The report page opens on the tap (FilePreviewPage.source = CustomerPendingReportSource) with no blocking loader; the statement is built while the page is shown and rebuilt before print / share / WhatsApp when the server's shop details differ. The WhatsApp text comes from whatsAppMessageBuilder after that check.",
         "The report icon only shows for customers with pending > 0; generating it must not change the existing Collect / Finance / Transactions / call / SMS / WhatsApp icons.",
         "FilePreviewPage's existing WhatsApp/Share behaviour is unchanged unless whatsAppMessage is passed. WhatsApp (2.26) ignores the caption of a PDF shared from another app, so the reminder message is PRINTED INSIDE the PDF (buildPdf(message:)) and the single PDF attachment carries both. On Android: (1) tapping WhatsApp opens the customer's chat with the PDF attached (native share intent, jid + shortcut id, c_billing/whatsapp channel); (2) when the user returns to the preview within 15 minutes (or taps WhatsApp again) the chat opens via wa.me with the message typed in. Step 2 is optional because the PDF already contains the message. Do NOT launch the PDF share and the wa.me link together (startActivities): WhatsApp reorders them and shows its contact picker. Never block the user with a dialog on return. If WhatsApp cannot be opened the share sheet gets the PDF + message; web/desktop save the PDF and open wa.me with the message.",
         "The Android FileProvider (billing_fileprovider) and the WhatsApp <queries> entries must stay, otherwise the direct chat silently falls back to the share sheet.",
@@ -1981,8 +1983,8 @@
           "contains": "IndicPdfTable.warm"
         },
         {
-          "file": "lib/features/customer/presentation/pages/enhanced_customer_page.dart",
-          "contains": "buildPdf(report, shop, message: message)"
+          "file": "lib/features/customer/data/services/customer_pending_report_source.dart",
+          "contains": "message: message,"
         },
         {
           "file": "lib/core/localization/english.dart",

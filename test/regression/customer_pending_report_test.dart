@@ -1,9 +1,12 @@
 // Regression guard: customer pending report + WhatsApp message.
 // Feature: customer-pending-report. The report is read-only and must always add
 // up to the pending total shown on the customer card (the ledger value).
+import 'dart:async';
+
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/services/whatsapp_share_service.dart';
 import 'package:c_billing/features/customer/data/services/customer_pending_report_service.dart';
+import 'package:c_billing/features/customer/data/services/customer_pending_report_source.dart';
 import 'package:c_billing/features/shop/domain/entities/shop.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -89,6 +92,27 @@ void main() {
     );
     expect(String.fromCharCodes(withNote.take(4)), '%PDF');
     expect(withNote.length, greaterThan(plain.length));
+  });
+
+  test('statement opens without waiting for the shop, then gets it', () async {
+    final server = Completer<Shop>();
+    final source = CustomerPendingReportSource.test(
+      localizations: AppLocalizations.of('English'),
+      shops: () => (first: Future.value(Shop.empty), current: server.future),
+      load: (_) async => _report(total: 800, bills: [bill], events: [event]),
+    );
+    final first = await source.load();
+    expect(String.fromCharCodes(first.take(4)), '%PDF');
+
+    // Printing, sharing and the reminder text use the copy with the shop.
+    server.complete(Shop.empty.copyWith(shopName: 'My Shop'));
+    final latest = await source.refreshed();
+    expect(latest, isNotNull);
+    expect(await source.bytesFor(source.pageFormat), same(latest));
+    expect(source.message, contains('₹800 with My Shop'));
+    final file = await source.writeFile(latest!);
+    addTearDown(() => file.parent.delete(recursive: true));
+    expect(file.path, endsWith('Pending_Report_Vasant_Shende.pdf'));
   });
 
   test('WhatsApp number is normalised with country code', () {

@@ -13,6 +13,7 @@ import '../../features/expense/data/services/expense_sync_service.dart';
 import '../../features/inventory_management/data/services/purchase_batch_sync_service.dart';
 import '../../features/inventory_management/data/services/purchase_sync_service.dart';
 import '../../features/product/data/services/product_sync_service.dart';
+import '../../features/shop/data/repositories/shop_repository.dart';
 import '../../features/supplier/data/services/supplier_sync_service.dart';
 import '../../features/supplier/data/services/supplier_transaction_sync_service.dart';
 import '../access/tenant_context.dart';
@@ -86,6 +87,7 @@ class SyncBootstrap {
     try {
       // Wipe previous account's offline data before pulling this user's data.
       final wiped = await LocalUserDataGuard.ensureBoundToCurrentUser();
+      unawaited(ShopRepository.preload());
 
       // Catalog + selected chips live in product_settings/units (not Drift).
       // Cold-start init often ran before auth, so hydrate after owner is known.

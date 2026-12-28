@@ -18,9 +18,28 @@ class ShopRepository {
   /// bring old details back.
   static int _cacheVersion = 0;
 
+  /// The load started by [preload], until it answers.
+  static Future<Shop>? _preloading;
+
+  /// How long a preview stays empty when this phone has no shop copy yet.
+  static const Duration _previewWait = Duration(milliseconds: 700);
+
   ShopRepository({
     FirebaseFirestore? firestore,
   }) : _firestore = firestore ?? FirebaseFirestore.instance;
+
+  /// Loads the shop right after sign-in, before the first full sync fills the
+  /// connection, so the first bill or report of a new install finds it ready.
+  static Future<void> preload([ShopRepository? repository]) async {
+    if (_cachedShop != null || _preloading != null) return;
+    final loading = (repository ?? ShopRepository()).getShopDetails();
+    _preloading = loading;
+    try {
+      await loading;
+    } finally {
+      if (identical(_preloading, loading)) _preloading = null;
+    }
+  }
 
   /// Get shop details for the current user.
   ///
@@ -85,12 +104,15 @@ class ShopRepository {
   /// for [current] before anything is printed or shared.
   ({Future<Shop> first, Future<Shop> current}) getShopDetailsForPreview() {
     final cached = _cachedShop;
+    final preloading = _preloading;
     final current = getShopDetailsForPrint();
     return (
       first: cached == null || identical(cached, Shop.empty)
           ? firstForPreview(
               onDevice: _loadOnDeviceShop(TenantContext.dataOwnerIdOrNull),
-              current: current,
+              current: preloading == null
+                  ? current
+                  : Future.any([current, preloading]),
             )
           : Future.value(cached),
       current: current,
@@ -98,15 +120,17 @@ class ShopRepository {
   }
 
   /// The saved copy as soon as it is read, unless [current] is there earlier.
-  /// Without a saved copy only [current] can answer.
+  /// Without a saved copy (new install) the document opens without the shop
+  /// header after [quickWait]; the caller rebuilds it once [current] answers.
   @visibleForTesting
   static Future<Shop> firstForPreview({
     required Future<Shop?> onDevice,
     required Future<Shop> current,
-  }) => Future.any([
+    Duration quickWait = _previewWait,
+  }) => Future.any<Shop>([
     current,
     onDevice.then((saved) => saved ?? current),
-  ]);
+  ]).timeout(quickWait, onTimeout: () => Shop.empty);
 
   /// True when both copies give the same printed document.
   static bool printsSame(Shop a, Shop b) {
@@ -141,17 +165,21 @@ class ShopRepository {
   /// Firestore's own offline copy; includes edits still waiting to upload.
   Future<Shop?> _loadOnDeviceShop(String? ownerId) async {
     if (ownerId == null) return null;
-    try {
+    Future<Shop?> read() async {
       final doc = await _firestore
           .collection('users')
           .doc(ownerId)
           .collection('shop_details')
           .doc('main')
-          .get(const GetOptions(source: Source.cache))
-          .timeout(const Duration(seconds: 2));
+          .get(const GetOptions(source: Source.cache));
       final data = doc.data();
       if (data == null) return null;
-      return await _hydrateImages(Shop.fromJson(data), ownerId);
+      return _hydrateImages(Shop.fromJson(data), ownerId);
+    }
+
+    try {
+      // Covers the saved pictures too: the database is busy in a first sync.
+      return await read().timeout(const Duration(seconds: 2));
     } catch (e) {
       debugPrint('[ShopRepository] No shop copy on this device: $e');
       return null;
@@ -252,6 +280,7 @@ class ShopRepository {
   /// Static clear for call sites that don't hold a repository reference.
   static void clearSharedCache() {
     _cacheVersion++;
+    _preloading = null;
     _cachedShop = null;
   }
 }

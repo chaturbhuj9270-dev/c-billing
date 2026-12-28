@@ -232,6 +232,33 @@ void main() {
     expect(await nothingSaved, fresh);
   });
 
+  test('new install: a silent server or phone storage never holds the preview',
+      () async {
+    final never = Completer<Shop>();
+    for (final onDevice in [
+      Future<Shop?>.value(null),
+      Completer<Shop?>().future,
+    ]) {
+      expect(
+        await ShopRepository.firstForPreview(
+          onDevice: onDevice,
+          current: never.future,
+          quickWait: const Duration(milliseconds: 20),
+        ).timeout(const Duration(seconds: 1)),
+        same(Shop.empty),
+      );
+    }
+  });
+
+  test('the shop is loaded at sign-in, before the first sync starts', () {
+    final boot = File(
+      'lib/core/services/sync_bootstrap.dart',
+    ).readAsStringSync();
+    final preload = boot.indexOf('unawaited(ShopRepository.preload());');
+    expect(preload, greaterThan(boot.indexOf('ensureBoundToCurrentUser()')));
+    expect(preload, lessThan(boot.indexOf('LiveSyncService.instance.start()')));
+  });
+
   test('opening a billing screen prepares the bill before the shop loads', () {
     for (final page in ['billing_page', 'bills_list_page']) {
       expect(

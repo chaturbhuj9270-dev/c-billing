@@ -1,8 +1,6 @@
 import '../../../../core/services/live_refresh_mixin.dart';
 import 'dart:async';
-import 'dart:io' show Directory, File;
 import 'dart:ui';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -17,8 +15,7 @@ import '../../offline/controllers/customer_offline_controller.dart';
 import '../../offline/entities/customer_entity.dart';
 import '../../data/services/customer_sync_service.dart';
 import '../../data/services/customer_pending_report_service.dart';
-import '../../../shop/data/repositories/shop_repository.dart';
-import '../../../shop/domain/entities/shop.dart';
+import '../../data/services/customer_pending_report_source.dart';
 import '../../../event_order/offline/controllers/event_order_offline_controller.dart';
 import '../../../event_order/offline/entities/event_order_entity.dart';
 import '../../../event_order/domain/entities/event_order.dart';
@@ -924,93 +921,31 @@ class _EnhancedCustomerPageState extends State<EnhancedCustomerPage>
     if (_isGeneratingReport) return;
     _isGeneratingReport = true;
 
-    BuildContext? dialogContext;
-    var dialogOpen = true;
-    void closeDialog() {
-      if (dialogOpen) {
-        dialogOpen = false;
-        final ctx = dialogContext;
-        if (ctx != null && ctx.mounted) Navigator.of(ctx).pop();
-      }
-    }
-
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) {
-        dialogContext = ctx;
-        return const Center(child: CircularProgressIndicator());
-      },
-    );
-
     try {
-      final service = CustomerPendingReportService.instance;
-      final shopFuture = ShopRepository()
-          .getShopDetails()
-          .timeout(const Duration(seconds: 5), onTimeout: () => Shop.empty)
-          .catchError((Object _) => Shop.empty);
-      final report = await service
-          .load(customer)
-          .timeout(const Duration(seconds: 30));
-      final shop = await shopFuture;
-
-      // The reminder text is also printed inside the PDF, so the single PDF
-      // attachment carries the message even if WhatsApp drops a caption.
-      final shopName = shop.shopName.trim().isNotEmpty
-          ? shop.shopName.trim()
-          : (shop.ownerName ?? '').trim();
-      final message = _localizations.customerPendingWhatsAppMessage(
-        report.customerName,
-        shopName,
-        CustomerPendingReportService.formatAmountGrouped(report.totalPending),
-        CustomerPendingReportService.formatDate(report.generatedAt),
+      final source = CustomerPendingReportSource(
+        customer: customer,
+        localizations: _localizations,
       );
-
-      final bytes = await service
-          .buildPdf(report, shop, message: message)
-          .timeout(const Duration(seconds: 30));
-      final safeName = report.customerName
-          .replaceAll(RegExp(r'[^\w\s]'), '')
-          .trim()
-          .replaceAll(RegExp(r'\s+'), '_');
-      final fileName =
-          'Pending_Report_${safeName.isEmpty ? 'Customer' : safeName}.pdf';
-
-      File? file;
-      if (!kIsWeb) {
-        final dir = await Directory.systemTemp.createTemp('pending_report_');
-        file = File('${dir.path}/$fileName');
-        await file.writeAsBytes(bytes);
-      }
-
-      closeDialog();
-      if (!mounted) return;
+      final name =
+          '${customer['firstName'] ?? ''} ${customer['lastName'] ?? ''}'.trim();
+      final phone = (customer['contact'] ?? '').toString();
+      final pending =
+          (customer['currentPendingAmount'] as num?)?.toDouble() ?? 0.0;
+      // The page opens on the tap; the statement is built while it is shown.
       await FilePreviewPage.open(
         context,
-        file: file,
-        bytes: kIsWeb ? bytes : null,
-        fileName: 'Pending Report - ${report.customerName}',
+        source: source,
+        fileName: 'Pending Report - $name',
         fileType: FilePreviewType.pdf,
         subtitle:
-            'Pending ₹${CustomerPendingReportService.formatAmount(report.totalPending)}',
-        customerPhone: report.phone.isEmpty ? null : report.phone,
-        whatsAppMessage: report.phone.isEmpty ? null : message,
+            'Pending ₹${CustomerPendingReportService.formatAmount(pending)}',
+        customerPhone: phone.isEmpty ? null : phone,
+        whatsAppMessageBuilder: phone.isEmpty ? null : () => source.message,
         // Light render: a 300 dpi A4 bitmap is ~35 MB and gets the app killed
         // while WhatsApp is open (black screen / restart on return).
         renderDpi: 130,
       );
-    } catch (e) {
-      debugPrint('[EnhancedCustomer] Pending report failed: $e');
-      closeDialog();
-      if (mounted) {
-        GlassyToast.show(
-          context,
-          _localizations.customerReportFailed,
-          isError: true,
-        );
-      }
     } finally {
-      closeDialog();
       _isGeneratingReport = false;
     }
   }

@@ -116,6 +116,10 @@ class FilePreviewPage extends StatefulWidget {
   // document and this message already attached, so only Send is left to tap.
   final String? whatsAppMessage;
 
+  /// Same as [whatsAppMessage] for a [source] whose text is only known once
+  /// the document is final.
+  final String Function()? whatsAppMessageBuilder;
+
   /// Optional fixed render resolution for PDF pages. Null keeps the adaptive
   /// default (up to 300 dpi). Lower values use far less memory, which keeps the
   /// app alive while the user is away in WhatsApp.
@@ -151,6 +155,7 @@ class FilePreviewPage extends StatefulWidget {
     this.onClose,
     this.customerPhone,
     this.whatsAppMessage,
+    this.whatsAppMessageBuilder,
     this.renderDpi,
     this.onViewPaymentQr,
     this.presentedAsDialog = false,
@@ -175,6 +180,7 @@ class FilePreviewPage extends StatefulWidget {
     VoidCallback? onClose,
     String? customerPhone,
     String? whatsAppMessage,
+    String Function()? whatsAppMessageBuilder,
     double? renderDpi,
     VoidCallback? onViewPaymentQr,
     bool centered = true,
@@ -193,6 +199,7 @@ class FilePreviewPage extends StatefulWidget {
       onClose: onClose,
       customerPhone: customerPhone,
       whatsAppMessage: whatsAppMessage,
+      whatsAppMessageBuilder: whatsAppMessageBuilder,
       renderDpi: renderDpi,
       onViewPaymentQr: onViewPaymentQr,
       presentedAsDialog: desktop,
@@ -752,7 +759,9 @@ class _FilePreviewPageState extends State<FilePreviewPage>
     final customerPhone = widget.customerPhone;
 
     try {
-      final message = widget.whatsAppMessage;
+      final buildMessage = widget.whatsAppMessageBuilder;
+      if (buildMessage != null) await _outputBytes();
+      final message = buildMessage?.call() ?? widget.whatsAppMessage;
       if (message != null &&
           message.isNotEmpty &&
           customerPhone != null &&
@@ -888,10 +897,13 @@ class _FilePreviewPageState extends State<FilePreviewPage>
     }
 
     // Web / desktop: save the PDF, then open the chat with the message text.
-    final data =
-        _pdfBytes ??
-        widget.bytes ??
-        (file != null && await file.exists() ? await file.readAsBytes() : null);
+    final data = widget.source != null
+        ? await _outputBytes()
+        : _pdfBytes ??
+              widget.bytes ??
+              (file != null && await file.exists()
+                  ? await file.readAsBytes()
+                  : null);
     if (data != null) {
       await Printing.sharePdf(bytes: data, filename: _downloadName('pdf'));
     }
