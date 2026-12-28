@@ -293,7 +293,9 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
   Widget _buildSplitLayout() {
     return Column(
       children: [
-        if (widget.isEmbedded) _buildEmbeddedHeader(),
+        // The desktop shell already shows this title.
+        if (widget.isEmbedded && !DesktopCanvas.isDesktopPlatform)
+          _buildEmbeddedHeader(),
         Expanded(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,

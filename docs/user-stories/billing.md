@@ -1,6 +1,6 @@
 # Billing (BILL)
 
-Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, and replacing products of a bill are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the bill list, bill details, returns and the other settings are not written yet.
+Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, and the wide billing page and invoice figures on web and desktop are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the bill list, bill details, returns and the other settings are not written yet.
 
 ### US-BILL-001: Record the payment before a bill is printed
 Status: Implemented
@@ -8,7 +8,7 @@ Status: Implemented
 As a shop owner or employee with billing access, I want to say how the customer paid before the bill is saved, so that the printed bill and the customer's balance are right.
 
 Acceptance criteria:
-- Success: Given items in the bill and a selected customer or a typed customer name, when I tap Print (Print Bill on desktop) and the checks pass, then the "Record payment" sheet opens with the amount to pay, and nothing is saved yet.
+- Success: Given items in the bill and a selected customer or a typed customer name, when I tap Print ("Print bill" on desktop) and the checks pass, then the "Record payment" sheet opens with the amount to pay, and nothing is saved yet.
 - Success (full): Given the sheet with Full payment selected, when I tap "Confirm & print", then the bill is saved as fully paid and its preview opens.
 - Success (partial): Given a customer, when I choose Partial payment, type the amount received and tap "Confirm & print", then the bill is saved with that amount as paid and the rest as pending.
 - Success (going back): Given the sheet is open for a bill that is not saved, when I close it with the X, back, a swipe or a tap outside, then nothing is saved or printed and the cart stays as it was.
@@ -196,7 +196,7 @@ Status: Implemented
 As a shop owner or employee with billing access, I want a bill without a customer name to be marked as paid without being asked, so that I can print it quickly when I have collected the whole amount.
 
 Acceptance criteria:
-- Success: Given items in the bill, Full payment, no selected customer and no typed name, when I tap Print (Print Bill on desktop) and the checks pass, then the "Record payment" sheet does not open, the bill is saved as fully paid and its preview opens with an empty cart behind it.
+- Success: Given items in the bill, Full payment, no selected customer and no typed name, when I tap Print ("Print bill" on desktop) and the checks pass, then the "Record payment" sheet does not open, the bill is saved as fully paid and its preview opens with an empty cart behind it.
 - Success (known phone number): Given Full payment and only the phone number of an existing customer typed, when I tap Print and the customer is found in time, then "Customer found: <name>" appears, the customer is selected and the "Record payment" sheet opens (US-BILL-001).
 - Success (unknown phone number): Given Full payment and only a phone number that belongs to no customer, when I tap Print, then the bill is saved as fully paid without the sheet.
 - Success (payment method): Given UPI is selected under "Paid via" on the billing page, when I print such a bill, then it is saved as paid by UPI.
@@ -475,10 +475,10 @@ Business rules:
 - Changing from Full to Partial clears the received amount. Changing back to Full hides the fields.
 - When only a phone number is used for bills, the list of customers does not open when choosing Partial, and tapping the notice does nothing (see Q-046).
 - "Adjustments" on a phone contains only charges, discount and GST. It has no payment fields and does not open by itself when Partial is chosen.
-- On a desktop the fields stay in the payment card, below the payment methods, with a summary of total, received and pending. The page also scrolls to the field and puts the cursor in it.
+- On the wide billing page (US-BILL-039) the fields are in the Bill summary, below the payment methods. The page also scrolls to the field and puts the cursor in it.
 - Nothing is saved here. The amount is the starting point of the "Record payment" sheet (US-BILL-001).
 
-Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._buildMobileCheckoutStrip`, `_buildReceivedAmountInputs`, `_buildQuickAmountChip`, `_setPartialPayment`, `_setFullPayment`, `_focusReceivedAmount`, `_buildBillOptionsPanel`, `_buildPaymentSection`, `_buildBottomBar`), `lib/core/utils/payment_amount_input.dart` (`PaymentAmountInput.liveClamp`)
+Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._buildMobileCheckoutStrip`, `_buildReceivedAmountInputs`, `_buildQuickAmountChip`, `_setPartialPayment`, `_setFullPayment`, `_focusReceivedAmount`, `_buildBillOptionsPanel`, `_buildDesktopSummaryCard`, `_buildBottomBar`), `lib/core/utils/payment_amount_input.dart` (`PaymentAmountInput.liveClamp`)
 
 Inventory IDs: INV-BILL-061, INV-BILL-062, INV-BILL-063, INV-BILL-064
 
@@ -1033,3 +1033,123 @@ Business rules:
 Source: `lib/features/billing/domain/utils/return_line_quantity.dart` (`ReturnLineQuantity`), `lib/features/billing/presentation/pages/return_bill_page.dart` (`_ReturnBillPageState._buildItemRowWithQuantitySelector`, `_returnUnitChip`, `_selectAllItems`), `lib/features/billing/presentation/widgets/bill_replacement_summary.dart` (`BillReplacementSummary`), `lib/features/billing/offline/entities/bill_entity.dart` (`BillItemEmbedded.lineKeys`), `lib/features/billing/domain/entities/bill.dart` (`Bill.fromBillEntity`), `lib/core/services/inventory_integration_service.dart` (`InventoryIntegrationService.processReturn`)
 
 Inventory IDs: INV-BILL-121, INV-BILL-122, INV-BILL-123
+
+### US-BILL-039: Make a bill on one wide page on web and desktop
+Status: Implemented
+
+As a shop owner or employee with billing access on web, Windows or macOS, I want items, customer and payment on one page, so that I finish a bill without opening other pages.
+
+Acceptance criteria:
+- Success: Given a window at least 980 wide, when I open Billing, then "New bill" is shown with a draft number, the items on the left, the customer below them, and the Bill summary on the right.
+- Success (summary): Given items in the bill, when I look at the summary, then it shows Items, Subtotal, the discount, taxes, extra and service charges and round off if there are any, the Total, Full or Partial, "Paid via" (Cash, UPI, Card, Online, Cheque), "Print bill" and "Show payment QR".
+- Success (discount and service charge): Given items in the bill, when I tap "+ Discount" or "+ Service charge" in the summary, then the discount field opens below it, or the page for a service charge opens.
+- Success (medical shop): Given a medical shop, when I make a bill, then patient name, doctor name and Rx number stand next to the customer.
+- Validation: Given Partial and no selected customer, when I look at the customer, then it says "Required" in red. With Full it says "Optional".
+- Errors: Same as US-BILL-001.
+- Empty states: Given no items, then "Scan the first item" is shown, "Add an item to print the bill" is above the buttons, and "Print bill" and "Show payment QR" are disabled.
+- Permissions: Same as US-BILL-001.
+
+Business rules:
+- The draft number is "BILL-<yyyyMMdd>-DRAFT" with the date of today. It is not the number of the saved bill.
+- Items counts pieces as the customer sees them: 1 strip of 10 counts as 1, and a weighed or measured line counts as 1.
+- The customer card is shown only when the customer is switched on for bills, or bills go by phone number.
+- Extra charges and the GST choice, if switched on, are below the items. Hold bill, if switched on, is above "Print bill".
+- In a narrower window, and when products are replaced (US-BILL-036), the phone layout is used.
+- The amounts are calculated as in the phone layout.
+
+Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._desktopBill`, `_buildDesktopBill`, `_desktopItemsCard`, `_desktopDetailsCard`, `_buildDesktopSummaryCard`, `_desktopAmountLines`, `_buildDesktopEmptyBill`), `lib/features/billing/presentation/widgets/bill_items_desktop_table.dart` (`billItemsPieceCount`), `lib/core/ui/desktop_canvas.dart` (`DesktopCanvas.wide`)
+
+Inventory IDs: INV-BILL-124, INV-BILL-125, INV-BILL-126
+
+### US-BILL-040: Add a product by barcode, code or name in one box on web and desktop
+Status: Implemented
+
+As a shop owner or employee with billing access on web, Windows or macOS, I want one box for the scanner and for typing, so that I can start at once.
+
+Acceptance criteria:
+- Success (ready): Given the wide billing page (US-BILL-039), when I open Billing, then the cursor is in the box and a USB scanner can be used at once.
+- Success (code): Given a barcode or product code, when I scan or type it and wait a moment or press Enter, then the product is added, or its batches are shown to choose from.
+- Success (exact name): Given exactly one product with the typed name, when I press Enter, then it is handled as if I had scanned it.
+- Success (part of a name): Given the text looks like a name, when I press Enter or tap "Add item", then Add Items opens with the text already searched (US-BILL-017). This also works for a company, a composition or a typing mistake.
+- Success (typing slowly): Given the text looks like a name, when I stop typing, then it stays in the box and no message appears.
+- Success (empty box): Given the box is empty, when I tap "Add item", then Add Items opens with the whole list. The barcode icon in the box opens the scanner window.
+- Validation: Given the product has no stock, when I add it, then "<product> <out of stock>" is shown and the box is emptied.
+- Errors: Given an unknown barcode or code, when I press Enter or stop typing, then "Product not found" with the text is shown and the box is emptied.
+- Empty states: Given no items, then the text below "Scan the first item" says that the scanner is ready, or, when the cursor is not in the box, that I must click it first.
+- Permissions: Same as the billing page.
+
+Business rules:
+- Without Enter, the text is looked up after 0.8 seconds, or after 0.2 seconds from 8 characters on. This pause never adds a product by name and never opens Add Items.
+- A text looks like a name when it has no digit, has a space, or is part of a product name, also if it is digits only, such as "650". Any other text is taken as a code.
+- Barcodes and product codes come first. If "650" is also a product code, that product is added.
+- Capital letters make no difference in a name.
+
+Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState.didChangeDependencies`, `_desktopSearchRow`, `_addProductByIndexNoOnPage`, `_onPageIndexNoChanged`, `_productNamed`, `_matchesProductName`, `_showAddItemsPopup`), `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` (`AddItemsBottomSheet`)
+
+Inventory IDs: INV-BILL-127, INV-BILL-128, INV-BILL-129
+
+### US-BILL-041: Edit the lines of a bill in the table on web and desktop
+Status: Implemented
+
+As a shop owner or employee with billing access on web, Windows or macOS, I want to change quantity and price in the row, so that I need no other window.
+
+Acceptance criteria:
+- Success (quantity): Given a line, when I tap minus or plus or type a quantity, then the quantity and amount change (US-BILL-011).
+- Success (price): Given a line, when I click the price, type a new one and press Enter or leave the field, then the price and amount change.
+- Success (batch kept): Given a line with a batch, expiry date and inner unit, when I change its quantity, price or token, then these stay on the line.
+- Success (remove): Given a line, when I tap its X, or minus until 0, then it is removed. When I tap the icon in the heading of the table, then all lines are removed at once, without a question.
+- Validation: Given I type more than the stock, then the quantity becomes the highest possible. Given a price of 0, then a message asks for a valid price, and the line and the field keep the old price.
+- Errors: None in code.
+- Empty states: Given a line without batch and expiry, then the company is shown below the name, if there is one. Given I clear the quantity or type 0 and leave the field, then the old quantity comes back.
+- Permissions: Same as the billing page.
+
+Business rules:
+- Batch and expiry (MM/yyyy) are below the name. An expiry date less than 90 days away, or already past, is bold and red-brown (rose in dark mode).
+- A price that was only clicked keeps its exact value. It is not rounded to the 2 decimals on the screen.
+- A price above the MRP is checked only when the bill is saved (US-BILL-012).
+- The GST switch and the employee token have their own columns when they are switched on. The token is taken over with Enter (Q-104).
+
+Source: `lib/features/billing/presentation/widgets/bill_items_desktop_table.dart` (`BillItemsDesktopTable`, `_QtyEditor`, `_PriceEditor`, `_TokenEditor`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._desktopItemsCard`)
+
+Inventory IDs: INV-BILL-130, INV-BILL-131, INV-BILL-132, INV-BILL-133
+
+### US-BILL-042: See the change to return for cash on web and desktop
+Status: Implemented
+
+As a shop owner or employee with billing access on web, Windows or macOS, I want to type the cash I was given, so that I know what to give back.
+
+Acceptance criteria:
+- Success: Given items in the bill, Full payment and Cash, when I type more than the total in "Cash received", then "Change to return" shows the difference.
+- Success (too little): Given I type less than the total, then "Still to receive" shows the missing amount in red.
+- Validation: Only digits and up to 2 decimals can be typed.
+- Errors: None in code.
+- Empty states: Given the field is empty, then the change is ₹0.00. Given no items, Partial, or another payment method, then the field is not shown.
+- Permissions: Same as US-BILL-001.
+
+Business rules:
+- Change = cash received - amount to pay.
+- It is only a help to calculate. The amount is not saved, does not change the bill, its payment or the ledger, and does not stop the bill from being printed.
+- The field is emptied when the bill is cleared.
+
+Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._desktopCashChange`, `_clearBill`)
+
+Inventory IDs: INV-BILL-134
+
+### US-BILL-043: See the figures of the invoices in a bar on web and desktop
+Status: Implemented
+
+As a shop owner or employee with access to invoices on web, Windows or macOS, I want the main figures in one line, so that the list has more room.
+
+Acceptance criteria:
+- Success: Given the Invoices page, when it is loaded, then a bar shows Total Sales, Net Profit, Bills and Returns of the bills that match the search and filters.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: Given no bill matches, then the figures are 0.
+- Permissions: Same as the Invoices page.
+
+Business rules:
+- Phones, tablets and Linux keep the card that can be folded.
+
+Source: `lib/features/billing/presentation/pages/bills_list_page.dart` (`_BillsListPageState._buildStatsSection`), `lib/common_widgets/desktop_stat_bar.dart` (`DesktopStatBar`)
+
+Inventory IDs: INV-BILL-135

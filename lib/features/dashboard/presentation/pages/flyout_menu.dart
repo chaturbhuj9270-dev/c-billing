@@ -18,6 +18,7 @@ import 'web_shell.dart';
 import '../../../../common_widgets/app_form_sheet.dart';
 import '../../../../common_widgets/glass_bottom_sheet.dart';
 import '../widgets/theme_sheet.dart';
+import 'package:c_billing/core/ui/desktop_canvas.dart';
 import '../../../shop/presentation/pages/shop_details_page.dart';
 import '../../../expense/presentation/pages/expenses_page.dart';
 import '../../../reports/presentation/pages/unified_reports_page.dart';
@@ -42,6 +43,8 @@ class FlyoutMenu extends StatefulWidget {
 }
 
 class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
+  /// Denser rows and a plain edge for mouse use. Phones keep their look.
+  final bool _desktop = DesktopCanvas.isDesktopPlatform;
   final _auth = FirebaseAuth.instance;
   late User? _currentUser;
   String _userName = 'User';
@@ -517,8 +520,8 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final isDark = ThemeService.instance.isDark;
     final brandRim = AppColors.primaryLight(context);
-    const radius = 28.0;
-    const panelRadius = BorderRadius.only(
+    final radius = _desktop ? 20.0 : 28.0;
+    final panelRadius = BorderRadius.only(
       topRight: Radius.circular(radius),
       bottomRight: Radius.circular(radius),
     );
@@ -546,7 +549,9 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
             child: CustomPaint(
-              foregroundPainter: GlassBevelBorderPainter(
+              foregroundPainter: _desktop
+                  ? null
+                  : GlassBevelBorderPainter(
                 isDark: isDark,
                 themeColor: brandRim,
                 radius: radius,
@@ -628,7 +633,9 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
   Widget _sectionLabel(String text) {
     final isDark = ThemeService.instance.isDark;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 18, 14, 8),
+      padding: _desktop
+          ? const EdgeInsets.fromLTRB(14, 12, 14, 4)
+          : const EdgeInsets.fromLTRB(14, 18, 14, 8),
       child: Text(
         text.toUpperCase(),
         style: AppTextStyle(
@@ -648,16 +655,16 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
   Widget _iconWell(IconData icon, Color color) {
     final isDark = ThemeService.instance.isDark;
     return Container(
-      width: 42,
-      height: 42,
+      width: _desktop ? 34 : 42,
+      height: _desktop ? 34 : 42,
       decoration: BoxDecoration(
         color: color.withValues(alpha: isDark ? 0.22 : 0.14),
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(_desktop ? 10 : 13),
         border: Border.all(
           color: color.withValues(alpha: isDark ? 0.28 : 0.12),
         ),
       ),
-      child: Icon(icon, color: color, size: 21),
+      child: Icon(icon, color: color, size: _desktop ? 18 : 21),
     );
   }
 
@@ -684,7 +691,9 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 12, 12, 16),
+          padding: _desktop
+              ? const EdgeInsets.fromLTRB(18, 18, 14, 18)
+              : const EdgeInsets.fromLTRB(18, 12, 12, 16),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -855,7 +864,7 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
         ? AppColors.actionBright(context)
         : item.color;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: EdgeInsets.symmetric(vertical: _desktop ? 0 : 2),
       child: Material(
         color: AppTheme.transparent,
         child: InkWell(
@@ -864,7 +873,10 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
           splashColor: iconColor.withValues(alpha: 0.12),
           highlightColor: iconColor.withValues(alpha: 0.06),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            padding: EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: _desktop ? 5 : 9,
+            ),
             child: Row(
               children: [
                 _iconWell(item.icon, iconColor),
@@ -874,7 +886,7 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
                     item.label,
                     style: AppTextStyle(
                       color: AppColors.primaryText(context),
-                      fontSize: 15.5,
+                      fontSize: _desktop ? 14 : 15.5,
                       fontWeight: FontWeight.w600,
                       fontFamily: 'Poppins',
                       decoration: TextDecoration.none,
@@ -921,7 +933,7 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
               _localizations.biometricLock,
               style: AppTextStyle(
                 color: AppColors.primaryText(context),
-                fontSize: 15.5,
+                fontSize: _desktop ? 14 : 15.5,
                 fontWeight: FontWeight.w600,
                 fontFamily: 'Poppins',
                 decoration: TextDecoration.none,
@@ -955,7 +967,7 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
                 borderRadius: BorderRadius.circular(16),
                 child: Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  padding: EdgeInsets.symmetric(vertical: _desktop ? 10 : 14),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
@@ -1064,6 +1076,10 @@ class _LanguageDialog extends StatelessWidget {
     required this.onLanguageSelected,
   });
 
+  Color _tone(BuildContext context) => DesktopCanvas.isDesktopPlatform
+      ? AppColors.actionBright(context)
+      : AppTheme.amber900;
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
@@ -1073,12 +1089,12 @@ class _LanguageDialog extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: AppTheme.amber900.withValues(alpha: 0.1),
+              color: _tone(context).withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.language_rounded,
-              color: AppTheme.amber900,
+              color: _tone(context),
               size: 24,
             ),
           ),
@@ -1134,12 +1150,12 @@ class _LanguageDialog extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppTheme.amber900.withValues(alpha: 0.1)
+              ? _tone(context).withValues(alpha: 0.1)
               : AppTheme.grey.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isSelected
-                ? AppTheme.amber900
+                ? _tone(context)
                 : AppTheme.grey.withValues(alpha: 0.2),
             width: isSelected ? 2 : 1,
           ),
@@ -1161,7 +1177,7 @@ class _LanguageDialog extends StatelessWidget {
                           : FontWeight.w500,
                       fontFamily: 'Poppins',
                       color: isSelected
-                          ? AppTheme.amber900
+                          ? _tone(context)
                           : AppColors.primaryText(context),
                     ),
                   ),
@@ -1179,8 +1195,8 @@ class _LanguageDialog extends StatelessWidget {
             if (isSelected)
               Container(
                 padding: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(
-                  color: AppTheme.amber900,
+                decoration: BoxDecoration(
+                  color: _tone(context),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(Icons.check, color: AppTheme.white, size: 16),

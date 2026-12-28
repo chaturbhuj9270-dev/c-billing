@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:flutter/services.dart';
@@ -88,6 +89,7 @@ import 'package:c_billing/features/customer/domain/entities/customer_transaction
 import 'package:c_billing/features/billing/offline/held_bill_store.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
+import 'package:c_billing/common_widgets/web_page_heading.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/app_pill_button.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
@@ -100,7 +102,15 @@ class BillingPage extends StatefulWidget {
   /// Products coming back while new ones are billed (opened from an invoice).
   final BillReplacement? replacement;
 
-  const BillingPage({super.key, this.isEmbedded = false, this.replacement});
+  /// Buttons beside the page title in the web and desktop app.
+  final List<Widget> Function()? headingTools;
+
+  const BillingPage({
+    super.key,
+    this.isEmbedded = false,
+    this.replacement,
+    this.headingTools,
+  });
 
   @override
   State<BillingPage> createState() => _BillingPageState();
@@ -171,6 +181,10 @@ class _BillingPageState extends State<BillingPage> {
   final _receivedAmountFocusNode = FocusNode();
   final _receivedInputsKey = GlobalKey();
   bool _addItemsSearchHovered = false;
+
+  // Desktop: cash handed over. Only shows the change, never saved.
+  final _cashTenderedController = TextEditingController();
+  bool _desktopDiscountOpen = false;
   Timer? _debounceTimer;
   Map<int, Product> _productByIndexNo = {};
   Map<String, Product> _productByBarcode = {};
@@ -371,6 +385,23 @@ class _BillingPageState extends State<BillingPage> {
     _loadBillSettings();
   }
 
+  bool _sectionShown = false;
+
+  /// A USB scanner types into the search box as soon as Billing is opened.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final shown = TickerMode.valuesOf(context).enabled;
+    if (shown && !_sectionShown && _desktopBill) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && ModalRoute.of(context)?.isCurrent != false) {
+          _indexNoFocusNode.requestFocus();
+        }
+      });
+    }
+    _sectionShown = shown;
+  }
+
   Future<void> _loadBillSettings() async {
     unawaited(BillPdfSource.warmUp());
     await GstSettingsService.instance.init();
@@ -542,6 +573,7 @@ class _BillingPageState extends State<BillingPage> {
     _notesController.dispose();
     _discountController.dispose();
     _receivedAmountController.dispose();
+    _cashTenderedController.dispose();
     _disposeExtraChargeDrafts();
     _printerService.dispose();
     super.dispose();
@@ -1365,7 +1397,7 @@ class _BillingPageState extends State<BillingPage> {
     }
   }
 
-  void _showAddItemsPopup() {
+  void _showAddItemsPopup({String search = ''}) {
     showAppBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1376,6 +1408,7 @@ class _BillingPageState extends State<BillingPage> {
         billItems: _billItems,
         availableBatches: _availableBatches,
         billCounts: _productBillCounts,
+        initialSearch: search,
         localizations: _localizations,
         onBatchItemAdded:
             (
@@ -2470,6 +2503,8 @@ class _BillingPageState extends State<BillingPage> {
       _notesController.clear();
       _discountController.clear();
       _receivedAmountController.clear();
+      _cashTenderedController.clear();
+      _desktopDiscountOpen = false;
       _discountValue = 0.0;
       _isPercentageDiscount = true;
       _extraChargesEnabled = false;
@@ -3078,336 +3113,1003 @@ class _BillingPageState extends State<BillingPage> {
   }
 
   Widget _buildDesktopBill() {
+    final size = MediaQuery.sizeOf(context);
+    final day = DateTime.now().toIso8601String().substring(0, 10);
+    final showCustomer = _showCustomerOnBill || _generateBillViaContact;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            flex: 3,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _buildAddItemsSection(),
-                if (_billItems.isEmpty)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-                      child: _buildDesktopEmptyBill(),
-                    ),
-                  )
-                else
-                  Expanded(
-                    child: SingleChildScrollView(
-                      physics: AppScrollPhysics.platform(),
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: RepaintBoundary(child: Column(
-                        children: [
-                          _buildBillItemsSection(),
-                          if (_showExtraChargesOnBill)
-                            _buildExtraChargesSection(compact: false),
-                          _buildServiceChargesSection(),
-                          if (_showGstOnBill) _buildGstModeSection(),
-                        ],
-                      )),
-                    ),
+                WebPageHeading(
+                  title: _localizations.newBillTitle,
+                  subtitle: 'BILL-${day.replaceAll('-', '')}-DRAFT',
+                  actions: widget.headingTools?.call() ?? const [],
+                ),
+                const SizedBox(height: 18),
+                Expanded(child: _desktopItemsCard()),
+                if (showCustomer || _isPharmacy) ...[
+                  const SizedBox(height: 16),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: size.height * 0.42),
+                    child: _desktopDetailsCard(showCustomer),
                   ),
-                // Customer last — after products / charges, before Print on the rail.
-                if (_showCustomerOnBill || _generateBillViaContact)
-                  _buildCustomerSection(),
-                if (_isPharmacy) _buildPharmacyRxSection(),
+                ],
               ],
             ),
           ),
-          const SizedBox(width: 16),
-          SizedBox(width: 320, child: _buildDesktopRightRail()),
+          const SizedBox(width: 20),
+          SizedBox(
+            width: size.width < 1200 ? 288 : 326,
+            child: _buildDesktopSummaryCard(),
+          ),
         ],
       ),
     );
   }
 
-  /// Top-right rail: discount / payment scroll on top; bill summary sticks bottom-right.
-  Widget _buildDesktopRightRail() {
-    final hasScrollableTop = _billItems.isNotEmpty;
-    final summary = _buildDesktopSummaryCard();
+  Widget _desktopCard(Widget child) => Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      color: AppColors.card(context),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: AppColors.border(context)),
+    ),
+    child: child,
+  );
 
-    // No extras yet — keep summary at the top-right.
-    if (!hasScrollableTop) {
-      return Column(
+  /// Search box, bill lines and the charges below them.
+  Widget _desktopItemsCard() {
+    return _desktopCard(
+      Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [summary, const Spacer()],
-      );
-    }
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+            child: _desktopSearchRow(),
+          ),
+          Expanded(
+            child: _billItems.isEmpty
+                ? _buildDesktopEmptyBill()
+                : SingleChildScrollView(
+                    physics: AppScrollPhysics.platform(),
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: RepaintBoundary(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          BillItemsDesktopTable(
+                            items: _billItems,
+                            products: _products,
+                            availableBatches: _availableBatches,
+                            localizations: _localizations,
+                            showGst: _showGstOnBill,
+                            showEmployeeToken: _enableEmployeeToken,
+                            showSnackbar: _showSnackbar,
+                            onItemRemoved: _disposeItemTokenInputs,
+                            onClear: () {
+                              _disposeItemTokenInputs();
+                              setState(() => _billItems.clear());
+                            },
+                            onItemsChanged: (next) {
+                              setState(() {
+                                _billItems
+                                  ..clear()
+                                  ..addAll(next);
+                              });
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          if (_showExtraChargesOnBill)
+                            _buildExtraChargesSection(compact: false),
+                          if (_serviceCharges.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              child: _buildServiceChargesSection(),
+                            ),
+                          if (_showGstOnBill) _buildGstModeSection(),
+                        ],
+                      ),
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
 
-    // Extras present — top portion scrolls; summary pinned bottom-right.
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget _desktopSearchRow() {
+    final accent = AppColors.actionBright(context);
+    final focused = _indexNoFocusNode.hasFocus;
+    return Row(
       children: [
         Expanded(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: SingleChildScrollView(
-              physics: AppScrollPhysics.platform(),
-              padding: const EdgeInsets.only(bottom: 12),
-              child: RepaintBoundary(child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildDiscountSection(showNestedSummary: false),
-                  if (!_isFullPayment) _buildPaymentSection(),
-                ],
-              )),
+          child: Container(
+            height: 50,
+            padding: const EdgeInsets.only(left: 6, right: 14),
+            decoration: BoxDecoration(
+              color: AppColors.inputFill(context),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: focused ? accent : AppColors.border(context),
+                width: 1.6,
+              ),
+            ),
+            child: Row(
+              children: [
+                IconButton(
+                  onPressed: _showBarcodeScannerSheet,
+                  tooltip: _localizations.scanBarcodeAction,
+                  icon: Icon(CupertinoIcons.barcode, size: 21, color: accent),
+                ),
+                const SizedBox(width: 2),
+                Expanded(
+                  child: TextField(
+                    controller: _indexNoController,
+                    focusNode: _indexNoFocusNode,
+                    cursorColor: accent,
+                    style: AppTextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 17,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.primaryText(context),
+                    ),
+                    decoration: _desktopPlainInput(
+                      _localizations.billSearchHint,
+                      17,
+                    ),
+                    onChanged: (_) => _onPageIndexNoChanged(),
+                    onSubmitted: (_) => _addProductByIndexNoOnPage(),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-        summary,
+        const SizedBox(width: 10),
+        SizedBox(
+          height: 50,
+          child: FilledButton(
+            onPressed: () {
+              if (_indexNoController.text.trim().isEmpty) {
+                _showAddItemsPopup();
+              } else {
+                _addProductByIndexNoOnPage();
+              }
+            },
+            style: _desktopMainButton(),
+            child: Text(_localizations.addItemAction),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildDesktopSummaryCard() {
-    final action = AppColors.action(context);
-    final muted = AppColors.mutedText(context);
-    final base = _totalAmount - _discountAmount;
-    final taxed = _gstMode == GstMode.excludeGst && _taxBreakdown != null
-        ? base + _taxBreakdown!.totalTaxAmount
-        : base;
-    final withCharges = taxed + _extraChargesTotal;
-    final roundOff = _finalAmount - withCharges;
-    final tax = _taxBreakdown;
-    Widget line(String label, String value, {Color? valueColor}) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
+  ButtonStyle _desktopMainButton() => FilledButton.styleFrom(
+    backgroundColor: AppColors.action(context),
+    foregroundColor: AppTheme.white,
+    disabledBackgroundColor: AppColors.accentSoft(context, 0.16),
+    disabledForegroundColor: AppColors.mutedText(context),
+    padding: const EdgeInsets.symmetric(horizontal: 22),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    textStyle: const AppTextStyle(
+      fontFamily: 'Poppins',
+      fontSize: 17,
+      fontWeight: FontWeight.w600,
+    ),
+  );
+
+  /// Customer on the left; prescription on the right for a medical shop.
+  Widget _desktopDetailsCard(bool showCustomer) {
+    return _desktopCard(
+      SingleChildScrollView(
+        physics: AppScrollPhysics.platform(),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (showCustomer) Expanded(child: _desktopCustomer()),
+            if (showCustomer && _isPharmacy) const SizedBox(width: 28),
+            if (_isPharmacy) Expanded(child: _desktopPrescription()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _desktopTitle(String text, {double size = 17}) => Text(
+    text,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: AppTextStyle(
+      fontFamily: 'Poppins',
+      fontSize: size,
+      fontWeight: FontWeight.w600,
+      color: AppColors.primaryText(context),
+    ),
+  );
+
+  Widget _desktopCustomer() {
+    final required = !_isFullPayment;
+    final missing = required && _selectedCustomer == null;
+    final Widget body;
+    if (_selectedCustomer != null && !_generateBillViaContact) {
+      body = _buildSelectedCustomerCard();
+    } else if (_generateBillViaContact) {
+      body = _buildPhoneInputField();
+    } else {
+      final find = _desktopLabelled(
+        _localizations.findExistingCustomer,
+        InkWell(
+          onTap: _showCustomerPicker,
+          borderRadius: BorderRadius.circular(11),
+          child: Container(
+            height: 40,
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.symmetric(horizontal: 13),
+            decoration: _desktopFieldBox(error: missing),
+            child: Text(
+              _localizations.nameOrPhoneHint,
+              style: AppTextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 15,
+                color: AppColors.secondaryText(context),
+              ),
+            ),
+          ),
+        ),
+      );
+      final name = _desktopField(
+        _localizations.name,
+        _customerNameController,
+        words: true,
+      );
+      final phone = _desktopPhone();
+      body = _isPharmacy
+          ? Column(
+              children: [
+                find,
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: name),
+                    const SizedBox(width: 10),
+                    Expanded(child: phone),
+                  ],
+                ),
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 2, child: find),
+                const SizedBox(width: 12),
+                Expanded(child: name),
+                const SizedBox(width: 12),
+                Expanded(child: phone),
+              ],
+            );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 30,
+          child: Row(
+            children: [
+              _desktopTitle(
+                _generateBillViaContact
+                    ? _localizations.phoneNumber
+                    : _localizations.customer,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _generateBillViaContact
+                      ? _localizations.autoLinkByPhone
+                      : required
+                      ? _localizations.requiredLabel
+                      : _localizations.optional,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 14,
+                    color: missing
+                        ? AppTheme.red700
+                        : AppColors.secondaryText(context),
+                  ),
+                ),
+              ),
+              if (_isLoadingCustomers)
+                const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else if (!_generateBillViaContact)
+                _desktopLink(
+                  '+ ${_localizations.add}',
+                  () => _showAddCustomerDialog(
+                    _customerContactController.text.trim(),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        body,
+      ],
+    );
+  }
+
+  Widget _desktopPhone() {
+    Widget? suffix;
+    if (_isSearchingCustomer) {
+      suffix = const Padding(
+        padding: EdgeInsets.all(12),
+        child: SizedBox.square(
+          dimension: 16,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    } else if (_hasPhoneText) {
+      suffix = IconButton(
+        icon: const Icon(Icons.close_rounded, size: 16),
+        onPressed: () {
+          _customerContactController.clear();
+          setState(() {
+            _autoFoundCustomerName = null;
+            _selectedCustomer = null;
+            _hasPhoneText = false;
+            _showAddCustomerPrompt = false;
+          });
+        },
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _desktopField(
+          _localizations.phone,
+          _customerContactController,
+          isPhone: true,
+          suffix: suffix,
+        ),
+        if (_autoFoundCustomerName != null) _buildCustomerFoundBadge(),
+        if (_showAddCustomerPrompt && !_isSearchingCustomer)
+          _buildAddCustomerPrompt(),
+      ],
+    );
+  }
+
+  Widget _desktopPrescription() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 30,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: _desktopTitle(_localizations.prescriptionTitle),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _desktopField(
+          _localizations.patientName,
+          _patientNameController,
+          words: true,
+        ),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Text(
-                label,
-                style: AppTextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 13,
-                  color: muted,
+              child: _desktopField(
+                _localizations.doctorName,
+                _doctorNameController,
+                words: true,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _desktopField(_localizations.rxNumber, _rxNumberController),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  BoxDecoration _desktopFieldBox({bool error = false}) => BoxDecoration(
+    color: AppColors.inputFill(context),
+    borderRadius: BorderRadius.circular(11),
+    border: Border.all(
+      color: error ? AppTheme.toneRose : AppColors.border(context),
+      width: 1.2,
+    ),
+  );
+
+  /// For a field inside a box we draw: no borders from the theme.
+  InputDecoration _desktopPlainInput([String hint = '', double size = 14]) =>
+      InputDecoration(
+        isCollapsed: true,
+        filled: false,
+        hintText: hint,
+        hintMaxLines: 1,
+        hintStyle: AppTextStyle(
+          fontFamily: 'Poppins',
+          fontSize: size,
+          color: AppColors.secondaryText(context),
+        ),
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+      );
+
+  Widget _desktopLabelled(String label, Widget field) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppTextStyle(
+          fontFamily: 'Poppins',
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: AppColors.secondaryText(context),
+        ),
+      ),
+      const SizedBox(height: 5),
+      field,
+    ],
+  );
+
+  Widget _desktopField(
+    String label,
+    TextEditingController controller, {
+    bool words = false,
+    bool isPhone = false,
+    Widget? suffix,
+  }) {
+    final caps = words ? TextCapitalization.words : TextCapitalization.none;
+    OutlineInputBorder line(Color color) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(11),
+      borderSide: BorderSide(color: color, width: 1.2),
+    );
+    return _desktopLabelled(
+      label,
+      SizedBox(
+        height: 40,
+        child: TextField(
+          controller: controller,
+          textCapitalization: caps,
+          keyboardType: isPhone ? TextInputType.phone : TextInputType.text,
+          inputFormatters: isPhone
+              ? [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(10),
+                ]
+              : AppTextCase.formatters(caps),
+          textAlignVertical: TextAlignVertical.center,
+          style: AppTextStyle(
+            fontFamily: 'Poppins',
+            fontSize: 15,
+            color: AppColors.primaryText(context),
+          ),
+          decoration: InputDecoration(
+            isDense: true,
+            filled: true,
+            fillColor: AppColors.inputFill(context),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 13,
+              vertical: 14,
+            ),
+            suffixIcon: suffix,
+            suffixIconConstraints: const BoxConstraints(maxHeight: 38),
+            border: line(AppColors.border(context)),
+            enabledBorder: line(AppColors.border(context)),
+            focusedBorder: line(AppColors.actionBright(context)),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _desktopLink(String label, VoidCallback onTap) => TextButton(
+    onPressed: onTap,
+    style: TextButton.styleFrom(
+      foregroundColor: AppColors.actionBright(context),
+      minimumSize: const Size(0, 30),
+      padding: EdgeInsets.zero,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      textStyle: const AppTextStyle(
+        fontFamily: 'Poppins',
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+  );
+
+  /// Right side: amounts and payment scroll, Print stays at the bottom.
+  Widget _buildDesktopSummaryCard() {
+    final empty = _billItems.isEmpty;
+    return _desktopCard(
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                physics: AppScrollPhysics.platform(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _desktopTitle(_localizations.billSummaryTitle, size: 21),
+                    const SizedBox(height: 14),
+                    ..._desktopAmountLines(),
+                    const SizedBox(height: 12),
+                    _desktopTotal(),
+                    const SizedBox(height: 18),
+                    _desktopTitle(_localizations.payment, size: 16),
+                    const SizedBox(height: 8),
+                    _desktopPayToggle(),
+                    const SizedBox(height: 18),
+                    _desktopTitle(_localizations.expPaidVia, size: 16),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final mode in const [
+                          PaymentMode.cash,
+                          PaymentMode.upi,
+                          PaymentMode.card,
+                          PaymentMode.online,
+                          PaymentMode.cheque,
+                        ])
+                          _desktopPayMode(mode),
+                      ],
+                    ),
+                    if (!_isFullPayment) ...[
+                      const SizedBox(height: 16),
+                      _buildReceivedAmountInputs(),
+                    ] else if (!empty &&
+                        _billPaymentMode == PaymentMode.cash) ...[
+                      const SizedBox(height: 16),
+                      _desktopCashChange(),
+                    ],
+                    const SizedBox(height: 12),
+                  ],
                 ),
               ),
             ),
-            Text(
-              value,
-              style: AppTextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: valueColor ?? AppColors.primaryText(context),
+            if (empty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(
+                  _localizations.addItemToPrint,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 14,
+                    color: AppColors.secondaryText(context),
+                  ),
+                ),
+              ),
+            if (_enableHoldBill && (!empty || _heldBillCount > 0)) ...[
+              _holdActionsRow(compact: true),
+              const SizedBox(height: 10),
+            ],
+            SizedBox(
+              height: 50,
+              child: FilledButton(
+                onPressed: _isSavingBill || empty ? null : _saveBill,
+                style: _desktopMainButton(),
+                child: Text(_localizations.printBillAction),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 50,
+              child: OutlinedButton(
+                onPressed: empty ? null : _showPrePrintPaymentQr,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.actionBright(context),
+                  side: BorderSide(
+                    color: empty
+                        ? AppColors.border(context)
+                        : AppColors.actionBright(context),
+                    width: 1.2,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  textStyle: const AppTextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                child: Text(_localizations.showPaymentQr),
               ),
             ),
           ],
         ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border(context)),
       ),
+    );
+  }
+
+  List<Widget> _desktopAmountLines() {
+    final tax = _taxBreakdown;
+    final base = _totalAmount - _discountAmount;
+    final taxed = _gstMode == GstMode.excludeGst && tax != null
+        ? base + tax.totalTaxAmount
+        : base;
+    final roundOff =
+        _finalAmount - taxed - _extraChargesTotal - _serviceChargesTotal;
+    String rupees(double v) => '₹${v.toStringAsFixed(2)}';
+    String percent(String name, double rate) =>
+        rate > 0 ? '$name (${rate.toStringAsFixed(1)}%)' : name;
+
+    Widget line(String label, String value, {Color? color}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3.5),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 15,
+                color: AppColors.secondaryText(context),
+              ),
+            ),
+          ),
+          Text(
+            value,
+            style: AppTextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: color ?? AppColors.primaryText(context),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return [
+      line(_localizations.items, billItemsPieceCount(_billItems)),
+      line(_localizations.subtotal, rupees(_totalAmount)),
+      if (_discountAmount > 0)
+        line(
+          _isPercentageDiscount
+              ? '${_localizations.discount} (${Qty.formatDisplay(_discountValue)}%)'
+              : _localizations.discount,
+          '-${rupees(_discountAmount)}',
+          color: AppTheme.red700,
+        ),
+      if (tax != null && tax.hasAnyTax) ...[
+        if (tax.cgstAmount > 0)
+          line(percent('CGST', tax.cgstPercent), rupees(tax.cgstAmount)),
+        if (tax.sgstAmount > 0)
+          line(percent('SGST', tax.sgstPercent), rupees(tax.sgstAmount)),
+        if (tax.otherTaxAmount > 0)
+          line(
+            tax.otherTaxName.isNotEmpty
+                ? tax.otherTaxName
+                : _localizations.gstTaxWord,
+            rupees(tax.otherTaxAmount),
+          ),
+        line('Total tax', rupees(tax.totalTaxAmount)),
+      ],
+      for (final charge in _validExtraCharges)
+        line(charge.label, rupees(charge.amount)),
+      for (final charge in _serviceCharges)
+        line(charge.description, rupees(charge.amount)),
+      if (roundOff.abs() >= 0.01)
+        line(_localizations.pdfBillRoundOff, rupees(roundOff)),
+      if (_billItems.isNotEmpty)
+        Wrap(
+          spacing: 16,
+          children: [
+            _desktopLink(
+              '+ ${_localizations.discount}',
+              () => setState(
+                () => _desktopDiscountOpen = !_desktopDiscountOpen,
+              ),
+            ),
+            _desktopLink(
+              '+ ${_localizations.serviceChargeAction}',
+              _openAddServiceChargePage,
+            ),
+          ],
+        ),
+      if (_billItems.isNotEmpty && _desktopDiscountOpen) _desktopDiscount(),
+    ];
+  }
+
+  Widget _desktopDiscount() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Bill summary',
-            style: AppTextStyle(
-              fontFamily: 'Poppins',
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: AppColors.primaryText(context),
-            ),
-          ),
-          const SizedBox(height: 10),
-          line('Items', '${_billItems.length}'),
-          line('Subtotal', '₹${_totalAmount.toStringAsFixed(2)}'),
-          if (_discountAmount > 0)
-            line(
-              _isPercentageDiscount
-                  ? 'Discount (${_discountValue.toStringAsFixed(0)}%)'
-                  : 'Discount',
-              '-₹${_discountAmount.toStringAsFixed(2)}',
-              valueColor: AppTheme.toneRose,
-            ),
-          if (tax != null && tax.hasAnyTax) ...[
-            if (tax.cgstAmount > 0)
-              line(
-                tax.cgstPercent > 0
-                    ? 'CGST (${tax.cgstPercent.toStringAsFixed(1)}%)'
-                    : 'CGST',
-                '₹${tax.cgstAmount.toStringAsFixed(2)}',
-              ),
-            if (tax.sgstAmount > 0)
-              line(
-                tax.sgstPercent > 0
-                    ? 'SGST (${tax.sgstPercent.toStringAsFixed(1)}%)'
-                    : 'SGST',
-                '₹${tax.sgstAmount.toStringAsFixed(2)}',
-              ),
-            if (tax.otherTaxAmount > 0)
-              line(
-                tax.otherTaxName.isNotEmpty ? tax.otherTaxName : 'Tax',
-                '₹${tax.otherTaxAmount.toStringAsFixed(2)}',
-              ),
-            line('Total tax', '₹${tax.totalTaxAmount.toStringAsFixed(2)}'),
-          ],
-          if (_extraChargesTotal > 0) ...[
-            for (final charge in _validExtraCharges)
-              line(charge.label, '₹${charge.amount.toStringAsFixed(2)}'),
-          ],
-          for (final charge in _serviceCharges)
-            line(charge.description, '₹${charge.amount.toStringAsFixed(2)}'),
-          if (roundOff.abs() >= 0.01)
-            line('Round off', '₹${roundOff.toStringAsFixed(2)}'),
-          Divider(height: 20, color: AppColors.border(context)),
           Row(
             children: [
-              Text(
-                'Total',
-                style: AppTextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 14,
-                  color: muted,
+              for (final percent in const [true, false])
+                _buildDiscountTypeButton(
+                  label: percent ? '%' : '₹',
+                  isSelected: _isPercentageDiscount == percent,
+                  onTap: () => setState(() {
+                    _isPercentageDiscount = percent;
+                    _updateDiscount(_discountController.text);
+                  }),
                 ),
-              ),
-              const Spacer(),
-              Text(
-                '₹${_finalAmount.toStringAsFixed(2)}',
-                style: AppTextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.primaryText(context),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Text(
-                _localizations.payment,
-                style: AppTextStyle(
-                  fontFamily: 'Poppins',
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.primaryText(context),
-                ),
-              ),
-              const Spacer(),
-              _summaryPayChip(
-                label: _localizations.full,
-                selected: _isFullPayment,
-                onTap: _setFullPayment,
-              ),
               const SizedBox(width: 8),
-              _summaryPayChip(
-                label: _localizations.partialPayment,
-                selected: !_isFullPayment,
-                onTap: _setPartialPayment,
+              Expanded(
+                child: Container(
+                  height: 40,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 13),
+                  decoration: _desktopFieldBox(),
+                  child: TextField(
+                    controller: _discountController,
+                    autofocus: true,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    onChanged: _updateDiscount,
+                    style: AppTextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primaryText(context),
+                    ),
+                    decoration: _desktopPlainInput(
+                      _isPercentageDiscount
+                          ? _localizations.enterPercent
+                          : _localizations.enterAmount,
+                    ),
+                  ),
+                ),
               ),
             ],
-          ),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              'Paid via',
-              style: AppTextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: muted,
-              ),
-            ),
           ),
           const SizedBox(height: 8),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 6,
+            runSpacing: 6,
             children: [
-              for (final mode in const [
-                PaymentMode.cash,
-                PaymentMode.upi,
-                PaymentMode.card,
-                PaymentMode.online,
-                PaymentMode.cheque,
-              ])
-                _summaryPayChip(
-                  label: mode.displayName,
-                  selected: _billPaymentMode == mode,
-                  onTap: () => setState(() => _billPaymentMode = mode),
-                ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          if (_enableHoldBill &&
-              (_billItems.isNotEmpty || _heldBillCount > 0)) ...[
-            _holdActionsRow(),
-            const SizedBox(height: 10),
-          ],
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _billItems.isEmpty ? null : _showPrePrintPaymentQr,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.actionBright(context),
-                    disabledForegroundColor: action.withValues(alpha: 0.4),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    side: BorderSide(
-                      color: _billItems.isEmpty
-                          ? action.withValues(alpha: 0.3)
-                          : action,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  icon: const Icon(Icons.qr_code_2_rounded, size: 18),
-                  label: Text(
-                    _localizations.paymentQr,
-                    style: const AppTextStyle(
-                      fontFamily: 'Poppins',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                flex: 2,
-                child: FilledButton.icon(
-                  onPressed: _isSavingBill || _billItems.isEmpty
-                      ? null
-                      : _saveBill,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: action,
-                    foregroundColor: AppTheme.white,
-                    disabledBackgroundColor: action.withValues(alpha: 0.4),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  icon: const Icon(Icons.check_rounded, size: 18),
-                  label: Text(
-                    _localizations.printBill,
-                    style: const AppTextStyle(
-                      fontFamily: 'Poppins',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
-                  ),
-                ),
-              ),
+              for (final rate in const [5.0, 10.0, 15.0, 20.0])
+                _buildQuickDiscountChip('${rate.toInt()}%', rate, true),
             ],
           ),
         ],
       ),
+    );
+  }
+
+  Widget _desktopTotal() {
+    return Container(
+      height: 100,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      decoration: BoxDecoration(
+        color: AppColors.isDark(context)
+            ? AppTheme.headerDarkStart
+            : AppColors.sideMenu(context),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _localizations.total,
+            style: AppTextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 15,
+              color: AppTheme.white.withValues(alpha: 0.9),
+            ),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '₹${_finalAmount.toStringAsFixed(2)}',
+              key: const ValueKey('desktop-bill-total'),
+              style: const AppTextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 50,
+                height: 1.25,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.6,
+                color: AppTheme.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _desktopPayToggle() {
+    final dark = AppColors.isDark(context);
+    Widget choice(String label, bool selected, VoidCallback onTap) => Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: !selected
+              ? AppTheme.transparent
+              : (dark ? AppTheme.darkAction : AppColors.card(context)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(11),
+            side: selected
+                ? BorderSide(color: AppColors.border(context))
+                : BorderSide.none,
+          ),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(11),
+            child: Center(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: selected
+                      ? AppColors.primaryText(context)
+                      : AppColors.secondaryText(context),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return Container(
+      height: 46,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.accentSoft(context, 0.12),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          choice(_localizations.full, _isFullPayment, _setFullPayment),
+          choice(_localizations.partial, !_isFullPayment, _setPartialPayment),
+        ],
+      ),
+    );
+  }
+
+  Widget _desktopPayMode(PaymentMode mode) {
+    final selected = _billPaymentMode == mode;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected
+            ? AppColors.accentContainer(context)
+            : AppColors.card(context),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: selected
+                ? AppColors.actionBright(context)
+                : AppColors.border(context),
+            width: selected ? 1.8 : 1.2,
+          ),
+        ),
+        child: InkWell(
+          onTap: () => setState(() => _billPaymentMode = mode),
+          customBorder: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Text(
+              mode.displayName,
+              style: AppTextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+                color: AppColors.primaryText(context),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Cash handed over and the change to give back. Nothing here is saved.
+  Widget _desktopCashChange() {
+    final cash = double.tryParse(_cashTenderedController.text.trim());
+    final change = cash == null ? 0.0 : cash - _dueNow;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: _desktopLabelled(
+            _localizations.cashReceivedLabel,
+            Container(
+              height: 40,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 13),
+              decoration: _desktopFieldBox(),
+              child: TextField(
+                key: const ValueKey('cash-received'),
+                controller: _cashTenderedController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+                ],
+                onChanged: (_) => setState(() {}),
+                style: AppTextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primaryText(context),
+                ),
+                decoration: _desktopPlainInput(),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                change < 0
+                    ? _localizations.cashStillDue
+                    : _localizations.changeToReturn,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 14,
+                  color: AppColors.secondaryText(context),
+                ),
+              ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '₹${change.abs().toStringAsFixed(2)}',
+                  key: const ValueKey('cash-change'),
+                  style: AppTextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: change < 0
+                        ? AppTheme.red700
+                        : AppColors.primaryText(context),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -3961,77 +4663,36 @@ class _BillingPageState extends State<BillingPage> {
   }
 
   Widget _buildDesktopEmptyBill() {
-    final muted = AppColors.mutedText(context);
-    final dark = AppColors.isDark(context);
-    return CustomPaint(
-      painter: _DashedRRectPainter(
-        muted.withValues(alpha: dark ? 0.55 : 0.4),
-        radius: 20,
-      ),
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: AppColors.card(context),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.border(context)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.black.withValues(
-                        alpha: dark ? 0.28 : 0.06,
-                      ),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  Icons.receipt_long_outlined,
-                  color: muted,
-                  size: 26,
-                ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                'Your bill is empty',
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.receipt_long_outlined,
+              size: 64,
+              color: AppColors.actionBright(context).withValues(alpha: 0.65),
+            ),
+            const SizedBox(height: 14),
+            _desktopTitle(_localizations.scanFirstItem, size: 20),
+            const SizedBox(height: 4),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 370),
+              child: Text(
+                _indexNoFocusNode.hasFocus
+                    ? _localizations.scannerReady
+                    : _localizations.scannerClickFirst,
                 textAlign: TextAlign.center,
                 style: AppTextStyle(
                   fontFamily: 'Poppins',
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
-                  color: AppColors.primaryText(context),
+                  fontSize: 15,
+                  height: 1.45,
+                  color: AppColors.secondaryText(context),
                 ),
               ),
-              const SizedBox(height: 6),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 260),
-                child: Text(
-                  'Scan a barcode or type a product code to add the first item.',
-                  textAlign: TextAlign.center,
-                  style: AppTextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 13,
-                    height: 1.4,
-                    color: muted,
-                  ),
-                ),
-              ),
-              if (_enableHoldBill && _heldBillCount > 0) ...[
-                const SizedBox(height: 16),
-                TextButton.icon(
-                  onPressed: _showHeldBillsSheet,
-                  icon: const Icon(Icons.inbox_outlined, size: 18),
-                  label: Text('Continue held bill ($_heldBillCount)'),
-                ),
-              ],
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -4217,144 +4878,7 @@ class _BillingPageState extends State<BillingPage> {
               children: [
                 // Show selected customer info card (bold name + balance)
                 if (_selectedCustomer != null && !_generateBillViaContact) ...[
-                  Container(
-                    padding: EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          AppColors.action(context).withValues(alpha: 0.08),
-                          AppColors.action(context).withValues(alpha: 0.03),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppColors.accentSoft(context, 0.15),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: AppColors.headerGradient(context),
-                            ),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Center(
-                            child: Text(
-                              (_selectedCustomer!['fullName'] as String? ??
-                                      '?')[0]
-                                  .toUpperCase(),
-                              style: AppTextStyle(
-                                color: AppTheme.white,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 16,
-                                fontFamily: 'Poppins',
-                              ),
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _selectedCustomer!['fullName'] ?? '-',
-                                style: AppTextStyle(
-                                  fontFamily: 'Poppins',
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 14,
-                                  color: AppColors.accent(context),
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.phone_rounded,
-                                    size: 12,
-                                    color: AppColors.mutedText(context),
-                                  ),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    _selectedCustomer!['contact'] ?? '-',
-                                    style: AppTextStyle(
-                                      fontFamily: 'Poppins',
-                                      fontSize: 12,
-                                      color: AppColors.mutedText(context),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              if ((_selectedCustomer!['pendingBalance'] as num?)
-                                          ?.toDouble() !=
-                                      null &&
-                                  (_selectedCustomer!['pendingBalance'] as num)
-                                          .toDouble() >
-                                      0) ...[
-                                const SizedBox(height: 4),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.orange.withValues(
-                                      alpha: 0.1,
-                                    ),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.account_balance_wallet_rounded,
-                                        size: 12,
-                                        color: AppTheme.orange700,
-                                      ),
-                                      const SizedBox(width: 3),
-                                      Text(
-                                        'Due: ₹${(_selectedCustomer!['pendingBalance'] as num).toDouble().toStringAsFixed(2)}',
-                                        style: AppTextStyle(
-                                          fontFamily: 'Poppins',
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppTheme.orange700,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: () => setState(() {
-                            _selectedCustomer = null;
-                            _customerNameController.clear();
-                            _customerContactController.clear();
-                            _showAddCustomerPrompt = false;
-                          }),
-                          child: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: AppTheme.red.withValues(alpha: 0.1),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.close_rounded,
-                              color: AppTheme.error,
-                              size: 16,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  _buildSelectedCustomerCard(),
                 ] else if (_generateBillViaContact) ...[
                   // Show only phone number field when generate via contact is enabled
                   _buildPhoneInputField(),
@@ -4363,6 +4887,147 @@ class _BillingPageState extends State<BillingPage> {
                   _buildCustomerPickerSection(isCustomerRequired),
                 ],
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSelectedCustomerCard() {
+    return Container(
+      padding: EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.action(context).withValues(alpha: 0.08),
+            AppColors.action(context).withValues(alpha: 0.03),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppColors.accentSoft(context, 0.15),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: AppColors.headerGradient(context),
+              ),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Center(
+              child: Text(
+                (_selectedCustomer!['fullName'] as String? ??
+                        '?')[0]
+                    .toUpperCase(),
+                style: AppTextStyle(
+                  color: AppTheme.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                  fontFamily: 'Poppins',
+                ),
+              ),
+            ),
+          ),
+          SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _selectedCustomer!['fullName'] ?? '-',
+                  style: AppTextStyle(
+                    fontFamily: 'Poppins',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                    color: AppColors.accent(context),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.phone_rounded,
+                      size: 12,
+                      color: AppColors.mutedText(context),
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      _selectedCustomer!['contact'] ?? '-',
+                      style: AppTextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 12,
+                        color: AppColors.mutedText(context),
+                      ),
+                    ),
+                  ],
+                ),
+                if ((_selectedCustomer!['pendingBalance'] as num?)
+                            ?.toDouble() !=
+                        null &&
+                    (_selectedCustomer!['pendingBalance'] as num)
+                            .toDouble() >
+                        0) ...[
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.orange.withValues(
+                        alpha: 0.1,
+                      ),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.account_balance_wallet_rounded,
+                          size: 12,
+                          color: AppTheme.orange700,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          'Due: ₹${(_selectedCustomer!['pendingBalance'] as num).toDouble().toStringAsFixed(2)}',
+                          style: AppTextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.orange700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          GestureDetector(
+            onTap: () => setState(() {
+              _selectedCustomer = null;
+              _customerNameController.clear();
+              _customerContactController.clear();
+              _showAddCustomerPrompt = false;
+            }),
+            child: Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: AppTheme.red.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.close_rounded,
+                color: AppTheme.error,
+                size: 16,
+              ),
             ),
           ),
         ],
@@ -4765,7 +5430,7 @@ class _BillingPageState extends State<BillingPage> {
   }
 
   // Add product by product code, manufacturer barcode, or app barcode. USB barcode readers type into the Add Items field and send Enter.
-  Future<void> _addProductByIndexNoOnPage() async {
+  Future<void> _addProductByIndexNoOnPage({bool typing = false}) async {
     final indexText = _indexNoController.text.trim();
     if (indexText.isEmpty || _isResolvingScan) return;
     _debounceTimer?.cancel();
@@ -4777,6 +5442,9 @@ class _BillingPageState extends State<BillingPage> {
     final indexNo = int.tryParse(indexText);
     if (product == null && indexNo != null) {
       product = _productByIndexNo[indexNo];
+    }
+    if (product == null && !typing && _desktopBill) {
+      product = _productNamed(indexText);
     }
 
     // Fall back to full barcode service (manufacturer variants, generated EAN, etc.)
@@ -4793,6 +5461,20 @@ class _BillingPageState extends State<BillingPage> {
         }
       } finally {
         _isResolvingScan = false;
+      }
+
+      // Desktop: this box also takes a name, so a half-typed or misspelt one
+      // stays. An unknown code is still refused, or the next scan joins it.
+      final looksLikeName =
+          !indexText.contains(RegExp(r'\d')) ||
+          indexText.contains(' ') ||
+          _matchesProductName(indexText);
+      if (_desktopBill && looksLikeName) {
+        if (!typing) {
+          _indexNoController.clear();
+          _showAddItemsPopup(search: indexText);
+        }
+        return;
       }
 
       _showSnackbar(
@@ -5063,6 +5745,21 @@ class _BillingPageState extends State<BillingPage> {
     _focusAfterProductAdded(uniqueKey);
   }
 
+  /// The only product with exactly this name, if there is one.
+  Product? _productNamed(String text) {
+    final name = text.trim().toLowerCase();
+    final same = _allProducts
+        .where((p) => p.name.trim().toLowerCase() == name)
+        .take(2)
+        .toList();
+    return same.length == 1 ? same.single : null;
+  }
+
+  bool _matchesProductName(String text) {
+    final part = text.trim().toLowerCase();
+    return _allProducts.any((p) => p.name.toLowerCase().contains(part));
+  }
+
   void _onPageIndexNoChanged() {
     _debounceTimer?.cancel();
     final text = _indexNoController.text.trim();
@@ -5070,7 +5767,7 @@ class _BillingPageState extends State<BillingPage> {
     // Short codes = product index (wait for typing). Longer = likely barcode wedge (fast pause).
     final delayMs = text.length >= 8 ? 200 : 800;
     _debounceTimer = Timer(Duration(milliseconds: delayMs), () {
-      _addProductByIndexNoOnPage();
+      _addProductByIndexNoOnPage(typing: true);
     });
   }
 
@@ -5256,89 +5953,6 @@ class _BillingPageState extends State<BillingPage> {
   }
 
   Widget _buildBillItemsSection() {
-    if (_desktopBill) {
-      return Container(
-        margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AppTheme.paletteFF1A2438,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.grid_view_rounded,
-                      color: AppTheme.toneBlue,
-                      size: 20,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _localizations.billItems,
-                          style: AppTextStyle(
-                            fontFamily: 'Poppins',
-                            fontWeight: FontWeight.w700,
-                            fontSize: 15,
-                            color: AppColors.primaryText(context),
-                          ),
-                        ),
-                        Text(
-                          '${_billItems.length} ${_localizations.items.toLowerCase()} · edit qty & price in table',
-                          style: AppTextStyle(
-                            fontFamily: 'Poppins',
-                            fontSize: 12,
-                            color: AppColors.mutedText(context),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () {
-                      _disposeItemTokenInputs();
-                      setState(() => _billItems.clear());
-                    },
-                    icon: Icon(
-                      Icons.delete_outline_rounded,
-                      color: AppColors.mutedText(context),
-                      size: 22,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            BillItemsDesktopTable(
-              items: _billItems,
-              products: _products,
-              availableBatches: _availableBatches,
-              localizations: _localizations,
-              showEmployeeToken: _enableEmployeeToken,
-              showSnackbar: _showSnackbar,
-              onItemRemoved: _disposeItemTokenInputs,
-              onItemsChanged: (next) {
-                setState(() {
-                  _billItems
-                    ..clear()
-                    ..addAll(next);
-                });
-              },
-            ),
-          ],
-        ),
-      );
-    }
-
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
       decoration: BoxDecoration(
@@ -7635,262 +8249,6 @@ class _BillingPageState extends State<BillingPage> {
     );
   }
 
-  Widget _buildPaymentSection() {
-    return Container(
-      margin: EdgeInsets.fromLTRB(12, 6, 12, 6),
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.grey.withValues(alpha: 0.1)),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Section header
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  AppColors.action(context).withValues(alpha: 0.1),
-                  AppColors.action(context).withValues(alpha: 0.05),
-                ],
-              ),
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(16),
-                topRight: Radius.circular(16),
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: AppColors.headerGradient(context),
-                    ),
-                    borderRadius: BorderRadius.circular(10),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.accentSoft(context, 0.3),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Icon(
-                    Icons.payments_rounded,
-                    color: AppTheme.white,
-                    size: 18,
-                  ),
-                ),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _localizations.payment,
-                        style: AppTextStyle(
-                          fontFamily: 'Poppins',
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                          color: AppColors.accent(context),
-                        ),
-                      ),
-                      Text(
-                        _localizations.selectPaymentMethod,
-                        style: AppTextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 11,
-                          color: AppColors.mutedText(context),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                // Payment status badge
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _isFullPayment
-                        ? AppTheme.green50
-                        : AppTheme.orange50,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: _isFullPayment
-                          ? AppTheme.green200
-                          : AppTheme.orange200,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        _isFullPayment
-                            ? Icons.check_circle_rounded
-                            : Icons.schedule_rounded,
-                        size: 12,
-                        color: _isFullPayment
-                            ? AppTheme.green700
-                            : AppTheme.orange700,
-                      ),
-                      const SizedBox(width: 3),
-                      Text(
-                        _isFullPayment
-                            ? _localizations.full
-                            : _localizations.partial,
-                        style: AppTextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 10,
-                          color: _isFullPayment
-                              ? AppTheme.green700
-                              : AppTheme.orange700,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Content
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                // Payment type toggle
-                Container(
-                  padding: EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    color: AppColors.chipFill(context),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _buildPaymentTypeButton(
-                          label: _localizations.fullPayment,
-                          isSelected: _isFullPayment,
-                          icon: Icons.check_circle_outline_rounded,
-                          onTap: _setFullPayment,
-                        ),
-                      ),
-                      Expanded(
-                        child: _buildPaymentTypeButton(
-                          label: _localizations.partialPayment,
-                          isSelected: !_isFullPayment,
-                          icon: Icons.schedule_rounded,
-                          onTap: _setPartialPayment,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'Paid via',
-                    style: AppTextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.secondaryText(context),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final mode in const [
-                      PaymentMode.cash,
-                      PaymentMode.upi,
-                      PaymentMode.card,
-                      PaymentMode.online,
-                      PaymentMode.cheque,
-                    ])
-                      _summaryPayChip(
-                        label: mode.displayName,
-                        selected: _billPaymentMode == mode,
-                        onTap: () => setState(() => _billPaymentMode = mode),
-                      ),
-                  ],
-                ),
-
-                if (!_isFullPayment) ...[
-                  const SizedBox(height: 12),
-                  _buildReceivedAmountInputs(),
-                ],
-
-                // Summary for partial payment
-                if (!_isFullPayment && _receivedAmount > 0) ...[
-                  SizedBox(height: 18),
-                  Container(
-                    padding: EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          AppColors.action(context).withValues(alpha: 0.08),
-                          AppColors.action(context).withValues(alpha: 0.04),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: AppColors.accentSoft(context, 0.15),
-                      ),
-                    ),
-                    child: Column(
-                      children: [
-                        _buildPaymentSummaryRow(
-                          _localizations.billTotal,
-                          '₹${_finalAmount.toStringAsFixed(2)}',
-                        ),
-                        const SizedBox(height: 8),
-                        _buildPaymentSummaryRow(
-                          _localizations.received,
-                          '₹${_receivedAmount.toStringAsFixed(2)}',
-                          color: AppTheme.green700,
-                        ),
-                        const SizedBox(height: 10),
-                        Divider(color: AppTheme.grey300, height: 1),
-                        const SizedBox(height: 10),
-                        _buildPaymentSummaryRow(
-                          _localizations.pending,
-                          '₹${_pendingAmount.toStringAsFixed(2)}',
-                          color: _pendingAmount > 0
-                              ? AppTheme.orange700
-                              : AppTheme.green700,
-                          isBold: true,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   /// Received / pending amounts of a partial payment. Shown right below the
   /// Full / Partial buttons on phones, and in the payment card on desktop.
   Widget _buildReceivedAmountInputs() {
@@ -8215,37 +8573,6 @@ class _BillingPageState extends State<BillingPage> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildPaymentSummaryRow(
-    String label,
-    String value, {
-    Color? color,
-    bool isBold = false,
-  }) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: AppTextStyle(
-            fontFamily: 'Poppins',
-            fontSize: 12,
-            fontWeight: isBold ? FontWeight.w700 : FontWeight.normal,
-            color: AppColors.secondaryText(context),
-          ),
-        ),
-        Text(
-          value,
-          style: AppTextStyle(
-            fontFamily: 'Poppins',
-            fontSize: isBold ? 13 : 12,
-            fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
-            color: color ?? AppColors.primaryText(context),
-          ),
-        ),
-      ],
     );
   }
 
@@ -9046,9 +9373,10 @@ class _BillingPageState extends State<BillingPage> {
 
 class _DashedRRectPainter extends CustomPainter {
   final Color color;
-  final double radius;
 
-  const _DashedRRectPainter(this.color, {this.radius = 18});
+  const _DashedRRectPainter(this.color);
+
+  static const double radius = 18;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -9083,7 +9411,7 @@ class _DashedRRectPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _DashedRRectPainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.radius != radius;
+      oldDelegate.color != color;
 }
 
 class _CustomerPickerBottomSheet extends StatefulWidget {

@@ -20296,4 +20296,190 @@ class AppLocalizations {
     HindiLocalization.openingYourShop,
     MarathiLocalization.openingYourShop,
   );
+
+  String get navPurchasing => _tokenText(
+    EnglishLocalization.navPurchasing,
+    HindiLocalization.navPurchasing,
+    MarathiLocalization.navPurchasing,
+  );
+
+  String get navBusiness => _tokenText(
+    EnglishLocalization.navBusiness,
+    HindiLocalization.navBusiness,
+    MarathiLocalization.navBusiness,
+  );
+
+  String get newBillTitle => _tokenText(
+    EnglishLocalization.newBillTitle,
+    HindiLocalization.newBillTitle,
+    MarathiLocalization.newBillTitle,
+  );
+
+  String get billSearchHint => _tokenText(
+    EnglishLocalization.billSearchHint,
+    HindiLocalization.billSearchHint,
+    MarathiLocalization.billSearchHint,
+  );
+
+  String get scanBarcodeAction => _tokenText(
+    EnglishLocalization.scanBarcodeAction,
+    HindiLocalization.scanBarcodeAction,
+    MarathiLocalization.scanBarcodeAction,
+  );
+
+  String get addItemAction => _tokenText(
+    EnglishLocalization.addItemAction,
+    HindiLocalization.addItemAction,
+    MarathiLocalization.addItemAction,
+  );
+
+  String get clearItemsAction => _tokenText(
+    EnglishLocalization.clearItemsAction,
+    HindiLocalization.clearItemsAction,
+    MarathiLocalization.clearItemsAction,
+  );
+
+  String get scanFirstItem => _tokenText(
+    EnglishLocalization.scanFirstItem,
+    HindiLocalization.scanFirstItem,
+    MarathiLocalization.scanFirstItem,
+  );
+
+  String get scannerReady => _tokenText(
+    EnglishLocalization.scannerReady,
+    HindiLocalization.scannerReady,
+    MarathiLocalization.scannerReady,
+  );
+
+  String get scannerClickFirst => _tokenText(
+    EnglishLocalization.scannerClickFirst,
+    HindiLocalization.scannerClickFirst,
+    MarathiLocalization.scannerClickFirst,
+  );
+
+  String get findExistingCustomer => _tokenText(
+    EnglishLocalization.findExistingCustomer,
+    HindiLocalization.findExistingCustomer,
+    MarathiLocalization.findExistingCustomer,
+  );
+
+  String get nameOrPhoneHint => _tokenText(
+    EnglishLocalization.nameOrPhoneHint,
+    HindiLocalization.nameOrPhoneHint,
+    MarathiLocalization.nameOrPhoneHint,
+  );
+
+  String get requiredLabel => _tokenText(
+    EnglishLocalization.requiredLabel,
+    HindiLocalization.requiredLabel,
+    MarathiLocalization.requiredLabel,
+  );
+
+  String get prescriptionTitle => _tokenText(
+    EnglishLocalization.prescriptionTitle,
+    HindiLocalization.prescriptionTitle,
+    MarathiLocalization.prescriptionTitle,
+  );
+
+  String get billSummaryTitle => _tokenText(
+    EnglishLocalization.billSummaryTitle,
+    HindiLocalization.billSummaryTitle,
+    MarathiLocalization.billSummaryTitle,
+  );
+
+  String get serviceChargeAction => _tokenText(
+    EnglishLocalization.serviceChargeAction,
+    HindiLocalization.serviceChargeAction,
+    MarathiLocalization.serviceChargeAction,
+  );
+
+  String get cashReceivedLabel => _tokenText(
+    EnglishLocalization.cashReceivedLabel,
+    HindiLocalization.cashReceivedLabel,
+    MarathiLocalization.cashReceivedLabel,
+  );
+
+  String get changeToReturn => _tokenText(
+    EnglishLocalization.changeToReturn,
+    HindiLocalization.changeToReturn,
+    MarathiLocalization.changeToReturn,
+  );
+
+  String get cashStillDue => _tokenText(
+    EnglishLocalization.cashStillDue,
+    HindiLocalization.cashStillDue,
+    MarathiLocalization.cashStillDue,
+  );
+
+  String get addItemToPrint => _tokenText(
+    EnglishLocalization.addItemToPrint,
+    HindiLocalization.addItemToPrint,
+    MarathiLocalization.addItemToPrint,
+  );
+
+  String get printBillAction => _tokenText(
+    EnglishLocalization.printBillAction,
+    HindiLocalization.printBillAction,
+    MarathiLocalization.printBillAction,
+  );
+
+  String get showPaymentQr => _tokenText(
+    EnglishLocalization.showPaymentQr,
+    HindiLocalization.showPaymentQr,
+    MarathiLocalization.showPaymentQr,
+  );
+
+  String get billReportAction => _tokenText(
+    EnglishLocalization.billReportAction,
+    HindiLocalization.billReportAction,
+    MarathiLocalization.billReportAction,
+  );
+
+  String get collapseMenu => _tokenText(
+    EnglishLocalization.collapseMenu,
+    HindiLocalization.collapseMenu,
+    MarathiLocalization.collapseMenu,
+  );
+
+  String get expandMenu => _tokenText(
+    EnglishLocalization.expandMenu,
+    HindiLocalization.expandMenu,
+    MarathiLocalization.expandMenu,
+  );
+
+  String get accountMenu => _tokenText(
+    EnglishLocalization.accountMenu,
+    HindiLocalization.accountMenu,
+    MarathiLocalization.accountMenu,
+  );
+
+  String get employees => _tokenText(
+    EnglishLocalization.employees,
+    HindiLocalization.employees,
+    MarathiLocalization.employees,
+  );
+
+  String get manageStaffAccess => _tokenText(
+    EnglishLocalization.manageStaffAccess,
+    HindiLocalization.manageStaffAccess,
+    MarathiLocalization.manageStaffAccess,
+  );
+
+  String get addExpense => _tokenText(
+    EnglishLocalization.addExpense,
+    HindiLocalization.addExpense,
+    MarathiLocalization.addExpense,
+  );
+
+  String get addEmployee => _tokenText(
+    EnglishLocalization.addEmployee,
+    HindiLocalization.addEmployee,
+    MarathiLocalization.addEmployee,
+  );
+
+  String get reportsForEveryModule => _tokenText(
+    EnglishLocalization.reportsForEveryModule,
+    HindiLocalization.reportsForEveryModule,
+    MarathiLocalization.reportsForEveryModule,
+  );
 }

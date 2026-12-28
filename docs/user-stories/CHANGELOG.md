@@ -1,5 +1,37 @@
 # Changelog
 
+## 2026-12-28 (UPDATE, search box and price field of the wide billing page)
+
+- Reason: a typed name could be deleted after a short pause, and a refused price of 0 stayed on the screen.
+- Added: none
+- Updated: US-BILL-040, US-BILL-041
+- Removed: none
+- Questions: Q-103 resolved, Q-104 partly resolved
+
+## 2026-12-28 (UPDATE, new design of menu, headings, billing and invoices on web and desktop)
+
+- Reason: the web, Windows and macOS app got a new design. Editing a line in the bill table also lost its batch, expiry and inner unit before. Phones and tablets are unchanged.
+- Added: US-BILL-039, US-BILL-040, US-BILL-041, US-BILL-042, US-BILL-043
+- Updated: US-DASH-004, US-DASH-005, US-CORE-003, US-BILL-001, US-BILL-008, US-BILL-018
+- Removed: none
+- Questions: Q-102 updated, Q-103 and Q-104 added
+
+## 2026-12-28 (UPDATE, menu bar arrows on web and desktop)
+
+- Reason: the arrows to expand the menu bar did nothing in a window narrower than 900, and their tooltips were always in English.
+- Added: none
+- Updated: US-DASH-004
+- Removed: none
+- Questions: Q-102 partly resolved
+
+## 2026-12-28 (UPDATE, menu bar, page heading and side drawers on web and desktop)
+
+- Reason: the web, Windows and macOS app got a standard desktop layout. Phones and tablets are unchanged.
+- Added: US-DASH-004, US-DASH-005, US-CORE-012
+- Updated: US-PURC-001
+- Removed: none
+- Questions: Q-006 partly resolved, Q-102 added
+
 ## 2026-12-28 (UPDATE, bills and pending report without a long loader after a new installation)
 
 - Reason: after a new installation, the first bill preview or pending report waited for the shop details while the first download used the connection.

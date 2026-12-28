@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,6 +12,7 @@ import 'package:intl/intl.dart';
 import '../../../customer/presentation/pages/enhanced_customer_page.dart';
 import '../../../customer/presentation/widgets/customer_filter_widget.dart';
 import '../../../inventory_management/presentation/pages/enhanced_purchase_screen.dart';
+import '../../../inventory_management/presentation/pages/product_settings_page.dart';
 import '../../../inventory_management/presentation/pages/purchase_settings_page.dart';
 import '../../../inventory_management/presentation/pages/purchase_report_settings_page.dart';
 import '../../../inventory_management/presentation/pages/stock_report_settings_page.dart';
@@ -37,6 +40,7 @@ import '../cubit/optimized_dashboard_cubit.dart';
 import '../cubit/optimized_dashboard_state.dart';
 import '../widgets/sales_analysis_chart.dart';
 import '../widgets/shimmer_widgets.dart';
+import '../widgets/web_side_menu.dart';
 import 'package:c_billing/core/ui/owner_settings_gate.dart';
 import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/common_widgets/app_pill_button.dart';
@@ -52,6 +56,7 @@ import '../../../expense/presentation/pages/expenses_page.dart';
 import '../../../shop/presentation/pages/shop_details_page.dart';
 import '../../../../common_widgets/action_menu.dart';
 import '../../../../common_widgets/app_top_bar.dart';
+import '../../../../common_widgets/web_page_heading.dart';
 import '../../../../common_widgets/glassy_bottom_nav_bar.dart';
 import '../../../../common_widgets/glass_bevel_frame.dart';
 import '../../../../common_widgets/network_status_dot.dart';
@@ -93,6 +98,22 @@ class _OptimizedDashboardView extends StatefulWidget {
   @override
   State<_OptimizedDashboardView> createState() =>
       _OptimizedDashboardViewState();
+}
+
+/// Keeps a form at a readable width on a wide desktop window.
+class _WebFormWidth extends StatelessWidget {
+  const _WebFormWidth({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 760),
+      child: child,
+    ),
+  );
 }
 
 class _InsightTone {
@@ -436,7 +457,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         backgroundColor: AppColors.scaffold(context),
         body: Row(
           children: [
-            _buildDesktopSideNav(),
+            _buildWebSideMenu(),
             Expanded(child: _buildWebContent()),
           ],
         ),
@@ -487,7 +508,10 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (!_webChildOpen) _buildWebScreenTitle(),
+        // A wide bill draws its own heading beside the bill summary.
+        if (!_webChildOpen &&
+            !(_selectedIndex == WebShell.billing && DesktopCanvas.wide(context)))
+          _buildWebScreenTitle(),
         Expanded(
           child: Stack(
             fit: StackFit.expand,
@@ -532,62 +556,18 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
   }
 
   Widget _buildWebScreenTitle() {
-    final subtitle = _webScreenSubtitle();
     final headerAction = _webHeaderAction();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(28, 22, 28, 8),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppColors.accentSoft(context, 0.14),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              _webScreenIcon(),
-              color: AppColors.actionBright(context),
-              size: 20,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _webScreenTitle(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyle(
-                    color: AppColors.primaryText(context),
-                    fontSize: 22,
-                    height: 1.15,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'Poppins',
-                    letterSpacing: -0.4,
-                  ),
-                ),
-                if (subtitle.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyle(
-                        color: AppColors.mutedText(context),
-                        fontSize: 13,
-                        fontFamily: 'Poppins',
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          ?headerAction,
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 14),
+      child: WebPageHeading(
+        title: _webScreenTitle(),
+        subtitle: _webScreenSubtitle(),
+        actions: [
+          ..._webPageTools(_selectedIndex),
+          if (headerAction != null) ...[
+            const SizedBox(width: 12),
+            headerAction,
+          ],
         ],
       ),
     );
@@ -639,13 +619,13 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         );
       case WebShell.expenses:
         return AppPillButton(
-          label: 'Add Expense',
+          label: _localizations.addExpense,
           icon: Icons.add,
           onPressed: () => ExpenseScreenActions.add?.call(),
         );
       case WebShell.employees:
         return AppPillButton(
-          label: 'Add employee',
+          label: _localizations.addEmployee,
           icon: Icons.person_add_alt_1_rounded,
           onPressed: () => EmployeeScreenActions.add?.call(),
         );
@@ -683,7 +663,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       case WebShell.barcode:
         return _localizations.barcode;
       case WebShell.expenses:
-        return 'Expenses';
+        return _localizations.dashExpenses;
       case WebShell.shop:
         return _localizations.shopDetails;
       case WebShell.profile:
@@ -691,9 +671,9 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       case WebShell.password:
         return _localizations.changePasswordTitle;
       case WebShell.employees:
-        return 'Employees';
+        return _localizations.employees;
       case WebShell.reports:
-        return 'Business reports';
+        return _localizations.businessReports;
       case WebShell.gst:
         return _localizations.gstModuleTitle;
       default:
@@ -716,60 +696,13 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       case WebShell.events:
         return _localizations.manageYourEventsAndOrders;
       case WebShell.employees:
-        return 'Manage staff and their access.';
+        return _localizations.manageStaffAccess;
       case WebShell.reports:
-        return 'PDF and Excel for every module';
+        return _localizations.reportsForEveryModule;
       case WebShell.gst:
         return _localizations.gstModuleSubtitle;
       default:
         return '';
-    }
-  }
-
-  IconData _webScreenIcon() {
-    switch (_selectedIndex) {
-      case WebShell.dashboard:
-        return Icons.dashboard_rounded;
-      case WebShell.customers:
-        return Icons.people_rounded;
-      case WebShell.billing:
-        return Icons.receipt_long_rounded;
-      case WebShell.availability:
-        return Icons.event_available_rounded;
-      case WebShell.purchase:
-        return Icons.shopping_cart_rounded;
-      case WebShell.invoices:
-        return Icons.receipt_long_outlined;
-      case WebShell.products:
-        return Icons.inventory_2_rounded;
-      case WebShell.suppliers:
-        return Icons.local_shipping_rounded;
-      case WebShell.companies:
-        return Icons.business_rounded;
-      case WebShell.purchaseReturn:
-        return Icons.keyboard_return_rounded;
-      case WebShell.events:
-        return Icons.auto_awesome_rounded;
-      case WebShell.quotations:
-        return Icons.description_outlined;
-      case WebShell.barcode:
-        return Icons.barcode_reader;
-      case WebShell.expenses:
-        return Icons.account_balance_wallet_outlined;
-      case WebShell.shop:
-        return Icons.storefront_outlined;
-      case WebShell.profile:
-        return Icons.person_rounded;
-      case WebShell.password:
-        return Icons.key_rounded;
-      case WebShell.employees:
-        return Icons.groups_rounded;
-      case WebShell.reports:
-        return Icons.assessment_outlined;
-      case WebShell.gst:
-        return Icons.account_balance_rounded;
-      default:
-        return Icons.dashboard_rounded;
     }
   }
 
@@ -786,7 +719,10 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       case WebShell.customers:
         return const EnhancedCustomerPage(isEmbedded: true);
       case WebShell.billing:
-        return const BillingPage(isEmbedded: true);
+        return BillingPage(
+          isEmbedded: true,
+          headingTools: () => _webPageTools(WebShell.billing),
+        );
       case WebShell.availability:
         return AvailabilityPage(isEmbedded: true);
       case WebShell.purchase:
@@ -812,9 +748,9 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       case WebShell.shop:
         return const ShopDetailsPage(isEmbedded: true);
       case WebShell.profile:
-        return const ProfilePage(isEmbedded: true);
+        return const _WebFormWidth(child: ProfilePage(isEmbedded: true));
       case WebShell.password:
-        return const ChangePasswordPage(isEmbedded: true);
+        return const _WebFormWidth(child: ChangePasswordPage(isEmbedded: true));
       case WebShell.employees:
         return const EmployeesPage(isEmbedded: true);
       case WebShell.reports:
@@ -877,83 +813,45 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     );
   }
 
-  // Desktop/tablet side navigation rail
+  // Tablet side navigation rail
   Widget _buildDesktopSideNav() {
     final wideEnough = MediaQuery.of(context).size.width >= 900;
     // Auto-expand on wide screens unless the user collapsed the rail.
     final isExpanded = wideEnough && !_sideNavUserCollapsed;
-    final shell = DesktopCanvas.isDesktopPlatform;
-    final darkWeb = shell && AppColors.isDark(context);
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
-      width: isExpanded ? (shell ? 236 : 220) : 72,
+      width: isExpanded ? 220 : 72,
       decoration: BoxDecoration(
-        color: darkWeb ? AppTheme.darkSurface : AppColors.card(context),
-        border: shell
-            ? Border(right: BorderSide(color: AppColors.border(context)))
-            : null,
-        boxShadow: shell
-            ? null
-            : [
-                BoxShadow(
-                  color: AppTheme.black.withValues(alpha: 0.06),
-                  blurRadius: 10,
-                  offset: const Offset(2, 0),
-                ),
-              ],
+        color: AppColors.card(context),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.black.withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(2, 0),
+          ),
+        ],
       ),
       child: Column(
         children: [
-          if (shell) _buildWebBrand(isExpanded) else const SizedBox(height: 8),
+          const SizedBox(height: 8),
           Expanded(
             child: ListView(
               padding: EdgeInsets.zero,
               children: [
-                if (shell) _webNavSection('MAIN', isExpanded),
-                if (AccessControlService.instance.canAccessShellIndex(0))
-                  _buildSideNavItem(
-                    0,
-                    Icons.dashboard_rounded,
-                    _localizations.dashboard,
-                    isExpanded,
-                  ),
-                if (AccessControlService.instance.canAccessShellIndex(1))
-                  _buildSideNavItem(
-                    1,
-                    Icons.people_rounded,
-                    _localizations.customers,
-                    isExpanded,
-                  ),
-                if (AccessControlService.instance.canAccessShellIndex(2))
-                  _buildSideNavItem(
-                    2,
-                    Icons.receipt_long_rounded,
-                    _localizations.billing,
-                    isExpanded,
-                  ),
-                if (AccessControlService.instance.canAccessShellIndex(3))
-                  _buildSideNavItem(
-                    3,
-                    Icons.event_available_rounded,
-                    _localizations.availability,
-                    isExpanded,
-                  ),
-                if (AccessControlService.instance.canAccessShellIndex(4))
-                  _buildSideNavItem(
-                    4,
-                    Icons.shopping_cart_rounded,
-                    _localizations.purchase,
-                    isExpanded,
-                  ),
-                if (shell) _webNavSection('MANAGE', isExpanded),
-                if (shell) ..._webQuickNavItems(isExpanded),
+                for (final (index, icon, label) in [
+                  (0, Icons.dashboard_rounded, _localizations.dashboard),
+                  (1, Icons.people_rounded, _localizations.customers),
+                  (2, Icons.receipt_long_rounded, _localizations.billing),
+                  (3, Icons.event_available_rounded, _localizations.availability),
+                  (4, Icons.shopping_cart_rounded, _localizations.purchase),
+                ])
+                  if (AccessControlService.instance.canAccessShellIndex(index))
+                    _buildSideNavItem(index, icon, label, isExpanded),
               ],
             ),
           ),
-          if (shell) _webNavSection('SYSTEM', isExpanded),
-          if (shell) ..._webPageTools(isExpanded, showDivider: !darkWeb),
-          if (shell || wideEnough)
+          if (wideEnough)
             _buildSideNavItem(
               -2,
               isExpanded
@@ -978,20 +876,145 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     );
   }
 
-  Widget _webNavSection(String label, bool isExpanded) {
-    if (!isExpanded) return const SizedBox(height: 8);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 14, 12, 4),
-      child: Text(
-        label,
-        style: AppTextStyle(
-          color: AppColors.mutedText(context),
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.1,
-          fontFamily: 'Poppins',
+  /// Menu of the web and desktop app, grouped by what the shop is doing.
+  Widget _buildWebSideMenu() {
+    final access = AccessControlService.instance;
+    List<WebMenuItem> allowed(List<WebMenuItem> items) => [
+      for (final item in items)
+        if (item.index == WebShell.employees
+            ? access.isOwner
+            : access.canAccessShellIndex(item.index))
+          item,
+    ];
+    final t = _localizations;
+    // The bill needs the room, so a smaller window shows icons only.
+    final canExpand = MediaQuery.sizeOf(context).width >= 1100;
+    final expanded = canExpand && !_sideNavUserCollapsed;
+    final user = FirebaseAuth.instance.currentUser;
+    final name = (user?.displayName ?? '').trim();
+    final email = (user?.email ?? '').trim();
+    return WebSideMenu(
+      appName: t.appName,
+      expanded: expanded,
+      onToggle: canExpand
+          ? () => setState(() => _sideNavUserCollapsed = !_sideNavUserCollapsed)
+          : null,
+      toggleTooltip: expanded ? t.collapseMenu : t.expandMenu,
+      accountName: name.isNotEmpty
+          ? name
+          : (email.isNotEmpty ? email.split('@').first : t.profile),
+      accountTooltip: t.accountMenu,
+      onAccount: _openFlyoutMenu,
+      selectedIndex: _selectedIndex,
+      onSelect: _navigateToPage,
+      sections: [
+        WebMenuSection(
+          '',
+          allowed([
+            WebMenuItem(
+              WebShell.dashboard,
+              Icons.dashboard_outlined,
+              t.dashboard,
+            ),
+          ]),
         ),
-      ),
+        WebMenuSection(
+          t.sales,
+          allowed([
+            WebMenuItem(
+              WebShell.billing,
+              Icons.receipt_long_outlined,
+              t.billing,
+            ),
+            WebMenuItem(
+              WebShell.invoices,
+              Icons.description_outlined,
+              t.invoices,
+            ),
+            WebMenuItem(
+              WebShell.quotations,
+              Icons.chat_outlined,
+              t.quotations,
+            ),
+            WebMenuItem(
+              WebShell.events,
+              Icons.assignment_turned_in_outlined,
+              t.orders,
+            ),
+            WebMenuItem(
+              WebShell.customers,
+              Icons.people_outline_rounded,
+              t.customers,
+            ),
+          ]),
+        ),
+        WebMenuSection(
+          t.inventory,
+          allowed([
+            WebMenuItem(
+              WebShell.products,
+              Icons.inventory_2_outlined,
+              t.products,
+            ),
+            WebMenuItem(
+              WebShell.availability,
+              CupertinoIcons.cube_box,
+              t.availability,
+            ),
+            WebMenuItem(WebShell.barcode, CupertinoIcons.barcode, t.barcode),
+          ]),
+        ),
+        WebMenuSection(
+          t.navPurchasing,
+          allowed([
+            WebMenuItem(
+              WebShell.purchase,
+              Icons.shopping_cart_outlined,
+              t.purchase,
+            ),
+            WebMenuItem(
+              WebShell.purchaseReturn,
+              Icons.reply_rounded,
+              t.purchaseReturn,
+            ),
+            WebMenuItem(
+              WebShell.suppliers,
+              Icons.local_shipping_outlined,
+              t.suppliers,
+            ),
+            WebMenuItem(
+              WebShell.companies,
+              Icons.business_outlined,
+              t.companies,
+            ),
+          ]),
+        ),
+        WebMenuSection(
+          t.navBusiness,
+          allowed([
+            WebMenuItem(
+              WebShell.expenses,
+              Icons.account_balance_wallet_outlined,
+              t.dashExpenses,
+            ),
+            WebMenuItem(
+              WebShell.reports,
+              Icons.bar_chart_rounded,
+              t.businessReports,
+            ),
+            WebMenuItem(
+              WebShell.gst,
+              Icons.account_balance_outlined,
+              t.gstModuleTitle,
+            ),
+            WebMenuItem(
+              WebShell.employees,
+              Icons.badge_outlined,
+              t.employees,
+            ),
+          ]),
+        ),
+      ],
     );
   }
 
@@ -1003,13 +1026,10 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     VoidCallback? onTap,
   }) {
     final isSelected = index >= 0 && _selectedIndex == index;
-    final shell = DesktopCanvas.isDesktopPlatform;
-    final darkWeb = shell && AppColors.isDark(context);
-    final selectedColor = darkWeb
+    final color = isSelected
         ? AppTheme.white
-        : (shell ? AppColors.action(context) : AppTheme.white);
-    final idleColor = AppColors.secondaryText(context);
-    final item = Padding(
+        : AppColors.secondaryText(context);
+    return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       child: Material(
         color: AppTheme.transparent,
@@ -1020,25 +1040,19 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             duration: const Duration(milliseconds: 200),
             padding: EdgeInsets.symmetric(
               horizontal: isExpanded ? 16 : 0,
-              vertical: darkWeb ? 10 : 12,
+              vertical: 12,
             ),
             decoration: BoxDecoration(
-              gradient: isSelected && !shell
+              gradient: isSelected
                   ? LinearGradient(
                       colors: AppColors.headerGradient(context),
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     )
                   : null,
-              color: !isSelected
-                  ? AppTheme.transparent
-                  : darkWeb
-                  ? AppTheme.darkAction
-                  : shell
-                  ? AppTheme.paletteFFD7EDE3
-                  : null,
+              color: isSelected ? null : AppTheme.transparent,
               borderRadius: BorderRadius.circular(12),
-              boxShadow: isSelected && !shell
+              boxShadow: isSelected
                   ? [
                       BoxShadow(
                         color: AppColors.accentSoft(context, 0.25),
@@ -1051,22 +1065,18 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             child: isExpanded
                 ? Row(
                     children: [
-                      Icon(
-                        icon,
-                        color: isSelected ? selectedColor : idleColor,
-                        size: darkWeb ? 20 : 22,
-                      ),
-                      SizedBox(width: darkWeb ? 12 : 14),
+                      Icon(icon, color: color, size: 22),
+                      const SizedBox(width: 14),
                       Expanded(
                         child: Text(
                           label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTextStyle(
-                            color: isSelected ? selectedColor : idleColor,
+                            color: color,
                             fontSize: 13,
                             fontWeight: isSelected
-                                ? (darkWeb ? FontWeight.w600 : FontWeight.w700)
+                                ? FontWeight.w700
                                 : FontWeight.w500,
                             fontFamily: 'Poppins',
                           ),
@@ -1077,34 +1087,12 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
                 : Center(
                     child: Tooltip(
                       message: label,
-                      child: Icon(
-                        icon,
-                        color: isSelected ? selectedColor : idleColor,
-                        size: darkWeb ? 20 : 24,
-                      ),
+                      child: Icon(icon, color: color, size: 24),
                     ),
                   ),
           ),
         ),
       ),
-    );
-    if (!darkWeb || !isSelected) return item;
-    return Stack(
-      alignment: Alignment.centerLeft,
-      children: [
-        item,
-        Positioned(
-          left: 0,
-          child: Container(
-            width: 3,
-            height: 22,
-            decoration: const BoxDecoration(
-              color: AppTheme.darkActionBright,
-              borderRadius: BorderRadius.horizontal(right: Radius.circular(3)),
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -1187,32 +1175,39 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     }
   }
 
-  List<Widget> _webPageTools(bool isExpanded, {bool showDivider = true}) {
+  /// Download and settings of the open section, shown in its heading.
+  List<Widget> _webPageTools(int section) {
     final tools = <Widget>[];
 
     void add(IconData icon, String label, VoidCallback onTap) {
       tools.add(
-        _buildSideNavItem(-1, icon, label, isExpanded, onTap: onTap),
+        Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: Tooltip(
+            message: label,
+            child: AppTopBar.action(icon: icon, onTap: onTap),
+          ),
+        ),
       );
     }
 
-    if (_selectedIndex == WebShell.billing ||
-        _selectedIndex == WebShell.availability ||
-        _selectedIndex == WebShell.purchase) {
-      add(Icons.file_download_outlined, 'Download', () {
-        if (_selectedIndex == WebShell.billing) {
+    if (section == WebShell.billing ||
+        section == WebShell.availability ||
+        section == WebShell.purchase) {
+      add(Icons.file_download_outlined, _localizations.downloadAction, () {
+        if (section == WebShell.billing) {
           _navigateToPage(WebShell.invoices);
-        } else if (_selectedIndex == WebShell.availability) {
+        } else if (section == WebShell.availability) {
           AvailabilityScreenActions.download();
         } else {
           PurchaseScreenActions.download();
         }
       });
     }
-    if (_selectedIndex == WebShell.billing ||
-        _selectedIndex == WebShell.purchase) {
-      add(Icons.settings_outlined, _localizations.settings, () async {
-        if (_selectedIndex == WebShell.billing) {
+    if (section == WebShell.billing ||
+        section == WebShell.purchase) {
+      add(Icons.tune_rounded, _localizations.settings, () async {
+        if (section == WebShell.billing) {
           final result = await WebShell.push<bool>(
             const OwnerSettingsGate(child: BillSettingsPage()),
           );
@@ -1225,176 +1220,44 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         }
       });
     }
-    if (_selectedIndex == WebShell.billing ||
-        _selectedIndex == WebShell.availability ||
-        _selectedIndex == WebShell.purchase) {
-      add(Icons.view_column_rounded, _localizations.reportSettings, () async {
-        if (_selectedIndex == WebShell.billing) {
+    if (section == WebShell.billing ||
+        section == WebShell.availability ||
+        section == WebShell.purchase) {
+      add(Icons.view_column_outlined, _localizations.reportSettings, () async {
+        if (section == WebShell.billing) {
           await WebShell.push(const BillReportSettingsPage());
-        } else if (_selectedIndex == WebShell.availability) {
+        } else if (section == WebShell.availability) {
           await WebShell.push(const StockReportSettingsPage());
         } else {
           await WebShell.push(const PurchaseReportSettingsPage());
         }
       });
     }
-    if (tools.isEmpty) return const [];
-    if (!showDivider) return tools;
-    return [
-      Divider(height: 16, color: AppColors.border(context)),
-      ...tools,
-    ];
-  }
-
-  Widget _buildWebBrand(bool isExpanded) {
-    final darkWeb = AppColors.isDark(context);
-    final logo = darkWeb
-        ? Container(
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: AppTheme.darkAction,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              Icons.receipt_long_rounded,
-              color: AppTheme.white,
-              size: 18,
-            ),
-          )
-        : ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: Image.asset(
-              'assets/images/app_logo.png',
-              width: 36,
-              height: 36,
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => Icon(
-                Icons.storefront_rounded,
-                color: AppColors.actionBright(context),
-                size: 28,
-              ),
-            ),
-          );
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(isExpanded ? 14 : 8, 16, isExpanded ? 8 : 8, 8),
-      child: isExpanded
-          ? Row(
-              children: [
-                logo,
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    _localizations.appName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyle(
-                      color: AppColors.primaryText(context),
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'Poppins',
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                ),
-                Tooltip(
-                  message: 'Collapse menu',
-                  child: Material(
-                    color: AppColors.chipFill(context),
-                    borderRadius: BorderRadius.circular(10),
-                    child: InkWell(
-                      onTap: () => setState(() => _sideNavUserCollapsed = true),
-                      borderRadius: BorderRadius.circular(10),
-                      child: SizedBox(
-                        width: 32,
-                        height: 32,
-                        child: Icon(
-                          Icons.keyboard_double_arrow_left_rounded,
-                          size: 18,
-                          color: AppColors.secondaryText(context),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            )
-          : Column(
-              children: [
-                logo,
-                const SizedBox(height: 10),
-                Tooltip(
-                  message: 'Expand menu',
-                  child: Material(
-                    color: AppColors.chipFill(context),
-                    borderRadius: BorderRadius.circular(10),
-                    child: InkWell(
-                      onTap: () =>
-                          setState(() => _sideNavUserCollapsed = false),
-                      borderRadius: BorderRadius.circular(10),
-                      child: SizedBox(
-                        width: 32,
-                        height: 32,
-                        child: Icon(
-                          Icons.keyboard_double_arrow_right_rounded,
-                          size: 18,
-                          color: AppColors.secondaryText(context),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-    );
-  }
-
-  List<Widget> _webQuickNavItems(bool isExpanded) {
-    Widget item(int index, IconData icon, String label) {
-      return _buildSideNavItem(
-        index,
-        icon,
-        label,
-        isExpanded,
-        onTap: () => _navigateToPage(index),
+    if (section == WebShell.invoices) {
+      add(
+        Icons.description_outlined,
+        _localizations.billReportAction,
+        () => BillsScreenActions.report?.call(),
+      );
+      add(
+        Icons.view_column_outlined,
+        _localizations.reportSettings,
+        () => WebShell.push(const BillReportSettingsPage()),
       );
     }
-
-    final access = AccessControlService.instance;
-    final items = <Widget>[];
-    void add(int index, IconData icon, String label) {
-      if (access.canAccessShellIndex(index)) {
-        items.add(item(index, icon, label));
-      }
-    }
-
-    add(WebShell.invoices, Icons.receipt_long_outlined, _localizations.invoices);
-    add(WebShell.products, Icons.inventory_2_rounded, _localizations.products);
-    add(WebShell.suppliers, Icons.local_shipping_rounded, _localizations.suppliers);
-    add(WebShell.companies, Icons.business_rounded, _localizations.companies);
-    add(
-      WebShell.purchaseReturn,
-      Icons.keyboard_return_rounded,
-      _localizations.purchaseReturnShort,
-    );
-    add(WebShell.events, Icons.auto_awesome_rounded, _localizations.orders);
-    add(WebShell.quotations, Icons.description_outlined, _localizations.quotations);
-    add(WebShell.barcode, Icons.barcode_reader, _localizations.barcode);
-    add(WebShell.expenses, Icons.account_balance_wallet_outlined, 'Expenses');
-    add(WebShell.reports, Icons.assessment_outlined, 'Business reports');
-    add(WebShell.gst, Icons.account_balance_rounded, _localizations.gstModuleTitle);
-    if (access.isOwner) {
-      items.add(
-        item(
-          WebShell.employees,
-          Icons.groups_rounded,
-          'Employees',
-        ),
+    if (section == WebShell.products) {
+      add(
+        CupertinoIcons.barcode,
+        _localizations.barcode,
+        () => WebShell.push(BarcodeGeneratorPage()),
+      );
+      add(
+        Icons.tune_rounded,
+        _localizations.settings,
+        () => WebShell.push(const ProductSettingsPage()),
       );
     }
-    return items;
+    return tools;
   }
 
   Widget _buildCommonHeader() {
@@ -3090,7 +2953,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       transitionBuilder: (context, animation, _, child) {
         final screenW = MediaQuery.of(context).size.width;
         final panelW = DesktopCanvas.isDesktopPlatform
-            ? (screenW * 0.32).clamp(320.0, 400.0)
+            ? (screenW * 0.32).clamp(320.0, 360.0)
             : screenW * 0.86;
         return SlideTransition(
           position: Tween<Offset>(begin: const Offset(-1, 0), end: Offset.zero)

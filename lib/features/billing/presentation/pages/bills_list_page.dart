@@ -38,12 +38,18 @@ import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/core/services/overview_collapse_prefs.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
+import 'package:c_billing/common_widgets/desktop_stat_bar.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 
 final _cardDateFormat = DateFormat('dd MMM, hh:mm a');
 
 // Quick date filter options for bill history
 enum _BillDateFilter { none, today, thisWeek, thisMonth, thisYear, custom }
+
+/// Buttons of the Invoices heading in the web and desktop app.
+class BillsScreenActions {
+  static VoidCallback? report;
+}
 
 class BillsListPage extends StatefulWidget {
   final bool isEmbedded;
@@ -102,6 +108,7 @@ class _BillsListPageState extends State<BillsListPage>
     _localizations = AppLocalizations(LanguageService.instance.currentLanguage);
     LanguageService.instance.addListener(_onLanguageChanged);
     unawaited(_loadPharmacyFlag());
+    if (widget.isEmbedded) BillsScreenActions.report = _generateBillReport;
 
     // Subscribe to bills stream for reactive updates
     _billsSubscription = BillOfflineController.instance.watchAllBills().listen((
@@ -159,6 +166,7 @@ class _BillsListPageState extends State<BillsListPage>
 
   @override
   void dispose() {
+    if (widget.isEmbedded) BillsScreenActions.report = null;
     _billsSubscription?.cancel();
     _animController.dispose();
     _searchController.dispose();
@@ -687,39 +695,18 @@ class _BillsListPageState extends State<BillsListPage>
                 ),
               ],
             )
-          else
-            Padding(
-              padding: const EdgeInsets.only(right: 20),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  if (_isPharmacy) ...[
-                    AppTopBar.action(
-                      icon: Icons.medication_liquid_rounded,
-                      onTap: () async {
-                        await showAppPage(
-                          context,
-                          const ScheduleH1RegisterPage(),
-                        );
-                      },
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  AppTopBar.action(
-                    icon: Icons.description_rounded,
-                    onTap: _generateBillReport,
-                  ),
-                  const SizedBox(width: 8),
-                  AppTopBar.action(
-                    icon: Icons.settings_rounded,
-                    onTap: () async {
-                      await showAppPage(
-                        context,
-                        const BillReportSettingsPage(),
-                      );
-                    },
-                  ),
-                ],
+          // The page heading of the web and desktop app has the other buttons.
+          else if (_isPharmacy)
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 24, bottom: 8),
+                child: OutlinedButton.icon(
+                  onPressed: () =>
+                      showAppPage(context, const ScheduleH1RegisterPage()),
+                  icon: const Icon(Icons.medication_liquid_rounded, size: 18),
+                  label: Text(_localizations.scheduleH1Register),
+                ),
               ),
             ),
           Expanded(
@@ -756,6 +743,28 @@ class _BillsListPageState extends State<BillsListPage>
   Widget _buildStatsSection() {
     final brand = _brandColor(context);
     final salesValue = '₹${_formatAmount(_filteredSales)}';
+    if (DesktopCanvas.isDesktopPlatform) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+        child: DesktopStatBar(
+          stats: [
+            DesktopStat(value: salesValue, label: _localizations.totalSales),
+            DesktopStat(
+              value: '₹${_formatAmount(_filteredProfit)}',
+              label: _localizations.netProfit,
+            ),
+            DesktopStat(
+              value: '$_filteredBillsCount',
+              label: _localizations.bills,
+            ),
+            DesktopStat(
+              value: '$_filteredReturnedCount',
+              label: _localizations.returns,
+            ),
+          ],
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
       child: CollapsibleOverviewCard(

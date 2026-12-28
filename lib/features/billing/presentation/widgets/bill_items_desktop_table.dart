@@ -10,18 +10,44 @@ import '../../../../core/utils/qty.dart';
 import '../../../inventory_management/domain/entities/product.dart';
 import '../../../inventory_management/offline/entities/purchase_batch_entity.dart';
 import '../../domain/entities/bill_item.dart';
+import '../../domain/utils/bill_line_batch_key.dart';
 import 'billing_line_item_widgets.dart';
 
-/// Desktop bill lines — shared flex columns so header + rows stay aligned.
+/// The row draws its own box, so the theme's field borders are off.
+const _plainInput = InputDecoration(
+  isCollapsed: true,
+  filled: false,
+  border: InputBorder.none,
+  enabledBorder: InputBorder.none,
+  focusedBorder: InputBorder.none,
+);
+
+/// Pieces on the bill as a customer counts them. A weighed or measured line is
+/// one piece, and 1 strip of 10 is one piece.
+String billItemsPieceCount(List<BillItem> items) {
+  const measured = {'kg', 'gm', 'g', 'ltr', 'l', 'ml', 'mtr', 'meter', 'ft'};
+  final total = items.fold<double>(0, (sum, item) {
+    if (measured.contains(item.displayUnit.trim().toLowerCase())) {
+      return sum + 1;
+    }
+    return sum + (double.tryParse(billItemDisplayQtyText(item)) ?? 1);
+  });
+  return Qty.formatDisplay(total);
+}
+
+/// Bill lines on web and desktop. Quantity and price are edited in the row.
 class BillItemsDesktopTable extends StatelessWidget {
   final List<BillItem> items;
   final List<Product> products;
   final List<PurchaseBatchEntity> availableBatches;
   final AppLocalizations localizations;
+  final bool showGst;
   final bool showEmployeeToken;
   final ValueChanged<List<BillItem>> onItemsChanged;
   final void Function(String productId)? onItemRemoved;
-  final void Function(String message, {bool isError, GlassyToastKind? kind}) showSnackbar;
+  final VoidCallback onClear;
+  final void Function(String message, {bool isError, GlassyToastKind? kind})
+  showSnackbar;
 
   const BillItemsDesktopTable({
     super.key,
@@ -30,21 +56,14 @@ class BillItemsDesktopTable extends StatelessWidget {
     required this.availableBatches,
     required this.localizations,
     required this.onItemsChanged,
+    required this.onClear,
     required this.showSnackbar,
+    this.showGst = false,
     this.showEmployeeToken = false,
     this.onItemRemoved,
   });
 
-  // Shared flex weights — header and body use the exact same row shell.
-  static const int _fHash = 1;
-  static const int _fProduct = 4;
-  static const int _fQty = 3;
-  static const int _fPrice = 3;
-  static const int _fGst = 2;
-  static const int _fToken = 2;
-  static const int _fAmount = 2;
-  static const int _fAction = 1;
-
+  /// Everything else on the line (batch, expiry, units) stays as it was.
   BillItem _rebuild(
     BillItem item, {
     double? quantity,
@@ -52,23 +71,14 @@ class BillItemsDesktopTable extends StatelessWidget {
     int? employeeToken,
     bool clearEmployeeToken = false,
   }) {
-    return BillItem.create(
-      productId: item.productId,
-      productName: item.productName,
-      companyName: item.companyName,
-      sellingPrice: sellingPrice ?? item.sellingPrice,
-      purchasePrice: item.purchasePrice,
-      quantity: quantity ?? item.quantity,
-      cgstPercent: item.cgstPercent,
-      sgstPercent: item.sgstPercent,
-      gstApplied: item.gstApplied,
-      hsnCode: item.hsnCode,
-      unit: item.unit,
-      sellUnit: item.sellUnit,
-      unitsPerPack: item.unitsPerPack,
-      employeeToken: clearEmployeeToken
-          ? null
-          : (employeeToken ?? item.employeeToken),
+    final qty = quantity ?? item.quantity;
+    final price = sellingPrice ?? item.sellingPrice;
+    return item.copyWith(
+      quantity: qty,
+      sellingPrice: price,
+      subtotal: price * qty,
+      employeeToken: employeeToken,
+      clearEmployeeToken: clearEmployeeToken,
     );
   }
 
@@ -104,66 +114,192 @@ class BillItemsDesktopTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
-
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.card(context),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border(context)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          _ColumnRow(
-            showEmployeeToken: showEmployeeToken,
-            height: 42,
-            color: AppColors.chipFill(context),
-            hash: _label('#', context, center: true, header: true),
-            product: _label('PRODUCT', context, header: true),
-            qty: _label('QTY', context, center: true, header: true),
-            price: _label('PRICE', context, center: true, header: true),
-            gst: _label('GST', context, center: true, header: true),
-            token: showEmployeeToken
-                ? _label('TOKEN', context, center: true, header: true)
-                : null,
-            amount: _label('AMOUNT', context, center: true, header: true),
-            action: const SizedBox.shrink(),
+    final line = Divider(
+      height: 1,
+      thickness: 1,
+      color: AppColors.border(context),
+    );
+    return Column(
+      children: [
+        _columns(
+          height: 40,
+          item: _head(context, localizations.receiptItem),
+          qty: _head(context, localizations.quantity),
+          price: Padding(
+            // Lines up with the figures, which sit inside an edit box.
+            padding: const EdgeInsets.only(right: 8),
+            child: _head(context, localizations.price, end: true),
           ),
-          for (var i = 0; i < items.length; i++) ...[
-            Divider(height: 1, thickness: 1, color: AppColors.border(context)),
-            _buildDataRow(context, i),
-          ],
-        ],
-      ),
+          gst: _head(context, 'GST', center: true),
+          token: _head(context, 'Token', center: true),
+          amount: _head(context, localizations.amount, end: true),
+          action: _iconButton(
+            context,
+            Icons.delete_sweep_outlined,
+            localizations.clearItemsAction,
+            onClear,
+          ),
+        ),
+        line,
+        for (var i = 0; i < items.length; i++) ...[_dataRow(context, i), line],
+      ],
     );
   }
 
-  Widget _label(
-    String text,
-    BuildContext context, {
+  /// One row shell for the heading and the lines, so columns always line up.
+  Widget _columns({
+    required double height,
+    required Widget item,
+    required Widget qty,
+    required Widget price,
+    required Widget gst,
+    required Widget token,
+    required Widget amount,
+    required Widget action,
+  }) {
+    return LayoutBuilder(
+      builder: (context, size) {
+        final narrow = size.maxWidth < 780;
+        return SizedBox(
+          height: height,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 20, right: 12),
+            child: Row(
+              children: [
+                Expanded(flex: 38, child: item),
+                const SizedBox(width: 10),
+                // Never narrower than its two buttons and the number need.
+                if (narrow)
+                  SizedBox(width: 108, child: qty)
+                else
+                  Expanded(
+                    flex: 16,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 124),
+                        child: qty,
+                      ),
+                    ),
+                  ),
+                const SizedBox(width: 6),
+                Expanded(flex: 13, child: price),
+                if (showGst) Expanded(flex: 13, child: gst),
+                if (showEmployeeToken) ...[
+                  const SizedBox(width: 6),
+                  Expanded(flex: 9, child: token),
+                ],
+                Expanded(flex: 17, child: amount),
+                const SizedBox(width: 8),
+                SizedBox(width: 36, child: action),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _head(
+    BuildContext context,
+    String text, {
+    bool end = false,
     bool center = false,
-    bool header = false,
   }) {
     return Align(
-      alignment: center ? Alignment.center : Alignment.centerLeft,
+      alignment: end
+          ? Alignment.centerRight
+          : center
+          ? Alignment.center
+          : Alignment.centerLeft,
       child: Text(
         text,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: AppTextStyle(
           fontFamily: 'Poppins',
-          fontSize: header ? 11 : 13,
-          fontWeight: FontWeight.w700,
-          letterSpacing: header ? 0.3 : 0,
-          color: header
-              ? AppColors.mutedText(context)
-              : AppColors.primaryText(context),
+          fontSize: 14,
+          fontWeight: FontWeight.w500,
+          color: AppColors.secondaryText(context),
         ),
       ),
     );
   }
 
-  Widget _buildDataRow(BuildContext context, int index) {
+  Widget _iconButton(
+    BuildContext context,
+    IconData icon,
+    String tooltip,
+    VoidCallback onPressed,
+  ) {
+    return IconButton(
+      onPressed: onPressed,
+      tooltip: tooltip,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 34, height: 34),
+      icon: Icon(icon, size: 18, color: AppColors.secondaryText(context)),
+    );
+  }
+
+  /// Batch and expiry when the line has them, else the company.
+  Widget? _subtitle(BuildContext context, BillItem item) {
+    // A line added by code only carries the id of its batch.
+    PurchaseBatchEntity? lot;
+    final lotId =
+        item.batchLocalId ?? BillLineBatchKey.batchLocalIdOf(item.productId);
+    if (lotId != null) {
+      for (final b in availableBatches) {
+        if (b.id == lotId) lot = b;
+      }
+    }
+    final batch = (item.batchNumber ?? lot?.batchNumber ?? '').trim();
+    final expiry = item.expiryDateTime ?? lot?.expiryDate;
+    final style = AppTextStyle(
+      fontFamily: 'Poppins',
+      fontSize: 13,
+      color: AppColors.secondaryText(context),
+    );
+    if (batch.isEmpty && expiry == null) {
+      final company = item.companyName?.trim() ?? '';
+      if (company.isEmpty) return null;
+      return Text(
+        company,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: style,
+      );
+    }
+    final soon =
+        expiry != null &&
+        expiry.isBefore(DateTime.now().add(const Duration(days: 90)));
+    return Text.rich(
+      TextSpan(
+        children: [
+          if (batch.isNotEmpty) TextSpan(text: '${localizations.batch} $batch'),
+          if (batch.isNotEmpty && expiry != null) const TextSpan(text: ' · '),
+          if (expiry != null)
+            TextSpan(
+              text:
+                  '${localizations.pdfBillExp} '
+                  '${expiry.month.toString().padLeft(2, '0')}/${expiry.year}',
+              style: soon
+                  ? TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.isDark(context)
+                          ? AppTheme.toneRose
+                          : AppTheme.expiryWarning,
+                    )
+                  : null,
+            ),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
+  }
+
+  Widget _dataRow(BuildContext context, int index) {
     final item = items[index];
     final maxStock = resolveBillItemMaxStock(
       item: item,
@@ -171,87 +307,57 @@ class BillItemsDesktopTable extends StatelessWidget {
       availableBatches: availableBatches,
     );
     final gst = item.cgstPercent + item.sgstPercent;
-    final unitLabel = item.displayUnit.isEmpty ? 'unit' : item.displayUnit;
+    void setQty(double qty) {
+      if (qty <= 0) {
+        _removeAt(index);
+      } else if (qty > maxStock) {
+        showSnackbar(
+          '${localizations.maxStock}: $maxStock',
+          kind: GlassyToastKind.warning,
+        );
+      } else {
+        _updateAt(index, _rebuild(item, quantity: qty));
+      }
+    }
 
-    return _ColumnRow(
-      showEmployeeToken: showEmployeeToken,
-      height: 56,
-      hash: Center(
-        child: Text(
-          '${index + 1}',
-          style: AppTextStyle(
-            fontFamily: 'Poppins',
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: AppColors.mutedText(context),
-          ),
-        ),
-      ),
-      product: Align(
-        alignment: Alignment.centerLeft,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
+    return _columns(
+      height: 62,
+      item: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Tooltip(
+            message: item.productName,
+            waitDuration: const Duration(milliseconds: 600),
+            child: Text(
               item.productName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyle(
                 fontFamily: 'Poppins',
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontSize: 15.5,
+                fontWeight: FontWeight.w600,
                 color: AppColors.primaryText(context),
               ),
             ),
-            if (item.companyName != null && item.companyName!.isNotEmpty)
-              Text(
-                item.companyName!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 11,
-                  color: AppColors.mutedText(context),
-                ),
-              ),
-          ],
-        ),
+          ),
+          ?_subtitle(context, item),
+        ],
       ),
       qty: _QtyEditor(
         item: item,
         maxStock: maxStock,
-        unitLabel: unitLabel,
-        onChanged: (qty) {
-          if (qty <= 0) {
-            _removeAt(index);
-            return;
-          }
-          if (qty > maxStock) {
-            showSnackbar('${localizations.maxStock}: $maxStock', kind: GlassyToastKind.warning);
-            return;
-          }
-          _updateAt(index, _rebuild(item, quantity: qty));
-        },
-        onStep: (delta) {
-          final step = _qtyStep(item);
-          final next = item.quantity + (delta * step);
-          if (next <= 0) {
-            _removeAt(index);
-            return;
-          }
-          if (next > maxStock) {
-            showSnackbar('${localizations.maxStock}: $maxStock', kind: GlassyToastKind.warning);
-            return;
-          }
-          _updateAt(index, _rebuild(item, quantity: next));
-        },
+        onChanged: setQty,
+        onStep: (delta) => setQty(item.quantity + delta * _qtyStep(item)),
       ),
       price: _PriceEditor(
         item: item,
         onChanged: (displayPrice) {
           if (displayPrice <= 0) {
-            showSnackbar(localizations.pleaseEnterValidPrice, kind: GlassyToastKind.warning);
+            showSnackbar(
+              localizations.pleaseEnterValidPrice,
+              kind: GlassyToastKind.warning,
+            );
             return;
           }
           _updateAt(
@@ -262,175 +368,64 @@ class BillItemsDesktopTable extends StatelessWidget {
       ),
       gst: Center(
         child: gst <= 0
-            ? Text(
-                '—',
-                style: AppTextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.mutedText(context),
-                ),
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    item.gstApplied ? '${gst.toStringAsFixed(0)}%' : 'Off',
-                    style: AppTextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: item.gstApplied
-                          ? AppTheme.toneAmber
-                          : AppColors.mutedText(context),
+            ? _head(context, '—', center: true)
+            : FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  children: [
+                    Text(
+                      item.gstApplied ? '${Qty.formatDisplay(gst)}%' : 'Off',
+                      style: AppTextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.secondaryText(context),
+                      ),
                     ),
-                  ),
-                  SizedBox(
-                    height: 28,
-                    child: FittedBox(
+                    Transform.scale(
+                      scale: 0.7,
                       child: Switch(
                         value: item.gstApplied,
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        onChanged: (v) {
-                          _updateAt(index, item.copyWith(gstApplied: v));
-                        },
+                        onChanged: (v) =>
+                            _updateAt(index, item.copyWith(gstApplied: v)),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
       ),
-      token: showEmployeeToken
-          ? _TokenEditor(
-              token: item.employeeToken,
-              onChanged: (token) {
-                _updateAt(
-                  index,
-                  _rebuild(
-                    item,
-                    employeeToken: token,
-                    clearEmployeeToken: token == null,
-                  ),
-                );
-              },
-            )
-          : null,
-      amount: Center(
-        child: Text(
-          MoneyFormat.rupee(item.subtotal),
-          style: AppTextStyle(
-            fontFamily: 'Poppins',
-            fontSize: 14,
-            fontWeight: FontWeight.w800,
-            color: AppColors.primaryText(context),
+      token: _TokenEditor(
+        token: item.employeeToken,
+        onChanged: (token) => _updateAt(
+          index,
+          _rebuild(
+            item,
+            employeeToken: token,
+            clearEmployeeToken: token == null,
           ),
         ),
       ),
-      action: Center(
-        child: InkWell(
-          onTap: () => _removeAt(index),
-          borderRadius: BorderRadius.circular(8),
-          child: Padding(
-            padding: const EdgeInsets.all(6),
-            child: Icon(
-              Icons.delete_outline_rounded,
-              size: 18,
-              color: AppColors.mutedText(context),
+      amount: Align(
+        alignment: Alignment.centerRight,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            MoneyFormat.rupee(item.subtotal),
+            style: AppTextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 15.5,
+              fontWeight: FontWeight.w600,
+              color: AppColors.primaryText(context),
             ),
           ),
         ),
       ),
-    );
-  }
-}
-
-/// One row shell used by header + data so columns always line up.
-class _ColumnRow extends StatelessWidget {
-  final bool showEmployeeToken;
-  final double height;
-  final Color? color;
-  final Widget hash;
-  final Widget product;
-  final Widget qty;
-  final Widget price;
-  final Widget gst;
-  final Widget? token;
-  final Widget amount;
-  final Widget action;
-
-  const _ColumnRow({
-    required this.showEmployeeToken,
-    required this.height,
-    required this.hash,
-    required this.product,
-    required this.qty,
-    required this.price,
-    required this.gst,
-    required this.amount,
-    required this.action,
-    this.token,
-    this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ColoredBox(
-      color: color ?? AppTheme.transparent,
-      child: SizedBox(
-        height: height,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Row(
-            children: [
-              Expanded(
-                flex: BillItemsDesktopTable._fHash,
-                child: hash,
-              ),
-              Expanded(
-                flex: BillItemsDesktopTable._fProduct,
-                child: Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: product,
-                ),
-              ),
-              Expanded(
-                flex: BillItemsDesktopTable._fQty,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: qty,
-                ),
-              ),
-              Expanded(
-                flex: BillItemsDesktopTable._fPrice,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: price,
-                ),
-              ),
-              Expanded(
-                flex: BillItemsDesktopTable._fGst,
-                child: gst,
-              ),
-              if (showEmployeeToken)
-                Expanded(
-                  flex: BillItemsDesktopTable._fToken,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: token ?? const SizedBox.shrink(),
-                  ),
-                ),
-              Expanded(
-                flex: BillItemsDesktopTable._fAmount,
-                child: amount,
-              ),
-              Expanded(
-                flex: BillItemsDesktopTable._fAction,
-                child: action,
-              ),
-            ],
-          ),
-        ),
+      action: _iconButton(
+        context,
+        Icons.close_rounded,
+        localizations.remove,
+        () => _removeAt(index),
       ),
     );
   }
@@ -439,14 +434,12 @@ class _ColumnRow extends StatelessWidget {
 class _QtyEditor extends StatefulWidget {
   final BillItem item;
   final double maxStock;
-  final String unitLabel;
   final ValueChanged<double> onChanged;
   final ValueChanged<int> onStep;
 
   const _QtyEditor({
     required this.item,
     required this.maxStock,
-    required this.unitLabel,
     required this.onChanged,
     required this.onStep,
   });
@@ -495,6 +488,8 @@ class _QtyEditorState extends State<_QtyEditor> {
       baseUnit: item.unit,
       packUnit: packUnit,
       unitsPerPack: item.unitsPerPack,
+      innerUnit: item.innerUnit,
+      baseQtyPerInner: item.baseQtyPerInner,
     );
   }
 
@@ -507,6 +502,8 @@ class _QtyEditorState extends State<_QtyEditor> {
       baseUnit: item.unit,
       packUnit: packUnit,
       unitsPerPack: item.unitsPerPack,
+      innerUnit: item.innerUnit,
+      baseQtyPerInner: item.baseQtyPerInner,
     );
   }
 
@@ -542,83 +539,96 @@ class _QtyEditorState extends State<_QtyEditor> {
   @override
   Widget build(BuildContext context) {
     final canAdd = widget.item.quantity < widget.maxStock;
-    return Row(
-      children: [
-        _iconBtn(Icons.remove_rounded, () => widget.onStep(-1)),
-        Expanded(
-          child: SizedBox(
-            height: 34,
-            child: TextField(
-              controller: _controller,
-              focusNode: _focus,
-              textAlign: TextAlign.center,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,3}')),
+    final unit = widget.item.displayUnit.trim();
+    // Plain pieces need no unit; strips, kg and the like do.
+    final plain = const {
+      '',
+      'pcs',
+      'pc',
+      'piece',
+      'pieces',
+      'unit',
+      'nos',
+    }.contains(unit.toLowerCase());
+    return Container(
+      height: 38,
+      decoration: BoxDecoration(
+        color: _editing
+            ? AppColors.accentSoft(context, 0.08)
+            : AppColors.inputFill(context),
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(
+          color: _editing
+              ? AppColors.actionBright(context)
+              : AppColors.border(context),
+          width: 1.2,
+        ),
+      ),
+      child: Row(
+        children: [
+          _iconBtn(Icons.remove_rounded, () => widget.onStep(-1)),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                TextField(
+                  controller: _controller,
+                  focusNode: _focus,
+                  textAlign: TextAlign.center,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(
+                      RegExp(r'^\d*\.?\d{0,3}'),
+                    ),
+                  ],
+                  style: AppTextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: plain ? 15.5 : 14,
+                    height: 1.15,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primaryText(context),
+                  ),
+                  decoration: _plainInput,
+                  onChanged: (text) => _applyTypedQty(text),
+                  onSubmitted: (_) => _commit(),
+                ),
+                if (!plain)
+                  Text(
+                    unit,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 10,
+                      height: 1.1,
+                      color: AppColors.secondaryText(context),
+                    ),
+                  ),
               ],
-              style: AppTextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: AppColors.primaryText(context),
-              ),
-              decoration: InputDecoration(
-                isDense: true,
-                suffixText: widget.unitLabel,
-                suffixStyle: AppTextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.mutedText(context),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 4,
-                  vertical: 8,
-                ),
-                filled: true,
-                fillColor: _editing
-                    ? AppColors.accentSoft(context, 0.12)
-                    : AppColors.inputFill(context),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: AppColors.border(context)),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: AppColors.border(context)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: AppColors.action(context)),
-                ),
-              ),
-              onChanged: (text) => _applyTypedQty(text),
-              onSubmitted: (_) => _commit(),
             ),
           ),
-        ),
-        _iconBtn(Icons.add_rounded, () => widget.onStep(1), enabled: canAdd),
-      ],
+          _iconBtn(Icons.add_rounded, () => widget.onStep(1), enabled: canAdd),
+        ],
+      ),
     );
   }
 
   Widget _iconBtn(IconData icon, VoidCallback onTap, {bool enabled = true}) {
-    return SizedBox(
-      width: 28,
-      height: 34,
-      child: IconButton(
-        onPressed: enabled ? onTap : null,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints.tightFor(width: 28, height: 34),
-        visualDensity: VisualDensity.compact,
-        icon: Icon(
-          icon,
-          size: 16,
-          color: enabled
-              ? AppColors.actionBright(context)
-              : AppColors.mutedText(context),
-        ),
+    return IconButton(
+      onPressed: enabled ? onTap : null,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints.tightFor(width: 34, height: 36),
+      style: IconButton.styleFrom(
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      icon: Icon(
+        icon,
+        size: 16,
+        color: enabled
+            ? AppColors.actionBright(context)
+            : AppColors.mutedText(context),
       ),
     );
   }
@@ -628,10 +638,7 @@ class _PriceEditor extends StatefulWidget {
   final BillItem item;
   final ValueChanged<double> onChanged;
 
-  const _PriceEditor({
-    required this.item,
-    required this.onChanged,
-  });
+  const _PriceEditor({required this.item, required this.onChanged});
 
   @override
   State<_PriceEditor> createState() => _PriceEditorState();
@@ -645,8 +652,9 @@ class _PriceEditorState extends State<_PriceEditor> {
   @override
   void initState() {
     super.initState();
-    _controller =
-        TextEditingController(text: _format(displayUnitSellPrice(widget.item)));
+    _controller = TextEditingController(
+      text: _format(displayUnitSellPrice(widget.item)),
+    );
     _focus = FocusNode()..addListener(_onFocus);
   }
 
@@ -669,8 +677,7 @@ class _PriceEditorState extends State<_PriceEditor> {
     super.dispose();
   }
 
-  String _format(double v) =>
-      v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(2);
+  String _format(double v) => v.toStringAsFixed(2);
 
   void _onFocus() {
     if (_focus.hasFocus) {
@@ -688,7 +695,8 @@ class _PriceEditorState extends State<_PriceEditor> {
   void _commit() {
     final parsed = double.tryParse(_controller.text.trim());
     final currentDisplay = displayUnitSellPrice(widget.item);
-    if (parsed == null) {
+    // Untouched: keep the exact price, not the two decimals shown.
+    if (parsed == null || _controller.text == _format(currentDisplay)) {
       _controller.text = _format(currentDisplay);
       return;
     }
@@ -696,58 +704,61 @@ class _PriceEditorState extends State<_PriceEditor> {
       // Parent converts pack display price → per-base for ledger storage.
       widget.onChanged(parsed);
     }
-    _controller.text = _format(parsed);
+    // A refused price goes back to the one on the line.
+    _controller.text = _format(parsed > 0 ? parsed : currentDisplay);
   }
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 34,
-      width: double.infinity,
-      child: TextField(
-        controller: _controller,
-        focusNode: _focus,
-        textAlign: TextAlign.center,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        inputFormatters: [
-          FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
-        ],
-        style: AppTextStyle(
-          fontFamily: 'Poppins',
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
-          color: AppColors.actionBright(context),
+    final style = AppTextStyle(
+      fontFamily: 'Poppins',
+      fontSize: 15.5,
+      color: _editing
+          ? AppColors.primaryText(context)
+          : AppColors.secondaryText(context),
+    );
+    return MouseRegion(
+      cursor: SystemMouseCursors.text,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _focus.requestFocus,
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.only(left: 4, right: 4),
+          // Looks like text until it is edited.
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(
+              color: _editing
+                  ? AppColors.actionBright(context)
+                  : AppTheme.transparent,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              Text('₹', style: style),
+              Flexible(
+                child: IntrinsicWidth(
+                  child: TextField(
+                    controller: _controller,
+                    focusNode: _focus,
+                    textAlign: TextAlign.right,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[\d.]')),
+                    ],
+                    style: style,
+                    decoration: _plainInput,
+                    onSubmitted: (_) => _commit(),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-        decoration: InputDecoration(
-          isDense: true,
-          prefixText: '₹',
-          prefixStyle: AppTextStyle(
-            fontFamily: 'Poppins',
-            fontSize: 12,
-            color: AppColors.mutedText(context),
-          ),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 6,
-            vertical: 8,
-          ),
-          filled: true,
-          fillColor: _editing
-              ? AppColors.accentSoft(context, 0.12)
-              : AppColors.inputFill(context),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide(color: AppColors.border(context)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide(color: AppColors.border(context)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide(color: AppColors.action(context)),
-          ),
-        ),
-        onSubmitted: (_) => _commit(),
       ),
     );
   }
@@ -757,10 +768,7 @@ class _TokenEditor extends StatefulWidget {
   final int? token;
   final ValueChanged<int?> onChanged;
 
-  const _TokenEditor({
-    required this.token,
-    required this.onChanged,
-  });
+  const _TokenEditor({required this.token, required this.onChanged});
 
   @override
   State<_TokenEditor> createState() => _TokenEditorState();
@@ -781,8 +789,9 @@ class _TokenEditorState extends State<_TokenEditor> {
   void didUpdateWidget(_TokenEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.token != widget.token) {
-      final next =
-          widget.token != null && widget.token! > 0 ? '${widget.token}' : '';
+      final next = widget.token != null && widget.token! > 0
+          ? '${widget.token}'
+          : '';
       if (_controller.text != next) _controller.text = next;
     }
   }
@@ -822,8 +831,10 @@ class _TokenEditorState extends State<_TokenEditor> {
         decoration: InputDecoration(
           isDense: true,
           hintText: '—',
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 6,
+            vertical: 8,
+          ),
           filled: true,
           fillColor: AppColors.inputFill(context),
           border: OutlineInputBorder(

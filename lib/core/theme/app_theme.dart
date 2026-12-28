@@ -115,6 +115,7 @@ class AppTheme {
   static const Color deepPurple400 = Color(0xFF7E57C2);
   static const Color deepPurple600 = Color(0xFF5E35B1);
   static const Color error = Color(0xFFEF5350);
+  static const Color expiryWarning = Color(0xFF8E3B1F);
   static const Color glassMist = Color(0xFFE8F0F5);
   static const Color green = Color(0xFF4CAF50);
   static const Color green100 = Color(0xFFC8E6C9);
@@ -751,6 +752,10 @@ class AppColors {
 
   // On-gradient / on-colored-card text (always light for contrast).
   static Color onAccent(BuildContext context) => AppTheme.white;
+
+  /// Dark brand surface on web and desktop: side menu and bill total.
+  static Color sideMenu(BuildContext context) =>
+      isDark(context) ? AppTheme.darkSurface : brand(context).headerEnd;
 
   // Subtle on-gradient secondary text.
   static Color onAccentMuted(BuildContext context) =>

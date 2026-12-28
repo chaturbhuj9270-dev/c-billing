@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../ui/desktop_canvas.dart';
+
 /// Selectable light-theme brand accents. Dark mode keeps its fixed palette.
 enum AppAccentPalette {
   green,
@@ -121,6 +123,15 @@ class BrandAccent extends ThemeExtension<BrandAccent> {
     container: Color(0xFFDDF1E6),
   );
 
+  /// The same green, calmer, for the large surfaces of web and desktop.
+  static const greenDesktop = BrandAccent(
+    palette: AppAccentPalette.green,
+    primary: Color(0xFF4A6E65),
+    headerStart: Color(0xFF4A6E65),
+    headerEnd: Color(0xFF263C35),
+    container: Color(0xFFE2EFEA),
+  );
+
   /// Spec yellow — Primary `#8A6410`, Header `#8A6A12→#4D3A08`, Container `#F6EBCB`.
   static const yellow = BrandAccent(
     palette: AppAccentPalette.yellow,
@@ -206,7 +217,7 @@ class BrandAccent extends ThemeExtension<BrandAccent> {
   }) {
     switch (palette) {
       case AppAccentPalette.green:
-        return green;
+        return DesktopCanvas.isDesktopPlatform ? greenDesktop : green;
       case AppAccentPalette.yellow:
         return yellow;
       case AppAccentPalette.maroon:

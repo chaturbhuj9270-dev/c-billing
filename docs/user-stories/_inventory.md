@@ -6,8 +6,8 @@
 |---|---|---|---|---|
 | AUTH | `authentication.md` | Partial | Everything except sign-in with email or contact number, sign-up, the server checks at app start and resetting a forgotten password | 2026-12-27 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in and at app start | 2026-12-26 |
-| DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row, how returned goods change sales, returns and profit, and which payments count as collected | 2026-12-28 |
-| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, and replacing products of a bill | 2026-12-28 |
+| DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, and the menu bar and page heading on web and desktop | 2026-12-28 |
+| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, and the wide billing page and invoice figures on web and desktop | 2026-12-28 |
 | CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, and the WhatsApp reminders | 2026-12-28 |
 | SUPP | `supplier.md` | Partial | Everything except adding a purchase to the ledger and the order of the ledger | 2026-12-26 |
 | COMP | `company.md` | Not started | Everything |  |
@@ -24,7 +24,7 @@
 | SHOP | `shop.md` | Partial | Everything except the drug licence number | 2026-12-24 |
 | SYNC | `sync.md` | Partial | Everything except when changes are sent and downloaded while the app is open | 2026-12-25 |
 | PRNT | `printing.md` | Partial | Everything except the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs | 2026-12-28 |
-| CORE | `core.md` | Partial | Everything except the Theme drawer, the phone notifications and capital letters while typing | 2026-12-26 |
+| CORE | `core.md` | Partial | Everything except the Theme drawer, the phone notifications, capital letters while typing and the side drawers on web and desktop | 2026-12-28 |
 | ADMN | `admin-and-website.md` | Not started | Everything |  |
 
 ## AUTH
@@ -226,6 +226,18 @@
 | INV-BILL-121 | Validation | Returned quantity counted and limited in the sold unit | `lib/features/billing/domain/utils/return_line_quantity.dart` | US-BILL-038 |
 | INV-BILL-122 | Form field | Choice of pack or loose pieces for a returned line | `lib/features/billing/presentation/pages/return_bill_page.dart` | US-BILL-038 |
 | INV-BILL-123 | Business rule | Own key for each line of a bill | `lib/features/billing/offline/entities/bill_entity.dart` | US-BILL-038 |
+| INV-BILL-124 | Screen | Wide billing page (web and desktop) | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-039 |
+| INV-BILL-125 | Calculation | Items as pieces in the Bill summary | `lib/features/billing/presentation/widgets/bill_items_desktop_table.dart` | US-BILL-039 |
+| INV-BILL-126 | Empty state | Scan the first item | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-039 |
+| INV-BILL-127 | Search | One box for barcode, code and name | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-040 |
+| INV-BILL-128 | Focus rule | Cursor in the box when Billing opens | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-040 |
+| INV-BILL-129 | Business rule | Add Items opened with the typed text | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-040 |
+| INV-BILL-130 | Form field | Quantity and price in the table | `lib/features/billing/presentation/widgets/bill_items_desktop_table.dart` | US-BILL-041 |
+| INV-BILL-131 | Business rule | Batch, expiry and inner unit stay on an edited line | `lib/features/billing/presentation/widgets/bill_items_desktop_table.dart` | US-BILL-041 |
+| INV-BILL-132 | Business rule | Colour for an expiry date within 90 days | `lib/features/billing/presentation/widgets/bill_items_desktop_table.dart` | US-BILL-041 |
+| INV-BILL-133 | Button | Remove all items | `lib/features/billing/presentation/widgets/bill_items_desktop_table.dart` | US-BILL-041 |
+| INV-BILL-134 | Calculation | Cash received and change to return | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-042 |
+| INV-BILL-135 | Screen | Bar with the figures of the invoices | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-043 |
 
 ## PRNT
 
@@ -299,6 +311,8 @@
 | INV-CORE-028 | Business rule | Units after a number stay small | `lib/core/utils/app_text_case.dart` | US-CORE-010 |
 | INV-CORE-029 | Empty state | Description and notes fields without a sample text | `lib/features/billing/presentation/pages/billing_page.dart` | US-CORE-011 |
 | INV-CORE-030 | Business rule | Only the typed word changes, a corrected first letter stays | `lib/core/utils/app_text_case.dart` | US-CORE-010 |
+| INV-CORE-031 | Dialog | Side drawer at the right edge (web and desktop) | `lib/common_widgets/glass_bottom_sheet.dart` | US-CORE-012 |
+| INV-CORE-032 | Business rule | One X in a drawer | `lib/common_widgets/desktop_drawer_scope.dart` | US-CORE-012 |
 
 ## PURC
 
@@ -306,7 +320,7 @@
 |---|---|---|---|---|
 | INV-PURC-001 | Export | Purchase report PDF | `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` | US-PURC-001 |
 | INV-PURC-002 | Menu | Three-dot menu: Download (Purchase tab) | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-PURC-001 |
-| INV-PURC-003 | Menu | Side menu: Download (web and desktop) | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-PURC-001 |
+| INV-PURC-003 | Button | Page heading: Download (web and desktop) | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-PURC-001 |
 | INV-PURC-004 | Button | Document icon in the expanded purchase view | `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` | US-PURC-001 |
 | INV-PURC-005 | Empty state | No purchases for the report | `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` | US-PURC-001 |
 | INV-PURC-006 | Button | Download arrow in the filter bar (removed 2026-12-23) | `lib/features/inventory_management/presentation/widgets/purchase_filter_widget.dart` | US-PURC-002 |
@@ -453,6 +467,11 @@
 | INV-DASH-003 | Calculation | Returns, net sales and profit of bills | `lib/features/dashboard/data/datasources/dashboard_local_datasource.dart` | US-DASH-002 |
 | INV-DASH-004 | Calculation | Sales and profit in the sales chart | `lib/features/dashboard/presentation/widgets/sales_analysis_chart.dart` | US-DASH-002 |
 | INV-DASH-005 | Calculation | Total Collected without return credit | `lib/features/dashboard/data/datasources/dashboard_local_datasource.dart` | US-DASH-003 |
+| INV-DASH-006 | Menu | Menu bar with Sales, Inventory, Purchasing and Business (web and desktop) | `lib/features/dashboard/presentation/widgets/web_side_menu.dart` | US-DASH-004 |
+| INV-DASH-007 | Button | Collapse and expand the menu bar, only in a window at least 1100 wide | `lib/features/dashboard/presentation/widgets/web_side_menu.dart` | US-DASH-004 |
+| INV-DASH-008 | Button | Account tile that opens the side menu | `lib/features/dashboard/presentation/widgets/web_side_menu.dart` | US-DASH-004 |
+| INV-DASH-009 | Button | Page heading: Download, Settings and Report Settings | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-DASH-005 |
+| INV-DASH-010 | Button | Page heading: Bill report, Barcode and settings of Invoices and Products | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-DASH-005 |
 
 ## REPT
 

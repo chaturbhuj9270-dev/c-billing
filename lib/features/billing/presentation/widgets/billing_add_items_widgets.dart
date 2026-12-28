@@ -54,6 +54,9 @@ class AddItemsBottomSheet extends StatefulWidget {
   /// Bills per product name, for best sellers first. Empty keeps A–Z.
   final Map<String, int> billCounts;
 
+  /// Text already typed on the billing page.
+  final String initialSearch;
+
   const AddItemsBottomSheet({
     super.key,
     required this.products,
@@ -66,6 +69,7 @@ class AddItemsBottomSheet extends StatefulWidget {
     required this.localizations,
     this.isPharmacy = false,
     this.billCounts = const {},
+    this.initialSearch = '',
   });
 
   @override
@@ -82,6 +86,10 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
   void initState() {
     super.initState();
     _buildGroupedProducts();
+    if (widget.initialSearch.isNotEmpty) {
+      _searchController.text = widget.initialSearch;
+      _filterProducts(widget.initialSearch);
+    }
   }
 
   // Build grouped products: group by product name (lowercase), aggregate all batches

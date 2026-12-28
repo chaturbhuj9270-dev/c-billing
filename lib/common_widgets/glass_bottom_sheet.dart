@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
 import '../core/ui/desktop_canvas.dart';
+import 'desktop_drawer_scope.dart';
 import 'glass_bevel_frame.dart';
 
 // Side drawers fill the panel. Phone sheets keep their shorter height.
@@ -322,7 +323,7 @@ Future<T?> showAppBottomSheet<T>({
   );
 }
 
-// Floating panel on the right. The page behind stays visible and dimmed.
+// Panel docked to the right edge. The page behind stays visible and dimmed.
 Future<T?> _showDesktopSideDrawer<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -330,92 +331,85 @@ Future<T?> _showDesktopSideDrawer<T>({
   required bool useRootNavigator,
   bool wide = false,
 }) {
+  final headers = ValueNotifier<int>(0);
   return showGeneralDialog<T>(
     context: context,
     useRootNavigator: useRootNavigator,
     barrierDismissible: isDismissible,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: AppTheme.transparent,
-    transitionDuration: const Duration(milliseconds: 260),
+    barrierColor: AppTheme.black.withValues(
+      alpha: AppColors.isDark(context) ? 0.56 : 0.32,
+    ),
+    transitionDuration: const Duration(milliseconds: 220),
     pageBuilder: (dialogContext, animation, secondaryAnimation) {
       final media = MediaQuery.of(dialogContext);
       final fraction = wide ? 0.5 : 0.34;
-      final minWidth = wide ? 520.0 : 360.0;
-      final maxWidth = wide ? 760.0 : 440.0;
+      final minWidth = wide ? 520.0 : 380.0;
+      final maxWidth = wide ? 760.0 : 460.0;
       final panelWidth = (media.size.width * fraction).clamp(minWidth, maxWidth);
       final width = panelWidth > media.size.width - 24
           ? media.size.width - 24
           : panelWidth;
       final height =
-          media.size.height -
-          media.padding.vertical -
-          media.viewInsets.bottom -
-          24;
-      final isDark = AppColors.isDark(dialogContext);
-      final green = AppColors.actionBright(dialogContext);
+          media.size.height - media.padding.vertical - media.viewInsets.bottom;
+      const radius = BorderRadius.horizontal(left: Radius.circular(20));
       return Padding(
         padding: EdgeInsets.only(
-          top: media.padding.top + 12,
-          right: 12,
-          bottom: media.padding.bottom + media.viewInsets.bottom + 16,
+          top: media.padding.top,
+          bottom: media.padding.bottom + media.viewInsets.bottom,
         ),
         child: Align(
           alignment: Alignment.centerRight,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: radius,
               boxShadow: [
                 BoxShadow(
-                  color: green.withValues(alpha: isDark ? 0.2 : 0.12),
-                  blurRadius: 18,
-                  offset: const Offset(-4, 4),
-                ),
-                BoxShadow(
-                  color: AppTheme.black.withValues(alpha: isDark ? 0.35 : 0.1),
-                  blurRadius: 20,
-                  offset: const Offset(-6, 8),
+                  color: AppTheme.black.withValues(alpha: 0.18),
+                  blurRadius: 32,
+                  offset: const Offset(-8, 0),
                 ),
               ],
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                child: CustomPaint(
-                  foregroundPainter: GlassBevelBorderPainter(
-                    isDark: isDark,
-                    themeColor: green,
-                    radius: 20,
-                    strokeWidth: 1.5,
-                  ),
-                  child: Material(
-                    color: AppColors.card(dialogContext).withValues(
-                      alpha: isDark ? 0.92 : 0.96,
-                    ),
-                    child: SizedBox(
-                      width: width,
-                      height: height < 240 ? 240 : height,
-                      child: Column(
-                        children: [
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: IconButton(
-                              onPressed: isDismissible
-                                  ? () =>
-                                      Navigator.of(dialogContext).maybePop()
-                                  : null,
-                              tooltip: 'Close',
-                              icon: Icon(
-                                Icons.close_rounded,
-                                size: 20,
-                                color: AppColors.secondaryText(dialogContext),
+            child: Material(
+              color: AppColors.card(dialogContext),
+              borderRadius: radius,
+              clipBehavior: Clip.antiAlias,
+              child: SizedBox(
+                width: width,
+                height: height < 240 ? 240 : height,
+                child: DesktopDrawerScope(
+                  headers: headers,
+                  child: Column(
+                    children: [
+                      ValueListenableBuilder<int>(
+                        valueListenable: headers,
+                        builder: (context, count, _) => count > 0
+                            ? const SizedBox.shrink()
+                            : Padding(
+                                padding: const EdgeInsets.all(8),
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: IconButton(
+                                    onPressed: isDismissible
+                                        ? () => Navigator.of(
+                                            dialogContext,
+                                          ).maybePop()
+                                        : null,
+                                    tooltip: MaterialLocalizations.of(
+                                      context,
+                                    ).closeButtonTooltip,
+                                    icon: Icon(
+                                      Icons.close_rounded,
+                                      size: 20,
+                                      color: AppColors.secondaryText(context),
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
-                          ),
-                          Expanded(child: builder(dialogContext)),
-                        ],
                       ),
-                    ),
+                      Expanded(child: builder(dialogContext)),
+                    ],
                   ),
                 ),
               ),

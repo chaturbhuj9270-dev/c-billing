@@ -1,6 +1,6 @@
 # Dashboard (DASH)
 
-Coverage: partial. Only the "Upcoming orders" row, how returned goods change sales, returns and profit, and which payments count as collected are described here. The rest of the dashboard, navigation, the side menu and the profile are not written yet.
+Coverage: partial. Only the "Upcoming orders" row, how returned goods change sales, returns and profit, which payments count as collected, and the menu bar and page heading on web and desktop are described here. The rest of the dashboard, the bottom bar, the pages of the side menu and the profile are not written yet.
 
 ### US-DASH-001: See the upcoming orders
 Status: Implemented
@@ -70,3 +70,54 @@ Business rules:
 Source: `lib/features/dashboard/data/datasources/dashboard_local_datasource.dart` (`DashboardLocalDataSource._getCollectedAmountForPeriod`), `lib/features/billing/domain/utils/bill_replacement.dart` (`BillReplacement.isCreditRow`)
 
 Inventory IDs: INV-DASH-005
+
+### US-DASH-004: Move through the app with the menu bar on web and desktop
+Status: Implemented
+
+As a shop owner or employee on web, Windows or macOS, I want one menu bar with all sections, so that I reach every part of the app from any page.
+
+Acceptance criteria:
+- Success: Given I am signed in, when the app opens, then a dark menu bar on the left shows Dashboard and below it the groups Sales (Billing, Invoices, Quotations, Orders, Customers), Inventory (Products, Stock, Barcode), Purchasing (Purchase, Purchase Return, Suppliers, Companies) and Business (Expenses, Business reports, My GST, Employees). When I tap a row, that section opens and its row is highlighted.
+- Success (collapse): Given a window at least 1100 wide, when I tap the menu button next to the app name, then only the icons stay, lines separate the groups, and the name of a section appears when I point at its icon. When I tap the button again, the names come back.
+- Success (account): Given the tile with my name and "Account & Settings" at the bottom, when I tap it, then the side menu with profile, shop details, language, theme and logout slides in from the left.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: Given my account has no name, then the tile shows the part of my email before the @, or "Profile" if there is no email.
+- Permissions: Given I am an employee, when I look at the menu bar, then only the sections I may use are shown, and a group without any of them is left out. Employees is shown only to the shop owner.
+
+Business rules:
+- In a window narrower than 1100 the menu bar always shows only icons, and the menu button is not shown.
+- The collapsed state is not saved. It is expanded again after the app is restarted.
+- The names of the groups and rows follow the app language, and so do the tooltips of the menu button, "Collapse Menu" and "Expand Menu".
+- Tablets, and Linux, keep the earlier side bar in a window at least 800 wide: the five main sections, "Collapse" (from 900) and "Menu". Phones keep the bar at the bottom.
+
+Source: `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_buildWebSideMenu`, `_buildDesktopSideNav`, `_openFlyoutMenu`), `lib/features/dashboard/presentation/widgets/web_side_menu.dart` (`WebSideMenu`), `lib/features/dashboard/presentation/pages/flyout_menu.dart` (`FlyoutMenu`), `lib/core/access/access_control_service.dart` (`AccessControlService.canAccessShellIndex`), `lib/core/ui/desktop_canvas.dart` (`DesktopCanvas.isDesktopPlatform`)
+
+Inventory IDs: INV-DASH-006, INV-DASH-007, INV-DASH-008
+
+### US-DASH-005: Use the tools of a section from the page heading on web and desktop
+Status: Implemented
+
+As a shop owner or employee on web, Windows or macOS, I want the download, reports and settings of the open section in its heading, so that I find them next to the page they belong to.
+
+Acceptance criteria:
+- Success (download): Given Billing, Stock or Purchase is open, when I tap the Download icon, then Billing opens the Invoices section, Stock creates the stock report, and Purchase creates the purchase report (US-PURC-001).
+- Success (settings): Given Billing or Purchase is open, when I tap the Settings icon, then the bill or purchase settings open in a side drawer (US-CORE-012).
+- Success (report settings): Given Billing, Stock or Purchase is open, when I tap the Report Settings icon, then the settings for the columns of that report open in a side drawer.
+- Success (invoices): Given Invoices is open, when I tap Bill report or Report Settings in the heading, then the Bill Report of the list is created, or the settings for its columns open in a side drawer.
+- Success (products): Given Products is open, when I tap Barcode or Settings in the heading, then the barcode labels or the product settings open in a side drawer.
+- Validation: None in code.
+- Errors: Same as the page or report that opens.
+- Empty states: Given a section other than these five, then no such icons are shown.
+- Permissions: Same as the section.
+
+Business rules:
+- The icons have their name as a tooltip, in the app language.
+- The main button of the section, such as "Add Purchase", stands to the right of the icons.
+- Every section has a heading with its title, and most have a short text below it. The heading is hidden while another page is open on top of the section.
+- In a window at least 980 wide, Billing draws its own heading, "New bill", with the same icons (US-BILL-039).
+- A medical shop also has the button "Schedule H1 register" above the list of invoices.
+
+Source: `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_buildWebScreenTitle`, `_webPageTools`, `_webHeaderAction`), `lib/common_widgets/web_page_heading.dart` (`WebPageHeading`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`BillsScreenActions.report`)
+
+Inventory IDs: INV-DASH-009, INV-DASH-010

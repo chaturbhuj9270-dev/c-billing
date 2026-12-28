@@ -28,6 +28,7 @@ class AppPillButton extends StatelessWidget {
     final isDark = AppColors.isDark(context);
     final action = AppColors.action(context);
     final enabled = onPressed != null && !loading;
+    if (DesktopCanvas.isDesktopPlatform) return _desktopButton(action, enabled);
     final pill = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
@@ -107,6 +108,37 @@ class AppPillButton extends StatelessWidget {
     if (!expanded) return pill;
     return SizedBox(width: double.infinity, child: pill);
   }
+
+  /// Desktop / web: a flat button with hover and keyboard focus.
+  Widget _desktopButton(Color action, bool enabled) => SizedBox(
+    width: expanded ? double.infinity : null,
+    child: FilledButton.icon(
+      onPressed: enabled ? onPressed : null,
+      style: FilledButton.styleFrom(
+        backgroundColor: action,
+        foregroundColor: AppTheme.white,
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const AppTextStyle(
+          fontFamily: 'Poppins',
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      icon: loading
+          ? const SizedBox.square(
+              dimension: 16,
+              child: CircularProgressIndicator(strokeWidth: 2.2),
+            )
+          : Icon(icon, size: 18),
+      label: Text(
+        loading ? 'Please wait…' : label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    ),
+  );
 
   /// Expanded pills sit in tight [Expanded] rows — shrink label instead of
   /// overflowing. Intrinsic (non-expanded) pills keep full-width text.

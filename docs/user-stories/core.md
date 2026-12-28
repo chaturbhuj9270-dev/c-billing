@@ -1,6 +1,6 @@
 # Shared parts of the app (CORE)
 
-Coverage: partial. Only the Theme drawer (font, light or dark mode and accent colour), the phone notifications (order reminders and low stock alerts) and the capital letters while typing are described here. Language, app start, shared dialogs and fields, and the native platform code are not written yet.
+Coverage: partial. Only the Theme drawer (font, light or dark mode and accent colour), the phone notifications (order reminders and low stock alerts), the capital letters while typing and the side drawers on web and desktop are described here. Language, app start, shared dialogs and fields, and the native platform code are not written yet.
 
 ### US-CORE-001: Choose the app font
 Status: Implemented
@@ -70,6 +70,7 @@ Acceptance criteria:
 Business rules:
 - Colours: Green (default), Yellow, Maroon, Violet, Purple, Pink, Orange and Custom.
 - The colours are hidden when dark is chosen, or when System is chosen and the device is dark.
+- On web, Windows and macOS, Green is a calmer green than on phones, tablets and Linux. The other colours are the same everywhere.
 - The choice is saved on the device only.
 - The names of the colours, the window for an own colour and "Theme set to" are always in English (see Q-018).
 
@@ -278,3 +279,27 @@ Business rules:
 Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_AddServiceChargePageState`), `lib/features/event_order/presentation/pages/event_order_screen.dart` (`_AddEventServiceChargePageState`), `lib/features/quotation/presentation/pages/quotation_screen.dart` (`_QuotationScreenState._addServiceCharge`), `lib/features/expense/presentation/pages/expenses_page.dart` (`_AddExpenseSheetState`), `lib/features/customer/presentation/pages/customer_details_page.dart` (`ReceivePaymentSheet`), `lib/features/inventory_management/presentation/pages/purchase_page.dart` (`_PurchasePageState`), `lib/features/supplier/presentation/pages/supplier_transactions_page.dart` (`_SupplierTransactionsPageState`)
 
 Inventory IDs: INV-CORE-029
+
+### US-CORE-012: Use side drawers on web and desktop
+Status: Implemented
+
+As a shop owner or employee on web, Windows or macOS, I want forms and settings to open in a panel at the side, so that I still see the page I came from.
+
+Acceptance criteria:
+- Success: Given I open a form, a settings page or another page that slides in, when it opens, then it is a panel at the right edge over the full height, and the page behind it is dimmed.
+- Success (close): Given an open drawer, when I tap its X, then it closes and the page behind can be used again. A page with its own heading has the X there, in place of the back arrow, and it does the same as the back arrow did.
+- Success (keyboard and mouse): Given a drawer that may be dismissed, when I press Escape or click the dimmed page, then it closes too.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: None in code.
+- Permissions: Same as the page that opened the drawer.
+
+Business rules:
+- A page takes 50% of the window, at least 520 and at most 760. A form or sheet takes 34%, at least 380 and at most 460. A drawer is never wider than the window minus 24.
+- A drawer shows one X. The drawer hides its own while a heading inside it has one.
+- Changed bill settings reach the page behind with every way of closing.
+- Phones and tablets, and Linux, keep the bottom sheets and full pages with a back arrow.
+
+Source: `lib/common_widgets/glass_bottom_sheet.dart` (`_showDesktopSideDrawer`, `showAppPage`), `lib/common_widgets/desktop_drawer_scope.dart` (`DesktopDrawerScope`, `DesktopDrawerHeader`), `lib/common_widgets/app_top_bar.dart` (`AppTopBar._buildDesktopBar`), `lib/common_widgets/app_form_sheet.dart` (`AppFormSheetHeader`), `lib/features/billing/presentation/pages/bill_settings_page.dart`
+
+Inventory IDs: INV-CORE-031, INV-CORE-032

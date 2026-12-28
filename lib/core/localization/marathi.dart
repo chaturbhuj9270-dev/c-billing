@@ -2620,4 +2620,40 @@ class MarathiLocalization {
   static const String passwordStrong = 'मजबूत पासवर्ड';
 
   static const String openingYourShop = 'तुमचे दुकान उघडत आहे…';
+
+  // Desktop / web shell.
+  static const String navPurchasing = 'खरेदी विभाग';
+  static const String navBusiness = 'व्यवसाय';
+  static const String newBillTitle = 'नवीन बिल';
+  static const String billSearchHint =
+      'बारकोड स्कॅन करा, किंवा उत्पादनाचे नाव किंवा कोड लिहा';
+  static const String scanBarcodeAction = 'बारकोड स्कॅन करा';
+  static const String addItemAction = 'आयटम जोडा';
+  static const String clearItemsAction = 'सर्व आयटम काढा';
+  static const String scanFirstItem = 'पहिला आयटम स्कॅन करा';
+  static const String scannerReady =
+      'स्कॅनर तयार आहे. तुम्ही उत्पादनाचे नाव किंवा कोड लिहून Enter देखील दाबू शकता.';
+  static const String scannerClickFirst =
+      'वरच्या बॉक्सवर क्लिक करा, नंतर स्कॅन करा किंवा उत्पादनाचे नाव किंवा कोड लिहून Enter दाबा.';
+  static const String findExistingCustomer = 'विद्यमान ग्राहक शोधा';
+  static const String nameOrPhoneHint = 'नाव किंवा फोन';
+  static const String requiredLabel = 'आवश्यक';
+  static const String prescriptionTitle = 'प्रिस्क्रिप्शन';
+  static const String billSummaryTitle = 'बिल सारांश';
+  static const String serviceChargeAction = 'सेवा शुल्क';
+  static const String cashReceivedLabel = 'मिळालेली रोख';
+  static const String changeToReturn = 'परत द्यायचे पैसे';
+  static const String cashStillDue = 'अजून घ्यायचे';
+  static const String addItemToPrint = 'बिल प्रिंट करण्यासाठी आयटम जोडा';
+  static const String printBillAction = 'बिल प्रिंट करा';
+  static const String showPaymentQr = 'पेमेंट QR दाखवा';
+  static const String billReportAction = 'बिल अहवाल';
+  static const String collapseMenu = 'मेनू लहान करा';
+  static const String expandMenu = 'मेनू मोठा करा';
+  static const String accountMenu = 'खाते आणि सेटिंग्ज';
+  static const String employees = 'कर्मचारी';
+  static const String manageStaffAccess = 'कर्मचारी आणि त्यांच्या परवानग्या सांभाळा';
+  static const String addExpense = 'खर्च जोडा';
+  static const String addEmployee = 'कर्मचारी जोडा';
+  static const String reportsForEveryModule = 'प्रत्येक मॉड्यूलसाठी PDF आणि Excel';
 }

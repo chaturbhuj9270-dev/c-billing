@@ -2611,4 +2611,40 @@ class EnglishLocalization {
   static const String passwordStrong = 'Strong password';
 
   static const String openingYourShop = 'Opening your shop…';
+
+  // Desktop / web shell.
+  static const String navPurchasing = 'Purchasing';
+  static const String navBusiness = 'Business';
+  static const String newBillTitle = 'New bill';
+  static const String billSearchHint =
+      'Scan barcode, or type a product name or code';
+  static const String scanBarcodeAction = 'Scan barcode';
+  static const String addItemAction = 'Add item';
+  static const String clearItemsAction = 'Remove all items';
+  static const String scanFirstItem = 'Scan the first item';
+  static const String scannerReady =
+      'The scanner is ready. You can also type a product name or code and press Enter.';
+  static const String scannerClickFirst =
+      'Click the box above, then scan or type a product name or code and press Enter.';
+  static const String findExistingCustomer = 'Find existing customer';
+  static const String nameOrPhoneHint = 'Name or phone';
+  static const String requiredLabel = 'Required';
+  static const String prescriptionTitle = 'Prescription';
+  static const String billSummaryTitle = 'Bill summary';
+  static const String serviceChargeAction = 'Service charge';
+  static const String cashReceivedLabel = 'Cash received';
+  static const String changeToReturn = 'Change to return';
+  static const String cashStillDue = 'Still to receive';
+  static const String addItemToPrint = 'Add an item to print the bill';
+  static const String printBillAction = 'Print bill';
+  static const String showPaymentQr = 'Show payment QR';
+  static const String billReportAction = 'Bill report';
+  static const String collapseMenu = 'Collapse Menu';
+  static const String expandMenu = 'Expand Menu';
+  static const String accountMenu = 'Account & Settings';
+  static const String employees = 'Employees';
+  static const String manageStaffAccess = 'Manage Staff And Their Access';
+  static const String addExpense = 'Add Expense';
+  static const String addEmployee = 'Add Employee';
+  static const String reportsForEveryModule = 'PDF And Excel For Every Module';
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
 import '../core/ui/desktop_canvas.dart';
+import 'desktop_drawer_scope.dart';
 import 'glass_bevel_frame.dart';
 
 // Top bar used on the availability tab and every other screen.
@@ -213,20 +214,27 @@ class AppTopBar extends StatelessWidget {
   Widget _buildDesktopBar(BuildContext context) {
     final canPop = Navigator.maybeOf(context)?.canPop() ?? false;
     final shouldShowBack = showBack && (onBack != null || canPop);
+    // A side drawer is closed with one X on the right instead of a back arrow.
+    final closesDrawer =
+        shouldShowBack &&
+        leading == null &&
+        DesktopDrawerScope.maybeOf(context) != null;
     final leadingWidget = leading ??
-        (shouldShowBack
+        (shouldShowBack && !closesDrawer
             ? AppTopBar.action(
                 icon: Icons.arrow_back_rounded,
                 onTap: onBack ?? () => Navigator.maybePop(context),
               )
             : null);
 
-    if (leadingWidget == null && actions.isEmpty && title.trim().isEmpty) {
+    if (!closesDrawer && leadingWidget == null && actions.isEmpty && title.trim().isEmpty) {
       return const SizedBox.shrink();
     }
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+    final bar = Padding(
+      padding: closesDrawer
+          ? const EdgeInsets.fromLTRB(20, 14, 16, 14)
+          : const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Row(
         children: [
           if (leadingWidget != null) ...[
@@ -275,7 +283,27 @@ class AppTopBar extends StatelessWidget {
             if (i > 0) const SizedBox(width: 8),
             actions[i],
           ],
+          if (closesDrawer) ...[
+            const SizedBox(width: 8),
+            Tooltip(
+              message: MaterialLocalizations.of(context).closeButtonTooltip,
+              child: AppTopBar.action(
+                icon: Icons.close_rounded,
+                onTap: onBack ?? () => Navigator.maybePop(context),
+              ),
+            ),
+          ],
         ],
+      ),
+    );
+    if (!closesDrawer) return bar;
+    return DesktopDrawerHeader(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.card(context),
+          border: Border(bottom: BorderSide(color: AppColors.border(context))),
+        ),
+        child: bar,
       ),
     );
   }

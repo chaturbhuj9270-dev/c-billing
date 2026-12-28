@@ -35,6 +35,7 @@ import 'package:c_billing/common_widgets/app_tab_bar.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/common_widgets/desktop_drawer_scope.dart';
 
 class BarcodeGeneratorPage extends StatefulWidget {
   final bool isEmbedded;
@@ -3013,13 +3014,15 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                       ],
                     ),
                   ),
-                  IconButton(
+                  DesktopDrawerHeader(
+                  child: IconButton(
                     onPressed: () => Navigator.pop(context),
                     icon: Icon(Icons.close_rounded),
                     style: IconButton.styleFrom(
                       backgroundColor: AppColors.chipFill(context),
                     ),
                   ),
+                ),
                 ],
               ),
             ),

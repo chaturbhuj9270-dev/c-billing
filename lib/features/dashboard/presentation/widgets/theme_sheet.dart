@@ -6,6 +6,7 @@ import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/services/theme_service.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
+import 'package:c_billing/common_widgets/desktop_drawer_scope.dart';
 
 typedef ThemeApply =
     Future<void> Function(
@@ -243,7 +244,8 @@ class _ThemeSheetState extends State<ThemeSheet> {
                     ),
                   ),
                 ),
-                IconButton(
+                DesktopDrawerHeader(
+                  child: IconButton(
                   tooltip: locs.close,
                   onPressed: () => Navigator.of(context).pop(),
                   style: IconButton.styleFrom(
@@ -255,6 +257,7 @@ class _ThemeSheetState extends State<ThemeSheet> {
                     size: 20,
                     color: AppColors.primaryText(context),
                   ),
+                ),
                 ),
               ],
             ),

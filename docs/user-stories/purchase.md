@@ -10,7 +10,7 @@ As a shop owner or employee with purchase access, I want to open the purchases I
 Acceptance criteria:
 - Success: Given the Purchase tab on a phone or tablet, when I tap the three-dot menu and then Download, then "Generating PDF report..." appears and a preview of the PDF opens.
 - Success (full screen): Given the expanded purchase view, when I tap the document icon in its header, then the same report opens.
-- Success (web and desktop): Given the Purchase page, when I tap Download in the side menu, then the same report opens.
+- Success (web and desktop): Given the Purchase page, when I tap the Download icon in the page heading, then the same report opens.
 - Validation: Given a report is already being created, when I ask for it again, then the second request is ignored.
 - Errors: Given the report cannot be created, when I ask for it, then the error is shown; if it has no text, "Failed to generate report" is shown.
 - Empty states: Given no purchase matches the current filters, when I ask for the report, then "No purchase data to generate report" appears and no file is created.

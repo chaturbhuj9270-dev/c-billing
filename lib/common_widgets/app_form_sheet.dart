@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
 import '../core/ui/desktop_canvas.dart';
+import 'desktop_drawer_scope.dart';
 import 'glass_bottom_sheet.dart';
 
 /// Header color for form drawers (matches purchase Add Product sheet).
@@ -36,19 +37,23 @@ class AppFormSheetHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final inDrawer = DesktopDrawerScope.maybeOf(context) != null;
     final closeVisible =
-        showClose && !DesktopCanvas.isDesktopPlatform;
+        showClose && (inDrawer || !DesktopCanvas.isDesktopPlatform);
     final headerGreen = appFormSheetHeaderColor(context);
     final compact = icon == null;
 
-    return Container(
+    final header = Container(
       width: double.infinity,
       padding: compact
           ? const EdgeInsets.fromLTRB(18, 10, 10, 10)
           : const EdgeInsets.fromLTRB(18, 14, 12, 18),
       decoration: BoxDecoration(
         color: headerGreen,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        // The side drawer already clips its own corners.
+        borderRadius: inDrawer
+            ? null
+            : const BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: SafeArea(
         bottom: false,
@@ -119,6 +124,9 @@ class AppFormSheetHeader extends StatelessWidget {
         ),
       ),
     );
+    return inDrawer && closeVisible
+        ? DesktopDrawerHeader(child: header)
+        : header;
   }
 }
 

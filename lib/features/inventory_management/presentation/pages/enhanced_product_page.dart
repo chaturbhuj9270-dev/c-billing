@@ -45,6 +45,7 @@ import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
+import 'package:c_billing/common_widgets/desktop_drawer_scope.dart';
 
 // Lets the desktop shell header open the add-product sheet.
 class ProductScreenActions {
@@ -339,28 +340,6 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
       body: Column(
         children: [
           if (!widget.isEmbedded) _buildAppBar(),
-          if (widget.isEmbedded)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 16, 4),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  AppTopBar.action(
-                    icon: Icons.barcode_reader,
-                    onTap: () {
-                      showAppPage(context, BarcodeGeneratorPage());
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                  AppTopBar.action(
-                    icon: Icons.settings_outlined,
-                    onTap: () {
-                      showAppPage(context, const ProductSettingsPage());
-                    },
-                  ),
-                ],
-              ),
-            ),
           Expanded(
             child: SafeArea(
               top: widget.isEmbedded,
@@ -1056,10 +1035,12 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                       ),
                     ),
                     // Close button
-                    IconButton(
+                    DesktopDrawerHeader(
+                  child: IconButton(
                       onPressed: () => Navigator.pop(context),
                       icon: Icon(Icons.close_rounded, color: AppColors.mutedText(context)),
                     ),
+                ),
                   ],
                 ),
               ),
