@@ -6,9 +6,9 @@
 |---|---|---|---|---|
 | AUTH | `authentication.md` | Partial | Everything except sign-in with email or contact number, sign-up, the server checks at app start and resetting a forgotten password | 2026-12-27 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in and at app start | 2026-12-26 |
-| DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row | 2026-12-24 |
-| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), and how returned and deleted bills change the ledger | 2026-12-26 |
-| CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, and the WhatsApp reminders | 2026-12-26 |
+| DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row, how returned goods change sales, returns and profit, and which payments count as collected | 2026-12-28 |
+| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, and replacing products of a bill | 2026-12-28 |
+| CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, and the WhatsApp reminders | 2026-12-28 |
 | SUPP | `supplier.md` | Partial | Everything except adding a purchase to the ledger and the order of the ledger | 2026-12-26 |
 | COMP | `company.md` | Not started | Everything |  |
 | PROD | `product.md` | Partial | Everything except setting nested units on a product and the unit price on a barcode label | 2026-12-24 |
@@ -215,6 +215,17 @@
 | INV-BILL-110 | Business rule | Bill matched with the ledger before a return | `lib/features/billing/presentation/pages/return_bill_page.dart` | US-BILL-034 |
 | INV-BILL-111 | Sync behaviour | Downloaded returned bill is not due again | `lib/features/billing/offline/entities/bill_entity.dart` | US-BILL-034 |
 | INV-BILL-112 | Business rule | Deleting a bill removes only its own ledger entries | `lib/features/billing/offline/controllers/bill_offline_controller.dart` | US-BILL-035 |
+| INV-BILL-113 | Calculation | Value of returned products and service charges | `lib/features/billing/domain/sale_return_math.dart` | US-BILL-034 |
+| INV-BILL-114 | Button | Replace Products in the bill details | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-036 |
+| INV-BILL-115 | Screen | Return page for replacing, with Choose New Products | `lib/features/billing/presentation/pages/return_bill_page.dart` | US-BILL-036 |
+| INV-BILL-116 | Screen | Billing page for the new products, with summary card | `lib/features/billing/presentation/widgets/bill_replacement_summary.dart` | US-BILL-036 |
+| INV-BILL-117 | Calculation | Credit, amount to receive and amount to pay back | `lib/features/billing/domain/utils/bill_replacement.dart` | US-BILL-036 |
+| INV-BILL-118 | Validation | Old bill checked again before saving | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-036 |
+| INV-BILL-119 | Dialog | Question before paying back or settling nothing | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-036 |
+| INV-BILL-120 | Error state | Return saved but new bill not saved | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-037 |
+| INV-BILL-121 | Validation | Returned quantity counted and limited in the sold unit | `lib/features/billing/domain/utils/return_line_quantity.dart` | US-BILL-038 |
+| INV-BILL-122 | Form field | Choice of pack or loose pieces for a returned line | `lib/features/billing/presentation/pages/return_bill_page.dart` | US-BILL-038 |
+| INV-BILL-123 | Business rule | Own key for each line of a bill | `lib/features/billing/offline/entities/bill_entity.dart` | US-BILL-038 |
 
 ## PRNT
 
@@ -419,6 +430,7 @@
 | INV-CUST-028 | Business rule | Pause when Meta charges marketing prices | `functions/whatsapp.js` | US-CUST-008 |
 | INV-CUST-029 | Business rule | Ledger entry finds its bill by total and moment | `lib/features/customer/offline/utils/bill_ledger_links.dart` | US-CUST-009 |
 | INV-CUST-030 | Calculation | Paid and pending of bills rebuilt from the ledger | `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` | US-CUST-002 |
+| INV-CUST-031 | Calculation | Received total of a customer without return credit | `lib/features/customer/presentation/pages/customer_transactions_page.dart` | US-CUST-010 |
 
 ## SUPP
 
@@ -434,6 +446,9 @@
 |---|---|---|---|---|
 | INV-DASH-001 | Button | Upcoming orders row with number | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-DASH-001 |
 | INV-DASH-002 | Business rule | Which orders count as upcoming | `lib/features/event_order/offline/controllers/event_order_offline_controller.dart` | US-DASH-001 |
+| INV-DASH-003 | Calculation | Returns, net sales and profit of bills | `lib/features/dashboard/data/datasources/dashboard_local_datasource.dart` | US-DASH-002 |
+| INV-DASH-004 | Calculation | Sales and profit in the sales chart | `lib/features/dashboard/presentation/widgets/sales_analysis_chart.dart` | US-DASH-002 |
+| INV-DASH-005 | Calculation | Total Collected without return credit | `lib/features/dashboard/data/datasources/dashboard_local_datasource.dart` | US-DASH-003 |
 
 ## REPT
 

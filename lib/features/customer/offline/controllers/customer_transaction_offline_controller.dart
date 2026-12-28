@@ -319,7 +319,9 @@ class CustomerTransactionOfflineController extends ChangeNotifier {
       // Prefer stored chargeable when present. After a return it is always the
       // bill minus the returned goods: a stored amount from before the return
       // (another phone, a download) must not make the bill due again.
-      final chargeable = stored > 0.009 && returned <= 0.009
+      // The same when more was paid for the bill than it holds in total.
+      final chargeable =
+          stored > 0.009 && returned <= 0.009 && linked <= stored + 0.05
           ? stored
           : fromLedger;
       chargeableByBill[bill.id] = chargeable;

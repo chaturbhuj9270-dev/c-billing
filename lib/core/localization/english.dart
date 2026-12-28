@@ -512,6 +512,28 @@ class EnglishLocalization {
   static const String includeReturnedItemsInPrint =
       'Include Returned Items in Print';
   static const String returnThisBill = 'Sales Return';
+  static const String replaceProducts =
+      'Replace Products';
+  static const String replaceProductsHint =
+      'Select Returned Products, Then Choose New Ones';
+  static const String chooseNewProducts =
+      'Choose New Products';
+  static const String returnCredit =
+      'Return Credit';
+  static const String newProducts =
+      'New Products';
+  static const String receiveFromCustomer =
+      'Receive From Customer';
+  static const String payToCustomer =
+      'Pay To Customer';
+  static const String noAmountToSettle =
+      'No Amount To Receive Or Pay';
+  static const String replacementChanged =
+      'The old bill has changed. Check the amounts and try again.';
+  static const String replacementNotPossible =
+      'These products can no longer be returned. Open the old bill again.';
+  static const String replacementReturnSaved =
+      'The return is saved, but the new bill is not. Print the new bill again, or pay the return credit back to the customer.';
   static const String billReturned = 'Bill Returned';
   static const String paidAmount = 'Paid Amount';
   static const String selectDateRange = 'Select Date Range';

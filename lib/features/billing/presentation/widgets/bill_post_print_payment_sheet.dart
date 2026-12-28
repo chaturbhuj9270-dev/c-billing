@@ -564,6 +564,7 @@ Future<BillPostPrintPaymentSheetResult> applyBillPostPrintPayment({
   String? customerId,
   String? customerName,
   String? billNumber,
+  String? ledgerDescription,
 }) async {
   final ctrl = BillOfflineController.instance;
   final entity = await ctrl.getBillById(billLocalId);
@@ -613,6 +614,7 @@ Future<BillPostPrintPaymentSheetResult> applyBillPostPrintPayment({
         paymentMethod: paymentMode.displayName,
         billId: billKey,
         description:
+            ledgerDescription ??
             'Payment for ${billNumber ?? billKey} (${status == BillPaymentStatus.paid ? 'Full' : 'Partial'})',
       );
     }

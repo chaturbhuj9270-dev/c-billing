@@ -1,6 +1,6 @@
 # Customer (CUST)
 
-Coverage: partial. Only how orders and returned advances are named on the customer pages, how the balance and the bills are recalculated after a download or on opening a customer, how ledger entries find their bill, and the WhatsApp reminders for pending amounts are described here. Adding and changing customers, the rest of the ledger, receiving payments and the pending report are not written yet.
+Coverage: partial. Only how orders and returned advances are named on the customer pages, how the balance and the bills are recalculated after a download or on opening a customer, how ledger entries find their bill, which payments count as received, and the WhatsApp reminders for pending amounts are described here. Adding and changing customers, the rest of the ledger, receiving payments and the pending report are not written yet.
 
 ### US-CUST-001: See orders and returned advances of a customer
 Status: Implemented
@@ -43,7 +43,8 @@ Acceptance criteria:
 
 Business rules:
 - Balance = bills - payments - returned bills + adjustments (an adjustment can be negative). Open orders are not in it.
-- After a return, a bill can only be due for its total minus the returned goods.
+- After a return, a bill can only be due for its total minus the returned goods. The value of returned goods is described in US-BILL-034.
+- If the ledger has more payments for a bill than the paid and pending amounts saved on it, the total of the bill is used instead of the saved amounts.
 - Payments that name no bill are applied to the oldest bills first. A bill without any entry in the ledger keeps its saved amounts, unless both are 0.
 - If the ledger has payments for a bill that is not found on the device, a returned bill without its own payment entry keeps its saved paid amount.
 - A difference below 0.0001 counts as unchanged. For the amounts of a bill it is 0.05.
@@ -228,3 +229,23 @@ Business rules:
 Source: `lib/features/customer/offline/utils/bill_ledger_links.dart` (`BillLedgerLinks.billFor`), `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` (`CustomerTransactionOfflineController.reconcileBillBalancesFromLedger`, `cashRefundForBill`, `_ledgerRowsOfBill`), `lib/features/customer/presentation/pages/customer_transactions_page.dart` (`CustomerTransactionsPage`)
 
 Inventory IDs: INV-CUST-029
+
+### US-CUST-010: See what was received from a customer without return credit
+Status: Implemented
+
+As a shop owner or employee, I want only new money in the received total of a customer, so that a replacement of products does not count the same money twice.
+
+Acceptance criteria:
+- Success: Given the ledger of a customer, when it is shown, then "Received" is the sum of the payments in the chosen period, without return credits (US-BILL-036).
+- Success (ledger): Given a return credit, when I look at the ledger, then it is still listed as a payment and lowers the balance.
+- Validation: None in code.
+- Errors: None in code for this calculation.
+- Empty states: Given no payments, then the total is 0.
+- Permissions: None in code for this calculation.
+
+Business rules:
+- The credit is recognised by the start of its text, "Return credit from ".
+
+Source: `lib/features/customer/presentation/pages/customer_transactions_page.dart` (`CustomerTransactionsPage`), `lib/features/billing/domain/utils/bill_replacement.dart` (`BillReplacement.isCreditRow`)
+
+Inventory IDs: INV-CUST-031

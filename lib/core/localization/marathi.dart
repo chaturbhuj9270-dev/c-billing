@@ -518,6 +518,28 @@ class MarathiLocalization {
   static const String includeReturnedItemsInPrint =
       'प्रिंटमध्ये परत केलेल्या वस्तू समाविष्ट करा';
   static const String returnThisBill = 'सेल्स रिटर्न';
+  static const String replaceProducts =
+      'प्रॉडक्ट बदला';
+  static const String replaceProductsHint =
+      'परत आलेले प्रॉडक्ट निवडा, नंतर नवीन प्रॉडक्ट निवडा';
+  static const String chooseNewProducts =
+      'नवीन प्रॉडक्ट निवडा';
+  static const String returnCredit =
+      'परताव्याची जमा रक्कम';
+  static const String newProducts =
+      'नवीन प्रॉडक्ट';
+  static const String receiveFromCustomer =
+      'ग्राहकाकडून घ्यायचे';
+  static const String payToCustomer =
+      'ग्राहकाला द्यायचे';
+  static const String noAmountToSettle =
+      'कोणतीही रक्कम घ्यायची किंवा द्यायची नाही';
+  static const String replacementChanged =
+      'जुने बिल बदलले आहे. रक्कम तपासा आणि पुन्हा प्रयत्न करा.';
+  static const String replacementNotPossible =
+      'हे प्रॉडक्ट आता परत करता येणार नाहीत. जुने बिल पुन्हा उघडा.';
+  static const String replacementReturnSaved =
+      'परतावा सेव्ह झाला आहे, पण नवीन बिल नाही. नवीन बिल पुन्हा प्रिंट करा, किंवा जमा रक्कम ग्राहकाला परत द्या.';
   static const String billReturned = 'बिल परत केले';
   static const String paidAmount = 'भरलेली रक्कम';
   static const String selectDateRange = 'तारीख श्रेणी निवडा';

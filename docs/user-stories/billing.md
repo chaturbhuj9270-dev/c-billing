@@ -1,6 +1,6 @@
 # Billing (BILL)
 
-Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), and how returned and deleted bills change the ledger are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the bill list, bill details, returns and the other settings are not written yet.
+Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, and replacing products of a bill are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the bill list, bill details, returns and the other settings are not written yet.
 
 ### US-BILL-001: Record the payment before a bill is printed
 Status: Implemented
@@ -215,6 +215,7 @@ Business rules:
 - If no customer is found, the search fails or it takes longer than 3 seconds, the bill counts as having no name and is saved as paid in full. A shorter phone number is not looked up.
 - An answer that comes after the 3 seconds is ignored: it does not select a customer on this bill or on the next one. An answer for a phone number that has since been changed or cleared is ignored too.
 - With Partial payment chosen on the billing page, the message about customer details comes before this search.
+- When products are replaced, only the difference is recorded this way, and an amount to pay back is asked first (US-BILL-036).
 
 Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._saveBill`, `_searchCustomerByPhone`, `_clearBill`), `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` (`BillPostPrintPaymentSheetResult.paidInFull`, `applyBillPostPrintPayment`)
 
@@ -899,23 +900,30 @@ As a shop owner or employee, I want a return to lower the pending amount first a
 Acceptance criteria:
 - Success (whole bill): Given a bill of 5000 with 3000 paid, when all goods are returned, then the 2000 pending is cleared, 3000 is paid back to the customer, and the bill ends with 0 paid and 0 pending.
 - Success (part): Given a bill of 5000 for 5 pieces with 3000 paid, when 1 piece is returned, then 1000 is taken off the pending amount and nothing is paid back. The bill then has 3000 paid and 1000 pending.
+- Success (service charge): Given a bill with an item of 200, a service charge of 25 and a discount of 25, so a total of 200, with 160 paid, when everything is returned, then its value is 200: 40 is cleared from pending, 160 is paid back, and the customer is back at the balance from before the bill.
+- Success (only the product): Given an unpaid bill with an item of 200 and a service charge of 50, when only the item is returned, then 50 stays pending. When the service charge is returned too, then nothing is pending.
+- Success (bill list): Given returned goods, when I look at the sales total of the bill list, then the same value is taken off.
 - Success (preview): Given the return page of a bill, when I choose quantities, then "Refund to customer (paid amount)" shows the money to pay back, and "Cleared from pending" the part taken off the pending amount.
 - Success (after a sync): Given a returned bill, when it is sent and downloaded again, also on another device, then its amounts stay as they were and it is not due again.
-- Validation: Given more is returned than is left on the bill, when I confirm, then the return is refused.
+- Validation: Given more is returned than is left on a line of the bill, when I confirm, then the return is refused. How quantities are chosen is described in US-BILL-038.
 - Errors: Given the bill cannot be matched with the ledger when the page opens, then no message is shown and the page uses the amounts saved on the bill.
 - Empty states: Given a bill without a customer, then there is no ledger and the amounts saved on the bill are used.
 - Permissions: None in code for this step.
 
 Business rules:
-- Value of the returned goods = selling price x returned quantity x the charged share of the items (after discount and tax). Labour and other extra charges are not in it.
+- Value of a returned product = selling price x returned quantity x charged share. Charged share = (total of the bill - extra charges - service charges) / total of the products before discount and tax, not below 0.
+- A returned service charge counts with its own amount, without a share of discount or tax.
+- Labour and other extra charges are not paid back. After a full return, the part of them that was not paid stays due.
+- The return page, the saved return, the bill list and the dashboard (US-DASH-002) use the same value. The GST reports and the printed amount per item do not (see Q-097).
 - The pending amount of the bill is cleared first. Only the rest is paid back, at most what was paid.
-- Before the split, the bill is matched with the ledger of the customer: when the return page opens and again when the return is saved.
+- Before the split, the bill is matched with the ledger of the customer: when the return page opens and again when the return is saved. This also corrects a bill that has less saved than was paid for it (US-CUST-002).
 - Only the cleared pending amount changes what the customer owes. Money that was paid back does not lower older debts.
 - When a downloaded bill has no paid and pending amount, they are filled in from its status, but only for the goods that were not returned.
+- Balances that became negative through a return in an older version are not corrected (see Q-096).
 
-Source: `lib/features/billing/presentation/pages/return_bill_page.dart` (`_ReturnBillPageState._matchBillWithLedger`, `_settlement`), `lib/core/services/inventory_integration_service.dart` (`InventoryIntegrationService.processReturn`), `lib/features/billing/domain/utils/return_settlement.dart` (`ReturnSettlement.forBill`, `split`), `lib/features/billing/offline/entities/bill_entity.dart` (`BillEntity.returnedValue`, `fromServer`), `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController.importFromServer`)
+Source: `lib/features/billing/presentation/pages/return_bill_page.dart` (`_ReturnBillPageState._matchBillWithLedger`, `_settlement`), `lib/core/services/inventory_integration_service.dart` (`InventoryIntegrationService.processReturn`), `lib/features/billing/domain/utils/return_settlement.dart` (`ReturnSettlement.forBill`, `split`), `lib/features/billing/offline/entities/bill_entity.dart` (`BillEntity.returnedValue`, `chargeRatioOf`, `fromServer`), `lib/features/billing/domain/entities/bill.dart` (`Bill.refundFor`, `totalReturnedAmount`), `lib/features/billing/domain/sale_return_math.dart` (`SaleReturnMath.productRatio`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`_BillsListPageState._calculateFilteredStats`), `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController.importFromServer`)
 
-Inventory IDs: INV-BILL-109, INV-BILL-110, INV-BILL-111
+Inventory IDs: INV-BILL-109, INV-BILL-110, INV-BILL-111, INV-BILL-113
 
 ### US-BILL-035: Take a deleted bill out of the ledger of its customer
 Status: Implemented
@@ -937,3 +945,91 @@ Business rules:
 Source: `lib/features/billing/offline/controllers/bill_offline_controller.dart` (`BillOfflineController.deleteBill`), `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` (`CustomerTransactionOfflineController.reverseTransactionsForBill`, `_ledgerRowsOfBill`)
 
 Inventory IDs: INV-BILL-112
+
+### US-BILL-036: Replace products of a bill with new ones
+Status: Implemented
+
+As a shop owner or employee with billing access, I want to take products back and bill new ones in one step, so that only the difference is received from or paid to the customer.
+
+Acceptance criteria:
+- Success (open): Given a bill with products that can still be returned, when I open its details, then "Replace Products" is shown below "Sales Return". It opens the return page with the title "Replace Products", "Return Credit" instead of the refund, and the button "Choose New Products".
+- Success (new products): Given I chose what comes back, when I tap "Choose New Products", then a separate billing page opens with the customer of the old bill filled in. The cart in the Billing tab stays as it is.
+- Success (summary): Given that page, when I add products, then a card at the top shows the old bill with the returned products and quantities in the unit that was sold (US-BILL-038), "Cleared from pending", "Return Credit", "New Products" and the difference.
+- Success (receive): Given a bill of 200 with 160 paid, when everything is returned and the new products cost 300, then 40 is cleared from pending, the credit is 160 and "Receive From Customer" shows 140. The "Record payment" sheet asks for 140, as full payment, partial payment or Pay later.
+- Success (pay back): Given the same bill, when the new products cost 50, then "Pay To Customer" shows 110. After Print a question with this amount appears instead of the sheet, and "Confirm & print" saves.
+- Success (equal): Given the credit and the new products are equal, then "No Amount To Receive Or Pay" is shown.
+- Success (saved): Given I confirmed, when saving ends, then the return and the new bill are saved, the preview of the new bill opens, and after it the pages of the replacement close.
+- Success (going back): Given nothing was confirmed, when I leave the billing page, then nothing is saved and my choice of returned products is still there.
+- Validation: Given no product is chosen to come back, then the billing page does not open. The new bill has the same checks as any bill, such as stock (US-BILL-001).
+- Errors (changed): Given the credit of the old bill changed in the meantime, when I tap Print, then "The old bill has changed. Check the amounts and try again." appears, the new amounts are shown and nothing is saved.
+- Errors (returned): Given the products were returned in the meantime or the bill is gone, when I tap Print, then "These products can no longer be returned. Open the old bill again." appears and nothing is saved.
+- Errors (saving): See US-BILL-037.
+- Empty states: Given a bill without a customer, then it can be replaced too. The difference is then recorded as paid in full (US-BILL-008), but an amount to pay back is asked first.
+- Permissions: Same as US-BILL-001 for opening the bills. There is no separate right for replacing.
+
+Business rules:
+- The return is a normal return with the same split (US-BILL-034): the pending amount is cleared first, and the credit is the money that was paid.
+- To receive = new total - credit. To pay back = credit - new total. An amount up to 0.009 counts as nothing.
+- The return is saved first, with the stock back, then the new bill. The credit pays the new bill first, then the payment that was chosen.
+- In the ledger the credit is a payment on the new bill, "Return credit from <old bill number>", with the method Other. It does not count as collected money (US-DASH-003, US-CUST-010).
+- The new bill gets a note in English with the old bill number, the returned products, the credit and the amount paid back.
+- The payment QR before saving asks for the difference only.
+- Holding a bill is not offered here.
+- The returned stock is counted only after saving. To replace a product with the same product, one must already be in stock (see Q-098).
+- For the ledger text of the return see Q-099.
+
+Source: `lib/features/billing/presentation/pages/bills_list_page.dart` (`_BillDetailsDialogState._buildReturnBillButton`, `showBillDetailsView`), `lib/features/billing/presentation/pages/return_bill_page.dart` (`_ReturnBillPageState._chooseNewProducts`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._startReplacement`, `_checkReplacement`, `_confirmNothingToCollect`, `_dueNow`, `_saveBill`), `lib/features/billing/domain/utils/bill_replacement.dart` (`BillReplacement`), `lib/features/billing/presentation/widgets/bill_replacement_summary.dart` (`BillReplacementSummary`), `lib/features/billing/presentation/widgets/bill_post_print_payment_sheet.dart` (`applyBillPostPrintPayment`)
+
+Inventory IDs: INV-BILL-114, INV-BILL-115, INV-BILL-116, INV-BILL-117, INV-BILL-118, INV-BILL-119
+
+### US-BILL-037: Finish a replacement when the new bill was not saved
+Status: Implemented
+
+As a shop owner or employee with billing access, I want to print again after an error, so that the products are not returned twice and the credit is not lost.
+
+Acceptance criteria:
+- Success: Given the return was saved but the new bill was not, when I tap Print again, then only the new bill is saved, with the same credit.
+- Success (leaving): Given the same case, when I go back to the old bill, then it shows the products as returned.
+- Validation: None in code.
+- Errors: Given the new bill fails after the return, then "The return is saved, but the new bill is not. Print the new bill again, or pay the return credit back to the customer." appears with the reason, and the cart stays.
+- Errors (return): Given the return itself fails, then the error is shown and no new bill is saved.
+- Errors (payment): Given the new bill is saved but its payment is not, then the payment sheet asks for what is still due, as in US-BILL-004.
+- Empty states: None in code.
+- Permissions: Same as US-BILL-036.
+
+Business rules:
+- The page remembers the saved return only while it is open. After leaving, the credit is not used for another bill and has to be paid back by hand.
+
+Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._saveBill`), `lib/features/billing/domain/utils/bill_replacement.dart` (`BillReplacement.saveReturn`), `lib/features/billing/presentation/pages/return_bill_page.dart` (`_ReturnBillPageState._chooseNewProducts`)
+
+Inventory IDs: INV-BILL-120
+
+### US-BILL-038: Choose the returned quantity in the unit that was sold
+Status: Implemented
+
+As a shop owner or employee, I want to count returned goods in the unit I sold them in, so that nobody returns more than was sold.
+
+Acceptance criteria:
+- Success: Given 1 Strip of 10 tablets was sold, when I tap plus on the return page, then the quantity is 1 and does not go higher.
+- Success (texts): Given this line, when I look at it, then the sold, returned and returnable quantities and the button "All" are in strips, for example "1 Strip". The totals, the confirmation and the summary of a replacement (US-BILL-036) use strips too.
+- Success (loose pieces): Given this line, when I choose "Tablet" instead of "Strip", then plus and minus change the quantity by 1 tablet, up to the 10 that were sold.
+- Success (back to the pack): Given 9 loose tablets are chosen, when I choose "Strip" again, then the tablets that make no whole strip are dropped and the quantity is 0.
+- Success (same product twice): Given a bill with two lines of the same product, 5 pieces and 1 piece, when I choose quantities, then each line has its own quantity and limit, and the return is saved on the right line.
+- Validation: Given all of a line is chosen, when I tap plus, then nothing changes.
+- Errors: Given more is requested than is left when the return is saved, then it is refused (US-BILL-034).
+- Empty states: Given a line sold in single pieces, then there is no choice of unit. Given a line that was fully returned, then it has no buttons.
+- Permissions: None in code for this step.
+
+Business rules:
+- The choice of unit appears only on lines sold as a pack, when the sold quantity is a whole number of packs.
+- Lines sold by gram or millilitre have no choice of unit here. Their quantities are shown in the unit of the product.
+- Loose pieces are named by their own unit when they make no whole pack, for example "3 Tablet".
+- When less than a pack is left, plus in the pack unit chooses the rest and shows a part of a pack, for example 0.7.
+- The totals add up all lines, each counted in the unit it was sold in.
+- Refund, stock and ledger are still calculated in the smallest unit.
+- A line without its own number, or with the number of an earlier line, is told apart by its place in the bill.
+- The print and the bill details still show returned quantities in the smallest unit (see Q-100).
+
+Source: `lib/features/billing/domain/utils/return_line_quantity.dart` (`ReturnLineQuantity`), `lib/features/billing/presentation/pages/return_bill_page.dart` (`_ReturnBillPageState._buildItemRowWithQuantitySelector`, `_returnUnitChip`, `_selectAllItems`), `lib/features/billing/presentation/widgets/bill_replacement_summary.dart` (`BillReplacementSummary`), `lib/features/billing/offline/entities/bill_entity.dart` (`BillItemEmbedded.lineKeys`), `lib/features/billing/domain/entities/bill.dart` (`Bill.fromBillEntity`), `lib/core/services/inventory_integration_service.dart` (`InventoryIntegrationService.processReturn`)
+
+Inventory IDs: INV-BILL-121, INV-BILL-122, INV-BILL-123

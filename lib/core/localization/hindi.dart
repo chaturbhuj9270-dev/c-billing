@@ -516,6 +516,28 @@ class HindiLocalization {
   static const String includeReturnedItemsInPrint =
       'प्रिंट में वापस किए गए आइटम शामिल करें';
   static const String returnThisBill = 'सेल्स रिटर्न';
+  static const String replaceProducts =
+      'प्रोडक्ट बदलें';
+  static const String replaceProductsHint =
+      'लौटाए गए प्रोडक्ट चुनें, फिर नए प्रोडक्ट चुनें';
+  static const String chooseNewProducts =
+      'नए प्रोडक्ट चुनें';
+  static const String returnCredit =
+      'वापसी की जमा राशि';
+  static const String newProducts =
+      'नए प्रोडक्ट';
+  static const String receiveFromCustomer =
+      'ग्राहक से लेना है';
+  static const String payToCustomer =
+      'ग्राहक को देना है';
+  static const String noAmountToSettle =
+      'कोई राशि लेनी या देनी नहीं है';
+  static const String replacementChanged =
+      'पुराना बिल बदल गया है। राशि जाँचें और फिर कोशिश करें।';
+  static const String replacementNotPossible =
+      'ये प्रोडक्ट अब वापस नहीं किए जा सकते। पुराना बिल फिर से खोलें।';
+  static const String replacementReturnSaved =
+      'वापसी सेव हो गई है, लेकिन नया बिल नहीं। नया बिल फिर से प्रिंट करें, या जमा राशि ग्राहक को वापस दें।';
   static const String billReturned = 'बिल वापस किया गया';
   static const String paidAmount = 'भुगतान की गई राशि';
   static const String selectDateRange = 'तारीख सीमा चुनें';

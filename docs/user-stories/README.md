@@ -54,6 +54,9 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-BILL-033 | Change the language of the paired display | Implemented | [billing.md](billing.md) |
 | US-BILL-034 | Settle returned goods with what the customer paid | Implemented | [billing.md](billing.md) |
 | US-BILL-035 | Take a deleted bill out of the ledger of its customer | Implemented | [billing.md](billing.md) |
+| US-BILL-036 | Replace products of a bill with new ones | Implemented | [billing.md](billing.md) |
+| US-BILL-037 | Finish a replacement when the new bill was not saved | Implemented | [billing.md](billing.md) |
+| US-BILL-038 | Choose the returned quantity in the unit that was sold | Implemented | [billing.md](billing.md) |
 | US-PRNT-001 | Print Balance Due only when money is owed | Implemented | [printing.md](printing.md) |
 | US-PRNT-002 | Print a bill as a POS receipt | Implemented | [printing.md](printing.md) |
 | US-PRNT-003 | Print a bill in Marathi or Hindi | Implemented | [printing.md](printing.md) |
@@ -110,9 +113,12 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-CUST-007 | Stop WhatsApp reminders after a STOP reply | Implemented | [customer.md](customer.md) |
 | US-CUST-008 | Control WhatsApp reminders for all shops | Implemented | [customer.md](customer.md) |
 | US-CUST-009 | Keep ledger entries with their bill after a new sign-in | Implemented | [customer.md](customer.md) |
+| US-CUST-010 | See what was received from a customer without return credit | Implemented | [customer.md](customer.md) |
 | US-SUPP-001 | Add every purchase to the supplier ledger once | Implemented | [supplier.md](supplier.md) |
 | US-SUPP-002 | See the supplier ledger in the order of entry | Implemented | [supplier.md](supplier.md) |
 | US-DASH-001 | See the upcoming orders | Implemented | [dashboard.md](dashboard.md) |
+| US-DASH-002 | See sales and profit after returned goods | Implemented | [dashboard.md](dashboard.md) |
+| US-DASH-003 | See the money collected without return credit | Implemented | [dashboard.md](dashboard.md) |
 | US-REPT-001 | See the orders of a period in a report | Implemented | [reports.md](reports.md) |
 | US-GST-001 | See the GST to pay for a period | Implemented | [gst.md](gst.md) |
 | US-GST-002 | Find the sale bills saved without GST | Implemented | [gst.md](gst.md) |
@@ -309,6 +315,17 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-BILL-110 | US-BILL-034 |
 | INV-BILL-111 | US-BILL-034 |
 | INV-BILL-112 | US-BILL-035 |
+| INV-BILL-113 | US-BILL-034 |
+| INV-BILL-114 | US-BILL-036 |
+| INV-BILL-115 | US-BILL-036 |
+| INV-BILL-116 | US-BILL-036 |
+| INV-BILL-117 | US-BILL-036 |
+| INV-BILL-118 | US-BILL-036 |
+| INV-BILL-119 | US-BILL-036 |
+| INV-BILL-120 | US-BILL-037 |
+| INV-BILL-121 | US-BILL-038 |
+| INV-BILL-122 | US-BILL-038 |
+| INV-BILL-123 | US-BILL-038 |
 | INV-PRNT-001 | US-PRNT-001 |
 | INV-PRNT-002 | US-PRNT-001 |
 | INV-PRNT-003 | US-PRNT-001 |
@@ -478,11 +495,15 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-CUST-028 | US-CUST-008 |
 | INV-CUST-029 | US-CUST-009 |
 | INV-CUST-030 | US-CUST-002 |
+| INV-CUST-031 | US-CUST-010 |
 | INV-SUPP-001 | US-SUPP-001 |
 | INV-SUPP-002 | US-SUPP-001 |
 | INV-SUPP-003 | US-SUPP-002 |
 | INV-DASH-001 | US-DASH-001 |
 | INV-DASH-002 | US-DASH-001 |
+| INV-DASH-003 | US-DASH-002 |
+| INV-DASH-004 | US-DASH-002 |
+| INV-DASH-005 | US-DASH-003 |
 | INV-REPT-001 | US-REPT-001 |
 | INV-GST-001 | US-GST-001 |
 | INV-GST-002 | US-GST-001 |
@@ -543,9 +564,9 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 |---|---|
 | AUTH | Partly written: only sign-in with email or contact number, sign-up, the server checks at app start and resetting a forgotten password are covered. Needs GENERATE. |
 | SUB | Partly written: only the check during sign-in and at app start is covered. Needs GENERATE. |
-| DASH | Partly written: only the Upcoming orders row is covered. Needs GENERATE. |
-| BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), and how returned and deleted bills change the ledger are covered. Needs GENERATE. |
-| CUST | Partly written: only how orders and returned advances are named, recalculating the balance after a download or on opening, and the WhatsApp reminders are covered. Needs GENERATE. |
+| DASH | Partly written: only the Upcoming orders row, how returned goods change sales, returns and profit, and which payments count as collected are covered. Needs GENERATE. |
+| BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, and replacing products of a bill are covered. Needs GENERATE. |
+| CUST | Partly written: only how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, and the WhatsApp reminders are covered. Needs GENERATE. |
 | SUPP | Partly written: only adding a purchase to the ledger and the order of the ledger are covered. Needs GENERATE. |
 | COMP | Not generated yet. |
 | PROD | Partly written: only setting nested units on a product and the unit price on a barcode label are covered. Needs GENERATE. |

@@ -1,3 +1,4 @@
+import 'package:c_billing/features/billing/domain/utils/bill_replacement.dart';
 import 'package:c_billing/features/event_order/domain/utils/event_order_cancel_math.dart';
 import 'package:c_billing/core/services/live_refresh_mixin.dart';
 import 'package:c_billing/core/utils/money_format.dart';
@@ -380,7 +381,8 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
       // Calculate stats
       double totalReceived = 0;
       for (final t in transactions) {
-        if (t.transactionType == TransactionType.payment) {
+        if (t.transactionType == TransactionType.payment &&
+            !BillReplacement.isCreditRow(t.description)) {
           totalReceived += t.amount;
         }
       }

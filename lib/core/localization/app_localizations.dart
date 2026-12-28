@@ -5752,6 +5752,127 @@ class AppLocalizations {
 
   // ═══════════════════════════════════════════════════ Return Bill Page ═══════════════════════════════════════════════════
 
+  String get replaceProducts {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.replaceProducts;
+      case 'Marathi':
+        return MarathiLocalization.replaceProducts;
+      default:
+        return EnglishLocalization.replaceProducts;
+    }
+  }
+
+  String get replaceProductsHint {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.replaceProductsHint;
+      case 'Marathi':
+        return MarathiLocalization.replaceProductsHint;
+      default:
+        return EnglishLocalization.replaceProductsHint;
+    }
+  }
+
+  String get chooseNewProducts {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.chooseNewProducts;
+      case 'Marathi':
+        return MarathiLocalization.chooseNewProducts;
+      default:
+        return EnglishLocalization.chooseNewProducts;
+    }
+  }
+
+  String get returnCredit {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.returnCredit;
+      case 'Marathi':
+        return MarathiLocalization.returnCredit;
+      default:
+        return EnglishLocalization.returnCredit;
+    }
+  }
+
+  String get newProducts {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.newProducts;
+      case 'Marathi':
+        return MarathiLocalization.newProducts;
+      default:
+        return EnglishLocalization.newProducts;
+    }
+  }
+
+  String get receiveFromCustomer {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.receiveFromCustomer;
+      case 'Marathi':
+        return MarathiLocalization.receiveFromCustomer;
+      default:
+        return EnglishLocalization.receiveFromCustomer;
+    }
+  }
+
+  String get payToCustomer {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.payToCustomer;
+      case 'Marathi':
+        return MarathiLocalization.payToCustomer;
+      default:
+        return EnglishLocalization.payToCustomer;
+    }
+  }
+
+  String get noAmountToSettle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.noAmountToSettle;
+      case 'Marathi':
+        return MarathiLocalization.noAmountToSettle;
+      default:
+        return EnglishLocalization.noAmountToSettle;
+    }
+  }
+
+  String get replacementChanged {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.replacementChanged;
+      case 'Marathi':
+        return MarathiLocalization.replacementChanged;
+      default:
+        return EnglishLocalization.replacementChanged;
+    }
+  }
+
+  String get replacementNotPossible {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.replacementNotPossible;
+      case 'Marathi':
+        return MarathiLocalization.replacementNotPossible;
+      default:
+        return EnglishLocalization.replacementNotPossible;
+    }
+  }
+
+  String get replacementReturnSaved {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.replacementReturnSaved;
+      case 'Marathi':
+        return MarathiLocalization.replacementReturnSaved;
+      default:
+        return EnglishLocalization.replacementReturnSaved;
+    }
+  }
+
   String get returnBill {
     switch (languageCode) {
       case 'Hindi':

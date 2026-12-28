@@ -40,7 +40,7 @@ class _DayMetrics {
 /// Builds time-series points from local bills for the selected metric + period.
 ///
 /// Profit math matches [DashboardLocalDataSource._getSalesDataForPeriod]:
-/// `netRevenue = netSoldQty * sellingPrice * bill.itemChargeRatio`.
+/// `netRevenue = netSoldQty * sellingPrice * bill.chargeRatioOf(product)`.
 class SalesChartAggregator {
   SalesChartAggregator._();
 
@@ -77,7 +77,6 @@ class SalesChartAggregator {
     day.orders += 1;
     // Item charge ratio (discount/tax, excludes labour/service extras) —
     // same as dashboard KPIs and the return refund.
-    final chargeRatio = bill.itemChargeRatio;
     var returnedValue = 0.0;
 
     for (final item in bill.items) {
@@ -86,6 +85,7 @@ class SalesChartAggregator {
       final net = qty - returned;
       day.quantity += qty;
       day.returnOrders += returned;
+      final chargeRatio = bill.chargeRatioOf(item.productId);
       returnedValue += SaleReturnMath.returnedValue(
         sellingPrice: item.sellingPrice,
         returnedQuantity: returned,

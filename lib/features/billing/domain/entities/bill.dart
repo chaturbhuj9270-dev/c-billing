@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'bill_item.dart';
 import 'bill_extra_charge.dart';
+import 'bill_service_charge.dart';
+import 'package:c_billing/features/billing/domain/sale_return_math.dart';
 import 'package:c_billing/features/billing/offline/entities/bill_entity.dart';
 import 'package:c_billing/features/billing/domain/utils/bill_display_number.dart';
 
@@ -268,14 +270,12 @@ class Bill {
   // Factory constructor to create from BillEntity (for offline-first)
   factory Bill.fromBillEntity(BillEntity entity) {
     // Convert embedded bill items to domain BillItem
+    final lineKeys = BillItemEmbedded.lineKeys(entity.items, entity.id);
     final billItems = entity.items.asMap().entries.map((entry) {
       final index = entry.key;
       final item = entry.value;
-      final stableId = (item.itemId != null && item.itemId!.isNotEmpty)
-          ? item.itemId!
-          : 'line_${entity.id}_$index';
       return BillItem(
-        id: stableId,
+        id: lineKeys[index],
         billId: entity.serverId ?? entity.id.toString(),
         productId: item.productId ?? '',
         productName: item.productName ?? '',
@@ -539,23 +539,28 @@ class Bill {
 
   /// Ratio of item list price → what customer was charged for items.
   /// Excludes labour/service extras so item returns do not refund them.
-  double get itemChargeRatio {
-    final itemsCharged =
-        (finalAmount - extraChargesTotal).clamp(0.0, double.infinity);
-    if (totalAmount <= 0) return 1.0;
-    return itemsCharged / totalAmount;
-  }
+  double get itemChargeRatio => SaleReturnMath.productRatio(
+    totalAmount: totalAmount,
+    finalAmount: finalAmount,
+    extraCharges: extraChargesTotal,
+    serviceCharges: items
+        .where((i) => BillServiceCharge.isServiceItem(productId: i.productId))
+        .fold(0.0, (sum, i) => sum + i.sellingPrice * i.quantity),
+  );
 
-  /// Refund for a list-price return amount using [itemChargeRatio].
-  double chargedRefundFor(double listPriceRefund) =>
-      listPriceRefund * itemChargeRatio;
+  /// Refund for [quantity] units of [item]. A service charge is given back at
+  /// its own amount, products at [itemChargeRatio].
+  double refundFor(BillItem item, double quantity) =>
+      item.sellingPrice *
+      quantity *
+      (BillServiceCharge.isServiceItem(productId: item.productId)
+          ? 1.0
+          : itemChargeRatio);
 
   // Get total refund amount based on returned quantities (after discount/tax ratio)
   double get totalReturnedAmount => items.fold(
     0.0,
-    (total, item) =>
-        total +
-        chargedRefundFor(item.sellingPrice * item.returnedQuantity),
+    (total, item) => total + refundFor(item, item.returnedQuantity),
   );
 
   @override

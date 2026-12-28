@@ -76,6 +76,8 @@ import 'package:c_billing/features/billing/presentation/widgets/billing_add_item
 import 'package:c_billing/features/billing/domain/utils/billing_stock_availability.dart';
 import 'package:c_billing/features/billing/domain/utils/bill_cart_sale_unit.dart';
 import 'package:c_billing/features/billing/domain/utils/bill_processable_item.dart';
+import 'package:c_billing/features/billing/domain/utils/bill_replacement.dart';
+import 'package:c_billing/features/billing/presentation/widgets/bill_replacement_summary.dart';
 import 'package:c_billing/features/billing/domain/utils/pharmacy_stock_policy.dart';
 import 'package:c_billing/features/billing/domain/utils/medical_storage_location.dart';
 import 'package:c_billing/core/printing/pharmacy_print_columns.dart';
@@ -95,7 +97,10 @@ import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 class BillingPage extends StatefulWidget {
   final bool isEmbedded;
 
-  const BillingPage({super.key, this.isEmbedded = false});
+  /// Products coming back while new ones are billed (opened from an invoice).
+  final BillReplacement? replacement;
+
+  const BillingPage({super.key, this.isEmbedded = false, this.replacement});
 
   @override
   State<BillingPage> createState() => _BillingPageState();
@@ -195,6 +200,11 @@ class _BillingPageState extends State<BillingPage> {
   double _employeeTokenQty = EmployeeTokenSettings.defaults.tokenQty;
   bool _enableHoldBill = false;
   int _heldBillCount = 0;
+
+  /// Replacement being billed; null for a normal bill.
+  BillReplacement? _replacement;
+  bool _replacementReturnSaved = false;
+  double _returnCredit = 0;
   final _employeeRepo = EmployeeRepository();
   // Per-line employee token inputs (keyed by bill item productId).
   final Map<String, TextEditingController> _itemTokenControllers = {};
@@ -340,6 +350,8 @@ class _BillingPageState extends State<BillingPage> {
     // Initialize customer repository (used for contact lookup)
     _customerRepository = FirebaseCustomerRepository(firestore: _firestore);
 
+    _startReplacement();
+
     // Listen for customer phone number changes
     _customerContactController.addListener(_onPhoneNumberChanged);
     _indexNoFocusNode.addListener(_onAddItemsFocusChanged);
@@ -386,7 +398,10 @@ class _BillingPageState extends State<BillingPage> {
       _enableEmployeeToken = tokenOn;
       _employeeTokenAmount = tokenSettings.amount;
       _employeeTokenQty = tokenSettings.tokenQty;
-      _enableHoldBill = prefs.getBool('bill_enable_hold') ?? false;
+      // A held cart would lose the return credit.
+      _enableHoldBill =
+          widget.replacement == null &&
+          (prefs.getBool('bill_enable_hold') ?? false);
       _taxSettings = taxSettings;
       _gstMode = _isCompositionDealer
           ? GstMode.noGst
@@ -1834,7 +1849,88 @@ class _BillingPageState extends State<BillingPage> {
   // Computed pending amount based on received amount
   double get _pendingAmount {
     if (_isFullPayment) return 0.0;
-    return (_finalAmount - _receivedAmount).clamp(0.0, _finalAmount);
+    return (_dueNow - _receivedAmount).clamp(0.0, _dueNow);
+  }
+
+  /// What the customer pays for this bill now: the bill total, less the credit
+  /// of replaced products.
+  double get _dueNow => _replacement == null
+      ? _finalAmount
+      : BillReplacement.amountToReceive(_returnCredit, _finalAmount);
+
+  /// Fills in the customer and the credit of the replaced products.
+  void _startReplacement() {
+    final replacement = widget.replacement;
+    if (replacement == null) return;
+    _replacement = replacement;
+    _returnCredit = replacement.credit;
+    final bill = replacement.bill;
+    final name = bill.customerName?.trim() ?? '';
+    final contact = bill.customerContact?.trim() ?? '';
+    final id = bill.customerId?.trim() ?? '';
+    _customerNameController.text = name;
+    _customerContactController.text = contact;
+    _hasPhoneText = contact.isNotEmpty;
+    if (id.isEmpty) return;
+    _autoFoundCustomerName = name;
+    _selectedCustomer = {
+      'id': id,
+      'fullName': name,
+      'contact': contact,
+      'gstin': bill.customerGstin,
+    };
+  }
+
+  /// The old bill may have changed while the new products were chosen. False
+  /// stops the save, so the cashier never settles on an old amount.
+  Future<bool> _checkReplacement() async {
+    final current = _replacement;
+    if (current == null || _replacementReturnSaved) return true;
+    final now = await current.refreshed();
+    if (!mounted) return false;
+    if (now == null) {
+      _showSnackbar(_localizations.replacementNotPossible, isError: true);
+      return false;
+    }
+    if ((now.credit - _returnCredit).abs() <= 0.009) return true;
+    setState(() {
+      _replacement = now;
+      _returnCredit = now.credit;
+      if (_isFullPayment) _receivedAmount = _dueNow;
+    });
+    _showSnackbar(
+      _localizations.replacementChanged,
+      kind: GlassyToastKind.warning,
+    );
+    return false;
+  }
+
+  /// New products cost no more than the credit: nothing to collect, only the
+  /// rest to hand back.
+  Future<bool> _confirmNothingToCollect() async {
+    final back = BillReplacement.amountToPayBack(_returnCredit, _finalAmount);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_localizations.replaceProducts),
+        content: Text(
+          back > 0
+              ? '${_localizations.payToCustomer}: ${MoneyFormat.rupee(back)}'
+              : _localizations.noAmountToSettle,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(_localizations.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(_localizations.confirmAndPrint),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
   }
 
   /// Returns a user message when any cart line exceeds available stock; else null.
@@ -2019,15 +2115,26 @@ class _BillingPageState extends State<BillingPage> {
         );
       }
       if (!mounted) return;
+      if (!await _checkReplacement() || !mounted) return;
+      final replacement = _replacement;
+      final billTotal = _finalAmount;
       // Payment status comes first: no bill, ledger row or print exists until
       // the cashier picks Full, Partial or Pay later. Going back keeps the cart.
       // A bill without a customer name is always collected in full, so it is
       // marked paid (with the cart's Paid via) without asking.
       final hasName = _customerNameController.text.trim().isNotEmpty;
+      final nothingToCollect = replacement != null && _dueNow <= 0;
+      if (nothingToCollect && !await _confirmNothingToCollect()) return;
+      if (!mounted) return;
       final payment = _selectedCustomer == null && !hasName
           ? BillPostPrintPaymentSheetResult.paidInFull(
-              amount: _finalAmount,
+              amount: _dueNow,
               mode: _billPaymentMode,
+            )
+          : nothingToCollect
+          ? const BillPostPrintPaymentSheetResult.paidInFull(
+              amount: 0,
+              mode: PaymentMode.other,
             )
           : await showBillPostPrintPaymentSheet(
               context: context,
@@ -2035,7 +2142,7 @@ class _BillingPageState extends State<BillingPage> {
                 finalAmount: _finalAmount,
                 totalAmount: _totalAmount,
                 totalQuantity: _totalQuantity,
-                pendingAmount: _finalAmount,
+                pendingAmount: _dueNow,
               ),
               hasCustomer:
                   _selectedCustomer != null ||
@@ -2059,6 +2166,24 @@ class _BillingPageState extends State<BillingPage> {
           return;
         }
       }
+
+      // Replaced products come back first, as a normal return. Its paid money
+      // then pays the new bill. Saved once, also when printing is tried again.
+      if (replacement != null && !_replacementReturnSaved) {
+        final returned = await replacement.saveReturn();
+        if (!returned.success) {
+          throw Exception(
+            returned.errorMessage ?? _localizations.failedToProcessReturn,
+          );
+        }
+        _replacementReturnSaved = true;
+        _returnCredit = returned.cashRefund;
+        unawaited(ProductSyncService.instance.syncNow());
+      }
+      final credit = _returnCredit;
+      final creditUsed = replacement == null
+          ? 0.0
+          : BillReplacement.creditUsed(credit, billTotal);
 
       // === INTEGRATED OFFLINE-FIRST APPROACH (FIFO) ===
       // Save as unpaid, debit the ledger, then credit the payment chosen above
@@ -2094,7 +2219,12 @@ class _BillingPageState extends State<BillingPage> {
             discountAmount: _discountAmount,
             discountPercent: _discountPercent,
             finalAmount: _finalAmount,
-            notes: _billNotesText(),
+            notes: replacement == null
+                ? _billNotesText()
+                : [
+                    ?_billNotesText(),
+                    replacement.noteFor(credit, billTotal),
+                  ].join(' · '),
             paymentStatus: BillPaymentStatus.pending,
             paidAmount: 0,
             pendingAmount: _finalAmount,
@@ -2210,30 +2340,55 @@ class _BillingPageState extends State<BillingPage> {
               .trim();
       final unpaidBill = Bill.fromBillEntity(billEntity);
       try {
-        await applyBillPostPrintPayment(
-          billLocalId: billEntity.id,
-          paidAmount: payment.paidAmount,
-          paymentMode: payment.mode,
-          customerId: payingCustomerId,
-          customerName: payingCustomerName.isEmpty ? null : payingCustomerName,
-          billNumber: unpaidBill.billNumber,
-        );
+        if (replacement != null && creditUsed > 0.009) {
+          await applyBillPostPrintPayment(
+            billLocalId: billEntity.id,
+            paidAmount: creditUsed,
+            paymentMode: PaymentMode.other,
+            customerId: payingCustomerId,
+            customerName: payingCustomerName.isEmpty
+                ? null
+                : payingCustomerName,
+            billNumber: unpaidBill.billNumber,
+            ledgerDescription: replacement.creditDescription,
+          );
+        }
+        if (replacement == null || payment.paidAmount > 0.009) {
+          await applyBillPostPrintPayment(
+            billLocalId: billEntity.id,
+            paidAmount: payment.paidAmount,
+            paymentMode: payment.mode,
+            customerId: payingCustomerId,
+            customerName: payingCustomerName.isEmpty
+                ? null
+                : payingCustomerName,
+            billNumber: unpaidBill.billNumber,
+          );
+        }
       } catch (e) {
         // Bill and ledger debit are saved; keep asking until payment is too.
         debugPrint('[Billing] Payment not recorded, asking again: $e');
         if (!mounted) rethrow;
+        // The credit may be recorded already: ask only for what is still due.
+        final stored = replacement == null
+            ? null
+            : await BillOfflineController.instance.getBillById(billEntity.id);
+        if (!mounted) rethrow;
         await showBillPostPrintPaymentSheet(
           context: context,
-          bill: unpaidBill,
+          bill: stored == null ? unpaidBill : Bill.fromBillEntity(stored),
           billLocalId: billEntity.id,
           hasCustomer: payingCustomerId?.trim().isNotEmpty ?? false,
           customerId: payingCustomerId,
           customerName: payingCustomerName.isEmpty ? null : payingCustomerName,
           initialFullPayment: payment.pendingAmount <= 0.009,
           initialMode: payment.mode,
-          initialReceivedAmount: payment.paidAmount,
+          initialReceivedAmount:
+              payment.paidAmount + creditUsed - (stored?.paidAmount ?? 0),
         );
       }
+      // Spent: a later error must never use the same credit for another bill.
+      _returnCredit = credit - creditUsed;
 
       // 4. Award points per employee token from each product's sale price
       if (_enableEmployeeToken) {
@@ -2269,8 +2424,14 @@ class _BillingPageState extends State<BillingPage> {
       if (!mounted) return;
       _clearBill();
       await _showBillPdfPreview(createdBill);
+      if (replacement != null && mounted) Navigator.of(context).pop(true);
     } catch (e) {
-      _showSnackbar('${_localizations.error}: $e', isError: true);
+      _showSnackbar(
+        _replacementReturnSaved && _billItems.isNotEmpty
+            ? '${_localizations.replacementReturnSaved} ($e)'
+            : '${_localizations.error}: $e',
+        isError: true,
+      );
     } finally {
       if (mounted) setState(() => _isSavingBill = false);
     }
@@ -2804,7 +2965,9 @@ class _BillingPageState extends State<BillingPage> {
           : Column(
               children: [
                 AppTopBar(
-                  title: _localizations.createBill,
+                  title: _replacement != null
+                      ? _localizations.replaceProducts
+                      : _localizations.createBill,
                   subtitle: _localizations.createAndPrintInvoices,
                   actions: [
                     if (_billItems.isNotEmpty)
@@ -2876,6 +3039,12 @@ class _BillingPageState extends State<BillingPage> {
                     ),
                   ],
                 ),
+                if (_replacement case final replacement?)
+                  BillReplacementSummary(
+                    replacement: replacement,
+                    credit: _returnCredit,
+                    newTotal: _finalAmount,
+                  ),
                 Expanded(child: _buildMobileBillBody(extras)),
               ],
             ),
@@ -3465,8 +3634,8 @@ class _BillingPageState extends State<BillingPage> {
   void _setFullPayment() {
     setState(() {
       _isFullPayment = true;
-      _receivedAmount = _finalAmount;
-      _receivedAmountController.text = _finalAmount.toStringAsFixed(2);
+      _receivedAmount = _dueNow;
+      _receivedAmountController.text = _dueNow.toStringAsFixed(2);
       _receivedExceedsTotal = false;
     });
   }
@@ -3587,8 +3756,8 @@ class _BillingPageState extends State<BillingPage> {
         ),
       );
       if (_isFullPayment) {
-        _receivedAmount = _finalAmount;
-        _receivedAmountController.text = _finalAmount.toStringAsFixed(2);
+        _receivedAmount = _dueNow;
+        _receivedAmountController.text = _dueNow.toStringAsFixed(2);
       }
     });
   }
@@ -3684,8 +3853,8 @@ class _BillingPageState extends State<BillingPage> {
                           setState(() {
                             _serviceCharges.removeAt(i);
                             if (_isFullPayment) {
-                              _receivedAmount = _finalAmount;
-                              _receivedAmountController.text = _finalAmount
+                              _receivedAmount = _dueNow;
+                              _receivedAmountController.text = _dueNow
                                   .toStringAsFixed(2);
                             }
                           });
@@ -7781,7 +7950,7 @@ class _BillingPageState extends State<BillingPage> {
                           color: AppColors.mutedText(context),
                         ),
                         errorText: _receivedExceedsTotal
-                            ? 'Cannot exceed ${MoneyFormat.rupee(_finalAmount)}'
+                            ? 'Cannot exceed ${MoneyFormat.rupee(_dueNow)}'
                             : null,
                         border: InputBorder.none,
                         contentPadding: const EdgeInsets.symmetric(
@@ -7794,7 +7963,7 @@ class _BillingPageState extends State<BillingPage> {
                         // (same policy as receive-payment / cart).
                         final result = PaymentAmountInput.liveClamp(
                           rawText: value,
-                          maxAmount: _finalAmount,
+                          maxAmount: _dueNow,
                         );
                         if (result.exceeded &&
                             result.cappedDisplayText != null) {
@@ -7885,10 +8054,10 @@ class _BillingPageState extends State<BillingPage> {
           spacing: 6,
           runSpacing: 6,
           children: [
-            _buildQuickAmountChip('25%', _finalAmount * 0.25),
-            _buildQuickAmountChip('50%', _finalAmount * 0.50),
-            _buildQuickAmountChip('75%', _finalAmount * 0.75),
-            _buildQuickAmountChip(_localizations.full, _finalAmount),
+            _buildQuickAmountChip('25%', _dueNow * 0.25),
+            _buildQuickAmountChip('50%', _dueNow * 0.50),
+            _buildQuickAmountChip('75%', _dueNow * 0.75),
+            _buildQuickAmountChip(_localizations.full, _dueNow),
           ],
         ),
 
@@ -8020,7 +8189,7 @@ class _BillingPageState extends State<BillingPage> {
           _receivedAmount = amount;
           _receivedExceedsTotal = false;
           _receivedAmountController.text = amount.toStringAsFixed(2);
-          if (amount >= _finalAmount) {
+          if (amount >= _dueNow) {
             _isFullPayment = true;
           }
         });
@@ -8807,13 +8976,20 @@ class _BillingPageState extends State<BillingPage> {
       );
       return;
     }
+    if (_replacement != null && _dueNow <= 0) {
+      _showSnackbar(
+        _localizations.noAmountToSettle,
+        kind: GlassyToastKind.warning,
+      );
+      return;
+    }
     final qrAmounts = prePrintPaymentQrAmounts(
       isFullPayment: collectAmount == null && _isFullPayment,
-      finalAmount: _finalAmount,
+      finalAmount: _dueNow,
       receivedAmount: collectAmount ?? _receivedAmount,
     );
     final draft = buildDraftBillForPaymentQr(
-      finalAmount: _finalAmount,
+      finalAmount: _dueNow,
       totalAmount: _totalAmount,
       totalQuantity: _totalQuantity,
       customerId: _selectedCustomer?['id'] as String?,

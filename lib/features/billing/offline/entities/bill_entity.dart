@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 import 'package:c_billing/features/billing/domain/entities/bill_extra_charge.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_item.dart';
+import 'package:c_billing/features/billing/domain/entities/bill_service_charge.dart';
+import 'package:c_billing/features/billing/domain/sale_return_math.dart';
 
 // Helper to parse DateTime from Firestore Timestamp or ISO8601 string
 DateTime? _parseDateTimeHelper(dynamic value) {
@@ -89,6 +91,19 @@ class BillItemEmbedded {
     this.mrp,
     this.drugSchedule,
   });
+
+  /// One different key per line of bill [billId]. Lines without an id, or with
+  /// the id of an earlier line (one product from two batches), get their place
+  /// in the bill, so returning one line never touches another.
+  static List<String> lineKeys(List<BillItemEmbedded> items, int billId) {
+    final seen = <String>{};
+    return [
+      for (final (index, item) in items.indexed)
+        (item.itemId ?? '').isNotEmpty && seen.add(item.itemId!)
+            ? item.itemId!
+            : 'line_${billId}_$index',
+    ];
+  }
 
   Map<String, dynamic> toJson() {
     return {
@@ -368,22 +383,32 @@ class BillEntity {
   double get extraChargesTotal =>
       extraCharges.fold(0.0, (sum, c) => sum + c.amount);
 
-  /// Item list→charged ratio excluding labour/service extras.
-  double get itemChargeRatio {
-    final itemsCharged =
-        (finalAmount - extraChargesTotal).clamp(0.0, double.infinity);
-    if (totalAmount <= 0) return 1.0;
-    return itemsCharged / totalAmount;
-  }
+  /// Product list→charged ratio, without labour and service charges.
+  double get itemChargeRatio => SaleReturnMath.productRatio(
+    totalAmount: totalAmount,
+    finalAmount: finalAmount,
+    extraCharges: extraChargesTotal,
+    serviceCharges: items
+        .where((i) => BillServiceCharge.isServiceItem(productId: i.productId))
+        .fold(0.0, (sum, i) => sum + i.sellingPrice * i.quantity),
+  );
+
+  /// Share of its price a line was charged. A service charge is a flat amount:
+  /// no discount or tax is spread over it.
+  double chargeRatioOf(String? productId) =>
+      BillServiceCharge.isServiceItem(productId: productId)
+      ? 1.0
+      : itemChargeRatio;
 
   /// Value of the returned goods, the same amount their return refunded.
-  double get returnedValue {
-    final listValue = items.fold<double>(
-      0.0,
-      (sum, item) => sum + item.sellingPrice * item.returnedQuantity,
-    );
-    return listValue * itemChargeRatio;
-  }
+  double get returnedValue => items.fold(
+    0.0,
+    (sum, item) =>
+        sum +
+        item.sellingPrice *
+            item.returnedQuantity *
+            chargeRatioOf(item.productId),
+  );
 
   // Factory constructor for creating new bill with defaults
   factory BillEntity.create({

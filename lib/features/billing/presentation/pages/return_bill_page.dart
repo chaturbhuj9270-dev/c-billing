@@ -9,7 +9,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:c_billing/features/billing/data/services/bill_sync_service.dart';
 import 'package:c_billing/features/billing/domain/entities/bill.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_item.dart';
+import 'package:c_billing/features/billing/domain/utils/bill_replacement.dart';
+import 'package:c_billing/features/billing/domain/utils/return_line_quantity.dart';
 import 'package:c_billing/features/billing/domain/utils/return_settlement.dart';
+import 'package:c_billing/features/billing/presentation/pages/billing_page.dart';
+import 'package:c_billing/features/billing/presentation/widgets/billing_line_item_widgets.dart';
 import 'package:c_billing/features/customer/data/services/customer_transaction_sync_service.dart';
 import 'package:c_billing/features/customer/offline/controllers/customer_transaction_offline_controller.dart';
 import 'package:c_billing/features/product/data/services/product_sync_service.dart';
@@ -22,6 +26,7 @@ import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
+import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 
@@ -29,7 +34,15 @@ import 'package:c_billing/core/ui/desktop_canvas.dart';
 class ReturnBillPage extends StatefulWidget {
   final Bill? initialBill;
 
-  const ReturnBillPage({super.key, this.initialBill});
+  /// Products are replaced: after choosing what comes back, billing opens for
+  /// the new products and saves the return together with the new bill.
+  final bool replaceProducts;
+
+  const ReturnBillPage({
+    super.key,
+    this.initialBill,
+    this.replaceProducts = false,
+  });
 
   @override
   State<ReturnBillPage> createState() => _ReturnBillPageState();
@@ -60,6 +73,8 @@ class _ReturnBillPageState extends State<ReturnBillPage>
 
   // Track return quantities for each item (itemId -> quantity to return) Changed to double to support fractional quantities (e.g., 0.5 kg)
   Map<String, double> _returnQuantities = {};
+  // Pack lines counted in loose pieces (3 tablets of a sold strip).
+  final Set<String> _looseLines = {};
   late AppLocalizations _localizations;
 
   @override
@@ -115,6 +130,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
 
   void _initializeReturnQuantities(Bill bill) {
     _returnQuantities = {};
+    _looseLines.clear();
     for (final item in bill.items) {
       // Default to 0 - user selects what to return
       _returnQuantities[item.id] = 0.0;
@@ -136,12 +152,12 @@ class _ReturnBillPageState extends State<ReturnBillPage>
   // Get total refund amount based on selected quantities (after discount/tax ratio)
   double get _totalRefundAmount {
     if (_currentBill == null) return 0.0;
-    double listTotal = 0.0;
+    double refund = 0.0;
     for (final item in _currentBill!.items) {
       final returnQty = _returnQuantities[item.id] ?? 0.0;
-      listTotal += item.sellingPrice * returnQty;
+      refund += _currentBill!.refundFor(item, returnQty);
     }
-    return _currentBill!.chargedRefundFor(listTotal);
+    return refund;
   }
 
   // How the refund splits: pending cleared first, only paid money is paid back.
@@ -270,6 +286,66 @@ class _ReturnBillPageState extends State<ReturnBillPage>
 
     if (confirmed == true) {
       await _processReturn();
+    }
+  }
+
+  String get _pageTitle => widget.replaceProducts
+      ? _localizations.replaceProducts
+      : _localizations.returnBill;
+
+  String get _refundLabel => widget.replaceProducts
+      ? _localizations.returnCredit
+      : _localizations.refundPaidToCustomer;
+
+  /// Opens billing for the new products. Nothing is saved until that bill is
+  /// printed; going back returns here with the selection kept.
+  Future<void> _chooseNewProducts() async {
+    final bill = _currentBill;
+    if (bill == null || !_hasItemsToReturn || _isProcessing) return;
+    setState(() => _isProcessing = true);
+    try {
+      final localBill = await _resolveLocalBill(bill);
+      if (!mounted) return;
+      if (localBill == null) {
+        GlassyToast.show(
+          context,
+          _localizations.replacementNotPossible,
+          isError: true,
+        );
+        return;
+      }
+      final done = await showAppPage<bool>(
+        context,
+        BillingPage(
+          replacement: BillReplacement(
+            bill: bill,
+            billLocalId: localBill.id,
+            quantities: Map.of(_returnQuantities),
+          ),
+        ),
+      );
+      if (!mounted) return;
+      if (done == true) {
+        Navigator.pop(context, true);
+        return;
+      }
+      // The return can be saved although the new bill was not.
+      final entity = await BillOfflineController.instance.getBillById(
+        localBill.id,
+      );
+      if (!mounted || entity == null) return;
+      final now = Bill.fromBillEntity(entity);
+      final changed =
+          (now.totalReturnedAmount - bill.totalReturnedAmount).abs() > 0.009;
+      setState(() {
+        _currentBill = now;
+        if (changed) {
+          _hasReturnProcessed = true;
+          _initializeReturnQuantities(now);
+        }
+      });
+    } finally {
+      if (mounted) setState(() => _isProcessing = false);
     }
   }
 
@@ -756,7 +832,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            _localizations.returnBill,
+            _pageTitle,
             style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 16,
@@ -782,9 +858,12 @@ class _ReturnBillPageState extends State<ReturnBillPage>
           line('Lines selected', '$selectedLines'),
           line(
             'Qty to return',
-            _totalReturnQuantity == _totalReturnQuantity.roundToDouble()
-                ? _totalReturnQuantity.toInt().toString()
-                : _totalReturnQuantity.toStringAsFixed(2),
+            bill == null
+                ? '0'
+                : ReturnLineQuantity.total(
+                    bill.items,
+                    (i) => _returnQuantities[i.id] ?? 0,
+                  ),
           ),
           line(
             'Bill amount',
@@ -794,7 +873,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
           ),
           const SizedBox(height: 6),
           line(
-            _localizations.refundPaidToCustomer,
+            _refundLabel,
             '₹${_settlement.cashRefund.toStringAsFixed(2)}',
             valueColor: action,
           ),
@@ -860,8 +939,10 @@ class _ReturnBillPageState extends State<ReturnBillPage>
 
   Widget _buildAppBar() {
     return AppTopBar(
-      title: _localizations.returnBill,
-      subtitle: _localizations.processBillReturns,
+      title: _pageTitle,
+      subtitle: widget.replaceProducts
+          ? _localizations.replaceProductsHint
+          : _localizations.processBillReturns,
       onBack: () => Navigator.pop(context, _hasReturnProcessed),
       actions: [
         if (_currentBill != null) ...[
@@ -1284,7 +1365,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                         ),
                       ),
                       Text(
-                        '$_totalReturnQuantity ${_localizations.quantity}',
+                        '${ReturnLineQuantity.total(bill.items, (i) => _returnQuantities[i.id] ?? 0)} ${_localizations.quantity}',
                         style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 13,
@@ -1300,7 +1381,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                     children: [
                       Flexible(
                         child: Text(
-                          '${_localizations.refundPaidToCustomer}:',
+                          '$_refundLabel:',
                           style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 15,
@@ -1366,7 +1447,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                 ),
               ),
               Text(
-                '${bill.totalQuantity} items',
+                '${ReturnLineQuantity.total(bill.items, (i) => i.quantity)} items',
                 style: AppTextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 13,
@@ -1531,6 +1612,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
   Widget _buildItemRowWithQuantitySelector(BillItem item) {
     final double remainingQty = item.remainingQuantity;
     final double returnQty = _returnQuantities[item.id] ?? 0.0;
+    final bool loose = _looseLines.contains(item.id);
     final bool isFullyReturned = item.isFullyReturned;
     final bool isPartiallyReturned = item.isPartiallyReturned;
 
@@ -1606,7 +1688,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              '${item.returnedQuantity} ${_localizations.returnedLabel}',
+                              '${ReturnLineQuantity.label(item, item.returnedQuantity)} ${_localizations.returnedLabel}',
                               style: const AppTextStyle(
                                 fontFamily: 'Poppins',
                                 fontSize: 9,
@@ -1619,10 +1701,10 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                     ),
                     const SizedBox(height: 4),
                     // Show sold quantity and what's returnable
-                    Row(
+                    Wrap(
                       children: [
                         Text(
-                          '₹${item.sellingPrice.toStringAsFixed(2)} × ${item.quantity} sold',
+                          '₹${displayUnitSellPrice(item).toStringAsFixed(2)} × ${ReturnLineQuantity.label(item, item.quantity)} sold',
                           style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 11,
@@ -1639,7 +1721,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                             ),
                           ),
                           Text(
-                            '${item.returnedQuantity} returned',
+                            '${ReturnLineQuantity.label(item, item.returnedQuantity)} returned',
                             style: AppTextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 11,
@@ -1656,7 +1738,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                           ),
                         ),
                         Text(
-                          '$remainingQty returnable',
+                          '${ReturnLineQuantity.label(item, remainingQty)} returnable',
                           style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 11,
@@ -1700,7 +1782,14 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                 // Decrease button
                 GestureDetector(
                   onTap: returnQty > 0
-                      ? () => _updateReturnQuantity(item.id, returnQty - 1)
+                      ? () => _updateReturnQuantity(
+                          item.id,
+                          ReturnLineQuantity.decrease(
+                            item,
+                            returnQty,
+                            loose: loose,
+                          ),
+                        )
                       : null,
                   child: Container(
                     width: 32,
@@ -1725,7 +1814,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                   width: 50,
                   alignment: Alignment.center,
                   child: Text(
-                    '$returnQty',
+                    ReturnLineQuantity.count(item, returnQty, loose: loose),
                     style: AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 16,
@@ -1739,7 +1828,14 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                 // Increase button
                 GestureDetector(
                   onTap: returnQty < remainingQty
-                      ? () => _updateReturnQuantity(item.id, returnQty + 1)
+                      ? () => _updateReturnQuantity(
+                          item.id,
+                          ReturnLineQuantity.increase(
+                            item,
+                            returnQty,
+                            loose: loose,
+                          ),
+                        )
                       : null,
                   child: Container(
                     width: 32,
@@ -1774,7 +1870,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        'All ($remainingQty)',
+                        'All (${ReturnLineQuantity.label(item, remainingQty)})',
                         style: AppTextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 10,
@@ -1786,6 +1882,16 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                   ),
               ],
             ),
+            if (ReturnLineQuantity.isPack(item)) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                children: [
+                  _returnUnitChip(item, loose: false),
+                  _returnUnitChip(item, loose: true),
+                ],
+              ),
+            ],
             if (returnQty > 0) ...[
               const SizedBox(height: 8),
               Text(
@@ -1801,6 +1907,30 @@ class _ReturnBillPageState extends State<ReturnBillPage>
           ],
         ],
       ),
+    );
+  }
+
+  /// Sold unit or loose pieces; both stop at what is left of the line.
+  Widget _returnUnitChip(BillItem item, {required bool loose}) {
+    final selected = _looseLines.contains(item.id) == loose;
+    return ChoiceChip(
+      label: Text((loose ? item.unit : item.sellUnit) ?? ''),
+      selected: selected,
+      visualDensity: VisualDensity.compact,
+      onSelected: selected
+          ? null
+          : (_) => setState(() {
+              if (loose) {
+                _looseLines.add(item.id);
+              } else {
+                _looseLines.remove(item.id);
+                // Loose pieces that make no whole pack are not kept.
+                final factor = ReturnLineQuantity.factor(item);
+                final qty = _returnQuantities[item.id] ?? 0.0;
+                _returnQuantities[item.id] =
+                    (qty / factor + 0.0005).floor() * factor;
+              }
+            }),
     );
   }
 
@@ -1862,7 +1992,11 @@ class _ReturnBillPageState extends State<ReturnBillPage>
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
-        onPressed: _isProcessing ? null : _showReturnConfirmationDialog,
+        onPressed: _isProcessing
+            ? null
+            : widget.replaceProducts
+            ? _chooseNewProducts
+            : _showReturnConfirmationDialog,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppTheme.orange600,
           foregroundColor: AppTheme.white,
@@ -1898,10 +2032,17 @@ class _ReturnBillPageState extends State<ReturnBillPage>
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.assignment_return, size: 22),
+                  Icon(
+                    widget.replaceProducts
+                        ? Icons.swap_horiz_rounded
+                        : Icons.assignment_return,
+                    size: 22,
+                  ),
                   const SizedBox(width: 10),
                   Text(
-                    _localizations.processReturn,
+                    widget.replaceProducts
+                        ? _localizations.chooseNewProducts
+                        : _localizations.processReturn,
                     style: const AppTextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 16,
@@ -1938,10 +2079,6 @@ class _ReturnConfirmationDialog extends StatelessWidget {
     priorReturned: bill.totalReturnedAmount,
     markedPaid: bill.paymentStatus == PaymentStatus.paid,
   );
-
-  double get _totalReturnQuantity {
-    return returnQuantities.values.fold(0.0, (total, qty) => total + qty);
-  }
 
   List<MapEntry<String, double>> get _itemsToReturn {
     return returnQuantities.entries.where((e) => e.value > 0.001).toList();
@@ -2063,7 +2200,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              '×$qty',
+                              '× ${ReturnLineQuantity.label(item, qty)}',
                               style: AppTextStyle(
                                 fontFamily: 'Poppins',
                                 fontSize: 11,
@@ -2102,7 +2239,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
                         ),
                         Flexible(
                           child: Text(
-                            '${_itemsToReturn.length} items ($_totalReturnQuantity qty)',
+                            '${_itemsToReturn.length} items (${ReturnLineQuantity.total(bill.items, (i) => returnQuantities[i.id] ?? 0)} qty)',
                             style: const AppTextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 12,

@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-12-28 (UPDATE, returns counted in the unit that was sold)
+
+- Reason: a sold strip could be raised to 10 on the return page, because tablets were counted. Two lines of the same product could also share one quantity.
+- Added: US-BILL-038
+- Updated: US-BILL-034, US-BILL-036
+- Removed: none
+- Questions: Q-100 added
+
+## 2026-12-28 (UPDATE, replace products of a bill)
+
+- Reason: the user asked for an option beside the return, to take products back, bill new ones and settle only the difference.
+- Added: US-BILL-036, US-BILL-037, US-CUST-010, US-DASH-003
+- Updated: US-BILL-008
+- Removed: none
+- Questions: Q-098 and Q-099 added
+
+## 2026-12-28 (UPDATE, right value of a returned bill with a service charge)
+
+- Reason: a service charge was counted twice when a bill was returned, so the balance of the customer went below zero. The profit of bills with a service charge was too high too.
+- Added: US-DASH-002
+- Updated: US-BILL-034, US-CUST-002
+- Removed: none
+- Questions: Q-096 and Q-097 added
+
 ## 2026-12-27 (UPDATE, company name on the start page)
 
 - Reason: the user asked for "Powered by" in very small letters above "Chaturbhuj Solutions" at the end of the start page, in place of the version number. The loading page on the web shows the same. An earlier text of the same day, "CHATURBHUJ SOLUTIONS" on one line, was replaced.

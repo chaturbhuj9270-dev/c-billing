@@ -176,6 +176,9 @@
         "A sale return is applied ONCE, locally (InventoryIntegrationService.processReturn); the bill, product stock and ledger rows reach Firestore through their sync services. The return page must not also call BillingService.processReturn: the pushed bill already holds the new returnedQuantity, so the server-side return counted quantity and stock twice.",
         "A return copies each bill line with BillItemEmbedded.copyWith(returnedQuantity:), keeping GST %, HSN, units, unitsPerPack and employeeToken.",
         "A return is settled by ReturnSettlement: the bill's pending is cleared first and only paid money is handed back. Example: customer pending 1000, bill 1200, paid 1000 (bill pending 200) -> return clears 200 from the ledger (balance 1000) and refunds 1000 in cash. The return ledger row amount is the CLEARED part only; paid money handed back never reduces an older pending balance. The Return page, confirmation dialog, success message and printed slip show the cash refund (paid amount) plus 'Cleared from pending'.",
+        "Replace Products (BillReplacement, opened from invoice details) = one normal sale return + one normal bill. Nothing is saved before the payment choice; the old bill is re-checked, the return is saved once (_replacementReturnSaved, also on a retry), then its paid money (credit) pays the new bill first and only the difference changes hands. The credit row ('Return credit from ...') is not counted as collected money. BillingPage without a replacement must behave exactly as before (_dueNow == _finalAmount). Test: test/regression/bill_replacement_test.dart.",
+        "The Return / Replace page counts a line in the unit it was SOLD in (ReturnLineQuantity): 1 Strip of 10 stops at 1 Strip, and the Strip | Tablet choice still allows loose pieces. _returnQuantities, stock and refund stay in base units and never go above remainingQuantity. Every bill line has its own key (BillItemEmbedded.lineKeys), used by Bill.fromBillEntity and processReturn alike, so two lines sharing an id never share a return quantity. Test: test/regression/bill_replacement_test.dart.",
+        "Service charge lines are in finalAmount but not in totalAmount. Refunds use BillEntity.chargeRatioOf / Bill.refundFor (service line = its own amount, products = SaleReturnMath.productRatio), so returning a whole bill is never worth more than the bill. Example: 200 + 25 service - 25 discount = 200, paid 160 -> 160 cash back, 40 cleared, balance 0 (was -25). Test: test/regression/return_never_below_zero_test.dart.",
         "The invoice details dialog shows Paid (stored paid + cash refunded), 'Refunded to customer' and Pending for returned bills; cash refunded = returned value minus the cleared amount in the bill's return ledger rows (CustomerTransactionOfflineController.cashRefundForBill).",
         "Add-to-bill stock uses resolveEffectiveSaleStock / filterBatchesForProduct (id aliases local_<id>\u2194id and name(+company) fallback) so Availability-visible batch stock is saleable; effective qty 0 still blocks with out-of-stock. FIFO deduction still goes through InventoryIntegrationService.processBill only.",
         "batchBelongsToProduct and getBatchesByProductId ignore a local_<id> hit when both product names are present and differ, then match the batch by name and company. A recycled Drift id must not attach another product's batch, selling price, or remaining stock (PLIER must not inherit Wood Cutter's Rs. 3500 batch).",
@@ -210,6 +213,14 @@
         {
           "file": "lib/features/billing/presentation/pages/billing_page.dart",
           "contains": "showBillPostPrintPaymentSheet"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "!_replacementReturnSaved"
+        },
+        {
+          "file": "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
+          "contains": "BillReplacement.isCreditRow"
         },
         {
           "file": "lib/features/billing/presentation/pages/billing_page.dart",
@@ -489,6 +500,8 @@
         }
       ],
       "tests": [
+        "test/regression/bill_replacement_test.dart",
+        "test/regression/return_never_below_zero_test.dart",
         "test/regression/billing_child_unit_and_partial_test.dart",
         "test/regression/bill_item_return_copy_test.dart",
         "test/regression/return_settlement_test.dart",
@@ -2089,8 +2102,8 @@
       ],
       "invariants": [
         "A sale return never changes Bill.finalAmount; it raises returnedQuantity on the items. Every 'sales' figure (dashboard Total Sales card, Sales Analysis chart, Invoices header total) must therefore subtract the returned value, so Sales drops after a return.",
-        "The returned value uses SaleReturnMath with Bill.itemChargeRatio / BillEntity.itemChargeRatio ((finalAmount - extras) / totalAmount) - the SAME ratio InventoryIntegrationService.processReturn uses for the customer ledger refund - so dashboard, invoices and customer ledger agree, also for bills with exclusive tax / charges.",
-        "Dashboard Returns, Net Sales and profit cards keep their meaning; profit still uses the discount-only ratio. Net Sales is SaleReturnMath.billReturnedAndNet (per bill, never below zero).",
+        "The returned value uses SaleReturnMath with Bill.itemChargeRatio / BillEntity.itemChargeRatio ((finalAmount - extras - service charge lines) / totalAmount; a service charge line counts at its own amount) - the SAME ratio InventoryIntegrationService.processReturn uses for the customer ledger refund - so dashboard, invoices and customer ledger agree, also for bills with exclusive tax / charges.",
+        "Dashboard Returns, Net Sales and profit cards keep their meaning; profit still uses the discount-only ratio. Net Sales is SaleReturnMath.netSales(finalAmount, bill.returnedValue) (per bill, never below zero).",
         "After a return, BillOfflineController.updateBill notifies DataChangeType.bill via DashboardRefreshService, and switching back to the dashboard tab calls OptimizedDashboardCubit.refresh(force: true) so Net Sales updates without pull-to-refresh. DashboardRepositoryImpl watch uses a single-subscription controller so early bill-update events are not dropped.",
         "Reporting only: these files never write the customer ledger or bills (ledger stays in CustomerTransactionOfflineController)."
       ],
@@ -2105,11 +2118,11 @@
         },
         {
           "file": "lib/features/dashboard/data/repositories/dashboard_offline_repository.dart",
-          "contains": "SaleReturnMath.billReturnedAndNet"
+          "contains": "bill.returnedValue"
         },
         {
           "file": "lib/features/dashboard/data/datasources/dashboard_local_datasource.dart",
-          "contains": "SaleReturnMath.billReturnedAndNet"
+          "contains": "SaleReturnMath.netSales"
         },
         {
           "file": "lib/features/dashboard/data/repositories/dashboard_repository_impl.dart",
@@ -2129,7 +2142,7 @@
         },
         {
           "file": "lib/features/billing/presentation/pages/bills_list_page.dart",
-          "contains": "SaleReturnMath.billReturnedAndNet"
+          "contains": "SaleReturnMath.netSales"
         }
       ],
       "forbidden": [
@@ -3100,7 +3113,7 @@
       "invariants": [
         "Extra charges (labour/delivery etc.) appear only when Bill Settings enableExtraCharges is on (default off); service charges (_AddServiceChargePage) are always available as bill lines.",
         "Bill amount = items + extra charges + service charges; both are written in the single ledger addBillTransaction call (no second ledger write).",
-        "Service lines are skipped by FIFO stock deduction; returns refund only the item share (chargedRefundFor / itemChargeRatio).",
+        "Service lines are skipped by FIFO stock deduction; returns refund products at their item share and a returned service line at its own amount (Bill.refundFor / BillEntity.chargeRatioOf).",
         "Hold/resume persists _serviceCharges via HeldBillDraft.serviceCharges; resume clears _serviceCharges before applying the draft."
       ],
       "anchors": [

@@ -19,6 +19,23 @@ class SaleReturnMath {
     required double finalAmount,
   }) => totalAmount > 0 ? finalAmount / totalAmount : 1.0;
 
+  /// Charge ratio of the product lines of one bill. Labour ([extraCharges]) and
+  /// service charge lines ([serviceCharges]) are in [finalAmount] but not in
+  /// [totalAmount]; leaving the service part in made a full return worth more
+  /// than the bill and pushed the customer's balance below zero.
+  static double productRatio({
+    required double totalAmount,
+    required double finalAmount,
+    required double extraCharges,
+    required double serviceCharges,
+  }) => chargeRatio(
+    totalAmount: totalAmount,
+    finalAmount: (finalAmount - extraCharges - serviceCharges).clamp(
+      0.0,
+      double.infinity,
+    ),
+  );
+
   /// Value refunded for [returnedQuantity] units at [sellingPrice].
   static double returnedValue({
     required double sellingPrice,

@@ -533,20 +533,16 @@ class _BillsListPageState extends State<BillsListPage>
 
   void _calculateFilteredStats() {
     // Sales after returns: a return never changes the invoice amount itself.
-    // Same itemChargeRatio the dashboard / processReturn ledger refund use.
-    _filteredSales = _filteredBills.fold(0.0, (total, bill) {
-      final result = SaleReturnMath.billReturnedAndNet(
-        finalAmount: bill.finalAmount,
-        chargeRatio: bill.itemChargeRatio,
-        lines: bill.items.map(
-          (item) => (
-            sellingPrice: item.sellingPrice,
-            returnedQuantity: item.returnedQuantity,
+    // Same returned value the dashboard / processReturn ledger refund use.
+    _filteredSales = _filteredBills.fold(
+      0.0,
+      (total, bill) =>
+          total +
+          SaleReturnMath.netSales(
+            finalAmount: bill.finalAmount,
+            returnedValue: bill.totalReturnedAmount,
           ),
-        ),
-      );
-      return total + result.net;
-    });
+    );
     _filteredProfit = _filteredBills
         .where((b) => !b.returnStatus)
         .fold(
@@ -1567,11 +1563,15 @@ Future<bool> showBillDetailsView(BuildContext context, Bill bill) async {
     );
   }
   if (result == null) return false;
-  if (result.action == _BillDialogAction.openReturn) {
+  if (result.action == _BillDialogAction.openReturn ||
+      result.action == _BillDialogAction.openReplace) {
     if (!navigator.mounted) return false;
     final returned = await showAppPage<bool>(
       navigator.context,
-      ReturnBillPage(initialBill: bill),
+      ReturnBillPage(
+        initialBill: bill,
+        replaceProducts: result.action == _BillDialogAction.openReplace,
+      ),
     );
     return returned == true;
   }
@@ -1611,7 +1611,7 @@ Future<_BillDialogResult?> _showDesktopBillDetailsDialog(
 }
 
 // Actions that can be triggered from the bill details dialog
-enum _BillDialogAction { billReturned, openReturn }
+enum _BillDialogAction { billReturned, openReturn, openReplace }
 
 // Result returned from the bill details dialog
 class _BillDialogResult {
@@ -1690,12 +1690,16 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
     super.dispose();
   }
 
-  void _navigateToReturnBill() {
+  void _navigateToReturnBill({bool replace = false}) {
     // Always hand off to the host so ReturnBillPage opens cleanly
     // (avoids nested dialogs on web/desktop and keeps ledger flow intact).
     Navigator.pop(
       context,
-      const _BillDialogResult(action: _BillDialogAction.openReturn),
+      _BillDialogResult(
+        action: replace
+            ? _BillDialogAction.openReplace
+            : _BillDialogAction.openReturn,
+      ),
     );
   }
 
@@ -2643,6 +2647,8 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
         if (canReturn) ...[
           _buildReturnBillButton(),
           SizedBox(height: compact ? 8 : 10),
+          _buildReturnBillButton(replace: true),
+          SizedBox(height: compact ? 8 : 10),
         ] else if (_bill.returnStatus) ...[
           _buildReturnedInfoCard(),
           SizedBox(height: compact ? 8 : 10),
@@ -2848,9 +2854,9 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
     );
   }
 
-  Widget _buildReturnBillButton() {
+  Widget _buildReturnBillButton({bool replace = false}) {
     return GestureDetector(
-      onTap: _navigateToReturnBill,
+      onTap: () => _navigateToReturnBill(replace: replace),
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 14, horizontal: 20),
         decoration: BoxDecoration(
@@ -2878,14 +2884,18 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
-                Icons.assignment_return_rounded,
+                replace
+                    ? Icons.swap_horiz_rounded
+                    : Icons.assignment_return_rounded,
                 color: AppTheme.orange700,
                 size: 20,
               ),
             ),
             const SizedBox(width: 12),
             Text(
-              _localizations.returnThisBill,
+              replace
+                  ? _localizations.replaceProducts
+                  : _localizations.returnThisBill,
               style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 15,

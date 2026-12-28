@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import '../models/dashboard_data.dart';
-import '../../../billing/domain/sale_return_math.dart';
 import '../../../customer/offline/controllers/customer_offline_controller.dart';
 import '../../../product/offline/controllers/product_offline_controller.dart';
 import '../../../supplier/offline/controllers/supplier_offline_controller.dart';
@@ -160,19 +159,8 @@ class DashboardOfflineRepository {
       final discountRatio = bill.totalAmount > 0
           ? bill.discountAmount / bill.totalAmount
           : 0.0;
-      // Same ratio processReturn / itemChargeRatio uses (excludes labour extras).
-      final chargeRatio = bill.itemChargeRatio;
-      final returnedAndNet = SaleReturnMath.billReturnedAndNet(
-        finalAmount: bill.finalAmount,
-        chargeRatio: chargeRatio,
-        lines: bill.items.map(
-          (item) => (
-            sellingPrice: item.sellingPrice,
-            returnedQuantity: item.returnedQuantity,
-          ),
-        ),
-      );
-      totalReturns += returnedAndNet.returned;
+      // Same returned value as processReturn / the customer ledger.
+      totalReturns += bill.returnedValue;
 
       // Sum up quantities from all items, accounting for returns
       for (final item in bill.items) {

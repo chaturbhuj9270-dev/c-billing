@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
+import 'package:c_billing/features/billing/domain/utils/bill_replacement.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
 import '../../../billing/offline/controllers/bill_offline_controller.dart';
@@ -270,20 +271,13 @@ class DashboardLocalDataSource {
         periodPending += bill.pendingAmount;
       }
 
-      // Match processReturn / ledger: item charge ratio (excludes labour extras).
-      final chargeRatio = bill.itemChargeRatio;
-      final returnedAndNet = SaleReturnMath.billReturnedAndNet(
+      // Same returned value as processReturn / the customer ledger.
+      final returned = bill.returnedValue;
+      totalReturns += returned;
+      netSales += SaleReturnMath.netSales(
         finalAmount: bill.finalAmount,
-        chargeRatio: chargeRatio,
-        lines: bill.items.map(
-          (item) => (
-            sellingPrice: item.sellingPrice,
-            returnedQuantity: item.returnedQuantity,
-          ),
-        ),
+        returnedValue: returned,
       );
-      totalReturns += returnedAndNet.returned;
-      netSales += returnedAndNet.net;
 
       for (final item in bill.items) {
         final qty = item.quantity;
@@ -297,7 +291,8 @@ class DashboardLocalDataSource {
             .round(); // Round for dashboard display
 
         // Profit still uses net sold qty × charge ratio (discount/tax only).
-        final netRevenue = netSoldQty * sellingPrice * chargeRatio;
+        final netRevenue = 
+            netSoldQty * sellingPrice * bill.chargeRatioOf(item.productId);
         final netCost = netSoldQty * purchasePrice;
         netProfit += (netRevenue - netCost);
       }
@@ -330,6 +325,8 @@ class DashboardLocalDataSource {
     );
     double total = 0;
     for (final tx in transactions) {
+      // Return credit used for replaced products is not new money.
+      if (BillReplacement.isCreditRow(tx.description)) continue;
       if (tx.amount > 0) total += tx.amount;
     }
     return total;

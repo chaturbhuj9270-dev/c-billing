@@ -336,36 +336,39 @@ class InventoryIntegrationService {
       }
 
       // 1. Create BillEntity (product lines + service charge lines)
-      final embeddedItems = items
+      final embeddedItems = items.indexed
           .map(
-            (item) => BillItemEmbedded(
-              itemId: item.id.isNotEmpty
-                  ? item.id
-                  : 'item_${DateTime.now().millisecondsSinceEpoch}_${item.productId}',
-              productId: item.productId,
-              productName: item.productName,
-              purchasePrice: item.purchasePrice,
-              sellingPrice: item.sellingPrice,
-              quantity: item.quantity,
-              subtotal: item.subtotal,
-              returnedQuantity: item.returnedQuantity,
-              hsnCode: item.hsnCode,
-              cgstPercent: isInterstate ? 0 : item.effectiveCgstPercent,
-              sgstPercent: isInterstate ? 0 : item.effectiveSgstPercent,
-              igstPercent: isInterstate
-                  ? (item.effectiveCgstPercent + item.effectiveSgstPercent)
-                  : 0,
-              gstApplied: item.gstApplied,
-              unit: item.unit,
-              sellUnit: item.sellUnit,
-              unitsPerPack: item.unitsPerPack,
-              employeeToken: item.employeeToken,
-              batchLocalId: item.batchLocalId,
-              batchNumber: item.batchNumber,
-              expiryDate: item.expiryDate,
-              mrp: item.mrp,
-              drugSchedule: item.drugSchedule,
-            ),
+            ((int, BillItem) line) {
+              final (index, item) = line;
+              return BillItemEmbedded(
+                itemId: item.id.isNotEmpty
+                    ? item.id
+                    : 'item_${DateTime.now().millisecondsSinceEpoch}_${index}_${item.productId}',
+                productId: item.productId,
+                productName: item.productName,
+                purchasePrice: item.purchasePrice,
+                sellingPrice: item.sellingPrice,
+                quantity: item.quantity,
+                subtotal: item.subtotal,
+                returnedQuantity: item.returnedQuantity,
+                hsnCode: item.hsnCode,
+                cgstPercent: isInterstate ? 0 : item.effectiveCgstPercent,
+                sgstPercent: isInterstate ? 0 : item.effectiveSgstPercent,
+                igstPercent: isInterstate
+                    ? (item.effectiveCgstPercent + item.effectiveSgstPercent)
+                    : 0,
+                gstApplied: item.gstApplied,
+                unit: item.unit,
+                sellUnit: item.sellUnit,
+                unitsPerPack: item.unitsPerPack,
+                employeeToken: item.employeeToken,
+                batchLocalId: item.batchLocalId,
+                batchNumber: item.batchNumber,
+                expiryDate: item.expiryDate,
+                mrp: item.mrp,
+                drugSchedule: item.drugSchedule,
+              );
+            },
           )
           .toList();
 
@@ -553,11 +556,15 @@ class InventoryIntegrationService {
       if (billForGuard == null) {
         return IntegratedReturnResult.failure('Bill not found for return');
       }
+      final lineKeys = BillItemEmbedded.lineKeys(
+        billForGuard.items,
+        billForGuard.id,
+      );
       final overReturn = ReturnQtyGuard.validate(
         billLines: [
-          for (final item in billForGuard.items)
+          for (final (index, item) in billForGuard.items.indexed)
             ReturnQtyBillLine(
-              itemId: item.itemId,
+              itemId: lineKeys[index],
               productId: item.productId ?? '',
               quantity: item.quantity,
               returnedQuantity: item.returnedQuantity,
@@ -637,11 +644,14 @@ class InventoryIntegrationService {
       if (bill != null) {
         // Update return quantities on bill items (match line id first, then product).
         final remainingReturns = List<ReturnItemDetail>.from(returnItems);
-        final updatedItems = bill.items.map((item) {
+        final keys = BillItemEmbedded.lineKeys(bill.items, bill.id);
+        final updatedItems = bill.items.indexed.map((entry) {
+          final (index, item) = entry;
           final matchIndex = remainingReturns.indexWhere((ri) {
             if (ri.returnQuantity <= 0) return false;
             final itemKey = item.itemId ?? '';
             final lineId = ri.billItemId ?? ri.itemId;
+            if (keys.contains(lineId)) return lineId == keys[index];
             if (lineId != null && lineId.isNotEmpty && itemKey.isNotEmpty) {
               return lineId == itemKey;
             }
@@ -660,24 +670,20 @@ class InventoryIntegrationService {
           (item) => item.returnedQuantity >= item.quantity,
         );
 
-        // Refund = list return × item charge ratio (excludes labour/service extras).
+        // Refund = list return × charge ratio of the line (excludes labour).
         customerRefund = 0;
         for (final returnItem in returnItems) {
           if (returnItem.returnQuantity <= 0) continue;
           customerRefund +=
               returnItem.returnQuantity *
               returnItem.sellingPrice *
-              bill.itemChargeRatio;
+              bill.chargeRatioOf(returnItem.productId);
         }
         // Settle the refund: pending is cleared first and only what the bill
         // really received is paid back in cash. Only the cleared part changes
         // the customer's ledger (a paid-back amount never reduces an older
         // pending balance).
-        var priorReturned = 0.0;
-        for (final item in bill.items) {
-          priorReturned +=
-              item.sellingPrice * item.returnedQuantity * bill.itemChargeRatio;
-        }
+        final priorReturned = bill.returnedValue;
         final settlement = ReturnSettlement.forBill(
           refund: customerRefund,
           paid: bill.paidAmount,
