@@ -8,7 +8,7 @@
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in and at app start | 2026-12-26 |
 | DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row, how returned goods change sales, returns and profit, and which payments count as collected | 2026-12-28 |
 | BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, and replacing products of a bill | 2026-12-28 |
-| CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, and the WhatsApp reminders | 2026-12-28 |
+| CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, and the WhatsApp reminders | 2026-12-28 |
 | SUPP | `supplier.md` | Partial | Everything except adding a purchase to the ledger and the order of the ledger | 2026-12-26 |
 | COMP | `company.md` | Not started | Everything |  |
 | PROD | `product.md` | Partial | Everything except setting nested units on a product and the unit price on a barcode label | 2026-12-24 |
@@ -23,7 +23,7 @@
 | REPT | `reports.md` | Partial | Everything except the content of the Orders report | 2026-12-24 |
 | SHOP | `shop.md` | Partial | Everything except the drug licence number | 2026-12-24 |
 | SYNC | `sync.md` | Partial | Everything except when changes are sent and downloaded while the app is open | 2026-12-25 |
-| PRNT | `printing.md` | Partial | Everything except the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs | 2026-12-26 |
+| PRNT | `printing.md` | Partial | Everything except the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs | 2026-12-28 |
 | CORE | `core.md` | Partial | Everything except the Theme drawer, the phone notifications and capital letters while typing | 2026-12-26 |
 | ADMN | `admin-and-website.md` | Not started | Everything |  |
 
@@ -262,6 +262,8 @@
 | INV-PRNT-029 | Business rule | Drug licence number printed only for a medical shop | `lib/features/shop/domain/entities/shop.dart` | US-PRNT-009 |
 | INV-PRNT-030 | Business rule | Drug licence number in the header of the normal A4 bill | `lib/core/printing/services/pdf_bill_service.dart` | US-PRNT-009 |
 | INV-PRNT-031 | Loading state | Progress circle only after 600 milliseconds | `lib/common_widgets/file_preview_page.dart` | US-PRNT-007 |
+| INV-PRNT-032 | Background job | Shop details loaded after sign-in, before the first download | `lib/core/services/sync_bootstrap.dart` | US-PRNT-006 |
+| INV-PRNT-033 | Loading state | Preview waits at most 700 milliseconds for the shop details | `lib/features/shop/data/repositories/shop_repository.dart` | US-PRNT-006 |
 
 ## CORE
 
@@ -431,6 +433,8 @@
 | INV-CUST-029 | Business rule | Ledger entry finds its bill by total and moment | `lib/features/customer/offline/utils/bill_ledger_links.dart` | US-CUST-009 |
 | INV-CUST-030 | Calculation | Paid and pending of bills rebuilt from the ledger | `lib/features/customer/offline/controllers/customer_transaction_offline_controller.dart` | US-CUST-002 |
 | INV-CUST-031 | Calculation | Received total of a customer without return credit | `lib/features/customer/presentation/pages/customer_transactions_page.dart` | US-CUST-010 |
+| INV-CUST-032 | Button | Pending report on the customer card | `lib/features/customer/presentation/widgets/customer_list_widget.dart` | US-CUST-011 |
+| INV-CUST-033 | Loading state | Pending report made while its preview is open | `lib/features/customer/data/services/customer_pending_report_source.dart` | US-CUST-011 |
 
 ## SUPP
 

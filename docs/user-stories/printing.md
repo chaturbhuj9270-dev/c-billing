@@ -150,6 +150,7 @@ Acceptance criteria:
 - Success: Given a good connection, when I print, then the newest shop details from the server are used.
 - Success (slow or no connection): Given the server does not answer within 800 milliseconds, when I print, then the shop details already on the device are used.
 - Success (preview first): Given the app has the shop details in memory, or else a copy saved on the device, when I open a bill or quotation preview, then the bill is shown with them while the server is asked. If something changed, such as the UPI ID, QR or address, the bill is drawn again.
+- Success (new installation): Given the shop details are not on this device yet and do not arrive within 700 milliseconds, when I open such a preview, then the bill is shown with the shop name "C-BIlling" and without address or phone. When the details arrive, it is drawn again with them.
 - Success (print waits): Given the preview is open and the check is still running, when I tap Print, Share or WhatsApp, then that waits for the check and uses the corrected bill.
 - Success (picture): Given a logo, signature or QR picture that cannot be read, when I print, then the bill is printed without that picture.
 - Validation: None in code.
@@ -160,15 +161,16 @@ Acceptance criteria:
 Business rules:
 - Order: server for 800 milliseconds, details in memory, copy saved on the device (up to 2 seconds), server for up to 10 more seconds, empty shop.
 - Used for the preview from Billing, Invoices, bill details and quotations, for sharing and Bluetooth printing from Return Bill, for the receipt after a QR payment of a bill, on the page of one order for share and print, and in the list of orders for preview, share, print and the report.
-- Showing the bill first and checking after applies to the previews from Billing, Invoices, bill details and quotations and to the receipt after a QR payment. The other prints wait for the check first.
-- Such a preview starts with the details in memory. If there are none, it starts with the saved copy or the result of the check, whichever comes first. Without a saved copy it waits for the check.
+- Showing the document first and checking after applies to the previews from Billing, Invoices, bill details and quotations, to the receipt after a QR payment and to the pending report of a customer (US-CUST-011). The other prints wait for the check first.
+- Such a preview starts with the details in memory. If there are none, it starts with the saved copy or the result of the check, whichever comes first. It waits at most 700 milliseconds for them.
+- After sign-in and at each start of the app, the shop details are loaded in the background before the first download of data starts. They are not loaded again when they are already in memory.
 - Any difference in the saved shop details, except the save time, makes the bill be drawn again.
 - An answer that comes later than 800 milliseconds is used for the next bill, not for this one.
 - For printing, a logo or signature is reduced to at most 400 pixels and a QR picture to at most 800. The saved shop pictures do not change.
 
-Source: `lib/features/shop/data/repositories/shop_repository.dart` (`ShopRepository.getShopDetailsForPrint`, `getShopDetailsForPreview`, `firstForPreview`, `printsSame`, `resolveForPrint`), `lib/core/printing/bill_pdf_source.dart` (`BillPdfSource.refreshed`), `lib/common_widgets/file_preview_page.dart` (`FilePreviewPage`), `lib/core/printing/shop_print_images.dart` (`ShopPrintImages.prepare`), `lib/features/shop/domain/entities/shop.dart` (`Shop.empty`)
+Source: `lib/features/shop/data/repositories/shop_repository.dart` (`ShopRepository.preload`, `getShopDetailsForPrint`, `getShopDetailsForPreview`, `firstForPreview`, `printsSame`, `resolveForPrint`), `lib/core/services/sync_bootstrap.dart` (`SyncBootstrap.startAfterLogin`), `lib/core/printing/bill_pdf_source.dart` (`BillPdfSource.refreshed`), `lib/common_widgets/file_preview_page.dart` (`FilePreviewPage`), `lib/core/printing/shop_print_images.dart` (`ShopPrintImages.prepare`), `lib/features/shop/domain/entities/shop.dart` (`Shop.empty`)
 
-Inventory IDs: INV-PRNT-018, INV-PRNT-019, INV-PRNT-023, INV-PRNT-024
+Inventory IDs: INV-PRNT-018, INV-PRNT-019, INV-PRNT-023, INV-PRNT-024, INV-PRNT-032, INV-PRNT-033
 
 ### US-PRNT-007: Open the bill PDF without a long wait
 Status: Implemented
@@ -188,7 +190,7 @@ Acceptance criteria:
 - Permissions: None in code.
 
 Business rules:
-- This applies to Billing, Invoices, bill details, quotations and the receipt after a QR payment.
+- This applies to Billing, Invoices, bill details, quotations and the receipt after a QR payment. The pending report of a customer opens in the same way (US-CUST-011).
 - When Billing or Invoices opens, the app prepares the first bill in the background: column settings, fonts, app logo, shop pictures and shop texts in Marathi or Hindi. It does this by making a sample bill that is never shown or saved, once before the shop details are loaded and again with them. If this fails, no message is shown and printing still works.
 - Quotations have no such preparation of their own.
 - The bill is made only once for the preview and for printing, unless the shop details changed or a POS receipt is printed on other paper.

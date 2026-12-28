@@ -114,6 +114,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-CUST-008 | Control WhatsApp reminders for all shops | Implemented | [customer.md](customer.md) |
 | US-CUST-009 | Keep ledger entries with their bill after a new sign-in | Implemented | [customer.md](customer.md) |
 | US-CUST-010 | See what was received from a customer without return credit | Implemented | [customer.md](customer.md) |
+| US-CUST-011 | Open the pending report of a customer without waiting | Implemented | [customer.md](customer.md) |
 | US-SUPP-001 | Add every purchase to the supplier ledger once | Implemented | [supplier.md](supplier.md) |
 | US-SUPP-002 | See the supplier ledger in the order of entry | Implemented | [supplier.md](supplier.md) |
 | US-DASH-001 | See the upcoming orders | Implemented | [dashboard.md](dashboard.md) |
@@ -357,6 +358,8 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-PRNT-029 | US-PRNT-009 |
 | INV-PRNT-030 | US-PRNT-009 |
 | INV-PRNT-031 | US-PRNT-007 |
+| INV-PRNT-032 | US-PRNT-006 |
+| INV-PRNT-033 | US-PRNT-006 |
 | INV-CORE-001 | US-CORE-001 |
 | INV-CORE-002 | US-CORE-001 |
 | INV-CORE-003 | US-CORE-001 |
@@ -496,6 +499,8 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-CUST-029 | US-CUST-009 |
 | INV-CUST-030 | US-CUST-002 |
 | INV-CUST-031 | US-CUST-010 |
+| INV-CUST-032 | US-CUST-011 |
+| INV-CUST-033 | US-CUST-011 |
 | INV-SUPP-001 | US-SUPP-001 |
 | INV-SUPP-002 | US-SUPP-001 |
 | INV-SUPP-003 | US-SUPP-002 |
@@ -566,7 +571,7 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 | SUB | Partly written: only the check during sign-in and at app start is covered. Needs GENERATE. |
 | DASH | Partly written: only the Upcoming orders row, how returned goods change sales, returns and profit, and which payments count as collected are covered. Needs GENERATE. |
 | BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, and replacing products of a bill are covered. Needs GENERATE. |
-| CUST | Partly written: only how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, and the WhatsApp reminders are covered. Needs GENERATE. |
+| CUST | Partly written: only how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, and the WhatsApp reminders are covered. Needs GENERATE. |
 | SUPP | Partly written: only adding a purchase to the ledger and the order of the ledger are covered. Needs GENERATE. |
 | COMP | Not generated yet. |
 | PROD | Partly written: only setting nested units on a product and the unit price on a barcode label are covered. Needs GENERATE. |

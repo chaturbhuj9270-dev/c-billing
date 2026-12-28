@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-28 (UPDATE, bills and pending report without a long loader after a new installation)
+
+- Reason: after a new installation, the first bill preview or pending report waited for the shop details while the first download used the connection.
+- Added: US-CUST-011
+- Updated: US-PRNT-006, US-PRNT-007
+- Removed: none
+- Questions: Q-033 extended, Q-101 added
+
 ## 2026-12-28 (UPDATE, returns counted in the unit that was sold)
 
 - Reason: a sold strip could be raised to 10 on the return page, because tablets were counted. Two lines of the same product could also share one quantity.

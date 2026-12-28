@@ -1,6 +1,6 @@
 # Customer (CUST)
 
-Coverage: partial. Only how orders and returned advances are named on the customer pages, how the balance and the bills are recalculated after a download or on opening a customer, how ledger entries find their bill, which payments count as received, and the WhatsApp reminders for pending amounts are described here. Adding and changing customers, the rest of the ledger, receiving payments and the pending report are not written yet.
+Coverage: partial. Only how orders and returned advances are named on the customer pages, how the balance and the bills are recalculated after a download or on opening a customer, how ledger entries find their bill, which payments count as received, opening the pending report, and the WhatsApp reminders for pending amounts are described here. Adding and changing customers, the rest of the ledger, receiving payments and the whole content of the pending report are not written yet.
 
 ### US-CUST-001: See orders and returned advances of a customer
 Status: Implemented
@@ -249,3 +249,27 @@ Business rules:
 Source: `lib/features/customer/presentation/pages/customer_transactions_page.dart` (`CustomerTransactionsPage`), `lib/features/billing/domain/utils/bill_replacement.dart` (`BillReplacement.isCreditRow`)
 
 Inventory IDs: INV-CUST-031
+
+### US-CUST-011: Open the pending report of a customer without waiting
+Status: Implemented
+
+As a shop owner or employee with access to Customers, I want the report of what a customer owes to open at once, so that I can print or send it while the customer is waiting.
+
+Acceptance criteria:
+- Success: Given a customer with a pending amount, when I tap "Pending report" on the customer card, then the preview page opens at once with the name and the pending amount, and the statement appears when it is made. The Customers page shows no loader.
+- Success (slow): Given the statement is not shown after 600 milliseconds, then a small progress circle is shown until it appears.
+- Success (new installation): Given the shop details are not on this device yet, when I open the report, then it is shown without them after a short wait and drawn again when they arrive (US-PRNT-006).
+- Success (send): Given the check of the shop details is still running, when I tap Print, Share or WhatsApp, then that waits for it. The WhatsApp message has the pending amount and the shop name, and the same text is in the PDF.
+- Validation: Given the report is already open, when I tap the button again, then the second tap is ignored.
+- Errors: Given the statement cannot be made or takes longer than 90 seconds, then the preview shows "Unable to load preview", "Failed to generate PDF" with a short reason, and Retry.
+- Empty states: Given a customer without a pending amount, then the button is not shown. Given a customer without a phone number, then the message is not prepared for a chat.
+- Permissions: Same as US-CUST-001.
+
+Business rules:
+- The total is the pending amount shown on the customer card. The report changes nothing in the ledger.
+- Reading the open bills and orders may take 8 seconds each. If it takes longer or fails, they are left out without a message, and their amount is in the row "Opening balance / adjustments" (see Q-101).
+- The file is named "Pending_Report_<customer name>.pdf".
+
+Source: `lib/features/customer/presentation/pages/enhanced_customer_page.dart` (`_EnhancedCustomerPageState._openPendingReport`), `lib/features/customer/data/services/customer_pending_report_source.dart` (`CustomerPendingReportSource.load`, `refreshed`, `message`), `lib/features/customer/data/services/customer_pending_report_service.dart` (`CustomerPendingReportService.load`, `buildPdf`), `lib/features/customer/presentation/widgets/customer_list_widget.dart` (`CustomerListWidget`), `lib/common_widgets/file_preview_page.dart` (`FilePreviewPage`)
+
+Inventory IDs: INV-CUST-032, INV-CUST-033
