@@ -3019,7 +3019,7 @@ class _PurchasePageState extends State<PurchasePage>
                       ),
                     ),
                   SliverToBoxAdapter(
-                    child: SlideTransition(
+                    child: RepaintBoundary(child: SlideTransition(
                       position: _offsetAnimation,
                       child: FadeTransition(
                         opacity: _opacityAnimation,
@@ -3042,7 +3042,7 @@ class _PurchasePageState extends State<PurchasePage>
                           ),
                         ),
                       ),
-                    ),
+                    )),
                   ),
                 ],
               ),

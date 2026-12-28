@@ -363,7 +363,7 @@ class AppFormSheetScaffold extends StatelessWidget {
             child: SingleChildScrollView(
               controller: scrollController,
               padding: bodyPadding,
-              child: body,
+              child: RepaintBoundary(child: body),
             ),
           ),
           ?footer,

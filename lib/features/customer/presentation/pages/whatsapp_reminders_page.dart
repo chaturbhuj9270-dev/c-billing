@@ -499,7 +499,7 @@ class _WhatsAppRemindersPageState extends State<WhatsAppRemindersPage>
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(28),
-        child: Column(
+        child: RepaintBoundary(child: Column(
           children: [
             Icon(icon, size: 44, color: AppColors.mutedText(context)),
             const SizedBox(height: 14),
@@ -509,7 +509,7 @@ class _WhatsAppRemindersPageState extends State<WhatsAppRemindersPage>
             const SizedBox(height: 16),
             OutlinedButton(onPressed: _load, child: Text(_loc.retry)),
           ],
-        ),
+        )),
       ),
     );
   }

@@ -263,7 +263,7 @@ class _ThemeSheetState extends State<ThemeSheet> {
             child: SingleChildScrollView(
               controller: widget.scrollController,
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              child: Column(
+              child: RepaintBoundary(child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _buildPreview(locs),
@@ -295,7 +295,7 @@ class _ThemeSheetState extends State<ThemeSheet> {
                     _buildSwatches(context),
                   ],
                 ],
-              ),
+              )),
             ),
           ),
           _buildFooter(context, locs),

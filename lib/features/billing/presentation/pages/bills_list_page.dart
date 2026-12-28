@@ -40,6 +40,8 @@ import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 
+final _cardDateFormat = DateFormat('dd MMM, hh:mm a');
+
 // Quick date filter options for bill history
 enum _BillDateFilter { none, today, thisWeek, thisMonth, thisYear, custom }
 
@@ -1259,7 +1261,6 @@ class _BillsListPageState extends State<BillsListPage>
   }
 
   Widget _buildBillCard(Bill bill) {
-    final dateFormat = DateFormat('dd MMM, hh:mm a');
     final isFullyReturned = bill.returnStatus;
     final hasPartialReturn = bill.hasAnyReturns && !bill.returnStatus;
     final hasAnyReturn = bill.hasAnyReturns;
@@ -1346,7 +1347,7 @@ class _BillsListPageState extends State<BillsListPage>
                         ),
                         const SizedBox(width: 3),
                         Text(
-                          dateFormat.format(bill.billDate),
+                          _cardDateFormat.format(bill.billDate),
                           style: AppTextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 11,
@@ -1800,7 +1801,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                           Expanded(
                             child: SingleChildScrollView(
                               physics: AppScrollPhysics.platform(),
-                              child: _buildPaymentSummaryCard(),
+                              child: RepaintBoundary(child: _buildPaymentSummaryCard()),
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -1969,7 +1970,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
               physics: AppScrollPhysics.platform(),
               slivers: [
                 SliverToBoxAdapter(
-                  child: FadeTransition(
+                  child: RepaintBoundary(child: FadeTransition(
                     opacity: _fadeAnimation,
                     child: SlideTransition(
                       position: _slideAnimation,
@@ -2039,7 +2040,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
                         ),
                       ),
                     ),
-                  ),
+                  )),
                 ),
               ],
             ),

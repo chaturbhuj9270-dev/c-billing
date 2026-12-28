@@ -115,7 +115,14 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
       );
     }
 
-    final groups = _groupByDate(filteredList);
+    // One list row per card. A whole day in one row built every card of that
+    // day in a single frame and froze the scroll.
+    final rows = <Object>[
+      for (final group in _groupByDate(filteredList)) ...[
+        group,
+        ...group.items,
+      ],
+    ];
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -126,29 +133,22 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
         controller: _scrollController,
         physics: AppScrollPhysics.alwaysScrollable(),
         padding: const EdgeInsets.only(bottom: 100), // Space for FAB
-        itemCount: groups.length,
+        itemCount: rows.length,
         itemBuilder: (context, index) {
-          final group = groups[index];
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _dateHeader(context, group),
-              ...group.items.map(
-                (purchase) => PurchaseCardWidget(
-                  key: ValueKey(purchase.id),
-                  purchase: purchase,
-                  invoiceTotalAmount:
-                      widget.invoiceTotalsByBatchId[purchase.id],
-                  onTap: widget.onPurchaseTap != null
-                      ? () => widget.onPurchaseTap!(purchase)
-                      : null,
-                  onLongPress: widget.onPurchaseLongPress != null
-                      ? () => widget.onPurchaseLongPress!(purchase)
-                      : null,
-                  showSyncStatus: true,
-                ),
-              ),
-            ],
+          final row = rows[index];
+          if (row is _PurchaseDayGroup) return _dateHeader(context, row);
+          final purchase = row as PurchaseBatchEntity;
+          return PurchaseCardWidget(
+            key: ValueKey(purchase.id),
+            purchase: purchase,
+            invoiceTotalAmount: widget.invoiceTotalsByBatchId[purchase.id],
+            onTap: widget.onPurchaseTap != null
+                ? () => widget.onPurchaseTap!(purchase)
+                : null,
+            onLongPress: widget.onPurchaseLongPress != null
+                ? () => widget.onPurchaseLongPress!(purchase)
+                : null,
+            showSyncStatus: true,
           );
         },
       ),
@@ -255,7 +255,7 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
     return Center(
       child: SingleChildScrollView(
         physics: AppScrollPhysics.alwaysScrollable(),
-        child: Padding(
+        child: RepaintBoundary(child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -383,7 +383,7 @@ class _PurchaseListWidgetState extends State<PurchaseListWidget> {
               ],
             ],
           ),
-        ),
+        )),
       ),
     );
   }

@@ -159,12 +159,19 @@
       flex: none;
     }
 
-    #splash .version {
+    #splash .company {
       margin: 0;
       color: #6A756F;
-      font-size: 13px;
-      font-weight: 500;
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
       white-space: nowrap;
+    }
+
+    #splash .company small {
+      display: block;
+      font-size: 8px;
+      font-weight: 500;
     }
 
     @keyframes splash-rise {
@@ -213,7 +220,7 @@
 
       #splash .tagline,
       #splash .status,
-      #splash .version {
+      #splash .company {
         color: #9AA59E;
       }
 
@@ -261,7 +268,7 @@
     </div>
     <div class="foot">
       <p class="status"><span class="spin"></span>Loading your workspace...</p>
-      <p class="version">Version 1.0.0</p>
+      <p class="company"><small>Powered by</small>Chaturbhuj Solutions</p>
     </div>
   </div>
   <script src="flutter_bootstrap.js" async=""></script>

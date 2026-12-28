@@ -1,4 +1,3 @@
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:c_billing/core/utils/app_text_case.dart';
@@ -293,7 +292,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
               8,
             ),
             sliver: SliverToBoxAdapter(
-              child: Column(
+              child: RepaintBoundary(child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (!_desktop && !widget.isEmbedded) ...[
@@ -312,7 +311,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                   _buildSearchAndFilters(),
                   const SizedBox(height: 14),
                 ],
-              ),
+              )),
             ),
           ),
           if (_filtered.isEmpty)
@@ -323,7 +322,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
           else if (_desktop)
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-              sliver: SliverToBoxAdapter(child: _buildDesktopTable()),
+              sliver: SliverToBoxAdapter(child: RepaintBoundary(child: _buildDesktopTable())),
             )
           else
             SliverPadding(
@@ -1018,41 +1017,35 @@ class _PointsGlassBadge extends StatelessWidget {
         ? points.toStringAsFixed(0)
         : points.toStringAsFixed(2);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: (isDark ? AppTheme.white : AppColors.action(context))
-                .withValues(alpha: isDark ? 0.12 : 0.10),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: (isDark ? AppTheme.white : AppColors.action(context))
-                  .withValues(alpha: 0.22),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: (isDark ? AppTheme.white : AppColors.action(context))
+            .withValues(alpha: isDark ? 0.12 : 0.10),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: (isDark ? AppTheme.white : AppColors.action(context))
+              .withValues(alpha: 0.22),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.star_rounded,
+            size: 14,
+            color: isDark ? AppTheme.white : AppColors.actionBright(context),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: isDark ? AppTheme.white : AppColors.actionBright(context),
             ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.star_rounded,
-                size: 14,
-                color: isDark ? AppTheme.white : AppColors.actionBright(context),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: isDark ? AppTheme.white : AppColors.actionBright(context),
-                ),
-              ),
-            ],
-          ),
-        ),
+        ],
       ),
     );
   }
@@ -1224,7 +1217,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet> {
             return AlertDialog(
               title: Text(_loc.generateSalarySlip),
               content: SingleChildScrollView(
-                child: Column(
+                child: RepaintBoundary(child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -1342,7 +1335,7 @@ class _EmployeeEditorSheetState extends State<_EmployeeEditorSheet> {
                             setLocal(() => paymentType = s.first),
                       ),
                   ],
-                ),
+                )),
               ),
               actions: [
                 TextButton(

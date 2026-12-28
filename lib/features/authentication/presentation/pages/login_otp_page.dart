@@ -241,7 +241,7 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
                   horizontal: 24,
                   vertical: 32,
                 ),
-                child: Column(
+                child: RepaintBoundary(child: Column(
                   children: [
                     Icon(
                       Icons.pin_outlined,
@@ -365,7 +365,7 @@ class _LoginOtpPageState extends State<LoginOtpPage> {
                       ),
                     ),
                   ],
-                ),
+                )),
               ),
             ),
           ),

@@ -144,7 +144,7 @@ class _PurchaseReportSettingsPageState
 
     return SingleChildScrollView(
       padding: EdgeInsets.symmetric(horizontal: 20.0),
-      child: Column(
+      child: RepaintBoundary(child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Summary card
@@ -249,7 +249,7 @@ class _PurchaseReportSettingsPageState
 
           SizedBox(height: 40),
         ],
-      ),
+      )),
     );
   }
 

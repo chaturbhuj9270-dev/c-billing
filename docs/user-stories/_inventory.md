@@ -4,7 +4,7 @@
 
 | Module | Story file | Status | What is left | Date |
 |---|---|---|---|---|
-| AUTH | `authentication.md` | Partial | Everything except sign-in with email or contact number, sign-up, the server checks at app start and resetting a forgotten password | 2026-12-26 |
+| AUTH | `authentication.md` | Partial | Everything except sign-in with email or contact number, sign-up, the server checks at app start and resetting a forgotten password | 2026-12-27 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in and at app start | 2026-12-26 |
 | DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row | 2026-12-24 |
 | BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), and how returned and deleted bills change the ledger | 2026-12-26 |
@@ -85,6 +85,7 @@
 | INV-AUTH-052 | Loading state | Pages that use GST, unit and product settings wait for them after sign-in | `lib/core/ui/owner_settings_gate.dart` | US-AUTH-004 |
 | INV-AUTH-053 | Loading state | Shape of the first screen while signing in | `lib/features/authentication/presentation/widgets/landing_preview.dart` | US-AUTH-001 |
 | INV-AUTH-054 | Service method | Connections opened while the login page is shown | `lib/features/authentication/presentation/pages/login.dart` | US-AUTH-001 |
+| INV-AUTH-055 | Integration | Email with the reset link from the server, 3 languages, logo inside | `functions/password_reset.js` | US-AUTH-009 |
 
 ## SUB
 

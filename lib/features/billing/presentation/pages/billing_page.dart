@@ -1088,7 +1088,7 @@ class _BillingPageState extends State<BillingPage> {
         content: Form(
           key: formKey,
           child: SingleChildScrollView(
-            child: Column(
+            child: RepaintBoundary(child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (phoneNumber.isNotEmpty)
@@ -1184,7 +1184,7 @@ class _BillingPageState extends State<BillingPage> {
                   ),
                 ),
               ],
-            ),
+            )),
           ),
         ),
         actions: [
@@ -2904,7 +2904,7 @@ class _BillingPageState extends State<BillingPage> {
     }
     return SingleChildScrollView(
       physics: AppScrollPhysics.platform(),
-      child: Column(children: [_buildBillComposer(), ...extras]),
+      child: RepaintBoundary(child: Column(children: [_buildBillComposer(), ...extras])),
     );
   }
 
@@ -2931,7 +2931,7 @@ class _BillingPageState extends State<BillingPage> {
                     child: SingleChildScrollView(
                       physics: AppScrollPhysics.platform(),
                       padding: const EdgeInsets.only(bottom: 8),
-                      child: Column(
+                      child: RepaintBoundary(child: Column(
                         children: [
                           _buildBillItemsSection(),
                           if (_showExtraChargesOnBill)
@@ -2939,7 +2939,7 @@ class _BillingPageState extends State<BillingPage> {
                           _buildServiceChargesSection(),
                           if (_showGstOnBill) _buildGstModeSection(),
                         ],
-                      ),
+                      )),
                     ),
                   ),
                 // Customer last — after products / charges, before Print on the rail.
@@ -2979,13 +2979,13 @@ class _BillingPageState extends State<BillingPage> {
             child: SingleChildScrollView(
               physics: AppScrollPhysics.platform(),
               padding: const EdgeInsets.only(bottom: 12),
-              child: Column(
+              child: RepaintBoundary(child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _buildDiscountSection(showNestedSummary: false),
                   if (!_isFullPayment) _buildPaymentSection(),
                 ],
-              ),
+              )),
             ),
           ),
         ),
@@ -9556,7 +9556,7 @@ class _AddServiceChargePageState extends State<_AddServiceChargePage> {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-              child: Form(
+              child: RepaintBoundary(child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -9629,7 +9629,7 @@ class _AddServiceChargePageState extends State<_AddServiceChargePage> {
                     ),
                   ],
                 ),
-              ),
+              )),
             ),
           ),
         ],

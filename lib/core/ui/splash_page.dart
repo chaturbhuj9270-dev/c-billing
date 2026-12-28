@@ -1035,15 +1035,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                                     ),
                                   ),
                                 ),
-                                Text(
-                                  _localizations.version,
-                                  style: AppTextStyle(
-                                    fontFamily: 'Poppins',
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w500,
-                                    color: muted,
-                                  ),
-                                ),
+                                _buildPoweredBy(muted),
                               ],
                             ),
                     ),
@@ -1201,17 +1193,8 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'Version 1.0.0',
-                              textAlign: TextAlign.center,
-                              style: AppTextStyle(
-                                color: muted,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                fontFamily: 'Poppins',
-                              ),
-                            ),
+                            const SizedBox(height: 8),
+                            _buildPoweredBy(muted),
                           ],
                         ),
                       ),
@@ -1518,6 +1501,31 @@ class _CompactSplashRingsPainter extends CustomPainter {
   bool shouldRepaint(covariant _CompactSplashRingsPainter oldDelegate) =>
       oldDelegate.color != color || oldDelegate.progress != progress;
 }
+
+/// The company behind the app, in small letters at the end of the splash.
+Widget _buildPoweredBy(Color color) => Column(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    Text(
+      'Powered by',
+      style: AppTextStyle(
+        color: color,
+        fontSize: 8,
+        fontWeight: FontWeight.w500,
+        fontFamily: 'Poppins',
+      ),
+    ),
+    Text(
+      'Chaturbhuj Solutions',
+      style: AppTextStyle(
+        color: color,
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        fontFamily: 'Poppins',
+      ),
+    ),
+  ],
+);
 
 // Same slogan treatment as the login screen (TwinklingSlogan, Poppins italic).
 Widget _buildSplashTagline(

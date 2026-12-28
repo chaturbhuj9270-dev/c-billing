@@ -264,7 +264,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                   horizontal: 24,
                   vertical: 32,
                 ),
-                child: Column(
+                child: RepaintBoundary(child: Column(
                   children: [
                     Container(
                       width: 72,
@@ -406,7 +406,7 @@ class _EmailVerificationPageState extends State<EmailVerificationPage> {
                       ),
                     ),
                   ],
-                ),
+                )),
               ),
             ),
           ),

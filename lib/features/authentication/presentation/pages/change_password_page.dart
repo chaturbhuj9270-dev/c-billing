@@ -170,7 +170,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
         child: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24.0),
-            child: Form(
+            child: RepaintBoundary(child: Form(
               key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -390,7 +390,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                   ),
                 ],
               ),
-            ),
+            )),
           ),
         ),
           ),

@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-27 (UPDATE, company name on the start page)
+
+- Reason: the user asked for "Powered by" in very small letters above "Chaturbhuj Solutions" at the end of the start page, in place of the version number. The loading page on the web shows the same. An earlier text of the same day, "CHATURBHUJ SOLUTIONS" on one line, was replaced.
+- Added: none
+- Updated: US-AUTH-005
+- Removed: none
+- Questions: none
+
+## 2026-12-27 (UPDATE, reset link email from the server)
+
+- Reason: the email with the reset link now comes from the server in the C-Billing design. Firebase sends its own email only when the server cannot. The server part is not published yet.
+- Added: none
+- Updated: US-AUTH-008, US-AUTH-009
+- Removed: none
+- Questions: Q-085 extended, Q-091 partly resolved, Q-095 added
+
 ## 2026-12-26 (UPDATE, right balances after returns, and a faster look at sign-in)
 
 - Reason: a returned bill became due again after a sync, a payment dated today could show a negative supplier balance, and entries could go to the wrong bill after a new sign-in. Sign-in now shows the shape of the first screen at once.

@@ -9,6 +9,8 @@ import '../../offline/entities/purchase_batch_entity.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/core/ui/sync_status_icon.dart';
 
+final _cardTimeFormat = DateFormat('hh:mm a');
+
 // Modern card widget for displaying individual purchase items Features: Subtle shadows, proper spacing, responsive layout
 class PurchaseCardWidget extends StatelessWidget {
   final PurchaseBatchEntity purchase;
@@ -55,7 +57,7 @@ class PurchaseCardWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations(LanguageService.instance.currentLanguage);
-    final timeFormat = DateFormat('hh:mm a');
+    final timeFormat = _cardTimeFormat;
     final accent = AppColors.action(context);
     final isDark = AppColors.isDark(context);
     final synced = purchase.syncStatus == BatchSyncStatus.synced;

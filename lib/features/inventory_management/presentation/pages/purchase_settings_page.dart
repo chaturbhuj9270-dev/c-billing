@@ -139,7 +139,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
               slivers: [
                 // Main Content
                 SliverToBoxAdapter(
-                  child: FadeTransition(
+                  child: RepaintBoundary(child: FadeTransition(
                     opacity: _fadeAnimation,
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -609,7 +609,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                         ],
                       ),
                     ),
-                  ),
+                  )),
                 ),
               ],
             ),

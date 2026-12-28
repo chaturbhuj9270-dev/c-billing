@@ -78,7 +78,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                 ? Center(child: CircularProgressIndicator(color: _primaryColor))
                 : SingleChildScrollView(
                     padding: const EdgeInsets.all(16),
-                    child: Column(
+                    child: RepaintBoundary(child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Invoice format (POS printer / normal bill)
@@ -180,7 +180,7 @@ class _EventOrderSettingsPageState extends State<EventOrderSettingsPage> {
                           ),
                         ),
                       ],
-                    ),
+                    )),
                   ),
           ),
         ],

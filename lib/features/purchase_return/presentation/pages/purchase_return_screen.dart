@@ -159,7 +159,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 32, 24, 88),
-        child: Column(
+        child: RepaintBoundary(child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
@@ -194,7 +194,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }

@@ -714,7 +714,7 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
                   return SingleChildScrollView(
                     controller: scrollController,
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                    child: ConstrainedBox(
+                    child: RepaintBoundary(child: ConstrainedBox(
                       constraints: BoxConstraints(
                         minHeight: math.max(0, constraints.maxHeight - 20),
                       ),
@@ -747,7 +747,7 @@ class _BillPaymentQrSheetState extends State<_BillPaymentQrSheet> {
                           ],
                         ],
                       ),
-                    ),
+                    )),
                   );
                 },
               ),

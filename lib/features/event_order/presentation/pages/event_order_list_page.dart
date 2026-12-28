@@ -37,6 +37,8 @@ import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 
+final _cardDateFormat = DateFormat('dd MMM yyyy');
+
 // Lets the desktop shell header open a new event order.
 class EventOrderScreenActions {
   static VoidCallback? add;
@@ -171,8 +173,8 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                     child: CustomScrollView(
                       physics: AppScrollPhysics.alwaysScrollable(),
                       slivers: [
-                        SliverToBoxAdapter(child: _buildStatsSection()),
-                        SliverToBoxAdapter(child: _buildSearchAndFilters()),
+                        SliverToBoxAdapter(child: RepaintBoundary(child: _buildStatsSection())),
+                        SliverToBoxAdapter(child: RepaintBoundary(child: _buildSearchAndFilters())),
                         _buildOrdersSliver(),
                       ],
                     ),
@@ -786,7 +788,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
         : AppTheme.green;
     final isBusy = _processingOrderId == order.id;
     final metaParts = <String>[
-      DateFormat('dd MMM yyyy').format(order.eventDate),
+      _cardDateFormat.format(order.eventDate),
       if (order.subEvents.isNotEmpty) '${order.subEvents.length} scheduled',
       if (order.items.isNotEmpty) '${order.items.length} items',
       if (order.customerContact.isNotEmpty) order.customerContact,
@@ -1051,17 +1053,33 @@ class _EventOrderListPageState extends State<EventOrderListPage>
     required VoidCallback onTap,
     bool isLoading = false,
   }) {
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: isLoading ? null : onTap,
-      visualDensity: VisualDensity.compact,
-      icon: isLoading
-          ? SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(strokeWidth: 2, color: color),
-            )
-          : Icon(icon, size: 20, color: color),
+    // Same 40 px round button as a compact IconButton, but much cheaper to
+    // build: each order card has up to six of these.
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        enabled: !isLoading,
+        child: InkResponse(
+          onTap: isLoading ? null : onTap,
+          radius: 20,
+          child: SizedBox.square(
+            dimension: 40,
+            child: Center(
+              child: isLoading
+                  ? SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: color,
+                      ),
+                    )
+                  : Icon(icon, size: 20, color: color),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -1754,7 +1772,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
             ),
           ),
           content: SingleChildScrollView(
-            child: Column(
+            child: RepaintBoundary(child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1824,7 +1842,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
                   ),
                 ],
               ],
-            ),
+            )),
           ),
           actions: [
             TextButton(

@@ -456,7 +456,7 @@ class _ProductSettingsPageState extends State<ProductSettingsPage> {
               ),
             ),
             content: SingleChildScrollView(
-              child: Column(
+              child: RepaintBoundary(child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -629,7 +629,7 @@ class _ProductSettingsPageState extends State<ProductSettingsPage> {
                     contentPadding: EdgeInsets.zero,
                   ),
                 ],
-              ),
+              )),
             ),
             actions: [
               TextButton(

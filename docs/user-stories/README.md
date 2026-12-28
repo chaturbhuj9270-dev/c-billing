@@ -189,6 +189,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-AUTH-052 | US-AUTH-004 |
 | INV-AUTH-053 | US-AUTH-001 |
 | INV-AUTH-054 | US-AUTH-001 |
+| INV-AUTH-055 | US-AUTH-009 |
 | INV-SUB-001 | US-SUB-001 |
 | INV-SUB-002 | US-SUB-001 |
 | INV-SUB-003 | US-SUB-001 |

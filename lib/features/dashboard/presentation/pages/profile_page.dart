@@ -158,7 +158,7 @@ class _ProfilePageState extends State<ProfilePage> {
               child: CircularProgressIndicator(color: AppColors.accent(context)),
             )
           : SingleChildScrollView(
-              child: Padding(
+              child: RepaintBoundary(child: Padding(
                 padding: const EdgeInsets.all(24.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -405,7 +405,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   ],
                 ),
-              ),
+              )),
             ),
           ),
         ],

@@ -185,7 +185,7 @@ Widget dockDrawerAction({
     return Column(
       children: [
         Expanded(
-          child: SingleChildScrollView(padding: padding, child: body),
+          child: SingleChildScrollView(padding: padding, child: RepaintBoundary(child: body)),
         ),
         action,
       ],
@@ -197,11 +197,11 @@ Widget dockDrawerAction({
       padding: padding.copyWith(
         bottom: padding.bottom + MediaQuery.viewInsetsOf(context).bottom + 12,
       ),
-      child: Column(
+      child: RepaintBoundary(child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [body, action],
-      ),
+      )),
     ),
   );
 }

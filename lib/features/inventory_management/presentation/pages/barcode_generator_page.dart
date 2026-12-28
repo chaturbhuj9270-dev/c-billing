@@ -909,7 +909,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
   Widget _buildMobileBarcodeView() {
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      child: Column(
+      child: RepaintBoundary(child: Column(
         children: [
           _buildMobileBarcodePreviewCard(),
           const SizedBox(height: 12),
@@ -919,7 +919,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
             _buildBarcodePrintActionsCard(isMobile: true),
           ],
         ],
-      ),
+      )),
     );
   }
 
@@ -2426,7 +2426,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
       ),
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        child: Column(
+        child: RepaintBoundary(child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Section Header
@@ -2801,7 +2801,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
               ),
             ],
           ],
-        ),
+        )),
       ),
     );
   }
@@ -3026,7 +3026,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
             Expanded(
               child: SingleChildScrollView(
                 controller: controller,
-                child: Column(
+                child: RepaintBoundary(child: Column(
                   children: [
                     // Label preview at the selected size
                     Container(
@@ -3055,7 +3055,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
                     ),
                     const SizedBox(height: 24),
                   ],
-                ),
+                )),
               ),
             ),
           ],

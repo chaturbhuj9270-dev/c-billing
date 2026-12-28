@@ -1068,7 +1068,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(20),
-                  child: Column(
+                  child: RepaintBoundary(child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Stock status
@@ -1242,7 +1242,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                         ],
                       ),
                     ],
-                  ),
+                  )),
                 ),
               ),
             ],
@@ -2559,7 +2559,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(16),
-                  child: Column(
+                  child: RepaintBoundary(child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       FormSectionTitle(_localizations.sectionBasicDetails),
@@ -2879,7 +2879,7 @@ class _EnhancedProductPageState extends State<EnhancedProductPage>
                       ],
                       const SizedBox(height: 24),
                     ],
-                  ),
+                  )),
                 ),
               ),
               _sheetFooter(

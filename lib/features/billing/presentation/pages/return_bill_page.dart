@@ -607,7 +607,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       physics: const BouncingScrollPhysics(),
-      child: Column(
+      child: RepaintBoundary(child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (widget.initialBill == null) _buildSearchSection(),
@@ -620,7 +620,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
             _buildReturnButton(),
           ],
         ],
-      ),
+      )),
     );
   }
 
@@ -634,7 +634,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
             flex: 3,
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
-              child: Column(
+              child: RepaintBoundary(child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (widget.initialBill == null) ...[
@@ -648,7 +648,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
                   else
                     _buildDesktopEmptyState(),
                 ],
-              ),
+              )),
             ),
           ),
           const SizedBox(width: 16),
@@ -656,7 +656,7 @@ class _ReturnBillPageState extends State<ReturnBillPage>
             width: 320,
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
-              child: _buildDesktopSummaryCard(),
+              child: RepaintBoundary(child: _buildDesktopSummaryCard()),
             ),
           ),
         ],
@@ -1991,7 +1991,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
           maxWidth: MediaQuery.of(context).size.width * 0.9,
         ),
         child: SingleChildScrollView(
-          child: Column(
+          child: RepaintBoundary(child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -2200,7 +2200,7 @@ class _ReturnConfirmationDialog extends StatelessWidget {
                 ),
               ),
             ],
-          ),
+          )),
         ),
       ),
       actions: [

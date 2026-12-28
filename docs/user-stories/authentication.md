@@ -123,6 +123,7 @@ As a shop owner or employee who is still signed in, I want the app to open witho
 
 Acceptance criteria:
 - Success (first page): Given I start the app, when its services are not ready yet, then the start page is already shown, without an error.
+- Success (company name): Given the start page is shown, when I look at the bottom, then "Powered by" is there in very small letters with "Chaturbhuj Solutions" below it, and there is no version number. On the web the loading page before the app shows the same.
 - Success: Given I am remembered and signed in and the server answers fast, when I start the app, then it opens as soon as all checks have passed.
 - Success (slow server): Given the server does not answer within 2 seconds, when this device has confirmed answers from before, then the app opens with those answers. The checks go on in the background (US-AUTH-006).
 - Validation: Given my email is not verified, when I start the app, then the email verification page opens.
@@ -133,12 +134,13 @@ Acceptance criteria:
 - Permissions: Given two-step verification is on, when I start the app, then the device limit check always waits for the server, and a login code is asked unless one was accepted recently.
 
 Business rules:
+- On the start page "Powered by" has font size 8 and "Chaturbhuj Solutions" font size 11. Both are the same in all languages. In the desktop layout they are not shown while the unlock button is there.
 - Four checks: two-step setting, device limit, role with modules, and paid access. They share one wait of 2 seconds, which starts when the first one is sent. The start of the app itself and removing another account's offline data come on top.
 - The role and the paid access are requested at the start, together with the two-step setting.
 - Confirmed answers from before are: the two-step setting in the copy on this device, a device slot taken here and not signed out since, the role stored for this user, and a paid period that has not ended.
 - A device limit check that passed is not repeated within 1 minute. After a longer biometric unlock it is asked again, with a new wait of 2 seconds.
 
-Source: `lib/core/ui/splash_page.dart` (`_SplashPageState._initializeApp`, `_startServerChecks`, `_passActiveSessionGate`, `_prepareSession`, `_navigateToDashboard`), `lib/core/services/startup_answer.dart` (`answerWithin`), `lib/core/services/active_session_service.dart` (`ActiveSessionService.wasClaimedHere`), `lib/core/services/two_step_verification_service.dart` (`TwoStepVerificationService.lastKnownEnabled`), `lib/core/access/access_control_service.dart` (`AccessControlService.restoreLastConfirmed`)
+Source: `lib/core/ui/splash_page.dart` (`_SplashPageState._initializeApp`, `_startServerChecks`, `_passActiveSessionGate`, `_prepareSession`, `_navigateToDashboard`, `_buildDesktopSplash`, `_buildMobileSplash`), `_buildPoweredBy` in the same file, `web/index.html`, `lib/core/services/startup_answer.dart` (`answerWithin`), `lib/core/services/active_session_service.dart` (`ActiveSessionService.wasClaimedHere`), `lib/core/services/two_step_verification_service.dart` (`TwoStepVerificationService.lastKnownEnabled`), `lib/core/access/access_control_service.dart` (`AccessControlService.restoreLastConfirmed`)
 
 Inventory IDs: INV-AUTH-021, INV-AUTH-022, INV-AUTH-023
 
@@ -211,7 +213,8 @@ Acceptance criteria:
 Business rules:
 - The page and the server never tell whether an account exists. Without an account the same text is shown, but no email is sent.
 - A code is valid for 10 minutes and works once. After 5 wrong tries it is refused, even when the right code is typed. A new code replaces the one before.
-- The server sends codes for one account at least 45 seconds apart and at most 5 in an hour. Above that nothing is sent, and the page still says that a code was sent (see Q-085).
+- The server sends emails for one account at least 45 seconds apart and at most 5 in an hour. Codes and links (US-AUTH-009) count together. Above that nothing is sent, and the page still says that it was sent (see Q-085).
+- Asking for a link does not end a code that was sent before.
 - The server keeps only a scrambled form of the code. No app user can read it.
 - The new password can have at most 128 characters.
 - After a reset the email counts as verified, and the server ends the sign-ins on all devices (see Q-084). If "Remember me" is on for this email on this device, the remembered password is replaced.
@@ -233,23 +236,31 @@ Acceptance criteria:
 - Success (automatic): Given the server cannot send a code, when I tap "Send code", then a reset link is sent and "Check your email" is shown with the steps: open the link, set a new password, come back and sign in.
 - Success (own choice): Given the code step and 60 seconds have passed, when I tap "Code not received? Email me a reset link", then the link is sent and the same steps are shown.
 - Success (send again): Given the link step, when 60 seconds have passed and I tap "Send again", then the link is sent again.
+- Success (email from the server): Given I asked for the link with my own choice or with "Send again", when the server can send email, then the email has the C-Billing logo, "Reset your password", a green card with my email address and the button "Choose a new password", "This link works once and expires soon.", help below "Didn’t ask for this?" and the link to copy.
+- Success (language): Given the app is in Hindi or Marathi, when this email is sent by the server, then its subject and text are in that language. Otherwise they are in English.
 - Success (back): Given the link step, when I tap "Back to login", then the login page is shown with my email filled in.
 - Validation: Given a wrong email address, then "Enter a valid email address" appears.
-- Errors: Given too many requests, then "Too many attempts. Try again after some time." appears.
-- Errors (no connection): Given there is no connection or no answer within 25 seconds, then "Could not reach the server. Check the internet and try again." appears. For other errors "Could not reset the password. Try again." appears.
+- Errors: Given Firebase sends the link and refuses because of too many requests, then "Too many attempts. Try again after some time." appears.
+- Errors (server cannot send): Given the server cannot send the link, then Firebase sends its own email instead, and the same steps are shown.
+- Errors (limit of the server): Given 5 codes and links were already sent in an hour, when I ask for a link, then no email is sent and the page still shows the steps (see Q-085).
+- Errors (no connection): Given there is no connection or no answer within 25 seconds, then "Could not reach the server. Check the internet and try again." appears. When the server does not answer in time, no second email is sent by Firebase. For other errors "Could not reset the password. Try again." appears.
 - Empty states: Given the email has no account, then the same steps are shown and nothing says that there is no account.
-- Permissions: Same as US-AUTH-008.
+- Permissions: Given I am not signed in, then I can ask for the link. Given a deactivated employee, then the server sends no link and the page does not say so.
 
 Business rules:
-- The link is used when the server functions are not published, when email sending is not set up or fails, and on devices where the functions cannot be called, such as Windows.
-- The email with the link and the page behind it come from Firebase, not from the app. The app asks for English, Hindi or Marathi.
-- For this email the project has a ready text in the same design as the email with the code: the email address of the account, a button "Choose a new password", the link to copy, "This link works once and expires soon." and help. It is only in English (see Q-091). Its logo is loaded from the website.
-- This text is not used by itself. It has to be pasted into the Firebase Console by hand, again after each change, and the logo has to be on the website. Until then the email looks as set in Firebase.
+- The first step always asks for a code. The link is used when the server functions are not published, when email sending is not set up or fails, and on devices where the functions cannot be called, such as Windows.
+- For "Email me a reset link" and "Send again" the server is asked first. When the server could not send a code after "Send code", the link comes from Firebase at once.
+- The page behind the link always comes from Firebase, also when the server sends the email.
+- The logo is part of the email from the server. A mail app that shows only plain text gets the link and the help without the design.
+- The server part has to be published first (see Q-095).
+- When Firebase sends the email, the app asks for English, Hindi or Marathi.
+- For the email from Firebase the project has a ready text in the same design: the email address of the account, a button "Choose a new password", the link to copy, "This link works once and expires soon." and help. It is only in English (see Q-091). Its logo is loaded from the website.
+- This text is not used by itself. It has to be pasted into the Firebase Console by hand, again after each change, and the logo has to be on the website. Until then the email from Firebase looks as set there.
 - The app does not learn that the password was changed. A password kept by "Remember me" stays the old one until the next sign-in.
 
-Source: `lib/core/services/password_reset_service.dart` (`PasswordResetService.request`, `sendLink`, `sendFirebaseLink`), `lib/features/authentication/presentation/pages/forgot_password_page.dart` (`_ForgotPasswordPageState._sendLink`, `_buildLinkStep`), `functions/email_layout.js` (`firebaseResetTemplate`), `functions/email_templates/firebase_password_reset.html`, `hosting/public/images/email-logo.png`
+Source: `lib/core/services/password_reset_service.dart` (`PasswordResetService.request`, `sendLink`, `_sendPlainLink`, `sendFirebaseLink`), `lib/features/authentication/presentation/pages/forgot_password_page.dart` (`_ForgotPasswordPageState._sendLink`, `_buildLinkStep`), `functions/password_reset.js` (`createService`: `request`, `buildLinkEmail`), `functions/email_layout.js` (`linkEmail`, `linkLayout`, `firebaseResetTemplate`), `functions/email_templates/logo.png`, `functions/email_templates/firebase_password_reset.html`, `hosting/public/images/email-logo.png`
 
-Inventory IDs: INV-AUTH-038, INV-AUTH-039, INV-AUTH-050
+Inventory IDs: INV-AUTH-038, INV-AUTH-039, INV-AUTH-050, INV-AUTH-055
 
 ### US-AUTH-010: Sign in with my contact number
 Status: Implemented

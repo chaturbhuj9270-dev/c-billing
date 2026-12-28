@@ -25,6 +25,8 @@ import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/core/utils/payment_amount_input.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 
+final _rowDateFormat = DateFormat('dd MMM yyyy, hh:mm a');
+
 // Page to display customer details, pending balance, and transaction history Also provides functionality to receive payments
 class CustomerDetailsPage extends StatefulWidget {
   final String customerId;
@@ -315,14 +317,14 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
                 physics: AppScrollPhysics.alwaysScrollable(),
                 slivers: [
                   // Customer Info Card
-                  SliverToBoxAdapter(child: _buildCustomerInfoCard()),
+                  SliverToBoxAdapter(child: RepaintBoundary(child: _buildCustomerInfoCard())),
                   // Balance Card
-                  SliverToBoxAdapter(child: _buildBalanceCard()),
+                  SliverToBoxAdapter(child: RepaintBoundary(child: _buildBalanceCard())),
                   // Events/Orders Summary Card
                   if (_eventOrders.isNotEmpty)
-                    SliverToBoxAdapter(child: _buildEventsSummaryCard()),
+                    SliverToBoxAdapter(child: RepaintBoundary(child: _buildEventsSummaryCard())),
                   // Transaction History Header
-                  SliverToBoxAdapter(child: _buildTransactionHeader()),
+                  SliverToBoxAdapter(child: RepaintBoundary(child: _buildTransactionHeader())),
                   // Transaction List
                   _combinedTransactions.isEmpty
                       ? SliverFillRemaining(
@@ -614,7 +616,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
   }
 
   Widget _buildTransactionItem(CustomerTransaction transaction) {
-    final dateFormat = DateFormat('dd MMM yyyy, hh:mm a');
+    final dateFormat = _rowDateFormat;
     final isCredit = transaction.reducesReceivable;
 
     return Container(
@@ -899,7 +901,7 @@ class _CustomerDetailsPageState extends State<CustomerDetailsPage> {
 
   // Build event order item for transaction list
   Widget _buildEventOrderItem(EventOrder order) {
-    final dateFormat = DateFormat('dd MMM yyyy, hh:mm a');
+    final dateFormat = _rowDateFormat;
     final statusColor = _getStatusColor(order.status);
 
     return Container(
@@ -1194,7 +1196,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
         padding: const EdgeInsets.all(20),
-        child: Column(
+        child: RepaintBoundary(child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1454,7 +1456,7 @@ class _ReceivePaymentSheetState extends State<ReceivePaymentSheet> {
             ),
             const SizedBox(height: 16),
           ],
-        ),
+        )),
     );
   }
 

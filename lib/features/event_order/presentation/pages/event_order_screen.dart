@@ -667,7 +667,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
                     DesktopCanvas.wide(context) ? 24 : 16,
                     16,
                   ),
-                  child: _buildFormBody(),
+                  child: RepaintBoundary(child: _buildFormBody()),
                 ),
               ),
             ],
@@ -3208,7 +3208,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
               ),
             ),
             content: SingleChildScrollView(
-              child: Column(
+              child: RepaintBoundary(child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextField(
@@ -3445,7 +3445,7 @@ class _EventOrderScreenState extends State<EventOrderScreen> {
                     ),
                   ],
                 ],
-              ),
+              )),
             ),
             actions: [
               TextButton(
@@ -4392,7 +4392,7 @@ class _AddEventServiceChargePageState extends State<_AddEventServiceChargePage> 
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
-              child: Form(
+              child: RepaintBoundary(child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -4465,7 +4465,7 @@ class _AddEventServiceChargePageState extends State<_AddEventServiceChargePage> 
                     ),
                   ],
                 ),
-              ),
+              )),
             ),
           ),
         ],

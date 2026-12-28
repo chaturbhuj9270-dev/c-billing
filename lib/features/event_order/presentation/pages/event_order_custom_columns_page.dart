@@ -546,7 +546,7 @@ class _EventOrderCustomColumnsPageState
               ),
             ),
             content: SingleChildScrollView(
-              child: Column(
+              child: RepaintBoundary(child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -777,7 +777,7 @@ class _EventOrderCustomColumnsPageState
                     contentPadding: EdgeInsets.zero,
                   ),
                 ],
-              ),
+              )),
             ),
             actions: [
               TextButton(

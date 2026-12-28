@@ -35,6 +35,11 @@ import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 
+// Built once: creating these for every ledger row slowed scrolling.
+final _rowDateFormat = DateFormat('dd MMM yyyy, hh:mm a');
+final _wholeRupees = NumberFormat('#,##,##0', 'en_IN');
+final _exactRupees = NumberFormat('#,##,##0.00', 'en_IN');
+
 // Date filter options for transactions
 enum TransactionDateFilter { thisMonth, thisYear, lastYear, custom, all }
 
@@ -662,9 +667,9 @@ class _CustomerTransactionsPageState extends State<CustomerTransactionsPage>
 
   String _formatAmount(double amount) {
     if (amount == amount.roundToDouble()) {
-      return NumberFormat('#,##,##0', 'en_IN').format(amount.round());
+      return _wholeRupees.format(amount.round());
     }
-    return NumberFormat('#,##,##0.00', 'en_IN').format(amount);
+    return _exactRupees.format(amount);
   }
 
   Widget _buildFilterChips() {
@@ -1303,7 +1308,7 @@ class _TransactionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateFormat = DateFormat('dd MMM yyyy, hh:mm a');
+    final dateFormat = _rowDateFormat;
     final isCredit = transaction.transactionType == TransactionType.payment ||
         transaction.transactionType == TransactionType.billReturn ||
         (transaction.transactionType == TransactionType.adjustment &&
@@ -1483,7 +1488,7 @@ class _TransactionCard extends StatelessWidget {
                         ),
                         const Spacer(),
                         Text(
-                          'Bal: ₹${NumberFormat('#,##,##0', 'en_IN').format(runningBalance.round())}',
+                          'Bal: ₹${_wholeRupees.format(runningBalance.round())}',
                           style: AppTextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -1528,7 +1533,7 @@ class _BillHistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateFormat = DateFormat('dd MMM yyyy, hh:mm a');
+    final dateFormat = _rowDateFormat;
     final isPaid = bill.paymentStatus == BillPaymentStatus.paid;
     final isPartial = bill.paymentStatus == BillPaymentStatus.partiallyPaid;
     final statusColor = isPaid
@@ -1622,7 +1627,7 @@ class _BillHistoryCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        '₹${NumberFormat('#,##,##0.00', 'en_IN').format(bill.finalAmount)}',
+                        '₹${_exactRupees.format(bill.finalAmount)}',
                         style: AppTextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
@@ -1713,7 +1718,7 @@ class _BillHistoryCard extends StatelessWidget {
                   ),
                   const Spacer(),
                   Text(
-                    'Bal: ₹${NumberFormat('#,##,##0', 'en_IN').format(runningBalance.round())}',
+                    'Bal: ₹${_wholeRupees.format(runningBalance.round())}',
                     style: AppTextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -1741,7 +1746,7 @@ class _BillAmountsStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fmt = NumberFormat('#,##,##0', 'en_IN');
+    final fmt = _wholeRupees;
     final total = bill.finalAmount;
     final received = bill.paidAmount;
     final pending = bill.pendingAmount < 0 ? 0.0 : bill.pendingAmount;
@@ -2134,7 +2139,7 @@ class _EventOrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateFormat = DateFormat('dd MMM yyyy, hh:mm a');
+    final dateFormat = _rowDateFormat;
     final statusColor = _getStatusColor(OrderStatus.values[eventOrder.status]);
     final statusName = OrderStatus.values[eventOrder.status].name;
 
@@ -2284,7 +2289,7 @@ class _EventOrderCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 Text(
-                  'Bal: ₹${NumberFormat('#,##,##0', 'en_IN').format(runningBalance.round())}',
+                  'Bal: ₹${_wholeRupees.format(runningBalance.round())}',
                   style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 11,

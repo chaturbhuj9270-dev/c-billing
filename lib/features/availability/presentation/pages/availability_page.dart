@@ -1227,9 +1227,9 @@ class _AvailabilityPageState extends State<AvailabilityPage> {
                     child: CustomScrollView(
                       physics: AppScrollPhysics.alwaysScrollable(),
                       slivers: [
-                        SliverToBoxAdapter(child: _buildPageHeader()),
-                        SliverToBoxAdapter(child: _buildFilterChips()),
-                        SliverToBoxAdapter(child: _buildSearchField()),
+                        SliverToBoxAdapter(child: RepaintBoundary(child: _buildPageHeader())),
+                        SliverToBoxAdapter(child: RepaintBoundary(child: _buildFilterChips())),
+                        SliverToBoxAdapter(child: RepaintBoundary(child: _buildSearchField())),
                         _buildProductsSliver(),
                       ],
                     ),

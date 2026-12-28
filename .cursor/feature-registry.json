@@ -2161,13 +2161,17 @@
       ],
       "invariants": [
         "The splash tagline uses the same style as the login screen: TwinklingSlogan (magenta-pink fill, gold outline, twinkle) in Poppins italic w400 with the backboneOfBusiness text ('Premium Business Solution' in English, with Hindi and Marathi translations), via _buildSplashTagline. It is display-only and must not change layout of the logo, title or footer.",
-        "The splash footer shows 'PREMIUM BUSINESS SOLUTIONS' and only the phone number (no location text).",
+        "The splash footer shows 'PREMIUM BUSINESS SOLUTIONS' and, last, 'Powered by' in very small letters above 'Chaturbhuj Solutions'. It shows no version number and no location text.",
         "The splash animations (logo, name, tagline fade) and the auto-navigation after startup are unchanged."
       ],
       "anchors": [
         {
           "file": "lib/core/ui/splash_page.dart",
           "contains": "PREMIUM BUSINESS SOLUTIONS"
+        },
+        {
+          "file": "lib/core/ui/splash_page.dart",
+          "contains": "Chaturbhuj Solutions"
         },
         {
           "file": "lib/core/localization/english.dart",
@@ -2195,6 +2199,16 @@
           "file": "lib/core/ui/splash_page.dart",
           "contains": "'Newasa'",
           "why": "location text was removed from the splash by request"
+        },
+        {
+          "file": "lib/core/ui/splash_page.dart",
+          "contains": "ersion 1.0.0",
+          "why": "the version number was removed from the splash by request"
+        },
+        {
+          "file": "lib/core/ui/splash_page.dart",
+          "contains": "_localizations.version",
+          "why": "the version number was removed from the splash by request"
         },
         {
           "file": "lib/core/ui/splash_page.dart",
@@ -8975,6 +8989,53 @@
       ]
     },
     {
+      "id": "page-smooth-scroll",
+      "name": "Every page scrolls smoothly",
+      "files": [
+        "lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart",
+        "lib/features/expense/presentation/pages/expenses_page.dart",
+        "lib/features/event_order/presentation/pages/event_order_list_page.dart",
+        "lib/features/event_order/presentation/pages/event_order_screen.dart",
+        "lib/features/billing/presentation/pages/billing_page.dart",
+        "lib/features/billing/presentation/pages/bills_list_page.dart",
+        "lib/features/customer/presentation/pages/customer_transactions_page.dart",
+        "lib/features/customer/presentation/pages/customer_details_page.dart",
+        "lib/features/supplier/presentation/pages/supplier_transactions_page.dart",
+        "lib/features/employee/presentation/pages/employees_page.dart",
+        "lib/features/shop/presentation/pages/shop_details_page.dart"
+      ],
+      "invariants": [
+        "Vertical SingleChildScrollView and SliverToBoxAdapter page content sits in a RepaintBoundary, so scrolling moves it instead of painting it again on every frame.",
+        "Purchase and expense lists build one list row per card, with the day header as its own row. Day grouping, order, counts and totals still use the whole day.",
+        "Rows in scrolling lists do not use BackdropFilter and do not create a DateFormat or NumberFormat per row.",
+        "Display only: no amount, balance, stock or ledger write changes."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/inventory_management/presentation/widgets/purchase_list_widget.dart",
+          "contains": "itemCount: rows.length"
+        },
+        {
+          "file": "lib/features/expense/presentation/pages/expenses_page.dart",
+          "contains": "itemCount: rows.length"
+        },
+        {
+          "file": "lib/features/billing/presentation/pages/billing_page.dart",
+          "contains": "RepaintBoundary(child:"
+        }
+      ],
+      "forbidden": [
+        {
+          "file": "lib/features/employee/presentation/pages/employees_page.dart",
+          "contains": "BackdropFilter",
+          "why": "a blur in every employee row makes scrolling lag"
+        }
+      ],
+      "tests": [
+        "test/regression/page_scroll_test.dart"
+      ]
+    },
+    {
       "id": "dashboard-smooth-scroll",
       "name": "Home dashboard scrolls smoothly",
       "files": [
@@ -9183,7 +9244,7 @@
         "lib/features/authentication/presentation/pages/login.dart"
       ],
       "invariants": [
-        "Both reset emails use functions/email_layout.js. firebase_password_reset.html is generated from it and pasted by hand into Firebase Console; it keeps %LINK% and %EMAIL% and loads the logo from hosting. The code email carries the logo inside it and keeps the code in its plain text.",
+        "Both reset emails use functions/email_layout.js. firebase_password_reset.html is generated from it and pasted by hand into Firebase Console; it keeps %LINK% and %EMAIL% and loads the logo from hosting. The code email and the link email from our server (link: true) carry the logo inside; the code stays in the plain text. The English link email looks exactly like the Firebase template.",
         "Forgot password on the login page works without being signed in. It never opens ChangePasswordPage, which needs the old password.",
         "The server checks the code: 6 digits, 10 minutes, five attempts, used once, stored only as a salted hash in password_reset_otps, which clients cannot read. A wrong attempt is counted by returning from the transaction, never by throwing inside it.",
         "When the server cannot send a code (functions not published, SMTP not set, Windows) the app falls back to the Firebase reset link. After a timeout it does not send a link as well.",

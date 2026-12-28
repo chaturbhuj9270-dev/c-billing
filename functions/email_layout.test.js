@@ -9,7 +9,7 @@ const {
   LOGO_URL,
   TEMPLATE_FILE,
 } = require("./email_layout");
-const { buildEmail } = require("./password_reset");
+const { buildEmail, buildLinkEmail } = require("./password_reset");
 
 test("the file to paste into Firebase is up to date", () => {
   const html = fs.readFileSync(TEMPLATE_FILE, "utf8");
@@ -37,5 +37,24 @@ for (const language of ["English", "Hindi", "Marathi", "Other"]) {
     assert.ok(raw.includes(`Content-Id: <${LOGO_CID}>`) || raw.includes(`Content-ID: <${LOGO_CID}>`));
     // Gmail cuts emails above 102 KB.
     assert.ok(Buffer.byteLength(mail.html) < 20000);
+  });
+
+  test(`the link email in ${language} has the Firebase look and a safe link`, () => {
+    const link = "https://example.com/reset?mode=a&oobCode=b";
+    const mail = buildLinkEmail("o'neil@example.com", link, language);
+    assert.ok(!mail.html.includes("undefined"));
+    assert.equal(mail.html.split('href="https://example.com/reset?mode=a&#38;oobCode=b"').length, 3);
+    assert.ok(mail.html.includes("o&#39;neil@example.com"));
+    assert.ok(mail.html.includes(`cid:${LOGO_CID}`));
+    assert.ok(mail.text.includes(link));
+    if (language === "English") {
+      assert.equal(
+        mail.html,
+        firebaseResetTemplate()
+          .replace(LOGO_URL, `cid:${LOGO_CID}`)
+          .replaceAll("%LINK%", link.replace("&", "&#38;"))
+          .replace("%EMAIL%", "o&#39;neil@example.com")
+      );
+    }
   });
 }

@@ -1472,7 +1472,7 @@ class _CustomerDetailsSheet extends StatelessWidget {
         Expanded(
           child: SingleChildScrollView(
             controller: scrollController,
-            child: SafeArea(
+            child: RepaintBoundary(child: SafeArea(
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
@@ -1742,7 +1742,7 @@ class _CustomerDetailsSheet extends StatelessWidget {
                   ],
                 ),
               ),
-            ),
+            )),
           ),
         ),
       ],

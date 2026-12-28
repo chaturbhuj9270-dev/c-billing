@@ -75,6 +75,25 @@ void main() {
       }
     });
 
+    test('the link comes from the server, else from Firebase', () async {
+      final server = _Server();
+      await server.sendLink('a@b.in', 'Hindi');
+      expect(server.calls, hasLength(1));
+      expect(server.calls.single, contains('link: true'));
+
+      server.serverError = _error('failed-precondition', 'no-mail');
+      await server.sendLink('a@b.in', 'Hindi');
+      expect(server.calls.last, 'link a@b.in hi');
+
+      server.calls.clear();
+      server.serverError = TimeoutException('slow');
+      await expectLater(
+        server.sendLink('a@b.in', 'Hindi'),
+        _throws(PasswordResetError.network),
+      );
+      expect(server.calls, hasLength(1));
+    });
+
     test('a slow server does not also send a link', () async {
       final server = _Server(serverError: TimeoutException('slow'));
       await expectLater(

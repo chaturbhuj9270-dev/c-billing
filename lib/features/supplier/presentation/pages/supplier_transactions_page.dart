@@ -24,6 +24,8 @@ import '../../offline/controllers/supplier_offline_controller.dart';
 import '../../offline/controllers/supplier_transaction_offline_controller.dart';
 import '../../offline/entities/supplier_transaction_entity.dart';
 
+final _rowDateFormat = DateFormat('dd MMM yyyy');
+
 /// Supplier ledger: purchases + payments with payable / paid summary.
 class SupplierTransactionsPage extends StatefulWidget {
   final String supplierId;
@@ -574,7 +576,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                     child: CustomScrollView(
                       physics: AppScrollPhysics.alwaysScrollable(),
                       slivers: [
-                        SliverToBoxAdapter(child: _buildSummary()),
+                        SliverToBoxAdapter(child: RepaintBoundary(child: _buildSummary())),
                         if (_transactions.isEmpty)
                           SliverFillRemaining(
                             hasScrollBody: false,
@@ -582,7 +584,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                           )
                         else ...[
                           SliverToBoxAdapter(
-                            child: Padding(
+                            child: RepaintBoundary(child: Padding(
                               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
                               child: Text(
                                 _localizations.supplierLedger,
@@ -594,7 +596,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                                   color: AppColors.mutedText(context),
                                 ),
                               ),
-                            ),
+                            )),
                           ),
                           SliverPadding(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
@@ -934,7 +936,7 @@ class _SupplierTransactionsPageState extends State<SupplierTransactionsPage>
                 ? (tx.description ?? _localizations.purchaseReturnCreditEntry)
                 : _localizations.adjustment;
     final subtitleParts = <String>[
-      DateFormat('dd MMM yyyy').format(tx.transactionDate),
+      _rowDateFormat.format(tx.transactionDate),
     ];
     final amountPrefix =
         isPurchase ? '+' : (isPayment || isReturnCredit) ? '−' : '';

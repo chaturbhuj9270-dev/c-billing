@@ -97,6 +97,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
     final taxSettings = (await BillTaxSettings.load()).copyWith(
       defaultIncludeTax: GstSettingsService.instance.defaultSaleTaxInclusive,
     );
+    if (!mounted) return;
     setState(() {
       _showCustomerDetails = prefs.getBool(_keyShowCustomerOnBill) ?? true;
       _generateViaContact = prefs.getBool(_keyGenerateViaContact) ?? false;
@@ -242,7 +243,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                 slivers: [
                   // Main Content
                   SliverToBoxAdapter(
-                    child: FadeTransition(
+                    child: RepaintBoundary(child: FadeTransition(
                       opacity: _fadeAnimation,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -770,7 +771,7 @@ class _BillSettingsPageState extends State<BillSettingsPage>
                           ],
                         ),
                       ),
-                    ),
+                    )),
                   ),
                 ],
               ),

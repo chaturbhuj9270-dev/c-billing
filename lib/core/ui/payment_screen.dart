@@ -338,7 +338,7 @@ class _PaymentScreenState extends State<PaymentScreen>
                   _buildAppBar(),
                   Expanded(
                     child: SingleChildScrollView(
-                      child: Padding(
+                      child: RepaintBoundary(child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 24),
                         child: Column(
                           children: [
@@ -358,7 +358,7 @@ class _PaymentScreenState extends State<PaymentScreen>
                             const SizedBox(height: 20),
                           ],
                         ),
-                      ),
+                      )),
                     ),
                   ),
                 ],

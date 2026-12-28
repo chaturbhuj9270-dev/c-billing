@@ -584,7 +584,7 @@ class _UnifiedReportsPageState extends State<UnifiedReportsPage> {
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(24, 18, 24, 16),
-            child: _buildConfigBody(),
+            child: RepaintBoundary(child: _buildConfigBody()),
           ),
         ),
         _buildFooterBar(),

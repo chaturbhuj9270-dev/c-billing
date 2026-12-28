@@ -154,7 +154,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
               Center(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(24, 56, 24, 32),
-                  child: ConstrainedBox(
+                  child: RepaintBoundary(child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 420),
                     child: Form(
                       key: _formKey,
@@ -169,7 +169,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         ),
                       ),
                     ),
-                  ),
+                  )),
                 ),
               ),
               Positioned(

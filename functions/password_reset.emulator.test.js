@@ -148,6 +148,22 @@ test("refuses a short password without using up the code", async () => {
   await reset(lastCode());
 });
 
+test("the link email opens Firebase's reset and keeps an earlier code", async () => {
+  const link = (now, email = EMAIL) =>
+    service.request({ data: { email, link: true } }, now);
+  await ask();
+  const code = lastCode();
+  await link(T0 + 10000); // Too soon.
+  assert.equal(mails.length, 1);
+  assert.deepEqual(await link(T0, "nobody@example.com"), await link(T0 + MINUTE));
+  assert.equal(mails.length, 2);
+  const url = new URL(mails[1].text.match(/https?:\S+/)[0]);
+  assert.equal(url.searchParams.get("mode"), "resetPassword");
+  assert.ok(url.searchParams.get("oobCode"));
+  await reset(code, T0 + 2 * MINUTE);
+  assert.equal(await signIn("new-secret"), true);
+});
+
 test("writes the email in the user's language", async () => {
   await ask(T0, EMAIL, "Marathi");
   assert.match(mails[0].text, /तुमचा/);

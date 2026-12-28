@@ -231,7 +231,7 @@ class _OrderQuantityDialogState extends State<_OrderQuantityDialog> {
       content: SizedBox(
         width: 360,
         child: SingleChildScrollView(
-          child: Column(
+          child: RepaintBoundary(child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (_units.length > 1) ...[
@@ -339,7 +339,7 @@ class _OrderQuantityDialogState extends State<_OrderQuantityDialog> {
                 ),
               ),
             ],
-          ),
+          )),
         ),
       ),
       actions: [

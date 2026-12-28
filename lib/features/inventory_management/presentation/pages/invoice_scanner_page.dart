@@ -531,7 +531,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(
-          child: Padding(
+          child: RepaintBoundary(child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: Column(
               children: [
@@ -554,7 +554,7 @@ class _InvoiceScannerPageState extends State<InvoiceScannerPage>
                 ],
               ],
             ),
-          ),
+          )),
         ),
         if (hasItems)
           SliverPadding(
@@ -1940,7 +1940,7 @@ class _EditItemDialogState extends State<_EditItemDialog> {
         style: const AppTextStyle(fontFamily: 'Poppins'),
       ),
       content: SingleChildScrollView(
-        child: Column(
+        child: RepaintBoundary(child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             DropdownButtonFormField<String?>(
@@ -2175,7 +2175,7 @@ class _EditItemDialogState extends State<_EditItemDialog> {
               ],
             ),
           ],
-        ),
+        )),
       ),
       actions: [
         TextButton(

@@ -238,13 +238,13 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                             ],
                           )
                         : SingleChildScrollView(
-                            child: Column(
+                            child: RepaintBoundary(child: Column(
                               children: [
                                 _buildDesktopLeftColumn(fillHeight: false),
                                 const SizedBox(height: 28),
                                 _buildDesktopFeaturesCard(fillHeight: false),
                               ],
-                            ),
+                            )),
                           ),
                   ),
                 ],
@@ -612,7 +612,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   Widget _buildMobileLayout() {
     final ui = _ui(context);
     return SingleChildScrollView(
-      child: Column(
+      child: RepaintBoundary(child: Column(
         children: [
           const SizedBox(height: 16),
           Padding(
@@ -706,7 +706,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           _buildBottomBranding(),
           const SizedBox(height: 28),
         ],
-      ),
+      )),
     );
   }
 

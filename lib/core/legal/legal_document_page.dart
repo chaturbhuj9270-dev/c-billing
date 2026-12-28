@@ -35,7 +35,7 @@ class LegalDocumentPage extends StatelessWidget {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              child: Column(
+              child: RepaintBoundary(child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (webUrl != null) ...[
@@ -66,7 +66,7 @@ class LegalDocumentPage extends StatelessWidget {
                     ),
                   ),
                 ],
-              ),
+              )),
             ),
           ),
         ],

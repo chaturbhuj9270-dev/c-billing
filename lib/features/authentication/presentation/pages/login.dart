@@ -751,7 +751,7 @@ class _LoginPageV2State extends State<LoginPageV2>
                     Expanded(
                       flex: 4,
                       child: SingleChildScrollView(
-                        child: ConstrainedBox(
+                        child: RepaintBoundary(child: ConstrainedBox(
                           constraints: BoxConstraints(
                             minHeight: constraints.maxHeight,
                           ),
@@ -768,7 +768,7 @@ class _LoginPageV2State extends State<LoginPageV2>
                               ),
                             ),
                           ),
-                        ),
+                        )),
                       ),
                     ),
                   ],
@@ -777,7 +777,7 @@ class _LoginPageV2State extends State<LoginPageV2>
 
               // Mobile/Tablet: existing layout (unchanged)
               return SingleChildScrollView(
-                child: ConstrainedBox(
+                child: RepaintBoundary(child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: Padding(
                     padding: EdgeInsets.symmetric(
@@ -1068,7 +1068,7 @@ class _LoginPageV2State extends State<LoginPageV2>
                       ],
                     ),
                   ),
-                ),
+                )),
               );
             },
           ),

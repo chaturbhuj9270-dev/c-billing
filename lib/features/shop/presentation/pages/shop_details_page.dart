@@ -1427,7 +1427,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                         wide ? 28 : 16,
                         28,
                       ),
-                      child: Center(
+                      child: RepaintBoundary(child: Center(
                         child: ConstrainedBox(
                           constraints: BoxConstraints(maxWidth: maxWidth),
                           child: Column(
@@ -1863,7 +1863,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                             ],
                           ),
                         ),
-                      ),
+                      )),
                     ),
                   ),
           ),

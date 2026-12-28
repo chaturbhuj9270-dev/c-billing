@@ -143,7 +143,7 @@ class _StockReportSettingsPageState extends State<StockReportSettingsPage> {
 
     return SingleChildScrollView(
       padding: EdgeInsets.symmetric(horizontal: 20.0),
-      child: Column(
+      child: RepaintBoundary(child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Summary card
@@ -248,7 +248,7 @@ class _StockReportSettingsPageState extends State<StockReportSettingsPage> {
 
           SizedBox(height: 40),
         ],
-      ),
+      )),
     );
   }
 

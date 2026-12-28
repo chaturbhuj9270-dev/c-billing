@@ -918,67 +918,71 @@ class _ExpensesPageState extends State<ExpensesPage>
         return db.compareTo(da);
       });
 
+    // One list row per card. A whole day in one row built every card of that
+    // day in a single frame and froze the scroll.
+    final rows = <Object>[
+      for (final dateKey in sortedDates) ...[
+        dateKey,
+        ...groupedExpenses[dateKey]!,
+      ],
+    ];
+
     return PullToRefresh(
       onRefresh: _onPullRefresh,
       child: ListView.builder(
         physics: AppScrollPhysics.alwaysScrollable(),
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
-        itemCount: sortedDates.length,
+        itemCount: rows.length,
         itemBuilder: (context, index) {
-          final dateKey = sortedDates[index];
-          final expenses = groupedExpenses[dateKey]!;
-          final dayTotal = expenses.fold(0.0, (total, e) => total + e.amount);
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Date header
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      dateKey,
-                      style: AppTextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.mutedText(context),
-                        fontFamily: 'Poppins',
-                      ),
-                    ),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.accentSoft(context, 0.1),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        '₹${_formatAmount(dayTotal)}',
-                        style: AppTextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.accent(context),
-                          fontFamily: 'Poppins',
-                        ),
-                      ),
-                    ),
-                  ],
+          final row = rows[index];
+          if (row is ExpenseEntity) {
+            return _ExpenseCard(
+              expense: row,
+              onTap: () => _showExpenseDetails(row),
+              onEdit: () => _showEditExpenseSheet(row),
+              onDelete: () => _deleteExpense(row),
+            );
+          }
+          final dateKey = row as String;
+          final dayTotal = groupedExpenses[dateKey]!.fold(
+            0.0,
+            (total, e) => total + e.amount,
+          );
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  dateKey,
+                  style: AppTextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.mutedText(context),
+                    fontFamily: 'Poppins',
+                  ),
                 ),
-              ),
-              // Expense cards
-              ...expenses.map(
-                (expense) => _ExpenseCard(
-                  expense: expense,
-                  onTap: () => _showExpenseDetails(expense),
-                  onEdit: () => _showEditExpenseSheet(expense),
-                  onDelete: () => _deleteExpense(expense),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentSoft(context, 0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '₹${_formatAmount(dayTotal)}',
+                    style: AppTextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.accent(context),
+                      fontFamily: 'Poppins',
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           );
         },
       ),

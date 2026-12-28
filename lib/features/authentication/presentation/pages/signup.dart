@@ -268,7 +268,7 @@ class _SignupPageState extends State<SignupPage> {
         child: SingleChildScrollView(
           controller: _scroll,
           padding: const EdgeInsets.fromLTRB(24, 56, 24, 24),
-          child: ConstrainedBox(
+          child: RepaintBoundary(child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
             child: Form(
               key: _formKey,
@@ -287,7 +287,7 @@ class _SignupPageState extends State<SignupPage> {
                 ),
               ),
             ),
-          ),
+          )),
         ),
       ),
       Positioned(

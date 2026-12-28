@@ -42,11 +42,33 @@ class PasswordResetService {
       }
       debugPrint('[PasswordReset] No email code, using the link: $e');
     }
-    await sendLink(email, language);
+    await _sendPlainLink(email, language);
     return PasswordResetStep.openLink;
   }
 
+  /// Emails a reset link in the C-Billing design. Firebase sends its own plain
+  /// email where the server cannot.
   Future<void> sendLink(String email, String language) async {
+    try {
+      await callServer('requestPasswordReset', {
+        'email': email,
+        'language': language,
+        'link': true,
+      });
+      return;
+    } on TimeoutException {
+      // The email may still arrive, so do not send a second one.
+      throw const PasswordResetException(PasswordResetError.network);
+    } catch (e) {
+      if (_reason(e) == 'email') {
+        throw const PasswordResetException(PasswordResetError.email);
+      }
+      debugPrint('[PasswordReset] Server sent no link, using Firebase: $e');
+    }
+    await _sendPlainLink(email, language);
+  }
+
+  Future<void> _sendPlainLink(String email, String language) async {
     try {
       await sendFirebaseLink(
         email,
