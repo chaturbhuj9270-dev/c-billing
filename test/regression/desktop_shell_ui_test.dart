@@ -8,6 +8,7 @@ import 'package:c_billing/common_widgets/desktop_drawer_scope.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/services/local_database.dart';
+import 'package:c_billing/features/app_tour/app_tour.dart';
 import 'package:c_billing/features/dashboard/presentation/pages/flyout_menu.dart';
 import 'package:c_billing/features/dashboard/presentation/pages/optimized_dashboard_page.dart';
 // ignore: depend_on_referenced_packages
@@ -184,7 +185,10 @@ void main() {
   group('shell', () {
     late Directory dir;
     setUpAll(() async {
-      SharedPreferences.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues({
+        // The welcome of the app tour was already answered.
+        AppTour.storeKey(null): ['welcomed'],
+      });
       dir = await Directory.systemTemp.createTemp('desktop_shell');
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

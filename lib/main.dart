@@ -30,6 +30,7 @@ import 'core/customer_display/customer_display_link.dart';
 import 'core/services/sync_bootstrap.dart';
 import 'core/services/live_sync_service.dart';
 import 'core/services/sync_query_helper.dart';
+import 'features/app_tour/tour_badge.dart';
 import 'firebase_options.dart';
 
 Future<void>? _firebaseReady;
@@ -175,6 +176,8 @@ class MyApp extends StatelessWidget {
   static final GlobalKey<NavigatorState> navigatorKey =
       GlobalKey<NavigatorState>();
 
+  static final TourBadgeObserver _tourBadge = TourBadgeObserver();
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -182,6 +185,7 @@ class MyApp extends StatelessWidget {
       builder: (context, _) {
         return MaterialApp(
           navigatorKey: navigatorKey,
+          navigatorObservers: [_tourBadge],
           title: AppStoreConfig.appName,
           theme: AppTheme.lightFor(ThemeService.instance.accentColors),
           darkTheme: AppTheme.dark,

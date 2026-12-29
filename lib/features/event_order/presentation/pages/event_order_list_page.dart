@@ -91,6 +91,10 @@ class _EventOrderListPageState extends State<EventOrderListPage>
   int _unsyncedCount = 0;
   VoidCallback? _offlineControllerListener;
 
+  /// The order list lives below the page's own context, so the desktop header
+  /// button has to start from here.
+  BuildContext? _belowCubit;
+
   // Primary colors - aligned with selected light accent
   Color get _primaryColor => AppColors.action(context);
   Color get _primaryDark => AppColors.primaryDark(context);
@@ -99,7 +103,10 @@ class _EventOrderListPageState extends State<EventOrderListPage>
   @override
   void initState() {
     super.initState();
-    EventOrderScreenActions.add = () => _navigateToCreate(context);
+    EventOrderScreenActions.add = () {
+      final page = _belowCubit;
+      if (page != null && page.mounted) _navigateToCreate(page);
+    };
     _initSyncService();
   }
 
@@ -146,7 +153,9 @@ class _EventOrderListPageState extends State<EventOrderListPage>
       create: (_) =>
           EventOrderCubit()..loadEventOrders(),
       child: Builder(
-        builder: (context) => Scaffold(
+        builder: (context) {
+          _belowCubit = context;
+          return Scaffold(
           backgroundColor: ShellBackdrop.page(context),
           body: Column(
             children: [
@@ -188,7 +197,8 @@ class _EventOrderListPageState extends State<EventOrderListPage>
               widget.isEmbedded && DesktopCanvas.isDesktopPlatform
               ? null
               : _buildFAB(),
-        ),
+          );
+        },
       ),
     );
   }

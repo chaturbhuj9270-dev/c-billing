@@ -9487,6 +9487,69 @@
         "test/regression/range_calendar_popup_test.dart",
         "test/regression/gst_desktop_ui_test.dart"
       ]
+    },
+    {
+      "id": "app-tour",
+      "name": "Guided app tour, one for each module",
+      "files": [
+        "lib/features/app_tour/app_tour.dart",
+        "lib/features/app_tour/tour_catalog.dart",
+        "lib/features/app_tour/tour_player.dart",
+        "lib/features/app_tour/tour_finder.dart",
+        "lib/features/app_tour/tour_hub_page.dart",
+        "lib/features/app_tour/tour_welcome.dart",
+        "lib/features/app_tour/tour_book.dart",
+        "lib/features/app_tour/tour_reader.dart",
+        "lib/features/app_tour/tour_guide.dart",
+        "lib/features/app_tour/tour_press.dart",
+        "lib/features/app_tour/tour_badge.dart",
+        "lib/common_widgets/app_form_sheet.dart",
+        "lib/common_widgets/glass_bottom_sheet.dart"
+      ],
+      "invariants": [
+        "A tour only shows: it blocks presses on the page below and never writes bills, stock, ledger or settings. Its only saved data is the list of seen tours in SharedPreferences (app_tour_v1_<uid>).",
+        "Every AppModule has a tour (TourCatalog.byShellIndex), and every settings page of a module is opened by its tour. CustomerDisplaySettingsPage is never opened by a tour because it starts a local server.",
+        "Spots are found by the text, icon or key a page really shows. When a page label changes, the tour test tells which step lost its button.",
+        "Each text has English, Hindi and Marathi side by side; visible texts say order, never event.",
+        "The Welcome is asked once for each login and never above another page or sheet. Back and Escape always end the tour and leave the page as it was.",
+        "Only modules allowed by AccessControlService.canAccess are offered.",
+        "Every popup, drawer and page has exactly one ? that explains each item on it: its own header button, or the round one of TourBadgeObserver. A new label needs a word in tour_book.dart; the window tests name what is unexplained.",
+        "A tour itself presses only buttons marked opens in tour_catalog.dart, and only ones that just open a window: never one that saves, sends, prints or makes a file."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
+          "contains": "AppTour.instance.attach(_tourHost)"
+        },
+        {
+          "file": "lib/features/dashboard/presentation/pages/flyout_menu.dart",
+          "contains": "const TourHubPage()"
+        },
+        {
+          "file": "lib/common_widgets/quick_actions_overlay.dart",
+          "contains": "TourPage.wrap(shellIndex"
+        },
+        {
+          "file": "lib/common_widgets/app_top_bar.dart",
+          "contains": "TourPage.idOf(context)"
+        },
+        {
+          "file": "lib/main.dart",
+          "contains": "navigatorObservers: [_tourBadge]"
+        }
+      ],
+      "tests": [
+        "test/regression/app_tour_test.dart",
+        "test/regression/app_tour_desktop_walk_1_test.dart",
+        "test/regression/app_tour_desktop_walk_2_test.dart",
+        "test/regression/app_tour_desktop_windows_1_test.dart",
+        "test/regression/app_tour_desktop_windows_2_test.dart",
+        "test/regression/app_tour_phone_walk_1_test.dart",
+        "test/regression/app_tour_phone_walk_2_test.dart",
+        "test/regression/app_tour_phone_windows_1_test.dart",
+        "test/regression/app_tour_phone_windows_2_test.dart",
+        "test/regression/desktop_shell_ui_test.dart"
+      ]
     }
   ]
 }

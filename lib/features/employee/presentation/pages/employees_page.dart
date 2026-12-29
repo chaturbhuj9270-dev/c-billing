@@ -464,6 +464,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                   style: AppTextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 20,
+                    height: 1.3,
                     fontWeight: FontWeight.w800,
                     color: AppColors.primaryText(context),
                   ),

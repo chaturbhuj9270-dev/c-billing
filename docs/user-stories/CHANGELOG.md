@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-29 (UPDATE, app tour for every window, and fixes)
+
+- Reason: the tour now explains every popup, drawer and page. Fixed: New Order did nothing on desktop, a purchase return could not be started on desktop, and Bluetooth printing failed after leaving Billing or Invoices.
+- Added: US-TOUR-007, US-TOUR-008, US-PRET-001, US-PRNT-010
+- Updated: US-TOUR-002, US-TOUR-003, US-TOUR-005, US-EVNT-001, US-DASH-005
+- Removed: none
+- Questions: Q-110 resolved, Q-112 added
+
+## 2026-12-29 (UPDATE, app tour)
+
+- Reason: new guided tour, so that anyone can learn the app without training. New module TOUR.
+- Added: US-TOUR-001, US-TOUR-002, US-TOUR-003, US-TOUR-004, US-TOUR-005, US-TOUR-006
+- Updated: US-DASH-005
+- Removed: none
+- Questions: Q-110, Q-111 added
+
 ## 2026-12-29 (UPDATE, name on the account tile)
 
 - Reason: the account tile showed a part of the email instead of the name, and the highlighted row could be seen behind the tile in a low window.

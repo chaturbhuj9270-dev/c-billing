@@ -13,9 +13,9 @@
 | COMP | `company.md` | Not started | Everything |  |
 | PROD | `product.md` | Partial | Everything except setting nested units on a product and the unit price on a barcode label | 2026-12-24 |
 | PURC | `purchase.md` | Partial | Everything except the purchase report download, nested units, what a pack purchase changes on the product, buying in one unit and selling in another, and the exact price of an edited purchase | 2026-12-29 |
-| PRET | `purchase-return.md` | Not started | Everything |  |
+| PRET | `purchase-return.md` | Partial | Everything except starting a return | 2026-12-29 |
 | STOCK | `availability.md` | Not started | Everything |  |
-| EVNT | `event-order.md` | Partial | The GST choice for a whole order, creating a product from the order page, the payment QR sheet, sharing and printing, deleting an order, sync | 2026-12-26 |
+| EVNT | `event-order.md` | Partial | The GST choice for a whole order, creating a product from the order page, the payment QR sheet, sharing and printing, deleting an order, sync | 2026-12-29 |
 | QUOT | `quotation.md` | Partial | Everything except choosing the unit of a product with nested units, and the kind of content of a quotation | 2026-12-26 |
 | EXPN | `expense.md` | Not started | Everything |  |
 | EMPL | `employee.md` | Not started | Everything |  |
@@ -23,9 +23,10 @@
 | REPT | `reports.md` | Partial | Everything except the content of the Orders report | 2026-12-24 |
 | SHOP | `shop.md` | Partial | Everything except the drug licence number | 2026-12-24 |
 | SYNC | `sync.md` | Partial | Everything except when changes are sent and downloaded while the app is open | 2026-12-25 |
-| PRNT | `printing.md` | Partial | Everything except the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs | 2026-12-28 |
+| PRNT | `printing.md` | Partial | Everything except connecting a Bluetooth printer again after Billing or Invoices, the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs | 2026-12-29 |
 | CORE | `core.md` | Partial | Everything except the Theme drawer, the phone notifications, capital letters while typing, the side drawers on web and desktop and the popup calendar for a date range | 2026-12-29 |
 | ADMN | `admin-and-website.md` | Not started | Everything |  |
+| TOUR | `app-tour.md` | Partial | Hindi and Marathi texts, the full list of explanations (`tour_book.dart`), and whether each step says exactly what its page does (`tour_catalog.dart`) | 2026-12-29 |
 
 ## AUTH
 
@@ -281,6 +282,7 @@
 | INV-PRNT-031 | Loading state | Progress circle only after 600 milliseconds | `lib/common_widgets/file_preview_page.dart` | US-PRNT-007 |
 | INV-PRNT-032 | Background job | Shop details loaded after sign-in, before the first download | `lib/core/services/sync_bootstrap.dart` | US-PRNT-006 |
 | INV-PRNT-033 | Loading state | Preview waits at most 700 milliseconds for the shop details | `lib/features/shop/data/repositories/shop_repository.dart` | US-PRNT-006 |
+| INV-PRNT-034 | Integration | Shared Bluetooth connection ends when Billing or Invoices is closed, and can be made again | `lib/core/printing/services/pos_printer_service.dart` | US-PRNT-010 |
 
 ## CORE
 
@@ -390,6 +392,14 @@
 | INV-QUOT-006 | Form field | Service charges and discount keep their decimals, empty instead of 0 | `lib/features/quotation/presentation/pages/quotation_screen.dart` | US-QUOT-003 |
 | INV-QUOT-007 | Business rule | Cleared texts of a quotation are saved empty | `lib/features/quotation/presentation/pages/quotation_screen.dart` | US-QUOT-004 |
 
+## PRET
+
+| ID | Type | Name | File | Story |
+|---|---|---|---|---|
+| INV-PRET-001 | Button | Start return in the page heading on web and desktop | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-PRET-001 |
+| INV-PRET-002 | Button | Round + button on the tab New Return on a phone | `lib/features/purchase_return/presentation/pages/purchase_return_screen.dart` | US-PRET-001 |
+| INV-PRET-003 | Dialog | List of suppliers before a return | `lib/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart` | US-PRET-001 |
+
 ## EVNT
 
 | ID | Type | Name | File | Story |
@@ -430,6 +440,7 @@
 | INV-EVNT-034 | Empty state | Amount fields of an order empty with a placeholder | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-001 |
 | INV-EVNT-035 | Business rule | Charges and schedule items never counted in a saved order are not loaded | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-002 |
 | INV-EVNT-036 | Business rule | Cleared texts of an order are saved empty | `lib/features/event_order/presentation/pages/event_order_screen.dart` | US-EVNT-002 |
+| INV-EVNT-037 | Button | New Order in the page heading on web and desktop | `lib/features/event_order/presentation/pages/event_order_list_page.dart` | US-EVNT-001 |
 
 ## CUST
 
@@ -570,3 +581,33 @@
 | INV-SYNC-009 | Business rule | Compare a record with what was sent before marking it as sent | `lib/core/services/sync_sent_check.dart` | US-SYNC-004 |
 | INV-SYNC-010 | Sync behaviour | Remove a deleted record only after the server delete | `lib/features/event_order/data/services/event_order_sync_service.dart` | US-SYNC-005 |
 | INV-SYNC-011 | Sync behaviour | Remove a deleted ledger entry only after the server delete | `lib/features/customer/data/services/customer_transaction_sync_service.dart` | US-SYNC-005 |
+
+## TOUR
+
+| ID | Type | Name | File | Story |
+|---|---|---|---|---|
+| INV-TOUR-001 | Dialog | Welcome question with Start Tour and Later | `lib/features/app_tour/tour_welcome.dart` | US-TOUR-001 |
+| INV-TOUR-002 | Button | Choice of language in the welcome question | `lib/features/app_tour/tour_welcome.dart` | US-TOUR-001 |
+| INV-TOUR-003 | Business rule | Asked once for each login on each device | `lib/features/app_tour/app_tour.dart` | US-TOUR-001 |
+| INV-TOUR-004 | Screen | Tour above the real page, with frame, finger and card | `lib/features/app_tour/tour_player.dart` | US-TOUR-002 |
+| INV-TOUR-005 | Button | Next, Back, Skip and Done | `lib/features/app_tour/tour_player.dart` | US-TOUR-002 |
+| INV-TOUR-006 | Gesture | Tap on the dark page, keys and Back button of the phone | `lib/features/app_tour/tour_player.dart` | US-TOUR-002 |
+| INV-TOUR-007 | Business rule | The page below takes no press | `lib/features/app_tour/tour_player.dart` | US-TOUR-002 |
+| INV-TOUR-008 | Empty state | Step without a button on the page, explained in the middle | `lib/features/app_tour/tour_player.dart` | US-TOUR-002 |
+| INV-TOUR-009 | Business rule | No moving effects when the device asks for less motion | `lib/features/app_tour/tour_player.dart` | US-TOUR-002 |
+| INV-TOUR-010 | Button | "?" on a page | `lib/features/app_tour/app_tour.dart` | US-TOUR-003 |
+| INV-TOUR-011 | Menu | App Tour in the side menu | `lib/features/dashboard/presentation/pages/flyout_menu.dart` | US-TOUR-004 |
+| INV-TOUR-012 | Screen | List of tours with progress | `lib/features/app_tour/tour_hub_page.dart` | US-TOUR-004 |
+| INV-TOUR-013 | Permission | Only tours of allowed modules | `lib/features/app_tour/app_tour.dart` | US-TOUR-004 |
+| INV-TOUR-014 | Setting | Seen marks, saved on the device for each login | `lib/features/app_tour/app_tour.dart` | US-TOUR-004 |
+| INV-TOUR-015 | Dialog | Hint "New Here?" on the first visit | `lib/features/app_tour/tour_welcome.dart` | US-TOUR-005 |
+| INV-TOUR-016 | Business rule | Hints only after Start Tour, once for each module, for 9 seconds | `lib/features/app_tour/app_tour.dart` | US-TOUR-005 |
+| INV-TOUR-017 | Button | Next unseen tour on the last step | `lib/features/app_tour/tour_player.dart` | US-TOUR-006 |
+| INV-TOUR-018 | Button | "?" in the heading of a popup, drawer or page | `lib/features/app_tour/app_tour.dart` | US-TOUR-007 |
+| INV-TOUR-019 | Button | Round "?" beside a window without one in its heading | `lib/features/app_tour/tour_badge.dart` | US-TOUR-007 |
+| INV-TOUR-020 | Business rule | Explanation of each field, choice, list and button of a window | `lib/features/app_tour/tour_guide.dart` | US-TOUR-007 |
+| INV-TOUR-021 | Business rule | No "?" on lists of choices and progress windows | `lib/features/app_tour/tour_badge.dart` | US-TOUR-007 |
+| INV-TOUR-022 | Business rule | Tour opens a drawer or popup, explains it and closes it | `lib/features/app_tour/tour_player.dart` | US-TOUR-008 |
+| INV-TOUR-023 | Button | Skip This Part | `lib/features/app_tour/tour_player.dart` | US-TOUR-008 |
+| INV-TOUR-024 | Business rule | Also On This Page | `lib/features/app_tour/tour_player.dart` | US-TOUR-008 |
+| INV-TOUR-025 | Business rule | Tour presses only marked buttons, none that saves, sends, prints or makes a file | `lib/features/app_tour/tour_catalog.dart` | US-TOUR-008 |

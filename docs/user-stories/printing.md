@@ -1,6 +1,6 @@
 # Printing (PRNT)
 
-Coverage: partial. Only the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs are described here. Printer setup, choosing the bill format, the content of the normal A4 layout, how the customer's total due is found, labels, barcodes and report branding are not written yet.
+Coverage: partial. Only the Paid and Balance Due lines, connecting a Bluetooth printer again after Billing or Invoices was closed, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs are described here. Printer setup, choosing the bill format, the content of the normal A4 layout, how the customer's total due is found, labels, barcodes and report branding are not written yet.
 
 ### US-PRNT-001: Print Balance Due only when money is owed
 Status: Implemented
@@ -259,3 +259,22 @@ Business rules:
 Source: `lib/features/shop/domain/entities/shop.dart` (`Shop.hasDrugLicence`), `lib/core/printing/services/pdf_bill_service.dart` (`_buildNormalBillSections`, `_buildBillContent`), `lib/core/printing/formatters/esc_pos_bill_formatter.dart` (`EscPosBillFormatter.generateBillBytes`), `lib/core/printing/print_bill_labels.dart` (`PrintBillLabels.dlColon`, `receiptDlNo`)
 
 Inventory IDs: INV-PRNT-029, INV-PRNT-030
+
+### US-PRNT-010: Print by Bluetooth again after leaving Billing or Invoices
+Status: Implemented
+
+As a shop owner or employee, I want Bluetooth printing to work again after I left Billing or Invoices, so that I need not restart the app.
+
+Acceptance criteria:
+- Success: Given I left Billing or Invoices, when I print from Return Bill or print a barcode label on a Bluetooth printer, then the list of printers opens, and after I choose one the print is made.
+- Validation: Given I choose no printer, then nothing is printed.
+- Errors: Same as the page I print from (US-PRNT-004).
+- Empty states: None in code.
+- Permissions: Same as the page I print from.
+
+Business rules:
+- All pages share one printer connection. Closing the Billing or Invoices page stops the search for printers and disconnects the printer, so it must be chosen again.
+
+Source: `lib/core/printing/services/pos_printer_service.dart` (`PosPrinterService.dispose`), `lib/features/billing/presentation/pages/billing_page.dart` (`dispose`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`dispose`), `lib/features/billing/presentation/pages/return_bill_page.dart` (`_handlePrintBill`), `lib/features/inventory_management/presentation/pages/barcode_generator_page.dart` (`_ensurePosConnected`), `lib/common_widgets/printer_selection_widget.dart` (`PrinterSelectionWidget.show`)
+
+Inventory IDs: INV-PRNT-034

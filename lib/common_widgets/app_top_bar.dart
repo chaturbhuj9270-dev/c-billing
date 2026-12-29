@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
 import '../core/ui/desktop_canvas.dart';
+import '../features/app_tour/app_tour.dart';
 import 'desktop_drawer_scope.dart';
 import 'glass_bevel_frame.dart';
 
@@ -93,6 +94,18 @@ class AppTopBar extends StatelessWidget {
       ? AppColors.border(context)
       : AppTheme.white.withValues(alpha: 0.2);
 
+  /// "?" of the bar: the whole tour on a module page, and only this page on
+  /// all others. The main screen has its own.
+  static Widget? _help(BuildContext context) {
+    final tour = TourPage.idOf(context);
+    if (tour != null) return TourHelpButton(tour);
+    final route = ModalRoute.of(context);
+    if (route == null || (route.isFirst && AppTour.instance.hasHost)) {
+      return null;
+    }
+    return const TourPartButton();
+  }
+
   @override
   Widget build(BuildContext context) {
     if (DesktopCanvas.isDesktopPlatform) {
@@ -100,6 +113,10 @@ class AppTopBar extends StatelessWidget {
     }
     final isDark = AppColors.isDark(context);
     final bar = AppColors.appBar(context);
+    final actions = [
+      if (TourHelpButton.fits(context)) ?_help(context),
+      ...this.actions,
+    ];
     const headerRadius = BorderRadius.vertical(bottom: Radius.circular(24));
     final leadingWidget = leading ??
         (showBack
@@ -282,6 +299,10 @@ class AppTopBar extends StatelessWidget {
           for (var i = 0; i < actions.length; i++) ...[
             if (i > 0) const SizedBox(width: 8),
             actions[i],
+          ],
+          if (_help(context) case final help?) ...[
+            const SizedBox(width: 8),
+            help,
           ],
           if (closesDrawer) ...[
             const SizedBox(width: 8),

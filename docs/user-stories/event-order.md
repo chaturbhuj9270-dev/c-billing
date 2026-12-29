@@ -13,6 +13,7 @@ As a shop owner or employee with access to Orders, I want to book an order with 
 
 Acceptance criteria:
 - Success: Given the order list, when I tap New Order, fill in the form and tap Save Order, then the order is saved on the device with status Pending, "Order saved" is shown and it is sent to the server in the background.
+- Success (web and desktop): Given the Orders section on web, Windows or macOS, when I tap New Order in the page heading, then the order form opens.
 - Success (no type): Given a new order, when the form opens, then there is no choice between event and sales order. The app chooses the stored kind itself.
 - Success (order charges): Given the "Order Charges" card on the form, when I type an amount in "Additional Order Charges", then it is added to the total and the due.
 - Success (charges): Given an extra service such as labour, when I add it under other service charges with a description and an amount, then it is added to the total.
@@ -31,9 +32,9 @@ Business rules:
 - The delivery date starts at 7 days from today, at 10:00. A new order cannot get a past date; the last date is 2 years (730 days) from today.
 - Saving an order writes nothing to the customer ledger. The due stays on the order and is added to what the customer owes for as long as the order is not cancelled or converted to a bill.
 
-Source: `lib/features/event_order/presentation/pages/event_order_screen.dart` (`EventOrderScreen`, `_EventOrderScreenState._saveOrder`, `_onAdvanceChanged`, `_buildFormBody`, `_buildEventChargesSection`, `_buildTextField`, `_amountText`), `lib/features/event_order/presentation/cubit/event_order_cubit.dart` (`EventOrderCubit.createEventOrder`), `lib/features/event_order/offline/controllers/event_order_offline_controller.dart` (`EventOrderOfflineController.addEventOrder`), `lib/features/event_order/domain/utils/event_order_math.dart` (`EventOrderMath.computeTotalAmount`, `storedTypeFor`, `clampAdvanceAmount`, `isAdvanceWithinTotal`, `countsInBooks`), `lib/core/access/app_module.dart` (`AppModule.events`)
+Source: `lib/features/event_order/presentation/pages/event_order_screen.dart` (`EventOrderScreen`, `_EventOrderScreenState._saveOrder`, `_onAdvanceChanged`, `_buildFormBody`, `_buildEventChargesSection`, `_buildTextField`, `_amountText`), `lib/features/event_order/presentation/cubit/event_order_cubit.dart` (`EventOrderCubit.createEventOrder`), `lib/features/event_order/offline/controllers/event_order_offline_controller.dart` (`EventOrderOfflineController.addEventOrder`), `lib/features/event_order/domain/utils/event_order_math.dart` (`EventOrderMath.computeTotalAmount`, `storedTypeFor`, `clampAdvanceAmount`, `isAdvanceWithinTotal`, `countsInBooks`), `lib/core/access/app_module.dart` (`AppModule.events`), `lib/features/event_order/presentation/pages/event_order_list_page.dart` (`EventOrderScreenActions.add`, `_navigateToCreate`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_webHeaderAction`)
 
-Inventory IDs: INV-EVNT-001, INV-EVNT-002, INV-EVNT-003, INV-EVNT-004, INV-EVNT-009, INV-EVNT-033, INV-EVNT-034
+Inventory IDs: INV-EVNT-001, INV-EVNT-002, INV-EVNT-003, INV-EVNT-004, INV-EVNT-009, INV-EVNT-033, INV-EVNT-034, INV-EVNT-037
 
 ### US-EVNT-002: Change a saved order
 Status: Implemented

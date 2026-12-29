@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
 import '../core/ui/desktop_canvas.dart';
+import '../features/app_tour/app_tour.dart';
 import 'desktop_drawer_scope.dart';
 import 'glass_bevel_frame.dart';
 
@@ -388,23 +389,37 @@ Future<T?> _showDesktopSideDrawer<T>({
                             ? const SizedBox.shrink()
                             : Padding(
                                 padding: const EdgeInsets.all(8),
-                                child: Align(
-                                  alignment: Alignment.centerRight,
-                                  child: IconButton(
-                                    onPressed: isDismissible
-                                        ? () => Navigator.of(
-                                            dialogContext,
-                                          ).maybePop()
-                                        : null,
-                                    tooltip: MaterialLocalizations.of(
-                                      context,
-                                    ).closeButtonTooltip,
-                                    icon: Icon(
-                                      Icons.close_rounded,
-                                      size: 20,
-                                      color: AppColors.secondaryText(context),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    TourPartButton(
+                                      builder: (explain) => IconButton(
+                                        onPressed: explain,
+                                        icon: Icon(
+                                          Icons.question_mark_rounded,
+                                          size: 20,
+                                          color: AppColors.secondaryText(
+                                            context,
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                    IconButton(
+                                      onPressed: isDismissible
+                                          ? () => Navigator.of(
+                                              dialogContext,
+                                            ).maybePop()
+                                          : null,
+                                      tooltip: MaterialLocalizations.of(
+                                        context,
+                                      ).closeButtonTooltip,
+                                      icon: Icon(
+                                        Icons.close_rounded,
+                                        size: 20,
+                                        color: AppColors.secondaryText(context),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                       ),

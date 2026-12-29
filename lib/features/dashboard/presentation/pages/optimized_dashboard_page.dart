@@ -68,6 +68,7 @@ import '../../../../core/access/access_control_service.dart';
 import '../../../../core/notifications/app_notifications.dart';
 import '../../../../core/notifications/notification_gateway.dart';
 import '../../../../core/notifications/notification_settings_page.dart';
+import '../../../app_tour/app_tour.dart';
 import '../../../employee/presentation/pages/employees_page.dart';
 import '../../../reports/presentation/pages/unified_reports_page.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -186,6 +187,23 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
   // Dashboard refresh subscription
   StreamSubscription<void>? _refreshSubscription;
   Timer? _notificationTimer;
+  Timer? _welcomeTimer;
+
+  /// Open section without the menu; the app tour looks for its buttons here.
+  final GlobalKey _sectionKey = GlobalKey();
+  late final TourHost _tourHost = TourHost(
+    screen: () => context,
+    section: () => _sectionKey.currentContext,
+    select: (index) {
+      if (!DesktopCanvas.isDesktopPlatform && index > WebShell.purchase) {
+        return false;
+      }
+      _navigateToPage(index);
+      return true;
+    },
+    page: _tourPage,
+    openMenu: _openFlyoutMenu,
+  );
 
   @override
   void initState() {
@@ -224,8 +242,14 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         }
         setState(() => _selectedIndex = index);
         _refreshTabData(index);
+        unawaited(AppTour.instance.visited(index));
       });
     }
+    AppTour.instance.attach(_tourHost);
+    _welcomeTimer = Timer(
+      const Duration(milliseconds: 900),
+      AppTour.instance.welcome,
+    );
 
     if (_selectedIndex == WebShell.dashboard) {
       _ensureDashboardReady(forceInsights: false);
@@ -258,9 +282,30 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       OwnerSettingsGate(
         child: payload == stockPayload
             ? const AvailabilityPage()
-            : const EventOrderListPage(),
+            : TourPage.wrap(WebShell.events, const EventOrderListPage()),
       ),
     );
+  }
+
+  /// Same pages as the quick actions and the account menu open on a phone.
+  Widget? _tourPage(int index) {
+    final Widget? page = switch (index) {
+      WebShell.invoices => const BillsListPage(),
+      WebShell.products => const EnhancedProductPage(),
+      WebShell.suppliers => const EnhancedSupplierPage(),
+      WebShell.companies => const EnhancedCompanyPage(),
+      WebShell.purchaseReturn => const PurchaseReturnScreen(),
+      WebShell.events => const EventOrderListPage(),
+      WebShell.quotations => const QuotationListPage(),
+      WebShell.barcode => const BarcodeGeneratorPage(),
+      WebShell.expenses => const ExpensesPage(),
+      WebShell.shop => const ShopDetailsPage(),
+      WebShell.employees => const EmployeesPage(),
+      WebShell.reports => const UnifiedReportsPage(),
+      WebShell.gst => const GstModulePage(),
+      _ => null,
+    };
+    return page == null ? null : OwnerSettingsGate(child: page);
   }
 
   void _ensureDashboardReady({required bool forceInsights}) {
@@ -361,6 +406,8 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     if (DesktopCanvas.isDesktopPlatform) WebShell.register(null);
     _refreshSubscription?.cancel();
     _notificationTimer?.cancel();
+    _welcomeTimer?.cancel();
+    AppTour.instance.detach(_tourHost);
     AppNotifications.instance.detach(_openFromNotification);
     LanguageService.instance.removeListener(_onLanguageChanged);
     _fadeController.dispose();
@@ -423,6 +470,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         body: Stack(
           children: [
             Column(
+              key: _sectionKey,
               children: [
                 // Common header for all tabs
                 _buildCommonHeader(),
@@ -459,7 +507,12 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
           child: Row(
             children: [
               _buildWebSideMenu(),
-              Expanded(child: _buildWebContent()),
+              Expanded(
+                child: KeyedSubtree(
+                  key: _sectionKey,
+                  child: _buildWebContent(),
+                ),
+              ),
             ],
           ),
         ),
@@ -606,6 +659,12 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
           label: _localizations.addCompany,
           icon: Icons.add,
           onPressed: () => CompanyScreenActions.add?.call(),
+        );
+      case WebShell.purchaseReturn:
+        return AppPillButton(
+          label: _localizations.startPurchaseReturn,
+          icon: Icons.add,
+          onPressed: () => PurchaseReturnScreenActions.start?.call(),
         );
       case WebShell.events:
         return AppPillButton(
@@ -1255,6 +1314,10 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
         () => WebShell.push(const ProductSettingsPage()),
       );
     }
+    final help = TourHelpButton.ofSection(section);
+    if (help != null) {
+      tools.add(Padding(padding: const EdgeInsets.only(left: 8), child: help));
+    }
     return tools;
   }
 
@@ -1295,6 +1358,8 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       actions: [
         // Wide / desktop has no bottom nav — same yellow network warning here.
         _buildNetworkStatusAction(),
+        if (TourHelpButton.fits(context))
+          ?TourHelpButton.ofSection(_selectedIndex),
         AppTopBar.action(
           icon: Icons.apps_rounded,
           onTap: () => showQuickActionsSheet(context),
@@ -2929,8 +2994,8 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     return amount < 0 ? '-₹$formatted' : '₹$formatted';
   }
 
-  void _openFlyoutMenu() {
-    showGeneralDialog(
+  Future<void> _openFlyoutMenu() {
+    return showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
       // Softer scrim so the glassy flyout reads as translucent.
@@ -3837,6 +3902,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     if (DesktopCanvas.isDesktopPlatform) WebShell.popToRoot();
     setState(() => _selectedIndex = index);
     _refreshTabData(index);
+    unawaited(AppTour.instance.visited(index));
   }
 
   // Which synced collections each tab shows. Switching to a tab pulls the

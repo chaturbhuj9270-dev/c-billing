@@ -657,7 +657,6 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
           actions: [
             TextButton(
               onPressed: () {
-                signatureController.dispose();
                 Navigator.of(context).pop(false);
               },
               child: Text('Cancel', style: TextStyle(color: AppColors.mutedText(context))),
@@ -684,7 +683,11 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
     if (result == true && signatureController.isNotEmpty) {
       await _saveSignature(signatureController);
     }
-    signatureController.dispose();
+    // The pad is still drawn while the popup fades out.
+    Future<void>.delayed(
+      const Duration(milliseconds: 400),
+      signatureController.dispose,
+    );
   }
 
   Future<void> _saveSignature(SignatureController controller) async {
@@ -1517,26 +1520,29 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
                                     hint: _localizations.enterGstNumber,
                                   ),
                                   const SizedBox(height: 8),
-                                  SwitchListTile.adaptive(
-                                    contentPadding: EdgeInsets.zero,
-                                    title: Text(
-                                      _localizations.compositionDealer,
-                                      style: const AppTextStyle(
-                                        fontFamily: 'Poppins',
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 14,
+                                  Material(
+                                    type: MaterialType.transparency,
+                                    child: SwitchListTile.adaptive(
+                                      contentPadding: EdgeInsets.zero,
+                                      title: Text(
+                                        _localizations.compositionDealer,
+                                        style: const AppTextStyle(
+                                          fontFamily: 'Poppins',
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 14,
+                                        ),
                                       ),
-                                    ),
-                                    subtitle: Text(
-                                      _localizations.compositionDealerHint,
-                                      style: const AppTextStyle(
-                                        fontFamily: 'Poppins',
-                                        fontSize: 12,
+                                      subtitle: Text(
+                                        _localizations.compositionDealerHint,
+                                        style: const AppTextStyle(
+                                          fontFamily: 'Poppins',
+                                          fontSize: 12,
+                                        ),
                                       ),
-                                    ),
-                                    value: _isCompositionDealer,
-                                    onChanged: (v) => setState(
-                                      () => _isCompositionDealer = v,
+                                      value: _isCompositionDealer,
+                                      onChanged: (v) => setState(
+                                        () => _isCompositionDealer = v,
+                                      ),
                                     ),
                                   ),
                                   Text(

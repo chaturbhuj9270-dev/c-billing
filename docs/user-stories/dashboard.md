@@ -113,12 +113,13 @@ Acceptance criteria:
 - Success (products): Given Products is open, when I tap Barcode or Settings in the heading, then the barcode labels or the product settings open in a side drawer.
 - Validation: None in code.
 - Errors: Same as the page or report that opens.
-- Empty states: Given a section other than these five, then no such icons are shown.
+- Success (help): Given any section with a tour, when I tap "?" in the heading, then its tour starts (US-TOUR-003).
+- Empty states: Given a section other than these five, then only the "?" is shown, and the main button if the section has one.
 - Permissions: Same as the section.
 
 Business rules:
 - The icons have their name as a tooltip, in the app language.
-- The main button of the section, such as "Add Purchase", stands to the right of the icons.
+- The main button of the section, such as "Add Purchase", "New Order" (US-EVNT-001) or "Start return" (US-PRET-001), stands to the right of the icons.
 - Every section has a heading with its title, and most have a short text below it. The heading is hidden while another page is open on top of the section.
 - In a window at least 980 wide, Billing draws its own heading, "New bill", with the same icons (US-BILL-039).
 - A medical shop also has the button "Schedule H1 register" above the list of invoices.

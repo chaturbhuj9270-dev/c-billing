@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_theme.dart';
 import '../core/ui/desktop_canvas.dart';
+import '../features/app_tour/app_tour.dart';
 import 'desktop_drawer_scope.dart';
 import 'glass_bottom_sheet.dart';
 
@@ -102,6 +103,24 @@ class AppFormSheetHeader extends StatelessWidget {
               trailing!,
               const SizedBox(width: 4),
             ],
+            TourPartButton(
+              builder: (explain) => IconButton(
+                onPressed: explain,
+                visualDensity: VisualDensity.compact,
+                icon: Container(
+                  padding: EdgeInsets.all(compact ? 9 : 6),
+                  decoration: BoxDecoration(
+                    color: AppTheme.white.withValues(alpha: 0.16),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.question_mark_rounded,
+                    size: 18,
+                    color: AppTheme.white,
+                  ),
+                ),
+              ),
+            ),
             if (closeVisible)
               IconButton(
                 onPressed: onClose ?? () => Navigator.of(context).maybePop(),

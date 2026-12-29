@@ -375,13 +375,16 @@ class PosPrinterService {
     _statusController.add(newStatus);
   }
 
-  // Dispose resources
+  // Called when a page that prints is closed. The service is shared by all
+  // pages, so its streams stay open: closed ones broke every later print.
   void dispose() {
     _scanSubscription?.cancel();
     FlutterBluePlus.stopScan();
     _connectedDevice?.disconnect();
-    _statusController.close();
-    _devicesController.close();
+    _connectedDevice = null;
+    _writeCharacteristic = null;
+    _connectedPrinter = null;
+    _status = PrinterStatus.disconnected;
   }
 }
 

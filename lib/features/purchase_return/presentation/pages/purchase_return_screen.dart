@@ -20,6 +20,11 @@ import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart';
 import 'package:c_billing/features/purchase_return/presentation/pages/return_cart_session_page.dart';
 
+// Lets the desktop shell header start a return.
+class PurchaseReturnScreenActions {
+  static VoidCallback? start;
+}
+
 /// Purchase Return: New Return (supplier pick → return cart) | Return History.
 class PurchaseReturnScreen extends StatefulWidget {
   final bool isEmbedded;
@@ -47,6 +52,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
   @override
   void initState() {
     super.initState();
+    PurchaseReturnScreenActions.start = _startReturnCart;
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(() {
       // TabController fires twice (indexIsChanging + settled); only load when settled.
@@ -83,6 +89,10 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
 
   @override
   void dispose() {
+    // A newer page may already have taken the button over.
+    if (PurchaseReturnScreenActions.start == _startReturnCart) {
+      PurchaseReturnScreenActions.start = null;
+    }
     _purchaseReturnRefreshSub?.cancel();
     _tabController.dispose();
     super.dispose();

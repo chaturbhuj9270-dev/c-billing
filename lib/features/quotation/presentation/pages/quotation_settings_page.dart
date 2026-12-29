@@ -111,29 +111,32 @@ class _QuotationSettingsPageState extends State<QuotationSettingsPage> {
                   title: _l10n.printSettings,
                   subtitle: _l10n.customizePrintedQuotation,
                   children: [
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        _l10n.showCustomerDetailsOnBill,
-                        style: const AppTextStyle(
-                          fontFamily: 'Poppins',
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
+                    Material(
+                      type: MaterialType.transparency,
+                      child: SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          _l10n.showCustomerDetailsOnBill,
+                          style: const AppTextStyle(
+                            fontFamily: 'Poppins',
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                          ),
                         ),
-                      ),
-                      subtitle: Text(
-                        _l10n.displayCustomerOnQuotation,
-                        style: AppTextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 12,
-                          color: AppColors.mutedText(context),
+                        subtitle: Text(
+                          _l10n.displayCustomerOnQuotation,
+                          style: AppTextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 12,
+                            color: AppColors.mutedText(context),
+                          ),
                         ),
+                        value: _showCustomerDetails,
+                        onChanged: (value) async {
+                          setState(() => _showCustomerDetails = value);
+                          await _saveSettings();
+                        },
                       ),
-                      value: _showCustomerDetails,
-                      onChanged: (value) async {
-                        setState(() => _showCustomerDetails = value);
-                        await _saveSettings();
-                      },
                     ),
                   ],
                 ),

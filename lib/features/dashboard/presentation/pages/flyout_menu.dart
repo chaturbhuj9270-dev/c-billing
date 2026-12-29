@@ -31,6 +31,9 @@ import 'package:c_billing/core/legal/legal_document_page.dart';
 import 'package:c_billing/core/legal/legal_documents.dart';
 import 'package:c_billing/core/notifications/app_notifications.dart';
 import 'package:c_billing/core/notifications/notification_settings_page.dart';
+import '../../../app_tour/app_tour.dart';
+import '../../../app_tour/tour_hub_page.dart';
+import '../../../app_tour/tour_words.dart';
 import '../../../employee/presentation/pages/employees_page.dart';
 import '../../../billing/presentation/pages/customer_display_settings_page.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
@@ -111,6 +114,13 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
         ),
     ];
     final preferences = <_MenuItem>[
+      _MenuItem(
+        icon: Icons.school_outlined,
+        label: TourWords.appTour.of(_localizations.languageCode),
+        route: 'AppTour',
+        color: AppTheme.primary,
+        usesBrandAccent: true,
+      ),
       _MenuItem(
         icon: Icons.language_rounded,
         label: _localizations.language,
@@ -359,6 +369,9 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
           showAppPage(ctx, const ProfilePage());
         });
         break;
+      case 'AppTour':
+        afterClose((ctx) => showAppPage(ctx, const TourHubPage()));
+        break;
       case 'Privacy':
         afterClose((ctx) {
           showAppPage(
@@ -386,7 +399,10 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
       case 'ShopDetails':
         afterClose((ctx) {
           if (WebShell.open(WebShell.shop)) return;
-          showAppPage(ctx, const ShopDetailsPage());
+          showAppPage(
+            ctx,
+            TourPage.wrap(WebShell.shop, const ShopDetailsPage()),
+          );
         });
         break;
       case 'Expenses':
@@ -416,7 +432,10 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
       case 'Employees':
         afterClose((ctx) {
           if (WebShell.open(WebShell.employees)) return;
-          showAppPage(ctx, const EmployeesPage());
+          showAppPage(
+            ctx,
+            TourPage.wrap(WebShell.employees, const EmployeesPage()),
+          );
         });
         break;
       case 'ChangePassword':

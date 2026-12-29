@@ -73,6 +73,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-PRNT-007 | Open the bill PDF without a long wait | Implemented | [printing.md](printing.md) |
 | US-PRNT-008 | Print a payment QR on the bill | Implemented | [printing.md](printing.md) |
 | US-PRNT-009 | Print the drug licence number on bills | Implemented | [printing.md](printing.md) |
+| US-PRNT-010 | Print by Bluetooth again after leaving Billing or Invoices | Implemented | [printing.md](printing.md) |
 | US-CORE-001 | Choose the app font | Implemented | [core.md](core.md) |
 | US-CORE-002 | Choose light or dark mode | Implemented | [core.md](core.md) |
 | US-CORE-003 | Choose the accent colour | Implemented | [core.md](core.md) |
@@ -102,6 +103,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-QUOT-002 | Quote products with extra service charges | Implemented | [quotation.md](quotation.md) |
 | US-QUOT-003 | Change an older quotation with scheduled services | Implemented | [quotation.md](quotation.md) |
 | US-QUOT-004 | Clear a text of a saved quotation | Implemented | [quotation.md](quotation.md) |
+| US-PRET-001 | Start a purchase return | Implemented | [purchase-return.md](purchase-return.md) |
 | US-EVNT-001 | Create an order | Implemented | [event-order.md](event-order.md) |
 | US-EVNT-002 | Change a saved order | Implemented | [event-order.md](event-order.md) |
 | US-EVNT-003 | Keep the amounts of an older event booking | Implemented | [event-order.md](event-order.md) |
@@ -155,6 +157,14 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-SYNC-003 | Get changes made on another device | Implemented | [sync.md](sync.md) |
 | US-SYNC-004 | Keep an edit made while the record is being sent | Implemented | [sync.md](sync.md) |
 | US-SYNC-005 | Send a delete to the server | Implemented | [sync.md](sync.md) |
+| US-TOUR-001 | Be asked once whether I want the app tour | Implemented | [app-tour.md](app-tour.md) |
+| US-TOUR-002 | Follow a tour on the real page | Implemented | [app-tour.md](app-tour.md) |
+| US-TOUR-003 | Start the tour of the open page | Implemented | [app-tour.md](app-tour.md) |
+| US-TOUR-004 | Choose a tour from the list | Implemented | [app-tour.md](app-tour.md) |
+| US-TOUR-005 | Get a hint on the first visit of a module | Implemented | [app-tour.md](app-tour.md) |
+| US-TOUR-006 | Go on with the next tour | Implemented | [app-tour.md](app-tour.md) |
+| US-TOUR-007 | Have an open popup, drawer or page explained | Implemented | [app-tour.md](app-tour.md) |
+| US-TOUR-008 | See inside drawers during a module tour | Implemented | [app-tour.md](app-tour.md) |
 
 ## Coverage
 
@@ -395,6 +405,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-PRNT-031 | US-PRNT-007 |
 | INV-PRNT-032 | US-PRNT-006 |
 | INV-PRNT-033 | US-PRNT-006 |
+| INV-PRNT-034 | US-PRNT-010 |
 | INV-CORE-001 | US-CORE-001 |
 | INV-CORE-002 | US-CORE-001 |
 | INV-CORE-003 | US-CORE-001 |
@@ -483,6 +494,9 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-QUOT-005 | US-QUOT-003 |
 | INV-QUOT-006 | US-QUOT-003 |
 | INV-QUOT-007 | US-QUOT-004 |
+| INV-PRET-001 | US-PRET-001 |
+| INV-PRET-002 | US-PRET-001 |
+| INV-PRET-003 | US-PRET-001 |
 | INV-EVNT-001 | US-EVNT-001 |
 | INV-EVNT-002 | US-EVNT-001 |
 | INV-EVNT-003 | US-EVNT-001 |
@@ -519,6 +533,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-EVNT-034 | US-EVNT-001 |
 | INV-EVNT-035 | US-EVNT-002 |
 | INV-EVNT-036 | US-EVNT-002 |
+| INV-EVNT-037 | US-EVNT-001 |
 | INV-CUST-001 | US-CUST-001 |
 | INV-CUST-002 | US-CUST-001 |
 | INV-CUST-003 | US-CUST-002 |
@@ -624,6 +639,31 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-SYNC-009 | US-SYNC-004 |
 | INV-SYNC-010 | US-SYNC-005 |
 | INV-SYNC-011 | US-SYNC-005 |
+| INV-TOUR-001 | US-TOUR-001 |
+| INV-TOUR-002 | US-TOUR-001 |
+| INV-TOUR-003 | US-TOUR-001 |
+| INV-TOUR-004 | US-TOUR-002 |
+| INV-TOUR-005 | US-TOUR-002 |
+| INV-TOUR-006 | US-TOUR-002 |
+| INV-TOUR-007 | US-TOUR-002 |
+| INV-TOUR-008 | US-TOUR-002 |
+| INV-TOUR-009 | US-TOUR-002 |
+| INV-TOUR-010 | US-TOUR-003 |
+| INV-TOUR-011 | US-TOUR-004 |
+| INV-TOUR-012 | US-TOUR-004 |
+| INV-TOUR-013 | US-TOUR-004 |
+| INV-TOUR-014 | US-TOUR-004 |
+| INV-TOUR-015 | US-TOUR-005 |
+| INV-TOUR-016 | US-TOUR-005 |
+| INV-TOUR-017 | US-TOUR-006 |
+| INV-TOUR-018 | US-TOUR-007 |
+| INV-TOUR-019 | US-TOUR-007 |
+| INV-TOUR-020 | US-TOUR-007 |
+| INV-TOUR-021 | US-TOUR-007 |
+| INV-TOUR-022 | US-TOUR-008 |
+| INV-TOUR-023 | US-TOUR-008 |
+| INV-TOUR-024 | US-TOUR-008 |
+| INV-TOUR-025 | US-TOUR-008 |
 
 ## Not covered
 
@@ -640,7 +680,7 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 | COMP | Not generated yet. |
 | PROD | Partly written: only setting nested units on a product and the unit price on a barcode label are covered. Needs GENERATE. |
 | PURC | Partly written: only the purchase report download, nested units, what a pack purchase changes on the product, buying in one unit and selling in another, and the exact price of an edited purchase are covered. Needs GENERATE. |
-| PRET | Not generated yet. |
+| PRET | Partly written: only starting a return is covered. Needs GENERATE. |
 | STOCK | Not generated yet. |
 | EVNT | Partly written: the GST choice for a whole order, creating a product from the order page, the payment QR sheet, sharing and printing, deleting an order and sync are missing. Needs GENERATE. |
 | QUOT | Partly written: only choosing the unit of a product with nested units and the kind of content of a quotation are covered. Needs GENERATE. |
@@ -650,6 +690,7 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 | REPT | Partly written: only the content of the Orders report is covered. Needs GENERATE. |
 | SHOP | Partly written: only the drug licence number is covered. Needs GENERATE. |
 | SYNC | Partly written: only when changes are sent and downloaded while the app is open is covered. Needs GENERATE. |
-| PRNT | Partly written: only the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs are covered. Needs GENERATE. |
+| PRNT | Partly written: only connecting a Bluetooth printer again after Billing or Invoices, the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs are covered. Needs GENERATE. |
 | CORE | Partly written: only the Theme drawer, the phone notifications, capital letters while typing, the side drawers on web and desktop and the popup calendar for a date range are covered. Needs GENERATE. |
 | ADMN | Not generated yet. |
+| TOUR | All parts of the tour are covered. The Hindi and Marathi texts, the full list of explanations for single fields and buttons, and whether each step says exactly what its page does, are not checked. |

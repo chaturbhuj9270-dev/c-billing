@@ -51,8 +51,10 @@ class GlassyToast {
         duration: duration,
         topPadding: mediaQuery.padding.top,
         onDismiss: () {
+          // A newer message has already taken this one away.
+          if (_currentEntry != entry) return;
+          _currentEntry = null;
           entry.remove();
-          if (_currentEntry == entry) _currentEntry = null;
         },
       ),
     );

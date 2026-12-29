@@ -9,6 +9,7 @@ import 'quick_actions_order.dart';
 import '../core/localization/app_localizations.dart';
 import '../core/services/language_service.dart';
 import '../core/access/access_control_service.dart';
+import '../features/app_tour/app_tour.dart';
 import '../features/billing/presentation/pages/bills_list_page.dart';
 import '../features/inventory_management/presentation/pages/enhanced_product_page.dart';
 import '../features/supplier/presentation/pages/enhanced_supplier_page.dart';
@@ -77,6 +78,7 @@ List<QuickActionItem> buildQuickActionItems(
   void open(Widget page, int shellIndex) {
     beforeNavigate?.call();
     if (DesktopCanvas.isDesktopPlatform && WebShell.open(shellIndex)) return;
+    page = TourPage.wrap(shellIndex, page);
     showAppPage(context, OwnerSettingsGate(child: page));
   }
 
