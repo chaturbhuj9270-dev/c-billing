@@ -1,5 +1,37 @@
 # Changelog
 
+## 2026-12-29 (UPDATE, My GST on web and desktop)
+
+- Reason: on web and desktop, My GST was the phone layout in a narrow column. The figures, the files and the phone layout are unchanged.
+- Added: US-GST-011, US-GST-012, US-GST-013
+- Updated: US-GST-003, US-GST-005
+- Removed: none
+- Questions: Q-106 added
+
+## 2026-12-29 (UPDATE, stock limit in the desktop table and typing the shown limit)
+
+- Reason: the desktop table still showed Meter for a line in Feet, and the shown limit could be refused because it is rounded.
+- Added: none
+- Updated: US-BILL-044
+- Removed: none
+- Questions: Q-105 resolved
+
+## 2026-12-29 (UPDATE, stock limit shown in the second unit)
+
+- Reason: the message for too little stock showed Meter for a line sold in Feet.
+- Added: none
+- Updated: US-BILL-044
+- Removed: none
+- Questions: Q-105 partly resolved
+
+## 2026-12-29 (UPDATE, buy in one unit and sell in another)
+
+- Reason: shops buy cable in Kg but sell it in Meter and Feet.
+- Added: US-PURC-008, US-PURC-009, US-PURC-010, US-BILL-044, US-BILL-045
+- Updated: US-BILL-010, US-BILL-011, US-BILL-038
+- Removed: none
+- Questions: Q-100 extended, Q-105 added
+
 ## 2026-12-28 (UPDATE, search box and price field of the wide billing page)
 
 - Reason: a typed name could be deleted after a short pause, and a refused price of 0 stayed on the screen.

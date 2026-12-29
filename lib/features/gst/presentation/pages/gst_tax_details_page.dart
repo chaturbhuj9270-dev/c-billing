@@ -6,11 +6,13 @@ import '../../../../common_widgets/app_top_bar.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/language_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/ui/desktop_canvas.dart';
 import '../../data/services/gst_tally_pdf_builder.dart';
 import '../../domain/gst_models.dart';
 import '../../domain/gst_sale_report_policy.dart';
 import '../../domain/gst_tally_models.dart';
 import '../gst_export_actions.dart';
+import '../widgets/gst_register_table.dart';
 
 /// CA / shop-owner tax detail view with Simple words ↔ CA terms toggle.
 class GstTaxDetailsPage extends StatefulWidget {
@@ -39,6 +41,7 @@ class GstTaxDetailsPage extends StatefulWidget {
 class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
     with SingleTickerProviderStateMixin {
   late final TabController _tabs;
+  bool get _desktop => DesktopCanvas.isDesktopPlatform;
   bool _caTerms = false;
   int _salesFilter = 0;
   static const _withoutGst = 3;
@@ -102,6 +105,51 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
   Widget build(BuildContext context) {
     final loc = AppLocalizations(LanguageService.instance.currentLanguage);
     final accent = AppColors.actionBright(context);
+    final wording = Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border(context)),
+      ),
+      child: Row(
+        children: [
+          _togglePill(loc.gstSimpleWords, !_caTerms, () {
+            setState(() => _caTerms = false);
+          }),
+          _togglePill(loc.gstCaTerms, _caTerms, () {
+            setState(() => _caTerms = true);
+          }),
+        ],
+      ),
+    );
+    final tabs = Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border(context)),
+      ),
+      child: AppHorizontalChipStrip(
+        framed: false,
+        child: Row(
+          children: [
+            _tabPill(0, loc.gstTabSummary, Icons.dashboard_outlined),
+            _tabPill(
+              1,
+              '${loc.gstTabSales} (${_allSales.isEmpty ? report.gstSalesInvoices : _allSales.length})',
+              Icons.trending_up_rounded,
+            ),
+            _tabPill(
+              2,
+              '${loc.gstTabPurchases} (${report.gstPurchaseEntries + _otherPurchases.length})',
+              Icons.shopping_bag_outlined,
+            ),
+            _tabPill(3, loc.gstTabHsn, Icons.category_outlined),
+          ],
+        ),
+      ),
+    );
 
     return Scaffold(
       backgroundColor: AppColors.scaffold(context),
@@ -124,59 +172,29 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
               ),
             ],
           ),
-          // Simple / CA terms toggle
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
-            child: Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: AppColors.card(context),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.border(context)),
-              ),
+          if (_desktop)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
               child: Row(
                 children: [
-                  _togglePill(loc.gstSimpleWords, !_caTerms, () {
-                    setState(() => _caTerms = false);
-                  }),
-                  _togglePill(loc.gstCaTerms, _caTerms, () {
-                    setState(() => _caTerms = true);
-                  }),
+                  Expanded(child: tabs),
+                  const SizedBox(width: 12),
+                  SizedBox(width: 220, child: wording),
                 ],
               ),
+            )
+          else ...[
+            // Simple / CA terms toggle
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+              child: wording,
             ),
-          ),
-          // Section chips
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-            child: Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: AppColors.card(context),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.border(context)),
-              ),
-              child: AppHorizontalChipStrip(
-                framed: false,
-                child: Row(
-                  children: [
-                    _tabPill(0, loc.gstTabSummary, Icons.dashboard_outlined),
-                    _tabPill(
-                      1,
-                      '${loc.gstTabSales} (${_allSales.isEmpty ? report.gstSalesInvoices : _allSales.length})',
-                      Icons.trending_up_rounded,
-                    ),
-                    _tabPill(
-                      2,
-                      '${loc.gstTabPurchases} (${report.gstPurchaseEntries + _otherPurchases.length})',
-                      Icons.shopping_bag_outlined,
-                    ),
-                    _tabPill(3, loc.gstTabHsn, Icons.category_outlined),
-                  ],
-                ),
-              ),
+            // Section chips
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+              child: tabs,
             ),
-          ),
+          ],
           Expanded(
             child: TabBarView(
               controller: _tabs,
@@ -273,18 +291,20 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              icon,
-              size: 15,
-              color: selected ? accent : AppColors.mutedText(context),
-            ),
-            const SizedBox(height: 2),
+            if (!_desktop) ...[
+              Icon(
+                icon,
+                size: 15,
+                color: selected ? accent : AppColors.mutedText(context),
+              ),
+              const SizedBox(height: 2),
+            ],
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 10.5,
+                fontSize: _desktop ? 12.5 : 10.5,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 color: selected ? accent : AppColors.secondaryText(context),
               ),
@@ -637,6 +657,7 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
                   loc.gstNoBillsHere,
                   bills.length,
                   (i) => _saleCard(bills[i], loc),
+                  () => _billsTable(bills, loc),
                 )
               : _salesFilter == 0
               ? _listOrEmpty(
@@ -655,6 +676,7 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
                       badge: r.isTaxInclusive ? 'INCL' : 'EXCL',
                     );
                   },
+                  () => _b2bTable(loc),
                 )
               : _salesFilter == 1
               ? _listOrEmpty(
@@ -672,6 +694,7 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
                       badge: r.supplyType,
                     );
                   },
+                  () => _b2csTable(loc),
                 )
               : _listOrEmpty(
                   report.cdnRows.isEmpty,
@@ -688,6 +711,7 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
                       trailingColor: AppTheme.error,
                     );
                   },
+                  () => _creditNoteTable(loc),
                 ),
         ),
       ],
@@ -723,6 +747,7 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
           badge: p.isTaxInclusive ? 'INCL' : 'EXCL',
         );
       },
+      () => _purchaseTable(loc),
     );
   }
 
@@ -741,8 +766,199 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
           badge: h.uqc,
         );
       },
+      () => _hsnTable(loc),
     );
   }
+
+  // Desktop tables. Same rows and figures as the phone cards.
+
+  static GstColumn _col(String label, int flex, {bool end = false}) =>
+      (label: label, flex: flex, end: end);
+
+  GstRegisterTable _billsTable(
+    List<GstTallySaleLine> bills,
+    AppLocalizations loc,
+  ) {
+    return GstRegisterTable(
+      columns: [
+        _col(loc.date, 14),
+        _col(loc.customer, 26),
+        _col('GST', 15),
+        _col(loc.gstTaxableWord, 14, end: true),
+        _col(loc.gstTaxWord, 13, end: true),
+        _col(loc.total, 15, end: true),
+      ],
+      count: bills.length,
+      row: (i) {
+        final s = bills[i];
+        return [
+          GstCell(_dateFmt.format(s.date)),
+          GstCell(
+            s.customerName,
+            caption: [
+              s.invoiceNumber,
+              if (s.isB2b) s.customerGstin!,
+            ].join(' • '),
+          ),
+          GstCell(
+            !s.gstCharged
+                ? loc.gstWithoutGst
+                : s.hasMixedRates
+                ? loc.gstMixedRates
+                : GstTallyPdfBuilder.saleRate(s),
+            badge: true,
+          ),
+          GstCell(s.gstCharged ? _rs(s.taxablePaise / 100) : '—'),
+          GstCell(s.gstCharged ? _rs(s.heads.totalGst) : '—'),
+          GstCell(_rs(s.billPaise / 100), strong: true),
+        ];
+      },
+    );
+  }
+
+  GstRegisterTable _b2bTable(AppLocalizations loc) => GstRegisterTable(
+    columns: [
+      _col(loc.date, 14),
+      _col(loc.customer, 26),
+      _col('GST', 15),
+      _col(loc.gstTaxableWord, 14, end: true),
+      _col(loc.gstTaxWord, 13, end: true),
+      _col(loc.total, 15, end: true),
+    ],
+    count: report.b2bRows.length,
+    row: (i) {
+      final r = report.b2bRows[i];
+      return [
+        GstCell(_dateFmt.format(r.billDate)),
+        GstCell(
+          r.customerName,
+          caption: '${r.invoiceNumber} • ${r.customerGstin}',
+        ),
+        GstCell(
+          r.isInterstate ? 'IGST' : 'CGST+SGST',
+          caption: r.isTaxInclusive ? 'INCL' : 'EXCL',
+        ),
+        GstCell(_rs(r.taxableValue)),
+        GstCell(_rs(r.totalTax)),
+        GstCell(_rs(r.invoiceValue), strong: true),
+      ];
+    },
+  );
+
+  GstRegisterTable _b2csTable(AppLocalizations loc) => GstRegisterTable(
+    columns: [
+      _col(loc.gstPosLabel, 20),
+      _col('GST', 12),
+      _col(loc.gstColType, 14),
+      _col(loc.bills, 10, end: true),
+      _col(loc.gstTaxableWord, 15, end: true),
+      _col(loc.gstTaxWord, 14, end: true),
+      _col(loc.total, 15, end: true),
+    ],
+    count: report.b2csRows.length,
+    row: (i) {
+      final r = report.b2csRows[i];
+      return [
+        GstCell(r.placeOfSupply),
+        GstCell('${r.rate.toStringAsFixed(0)}%'),
+        GstCell(r.supplyType, badge: true),
+        GstCell('${r.invoiceCount}'),
+        GstCell(_rs(r.taxableValue)),
+        GstCell(_rs(r.totalTax)),
+        GstCell(_rs(r.invoiceValue), strong: true),
+      ];
+    },
+  );
+
+  GstRegisterTable _creditNoteTable(AppLocalizations loc) => GstRegisterTable(
+    columns: [
+      _col(loc.date, 14),
+      _col(loc.customer, 26),
+      _col(loc.gstColType, 13),
+      _col(loc.gstTaxableWord, 14, end: true),
+      _col(loc.gstTaxWord, 13, end: true),
+      _col(loc.total, 16, end: true),
+    ],
+    count: report.cdnRows.length,
+    row: (i) {
+      final r = report.cdnRows[i];
+      return [
+        GstCell(_dateFmt.format(r.noteDate)),
+        GstCell(r.customerName, caption: 'CN-${r.invoiceNumber}'),
+        GstCell(r.isRegistered ? 'CDNR' : 'CDNUR', badge: true),
+        GstCell(_rs(r.taxableValue)),
+        GstCell(_rs(r.totalTax)),
+        GstCell('-${_rs(r.noteValue)}', strong: true, color: AppTheme.error),
+      ];
+    },
+  );
+
+  GstRegisterTable _purchaseTable(AppLocalizations loc) => GstRegisterTable(
+    columns: [
+      _col(loc.date, 14),
+      _col(loc.supplier, 28),
+      _col('GST', 15),
+      _col(loc.gstTaxableWord, 14, end: true),
+      _col(loc.gstItcWord, 13, end: true),
+      _col(loc.total, 15, end: true),
+    ],
+    count: report.purchaseRows.length + _otherPurchases.length,
+    row: (i) {
+      if (i >= report.purchaseRows.length) {
+        final p = _otherPurchases[i - report.purchaseRows.length];
+        return [
+          GstCell(_dateFmt.format(p.date)),
+          GstCell(p.supplierName),
+          GstCell(
+            p.isReturn ? loc.gstReturns : loc.gstWithoutGst,
+            badge: true,
+          ),
+          GstCell(p.gstCharged ? _rs(p.taxablePaise / 100) : '—'),
+          GstCell(p.gstCharged ? _rs(p.itcPaise / 100) : '—'),
+          GstCell(
+            _rs(p.invoiceTotalPaise / 100),
+            strong: true,
+            color: p.isReturn ? AppTheme.error : null,
+          ),
+        ];
+      }
+      final p = report.purchaseRows[i];
+      return [
+        GstCell(_dateFmt.format(p.purchaseDate)),
+        GstCell(
+          '${p.supplierName} • ${p.productName}',
+          caption: 'GSTIN ${p.supplierGstin ?? loc.gstMissing}',
+        ),
+        GstCell(p.isTaxInclusive ? 'INCL' : 'EXCL', badge: true),
+        GstCell(_rs(p.taxableValue)),
+        GstCell(_rs(p.totalTax)),
+        GstCell(_rs(p.invoiceValue), strong: true),
+      ];
+    },
+  );
+
+  GstRegisterTable _hsnTable(AppLocalizations loc) => GstRegisterTable(
+    columns: [
+      _col('HSN', 13),
+      _col(loc.description, 26),
+      _col(loc.gstQtyShort, 14, end: true),
+      _col(loc.gstTaxableWord, 15, end: true),
+      _col(loc.gstTaxWord, 13, end: true),
+      _col(loc.total, 15, end: true),
+    ],
+    count: report.hsnRows.length,
+    row: (i) {
+      final h = report.hsnRows[i];
+      return [
+        GstCell(h.hsnCode),
+        GstCell(h.description),
+        GstCell('${h.totalQuantity.toStringAsFixed(2)} ${h.uqc}'),
+        GstCell(_rs(h.taxableValue)),
+        GstCell(_rs(h.totalTax)),
+        GstCell(_rs(h.totalValue), strong: true),
+      ];
+    },
+  );
 
   Widget _filterChip(int idx, String label) {
     final active = _salesFilter == idx;
@@ -777,6 +993,7 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
     String emptyMsg,
     int count,
     Widget Function(int) builder,
+    GstRegisterTable Function() table,
   ) {
     if (empty) {
       return Center(
@@ -805,6 +1022,7 @@ class _GstTaxDetailsPageState extends State<GstTaxDetailsPage>
         ),
       );
     }
+    if (_desktop) return table();
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 20),
       itemCount: count,

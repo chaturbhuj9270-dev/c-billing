@@ -1,6 +1,6 @@
 # GST (GST)
 
-Coverage: partial. Described here: the My GST home page, bills without GST, the sales and purchase lists, the GST report (PDF and Excel) and its workings, filing dates, composition dealers and the profit figures. The content of the Tally and GSTR-1 JSON files, the other checks before filing, the HSN tab, and the GST settings in `lib/core/gst` are not written yet.
+Coverage: partial. Described here: the My GST home page, its wide page on web and desktop, bills without GST, the sales and purchase lists, the GST report (PDF and Excel) and its workings, filing dates, composition dealers and the profit figures. The content of the Tally and GSTR-1 JSON files, the other checks before filing, the HSN tab, and the GST settings in `lib/core/gst` are not written yet.
 
 My GST is for the shop owner only. It cannot be given to an employee. It only reads data: it never changes bills, purchases or ledgers.
 
@@ -77,6 +77,7 @@ Business rules:
 - Each sale shows its GST rate, "Mixed rates" when its items have different rates, or "Without GST".
 - Amounts are after goods returned by customers. A fully returned bill is not listed.
 - The Sales tab opens on "All bills" when there are sales. The lists for customers with a GST number, other customers and returns hold only bills with GST, except for composition dealers.
+- On web, Windows and macOS the lists are tables (US-GST-012).
 - The lists by customer type are named "With GST number" and "Other customers" in simple words, B2B and B2CS in CA terms.
 - The purchase amount on the home page is after returns. Returns are not counted as purchase bills.
 
@@ -114,7 +115,7 @@ As a shop owner, I want one GST report with every bill of the period, so that my
 
 Acceptance criteria:
 - Success (PDF): Given a period with records, when I tap "Send report to my CA", then the PDF report opens in a preview.
-- Success (Excel): Given I tap "Excel / Tally / JSON formats", when I choose "CA Workbook (Excel CSV)", then a file with the same sections opens in a preview.
+- Success (Excel): Given I tap "Excel / Tally / JSON formats" (the download icon in the top bar of US-GST-011), when I choose "CA Workbook (Excel CSV)", then a file with the same sections opens in a preview.
 - Success (first page): Given the report is open, when I read the first page, then I see the GST to pay in cash, its CGST + SGST + IGST, the GSTR-3B and GSTR-1 dates, total sales, GST collected, credit used and credit carried forward.
 - Success (sales register): Given bills with and without GST, when I read the sales register, then every bill is listed. Those without GST show "No GST" and no tax, and there are totals With GST, Without GST and Total.
 - Success (purchase register): Given purchases without GST and goods returned to suppliers, when I read the purchase register, then they are listed too, as "No GST" and as "Returned" with minus amounts.
@@ -126,6 +127,7 @@ Acceptance criteria:
 Business rules:
 - Order: first page, 1 output tax, 2 input tax credit, 3 net GST payable, 4 profit, 5 salary, 6 set-off working, 7 to 12 workings (US-GST-006), then the registers of sales, purchases, expenses and salary, and notes.
 - Tax details sends the same report as the home page.
+- On web, Windows and macOS the formats open in a side drawer (US-CORE-012). On other devices they open in a sheet from the bottom.
 - A bill whose items have different rates shows "Mixed" as its rate.
 - Labour, delivery, other charges and round off are in the column "Other". In the PDF this column appears only when a bill has such amounts.
 - A fully returned bill is not in the sales register. Its amount is in the sales check (US-GST-006).
@@ -254,3 +256,72 @@ Business rules:
 Source: `lib/features/gst/domain/gst_tally_report_engine.dart` (`GstTallyReportEngine.build`), `lib/features/gst/domain/gst_tally_models.dart` (`GstTallyIncome`, `profitPercentOfSales`), `lib/features/gst/presentation/pages/gst_module_page.dart` (`_tallyProfitCard`), `lib/features/gst/data/services/gst_tally_pdf_builder.dart` (`incomeRows`)
 
 Inventory IDs: INV-GST-035, INV-GST-036
+
+### US-GST-011: See My GST on one wide page on web and desktop
+Status: Implemented
+
+As a shop owner on web, Windows or macOS, I want the GST of the period on the whole width of the window, so that I see tax, sales, profit and dates together.
+
+Acceptance criteria:
+- Success: Given a window at least 980 wide, when I open My GST, then a bar at the top has the periods Month, Last month, 3 months, Full year and Custom, the name of the period, "Tax details", a download icon and "Send report to my CA". It stays in place while I scroll.
+- Success (cards): Given records in the period, when the page is loaded, then "GST to pay in cash" is next to "How we got this", and "Sales and purchases" is next to "Cost and profit".
+- Success (side column): Given at least 1000 of width for the cards, when I look to the right, then I see "Filing Dates" and the points to fix, one row for each point, with "Fix these now" below. With less width both are below the other cards.
+- Success (bills without GST): Given such bills, when the page is loaded, then the note with "See these bills" is above the cards (US-GST-002).
+- Validation: Given the period is loading, or a report is being made, when I look at the bar, then the report and the download icon cannot be used. They can be used only when the loaded figures belong to the chosen period.
+- Errors: Same as US-GST-001. After the message is gone, the page says "No bills in this period yet" (Q-106).
+- Empty states: Given no records in the period, then "No bills in this period yet" and the filing dates are shown, without the points to fix. Given nothing needs to be fixed, then a card says "Everything looks ready for this period".
+- Permissions: Owner only, as in US-GST-001.
+
+Business rules:
+- All figures are the same as on the phone layout (US-GST-001, US-GST-003, US-GST-004, US-GST-010).
+- When credit is left, it is shown in the first card, also when there is something to pay.
+- Composition dealers see their turnover and tax in place of the first two cards, and no "Cost and profit" (US-GST-009).
+- In a narrower window, and on phones, tablets and Linux, the page keeps the phone layout.
+
+Source: `lib/features/gst/presentation/pages/gst_module_page.dart` (`_GstModulePageState._desktopBody`, `_canExport`, `_exportWithNilGuard`, `_explain`), `lib/features/gst/presentation/widgets/gst_desktop_home.dart` (`GstDesktopToolbar`, `GstDesktopHome`), `lib/core/ui/desktop_canvas.dart` (`DesktopCanvas.wide`)
+
+Inventory IDs: INV-GST-037, INV-GST-038, INV-GST-039, INV-GST-040
+
+### US-GST-012: Read the tax details as tables on web and desktop
+Status: Implemented
+
+As a shop owner on web, Windows or macOS, I want bills and purchases in rows and columns, so that I can compare them quickly.
+
+Acceptance criteria:
+- Success: Given Tax details is open, when I choose a list of sales, customer returns, purchases or product codes, then it is a table with a heading that stays in place while I scroll.
+- Success (columns): Given the list of all bills, when I read it, then it has date, customer with bill number, GST rate, taxable value, tax and total.
+- Success (long texts): Given a cell with two lines, when I point at it, then its full text appears.
+- Success (wording): Given Tax details, when I look below the title, then the tabs and the choice between simple words and CA terms are in one row.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: Given a list has no entries, then a short message is shown, as in US-GST-003.
+- Permissions: Owner only, as in US-GST-001.
+
+Business rules:
+- The rows and amounts are the same as in the cards on a phone. Bills without GST show "—" for taxable value and tax.
+- Returns are shown in red. The columns cannot be sorted.
+- This does not depend on the width of the window.
+
+Source: `lib/features/gst/presentation/pages/gst_tax_details_page.dart` (`_GstTaxDetailsPageState._billsTable`, `_b2bTable`, `_b2csTable`, `_creditNoteTable`, `_purchaseTable`, `_hsnTable`), `lib/features/gst/presentation/widgets/gst_register_table.dart` (`GstRegisterTable`)
+
+Inventory IDs: INV-GST-041, INV-GST-042
+
+### US-GST-013: Open the right page for each point to fix
+Status: Implemented
+
+As a shop owner, I want a button at each point under "Fix before filing", so that I can correct it at once.
+
+Acceptance criteria:
+- Success: Given points to fix, when I tap "Fix these now" on My GST, then "Fix before filing" lists them with their explanation and a button, for example "Open Shop Details".
+- Success (web and desktop): Given web, Windows or macOS, when I read the list, then the button is at the right of its point. On other devices it is below it.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: Given nothing to fix, then the page says "Everything looks ready for this period".
+- Permissions: Owner only, as in US-GST-001.
+
+Business rules:
+- The points are grouped by how important they are. Which points there are is described only for bills without GST (US-GST-002).
+
+Source: `lib/features/gst/presentation/pages/gst_fix_issues_page.dart` (`GstFixIssuesPage._issueCard`, `_desktopIssueCard`, `_openFixTarget`)
+
+Inventory IDs: INV-GST-043

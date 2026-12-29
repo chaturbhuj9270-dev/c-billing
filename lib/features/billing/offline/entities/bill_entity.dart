@@ -60,6 +60,9 @@ class BillItemEmbedded {
   String? unit; // Base unit (kg, ltr, pcs)
   String? sellUnit; // Sale unit (gm, ml, kg, ltr, pcs, Strip, …)
   int unitsPerPack; // Pack size for bulk↔loose display (stock is base)
+  /// Second sale unit and its size in base units (Feet = 0.3048 Meter).
+  String? innerUnit;
+  double? baseQtyPerInner;
   int? employeeToken; // Salesperson token for this line item
   int? batchLocalId; // Batch picked on the bill (deducted first)
   String? batchNumber;
@@ -84,6 +87,8 @@ class BillItemEmbedded {
     this.unit,
     this.sellUnit,
     this.unitsPerPack = 1,
+    this.innerUnit,
+    this.baseQtyPerInner,
     this.employeeToken,
     this.batchLocalId,
     this.batchNumber,
@@ -123,6 +128,8 @@ class BillItemEmbedded {
       'unit': unit,
       'sellUnit': sellUnit,
       'unitsPerPack': unitsPerPack,
+      if (innerUnit != null) 'innerUnit': innerUnit,
+      if (baseQtyPerInner != null) 'baseQtyPerInner': baseQtyPerInner,
       if (employeeToken != null) 'employeeToken': employeeToken,
       if (batchLocalId != null) 'batchLocalId': batchLocalId,
       if (batchNumber != null) 'batchNumber': batchNumber,
@@ -171,6 +178,8 @@ class BillItemEmbedded {
       unit: json['unit'] as String?,
       sellUnit: json['sellUnit'] as String?,
       unitsPerPack: (json['unitsPerPack'] as num?)?.toInt() ?? 1,
+      innerUnit: _nonEmpty(json['innerUnit']),
+      baseQtyPerInner: (json['baseQtyPerInner'] as num?)?.toDouble(),
       employeeToken: (token != null && token > 0) ? token : null,
       batchLocalId: BillItem.parseBatchLocalId(json['batchLocalId']),
       batchNumber: _nonEmpty(json['batchNumber']),
@@ -200,6 +209,8 @@ class BillItemEmbedded {
       unit: unit,
       sellUnit: sellUnit,
       unitsPerPack: unitsPerPack,
+      innerUnit: innerUnit,
+      baseQtyPerInner: baseQtyPerInner,
       employeeToken: employeeToken,
       batchLocalId: batchLocalId,
       batchNumber: batchNumber,

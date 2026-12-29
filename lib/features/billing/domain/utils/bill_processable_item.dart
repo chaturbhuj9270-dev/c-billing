@@ -77,6 +77,8 @@ class BillProcessableItem {
       unit: cartItem.unit,
       sellUnit: cartItem.sellUnit,
       unitsPerPack: cartItem.unitsPerPack,
+      innerUnit: cartItem.innerUnit,
+      baseQtyPerInner: cartItem.baseQtyPerInner,
       employeeToken: cartItem.employeeToken,
       batchLocalId: batchLocalId ?? cartItem.batchLocalId,
       batchNumber: cartItem.batchNumber ??

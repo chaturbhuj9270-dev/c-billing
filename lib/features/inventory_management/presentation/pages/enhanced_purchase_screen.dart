@@ -607,6 +607,9 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
           ? purchase.warrantyMonths.toString()
           : '',
     );
+    // Untouched prices keep their exact value; the box only shows 2 decimals.
+    final shownPurchasePrice = purchasePriceController.text;
+    final shownPackPrice = packPurchasePriceController.text;
     var syncingEditPackCost = false;
 
     void syncEditBaseFromPack() {
@@ -697,7 +700,9 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
         if (editingAsPack) {
           final packQty = Qty.tryParse(quantityController.text);
           final packPurchase =
-              double.tryParse(packPurchasePriceController.text.trim());
+              packPurchasePriceController.text == shownPackPrice
+              ? packSeed.packPurchasePrice
+              : double.tryParse(packPurchasePriceController.text.trim());
           final packSale =
               double.tryParse(sellingPriceController.text.trim()) ?? 0;
           final unitSale =
@@ -760,8 +765,10 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
           newSellingPrice = packSave.unitSalesPrice;
           newUnit = packSave.stockUnit;
         } else {
-          newPurchasePrice = double.tryParse(purchasePriceController.text) ??
-              purchase.purchasePrice;
+          newPurchasePrice = purchasePriceController.text == shownPurchasePrice
+              ? purchase.purchasePrice
+              : double.tryParse(purchasePriceController.text) ??
+                    purchase.purchasePrice;
           newSellingPrice = double.tryParse(sellingPriceController.text) ??
               purchase.sellingPrice;
           newQuantity = Qty.tryParse(quantityController.text) ??

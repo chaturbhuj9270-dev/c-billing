@@ -1761,6 +1761,7 @@ class EnglishLocalization {
   static const String gstSales = 'Sales';
   static const String gstPurchases = 'Purchases';
   static const String gstBillsWord = 'bills';
+  static const String gstDueDatesTitle = 'Filing Dates';
   static const String gstDueToday = 'Due today';
   static const String gstOverdueBy = 'Overdue by';
   static const String gstDaysWord = 'days';
@@ -2140,6 +2141,32 @@ class EnglishLocalization {
       '$unit is a master unit. Tap + and add what is inside it.';
   static String unitChainStockMismatch(String stockUnit, String newUnit) =>
       'This product still has stock counted in $stockUnit. It can use a unit ending in $newUnit only after that stock is finished.';
+  static const String differentSaleUnitTitle =
+      'Buy In One Unit, Sell In Another';
+  static const String differentSaleUnitHint =
+      'Example: Buy Cable In Kg, Sell It In Meter And Feet';
+  static const String buyingUnitLabel =
+      'Purchase Unit';
+  static const String soldUnitLabel =
+      'Sold Unit';
+  static String quantityBoughtLabel(String unit) =>
+      'Quantity Bought ($unit)';
+  static String quantityToSellLabel(String unit) =>
+      'Quantity To Sell ($unit)';
+  static String unitLinkHint(String bought, String factor, String sold, String stock) =>
+      '1 $bought = $factor $sold. Stock Is Kept In $stock.';
+  static const String alsoSellInLabel =
+      'Also Sell In';
+  static const String alsoSellInNone =
+      'None';
+  static String unitsInOneLabel(String other, String unit) =>
+      '$other In 1 $unit';
+  static String linkedUnitPriceHint(String unit) =>
+      'Leave Empty To Use The $unit Price';
+  static String enterUnitsInOne(String other, String unit) =>
+      'Enter How Many $other Are In 1 $unit';
+  static String soldUnitStockMismatch(String stock, String oldUnit, String newUnit) =>
+      'This Product Still Has $stock $oldUnit In Stock. Sell That Stock First, Or Add A New Product To Sell It In $newUnit.';
   static const String unitChainQtyAtPurchase =
       'You will enter the quantities while purchasing, for each product.';
   static const String unitChainEnterAll =

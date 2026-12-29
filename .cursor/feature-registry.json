@@ -5498,6 +5498,8 @@
       "name": "GST Module with Summary, Registers & Tally/CA Exports",
       "description": "Read-only offline-first GST module accessible from Quick Actions and Desktop Side Nav with GSTR-1, GSTR-2 ITC, GSTR-3B, HSN summary, pre-filing audit checks, and multi-format exports (PDF, CA Excel CSV, TallyPrime XML, Tally Excel CSV, GSTR-1 JSON).",
       "files": [
+        "lib/features/gst/presentation/widgets/gst_desktop_home.dart",
+        "lib/features/gst/presentation/widgets/gst_register_table.dart",
         "lib/features/gst/domain/gst_models.dart",
         "lib/features/gst/domain/gst_summary_engine.dart",
         "lib/features/gst/domain/gst_bill_tax_math.dart",
@@ -5521,6 +5523,7 @@
         "lib/common_widgets/report_generation_progress.dart"
       ],
       "invariants": [
+        "Web and desktop (embedded, window 980 or wider) show GstDesktopToolbar + GstDesktopHome: the same GstHomeFigures, tally paise, explanation text, _canExport gate and handlers as the phone cards. In the side drawers GstRegisterTable shows the same rows as the phone cards. No GST math in the widgets folder; phones keep their layout.",
         "GSTR-3B is monthly: for a period spanning more than one calendar month (Quarter / FY / multi-month Custom), GstSummaryEngine.build uses computeMonthlyNetPayable (per-month set-off, ITC carry-forward chained month to month). Cash payable = sum of monthly cash; carry-forward = credit left after the last month; output / ITC totals stay period sums. A single-month period still uses one computeNetPayable call, identical to before.",
         "GstPurchaseInput.claimItc defaults to true; GstSummaryEngine ITC totals (itcTotals, set-off) include only claimItc purchases, while every GST purchase is still listed in purchaseRows (GSTR-2 register), gstPurchaseEntries and the supplier-GSTIN audit. GstDataLoader passes PurchaseEntity.claimItc. Gstr2PurchaseRow.claimItc is stamped; Eligible ITC export aggregates (verified/unverified) skip claimItc=false.",
         "Sale taxable for Summary and Tally uses GstBillTaxMath.taxableValue from the bill Include/Exclude snapshot (totalAmount/discount/stored tax) — never finalAmount minus tax (extra charges must not inflate taxable). HSN allocates that bill taxable + stored tax by line weight; line rates only for weight/exempt — never bill-level rate fallback. A 0% (exempt) line stays untaxed in HSN.",
@@ -5866,6 +5869,7 @@
         }
       ],
       "tests": [
+        "test/regression/gst_desktop_ui_test.dart",
         "test/regression/gst_module_test.dart",
         "test/regression/gst_sale_report_policy_test.dart",
         "test/regression/gst_complete_report_test.dart",
@@ -9414,6 +9418,49 @@
       ],
       "tests": [
         "test/regression/desktop_shell_ui_test.dart"
+      ]
+    },
+    {
+      "id": "purchase-different-sale-unit",
+      "name": "Buy in one unit, sell in another",
+      "files": [
+        "lib/core/services/purchase_unit_link.dart",
+        "lib/core/services/unit_catalog_service.dart",
+        "lib/core/services/purchase_settings_service.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+        "lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart",
+        "lib/features/inventory_management/domain/utils/purchase_cart_line.dart",
+        "lib/features/inventory_management/domain/entities/product.dart",
+        "lib/features/product/offline/controllers/product_offline_controller.dart",
+        "lib/features/billing/domain/entities/bill_item.dart",
+        "lib/features/billing/domain/utils/return_line_quantity.dart",
+        "lib/features/billing/presentation/widgets/billing_line_item_widgets.dart",
+        "lib/features/billing/presentation/widgets/billing_add_items_widgets.dart",
+        "lib/features/billing/presentation/pages/billing_page.dart"
+      ],
+      "invariants": [
+        "The setting differentSaleUnit is off by default. With it off, Add Purchase looks and saves exactly as before.",
+        "The supplier ledger gets bought quantity x bought price (plus GST), never the rounded cost per sold unit x sold quantity.",
+        "Stock and purchase batches are kept in the sold unit (Pcs for a box). The bought unit is only remembered on the product.",
+        "A product with stock left in another unit cannot change its sold unit; the form blocks it with a message.",
+        "A bill line in a linked unit (Feet) keeps its unit and factor, so stock, returns, print and reprint use the same numbers."
+      ],
+      "anchors": [
+        {
+          "file": "lib/core/services/purchase_unit_link.dart",
+          "contains": "class PurchaseUnitLink"
+        },
+        {
+          "file": "lib/features/inventory_management/presentation/pages/purchase_page.dart",
+          "contains": "_soldUnitMismatch"
+        },
+        {
+          "file": "lib/features/billing/domain/entities/bill_item.dart",
+          "contains": "linkedUnitFactor"
+        }
+      ],
+      "tests": [
+        "test/regression/purchase_sale_unit_test.dart"
       ]
     }
   ]

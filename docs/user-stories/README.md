@@ -62,6 +62,8 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-BILL-041 | Edit the lines of a bill in the table on web and desktop | Implemented | [billing.md](billing.md) |
 | US-BILL-042 | See the change to return for cash on web and desktop | Implemented | [billing.md](billing.md) |
 | US-BILL-043 | See the figures of the invoices in a bar on web and desktop | Implemented | [billing.md](billing.md) |
+| US-BILL-044 | Sell a product in its second unit | Implemented | [billing.md](billing.md) |
+| US-BILL-045 | Print a returned bill without its returns | Implemented | [billing.md](billing.md) |
 | US-PRNT-001 | Print Balance Due only when money is owed | Implemented | [printing.md](printing.md) |
 | US-PRNT-002 | Print a bill as a POS receipt | Implemented | [printing.md](printing.md) |
 | US-PRNT-003 | Print a bill in Marathi or Hindi | Implemented | [printing.md](printing.md) |
@@ -90,6 +92,9 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-PURC-005 | Buy a product by one of its middle units | Implemented | [purchase.md](purchase.md) |
 | US-PURC-006 | Keep the other product details when a pack purchase is saved | Implemented | [purchase.md](purchase.md) |
 | US-PURC-007 | Set a sale price for every unit of a nested product | Implemented | [purchase.md](purchase.md) |
+| US-PURC-008 | Buy in one unit and sell in another | Implemented | [purchase.md](purchase.md) |
+| US-PURC-009 | Set a second unit a product is sold in | Implemented | [purchase.md](purchase.md) |
+| US-PURC-010 | Keep the exact price when a purchase is edited | Implemented | [purchase.md](purchase.md) |
 | US-PROD-001 | Set the units inside a master unit on a product | Implemented | [product.md](product.md) |
 | US-PROD-002 | Print the price of the chosen unit on a barcode label | Implemented | [product.md](product.md) |
 | US-QUOT-001 | Quote a product in any of its units | Implemented | [quotation.md](quotation.md) |
@@ -139,6 +144,9 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-GST-008 | Give up the credit on goods returned to a supplier | Implemented | [gst.md](gst.md) |
 | US-GST-009 | Estimate the tax of a composition dealer | Implemented | [gst.md](gst.md) |
 | US-GST-010 | See the profit of the period | Implemented | [gst.md](gst.md) |
+| US-GST-011 | See My GST on one wide page on web and desktop | Implemented | [gst.md](gst.md) |
+| US-GST-012 | Read the tax details as tables on web and desktop | Implemented | [gst.md](gst.md) |
+| US-GST-013 | Open the right page for each point to fix | Implemented | [gst.md](gst.md) |
 | US-SHOP-001 | Add the drug licence number of a medical shop | Implemented | [shop.md](shop.md) |
 | US-SYNC-001 | Send a saved change to the server | Implemented | [sync.md](sync.md) |
 | US-SYNC-002 | Try again when a change could not be sent | Implemented | [sync.md](sync.md) |
@@ -347,6 +355,11 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-BILL-133 | US-BILL-041 |
 | INV-BILL-134 | US-BILL-042 |
 | INV-BILL-135 | US-BILL-043 |
+| INV-BILL-136 | US-BILL-044 |
+| INV-BILL-137 | US-BILL-044 |
+| INV-BILL-138 | US-BILL-044 |
+| INV-BILL-139 | US-BILL-044 |
+| INV-BILL-140 | US-BILL-045 |
 | INV-PRNT-001 | US-PRNT-001 |
 | INV-PRNT-002 | US-PRNT-001 |
 | INV-PRNT-003 | US-PRNT-001 |
@@ -438,6 +451,15 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-PURC-024 | US-PURC-007 |
 | INV-PURC-025 | US-PURC-007 |
 | INV-PURC-026 | US-PURC-007 |
+| INV-PURC-027 | US-PURC-008 |
+| INV-PURC-028 | US-PURC-008 |
+| INV-PURC-029 | US-PURC-008 |
+| INV-PURC-030 | US-PURC-008 |
+| INV-PURC-031 | US-PURC-008 |
+| INV-PURC-032 | US-PURC-008 |
+| INV-PURC-033 | US-PURC-009 |
+| INV-PURC-034 | US-PURC-009 |
+| INV-PURC-035 | US-PURC-010 |
 | INV-PROD-001 | US-PROD-001 |
 | INV-PROD-002 | US-PROD-001 |
 | INV-PROD-003 | US-PROD-001 |
@@ -573,6 +595,13 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-GST-034 | US-GST-009 |
 | INV-GST-035 | US-GST-010 |
 | INV-GST-036 | US-GST-010 |
+| INV-GST-037 | US-GST-011 |
+| INV-GST-038 | US-GST-011 |
+| INV-GST-039 | US-GST-011 |
+| INV-GST-040 | US-GST-011 |
+| INV-GST-041 | US-GST-012 |
+| INV-GST-042 | US-GST-012 |
+| INV-GST-043 | US-GST-013 |
 | INV-SHOP-001 | US-SHOP-001 |
 | INV-SHOP-002 | US-SHOP-001 |
 | INV-SHOP-003 | US-SHOP-001 |
@@ -597,19 +626,19 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 | AUTH | Partly written: only sign-in with email or contact number, sign-up, the server checks at app start and resetting a forgotten password are covered. Needs GENERATE. |
 | SUB | Partly written: only the check during sign-in and at app start is covered. Needs GENERATE. |
 | DASH | Partly written: only the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, and the menu bar and page heading on web and desktop are covered. Needs GENERATE. |
-| BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, and the wide billing page and invoice figures on web and desktop are covered. Needs GENERATE. |
+| BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, and printing without returns are covered. Needs GENERATE. |
 | CUST | Partly written: only how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, and the WhatsApp reminders are covered. Needs GENERATE. |
 | SUPP | Partly written: only adding a purchase to the ledger and the order of the ledger are covered. Needs GENERATE. |
 | COMP | Not generated yet. |
 | PROD | Partly written: only setting nested units on a product and the unit price on a barcode label are covered. Needs GENERATE. |
-| PURC | Partly written: only the purchase report download, nested units and what a pack purchase changes on the product are covered. Needs GENERATE. |
+| PURC | Partly written: only the purchase report download, nested units, what a pack purchase changes on the product, buying in one unit and selling in another, and the exact price of an edited purchase are covered. Needs GENERATE. |
 | PRET | Not generated yet. |
 | STOCK | Not generated yet. |
 | EVNT | Partly written: the GST choice for a whole order, creating a product from the order page, the payment QR sheet, sharing and printing, deleting an order and sync are missing. Needs GENERATE. |
 | QUOT | Partly written: only choosing the unit of a product with nested units and the kind of content of a quotation are covered. Needs GENERATE. |
 | EXPN | Not generated yet. |
 | EMPL | Not generated yet. |
-| GST | Partly written: only the My GST home page, bills without GST, the sale and purchase lists, the GST report and its workings, filing dates, composition dealers and profit are covered. Needs GENERATE. |
+| GST | Partly written: only the My GST home page, its wide page on web and desktop, bills without GST, the sale and purchase lists, the GST report and its workings, filing dates, composition dealers and profit are covered. Needs GENERATE. |
 | REPT | Partly written: only the content of the Orders report is covered. Needs GENERATE. |
 | SHOP | Partly written: only the drug licence number is covered. Needs GENERATE. |
 | SYNC | Partly written: only when changes are sent and downloaded while the app is open is covered. Needs GENERATE. |

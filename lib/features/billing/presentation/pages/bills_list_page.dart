@@ -1727,19 +1727,7 @@ class _BillDetailsDialogState extends State<_BillDetailsDialog>
       // Zero out return quantities for printing without returns
       final cleanBill = _bill.copyWith(
         items: _bill.items
-            .map(
-              (item) => BillItem(
-                id: item.id,
-                billId: item.billId,
-                productId: item.productId,
-                productName: item.productName,
-                purchasePrice: item.purchasePrice,
-                sellingPrice: item.sellingPrice,
-                quantity: item.quantity,
-                subtotal: item.subtotal,
-                returnedQuantity: 0,
-              ),
-            )
+            .map((item) => item.copyWith(returnedQuantity: 0))
             .toList(),
       );
       return PrintBillData.fromBill(cleanBill, totalDueAmount: totalDueAmount);

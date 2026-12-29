@@ -1752,7 +1752,7 @@ class PdfBillService {
             if (line.isNotEmpty) _posText(line, width, size: _posSmall),
           if (item.hasReturns)
             _posText(
-              '${labels.returned}: ${formatReceiptQty(item.returnedQuantity)}'
+              '${labels.returned}: ${formatReceiptQty(item.printedReturnedQuantity)}'
               ' (-${item.returnedAmount.toStringAsFixed(2)})',
               width,
               size: _posSmall,

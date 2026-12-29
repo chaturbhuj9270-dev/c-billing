@@ -67,6 +67,22 @@ class BillItem {
     this.drugSchedule,
   });
 
+  /// Base units in one [sellUnit] when the line is sold in a product's second
+  /// unit (10 Feet of cable kept in Meter → 0.3048); null for every other line.
+  /// Quantity, price, stock and ledger stay in the base unit.
+  double? get linkedUnitFactor {
+    final factor = baseQtyPerInner ?? 0;
+    final sell = sellUnit?.trim().toLowerCase() ?? '';
+    final base = unit?.trim().toLowerCase() ?? '';
+    if (unitsPerPack > 1 || factor <= 0 || sell.isEmpty || sell == base) {
+      return null;
+    }
+    if (sell == 'gm' && base == 'kg' || sell == 'ml' && base == 'ltr') {
+      return null;
+    }
+    return sell == innerUnit?.trim().toLowerCase() ? factor : null;
+  }
+
   DateTime? get expiryDateTime => parseExpiryDate(expiryDate);
 
   /// ISO string, DateTime or epoch millis → DateTime (null when unparseable).

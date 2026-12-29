@@ -7,19 +7,19 @@
 | AUTH | `authentication.md` | Partial | Everything except sign-in with email or contact number, sign-up, the server checks at app start and resetting a forgotten password | 2026-12-27 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in and at app start | 2026-12-26 |
 | DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, and the menu bar and page heading on web and desktop | 2026-12-28 |
-| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, and the wide billing page and invoice figures on web and desktop | 2026-12-28 |
+| BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, and printing without returns | 2026-12-29 |
 | CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, and the WhatsApp reminders | 2026-12-28 |
 | SUPP | `supplier.md` | Partial | Everything except adding a purchase to the ledger and the order of the ledger | 2026-12-26 |
 | COMP | `company.md` | Not started | Everything |  |
 | PROD | `product.md` | Partial | Everything except setting nested units on a product and the unit price on a barcode label | 2026-12-24 |
-| PURC | `purchase.md` | Partial | Everything except the purchase report download, nested units and what a pack purchase changes on the product | 2026-12-24 |
+| PURC | `purchase.md` | Partial | Everything except the purchase report download, nested units, what a pack purchase changes on the product, buying in one unit and selling in another, and the exact price of an edited purchase | 2026-12-29 |
 | PRET | `purchase-return.md` | Not started | Everything |  |
 | STOCK | `availability.md` | Not started | Everything |  |
 | EVNT | `event-order.md` | Partial | The GST choice for a whole order, creating a product from the order page, the payment QR sheet, sharing and printing, deleting an order, sync | 2026-12-26 |
 | QUOT | `quotation.md` | Partial | Everything except choosing the unit of a product with nested units, and the kind of content of a quotation | 2026-12-26 |
 | EXPN | `expense.md` | Not started | Everything |  |
 | EMPL | `employee.md` | Not started | Everything |  |
-| GST | `gst.md` | Partial | Content of the Tally and GSTR-1 JSON files (`gst_export_service.dart`), the other checks before filing, the HSN tab, `lib/core/gst` | 2026-12-24 |
+| GST | `gst.md` | Partial | Content of the Tally and GSTR-1 JSON files (`gst_export_service.dart`), the other checks before filing, the content of the HSN tab, `lib/core/gst` | 2026-12-29 |
 | REPT | `reports.md` | Partial | Everything except the content of the Orders report | 2026-12-24 |
 | SHOP | `shop.md` | Partial | Everything except the drug licence number | 2026-12-24 |
 | SYNC | `sync.md` | Partial | Everything except when changes are sent and downloaded while the app is open | 2026-12-25 |
@@ -238,6 +238,11 @@
 | INV-BILL-133 | Button | Remove all items | `lib/features/billing/presentation/widgets/bill_items_desktop_table.dart` | US-BILL-041 |
 | INV-BILL-134 | Calculation | Cash received and change to return | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-042 |
 | INV-BILL-135 | Screen | Bar with the figures of the invoices | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-043 |
+| INV-BILL-136 | Button | Choice of the second unit when adding a product | `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` | US-BILL-044 |
+| INV-BILL-137 | Button | Second unit on the bill line | `lib/features/billing/presentation/pages/billing_page.dart` | US-BILL-044 |
+| INV-BILL-138 | Calculation | Quantity and price in the second unit | `lib/features/billing/domain/entities/bill_item.dart` | US-BILL-044 |
+| INV-BILL-139 | Business rule | Second unit in print, PDF and Bill Report | `lib/core/printing/models/print_bill_data.dart` | US-BILL-044 |
+| INV-BILL-140 | Setting | Print with or without returned items | `lib/features/billing/presentation/pages/bills_list_page.dart` | US-BILL-045 |
 
 ## PRNT
 
@@ -344,6 +349,15 @@
 | INV-PURC-024 | Form field | Sale price of each middle unit in Add Purchase | `lib/features/inventory_management/presentation/pages/purchase_page.dart` | US-PURC-007 |
 | INV-PURC-025 | Form field | Sale price of each middle unit in Edit Purchase | `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` | US-PURC-007 |
 | INV-PURC-026 | Validation | Price of a middle unit must be above its cost | `lib/features/inventory_management/domain/utils/sale_price_policy.dart` | US-PURC-007 |
+| INV-PURC-027 | Setting | Buy In One Unit, Sell In Another | `lib/features/inventory_management/presentation/pages/purchase_settings_page.dart` | US-PURC-008 |
+| INV-PURC-028 | Form field | Purchase Unit, Sold Unit and both quantities | `lib/features/inventory_management/presentation/pages/purchase_page.dart` | US-PURC-008 |
+| INV-PURC-029 | Calculation | Cost per sold unit and supplier total | `lib/features/inventory_management/presentation/pages/purchase_page.dart` | US-PURC-008 |
+| INV-PURC-030 | Validation | No new stock unit while old stock is left | `lib/features/inventory_management/presentation/pages/purchase_page.dart` | US-PURC-008 |
+| INV-PURC-031 | Validation | One stock unit per product in the purchase cart | `lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart` | US-PURC-008 |
+| INV-PURC-032 | Business rule | Units and sizes the product remembers | `lib/core/services/purchase_unit_link.dart` | US-PURC-008 |
+| INV-PURC-033 | Form field | Also Sell In, size and price | `lib/features/inventory_management/presentation/pages/purchase_page.dart` | US-PURC-009 |
+| INV-PURC-034 | Calculation | Price of the second unit from the main price | `lib/core/services/unit_catalog_service.dart` | US-PURC-009 |
+| INV-PURC-035 | Business rule | Untouched price keeps its exact value | `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` | US-PURC-010 |
 
 ## PROD
 
@@ -519,6 +533,13 @@
 | INV-GST-034 | Calculation | CMP-08 working in the report | `lib/features/gst/domain/gst_ca_workings.dart` | US-GST-009 |
 | INV-GST-035 | Calculation | Net profit of the period | `lib/features/gst/domain/gst_tally_report_engine.dart` | US-GST-010 |
 | INV-GST-036 | Business rule | Cost and profit card | `lib/features/gst/presentation/pages/gst_module_page.dart` | US-GST-010 |
+| INV-GST-037 | Screen | Wide My GST page (web and desktop) | `lib/features/gst/presentation/widgets/gst_desktop_home.dart` | US-GST-011 |
+| INV-GST-038 | Button | Top bar: Tax details, download and Send report to my CA | `lib/features/gst/presentation/widgets/gst_desktop_home.dart` | US-GST-011 |
+| INV-GST-039 | Filter | Period buttons in the top bar | `lib/features/gst/presentation/widgets/gst_desktop_home.dart` | US-GST-011 |
+| INV-GST-040 | Validation | Report only for the period that is loaded | `lib/features/gst/presentation/pages/gst_module_page.dart` | US-GST-011 |
+| INV-GST-041 | Screen | Sales, returns, purchases and product codes as tables | `lib/features/gst/presentation/widgets/gst_register_table.dart` | US-GST-012 |
+| INV-GST-042 | Tab | Tabs and wording in one row | `lib/features/gst/presentation/pages/gst_tax_details_page.dart` | US-GST-012 |
+| INV-GST-043 | Button | Button at each point to fix | `lib/features/gst/presentation/pages/gst_fix_issues_page.dart` | US-GST-013 |
 
 ## SHOP
 

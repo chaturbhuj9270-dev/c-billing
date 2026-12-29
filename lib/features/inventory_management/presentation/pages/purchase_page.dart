@@ -4,6 +4,7 @@ import 'package:c_billing/core/utils/app_text_case.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
 import 'package:c_billing/core/services/purchase_settings_service.dart';
+import 'package:c_billing/core/services/purchase_unit_link.dart';
 import 'package:c_billing/core/services/gst_mode_resolver.dart';
 import 'package:c_billing/core/services/gst_settings_service.dart';
 import 'package:c_billing/core/services/product_settings_service.dart';
@@ -100,6 +101,22 @@ class _PurchasePageState extends State<PurchasePage>
   /// Non-pack alternate purchase UOM (e.g. Kg when stock is Meter).
   String? _alternatePurchaseUnit;
   double _alternateFactorToStock = 1;
+
+  /// Buy in one unit, sell in another (1.5 Kg of cable = 100 Meter). These sit
+  /// on top of the normal form: [_quantityController] stays the quantity in the
+  /// sold unit, and the bill is bought quantity × bought price.
+  /// Null = bought in the sold unit, i.e. the normal form.
+  String? _boughtUnit;
+  final _boughtQtyController = TextEditingController();
+  final _boughtPriceController = TextEditingController();
+  /// Sold units in one bought unit, from last time or a fixed size.
+  double? _boughtFactor;
+  /// True once the user typed the quantity to sell; it is then left alone.
+  bool _soldQtyTyped = false;
+  /// Second sale unit (Feet for cable kept in Meter).
+  String? _extraSaleUnit;
+  final _extraFactorController = TextEditingController();
+  final _extraSalePriceController = TextEditingController();
 
   /// Purchase-time pack label (Strip / Bag / Box). Null = buy in base unit.
   String? _purchasePackUnit;
@@ -340,6 +357,20 @@ class _PurchasePageState extends State<PurchasePage>
       setState(() {
         // Always update to the new default unit when settings change This ensures immediate effect when user changes default unit in settings
         _selectedUnit = PurchaseSettingsService.instance.defaultUnit;
+
+        if (PurchaseSettingsService.instance.differentSaleUnit) {
+          final product = _selectedProduct;
+          final own = product?.unit?.trim() ?? '';
+          if (own.isNotEmpty) _selectedUnit = own;
+          // Just switched on: the saved purchase unit moves to its own box.
+          if (product != null && _alternatePurchaseUnit != null) {
+            _applyProductPackDefaults(product);
+            _fillPricesForSelectedProduct(product);
+            _loadSavedSplitUnits(product);
+          }
+        } else {
+          _clearSplitUnits();
+        }
 
         // Always update to the new default warranty when settings change
         _selectedWarranty = PurchaseSettingsService.instance.defaultWarranty;
@@ -1333,6 +1364,7 @@ class _PurchasePageState extends State<PurchasePage>
                                   _selectedProduct = product;
                                   _applyProductPackDefaults(product);
                                   _fillPricesForSelectedProduct(product);
+                                  _loadSavedSplitUnits(product);
                                   _seedPurchaseGstFromProduct(product);
                                   _seedCustomFieldsFromProduct(product);
                                   _seedStorageLocationFromProduct(product);
@@ -1976,6 +2008,7 @@ class _PurchasePageState extends State<PurchasePage>
     _selectedProduct = product;
     _applyProductPackDefaults(product);
     _fillPricesForSelectedProduct(product);
+    _loadSavedSplitUnits(product);
     _seedPurchaseGstFromProduct(product);
     _seedCustomFieldsFromProduct(product);
     _seedStorageLocationFromProduct(product);
@@ -2122,7 +2155,283 @@ class _PurchasePageState extends State<PurchasePage>
     );
   }
 
+  bool get _splitUnitsOn => PurchaseSettingsService.instance.differentSaleUnit;
+
+  bool get _hasBoughtUnit => _splitUnitsOn && _boughtUnit != null;
+
+  /// Unit [_quantityController] counts.
+  String get _soldUnitName =>
+      ((_buyAsPack ? _purchasePackUnit : null) ??
+              _alternatePurchaseUnit ??
+              _selectedUnit ??
+              PurchaseSettingsService.instance.defaultUnit)
+          .trim();
+
+  /// A second sale unit only makes sense for a loose product.
+  bool get _canSellInExtraUnit =>
+      _splitUnitsOn && !_buyAsPack && _alternatePurchaseUnit == null;
+
+  double? get _boughtQty => Qty.tryParse(_boughtQtyController.text);
+  double? get _boughtPrice =>
+      double.tryParse(_boughtPriceController.text.trim());
+
+  /// Cost of one sold unit: what was paid ÷ what can be sold (not rounded).
+  double? get _splitCost {
+    if (!_hasBoughtUnit) return null;
+    final qty = _boughtQty;
+    final price = _boughtPrice;
+    final sold = Qty.tryParse(_quantityController.text);
+    if (qty == null || price == null || sold == null || sold <= 0) return null;
+    return qty * price / sold;
+  }
+
+  /// The supplier's bill is always bought quantity × bought price, whatever
+  /// the split into sold units is.
+  PurchaseTaxResult? get _splitTax => _hasBoughtUnit
+      ? _currentPurchaseTax(
+          quantity: _boughtQty ?? 0,
+          purchasePrice: _boughtPrice ?? 0,
+        )
+      : null;
+
+  /// Fills the quantity to sell and the automatic cost.
+  void _syncSplitUnits() {
+    if (!_hasBoughtUnit) return;
+    if (!_soldQtyTyped) {
+      final qty = _boughtQty ?? 0;
+      final factor = _boughtFactor;
+      _quantityController.text = factor != null && qty > 0
+          ? PurchaseUnitLink.trimNumber(qty * factor, 3)
+          : '';
+    }
+    final cost = _splitCost;
+    final text = cost == null ? '' : MoneyFormat.amount(cost);
+    if (_buyAsPack) {
+      _packPurchasePriceController.text = text;
+      _syncBasePurchaseFromPack();
+    } else {
+      _priceController.text = text;
+    }
+  }
+
+  void _clearSplitUnits() {
+    _boughtUnit = null;
+    _boughtQtyController.clear();
+    _boughtPriceController.clear();
+    _boughtFactor = null;
+    _soldQtyTyped = false;
+    _setExtraSaleUnit(null);
+  }
+
+  /// Sold units in one [bought] unit: from the last purchase, else a fixed size.
+  double? _knownBoughtFactor(String bought) {
+    final product = _selectedProduct;
+    if (product != null &&
+        PurchaseSettingsService.unitNamesMatch(
+          product.unit ?? '',
+          _selectedUnit ?? '',
+        )) {
+      final perSold = _buyAsPack
+          ? _currentUnitsPerPack().toDouble()
+          : _alternateFactorToStock;
+      for (final c in ProductUomConversion.decode(product.uomConversionsJson)) {
+        if (!c.isLevel &&
+            PurchaseSettingsService.unitNamesMatch(c.unit, bought)) {
+          return c.factorToStock / perSold;
+        }
+      }
+    }
+    return PurchaseUnitLink.knownFactor(bought, _soldUnitName);
+  }
+
+  /// Moves between "one unit" and "two units" without losing what was typed.
+  /// Call inside setState, after the sold unit is final.
+  void _setBoughtUnit(String bought) {
+    final wasSplit = _boughtUnit != null;
+    final split =
+        !PurchaseSettingsService.unitNamesMatch(bought, _soldUnitName);
+    if (split) {
+      if (!wasSplit) _boughtQtyController.text = _quantityController.text;
+      // A price per one unit is not a price per another.
+      if (!PurchaseSettingsService.unitNamesMatch(_boughtUnit ?? '', bought)) {
+        _boughtPriceController.clear();
+      }
+      _boughtUnit = bought;
+      _boughtFactor = _knownBoughtFactor(bought);
+      _soldQtyTyped = false;
+      _syncSplitUnits();
+    } else if (wasSplit) {
+      _boughtUnit = null;
+      _quantityController.text = _boughtQtyController.text;
+      (_buyAsPack ? _packPurchasePriceController : _priceController).text =
+          _boughtPriceController.text;
+      if (_buyAsPack) _syncBasePurchaseFromPack();
+      _boughtQtyController.clear();
+      _boughtPriceController.clear();
+      _boughtFactor = null;
+      _soldQtyTyped = false;
+    }
+  }
+
+  void _onSoldUnitSelected(String unit) {
+    final before = _soldUnitName;
+    if (PurchaseSettingsService.unitNamesMatch(before, unit)) return;
+    final bought = _boughtUnit ?? before;
+    _onPurchaseUnitSelected(unit);
+    // A nested master can be refused while old stock is left.
+    if (PurchaseSettingsService.unitNamesMatch(before, _soldUnitName)) return;
+    setState(() {
+      _setExtraSaleUnit(null);
+      final product = _selectedProduct;
+      if (!_buyAsPack && product != null) {
+        // The saved sale price belongs to the product's own unit only.
+        _salesPriceController.text =
+            PurchaseSettingsService.unitNamesMatch(
+              product.unit ?? '',
+              _selectedUnit ?? '',
+            )
+            ? MoneyFormat.amount(product.salesPrice)
+            : '';
+      }
+      // Bought by weight, sold by the box: the box holds pieces, not Kg.
+      if (_buyAsPack &&
+          !_chainForm.isActive &&
+          (product == null || product.currentStock <= Qty.epsilon) &&
+          PurchaseSettingsService.unitNamesMatch(_selectedUnit ?? '', bought)) {
+        _selectedUnit =
+            PackUnitConversion.suggestedBaseUnitForPack(_purchasePackUnit) ??
+            _selectedUnit;
+      }
+      _setBoughtUnit(bought);
+    });
+  }
+
+  void _setExtraSaleUnit(String? unit) {
+    _extraSaleUnit = unit;
+    _extraSalePriceController.clear();
+    final known = unit == null
+        ? null
+        : PurchaseUnitLink.knownFactor(_soldUnitName, unit);
+    _extraFactorController.text =
+        known == null ? '' : PurchaseUnitLink.trimNumber(known);
+  }
+
+  /// Stock units in one [_extraSaleUnit]; null until the user filled it.
+  double? get _extraFactorToStock {
+    final unit = _extraSaleUnit;
+    final typed = double.tryParse(_extraFactorController.text.trim());
+    if (unit == null || typed == null || typed <= 0) return null;
+    // Untouched fixed sizes keep their exact value (1 Feet = 0.3048 Meter).
+    final known = PurchaseUnitLink.knownFactor(unit, _soldUnitName);
+    if (known != null &&
+        _extraFactorController.text.trim() ==
+            PurchaseUnitLink.trimNumber(1 / known)) {
+      return known;
+    }
+    return 1 / typed;
+  }
+
+  /// Units this product was last bought and sold in.
+  void _loadSavedSplitUnits(Product product) {
+    if (!_splitUnitsOn) return;
+    final link = _savedPurchaseUnit(product);
+    if (link != null &&
+        !PurchaseSettingsService.unitNamesMatch(link.unit, _soldUnitName)) {
+      _boughtUnit = link.unit;
+      _boughtFactor = _knownBoughtFactor(link.unit);
+      final price = link.purchasePrice ?? 0;
+      _boughtPriceController.text = price > 0 ? MoneyFormat.amount(price) : '';
+      _boughtQtyController.text = _quantityController.text;
+      _syncSplitUnits();
+    }
+    final extras = product.linkedSaleUnits;
+    if (_canSellInExtraUnit && extras.isNotEmpty) {
+      final extra = extras.first;
+      _setExtraSaleUnit(extra.unit);
+      _extraFactorController.text = PurchaseUnitLink.trimNumber(
+        1 / extra.factorToStock,
+      );
+      final price = extra.salesPrice ?? 0;
+      if (price > 0) _extraSalePriceController.text = MoneyFormat.amount(price);
+    }
+  }
+
+  ProductUomConversion? _savedPurchaseUnit(Product product) {
+    final unit = product.defaultPurchaseUnit?.trim() ?? '';
+    if (unit.isEmpty) return null;
+    for (final c in ProductUomConversion.decode(product.uomConversionsJson)) {
+      if (!c.isLevel &&
+          PurchaseSettingsService.unitNamesMatch(c.unit, unit) &&
+          !PurchaseSettingsService.unitNamesMatch(c.unit, product.unit ?? '')) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  /// Old stock counted in another unit; it must never be re-read as [_selectedUnit].
+  bool get _soldUnitMismatch {
+    final product = _selectedProduct;
+    final own = product?.unit?.trim() ?? '';
+    return _splitUnitsOn &&
+        product != null &&
+        product.currentStock > Qty.epsilon &&
+        own.isNotEmpty &&
+        !PurchaseSettingsService.unitNamesMatch(own, _selectedUnit ?? '');
+  }
+
+  String get _soldUnitMismatchText => _localizations.soldUnitStockMismatch(
+    Qty.formatDisplay(_selectedProduct!.currentStock),
+    _selectedProduct!.unit!.trim(),
+    _selectedUnit ?? '',
+  );
+
+  /// What this purchase should remember on the product; null = nothing new.
+  PurchaseUnitLink? _purchaseUnitLink({
+    required Product product,
+    required double stockQuantity,
+  }) {
+    if (!_splitUnitsOn) return null;
+    final extraFactor = _extraFactorToStock;
+    final ProductUomConversion? sale;
+    if (!_canSellInExtraUnit) {
+      // Not asked on this form, so keep what is saved.
+      sale = product.linkedSaleUnits.firstOrNull;
+    } else if (extraFactor == null) {
+      sale = null;
+    } else {
+      final price =
+          double.tryParse(_extraSalePriceController.text.trim()) ?? 0;
+      sale = ProductUomConversion(
+        unit: _extraSaleUnit!,
+        factorToStock: extraFactor,
+        salesPrice: price > 0 ? price : null,
+        isSaleUnit: true,
+      );
+    }
+    final boughtQty = _boughtQty ?? 0;
+    final split = _hasBoughtUnit && boughtQty > 0;
+    final newUnit =
+        !_buyAsPack &&
+        !PurchaseSettingsService.unitNamesMatch(
+          product.unit ?? '',
+          _selectedUnit ?? '',
+        );
+    if (!split && !newUnit && sale == null && product.linkedSaleUnits.isEmpty) {
+      return null;
+    }
+    return PurchaseUnitLink(
+      purchaseUnit: split ? _boughtUnit : null,
+      factorToStock: split ? stockQuantity / boughtQty : 1,
+      purchasePrice: split ? _boughtPrice : null,
+      saleUnit: sale,
+    );
+  }
+
   void _applyProductPackDefaults(Product product) {
+    // The typed quantity was for the unit bought, not the last product's unit.
+    if (_hasBoughtUnit) _quantityController.text = _boughtQtyController.text;
+    _clearSplitUnits();
     _alternatePurchaseUnit = null;
     _alternateFactorToStock = 1;
     final stockUnit = product.unit?.trim();
@@ -2131,7 +2440,12 @@ class _PurchasePageState extends State<PurchasePage>
     }
     final conversions = ProductUomConversion.decode(product.uomConversionsJson);
     final preferred = PackUnitConversion.resolveDefaultPurchaseUnit(
-      defaultPurchaseUnit: product.defaultPurchaseUnit,
+      // With separate units on, the saved purchase unit fills the
+      // Purchase Unit box and the form below stays in the sold unit.
+      defaultPurchaseUnit:
+          _splitUnitsOn && _savedPurchaseUnit(product) != null
+          ? null
+          : product.defaultPurchaseUnit,
       stockUnit: product.unit,
       packUnit: product.packUnit,
       unitsPerPack: product.unitsPerPack,
@@ -2254,7 +2568,10 @@ class _PurchasePageState extends State<PurchasePage>
   void _syncBasePurchaseFromPack() {
     if (_syncingPurchaseCost) return;
     final n = _currentUnitsPerPack();
-    final pack = double.tryParse(_packPurchasePriceController.text.trim()) ?? 0;
+    final pack =
+        _enteredPackPurchasePrice() ??
+        double.tryParse(_packPurchasePriceController.text.trim()) ??
+        0;
     _syncingPurchaseCost = true;
     final base = PackPurchasePricing.basePurchaseFromPack(
       packPurchasePrice: pack,
@@ -2271,6 +2588,7 @@ class _PurchasePageState extends State<PurchasePage>
     if (pack == null || pack.isEmpty) return null;
     final n = _currentUnitsPerPack();
     if (n <= 1) return null;
+    if (_hasBoughtUnit) return _splitCost;
     return double.tryParse(_packPurchasePriceController.text.trim());
   }
 
@@ -2470,6 +2788,29 @@ class _PurchasePageState extends State<PurchasePage>
       return;
     }
 
+    if (_soldUnitMismatch) {
+      GlassyToast.show(context, _soldUnitMismatchText, kind: GlassyToastKind.warning);
+      return;
+    }
+    if (_hasBoughtUnit && (_boughtQty ?? 0) <= 0) {
+      GlassyToast.show(context, _localizations.pleaseEnterValidQuantity, kind: GlassyToastKind.warning);
+      return;
+    }
+    if (_hasBoughtUnit && (_boughtPrice ?? -1) < 0) {
+      GlassyToast.show(context, _localizations.pleaseEnterValidPurchasePrice, kind: GlassyToastKind.warning);
+      return;
+    }
+    if (_canSellInExtraUnit &&
+        _extraSaleUnit != null &&
+        _extraFactorToStock == null) {
+      GlassyToast.show(
+        context,
+        _localizations.enterUnitsInOne(_extraSaleUnit!, _soldUnitName),
+        kind: GlassyToastKind.warning,
+      );
+      return;
+    }
+
     final enteredQty = Qty.tryParse(_quantityController.text);
     final enteredPackOrUnitSales = double.tryParse(_salesPriceController.text);
 
@@ -2519,7 +2860,7 @@ class _PurchasePageState extends State<PurchasePage>
         purchasePackUnit.isNotEmpty &&
         unitsPerPack > 1;
     final packPurchasePrice = buyingAsPack
-        ? double.tryParse(_packPurchasePriceController.text.trim())
+        ? _enteredPackPurchasePrice()
         : null;
     if (buyingAsPack &&
         (packPurchasePrice == null || packPurchasePrice < 0)) {
@@ -2532,7 +2873,7 @@ class _PurchasePageState extends State<PurchasePage>
     }
     final enteredPrice = buyingAsPack && packPurchasePrice != null
         ? PackUnitConversion.toBaseUnitPrice(packPurchasePrice, unitsPerPack)
-        : double.tryParse(_priceController.text);
+        : (_splitCost ?? double.tryParse(_priceController.text));
     if (enteredPrice == null || enteredPrice < 0) {
       GlassyToast.show(context, _localizations.pleaseEnterValidPurchasePrice, kind: GlassyToastKind.warning);
       return;
@@ -2608,8 +2949,26 @@ class _PurchasePageState extends State<PurchasePage>
       );
       return;
     }
+    final unitLink = _purchaseUnitLink(
+      product: product,
+      stockQuantity: quantity,
+    );
+    final extraSale = _canSellInExtraUnit ? unitLink?.saleUnit : null;
+    if (extraSale?.salesPrice != null &&
+        !SalePricePolicy.isFlatSaleAboveCost(
+          sale: extraSale!.salesPrice!,
+          purchase: price * extraSale.factorToStock,
+        )) {
+      GlassyToast.warning(
+        context,
+        _localizations.salePriceMustExceedPurchasePrice,
+      );
+      return;
+    }
     // Tax on packs × ₹/pack when pack buy so invoice matches what was typed.
-    final taxSnapshot = buyingAsPack && packPurchasePrice != null
+    final splitTax = _splitTax;
+    final taxSnapshot = splitTax ??
+        (buyingAsPack && packPurchasePrice != null
         ? PurchaseLineTotal.invoiceTotal(
             enteredQty: enteredQty,
             enteredUnitPrice: price,
@@ -2627,7 +2986,7 @@ class _PurchasePageState extends State<PurchasePage>
         : _currentPurchaseTax(
             quantity: quantity,
             purchasePrice: price,
-          );
+          ));
     final double? packSalesPrice = buyingAsPack ? enteredPackOrUnitSales : null;
     final double salesPrice = buyingAsPack
         ? double.parse(_unitSalesPriceController.text.trim())
@@ -2644,7 +3003,13 @@ class _PurchasePageState extends State<PurchasePage>
             packPurchasePrice: packPurchasePrice,
           )
         : quantity * price;
-    final packNote = buyingAsPack
+    final packNote = _hasBoughtUnit
+        ? 'Bought ${Qty.formatDisplay(_boughtQty!)} $_boughtUnit'
+              ' @ ${MoneyFormat.rupee(_boughtPrice)}/$_boughtUnit'
+              ' = ${Qty.formatDisplay(enteredQty)} $_soldUnitName'
+              '${buyingAsPack || buyingAsAlternate ? ' = ${Qty.formatDisplay(quantity)} $stockUnit' : ''}'
+              ' (cost ${MoneyFormat.rupee(price)}/$stockUnit)'
+        : buyingAsPack
         ? 'Bought $enteredQty $purchasePackUnit × $unitsPerPack $stockUnit'
               ' = ${Qty.formatDisplay(quantity)} $stockUnit'
               ' @ ${MoneyFormat.rupee(price)}/$stockUnit'
@@ -2702,8 +3067,10 @@ class _PurchasePageState extends State<PurchasePage>
         category: product.category,
         quantity: quantity,
         unit: stockUnit,
-        displayQty: enteredQty,
-        displayUnit: buyingAsPack
+        displayQty: _hasBoughtUnit ? _boughtQty! : enteredQty,
+        displayUnit: _hasBoughtUnit
+            ? _boughtUnit!
+            : buyingAsPack
             ? purchasePackUnit
             : (buyingAsAlternate ? _alternatePurchaseUnit! : stockUnit),
         purchasePrice: price,
@@ -2732,6 +3099,7 @@ class _PurchasePageState extends State<PurchasePage>
         baseQtyPerInner: nested?.basePerInner ?? chainFields?.baseQtyPerInner,
         unitLevels: chainFields?.levels ?? const [],
         defaultSalesUnit: _chainSalesUnit(purchasePackUnit, stockUnit),
+        purchaseLink: unitLink,
       );
       if (mounted) Navigator.of(context).pop(line);
       return;
@@ -2823,6 +3191,7 @@ class _PurchasePageState extends State<PurchasePage>
                   nested?.basePerInner ?? chainFields?.baseQtyPerInner,
               unitLevels: chainFields?.levels ?? const [],
               defaultSalesUnit: _chainSalesUnit(purchasePackUnit, stockUnit),
+              purchaseLink: unitLink,
               storageLocation: locationValue,
               customFieldsJson: customFieldsJson,
               updateVariantFields: true,
@@ -2832,6 +3201,17 @@ class _PurchasePageState extends State<PurchasePage>
           } else {
             await ProductOfflineController.instance.updateProduct(
               id: existing.id,
+              unit: unitLink == null ? null : stockUnit,
+              // A price per old unit means nothing in the new one.
+              salesPrice:
+                  unitLink != null &&
+                      !PurchaseSettingsService.unitNamesMatch(
+                        existing.unit ?? '',
+                        stockUnit,
+                      )
+                  ? salesPrice
+                  : null,
+              purchaseLink: unitLink,
               customFieldsJson: customFieldsJson,
               storageLocation: locationValue,
               updateStorageLocation: true,
@@ -2882,6 +3262,7 @@ class _PurchasePageState extends State<PurchasePage>
           _expiryDateController.clear();
           _batchNumberController.clear();
           _storageLocationController.clear();
+          _clearSplitUnits();
           _buyAsPack = false;
           _purchasePackUnit = null;
           _alternatePurchaseUnit = null;
@@ -2927,6 +3308,10 @@ class _PurchasePageState extends State<PurchasePage>
     _quantityController.dispose();
     _priceController.dispose();
     _packPurchasePriceController.dispose();
+    _boughtQtyController.dispose();
+    _boughtPriceController.dispose();
+    _extraFactorController.dispose();
+    _extraSalePriceController.dispose();
     _salesPriceController.dispose();
     _notesController.dispose();
     _productSearchController.dispose();
@@ -2976,7 +3361,7 @@ class _PurchasePageState extends State<PurchasePage>
     final enteredPrice = packPrice != null
         ? PackUnitConversion.toBaseUnitPrice(packPrice, unitsPerPack)
         : (double.tryParse(_priceController.text) ?? 0);
-    return PurchaseLineTotal.invoiceTotal(
+    return _splitTax ?? PurchaseLineTotal.invoiceTotal(
       enteredQty: enteredQty,
       enteredUnitPrice: enteredPrice,
       buyAsPack: _buyAsPack,
@@ -3129,7 +3514,13 @@ class _PurchasePageState extends State<PurchasePage>
     final packLabel = _purchasePackUnit ?? 'pack';
     final isDark = AppColors.isDark(context);
     String? breakdown;
-    if (enteredQty > 0 && (packPrice != null || enteredPrice > 0)) {
+    if (_hasBoughtUnit) {
+      if ((_boughtQty ?? 0) > 0 && (_boughtPrice ?? 0) > 0) {
+        breakdown =
+            '${Qty.formatDisplay(_boughtQty!)} $_boughtUnit × ${MoneyFormat.rupee(_boughtPrice)}'
+            '${tax.isGstApplied ? ' + GST' : ''}';
+      }
+    } else if (enteredQty > 0 && (packPrice != null || enteredPrice > 0)) {
       if (buyingAsPack && packPrice != null && packPrice > 0) {
         breakdown =
             '${_formatQty(enteredQty)} $packLabel × ${MoneyFormat.rupee(packPrice)}'
@@ -3435,83 +3826,235 @@ class _PurchasePageState extends State<PurchasePage>
             icon: Icons.grid_view_rounded,
           ),
           const SizedBox(height: 14),
-          _buildTextField(
-            controller: _quantityController,
-            label: _buyAsPack && _purchasePackUnit != null
-                ? 'Quantity ($_purchasePackUnit)'
-                : (_alternatePurchaseUnit != null
-                      ? 'Quantity ($_alternatePurchaseUnit)'
-                      : _localizations.purchaseQuantity),
-            hint: _localizations.enterQuantity,
-            icon: Icons.shopping_cart_rounded,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            onChanged: (_) => _calculateTotal(),
-          ),
-          const SizedBox(height: 10),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final q in quickQty)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text('$q'),
-                      selected: quantity == q,
-                      onSelected: (_) {
-                        setState(() {
-                          _quantityController.text = '$q';
-                          _calculateTotal();
-                        });
-                      },
-                      selectedColor: AppColors.action(context),
-                      labelStyle: AppTextStyle(
-                        fontFamily: 'Poppins',
-                        fontWeight: FontWeight.w600,
-                        color: quantity == q
-                            ? AppTheme.white
-                            : AppColors.primaryText(context),
+          if (_splitUnitsOn) ..._buildSplitUnitFields(),
+          if (!_hasBoughtUnit) ...[
+            _buildTextField(
+              controller: _quantityController,
+              label: _buyAsPack && _purchasePackUnit != null
+                  ? 'Quantity ($_purchasePackUnit)'
+                  : (_alternatePurchaseUnit != null
+                        ? 'Quantity ($_alternatePurchaseUnit)'
+                        : _localizations.purchaseQuantity),
+              hint: _localizations.enterQuantity,
+              icon: Icons.shopping_cart_rounded,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              onChanged: (_) => _calculateTotal(),
+            ),
+            const SizedBox(height: 10),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final q in quickQty)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text('$q'),
+                        selected: quantity == q,
+                        onSelected: (_) {
+                          setState(() {
+                            _quantityController.text = '$q';
+                            _calculateTotal();
+                          });
+                        },
+                        selectedColor: AppColors.action(context),
+                        labelStyle: AppTextStyle(
+                          fontFamily: 'Poppins',
+                          fontWeight: FontWeight.w600,
+                          color: quantity == q
+                              ? AppTheme.white
+                              : AppColors.primaryText(context),
+                        ),
+                        backgroundColor: AppColors.inputFill(context),
+                        side: BorderSide(color: AppColors.border(context)),
                       ),
-                      backgroundColor: AppColors.inputFill(context),
-                      side: BorderSide(color: AppColors.border(context)),
                     ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          // Master unit (pack) or flat subunit from Settings → available units.
-          // Dropdown opens a unit drawer; selection still goes through
-          // _onPurchaseUnitSelected so pack conversion and totals stay the same.
-          _buildUnitDropdown(
-            label: _buyAsPack
-                ? _localizations.masterUnitPurchaseLabel
-                : _localizations.measurementUnit,
-            options: _purchaseUnitChipOptions,
-            selectedValue: _buyAsPack
-                ? _purchasePackUnit
-                : (_alternatePurchaseUnit ?? _selectedUnit),
-            onSelected: _onPurchaseUnitSelected,
-            icon: Icons.straighten_rounded,
-          ),
-          if (_buyAsPack && !_chainForm.isActive) ...[
-            const SizedBox(height: 12),
-            _buildUnitDropdown(
-              label: _localizations.subunitPurchaseLabel(
-                _purchasePackUnit ?? 'pack',
+                ],
               ),
-              options: _baseStockUnitOptions,
-              selectedValue: _selectedUnit,
-              onSelected: (unit) => setState(() {
-                _selectedUnit = unit;
-                _calculateTotal();
-              }),
-              icon: Icons.inventory_2_outlined,
             ),
+          ],
+          if (!_splitUnitsOn) ...[
+            const SizedBox(height: 14),
+            // Master unit (pack) or flat subunit from Settings → available units.
+            // Dropdown opens a unit drawer; selection still goes through
+            // _onPurchaseUnitSelected so pack conversion and totals stay the same.
+            _buildUnitDropdown(
+              label: _buyAsPack
+                  ? _localizations.masterUnitPurchaseLabel
+                  : _localizations.measurementUnit,
+              options: _purchaseUnitChipOptions,
+              selectedValue: _buyAsPack
+                  ? _purchasePackUnit
+                  : (_alternatePurchaseUnit ?? _selectedUnit),
+              onSelected: _onPurchaseUnitSelected,
+              icon: Icons.straighten_rounded,
+            ),
+            if (_buyAsPack && !_chainForm.isActive) ...[
+              const SizedBox(height: 12),
+              _buildSubunitDropdown(),
+            ],
           ],
         ],
       ),
     );
+  }
+
+  Widget _buildSubunitDropdown() => _buildUnitDropdown(
+    label: _localizations.subunitPurchaseLabel(_purchasePackUnit ?? 'pack'),
+    options: _baseStockUnitOptions,
+    selectedValue: _selectedUnit,
+    onSelected: (unit) => setState(() {
+      _selectedUnit = unit;
+      _calculateTotal();
+    }),
+    icon: Icons.inventory_2_outlined,
+  );
+
+  /// The shop's units first, then every built-in one, so Meter or Feet can be
+  /// picked without opening Settings.
+  List<String> _splitUnitOptions(String? selected, {bool packs = true}) {
+    final units = PurchaseSettingsService.dedupeUnits([
+      ?selected,
+      ...PurchaseSettingsService.instance.availableUnits,
+      ...PurchaseSettingsService.builtInUnits,
+    ]);
+    return [
+      for (final u in units)
+        if (packs || !PackUnitConversion.isKnownPackUnit(u)) u,
+    ];
+  }
+
+  Widget _splitPair(Widget left, Widget right) => Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      Expanded(child: left),
+      const SizedBox(width: 12),
+      Expanded(child: right),
+    ],
+  );
+
+  Widget _fieldHint(String text, {bool warning = false}) => Text(
+    text,
+    style: AppTextStyle(
+      fontFamily: 'Poppins',
+      fontSize: 12,
+      fontWeight: warning ? FontWeight.w600 : FontWeight.w400,
+      color: warning ? AppTheme.coral : AppColors.mutedText(context),
+    ),
+  );
+
+  /// Purchase Unit / Sold Unit, and both quantities when they differ.
+  List<Widget> _buildSplitUnitFields() {
+    final sold = _soldUnitName;
+    final bought = _boughtUnit ?? sold;
+    final boughtQty = _boughtQty ?? 0;
+    final soldQty = Qty.tryParse(_quantityController.text) ?? 0;
+    return [
+      _splitPair(
+        _buildUnitDropdown(
+          label: _localizations.buyingUnitLabel,
+          options: _splitUnitOptions(bought),
+          selectedValue: bought,
+          onSelected: (unit) => setState(() => _setBoughtUnit(unit)),
+          icon: Icons.local_shipping_outlined,
+        ),
+        _buildUnitDropdown(
+          label: _localizations.soldUnitLabel,
+          options: _splitUnitOptions(sold),
+          selectedValue: sold,
+          onSelected: _onSoldUnitSelected,
+          icon: Icons.sell_outlined,
+        ),
+      ),
+      if (_buyAsPack && !_chainForm.isActive) ...[
+        const SizedBox(height: 12),
+        _buildSubunitDropdown(),
+      ],
+      if (_soldUnitMismatch) ...[
+        const SizedBox(height: 8),
+        _fieldHint(_soldUnitMismatchText, warning: true),
+      ],
+      const SizedBox(height: 14),
+      if (_hasBoughtUnit) ...[
+        _splitPair(
+          _buildTextField(
+            controller: _boughtQtyController,
+            label: _localizations.quantityBoughtLabel(bought),
+            hint: '0',
+            icon: Icons.shopping_cart_rounded,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setState(_syncSplitUnits),
+          ),
+          _buildTextField(
+            controller: _quantityController,
+            label: _localizations.quantityToSellLabel(sold),
+            hint: '0',
+            icon: Icons.straighten_rounded,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (text) => setState(() {
+              _soldQtyTyped = text.trim().isNotEmpty;
+              if (_soldQtyTyped) _syncSplitUnits();
+            }),
+          ),
+        ),
+        if (boughtQty > 0 && soldQty > 0) ...[
+          const SizedBox(height: 8),
+          _fieldHint(
+            _localizations.unitLinkHint(
+              bought,
+              PurchaseUnitLink.trimNumber(soldQty / boughtQty, 3),
+              sold,
+              _selectedUnit ?? sold,
+            ),
+          ),
+        ],
+      ],
+    ];
+  }
+
+  /// "Also Sell In": a second unit billing offers for this product.
+  List<Widget> _buildExtraSaleUnitFields() {
+    final unit = _extraSaleUnit;
+    final sold = _soldUnitName;
+    final none = _localizations.alsoSellInNone;
+    final factor = _extraFactorToStock;
+    final salePrice = double.tryParse(_salesPriceController.text.trim()) ?? 0;
+    return [
+      const SizedBox(height: 14),
+      _buildUnitDropdown(
+        label: _localizations.alsoSellInLabel,
+        options: [
+          none,
+          for (final u in _splitUnitOptions(unit, packs: false))
+            if (!PurchaseSettingsService.unitNamesMatch(u, sold)) u,
+        ],
+        selectedValue: unit ?? none,
+        onSelected: (picked) => setState(
+          () => _setExtraSaleUnit(picked == none ? null : picked),
+        ),
+        icon: Icons.add_circle_outline_rounded,
+      ),
+      if (unit != null) ...[
+        const SizedBox(height: 12),
+        _splitPair(
+          _buildTextField(
+            controller: _extraFactorController,
+            label: _localizations.unitsInOneLabel(unit, sold),
+            hint: '0',
+            icon: Icons.straighten_rounded,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => _calculateTotal(),
+          ),
+          _buildPriceField(
+            controller: _extraSalePriceController,
+            label: _localizations.salePricePerUnit(unit),
+            hint: MoneyFormat.amount(salePrice * (factor ?? 0)),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _fieldHint(_localizations.linkedUnitPriceHint(sold)),
+      ],
+    ];
   }
 
   /// Step 3 — supplier (drives ledger linkage).
@@ -4171,7 +4714,7 @@ class _PurchasePageState extends State<PurchasePage>
     final packPrice = _enteredPackPurchasePrice();
     final enteredPrice = packPrice != null
         ? PackUnitConversion.toBaseUnitPrice(packPrice, unitsPerPack)
-        : (double.tryParse(_priceController.text) ?? 0);
+        : (_splitCost ?? double.tryParse(_priceController.text) ?? 0);
     final basis = PurchaseLineTotal.resolve(
       enteredQty: enteredQty,
       enteredUnitPrice: enteredPrice,
@@ -4188,7 +4731,7 @@ class _PurchasePageState extends State<PurchasePage>
         (_purchasePackUnit?.trim().isNotEmpty ?? false);
     final buyingAsPack = basis.buyingAsPack;
     final baseQty = basis.baseQty;
-    final tax = PurchaseLineTotal.invoiceTotal(
+    final tax = _splitTax ?? PurchaseLineTotal.invoiceTotal(
       enteredQty: enteredQty,
       enteredUnitPrice: enteredPrice,
       buyAsPack: _buyAsPack,
@@ -4400,10 +4943,17 @@ class _PurchasePageState extends State<PurchasePage>
               ),
             ],
             const SizedBox(height: 12),
+            if (_hasBoughtUnit) ...[
+              _buildBoughtPriceField(),
+              const SizedBox(height: 12),
+            ],
             _buildPriceField(
               controller: _packPurchasePriceController,
-              label: _localizations.purchasePricePerPack(packLabel),
+              label: _hasBoughtUnit
+                  ? _localizations.purchasePricePerUnitAuto(packLabel)
+                  : _localizations.purchasePricePerPack(packLabel),
               hint: '0.00',
+              readOnly: _hasBoughtUnit,
               onChanged: (_) {
                 _syncBasePurchaseFromPack();
                 _calculateTotal();
@@ -4482,28 +5032,36 @@ class _PurchasePageState extends State<PurchasePage>
               ),
             ),
           ] else ...[
-            Row(
-              children: [
-                Expanded(
-                  child: _buildPriceField(
-                    controller: _priceController,
-                    label: _localizations.purchasePricePerUnit(
-                      _alternatePurchaseUnit ?? unitLabel,
+            if (_hasBoughtUnit) ...[
+              _splitPair(
+                _buildBoughtPriceField(),
+                _buildPriceField(
+                  controller: _priceController,
+                  label: _localizations.purchasePricePerUnitAuto(_soldUnitName),
+                  hint: '0.00',
+                  readOnly: true,
+                ),
+              ),
+              const SizedBox(height: 12),
+              _buildFlatSalePriceField(unitLabel),
+            ] else
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildPriceField(
+                      controller: _priceController,
+                      label: _localizations.purchasePricePerUnit(
+                        _alternatePurchaseUnit ?? unitLabel,
+                      ),
+                      hint: '0.00',
+                      onChanged: (_) => _calculateTotal(),
                     ),
-                    hint: '0.00',
-                    onChanged: (_) => _calculateTotal(),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildPriceField(
-                    controller: _salesPriceController,
-                    label: _localizations.salePricePerUnit(unitLabel),
-                    hint: '0.00',
-                  ),
-                ),
-              ],
-            ),
+                  const SizedBox(width: 12),
+                  Expanded(child: _buildFlatSalePriceField(unitLabel)),
+                ],
+              ),
+            if (_canSellInExtraUnit) ..._buildExtraSaleUnitFields(),
             if (_alternatePurchaseUnit != null &&
                 _alternateFactorToStock > 0) ...[
               const SizedBox(height: 8),
@@ -4798,7 +5356,10 @@ class _PurchasePageState extends State<PurchasePage>
                               ),
                             ),
                             Text(
-                              buyingAsPack
+                              _hasBoughtUnit
+                                  ? '${Qty.formatDisplay(_boughtQty ?? 0)} $_boughtUnit × ${MoneyFormat.rupee(_boughtPrice)}/$_boughtUnit'
+                                        '\n= ${Qty.formatDisplay(baseQty)} $unitLabel stock'
+                                  : buyingAsPack
                                   ? '${_formatQty(enteredQty)} $packLabel × $unitsPerPack $unitLabel × ${MoneyFormat.rupee(enteredPrice)}/$unitLabel'
                                         '\n= ${_formatQty(baseQty)} $unitLabel stock'
                                   : '${_formatQty(enteredQty)} ${_alternatePurchaseUnit ?? unitLabel} × ${MoneyFormat.rupee(enteredPrice)}/${_alternatePurchaseUnit ?? unitLabel}',
@@ -4831,6 +5392,21 @@ class _PurchasePageState extends State<PurchasePage>
       ),
     );
   }
+
+  Widget _buildBoughtPriceField() => _buildPriceField(
+    controller: _boughtPriceController,
+    label: _localizations.purchasePricePerUnit(_boughtUnit!),
+    hint: '0.00',
+    onChanged: (_) => setState(_syncSplitUnits),
+  );
+
+  Widget _buildFlatSalePriceField(String unitLabel) => _buildPriceField(
+    controller: _salesPriceController,
+    label: _localizations.salePricePerUnit(unitLabel),
+    hint: '0.00',
+    // The second unit shows this price for its own size.
+    onChanged: _extraSaleUnit == null ? null : (_) => _calculateTotal(),
+  );
 
   Widget _purchaseTaxRow(String label, double amount) {
     return Padding(

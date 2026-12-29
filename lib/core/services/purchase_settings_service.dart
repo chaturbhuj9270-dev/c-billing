@@ -16,6 +16,7 @@ class PurchaseSettingsService extends ChangeNotifier {
   static const String _defaultWarrantyKey = 'purchase_default_warranty';
   static const String _showBatchNumberKey = 'purchase_show_batch_number';
   static const String _useFefoKey = 'purchase_use_fefo';
+  static const String _differentSaleUnitKey = 'purchase_different_sale_unit';
 
   /// Fired after local available/custom/default unit writes so the synced
   /// catalog can persist selection to Firestore. Skipped while applying cloud.
@@ -55,6 +56,8 @@ class PurchaseSettingsService extends ChangeNotifier {
   bool _showBatchNumber = false;
   /// When true, sell earliest-expiring stock first (FEFO). Otherwise FIFO by purchase date.
   bool _useFefo = false;
+  /// Buy in one unit (Kg) and sell in another (Meter). Opt-in.
+  bool _differentSaleUnit = false;
   /// Defaults for new installs. Store roles refine via Settings → Available Units.
   static const List<String> defaultAvailableUnits = [
     'Item',
@@ -132,6 +135,7 @@ class PurchaseSettingsService extends ChangeNotifier {
   bool get showWarranty => _showWarranty;
   bool get showBatchNumber => _showBatchNumber;
   bool get useFefo => _useFefo;
+  bool get differentSaleUnit => _differentSaleUnit;
   List<String> get availableUnits => _availableUnits;
   List<String> get customUnits => _customUnits;
   String get defaultUnit => _defaultUnit;
@@ -183,6 +187,7 @@ class PurchaseSettingsService extends ChangeNotifier {
     _showWarranty = prefs.getBool(_showWarrantyKey) ?? false;
     _showBatchNumber = prefs.getBool(_showBatchNumberKey) ?? false;
     _useFefo = prefs.getBool(_useFefoKey) ?? false;
+    _differentSaleUnit = prefs.getBool(_differentSaleUnitKey) ?? false;
 
     // Reset so a missing key after account switch cannot keep the prior shop.
     _customUnits = [];
@@ -287,6 +292,13 @@ class PurchaseSettingsService extends ChangeNotifier {
     _useFefo = value;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_useFefoKey, value);
+    notifyListeners();
+  }
+
+  Future<void> setDifferentSaleUnit(bool value) async {
+    _differentSaleUnit = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_differentSaleUnitKey, value);
     notifyListeners();
   }
   

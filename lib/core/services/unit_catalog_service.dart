@@ -115,6 +115,9 @@ class ProductUomConversion {
   /// True for a nested pack level (Bottle in Bunch → Box → Bottle → ml),
   /// false for a free alternate unit. Old rows omit it.
   final bool isLevel;
+  /// True when billing offers this unit too (Feet for cable kept in Meter).
+  /// With no [salesPrice] it sells at the stock-unit price × [factorToStock].
+  final bool isSaleUnit;
 
   const ProductUomConversion({
     required this.unit,
@@ -122,7 +125,17 @@ class ProductUomConversion {
     this.salesPrice,
     this.purchasePrice,
     this.isLevel = false,
+    this.isSaleUnit = false,
   });
+
+  /// Price of one [unit]: its own, else the stock-unit price for its size,
+  /// rounded to paise so printed quantity × rate matches the line amount.
+  double salePriceFrom(double stockUnitPrice) {
+    final own = salesPrice ?? 0;
+    if (own > 0) return own;
+    final auto = stockUnitPrice * factorToStock;
+    return auto >= 1 ? (auto * 100).roundToDouble() / 100 : auto;
+  }
 
   Map<String, dynamic> toJson() => {
         'unit': unit,
@@ -130,6 +143,7 @@ class ProductUomConversion {
         if (salesPrice != null) 'salesPrice': salesPrice,
         if (purchasePrice != null) 'purchasePrice': purchasePrice,
         if (isLevel) 'level': true,
+        if (isSaleUnit) 'sale': true,
       };
 
   factory ProductUomConversion.fromJson(Map<String, dynamic> json) =>
@@ -139,6 +153,7 @@ class ProductUomConversion {
         salesPrice: (json['salesPrice'] as num?)?.toDouble(),
         purchasePrice: (json['purchasePrice'] as num?)?.toDouble(),
         isLevel: json['level'] == true,
+        isSaleUnit: json['sale'] == true,
       );
 
   static List<ProductUomConversion> decode(String? json) {

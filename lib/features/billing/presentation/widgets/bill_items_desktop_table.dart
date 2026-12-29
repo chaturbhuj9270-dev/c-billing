@@ -25,7 +25,10 @@ const _plainInput = InputDecoration(
 /// Pieces on the bill as a customer counts them. A weighed or measured line is
 /// one piece, and 1 strip of 10 is one piece.
 String billItemsPieceCount(List<BillItem> items) {
-  const measured = {'kg', 'gm', 'g', 'ltr', 'l', 'ml', 'mtr', 'meter', 'ft'};
+  const measured = {
+    'kg', 'gm', 'g', 'grams', 'mg', 'ltr', 'l', 'ml', //
+    'mtr', 'meter', 'm', 'ft', 'feet', 'foot', 'inches', 'inch', 'cm', 'mm',
+  };
   final total = items.fold<double>(0, (sum, item) {
     if (measured.contains(item.displayUnit.trim().toLowerCase())) {
       return sum + 1;
@@ -85,19 +88,11 @@ class BillItemsDesktopTable extends StatelessWidget {
   double _qtyStep(BillItem item) {
     // Step in base units: 1 gm/ml, 1 pack, or 1 base unit.
     if (billItemInSubUnit(item)) return 0.001;
-    if (billItemSellingAsPack(item)) return item.unitsPerPack.toDouble();
-    return 1.0;
+    return billItemUnitFactor(item);
   }
 
-  double _toBaseSellPrice(BillItem item, double enteredDisplayPrice) {
-    if (billItemSellingAsPack(item)) {
-      return PackUnitConversion.toBaseUnitPrice(
-        enteredDisplayPrice,
-        item.unitsPerPack,
-      );
-    }
-    return enteredDisplayPrice;
-  }
+  double _toBaseSellPrice(BillItem item, double enteredDisplayPrice) =>
+      baseUnitSellPrice(item, enteredDisplayPrice);
 
   void _updateAt(int index, BillItem updated) {
     final next = List<BillItem>.from(items);
@@ -308,11 +303,19 @@ class BillItemsDesktopTable extends StatelessWidget {
     );
     final gst = item.cgstPercent + item.sgstPercent;
     void setQty(double qty) {
+      final linked = item.linkedUnitFactor;
       if (qty <= 0) {
         _removeAt(index);
-      } else if (qty > maxStock) {
+      } else if (qty > maxStock + (linked == null ? 0 : Qty.epsilon)) {
         showSnackbar(
-          '${localizations.maxStock}: $maxStock',
+          linked == null
+              ? '${localizations.maxStock}: $maxStock'
+              : billStockLimitMessage(
+                  localizations: localizations,
+                  productName: item.productName,
+                  available: maxStock,
+                  line: item,
+                ),
           kind: GlassyToastKind.warning,
         );
       } else {

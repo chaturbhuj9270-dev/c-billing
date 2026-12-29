@@ -14553,6 +14553,17 @@ class AppLocalizations {
         return EnglishLocalization.gstBillsWord;
     }
   }
+  String get gstDueDatesTitle {
+    switch (languageCode) {
+      case 'Hindi':
+        return HindiLocalization.gstDueDatesTitle;
+      case 'Marathi':
+        return MarathiLocalization.gstDueDatesTitle;
+      default:
+        return EnglishLocalization.gstDueDatesTitle;
+    }
+  }
+
   String get gstDueToday {
     switch (languageCode) {
       case 'Hindi':
@@ -17714,6 +17725,84 @@ class AppLocalizations {
         return EnglishLocalization.unitChainStockMismatch(stockUnit, newUnit);
     }
   }
+
+  String get differentSaleUnitTitle => _tokenText(
+    EnglishLocalization.differentSaleUnitTitle,
+    HindiLocalization.differentSaleUnitTitle,
+    MarathiLocalization.differentSaleUnitTitle,
+  );
+
+  String get differentSaleUnitHint => _tokenText(
+    EnglishLocalization.differentSaleUnitHint,
+    HindiLocalization.differentSaleUnitHint,
+    MarathiLocalization.differentSaleUnitHint,
+  );
+
+  String get buyingUnitLabel => _tokenText(
+    EnglishLocalization.buyingUnitLabel,
+    HindiLocalization.buyingUnitLabel,
+    MarathiLocalization.buyingUnitLabel,
+  );
+
+  String get soldUnitLabel => _tokenText(
+    EnglishLocalization.soldUnitLabel,
+    HindiLocalization.soldUnitLabel,
+    MarathiLocalization.soldUnitLabel,
+  );
+
+  String quantityBoughtLabel(String unit) => _tokenText(
+    EnglishLocalization.quantityBoughtLabel(unit),
+    HindiLocalization.quantityBoughtLabel(unit),
+    MarathiLocalization.quantityBoughtLabel(unit),
+  );
+
+  String quantityToSellLabel(String unit) => _tokenText(
+    EnglishLocalization.quantityToSellLabel(unit),
+    HindiLocalization.quantityToSellLabel(unit),
+    MarathiLocalization.quantityToSellLabel(unit),
+  );
+
+  String unitLinkHint(String bought, String factor, String sold, String stock) => _tokenText(
+    EnglishLocalization.unitLinkHint(bought, factor, sold, stock),
+    HindiLocalization.unitLinkHint(bought, factor, sold, stock),
+    MarathiLocalization.unitLinkHint(bought, factor, sold, stock),
+  );
+
+  String get alsoSellInLabel => _tokenText(
+    EnglishLocalization.alsoSellInLabel,
+    HindiLocalization.alsoSellInLabel,
+    MarathiLocalization.alsoSellInLabel,
+  );
+
+  String get alsoSellInNone => _tokenText(
+    EnglishLocalization.alsoSellInNone,
+    HindiLocalization.alsoSellInNone,
+    MarathiLocalization.alsoSellInNone,
+  );
+
+  String unitsInOneLabel(String other, String unit) => _tokenText(
+    EnglishLocalization.unitsInOneLabel(other, unit),
+    HindiLocalization.unitsInOneLabel(other, unit),
+    MarathiLocalization.unitsInOneLabel(other, unit),
+  );
+
+  String linkedUnitPriceHint(String unit) => _tokenText(
+    EnglishLocalization.linkedUnitPriceHint(unit),
+    HindiLocalization.linkedUnitPriceHint(unit),
+    MarathiLocalization.linkedUnitPriceHint(unit),
+  );
+
+  String enterUnitsInOne(String other, String unit) => _tokenText(
+    EnglishLocalization.enterUnitsInOne(other, unit),
+    HindiLocalization.enterUnitsInOne(other, unit),
+    MarathiLocalization.enterUnitsInOne(other, unit),
+  );
+
+  String soldUnitStockMismatch(String stock, String oldUnit, String newUnit) => _tokenText(
+    EnglishLocalization.soldUnitStockMismatch(stock, oldUnit, newUnit),
+    HindiLocalization.soldUnitStockMismatch(stock, oldUnit, newUnit),
+    MarathiLocalization.soldUnitStockMismatch(stock, oldUnit, newUnit),
+  );
 
   String get unitChainQtyAtPurchase {
     switch (languageCode) {

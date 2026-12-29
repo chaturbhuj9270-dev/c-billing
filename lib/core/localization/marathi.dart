@@ -1769,6 +1769,7 @@ class MarathiLocalization {
   static const String gstSales = 'विक्री';
   static const String gstPurchases = 'खरेदी';
   static const String gstBillsWord = 'बिले';
+  static const String gstDueDatesTitle = 'फाइलिंगच्या तारखा';
   static const String gstDueToday = 'आज देय';
   static const String gstOverdueBy = 'उशीर';
   static const String gstDaysWord = 'दिवस';
@@ -2147,6 +2148,32 @@ class MarathiLocalization {
       '$unit हे मास्टर युनिट आहे. + दाबून त्यातील युनिट जोडा.';
   static String unitChainStockMismatch(String stockUnit, String newUnit) =>
       'या उत्पादनाचा स्टॉक सध्या $stockUnit मध्ये मोजलेला आहे. तो स्टॉक संपल्यावरच $newUnit असलेले युनिट निवडता येईल.';
+  static const String differentSaleUnitTitle =
+      'एका युनिटमध्ये खरेदी, दुसऱ्यात विक्री';
+  static const String differentSaleUnitHint =
+      'उदाहरण: केबल Kg मध्ये खरेदी करा, Meter आणि Feet मध्ये विका';
+  static const String buyingUnitLabel =
+      'खरेदी युनिट';
+  static const String soldUnitLabel =
+      'विक्री युनिट';
+  static String quantityBoughtLabel(String unit) =>
+      'खरेदी प्रमाण ($unit)';
+  static String quantityToSellLabel(String unit) =>
+      'विक्रीचे प्रमाण ($unit)';
+  static String unitLinkHint(String bought, String factor, String sold, String stock) =>
+      '1 $bought = $factor $sold. स्टॉक $stock मध्ये ठेवला जातो.';
+  static const String alsoSellInLabel =
+      'यामध्येही विका';
+  static const String alsoSellInNone =
+      'काही नाही';
+  static String unitsInOneLabel(String other, String unit) =>
+      '1 $unit मध्ये $other';
+  static String linkedUnitPriceHint(String unit) =>
+      'रिकामे ठेवल्यास $unit ची किंमत लागेल';
+  static String enterUnitsInOne(String other, String unit) =>
+      '1 $unit मध्ये किती $other आहेत ते भरा';
+  static String soldUnitStockMismatch(String stock, String oldUnit, String newUnit) =>
+      'या उत्पादनाचा $stock $oldUnit स्टॉक अजून शिल्लक आहे. आधी तो स्टॉक विका, किंवा $newUnit मध्ये विकण्यासाठी नवीन उत्पादन जोडा.';
   static const String unitChainQtyAtPurchase =
       'प्रमाण खरेदी करताना प्रत्येक उत्पादनासाठी भरले जाईल.';
   static const String unitChainEnterAll =

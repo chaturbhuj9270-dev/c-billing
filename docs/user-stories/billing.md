@@ -1,6 +1,6 @@
 # Billing (BILL)
 
-Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, and the wide billing page and invoice figures on web and desktop are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the bill list, bill details, returns and the other settings are not written yet.
+Coverage: partial. Only recording the payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit of a product, the MRP check, adding employee token points after a sale, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, and printing a bill without its returns are described here. The rest of the cart, products and batches, discounts, GST, charges, held bills, the other pharmacy checks, entering employee tokens, the bill list, bill details, returns and the other settings are not written yet.
 
 ### US-BILL-001: Record the payment before a bill is printed
 Status: Implemented
@@ -276,6 +276,7 @@ Business rules:
 - Tapping the unit that is already selected on a bill line changes nothing.
 - A product's own default sales unit is used even if that unit has no price.
 - In the batch sheet, the price of the smallest unit is the product's sales price, or the selling price of the first batch if the product has none.
+- A product kept in one unit can also be sold in a second one, such as Feet for Meter (US-BILL-044).
 - The other units stay available as chips; only the unit it starts with changed on 2026-12-24.
 
 Source: `lib/core/services/pack_unit_conversion.dart` (`PackUnitConversion.resolveDefaultSalesUnit`), `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` (`BatchSelectionSheet`, `BatchSelectionSheetState`, `AddItemsBottomSheetState`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._buildInlineUnitSelector`, `_quickAddSellDefaults`, `_addScannedProductToBill`), `lib/features/billing/domain/utils/bill_cart_sale_unit.dart` (`BillCartSaleUnit.apply`), `lib/core/services/unit_chain.dart` (`UnitChain.salePack`, `UnitChain.midLevels`), `lib/features/inventory_management/domain/entities/product.dart` (`Product.midUnitLevels`, `Product.salePackFor`), `lib/features/billing/presentation/widgets/billing_line_item_widgets.dart` (`catalogUnitSellPrice`, `showEditBillItemSellPriceDialog`)
@@ -299,6 +300,8 @@ Acceptance criteria:
 
 Business rules:
 - In the window to change the quantity of a batch, plus and minus change it by 100 for gm of kg and ml of ltr, and by 1 for every other unit.
+- For a second sale unit, such as Feet, the step is 1 of that unit (US-BILL-044).
+- Changing the quantity or price of a line keeps its batch, expiry and units, on phones too.
 - The same steps are used in the bill table on desktop.
 
 Source: `lib/features/billing/presentation/widgets/billing_line_item_widgets.dart` (`billItemInSubUnit`, `billItemSellingAsPack`, `BillItemsLineList`), `lib/features/billing/presentation/widgets/bill_items_desktop_table.dart` (`_qtyStep`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._addScannedProductToBill`), `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` (`BatchSelectionSheetState`)
@@ -1023,12 +1026,13 @@ Acceptance criteria:
 Business rules:
 - The choice of unit appears only on lines sold as a pack, when the sold quantity is a whole number of packs.
 - Lines sold by gram or millilitre have no choice of unit here. Their quantities are shown in the unit of the product.
+- A line sold in a second unit, such as Feet, is always counted in that unit, without a choice (US-BILL-044).
 - Loose pieces are named by their own unit when they make no whole pack, for example "3 Tablet".
 - When less than a pack is left, plus in the pack unit chooses the rest and shows a part of a pack, for example 0.7.
 - The totals add up all lines, each counted in the unit it was sold in.
 - Refund, stock and ledger are still calculated in the smallest unit.
 - A line without its own number, or with the number of an earlier line, is told apart by its place in the bill.
-- The print and the bill details still show returned quantities in the smallest unit (see Q-100).
+- The print shows the returned quantity of a pack in the smallest unit, and of a second unit in that unit. The bill details always show the smallest unit (see Q-100).
 
 Source: `lib/features/billing/domain/utils/return_line_quantity.dart` (`ReturnLineQuantity`), `lib/features/billing/presentation/pages/return_bill_page.dart` (`_ReturnBillPageState._buildItemRowWithQuantitySelector`, `_returnUnitChip`, `_selectAllItems`), `lib/features/billing/presentation/widgets/bill_replacement_summary.dart` (`BillReplacementSummary`), `lib/features/billing/offline/entities/bill_entity.dart` (`BillItemEmbedded.lineKeys`), `lib/features/billing/domain/entities/bill.dart` (`Bill.fromBillEntity`), `lib/core/services/inventory_integration_service.dart` (`InventoryIntegrationService.processReturn`)
 
@@ -1153,3 +1157,53 @@ Business rules:
 Source: `lib/features/billing/presentation/pages/bills_list_page.dart` (`_BillsListPageState._buildStatsSection`), `lib/common_widgets/desktop_stat_bar.dart` (`DesktopStatBar`)
 
 Inventory IDs: INV-BILL-135
+
+### US-BILL-044: Sell a product in its second unit
+Status: Implemented
+
+As a shop owner or employee with billing access, I want to choose Meter or Feet for the same cable, so that the customer can buy in the unit they ask for.
+
+Acceptance criteria:
+- Success: Given a product kept in Meter that is also sold in Feet (US-PURC-009), when I add it to a bill, then I can choose Meter or Feet. It starts with Meter, unless the product has another default sales unit.
+- Success (price): Given 15 per Meter and no price for Feet, when I choose Feet, then one Feet costs 4.57. If Feet has its own price, then that price is used.
+- Success (change in the bill): Given the product is in the bill, when I tap the other unit on its line on the phone layout, then the quantity becomes 1 of that unit and the price changes with it.
+- Success (stock): Given 10 Feet are sold, when the bill is saved, then 3.048 Meter are taken from stock.
+- Success (papers): Given this bill, when it is printed, saved as PDF or listed in the Bill Report, then the quantity and rate are in Feet.
+- Success (return): Given a line in Feet, when goods are returned, then they are counted in Feet (US-BILL-038).
+- Validation: Given I type more Feet than the stock allows, then the limit is worked out in Feet.
+- Validation (all that is left): Given 100 Meter in stock, when I type exactly the limit that is shown, 328.084 Feet, in Add Items or a quantity window, then it is accepted and exactly 100 Meter are sold.
+- Validation (message): Given 100 Meter in stock and a line in Feet, when I add more than that on the bill line, by scan or code, or when the bill is saved, then the message names the limit in Feet, for example "<product> — Max stock: 328.084 Feet".
+- Errors: None in code.
+- Empty states: Given less than 1 Feet is left in stock, when I choose Feet, then the quantity is what is left. Given a product without a second unit, then there is no such choice.
+- Permissions: Same as the billing page.
+
+Business rules:
+- Price of the second unit = its own price, or the price of the stock unit x its size, rounded to 2 decimals. Below 1 it is not rounded.
+- Quantity, price, cost and batch are still saved in the stock unit, so profit and ledger are calculated as before.
+- The choice does not depend on the setting for purchases (US-PURC-008).
+- Quotations and orders do not offer the second unit.
+- The limit is shown with 3 decimals. A typed quantity in the second unit that is over the stock by no more than 0.0005 of that unit counts as all that is left.
+- The message with the limit in Feet is the same in the item table on web and desktop. Lines in other units keep their earlier message.
+
+Source: `lib/features/billing/presentation/widgets/billing_add_items_widgets.dart` (`AddItemsBottomSheetState`, `BatchSelectionSheetState._linked`), `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._showAddItemsPopup`, `_buildInlineUnitSelector`, `_addProductByIndexNoOnPage`), `lib/features/billing/presentation/widgets/billing_line_item_widgets.dart` (`billItemUnitFactor`, `displayUnitSellPrice`, `catalogUnitSellPrice`), `lib/features/billing/domain/entities/bill_item.dart` (`BillItem.linkedUnitFactor`), `lib/features/inventory_management/domain/entities/product.dart` (`Product.linkedSaleUnits`), `lib/core/services/unit_catalog_service.dart` (`ProductUomConversion.salePriceFrom`), `lib/features/billing/domain/utils/return_line_quantity.dart` (`ReturnLineQuantity`), `lib/core/printing/models/print_bill_data.dart` (`PrintBillItem.linkedUnitFactor`), `lib/features/billing/data/services/bill_report_pdf_generator.dart` (`BillReportPdfGenerator`), `lib/core/services/inventory_integration_service.dart` (`InventoryIntegrationService.processBill`)
+
+Inventory IDs: INV-BILL-136, INV-BILL-137, INV-BILL-138, INV-BILL-139
+
+### US-BILL-045: Print a returned bill without its returns
+Status: Implemented
+
+As a shop owner or employee, I want to print a bill as it was before goods came back, so that the customer gets a copy of the original.
+
+Acceptance criteria:
+- Success: Given the details of a bill with returns, when I switch off "Include Returned Items in Print" and print the bill, then the sold quantities are printed without the returns, in the unit that was sold and with their GST.
+- Validation: None in code.
+- Errors: None in code for this choice.
+- Empty states: None in code.
+- Permissions: Same as the bill details.
+
+Business rules:
+- The choice is on when the details open. It is not saved.
+
+Source: `lib/features/billing/presentation/pages/bills_list_page.dart` (`_BillDetailsDialogState._createPrintData`)
+
+Inventory IDs: INV-BILL-140

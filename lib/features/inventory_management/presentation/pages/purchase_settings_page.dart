@@ -27,6 +27,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
   late bool _showWarranty;
   late bool _showBatchNumber;
   late bool _useFefo;
+  late bool _differentSaleUnit;
   bool _defaultPurchaseTaxInclusive = false;
   bool _purchaseInclusiveCogsExclusive = true;
   bool _autoApplyGst = true;
@@ -48,6 +49,7 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
     _showWarranty = PurchaseSettingsService.instance.showWarranty;
     _showBatchNumber = PurchaseSettingsService.instance.showBatchNumber;
     _useFefo = PurchaseSettingsService.instance.useFefo;
+    _differentSaleUnit = PurchaseSettingsService.instance.differentSaleUnit;
     _localizations = AppLocalizations.of(
       LanguageService.instance.currentLanguage,
     );
@@ -387,6 +389,23 @@ class _PurchaseSettingsPageState extends State<PurchaseSettingsPage>
                             title: _localizations.unitsForThisShopTitle,
                             subtitle: _localizations.unitsForThisShopSubtitle,
                             children: [
+                              _buildModernToggle(
+                                icon: Icons.swap_horiz_rounded,
+                                iconColor: AppColors.accent(context),
+                                title: _localizations.differentSaleUnitTitle,
+                                subtitle: _localizations.differentSaleUnitHint,
+                                value: _differentSaleUnit,
+                                onChanged: (value) async {
+                                  setState(() => _differentSaleUnit = value);
+                                  await PurchaseSettingsService.instance
+                                      .setDifferentSaleUnit(value);
+                                },
+                              ),
+                              Container(
+                                margin: const EdgeInsets.symmetric(vertical: 14),
+                                height: 1,
+                                color: AppTheme.grey.withValues(alpha: 0.1),
+                              ),
                               Text(
                                 _localizations.unitsOnForPurchaseHint,
                                 style: AppTextStyle(

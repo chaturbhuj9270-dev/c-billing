@@ -5,6 +5,7 @@ import '../../../../common_widgets/glass_bottom_sheet.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/language_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/ui/desktop_canvas.dart';
 import '../../../dashboard/presentation/pages/web_shell.dart';
 import '../../../inventory_management/presentation/pages/enhanced_product_page.dart';
 import '../../../shop/presentation/pages/shop_details_page.dart';
@@ -167,6 +168,9 @@ class GstFixIssuesPage extends StatelessWidget {
         ? AppTheme.amber700
         : (AppColors.isDark(context) ? AppTheme.blue300 : AppTheme.blue700);
 
+    if (DesktopCanvas.isDesktopPlatform) {
+      return _desktopIssueCard(context, issue, loc, accent);
+    }
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       clipBehavior: Clip.antiAlias,
@@ -228,6 +232,74 @@ class GstFixIssuesPage extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// Text on the left, its button on the right.
+  Widget _desktopIssueCard(
+    BuildContext context,
+    GstAuditIssue issue,
+    AppLocalizations loc,
+    Color accent,
+  ) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+      decoration: BoxDecoration(
+        color: AppColors.card(context),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border(context)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  issue.title,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primaryText(context),
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  issue.detail,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: AppColors.secondaryText(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.actionBright(context),
+              side: BorderSide(color: AppColors.border(context)),
+              minimumSize: const Size(0, 40),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            onPressed: () => _openFixTarget(context, issue),
+            child: Text(
+              _actionLabel(issue, loc),
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
       ),
     );
   }

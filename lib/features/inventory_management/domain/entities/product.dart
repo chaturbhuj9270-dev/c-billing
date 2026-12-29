@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:c_billing/core/services/unit_catalog_service.dart'
+    show ProductUomConversion;
 import 'package:c_billing/core/services/unit_chain.dart';
 import 'package:c_billing/core/utils/firestore_payload_compact.dart';
 import 'package:c_billing/features/product/offline/entities/product_entity.dart';
@@ -123,6 +125,32 @@ class Product {
         baseQtyPerInner: baseQtyPerInner,
         uomConversionsJson: uomConversionsJson,
       );
+
+  /// Second units a loose product is sold in (Feet for cable kept in Meter).
+  List<ProductUomConversion> get linkedSaleUnits => hasPackSell
+      ? const []
+      : [
+          for (final c in ProductUomConversion.decode(uomConversionsJson))
+            if (c.isSaleUnit &&
+                c.unit.toLowerCase() != (unit ?? '').trim().toLowerCase())
+              c,
+        ];
+
+  ProductUomConversion? linkedUnitFor(String? sellUnit) {
+    final wanted = sellUnit?.trim().toLowerCase() ?? '';
+    for (final c in linkedSaleUnits) {
+      if (c.unit.toLowerCase() == wanted) return c;
+    }
+    return null;
+  }
+
+  /// Inner unit to keep on a bill line sold in [sellUnit].
+  ({String? unit, double? factor}) innerFor(String? sellUnit) {
+    final linked = linkedUnitFor(sellUnit);
+    return linked == null
+        ? (unit: innerUnit, factor: baseQtyPerInner)
+        : (unit: linked.unit, factor: linked.factorToStock);
+  }
 
   /// Pack values for billing one line in [sellUnit].
   SalePack salePackFor(String? sellUnit) => UnitChain.salePack(

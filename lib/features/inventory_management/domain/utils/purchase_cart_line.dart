@@ -1,3 +1,4 @@
+import 'package:c_billing/core/services/purchase_unit_link.dart';
 import 'package:c_billing/core/services/unit_catalog_service.dart'
     show ProductUomConversion;
 import 'package:c_billing/features/billing/domain/entities/bill_tax_settings.dart';
@@ -48,6 +49,8 @@ class PurchaseCartLine {
   final List<ProductUomConversion> unitLevels;
   /// Set for a nested master so billing opens on its smallest unit.
   final String? defaultSalesUnit;
+  /// Bought in one unit, sold in another; saved on the product after commit.
+  final PurchaseUnitLink? purchaseLink;
 
   const PurchaseCartLine({
     required this.id,
@@ -87,5 +90,6 @@ class PurchaseCartLine {
     this.baseQtyPerInner,
     this.unitLevels = const [],
     this.defaultSalesUnit,
+    this.purchaseLink,
   });
 }

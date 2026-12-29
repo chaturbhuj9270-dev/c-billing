@@ -9,6 +9,8 @@ class ReturnLineQuantity {
 
   /// Base quantity of one sold unit, 1 for lines sold in the base unit.
   static double factor(BillItem item) {
+    final linked = item.linkedUnitFactor;
+    if (linked != null) return linked;
     final pack = item.unitsPerPack;
     final sell = item.sellUnit?.trim().toLowerCase() ?? '';
     final base = item.unit?.trim().toLowerCase() ?? '';
@@ -18,7 +20,8 @@ class ReturnLineQuantity {
     return _isWhole(item.quantity / pack) ? pack.toDouble() : 1;
   }
 
-  static bool isPack(BillItem item) => factor(item) > 1;
+  static bool isPack(BillItem item) =>
+      item.linkedUnitFactor == null && factor(item) > 1;
 
   /// Base quantity after one tap on plus: never above what is left.
   static double increase(BillItem item, double current, {bool loose = false}) {
@@ -40,6 +43,10 @@ class ReturnLineQuantity {
   /// "1 Strip"; loose pieces of a pack are named as such ("3 Tablet").
   static String label(BillItem item, double baseQty) {
     final f = factor(item);
+    // Feet and Meter are measures, so any part of one is named in the sold unit.
+    if (item.linkedUnitFactor != null) {
+      return '${_format(baseQty / f)} ${item.sellUnit!.trim()}';
+    }
     final whole = _isWhole(baseQty / f);
     final unit = (f > 1 && whole ? item.sellUnit : item.unit)?.trim() ?? '';
     final number = _format(whole ? baseQty / f : baseQty);

@@ -1,3 +1,5 @@
+import 'package:c_billing/core/services/unit_catalog_service.dart'
+    show ProductUomConversion;
 import 'package:c_billing/core/services/unit_chain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -21,6 +23,7 @@ import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/common_widgets/app_pill_button.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'billing_line_item_widgets.dart' show billQtyWithinShownLimit;
 
 // Bottom sheet widget for adding multiple items to the bill Step 1: Shows products grouped by name with total stock Step 2: When tapping a product, shows batch selection for speci...
 class AddItemsBottomSheet extends StatefulWidget {
@@ -57,6 +60,9 @@ class AddItemsBottomSheet extends StatefulWidget {
   /// Text already typed on the billing page.
   final String initialSearch;
 
+  /// Billing only: quotations have no place for a second sale unit yet.
+  final bool offerLinkedUnits;
+
   const AddItemsBottomSheet({
     super.key,
     required this.products,
@@ -70,6 +76,7 @@ class AddItemsBottomSheet extends StatefulWidget {
     this.isPharmacy = false,
     this.billCounts = const {},
     this.initialSearch = '',
+    this.offerLinkedUnits = false,
   });
 
   @override
@@ -310,7 +317,14 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
     int? innerUnitsPerPack,
     double? baseQtyPerInner,
     List<UnitLevel> midUnitLevels = const [],
+    ProductUomConversion? linkedUnit,
   }) {
+    if (linkedUnit != null) {
+      // Shown like a middle unit; only its price rule differs.
+      innerUnit = linkedUnit.unit;
+      innerUnitsPerPack = 1;
+      baseQtyPerInner = linkedUnit.factorToStock;
+    }
     // Pack values for whichever unit is being shown (master, level or stock).
     SalePack packFor(String? sellUnit) => UnitChain.salePack(
           sellUnit: sellUnit,
@@ -376,8 +390,12 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
 
           // Validate quantity based on selected unit
           void validateQty() {
-            final qty = Qty.parseOrZero(qtyController.text);
             final maxInDisplayUnit = getMaxStockInDisplayUnit();
+            final qty = billQtyWithinShownLimit(
+              Qty.parseOrZero(qtyController.text),
+              maxInDisplayUnit,
+              linked: linkedUnit != null,
+            );
             setDialogState(() {
               if (qty <= 0) {
                 errorText = widget.localizations.pleaseEnterValidNumber;
@@ -392,7 +410,11 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
 
           // Convert display quantity to base unit quantity
           double getBaseUnitQuantity() {
-            final displayQty = Qty.parseOrZero(qtyController.text);
+            final displayQty = billQtyWithinShownLimit(
+              Qty.parseOrZero(qtyController.text),
+              getMaxStockInDisplayUnit(),
+              linked: linkedUnit != null,
+            );
             return PackUnitConversion.displayToBaseQty(
               displayQty: displayQty,
               sellUnit: selectedSellUnit,
@@ -447,7 +469,10 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
             innerUnit: innerUnit,
             baseQtyPerInner: baseQtyPerInner,
           );
-          final displayPrice = sellingAsInner && !sellingAsPack
+          final sellingLinked = linkedUnit != null && sellingAsInner;
+          final displayPrice = sellingLinked
+              ? linkedUnit.salePriceFrom(sellingPrice)
+              : sellingAsInner && !sellingAsPack
               ? PackUnitConversion.displayInnerSellPrice(
                   baseSalesPrice: sellingPrice,
                   baseQtyPerInner: baseQtyPerInner ?? 1,
@@ -458,12 +483,14 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                   sellingAsPack: sellingAsPack,
                   unitsPerPack: packFor(selectedSellUnit).unitsPerPack,
                 );
-          final lineSellPrice = PackUnitConversion.sellPricePerBaseUnit(
-            baseSalesPrice: sellingPrice,
-            packSalesPrice: packFor(selectedSellUnit).packSalesPrice,
-            sellingAsPack: sellingAsPack,
-            unitsPerPack: packFor(selectedSellUnit).unitsPerPack,
-          );
+          final lineSellPrice = sellingLinked
+              ? displayPrice / linkedUnit.factorToStock
+              : PackUnitConversion.sellPricePerBaseUnit(
+                  baseSalesPrice: sellingPrice,
+                  packSalesPrice: packFor(selectedSellUnit).packSalesPrice,
+                  sellingAsPack: sellingAsPack,
+                  unitsPerPack: packFor(selectedSellUnit).unitsPerPack,
+                );
 
           return AlertDialog(
             backgroundColor: AppColors.card(context),
@@ -602,7 +629,7 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
                             innerUnit.trim().isNotEmpty)
                           Expanded(
                             child: GestureDetector(
-                              onTap: () => toggleUnit(innerUnit),
+                              onTap: () => toggleUnit(innerUnit!),
                               child: Container(
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 10),
@@ -1032,6 +1059,9 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
           innerUnitsPerPack: group.innerUnitsPerPack ?? product.innerUnitsPerPack,
           baseQtyPerInner: group.baseQtyPerInner ?? product.baseQtyPerInner,
           midUnitLevels: product.midUnitLevels,
+          linkedUnit: widget.offerLinkedUnits
+              ? product.linkedSaleUnits.firstOrNull
+              : null,
         );
         return;
       }
@@ -1059,6 +1089,9 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
           innerUnitsPerPack: group.innerUnitsPerPack ?? product.innerUnitsPerPack,
           baseQtyPerInner: group.baseQtyPerInner ?? product.baseQtyPerInner,
           midUnitLevels: product.midUnitLevels,
+          linkedUnit: widget.offerLinkedUnits
+              ? product.linkedSaleUnits.firstOrNull
+              : null,
         );
       } else {
         widget.showSnackbar(
@@ -1097,6 +1130,9 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
         packSalesPrice: group.packSalesPrice,
         baseSalesPrice: group.baseSalesPrice,
         midUnitLevels: group.sourceProduct?.midUnitLevels ?? const [],
+        linkedUnits: widget.offerLinkedUnits
+            ? group.sourceProduct?.linkedSaleUnits ?? const []
+            : const [],
         defaultSalesUnit: group.sourceProduct?.defaultSalesUnit,
         storageLocation: MedicalStorageLocation.forBatchSheet(
           isPharmacy: widget.isPharmacy,
@@ -1120,12 +1156,17 @@ class AddItemsBottomSheetState extends State<AddItemsBottomSheet> {
               (group.baseSalesPrice != null && group.baseSalesPrice! > 0)
                   ? group.baseSalesPrice!
                   : batch.sellingPrice;
-          final lineSellPrice = PackUnitConversion.sellPricePerBaseUnit(
-            baseSalesPrice: baseList,
-            packSalesPrice: pack.packSalesPrice,
-            sellingAsPack: sellingAsPack,
-            unitsPerPack: pack.unitsPerPack,
-          );
+          final linked = widget.offerLinkedUnits
+              ? group.sourceProduct?.linkedUnitFor(sellUnit)
+              : null;
+          final lineSellPrice = linked != null
+              ? linked.salePriceFrom(baseList) / linked.factorToStock
+              : PackUnitConversion.sellPricePerBaseUnit(
+                  baseSalesPrice: baseList,
+                  packSalesPrice: pack.packSalesPrice,
+                  sellingAsPack: sellingAsPack,
+                  unitsPerPack: pack.unitsPerPack,
+                );
           final billName = Product.formatBillName(
             batch.productName,
             size: group.fallbackProduct?.size,
@@ -1750,6 +1791,8 @@ class BatchSelectionSheet extends StatefulWidget {
   final double? baseSalesPrice;
   /// Nested levels between master and stock unit, biggest first.
   final List<UnitLevel> midUnitLevels;
+  /// Second sale units of a loose product (Feet for cable kept in Meter).
+  final List<ProductUomConversion> linkedUnits;
   final String? defaultSalesUnit;
   /// Medical: product-level compartment / rack (shown when non-empty).
   final String? storageLocation;
@@ -1772,6 +1815,7 @@ class BatchSelectionSheet extends StatefulWidget {
     this.packSalesPrice,
     this.baseSalesPrice,
     this.midUnitLevels = const [],
+    this.linkedUnits = const [],
     this.defaultSalesUnit,
     this.storageLocation,
   });
@@ -1847,6 +1891,13 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
         packSalesPrice: widget.packSalesPrice,
       );
 
+  ProductUomConversion? get _linked {
+    for (final c in widget.linkedUnits) {
+      if (c.unit == _selectedSellUnit) return c;
+    }
+    return null;
+  }
+
   bool get _sellingAsPack => PackUnitConversion.isSellingAsPack(
         sellUnit: _selectedSellUnit,
         baseUnit: widget.unit,
@@ -1861,6 +1912,8 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
   }
 
   double _lineSellPrice(PurchaseBatchEntity batch) {
+    final linked = _linked;
+    if (linked != null) return _displaySellPrice(batch) / linked.factorToStock;
     return PackUnitConversion.sellPricePerBaseUnit(
       baseSalesPrice: _baseListPrice(batch),
       packSalesPrice: _pack.packSalesPrice,
@@ -1870,6 +1923,8 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
   }
 
   double _displaySellPrice(PurchaseBatchEntity batch) {
+    final linked = _linked;
+    if (linked != null) return linked.salePriceFrom(_baseListPrice(batch));
     return PackUnitConversion.displaySellPrice(
       baseSalesPrice: _baseListPrice(batch),
       packSalesPrice: _pack.packSalesPrice,
@@ -1914,6 +1969,8 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
       baseUnit: widget.unit,
       packUnit: _pack.packUnit,
       unitsPerPack: _pack.unitsPerPack,
+      innerUnit: _linked?.unit,
+      baseQtyPerInner: _linked?.factorToStock,
     );
   }
 
@@ -1932,6 +1989,8 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
       baseUnit: widget.unit,
       packUnit: _pack.packUnit,
       unitsPerPack: _pack.unitsPerPack,
+      innerUnit: _linked?.unit,
+      baseQtyPerInner: _linked?.factorToStock,
     );
   }
 
@@ -1941,7 +2000,11 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
     final existingQty = _getExistingQtyForBatch(batch);
     final maxAvailable = batch.quantityRemaining - existingQty;
     final maxInDisplayUnit = _getMaxStockInDisplayUnit(maxAvailable);
-    final qty = Qty.parseOrZero(_qtyController.text);
+    final qty = billQtyWithinShownLimit(
+      Qty.parseOrZero(_qtyController.text),
+      maxInDisplayUnit,
+      linked: _linked != null,
+    );
 
     setState(() {
       if (qty <= 0) {
@@ -1967,6 +2030,8 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
       baseUnit: widget.unit,
       packUnit: _pack.packUnit,
       unitsPerPack: _pack.unitsPerPack,
+      innerUnit: _linked?.unit,
+      baseQtyPerInner: _linked?.factorToStock,
     );
     final qtyController = TextEditingController(
       text: initialDisplay == initialDisplay.roundToDouble()
@@ -1987,12 +2052,18 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
               baseUnit: widget.unit,
               packUnit: _pack.packUnit,
               unitsPerPack: _pack.unitsPerPack,
+              innerUnit: _linked?.unit,
+              baseQtyPerInner: _linked?.factorToStock,
             );
           }
 
           void validateQty() {
-            final qty = double.tryParse(qtyController.text) ?? 0;
             final maxDisplay = maxInDisplayUnit();
+            final qty = billQtyWithinShownLimit(
+              double.tryParse(qtyController.text) ?? 0,
+              maxDisplay,
+              linked: _linked != null,
+            );
             setDialogState(() {
               if (qty < 0) {
                 errorText = widget.localizations.pleaseEnterValidNumber;
@@ -2230,14 +2301,19 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
               ElevatedButton(
                 onPressed: errorText == null
                     ? () {
-                        final displayQty =
-                            double.tryParse(qtyController.text) ?? 0;
+                        final displayQty = billQtyWithinShownLimit(
+                          double.tryParse(qtyController.text) ?? 0,
+                          maxInDisplayUnit(),
+                          linked: _linked != null,
+                        );
                         final baseQty = PackUnitConversion.displayToBaseQty(
                           displayQty: displayQty,
                           sellUnit: localSellUnit,
                           baseUnit: widget.unit,
                           packUnit: _pack.packUnit,
                           unitsPerPack: _pack.unitsPerPack,
+                          innerUnit: _linked?.unit,
+                          baseQtyPerInner: _linked?.factorToStock,
                         );
                         if (baseQty <= 0.001) {
                           // Remove item
@@ -2370,6 +2446,7 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                 ),
               ),
             if (widget.supportsPackSell ||
+                widget.linkedUnits.isNotEmpty ||
                 (widget.supportsSubUnit && widget.subUnit != null))
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
@@ -2385,6 +2462,8 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
                         widget.unit ?? 'pcs',
                         widget.unit ?? 'pcs',
                       ),
+                      for (final linked in widget.linkedUnits)
+                        _unitChip(linked.unit, linked.unit),
                       for (final level in widget.midUnitLevels.reversed)
                         _unitChip(level.unit, level.unit),
                       if (widget.supportsPackSell)
@@ -2690,10 +2769,14 @@ class BatchSelectionSheetState extends State<BatchSelectionSheet> {
   }
 
   Widget _buildQuantityBar(PurchaseBatchEntity batch, double existingQty) {
-    final displayQty = Qty.parseOrZero(_qtyController.text);
     final maxAvailable = batch.quantityRemaining - existingQty;
     final maxDisplay = _getMaxStockInDisplayUnit(
       maxAvailable < 0 ? 0.0 : maxAvailable,
+    );
+    final displayQty = billQtyWithinShownLimit(
+      Qty.parseOrZero(_qtyController.text),
+      maxDisplay,
+      linked: _linked != null,
     );
     final baseQty = _toBaseQty(displayQty < 0 ? 0 : displayQty);
     final lineTotal = _lineSellPrice(batch) * baseQty;

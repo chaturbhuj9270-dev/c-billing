@@ -61,6 +61,7 @@ void main() {
     BillItem item, {
     double width = 820,
     bool allColumns = false,
+    List<String>? messages,
   }) async {
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
@@ -81,7 +82,7 @@ void main() {
                 showGst: allColumns,
                 showEmployeeToken: allColumns,
                 onClear: () {},
-                showSnackbar: (_, {isError = false, kind}) {},
+                showSnackbar: (text, {isError = false, kind}) => messages?.add(text),
                 onItemsChanged: (next) => setState(() {
                   items = next;
                   changes++;
@@ -160,6 +161,41 @@ void main() {
     await tester.pump();
     expect(changes, 0);
     expect(items.single.sellingPrice, 33.3333);
+  });
+
+  testWidgets('a line in Feet can be filled up to the limit it shows', (
+    tester,
+  ) async {
+    // 50 Meter in stock = 164.042 Feet, which is 50.0000016 Meter.
+    final messages = <String>[];
+    await show(
+      tester,
+      BillItem.create(
+        productId: _product.id,
+        productName: 'Cable',
+        sellingPrice: 15,
+        quantity: 0.3048,
+        unit: 'Meter',
+        sellUnit: 'Feet',
+        innerUnit: 'Feet',
+        baseQtyPerInner: 0.3048,
+      ),
+      messages: messages,
+    );
+    final qtyField = find.byType(TextField).first;
+    await tester.enterText(qtyField, '164.042');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(items.single.quantity, closeTo(50, 1e-9));
+    expect(messages, isEmpty);
+    // Less than one more Feet left: plus names the limit in Feet.
+    await tester.enterText(qtyField, '163.5');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.pump();
+    expect(items.single.quantity, closeTo(163.5 * 0.3048, 1e-9));
+    expect(messages.single, contains('164.042 Feet'));
   });
 
   testWidgets('all columns fit in the narrowest desktop bill', (tester) async {

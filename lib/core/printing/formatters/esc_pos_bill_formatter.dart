@@ -352,7 +352,7 @@ class EscPosBillFormatter {
       if (item.hasReturns) {
         b.addAll(
           _left(
-            'Returned: ${formatReceiptQty(item.returnedQuantity)}'
+            'Returned: ${formatReceiptQty(item.printedReturnedQuantity)}'
             ' (-${_fmt(item.returnedAmount)})',
             bold: true,
           ),

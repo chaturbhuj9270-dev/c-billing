@@ -290,6 +290,8 @@ class Bill {
         unit: item.unit,
         sellUnit: item.sellUnit,
         unitsPerPack: item.unitsPerPack,
+        innerUnit: item.innerUnit,
+        baseQtyPerInner: item.baseQtyPerInner,
         employeeToken: item.employeeToken,
         batchLocalId: item.batchLocalId,
         batchNumber: item.batchNumber,

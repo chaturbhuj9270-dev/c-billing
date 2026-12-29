@@ -1,4 +1,5 @@
 import 'package:c_billing/core/printing/bill_print_math.dart';
+import 'package:c_billing/core/utils/qty.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_extra_charge.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_item.dart';
 import 'package:c_billing/features/billing/domain/entities/bill_service_charge.dart';
@@ -18,6 +19,8 @@ class PrintBillItem {
   final String? sellUnit; // Unit used for sale (gm, ml, kg, ltr, Box…)
   /// Pack size when selling as container; used for display qty on print.
   final int unitsPerPack;
+  /// Base units in one [sellUnit] for a second sale unit (Feet = 0.3048 Meter).
+  final double? linkedUnitFactor;
   // Batch details (printed per PharmacyPrintColumns; null for old bills)
   final String? batchNumber;
   final DateTime? expiryDate;
@@ -43,6 +46,7 @@ class PrintBillItem {
     this.unit,
     this.sellUnit,
     this.unitsPerPack = 1,
+    this.linkedUnitFactor,
     this.batchNumber,
     this.expiryDate,
     this.mrp,
@@ -63,6 +67,7 @@ class PrintBillItem {
     unit: unit,
     sellUnit: sellUnit,
     unitsPerPack: unitsPerPack,
+    linkedUnitFactor: linkedUnitFactor,
     batchNumber: batchNumber,
     expiryDate: expiryDate,
     mrp: mrp,
@@ -101,6 +106,7 @@ class PrintBillItem {
     final base = unit?.trim().toLowerCase();
     if (sell == 'gm' && base == 'kg') return rate / 1000;
     if (sell == 'ml' && base == 'ltr') return rate / 1000;
+    if (linkedUnitFactor != null) return rate * linkedUnitFactor!;
     if (_sellingAsPackDisplay) return rate * unitsPerPack;
     return rate;
   }
@@ -111,9 +117,14 @@ class PrintBillItem {
     final base = unit?.trim().toLowerCase();
     if (sell == 'gm' && base == 'kg') return quantity * 1000;
     if (sell == 'ml' && base == 'ltr') return quantity * 1000;
+    if (linkedUnitFactor != null) return quantity / linkedUnitFactor!;
     if (_sellingAsPackDisplay) return quantity / unitsPerPack;
     return quantity;
   }
+
+  /// Returned quantity as printed; Feet lines count it in Feet.
+  double get printedReturnedQuantity =>
+      returnedQuantity / (linkedUnitFactor ?? 1);
 
   /// [displayQuantity] without the unit, for receipts that print the unit on
   /// its own line.
@@ -158,7 +169,9 @@ class PrintBillItem {
       return '${mlQty == mlQty.roundToDouble() ? mlQty.toInt() : mlQty.toStringAsFixed(1)} ml';
     }
     final String qtyText;
-    if (sell != null &&
+    if (linkedUnitFactor != null) {
+      qtyText = Qty.formatDisplay(quantity / linkedUnitFactor!);
+    } else if (sell != null &&
         base != null &&
         sell != base &&
         sell != 'gm' &&
@@ -224,6 +237,7 @@ class PrintBillItem {
       unit: billItem.unit as String?,
       sellUnit: billItem.sellUnit as String?,
       unitsPerPack: _readUnitsPerPack(billItem),
+      linkedUnitFactor: billItem is BillItem ? billItem.linkedUnitFactor : null,
       productId: productId,
     );
   }
@@ -250,6 +264,7 @@ class PrintBillItem {
       'unit': unit,
       'sellUnit': sellUnit,
       'unitsPerPack': unitsPerPack,
+      if (linkedUnitFactor != null) 'linkedUnitFactor': linkedUnitFactor,
       if (batchNumber != null) 'batchNumber': batchNumber,
       if (expiryDate != null)
         'expiryDate': BillItem.formatExpiryDate(expiryDate),

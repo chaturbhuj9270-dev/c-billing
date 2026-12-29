@@ -9,6 +9,7 @@ import '../../../../core/services/language_service.dart';
 import '../../../../core/services/live_refresh_mixin.dart';
 import '../../../../core/services/live_sync_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/ui/desktop_canvas.dart';
 import '../../../../core/ui/glassy_toast.dart';
 import '../../../../core/utils/money_paise.dart';
 import '../../data/services/gst_data_loader.dart';
@@ -19,6 +20,7 @@ import '../../domain/gst_models.dart';
 import '../../domain/gst_tally_models.dart';
 import '../gst_export_actions.dart';
 import 'gst_fix_issues_page.dart';
+import '../widgets/gst_desktop_home.dart';
 import 'gst_tax_details_page.dart';
 
 /// My GST home — shop-owner friendly summary with CA export & fix checklist.
@@ -239,6 +241,13 @@ class _GstModulePageState extends State<GstModulePage>
         ? null
         : GstHomeFigures.resolve(report, _tallyReport);
 
+    if (widget.isEmbedded && DesktopCanvas.wide(context)) {
+      return Scaffold(
+        backgroundColor: Colors.transparent,
+        body: _desktopBody(report, figures, loc),
+      );
+    }
+
     // Period pills stay mounted while loading so Month / 3 months / Full year
     // remain tappable; export is gated by [_canExport] so a stale month report
     // cannot be shared after the top filter changes.
@@ -356,6 +365,77 @@ class _GstModulePageState extends State<GstModulePage>
           Expanded(child: body),
         ],
       ),
+    );
+  }
+
+  /// Web and desktop: full-width page under the shell's heading.
+  Widget _desktopBody(
+    GstSummaryReport? report,
+    GstHomeFigures? figures,
+    AppLocalizations loc,
+  ) {
+    final export = _canExport ? report : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 2, 24, 14),
+          child: GstDesktopToolbar(
+            period: _period,
+            loc: loc,
+            busy: _exporting || _loading,
+            onPeriod: _selectPreset,
+            onTaxDetails: _loading || report == null
+                ? null
+                : () => _openTaxDetails(report),
+            onMoreFormats: export == null
+                ? null
+                : () => _exportWithNilGuard(report: export, openSheet: true),
+            onExport: export == null
+                ? null
+                : () => _exportWithNilGuard(report: export, openSheet: false),
+          ),
+        ),
+        Expanded(
+          child: _loading
+              ? Center(
+                  child: CircularProgressIndicator(
+                    color: AppColors.actionBright(context),
+                  ),
+                )
+              : report == null
+              ? Center(
+                  child: Text(
+                    loc.gstNoRecordsInPeriod,
+                    style: TextStyle(color: AppColors.secondaryText(context)),
+                  ),
+                )
+              : RefreshIndicator(
+                  color: AppColors.actionBright(context),
+                  onRefresh: _onRefresh,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
+                    children: [
+                      GstDesktopHome(
+                        report: report,
+                        tally: _tallyReport,
+                        figures: figures!,
+                        salesFigures: _tallyReport == null
+                            ? figures
+                            : GstHomeFigures.fromTally(_tallyReport!),
+                        hasActivity: _periodHasActivity,
+                        explanation: _explain(figures, loc),
+                        loc: loc,
+                        money: _rs,
+                        onFix: () => _openFix(report),
+                        onBillsWithoutGst: () =>
+                            _openTaxDetails(report, showWithoutGst: true),
+                      ),
+                    ],
+                  ),
+                ),
+        ),
+      ],
     );
   }
 
@@ -582,35 +662,30 @@ class _GstModulePageState extends State<GstModulePage>
     );
   }
 
+  String _explain(GstHomeFigures figures, AppLocalizations loc) {
+    // Without GST bills "nothing to pay" is not a safe promise.
+    if (figures.nonGstSalesCount > 0 && figures.gstSalesCount == 0) {
+      return loc.gstExplainNoGstBills;
+    }
+    final collected = _rs(figures.gstCollected);
+    if (figures.hasCashPayable) {
+      return loc.gstExplainPayCash
+          .replaceAll('{collected}', collected)
+          .replaceAll('{used}', _rs(figures.itcUsed))
+          .replaceAll('{pay}', _rs(figures.cashPayable));
+    }
+    return (figures.carryForward > 0.005
+            ? loc.gstExplainOweNothing
+            : loc.gstExplainCovered)
+        .replaceAll('{paid}', _rs(figures.itcAvailable))
+        .replaceAll('{collected}', collected);
+  }
+
   Widget _heroCard(GstHomeFigures figures, AppLocalizations loc) {
     final hasPayable = figures.hasCashPayable;
     final pay = hasPayable ? figures.cashPayable : 0.0;
     final credit = figures.carryForward;
-    final collected = figures.gstCollected;
-    final paid = figures.itcAvailable;
-    final used = figures.itcUsed;
-
-    // Without GST bills "nothing to pay" is not a safe promise.
-    final onlyWithoutGst =
-        figures.nonGstSalesCount > 0 && figures.gstSalesCount == 0;
-
-    String explain;
-    if (onlyWithoutGst) {
-      explain = loc.gstExplainNoGstBills;
-    } else if (!hasPayable && credit > 0.005) {
-      explain = loc.gstExplainOweNothing
-          .replaceAll('{paid}', _rs(paid))
-          .replaceAll('{collected}', _rs(collected));
-    } else if (!hasPayable) {
-      explain = loc.gstExplainCovered
-          .replaceAll('{collected}', _rs(collected))
-          .replaceAll('{paid}', _rs(paid));
-    } else {
-      explain = loc.gstExplainPayCash
-          .replaceAll('{collected}', _rs(collected))
-          .replaceAll('{used}', _rs(used))
-          .replaceAll('{pay}', _rs(pay));
-    }
+    final explain = _explain(figures, loc);
 
     return Container(
       padding: const EdgeInsets.all(18),

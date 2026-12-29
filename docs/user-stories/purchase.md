@@ -1,6 +1,6 @@
 # Purchase (PURC)
 
-Coverage: partial. Only the purchase report download and nested units (creating them in Purchase Settings, buying in them, and what a purchase changes on the product) are described here. The purchase list, filters, the rest of adding and editing purchases, batches, stock ledger, invoice scanner and the other settings are not written yet.
+Coverage: partial. Only the purchase report download and nested units (creating them in Purchase Settings, buying in them, and what a purchase changes on the product), buying in one unit and selling in another, and keeping the exact price when a purchase is edited are described here. The purchase list, filters, the rest of adding and editing purchases, batches, stock ledger, invoice scanner and the other settings are not written yet.
 
 ### US-PURC-001: Download the purchase report
 Status: Implemented
@@ -180,3 +180,82 @@ Business rules:
 Source: `lib/features/product/offline/controllers/product_offline_controller.dart` (`ProductOfflineController.updateProduct`), `lib/core/services/unit_chain.dart` (`UnitChain.mergeAfterPurchase`), `lib/features/inventory_management/presentation/pages/purchase_page.dart` (`_PurchasePageState._processPurchase`), `lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart` (`PurchaseCartSessionPage`), `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`EnhancedPurchaseScreen`)
 
 Inventory IDs: INV-PURC-019, INV-PURC-020
+
+### US-PURC-008: Buy in one unit and sell in another
+Status: Implemented
+
+As a shop owner or employee with purchase access, I want to enter what I bought and what I can sell from it, so that cable bought in Kg can be sold in Meter and I still owe the supplier the right amount.
+
+Acceptance criteria:
+- Success (setting): Given Purchase Settings, when I switch on "Buy In One Unit, Sell In Another", then Add Purchase shows "Purchase Unit" and "Sold Unit".
+- Success: Given Purchase Unit Kg and Sold Unit Meter, when I enter 1.5 Kg bought, 100 Meter to sell and 700 per Kg, then "Purchase price / Meter (auto)" is 10.50 and the total is 1050.00.
+- Success (saved): Given this purchase and a sale price of 15 per Meter, when I save it, then 100 Meter are added to stock at a cost of 10.50, and the supplier is owed 1050, plus GST if it comes on top.
+- Success (next purchase): Given I bought the product this way before, when I choose it again, then both units, the last price and the size are known. When I enter 3 Kg, then 200 Meter is filled in, and I can change it.
+- Success (box): Given Sold Unit Box and 10 Pcs in one Box, when I buy 2 Kg that make 4 Box, then 40 Pcs are added to stock. Box and Pcs each have their own sale price.
+- Success (cart): Given the purchase cart, when I add such a line, then it shows the quantity and unit I bought and the exact total. Stock changes only when the cart is saved.
+- Validation: Given a quantity bought or to sell that is empty or 0, or no purchase price, when I save, then a message asks for a valid quantity or purchase price.
+- Validation: Given a sale price that is not above the exact cost, when I save, then "Sale price must be greater than purchase price" is shown and nothing is saved. With a cost of 3.3333, a price of 3.33 is refused.
+- Validation (old stock): Given the product still has stock in another unit, when I choose a new stock unit, then a warning says how much is left, and to sell it first or add a new product. The purchase cannot be saved.
+- Validation (cart): Given the cart has the product in one stock unit, when I add it in another one, then the same warning is shown and the line is not added.
+- Errors: None in code for the units.
+- Empty states: Given Purchase Unit and Sold Unit are the same, then there is one quantity and one purchase price, as before. Given the size between the units is not known, then the quantity to sell is empty.
+- Permissions: Same as adding a purchase. None in code for the setting.
+
+Business rules:
+- The setting is off at first and is saved on the device only. When it is off, Add Purchase is as before.
+- Cost of one sold unit = quantity bought x purchase price / quantity to sell. The exact value is saved; the screen shows 2 decimals.
+- The supplier total is always quantity bought x purchase price, with GST worked out on that amount. With "Including GST" the cost of the stock is without GST.
+- Stock, batches and cost are in the sold unit, or in the pieces inside it when a box or other pack is sold.
+- The size is taken from the last purchase of the product. Otherwise fixed sizes are used for length (Meter, Feet, Inches, Cm, Mm, Yard), weight (Kg, Grams, Mg) and volume (Ltr, Ml), for example 1 Feet = 0.3048 Meter.
+- A quantity to sell that I typed is not changed when I change the quantity bought.
+- The note of the purchase says what was bought, for example "Bought 1.5 Kg @ ₹700.00/Kg = 100 Meter (cost ₹10.50/Meter)". This note is always in English.
+- When the stock unit of a product without stock changes, its old pack settings and sizes are removed and its sale price becomes the new one.
+
+Source: `lib/features/inventory_management/presentation/pages/purchase_page.dart` (`_PurchasePageState._buildSplitUnitFields`, `_setBoughtUnit`, `_onSoldUnitSelected`, `_syncSplitUnits`, `_splitCost`, `_splitTax`, `_loadSavedSplitUnits`, `_soldUnitMismatch`, `_processPurchase`), `lib/features/inventory_management/presentation/pages/purchase_settings_page.dart`, `lib/core/services/purchase_settings_service.dart` (`PurchaseSettingsService.setDifferentSaleUnit`), `lib/core/services/purchase_unit_link.dart` (`PurchaseUnitLink.applyTo`, `knownFactor`), `lib/features/inventory_management/presentation/pages/purchase_cart_session_page.dart` (`PurchaseCartSessionPage`), `lib/features/product/offline/controllers/product_offline_controller.dart` (`ProductOfflineController.updateProduct`)
+
+Inventory IDs: INV-PURC-027, INV-PURC-028, INV-PURC-029, INV-PURC-030, INV-PURC-031, INV-PURC-032
+
+### US-PURC-009: Set a second unit a product is sold in
+Status: Implemented
+
+As a shop owner or employee with purchase access, I want to say that cable kept in Meter is also sold in Feet, so that billing can offer both.
+
+Acceptance criteria:
+- Success: Given the setting of US-PURC-008 is on and the sold unit is Meter, when I choose Feet under "Also Sell In", then "Feet In 1 Meter" is filled in with 3.28084 and I can change it.
+- Success (price): Given a sale price for Feet, when I save, then Feet is sold at that price (US-BILL-044).
+- Success (next purchase): Given the product has a second unit, when I buy it again, then the unit, its size and its own price are filled in.
+- Success (remove): Given a second unit, when I choose "None" and save, then billing no longer offers it.
+- Validation: Given the size is empty or 0, when I save, then "Enter How Many Feet Are In 1 Meter" is shown.
+- Validation: Given a price for Feet that is not above the cost of one Feet, when I save, then "Sale price must be greater than purchase price" is shown and nothing is saved.
+- Errors: None in code.
+- Empty states: Given the price is left empty, when I save, then Feet is sold at the Meter price for its size. That price is shown as a hint. Given units without a fixed size between them, then the size is empty.
+- Permissions: Same as adding a purchase.
+
+Business rules:
+- A product has one second unit here. It is offered only when the product is bought and sold loose, not as a pack.
+- Pack units, such as Box, cannot be chosen as the second unit.
+- The second unit is saved on the product, so billing also offers it on a device where the setting is off.
+
+Source: `lib/features/inventory_management/presentation/pages/purchase_page.dart` (`_PurchasePageState._buildExtraSaleUnitFields`, `_setExtraSaleUnit`, `_extraFactorToStock`, `_purchaseUnitLink`), `lib/core/services/purchase_unit_link.dart` (`PurchaseUnitLink`), `lib/core/services/unit_catalog_service.dart` (`ProductUomConversion.salePriceFrom`, `isSaleUnit`)
+
+Inventory IDs: INV-PURC-033, INV-PURC-034
+
+### US-PURC-010: Keep the exact price when a purchase is edited
+Status: Implemented
+
+As a shop owner or employee with purchase access, I want a price I do not touch to stay as it is, so that editing something else does not change the cost.
+
+Acceptance criteria:
+- Success: Given a purchase with a cost of 3.3333 per unit, when I change something else and save, then the cost stays 3.3333, although the field shows 3.33.
+- Success (pack): Given a purchase made in a pack, when I do not touch the pack price, then it keeps its exact value too.
+- Validation: None in code for this rule.
+- Errors: None in code.
+- Empty states: None in code.
+- Permissions: Same as editing a purchase.
+
+Business rules:
+- A price counts as changed only when the text in the field is different from the text that was first shown.
+
+Source: `lib/features/inventory_management/presentation/pages/enhanced_purchase_screen.dart` (`_EnhancedPurchaseScreenState`)
+
+Inventory IDs: INV-PURC-035

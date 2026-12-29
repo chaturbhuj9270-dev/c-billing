@@ -4,6 +4,8 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/database/import_index.dart';
 import '../../../../core/database/local_store.dart';
 import '../../../../core/services/local_database.dart';
+import '../../../../core/services/purchase_settings_service.dart';
+import '../../../../core/services/purchase_unit_link.dart';
 import '../../../../core/services/unit_catalog_service.dart' show ProductUomConversion;
 import '../../../../core/services/unit_chain.dart';
 import '../../../../core/utils/list_ordering.dart';
@@ -343,6 +345,9 @@ class ProductOfflineController extends ChangeNotifier {
     List<ProductUomConversion>? unitLevels,
     /// Sale prices of the saved nested levels (edit purchase), by unit name.
     Map<String, double?> levelSalesPrices = const {},
+    /// Bought in one unit, sold in another: remembers both units. With a new
+    /// [unit] on a product that has no stock, its old pack settings go away.
+    PurchaseUnitLink? purchaseLink,
     /// When true, assign [storageLocation] even if null (clears compartment).
     bool updateStorageLocation = false,
     bool clearUnit = false,
@@ -448,6 +453,31 @@ class ProductOfflineController extends ChangeNotifier {
       updated.defaultPurchaseUnit = defaultPurchaseUnit;
       updated.defaultSalesUnit = defaultSalesUnit;
       updated.uomConversionsJson = uomConversionsJson;
+    }
+    if (purchaseLink != null) {
+      final newStockUnit = !updateVariantFields &&
+          (existing.unit ?? '').trim().isNotEmpty &&
+          !PurchaseSettingsService.unitNamesMatch(
+            existing.unit!,
+            updated.unit ?? '',
+          );
+      final linked = purchaseLink.applyTo(
+        oldStockUnit: existing.unit,
+        stockUnit: updated.unit ?? '',
+        defaultPurchaseUnit: updated.defaultPurchaseUnit,
+        uomConversionsJson: newStockUnit ? null : updated.uomConversionsJson,
+      );
+      if (newStockUnit) {
+        updated.packUnit = null;
+        updated.unitsPerPack = 1;
+        updated.packSalesPrice = null;
+        updated.innerUnit = null;
+        updated.innerUnitsPerPack = null;
+        updated.baseQtyPerInner = null;
+        updated.defaultSalesUnit = null;
+      }
+      updated.defaultPurchaseUnit = linked.defaultPurchaseUnit;
+      updated.uomConversionsJson = linked.uomConversionsJson;
     }
     // Compartment is opt-in: product edit / pack updates must not wipe a
     // medical storageLocation unless the caller asked to update it.

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/common_widgets/app_pill_button.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
+import 'package:c_billing/core/services/purchase_settings_service.dart';
 import 'package:c_billing/core/localization/app_localizations.dart';
 import 'package:c_billing/core/services/dashboard_refresh_service.dart';
 import 'package:c_billing/core/services/inventory_integration_service.dart';
@@ -91,6 +92,23 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
       ),
     );
     if (line == null || !mounted) return;
+    // One product's stock can only be counted in one unit.
+    for (final other in _lines) {
+      if (other.productId == line.productId &&
+          (line.purchaseLink != null || other.purchaseLink != null) &&
+          !PurchaseSettingsService.unitNamesMatch(other.unit, line.unit)) {
+        GlassyToast.show(
+          context,
+          _l.soldUnitStockMismatch(
+            Qty.formatDisplay(other.quantity),
+            other.unit,
+            line.unit,
+          ),
+          kind: GlassyToastKind.warning,
+        );
+        return;
+      }
+    }
     setState(() => _lines.add(line));
   }
 
@@ -283,6 +301,7 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
           customFieldsJson: line.customFieldsJson,
           unitLevels: line.unitLevels,
           defaultSalesUnit: line.defaultSalesUnit,
+          purchaseLink: line.purchaseLink,
           updateVariantFields: true,
           packFieldsOnly: true,
           updateStorageLocation: true,
@@ -290,6 +309,16 @@ class _PurchaseCartSessionPageState extends State<PurchaseCartSessionPage> {
       } else {
         await ProductOfflineController.instance.updateProduct(
           id: existing.id,
+          unit: line.purchaseLink == null ? null : line.unit,
+          salesPrice:
+              line.purchaseLink != null &&
+                  !PurchaseSettingsService.unitNamesMatch(
+                    existing.unit ?? '',
+                    line.unit,
+                  )
+              ? line.salesPrice
+              : null,
+          purchaseLink: line.purchaseLink,
           customFieldsJson: line.customFieldsJson,
           storageLocation: line.storageLocation,
           updateStorageLocation: true,

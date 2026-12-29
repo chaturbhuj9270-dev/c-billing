@@ -361,6 +361,10 @@ class InventoryIntegrationService {
                 unit: item.unit,
                 sellUnit: item.sellUnit,
                 unitsPerPack: item.unitsPerPack,
+                innerUnit: item.linkedUnitFactor == null
+                    ? null
+                    : item.innerUnit,
+                baseQtyPerInner: item.linkedUnitFactor,
                 employeeToken: item.employeeToken,
                 batchLocalId: item.batchLocalId,
                 batchNumber: item.batchNumber,

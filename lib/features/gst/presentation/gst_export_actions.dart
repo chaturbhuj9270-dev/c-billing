@@ -8,12 +8,15 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 
+import '../../../common_widgets/app_form_sheet.dart';
 import '../../../common_widgets/file_preview_page.dart';
+import '../../../common_widgets/glass_bottom_sheet.dart';
 import '../../../common_widgets/report_generation_progress.dart';
 import '../../../common_widgets/web_pdf_view.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/services/language_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/ui/desktop_canvas.dart';
 import '../../../core/ui/glassy_toast.dart';
 import '../data/services/gst_export_service.dart';
 import '../domain/gst_models.dart';
@@ -37,6 +40,120 @@ class GstExportActions {
   }) {
     final isDark = AppColors.isDark(context);
     final loc = AppLocalizations(LanguageService.instance.currentLanguage);
+    final period = '${report.period.label}  •  FP ${report.period.fp}';
+    List<Widget> tiles(BuildContext ctx) => [
+      _tile(
+        ctx,
+        icon: Icons.picture_as_pdf_rounded,
+        color: isDark ? AppTheme.toneRose : Colors.red.shade600,
+        title: loc.gstExportPdfTitle,
+        subtitle: loc.gstExportPdfSubtitle.replaceAll(
+          '{period}',
+          report.period.label,
+        ),
+        onTap: () {
+          Navigator.pop(ctx);
+          export(
+            context,
+            report,
+            GstExportFormat.pdf,
+            onExportingChanged,
+            tallyReport: tallyReport,
+          );
+        },
+      ),
+      _tile(
+        ctx,
+        icon: Icons.table_chart_rounded,
+        color: isDark
+            ? AppTheme.darkActionBright
+            : AppTheme.greenPrimary,
+        title: loc.gstExportExcelTitle,
+        subtitle: loc.gstExportExcelSubtitle,
+        onTap: () {
+          Navigator.pop(ctx);
+          export(
+            context,
+            report,
+            GstExportFormat.excelCsv,
+            onExportingChanged,
+            tallyReport: tallyReport,
+          );
+        },
+      ),
+      _tile(
+        ctx,
+        icon: Icons.code_rounded,
+        color: isDark ? AppTheme.toneBlue : Colors.indigo.shade600,
+        title: loc.gstExportTallyXmlTitle,
+        subtitle: loc.gstExportTallyXmlSubtitle,
+        onTap: () {
+          Navigator.pop(ctx);
+          export(
+            context,
+            report,
+            GstExportFormat.tallyXml,
+            onExportingChanged,
+          );
+        },
+      ),
+      _tile(
+        ctx,
+        icon: Icons.grid_on_rounded,
+        color: isDark ? AppTheme.toneCyan : Colors.teal.shade700,
+        title: loc.gstExportTallyCsvTitle,
+        subtitle: loc.gstExportTallyCsvSubtitle,
+        onTap: () {
+          Navigator.pop(ctx);
+          export(
+            context,
+            report,
+            GstExportFormat.tallyCsv,
+            onExportingChanged,
+          );
+        },
+      ),
+      _tile(
+        ctx,
+        icon: Icons.data_object_rounded,
+        color: isDark ? AppTheme.toneAmber : Colors.deepOrange.shade600,
+        title: loc.gstExportJsonTitle,
+        subtitle: loc.gstExportJsonSubtitle,
+        onTap: () {
+          Navigator.pop(ctx);
+          export(
+            context,
+            report,
+            GstExportFormat.gstr1Json,
+            onExportingChanged,
+          );
+        },
+      ),
+    ];
+
+    if (DesktopCanvas.isDesktopPlatform) {
+      return showAppBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        builder: (ctx) => Column(
+          children: [
+            AppFormSheetHeader(
+              icon: Icons.ios_share_rounded,
+              title: loc.gstExportReport,
+              subtitle: period,
+              onClose: () => Navigator.pop(ctx),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 22),
+                children: tiles(ctx),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -72,100 +189,14 @@ class GstExportActions {
               ),
               const SizedBox(height: 2),
               Text(
-                '${report.period.label}  •  FP ${report.period.fp}',
+                period,
                 style: TextStyle(
                   fontSize: 12,
                   color: AppColors.secondaryText(ctx),
                 ),
               ),
               const SizedBox(height: 14),
-              _tile(
-                ctx,
-                icon: Icons.picture_as_pdf_rounded,
-                color: isDark ? AppTheme.toneRose : Colors.red.shade600,
-                title: loc.gstExportPdfTitle,
-                subtitle: loc.gstExportPdfSubtitle.replaceAll(
-                  '{period}',
-                  report.period.label,
-                ),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  export(
-                    context,
-                    report,
-                    GstExportFormat.pdf,
-                    onExportingChanged,
-                    tallyReport: tallyReport,
-                  );
-                },
-              ),
-              _tile(
-                ctx,
-                icon: Icons.table_chart_rounded,
-                color: isDark
-                    ? AppTheme.darkActionBright
-                    : AppTheme.greenPrimary,
-                title: loc.gstExportExcelTitle,
-                subtitle: loc.gstExportExcelSubtitle,
-                onTap: () {
-                  Navigator.pop(ctx);
-                  export(
-                    context,
-                    report,
-                    GstExportFormat.excelCsv,
-                    onExportingChanged,
-                    tallyReport: tallyReport,
-                  );
-                },
-              ),
-              _tile(
-                ctx,
-                icon: Icons.code_rounded,
-                color: isDark ? AppTheme.toneBlue : Colors.indigo.shade600,
-                title: loc.gstExportTallyXmlTitle,
-                subtitle: loc.gstExportTallyXmlSubtitle,
-                onTap: () {
-                  Navigator.pop(ctx);
-                  export(
-                    context,
-                    report,
-                    GstExportFormat.tallyXml,
-                    onExportingChanged,
-                  );
-                },
-              ),
-              _tile(
-                ctx,
-                icon: Icons.grid_on_rounded,
-                color: isDark ? AppTheme.toneCyan : Colors.teal.shade700,
-                title: loc.gstExportTallyCsvTitle,
-                subtitle: loc.gstExportTallyCsvSubtitle,
-                onTap: () {
-                  Navigator.pop(ctx);
-                  export(
-                    context,
-                    report,
-                    GstExportFormat.tallyCsv,
-                    onExportingChanged,
-                  );
-                },
-              ),
-              _tile(
-                ctx,
-                icon: Icons.data_object_rounded,
-                color: isDark ? AppTheme.toneAmber : Colors.deepOrange.shade600,
-                title: loc.gstExportJsonTitle,
-                subtitle: loc.gstExportJsonSubtitle,
-                onTap: () {
-                  Navigator.pop(ctx);
-                  export(
-                    context,
-                    report,
-                    GstExportFormat.gstr1Json,
-                    onExportingChanged,
-                  );
-                },
-              ),
+              ...tiles(ctx),
             ],
           ),
         ),

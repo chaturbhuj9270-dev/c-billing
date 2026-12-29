@@ -15,6 +15,7 @@ import '../../domain/entities/bill.dart';
 import '../../domain/entities/bill_item.dart';
 import '../../domain/utils/bill_report_custom_fields.dart';
 import '../../domain/utils/bill_report_table_columns.dart';
+import 'package:c_billing/core/utils/qty.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 
 // Fast PDF generator for Bill Reports. Generates reports with columns based on user's Bill Report Settings.
@@ -465,6 +466,8 @@ class BillReportPdfGenerator {
           final m = item.quantity * 1000;
           return m == m.roundToDouble() ? '${m.toInt()}' : m.toStringAsFixed(1);
         }
+        final linked = item.linkedUnitFactor;
+        if (linked != null) return Qty.formatDisplay(item.quantity / linked);
         if (sell != null &&
             base != null &&
             sell.isNotEmpty &&
@@ -484,6 +487,10 @@ class BillReportPdfGenerator {
         return item.displayUnit.isNotEmpty ? item.displayUnit : '-';
       case 'rate':
         // Rate in sell unit when selling packs (pack list price).
+        final linkedRate = item.linkedUnitFactor;
+        if (linkedRate != null) {
+          return (item.sellingPrice * linkedRate).toStringAsFixed(2);
+        }
         if (item.displayUnit.isNotEmpty &&
             item.unit != null &&
             item.displayUnit.toLowerCase() != item.unit!.toLowerCase() &&

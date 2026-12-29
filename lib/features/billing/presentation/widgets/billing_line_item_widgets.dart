@@ -76,15 +76,28 @@ String billStockLimitMessage({
   required AppLocalizations localizations,
   required String productName,
   required double available,
+  BillItem? line,
 }) {
   if (available <= 0) {
     return '${localizations.outOfStockAlert} $productName';
+  }
+  // A line in a second sale unit (Feet) shows its limit in that unit.
+  final linked = line?.linkedUnitFactor;
+  if (linked != null) {
+    return '$productName — ${localizations.maxStock}: '
+        '${Qty.formatDisplay(available / linked)} ${line!.sellUnit}';
   }
   final avail = available == available.roundToDouble()
       ? available.toInt().toString()
       : Qty.formatDisplay(available);
   return '$productName — ${localizations.maxStock}: $avail';
 }
+
+/// Limits are shown with 3 decimals, so the shown limit of a second sale unit
+/// (328.084 Feet of 100 Meter) can be a hair over the stock. Typing it means
+/// "everything that is left".
+double billQtyWithinShownLimit(double qty, double max, {required bool linked}) =>
+    linked && qty > max && qty - max <= 0.0005 ? max : qty;
 
 bool billItemSellingAsPack(BillItem item) {
   final pack = item.unitsPerPack < 1 ? 1 : item.unitsPerPack;
@@ -104,21 +117,31 @@ bool billItemInSubUnit(BillItem item) =>
     (item.sellUnit == 'gm' || item.sellUnit == 'ml') &&
     item.sellUnit != item.unit?.trim().toLowerCase();
 
+/// Base units in one [BillItem.sellUnit]: 10 for a Strip of 10, 0.3048 for Feet
+/// of a product kept in Meter, 1 for the base unit.
+double billItemUnitFactor(BillItem item) =>
+    item.linkedUnitFactor ??
+    (billItemSellingAsPack(item) ? item.unitsPerPack.toDouble() : 1.0);
+
 /// UI price for the line's sell unit (pack list price when selling Strip/Bag/Box).
-double displayUnitSellPrice(BillItem item) {
-  if (billItemSellingAsPack(item)) {
-    return PackUnitConversion.toPackUnitPrice(
-      item.sellingPrice,
-      item.unitsPerPack,
-    );
-  }
-  return item.sellingPrice;
-}
+double displayUnitSellPrice(BillItem item) =>
+    item.sellingPrice * billItemUnitFactor(item);
+
+/// Price typed for one sell unit → price per base unit kept on the line.
+double baseUnitSellPrice(BillItem item, double perSellUnit) =>
+    perSellUnit / billItemUnitFactor(item);
 
 /// Saved product price of one [BillItem.sellUnit] (Reset in the price window).
 /// Every unit of a nested product has its own price, so a Pack line goes back
 /// to the Pack price, never to the Box price.
 double catalogUnitSellPrice(BillItem item, Product product) {
+  final linked = item.linkedUnitFactor;
+  if (linked != null) {
+    final own = product.linkedUnitFor(item.sellUnit);
+    return own == null
+        ? product.salesPrice * linked
+        : own.salePriceFrom(product.salesPrice);
+  }
   if (!billItemSellingAsPack(item)) return product.salesPrice;
   final own = product.salePackFor(item.sellUnit).packSalesPrice;
   if (own != null && own > 0) return own;
@@ -993,6 +1016,8 @@ class _InlineBillQuantityFieldState extends State<InlineBillQuantityField> {
       baseUnit: item.unit,
       packUnit: packUnit,
       unitsPerPack: item.unitsPerPack,
+      innerUnit: item.innerUnit,
+      baseQtyPerInner: item.baseQtyPerInner,
     );
   }
 
@@ -1005,6 +1030,8 @@ class _InlineBillQuantityFieldState extends State<InlineBillQuantityField> {
       baseUnit: item.unit,
       packUnit: packUnit,
       unitsPerPack: item.unitsPerPack,
+      innerUnit: item.innerUnit,
+      baseQtyPerInner: item.baseQtyPerInner,
     );
   }
 
