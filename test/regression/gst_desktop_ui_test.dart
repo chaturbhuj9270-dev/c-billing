@@ -221,6 +221,18 @@ void main() {
     expect(find.text('₹1,200'), findsOneWidget);
     expect(find.text('₹15,360'), findsOneWidget);
     expect(find.text('₹5,900'), findsOneWidget);
+    // The card has the theme color, like the menu bar and the buttons.
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Container &&
+            w.decoration is BoxDecoration &&
+            (w.decoration! as BoxDecoration).color ==
+                (_dark ? AppTheme.darkSurface : BrandAccent.green.primary) &&
+            w.padding == const EdgeInsets.all(22),
+      ),
+      findsOneWidget,
+    );
     await save(tester, 'home_pay');
   });
 

@@ -1060,8 +1060,9 @@ Business rules:
 - Extra charges and the GST choice, if switched on, are below the items. Hold bill, if switched on, is above "Print bill".
 - In a narrower window, and when products are replaced (US-BILL-036), the phone layout is used.
 - The amounts are calculated as in the phone layout.
+- In light mode the Total card has the colour chosen in the Theme drawer (US-CORE-003), with white text. In dark mode it is dark.
 
-Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._desktopBill`, `_buildDesktopBill`, `_desktopItemsCard`, `_desktopDetailsCard`, `_buildDesktopSummaryCard`, `_desktopAmountLines`, `_buildDesktopEmptyBill`), `lib/features/billing/presentation/widgets/bill_items_desktop_table.dart` (`billItemsPieceCount`), `lib/core/ui/desktop_canvas.dart` (`DesktopCanvas.wide`)
+Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._desktopBill`, `_buildDesktopBill`, `_desktopItemsCard`, `_desktopDetailsCard`, `_buildDesktopSummaryCard`, `_desktopTotal`, `_desktopAmountLines`, `_buildDesktopEmptyBill`), `lib/features/billing/presentation/widgets/bill_items_desktop_table.dart` (`billItemsPieceCount`), `lib/core/ui/desktop_canvas.dart` (`DesktopCanvas.wide`)
 
 Inventory IDs: INV-BILL-124, INV-BILL-125, INV-BILL-126
 

@@ -9397,7 +9397,7 @@
         "Every rule here applies to web, Windows and macOS only (DesktopCanvas.isDesktopPlatform); phones and tablets keep their own chrome unchanged.",
         "A side drawer is docked to the right edge over a dimmed page, closes with Escape or a click outside when dismissible, and shows exactly ONE X. Headers that carry it (AppTopBar, AppFormSheetHeader, or a sheet's own X wrapped in DesktopDrawerHeader) hide the drawer's own button through DesktopDrawerScope. The X calls the page's onBack, so results such as 'settings changed' still reach the opener.",
         "The menu bar lists sections only, with one collapse control and the account tile (web-account-menu) at the foot. Download, Settings and Report Settings of the open section are buttons in its heading (_webPageTools).",
-        "The menu bar has the selected theme color (AppColors.sideMenu = brand primary; dark theme keeps darkSurface), the same as buttons and drawer headers.",
+        "The menu bar, the bill total and the GST to pay card have the selected theme color (AppColors.sideMenu = brand primary; dark theme keeps darkSurface), the same as buttons and drawer headers.",
         "Shell work is display only: no bill, stock, ledger or sync code.",
         "The desktop bill (window 980 or wider) is a display of the same bill state the phone page uses. Discount, service charge, GST, hold bill, employee token and prescription fields must stay reachable there.",
         "Cash received / Change to return (_cashTenderedController) is a calculator only: never saved, never used in a bill, payment or ledger call.",

@@ -59,7 +59,7 @@ Status: Implemented
 As a shop owner or employee, I want to choose the main colour of the app, so that it suits my taste or my shop.
 
 Acceptance criteria:
-- Success: Given Light in the Theme drawer, when I tap a colour and "Apply theme", then buttons and headers get that colour, and on web, Windows and macOS the menu bar too.
+- Success: Given Light in the Theme drawer, when I tap a colour and "Apply theme", then buttons and headers get that colour, and on web, Windows and macOS also the menu bar, the Total card of the wide billing page (US-BILL-039) and the card "GST to pay in cash" of the wide My GST page (US-GST-011).
 - Success (own colour): Given the last circle, when I tap it, set hue, saturation and lightness and tap "Use colour", then my own colour is chosen in the drawer.
 - Success (cancel): Given I tapped another colour, when I tap Cancel or the close button, then the app keeps its colour.
 - Validation: None in code. The lightness of an own colour can only be set between 12% and 55%.

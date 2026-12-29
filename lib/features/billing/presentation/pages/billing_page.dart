@@ -3919,7 +3919,7 @@ class _BillingPageState extends State<BillingPage> {
       decoration: BoxDecoration(
         color: AppColors.isDark(context)
             ? AppTheme.headerDarkStart
-            : AppColors.totalCard(context),
+            : AppColors.sideMenu(context),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(

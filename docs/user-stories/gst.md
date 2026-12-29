@@ -276,6 +276,7 @@ Acceptance criteria:
 Business rules:
 - All figures are the same as on the phone layout (US-GST-001, US-GST-003, US-GST-004, US-GST-010).
 - When credit is left, it is shown in the first card, also when there is something to pay.
+- In light mode the card "GST to pay in cash" has the colour chosen in the Theme drawer (US-CORE-003), with white text. In dark mode it is dark.
 - Composition dealers see their turnover and tax in place of the first two cards, and no "Cost and profit" (US-GST-009).
 - In a narrower window, and on phones, tablets and Linux, the page keeps the phone layout.
 

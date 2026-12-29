@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-29 (UPDATE, colour of the bill total and GST to pay)
+
+- Reason: the user wanted these two cards in the theme colour, like the menu bar. Colours only, no change to amounts.
+- Added: none
+- Updated: US-CORE-003, US-BILL-039, US-GST-011
+- Removed: none
+- Questions: none
+
 ## 2026-12-29 (UPDATE, short years in the popup calendar)
 
 - Reason: a typed year with two digits was read as the year 26. It now counts as 20xx.

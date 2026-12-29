@@ -341,7 +341,7 @@ class GstDesktopHome extends StatelessWidget {
   );
 
   Widget _hero(BuildContext context) {
-    final soft = AppTheme.white.withValues(alpha: 0.78);
+    final soft = AppTheme.white.withValues(alpha: 0.88);
     final credit = figures.carryForward;
     final heads = [
       ('CGST', figures.cgstPayable),
@@ -351,7 +351,7 @@ class GstDesktopHome extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: AppColors.totalCard(context),
+        color: AppColors.sideMenu(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: AppColors.isDark(context)
