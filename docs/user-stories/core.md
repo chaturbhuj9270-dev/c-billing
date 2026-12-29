@@ -1,6 +1,6 @@
 # Shared parts of the app (CORE)
 
-Coverage: partial. Only the Theme drawer (font, light or dark mode and accent colour), the phone notifications (order reminders and low stock alerts), the capital letters while typing and the side drawers on web and desktop are described here. Language, app start, shared dialogs and fields, and the native platform code are not written yet.
+Coverage: partial. Only the Theme drawer (font, light or dark mode and accent colour), the phone notifications (order reminders and low stock alerts), the capital letters while typing, the side drawers on web and desktop and the popup calendar for a date range are described here. Language, app start, shared dialogs and fields, and the native platform code are not written yet.
 
 ### US-CORE-001: Choose the app font
 Status: Implemented
@@ -59,7 +59,7 @@ Status: Implemented
 As a shop owner or employee, I want to choose the main colour of the app, so that it suits my taste or my shop.
 
 Acceptance criteria:
-- Success: Given Light in the Theme drawer, when I tap a colour and "Apply theme", then buttons and headers get that colour.
+- Success: Given Light in the Theme drawer, when I tap a colour and "Apply theme", then buttons and headers get that colour, and on web, Windows and macOS the menu bar too.
 - Success (own colour): Given the last circle, when I tap it, set hue, saturation and lightness and tap "Use colour", then my own colour is chosen in the drawer.
 - Success (cancel): Given I tapped another colour, when I tap Cancel or the close button, then the app keeps its colour.
 - Validation: None in code. The lightness of an own colour can only be set between 12% and 55%.
@@ -74,7 +74,7 @@ Business rules:
 - The choice is saved on the device only.
 - The names of the colours, the window for an own colour and "Theme set to" are always in English (see Q-018).
 
-Source: `lib/features/dashboard/presentation/widgets/theme_sheet.dart` (`_buildSwatches`, `_pickCustomColor`), `lib/core/theme/brand_accent.dart` (`AppAccentPalette`, `BrandAccent`), `lib/core/services/theme_service.dart` (`ThemeService.applyPreferences`)
+Source: `lib/features/dashboard/presentation/widgets/theme_sheet.dart` (`_buildSwatches`, `_pickCustomColor`), `lib/core/theme/brand_accent.dart` (`AppAccentPalette`, `BrandAccent`), `lib/core/services/theme_service.dart` (`ThemeService.applyPreferences`), `lib/core/theme/app_theme.dart` (`AppColors.sideMenu`)
 
 Inventory IDs: INV-CORE-009, INV-CORE-010
 
@@ -303,3 +303,34 @@ Business rules:
 Source: `lib/common_widgets/glass_bottom_sheet.dart` (`_showDesktopSideDrawer`, `showAppPage`), `lib/common_widgets/desktop_drawer_scope.dart` (`DesktopDrawerScope`, `DesktopDrawerHeader`), `lib/common_widgets/app_top_bar.dart` (`AppTopBar._buildDesktopBar`), `lib/common_widgets/app_form_sheet.dart` (`AppFormSheetHeader`), `lib/features/billing/presentation/pages/bill_settings_page.dart`
 
 Inventory IDs: INV-CORE-031, INV-CORE-032
+
+### US-CORE-013: Choose a date range in a popup calendar
+Status: Implemented
+
+As a shop owner or employee, I want to choose the first and last day in a small calendar over the page, so that I still see which page I am on.
+
+Acceptance criteria:
+- Success: Given a page with a choice for custom dates, when I tap it, then a calendar opens as a popup in the middle of the window, on phones and on computers. It opens on the month of the first marked day, or on the current month when no day is marked. Some pages, such as Orders and Dashboard, mark a range at the start.
+- Success (choose): Given the calendar is open, when I tap a first and a last day and then "Apply range", then the popup closes and the page uses these dates. If I tap the later day first, the two days are put in the right order. A third tap starts a new range.
+- Success (quick choices): Given the calendar is open, when I tap Today, Last 7 days, This month or Last month, then these days are marked. The page changes only after "Apply range".
+- Success (type): Given I tap the pencil, when I type both dates and tap "Apply range", then the popup closes and the page uses the typed dates. When I press Enter, or tap the calendar icon that replaced the pencil, then these days are only marked.
+- Success (close): Given the calendar is open, when I tap X or outside the popup, then it closes and the page keeps its dates.
+- Validation: Given only a first day is chosen and the typed fields are closed, when I tap "Apply range", then nothing happens. Days outside the allowed period are grey and cannot be tapped.
+- Errors: Given the typed fields are open, when a date is missing or cannot be read and I tap "Apply range", press Enter or tap the calendar icon, then the popup stays open, the marked days stay as they were, and "Enter Both Dates Like 31/12/2026" is shown in red below the fields. The message goes away when I tap a day or a quick choice, or when both dates can be read.
+- Empty states: Given no day is chosen, then the title is "Select dates" and "Apply range" cannot be used while the typed fields are closed.
+- Permissions: Same as the page that opens the calendar.
+
+Business rules:
+- Used by Invoices, the transactions of a customer, the customer list, Dashboard, Orders, Expenses, the purchase filter, Business reports and My GST.
+- Each page sets its own first and last day. My GST allows 1 July 2017 up to 365 days from today. Invoices, Dashboard and the purchase filter allow 1 January 2020 up to today.
+- Quick choices and typed dates are cut to the allowed days. "Last 7 days" includes today. "This month" runs to the end of the month if the page allows it.
+- One day can be a range: tap it twice.
+- The title shows the years only when the range goes from one year into another. The number of days is shown at the bottom, and both days count.
+- Dates can be typed like Apr 1, 2026; Apr 1 2026; 1 Apr 2026; 01/04/2026 (day first) or 2026-04-01. A year with two digits counts as 20xx, so 31/01/26 is 31 January 2026. With dashes the year always comes first (Q-109). A typed date outside the allowed days becomes the nearest allowed day, without a message.
+- In light mode the first and last day, the days between them and "Apply range" have the colour chosen in the Theme drawer (US-CORE-003).
+- The popup is 640 wide in a window at least 720 wide, otherwise the window minus 28. It is always at least 24 lower than the window.
+- Texts, quick choices and the message for typed dates follow the app language. Names of months, dates and the letters of the weekdays are in English.
+
+Source: `lib/common_widgets/range_calendar_sheet.dart` (`showAppRangeCalendar`, `AppRangeCalendarPage`, `_AppRangeCalendarPageState._selectDay`, `_applyPreset`, `_applyTypedRange`, `_tryParse`, `_clamp`, `_apply`, `_title`), `lib/features/gst/presentation/pages/gst_module_page.dart` (`_GstModulePageState._selectPreset`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`_showDateFilterDialog`), `lib/features/customer/presentation/pages/customer_transactions_page.dart` (`_showCustomDatePicker`), `lib/features/customer/presentation/widgets/customer_filter_widget.dart` (`_pickCustomRange`), `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_showCustomDateRangePicker`), `lib/features/event_order/presentation/pages/event_order_list_page.dart` (`_showCustomDateRangePicker`), `lib/features/expense/presentation/pages/expenses_page.dart` (`_showCustomDatePicker`), `lib/features/inventory_management/presentation/widgets/purchase_filter_widget.dart` (`_showCustomDatePicker`), `lib/features/reports/presentation/pages/unified_reports_page.dart` (`_pickCustomRange`)
+
+Inventory IDs: INV-CORE-033, INV-CORE-034, INV-CORE-035, INV-CORE-036, INV-CORE-037

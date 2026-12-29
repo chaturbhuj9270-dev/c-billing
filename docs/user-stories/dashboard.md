@@ -77,7 +77,7 @@ Status: Implemented
 As a shop owner or employee on web, Windows or macOS, I want one menu bar with all sections, so that I reach every part of the app from any page.
 
 Acceptance criteria:
-- Success: Given I am signed in, when the app opens, then a dark menu bar on the left shows Dashboard and below it the groups Sales (Billing, Invoices, Quotations, Orders, Customers), Inventory (Products, Stock, Barcode), Purchasing (Purchase, Purchase Return, Suppliers, Companies) and Business (Expenses, Business reports, My GST, Employees). When I tap a row, that section opens and its row is highlighted.
+- Success: Given I am signed in, when the app opens, then a menu bar on the left shows Dashboard and below it the groups Sales (Billing, Invoices, Quotations, Orders, Customers), Inventory (Products, Stock, Barcode), Purchasing (Purchase, Purchase Return, Suppliers, Companies) and Business (Expenses, Business reports, My GST, Employees). When I tap a row, that section opens and its row is highlighted.
 - Success (collapse): Given a window at least 1100 wide, when I tap the menu button next to the app name, then only the icons stay, lines separate the groups, and the name of a section appears when I point at its icon. When I tap the button again, the names come back.
 - Success (account): Given the tile with my name and "Account & Settings" at the bottom, when I tap it, then the side menu with profile, shop details, language, theme and logout slides in from the left.
 - Validation: None in code.
@@ -87,11 +87,12 @@ Acceptance criteria:
 
 Business rules:
 - In a window narrower than 1100 the menu bar always shows only icons, and the menu button is not shown.
+- In light mode the menu bar has the colour chosen in the Theme drawer (US-CORE-003). The other rows are white, and the open section has a pale fill of that colour with dark text. In dark mode the menu bar is dark.
 - The collapsed state is not saved. It is expanded again after the app is restarted.
 - The names of the groups and rows follow the app language, and so do the tooltips of the menu button, "Collapse Menu" and "Expand Menu".
 - Tablets, and Linux, keep the earlier side bar in a window at least 800 wide: the five main sections, "Collapse" (from 900) and "Menu". Phones keep the bar at the bottom.
 
-Source: `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_buildWebSideMenu`, `_buildDesktopSideNav`, `_openFlyoutMenu`), `lib/features/dashboard/presentation/widgets/web_side_menu.dart` (`WebSideMenu`), `lib/features/dashboard/presentation/pages/flyout_menu.dart` (`FlyoutMenu`), `lib/core/access/access_control_service.dart` (`AccessControlService.canAccessShellIndex`), `lib/core/ui/desktop_canvas.dart` (`DesktopCanvas.isDesktopPlatform`)
+Source: `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_buildWebSideMenu`, `_buildDesktopSideNav`, `_openFlyoutMenu`), `lib/features/dashboard/presentation/widgets/web_side_menu.dart` (`WebSideMenu`), `lib/core/theme/app_theme.dart` (`AppColors.sideMenu`), `lib/features/dashboard/presentation/pages/flyout_menu.dart` (`FlyoutMenu`), `lib/core/access/access_control_service.dart` (`AccessControlService.canAccessShellIndex`), `lib/core/ui/desktop_canvas.dart` (`DesktopCanvas.isDesktopPlatform`)
 
 Inventory IDs: INV-DASH-006, INV-DASH-007, INV-DASH-008
 

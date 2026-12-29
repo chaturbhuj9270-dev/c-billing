@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | AUTH | `authentication.md` | Partial | Everything except sign-in with email or contact number, sign-up, the server checks at app start and resetting a forgotten password | 2026-12-27 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in and at app start | 2026-12-26 |
-| DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, and the menu bar and page heading on web and desktop | 2026-12-28 |
+| DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, and the menu bar and page heading on web and desktop | 2026-12-29 |
 | BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, and printing without returns | 2026-12-29 |
 | CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, and the WhatsApp reminders | 2026-12-28 |
 | SUPP | `supplier.md` | Partial | Everything except adding a purchase to the ledger and the order of the ledger | 2026-12-26 |
@@ -24,7 +24,7 @@
 | SHOP | `shop.md` | Partial | Everything except the drug licence number | 2026-12-24 |
 | SYNC | `sync.md` | Partial | Everything except when changes are sent and downloaded while the app is open | 2026-12-25 |
 | PRNT | `printing.md` | Partial | Everything except the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs | 2026-12-28 |
-| CORE | `core.md` | Partial | Everything except the Theme drawer, the phone notifications, capital letters while typing and the side drawers on web and desktop | 2026-12-28 |
+| CORE | `core.md` | Partial | Everything except the Theme drawer, the phone notifications, capital letters while typing, the side drawers on web and desktop and the popup calendar for a date range | 2026-12-29 |
 | ADMN | `admin-and-website.md` | Not started | Everything |  |
 
 ## AUTH
@@ -318,6 +318,11 @@
 | INV-CORE-030 | Business rule | Only the typed word changes, a corrected first letter stays | `lib/core/utils/app_text_case.dart` | US-CORE-010 |
 | INV-CORE-031 | Dialog | Side drawer at the right edge (web and desktop) | `lib/common_widgets/glass_bottom_sheet.dart` | US-CORE-012 |
 | INV-CORE-032 | Business rule | One X in a drawer | `lib/common_widgets/desktop_drawer_scope.dart` | US-CORE-012 |
+| INV-CORE-033 | Dialog | Popup calendar for a date range | `lib/common_widgets/range_calendar_sheet.dart` | US-CORE-013 |
+| INV-CORE-034 | Filter | Quick choices Today, Last 7 days, This month, Last month | `lib/common_widgets/range_calendar_sheet.dart` | US-CORE-013 |
+| INV-CORE-035 | Form field | Typed first and last date | `lib/common_widgets/range_calendar_sheet.dart` | US-CORE-013 |
+| INV-CORE-036 | Validation | Only a full range inside the allowed days can be applied | `lib/common_widgets/range_calendar_sheet.dart` | US-CORE-013 |
+| INV-CORE-037 | Error state | Message for typed dates that cannot be read | `lib/common_widgets/range_calendar_sheet.dart` | US-CORE-013 |
 
 ## PURC
 

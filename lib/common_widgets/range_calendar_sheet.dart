@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -78,6 +79,9 @@ class _AppRangeCalendarPageState extends State<AppRangeCalendarPage> {
   DateTime? _start;
   DateTime? _end;
   bool _editing = false;
+
+  /// A typed date could not be read; nothing is applied until it is fixed.
+  bool _typedInvalid = false;
 
   @override
   void initState() {
@@ -180,10 +184,9 @@ class _AppRangeCalendarPageState extends State<AppRangeCalendarPage> {
     final daysInMonth = DateUtils.getDaysInMonth(month.year, month.month);
     final leading = DateTime(month.year, month.month, 1).weekday % 7;
     final weeks = ((leading + daysInMonth + 6) ~/ 7);
-    const titleBlock = 40.0; // top/bottom padding + MMMM yyyy
     const weekHeight = 46.0;
     const bottomPad = 18.0;
-    return titleBlock + weeks * weekHeight + bottomPad;
+    return _MonthBlock._titleHeight + weeks * weekHeight + bottomPad;
   }
 
   double _estimatedOffsetForMonth(DateTime month) {
@@ -248,6 +251,7 @@ class _AppRangeCalendarPageState extends State<AppRangeCalendarPage> {
       } else {
         _end = date;
       }
+      _typedInvalid = false;
       _syncFields();
     });
   }
@@ -274,15 +278,20 @@ class _AppRangeCalendarPageState extends State<AppRangeCalendarPage> {
     setState(() {
       _start = start;
       _end = end;
+      _typedInvalid = false;
       _syncFields();
     });
     WidgetsBinding.instance.addPostFrameCallback((_) => _revealMonth(start));
   }
 
-  void _applyTypedRange() {
+  /// Selects the typed dates. False when one of them cannot be read.
+  bool _applyTypedRange() {
     final start = _tryParse(_startField.text);
     final end = _tryParse(_endField.text);
-    if (start == null || end == null) return;
+    if (start == null || end == null) {
+      setState(() => _typedInvalid = true);
+      return false;
+    }
     var clampedStart = _clamp(start);
     var clampedEnd = _clamp(end);
     if (clampedEnd.isBefore(clampedStart)) {
@@ -293,11 +302,13 @@ class _AppRangeCalendarPageState extends State<AppRangeCalendarPage> {
     setState(() {
       _start = clampedStart;
       _end = clampedEnd;
+      _typedInvalid = false;
       _syncFields();
     });
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _revealMonth(clampedStart),
     );
+    return true;
   }
 
   DateTime? _tryParse(String text) {
@@ -311,7 +322,10 @@ class _AppRangeCalendarPageState extends State<AppRangeCalendarPage> {
       'yyyy-MM-dd',
     ]) {
       try {
-        return _dateOnly(DateFormat(pattern).parseStrict(value));
+        final date = DateFormat(pattern).parseStrict(value);
+        // 01/04/26 means 2026.
+        final year = date.year < 100 ? date.year + 2000 : date.year;
+        return DateTime(year, date.month, date.day);
       } on FormatException {
         continue;
       }
@@ -320,6 +334,8 @@ class _AppRangeCalendarPageState extends State<AppRangeCalendarPage> {
   }
 
   void _apply() {
+    // Typed dates count without pressing Enter first.
+    if (_editing && !_applyTypedRange()) return;
     if (_start == null || _end == null) return;
     Navigator.of(context).pop(DateTimeRange(start: _start!, end: _end!));
   }
@@ -341,6 +357,8 @@ class _AppRangeCalendarPageState extends State<AppRangeCalendarPage> {
     }
     final start = DateFormat('MMM d').format(_start!);
     if (_end == null) return start;
+    // The year only matters when the range crosses into another one.
+    if (_start!.year != _end!.year) return _footerRange();
     return '$start – ${DateFormat('MMM d').format(_end!)}';
   }
 
@@ -376,12 +394,16 @@ class _AppRangeCalendarPageState extends State<AppRangeCalendarPage> {
     final titleColor = isDark ? AppTheme.white : AppTheme.paletteFF121816;
     final muted = isDark ? AppTheme.paletteFF8E9892 : AppTheme.paletteFF7C8680;
     final line = isDark ? AppTheme.paletteFF242826 : AppTheme.paletteFFE3E8E4;
-    final canApply = _start != null && _end != null;
+    final canApply = _editing || (_start != null && _end != null);
 
     final media = MediaQuery.sizeOf(context);
     final wide = media.width >= 720;
     final cardWidth = wide ? 640.0 : media.width - 28;
-    final cardHeight = (media.height * (wide ? 0.82 : 0.86)).clamp(460.0, 760.0);
+    // A phone on its side is shorter than the usual smallest card.
+    final cardHeight = math.min(
+      (media.height * (wide ? 0.82 : 0.86)).clamp(460.0, 760.0),
+      media.height - 24,
+    );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
@@ -398,57 +420,63 @@ class _AppRangeCalendarPageState extends State<AppRangeCalendarPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                padding: const EdgeInsets.fromLTRB(20, 14, 14, 0),
                 child: Row(
                   children: [
-                    _RoundIconButton(
-                      isDark: isDark,
-                      icon: Icons.close_rounded,
-                      onTap: () => Navigator.of(context).pop(),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _copy('Select range', 'रेंज चुनें', 'श्रेणी निवडा'),
+                            style: AppTextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: muted,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              _title(),
+                              maxLines: 1,
+                              style: AppTextStyle(
+                                fontFamily: 'Poppins',
+                                fontSize: 24,
+                                height: 1.25,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.4,
+                                color: titleColor,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 12),
                     _RoundIconButton(
                       isDark: isDark,
                       icon: _editing
                           ? Icons.calendar_month_rounded
                           : Icons.edit_outlined,
                       onTap: () {
-                        if (_editing) _applyTypedRange();
+                        if (_editing && !_applyTypedRange()) return;
                         setState(() {
                           _editing = !_editing;
                           if (_editing) _syncFields();
                         });
                       },
                     ),
+                    const SizedBox(width: 8),
+                    _RoundIconButton(
+                      isDark: isDark,
+                      icon: Icons.close_rounded,
+                      onTap: () => Navigator.of(context).pop(),
+                    ),
                   ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                child: Text(
-                  _copy('Select range', 'रेंज चुनें', 'श्रेणी निवडा'),
-                  style: AppTextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: muted,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-                child: Text(
-                  _title(),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 26,
-                    height: 1.15,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.4,
-                    color: titleColor,
-                  ),
                 ),
               ),
               if (_editing)
@@ -484,6 +512,23 @@ class _AppRangeCalendarPageState extends State<AppRangeCalendarPage> {
                         ),
                       ),
                     ],
+                  ),
+                ),
+              if (_editing && _typedInvalid)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
+                  child: Text(
+                    _copy(
+                      'Enter Both Dates Like 31/12/2026',
+                      'दोनों तारीखें 31/12/2026 की तरह लिखें',
+                      'दोन्ही तारखा 31/12/2026 अशा लिहा',
+                    ),
+                    style: const AppTextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.error,
+                    ),
                   ),
                 ),
               const SizedBox(height: 14),
@@ -558,13 +603,14 @@ class _AppRangeCalendarPageState extends State<AppRangeCalendarPage> {
                             : AppTheme.paletteFFC5CBC7,
                         rangeColor: isDark
                             ? AppTheme.paletteFF16382C
-                            : AppTheme.paletteFFD7EDE3,
+                            : Color.alphaBlend(
+                                AppColors.accentSoft(context, 0.16),
+                                AppTheme.white,
+                              ),
                         inRangeText: isDark
                             ? AppTheme.white
-                            : AppTheme.paletteFF163028,
-                        endpointColor: isDark
-                            ? AppColors.action(context)
-                            : AppTheme.paletteFF1B7A4A,
+                            : titleColor,
+                        endpointColor: AppColors.action(context),
                         endpointText: AppTheme.white,
                         enabled: _enabled,
                         inRange: _inRange,
@@ -592,21 +638,24 @@ class _AppRangeCalendarPageState extends State<AppRangeCalendarPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Flexible(
-                      child: Text(
-                        _footerRange(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.end,
-                        style: AppTextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: titleColor,
+                    // Already in the title when the range crosses a year.
+                    if (_footerRange() != _title()) ...[
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Text(
+                          _footerRange(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.end,
+                          style: AppTextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: titleColor,
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -652,7 +701,7 @@ class _GlassCalendarCard extends StatelessWidget {
             offset: const Offset(0, 28),
           ),
           BoxShadow(
-            color: AppTheme.paletteFF1B7A4A.withValues(alpha: isDark ? 0.18 : 0.12),
+            color: AppColors.action(context).withValues(alpha: isDark ? 0.18 : 0.12),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),
@@ -916,6 +965,8 @@ class _ApplyButton extends StatelessWidget {
 }
 
 class _MonthBlock extends StatelessWidget {
+  static const _titleHeight = 44.0;
+
   final DateTime month;
   final Color titleColor;
   final Color dayColor;
@@ -971,15 +1022,22 @@ class _MonthBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
-            child: Text(
-              DateFormat('MMMM yyyy').format(month),
-              style: AppTextStyle(
-                fontFamily: 'Poppins',
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: titleColor,
+          // Fixed height at every text size: the calendar opens on a month by
+          // adding up these heights.
+          Container(
+            height: _titleHeight,
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                DateFormat('MMMM yyyy').format(month),
+                style: AppTextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: titleColor,
+                ),
               ),
             ),
           ),

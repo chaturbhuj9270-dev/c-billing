@@ -85,6 +85,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-CORE-010 | Get capital letters while I type | Implemented | [core.md](core.md) |
 | US-CORE-011 | Start with an empty description field | Implemented | [core.md](core.md) |
 | US-CORE-012 | Use side drawers on web and desktop | Implemented | [core.md](core.md) |
+| US-CORE-013 | Choose a date range in a popup calendar | Implemented | [core.md](core.md) |
 | US-PURC-001 | Download the purchase report | Implemented | [purchase.md](purchase.md) |
 | US-PURC-002 | Download the purchase report from the filter bar | Removed (2026-12-23) | [purchase.md](purchase.md) |
 | US-PURC-003 | Create a master unit with units inside it | Implemented | [purchase.md](purchase.md) |
@@ -425,6 +426,11 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-CORE-030 | US-CORE-010 |
 | INV-CORE-031 | US-CORE-012 |
 | INV-CORE-032 | US-CORE-012 |
+| INV-CORE-033 | US-CORE-013 |
+| INV-CORE-034 | US-CORE-013 |
+| INV-CORE-035 | US-CORE-013 |
+| INV-CORE-036 | US-CORE-013 |
+| INV-CORE-037 | US-CORE-013 |
 | INV-PURC-001 | US-PURC-001 |
 | INV-PURC-002 | US-PURC-001 |
 | INV-PURC-003 | US-PURC-001 |
@@ -643,5 +649,5 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 | SHOP | Partly written: only the drug licence number is covered. Needs GENERATE. |
 | SYNC | Partly written: only when changes are sent and downloaded while the app is open is covered. Needs GENERATE. |
 | PRNT | Partly written: only the Paid and Balance Due lines, the content of the POS receipt, the payment QR and drug licence number on bills, and the pages, language, shop details and speed of bill PDFs are covered. Needs GENERATE. |
-| CORE | Partly written: only the Theme drawer, the phone notifications, capital letters while typing and the side drawers on web and desktop are covered. Needs GENERATE. |
+| CORE | Partly written: only the Theme drawer, the phone notifications, capital letters while typing, the side drawers on web and desktop and the popup calendar for a date range are covered. Needs GENERATE. |
 | ADMN | Not generated yet. |

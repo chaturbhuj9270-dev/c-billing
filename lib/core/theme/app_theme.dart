@@ -753,8 +753,14 @@ class AppColors {
   // On-gradient / on-colored-card text (always light for contrast).
   static Color onAccent(BuildContext context) => AppTheme.white;
 
-  /// Dark brand surface on web and desktop: side menu and bill total.
+  /// Side menu on web and desktop: the selected theme color, like buttons and
+  /// drawer headers.
   static Color sideMenu(BuildContext context) =>
+      isDark(context) ? AppTheme.darkSurface : brand(context).primary;
+
+  /// Dark brand surface for the one big figure of a page: bill total and GST
+  /// to pay.
+  static Color totalCard(BuildContext context) =>
       isDark(context) ? AppTheme.darkSurface : brand(context).headerEnd;
 
   // Subtle on-gradient secondary text.

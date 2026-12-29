@@ -9397,6 +9397,7 @@
         "Every rule here applies to web, Windows and macOS only (DesktopCanvas.isDesktopPlatform); phones and tablets keep their own chrome unchanged.",
         "A side drawer is docked to the right edge over a dimmed page, closes with Escape or a click outside when dismissible, and shows exactly ONE X. Headers that carry it (AppTopBar, AppFormSheetHeader, or a sheet's own X wrapped in DesktopDrawerHeader) hide the drawer's own button through DesktopDrawerScope. The X calls the page's onBack, so results such as 'settings changed' still reach the opener.",
         "The menu bar lists sections only, with one collapse control and the account tile (web-account-menu) at the foot. Download, Settings and Report Settings of the open section are buttons in its heading (_webPageTools).",
+        "The menu bar has the selected theme color (AppColors.sideMenu = brand primary; dark theme keeps darkSurface), the same as buttons and drawer headers.",
         "Shell work is display only: no bill, stock, ledger or sync code.",
         "The desktop bill (window 980 or wider) is a display of the same bill state the phone page uses. Discount, service charge, GST, hold bill, employee token and prescription fields must stay reachable there.",
         "Cash received / Change to return (_cashTenderedController) is a calculator only: never saved, never used in a bill, payment or ledger call.",
@@ -9417,7 +9418,8 @@
         }
       ],
       "tests": [
-        "test/regression/desktop_shell_ui_test.dart"
+        "test/regression/desktop_shell_ui_test.dart",
+        "test/regression/web_side_menu_color_test.dart"
       ]
     },
     {
@@ -9461,6 +9463,28 @@
       ],
       "tests": [
         "test/regression/purchase_sale_unit_test.dart"
+      ]
+    },
+    {
+      "id": "range-calendar-popup",
+      "name": "Date range calendar popup",
+      "files": [
+        "lib/common_widgets/range_calendar_sheet.dart"
+      ],
+      "invariants": [
+        "Every date range is chosen with showAppRangeCalendar, a centred popup on phones, web and desktop. Never showDateRangePicker (full screen).",
+        "It returns whole days (start <= end) inside firstDate..lastDate, or null when closed; callers keep their filter on null.",
+        "Month blocks have a fixed height, so the popup opens on the selected start month at every text size."
+      ],
+      "anchors": [
+        {
+          "file": "lib/features/gst/presentation/pages/gst_module_page.dart",
+          "contains": "showAppRangeCalendar("
+        }
+      ],
+      "tests": [
+        "test/regression/range_calendar_popup_test.dart",
+        "test/regression/gst_desktop_ui_test.dart"
       ]
     }
   ]

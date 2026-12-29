@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../../../common_widgets/app_horizontal_chip_strip.dart';
 import '../../../../common_widgets/app_top_bar.dart';
 import '../../../../common_widgets/glass_bottom_sheet.dart';
+import '../../../../common_widgets/range_calendar_sheet.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/language_service.dart';
 import '../../../../core/services/live_refresh_mixin.dart';
@@ -173,7 +174,7 @@ class _GstModulePageState extends State<GstModulePage>
 
   Future<void> _selectPreset(GstPeriodPreset preset) async {
     if (preset == GstPeriodPreset.custom) {
-      final picked = await showDateRangePicker(
+      final picked = await showAppRangeCalendar(
         context: context,
         firstDate: DateTime(2017, 7, 1),
         lastDate: DateTime.now().add(const Duration(days: 365)),

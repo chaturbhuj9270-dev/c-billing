@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-12-29 (UPDATE, short years in the popup calendar)
+
+- Reason: a typed year with two digits was read as the year 26. It now counts as 20xx.
+- Added: none
+- Updated: US-CORE-013
+- Removed: none
+- Questions: Q-108 resolved, Q-109 added
+
+## 2026-12-29 (UPDATE, typed dates in the popup calendar)
+
+- Reason: "Apply range" ignored typed dates that were not confirmed with Enter. It now uses them, and shows a message when a date cannot be read.
+- Added: none
+- Updated: US-CORE-013
+- Removed: none
+- Questions: Q-107 resolved, Q-108 added
+
+## 2026-12-29 (UPDATE, popup calendar for date ranges, colour of the menu bar)
+
+- Reason: Custom in My GST opened a calendar over the full screen. It now uses the same popup as the other pages, and the popup was improved. The menu bar on web and desktop now has the chosen theme colour, because the very dark shade looked different from the rest of the app.
+- Added: US-CORE-013
+- Updated: US-GST-001, US-CORE-003, US-DASH-004
+- Removed: none
+- Questions: Q-107 added
+
 ## 2026-12-29 (UPDATE, My GST on web and desktop)
 
 - Reason: on web and desktop, My GST was the phone layout in a narrow column. The figures, the files and the phone layout are unchanged.

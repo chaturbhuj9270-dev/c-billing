@@ -18,7 +18,7 @@ class WebMenuSection {
   const WebMenuSection(this.title, this.items);
 }
 
-/// Dark menu on the left of the web and desktop app. Phones never build it.
+/// Menu in the theme color on the left of the web and desktop app. Phones never build it.
 class WebSideMenu extends StatelessWidget {
   final String appName;
   final List<WebMenuSection> sections;
@@ -49,9 +49,9 @@ class WebSideMenu extends StatelessWidget {
     required this.onAccount,
   });
 
-  static final Color _text = AppTheme.white.withValues(alpha: 0.9);
-  static final Color _muted = AppTheme.white.withValues(alpha: 0.64);
-  static final Color _line = AppTheme.white.withValues(alpha: 0.18);
+  static const Color _text = AppTheme.white;
+  static final Color _muted = AppTheme.white.withValues(alpha: 0.82);
+  static final Color _line = AppTheme.white.withValues(alpha: 0.28);
 
   @override
   Widget build(BuildContext context) {
@@ -113,7 +113,11 @@ class WebSideMenu extends StatelessWidget {
             tooltip: toggleTooltip,
             icon: Transform.flip(
               flipX: true,
-              child: Icon(Icons.view_sidebar_outlined, size: 18, color: _text),
+              child: const Icon(
+                Icons.view_sidebar_outlined,
+                size: 18,
+                color: _text,
+              ),
             ),
           );
     if (!expanded) {
@@ -171,7 +175,7 @@ class WebSideMenu extends StatelessWidget {
     final dark = AppColors.isDark(context);
     final color = !selected
         ? _text
-        : (dark ? AppTheme.white : AppColors.sideMenu(context));
+        : (dark ? AppTheme.white : AppColors.headerEnd(context));
     final icon = Icon(item.icon, size: 19, color: color);
     final row = Material(
       color: !selected
@@ -180,7 +184,7 @@ class WebSideMenu extends StatelessWidget {
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: () => onSelect(item.index),
-        hoverColor: AppTheme.white.withValues(alpha: 0.08),
+        hoverColor: AppTheme.white.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(10),
         child: SizedBox(
           height: 35,
@@ -231,7 +235,7 @@ class WebSideMenu extends StatelessWidget {
         style: AppTextStyle(
           color: AppColors.isDark(context)
               ? AppTheme.white
-              : AppColors.sideMenu(context),
+              : AppColors.headerEnd(context),
           fontSize: 14,
           fontWeight: FontWeight.w700,
           fontFamily: 'Poppins',
@@ -245,7 +249,7 @@ class WebSideMenu extends StatelessWidget {
         child: InkWell(
           key: const ValueKey('web-account-menu'),
           onTap: onAccount,
-          hoverColor: AppTheme.white.withValues(alpha: 0.08),
+          hoverColor: AppTheme.white.withValues(alpha: 0.12),
           borderRadius: BorderRadius.circular(12),
           child: Padding(
             padding: const EdgeInsets.all(8),

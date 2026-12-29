@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:c_billing/common_widgets/range_calendar_sheet.dart';
 import 'package:c_billing/core/services/language_service.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
 import 'package:c_billing/features/gst/domain/gst_models.dart';
@@ -125,10 +126,10 @@ const _noGst = <_Sale>[('Asha', 5000, false), ('Vikram', 6450, false)];
 
 void main() {
   final shot = GlobalKey();
+  GstPeriod? loaded;
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    if (_out.isEmpty) return;
     final manifest =
         jsonDecode(await rootBundle.loadString('FontManifest.json')) as List;
     for (final family in manifest) {
@@ -182,7 +183,10 @@ void main() {
                 padding: EdgeInsets.only(left: desktop ? 228 : 0, top: 20),
                 child: GstModulePage(
                   isEmbedded: true,
-                  loadReports: (_) async => reports,
+                  loadReports: (period) async {
+                    loaded = period;
+                    return reports;
+                  },
                 ),
               ),
             ),
@@ -290,6 +294,40 @@ void main() {
     expect(bar.onExport, isNull);
     expect(bar.onMoreFormats, isNull);
   });
+
+  for (final desktop in [true, false]) {
+    testWidgets('Custom opens the popup calendar (desktop: $desktop)', (
+      tester,
+    ) async {
+      if (desktop) debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      try {
+        await open(
+          tester,
+          _reports(_mixed),
+          size: desktop ? const Size(1440, 900) : const Size(390, 844),
+        );
+        final custom = find.text('Custom');
+        await tester.ensureVisible(custom);
+        await tester.pumpAndSettle();
+        await tester.tap(custom);
+        await tester.pumpAndSettle();
+        expect(find.byType(DateRangePickerDialog), findsNothing);
+        expect(find.byType(AppRangeCalendarPage), findsOneWidget);
+        await save(tester, 'custom_$desktop');
+        await tester.tap(find.text('Last month').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Apply range'));
+        await tester.pumpAndSettle();
+        expect(find.byType(AppRangeCalendarPage), findsNothing);
+        expect(tester.takeException(), isNull);
+        final last = GstPeriod.fromPreset(GstPeriodPreset.lastMonth);
+        expect(loaded!.preset, GstPeriodPreset.custom);
+        expect(loaded!.sameCalendarRange(last), isTrue);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  }
 
   onDesktop('empty period and composition shop', (tester) async {
     await open(tester, _reports(const [], purchases: false));

@@ -14,6 +14,7 @@ Acceptance criteria:
 - Success (working): Given the amount is shown, when I look at "How we got this", then I see GST collected from customers, minus GST credit used, equals GST to pay in cash.
 - Success (credit left): Given more credit than GST collected, when the page opens, then the amount to pay is 0 and "Saved for next month" shows the credit that is left.
 - Success (period): Given the page is open, when I choose Month, Last month, 3 months, Full year or Custom, then all figures change to that period.
+- Success (custom period): Given the page is open, when I tap Custom, then the popup calendar opens with the days of the shown period (US-CORE-013). When I close it without "Apply range", the period stays the same.
 - Validation: None in code.
 - Errors: Given the data cannot be loaded, when the page opens, then the message "Failed to load GST summary" is shown with the error.
 - Empty states: Given no sales, purchases, expenses or salary slips in the period, when the page opens, then "No bills in this period yet" is shown instead of the figures. While loading, a progress circle is shown.
@@ -30,7 +31,7 @@ Business rules:
 - Goods returned by a customer reduce the GST of the month of the original bill (see Q-039).
 - Cess is not part of the amount to pay.
 
-Source: `lib/features/gst/presentation/pages/gst_module_page.dart` (`GstModulePage`, `_heroCard`, `_howWeGotThis`, `_periodBar`), `lib/features/gst/domain/gst_home_figures.dart` (`GstHomeFigures`), `lib/features/gst/domain/gst_tally_report_engine.dart` (`GstTallyReportEngine.build`), `lib/features/gst/domain/gst_models.dart` (`GstPeriod.fromPreset`), `lib/core/access/app_module.dart` (`AppModule.ownerOnly`)
+Source: `lib/features/gst/presentation/pages/gst_module_page.dart` (`GstModulePage`, `_heroCard`, `_howWeGotThis`, `_periodBar`, `_selectPreset`), `lib/features/gst/domain/gst_home_figures.dart` (`GstHomeFigures`), `lib/features/gst/domain/gst_tally_report_engine.dart` (`GstTallyReportEngine.build`), `lib/features/gst/domain/gst_models.dart` (`GstPeriod.fromPreset`), `lib/core/access/app_module.dart` (`AppModule.ownerOnly`)
 
 Inventory IDs: INV-GST-001, INV-GST-002, INV-GST-003, INV-GST-004, INV-GST-005, INV-GST-006, INV-GST-007
 
