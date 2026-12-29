@@ -29,6 +29,7 @@ import 'event_order_settings_page.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/range_calendar_sheet.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/core/ui/shell_backdrop.dart';
 import 'package:c_billing/common_widgets/app_horizontal_chip_strip.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
@@ -146,7 +147,7 @@ class _EventOrderListPageState extends State<EventOrderListPage>
           EventOrderCubit()..loadEventOrders(),
       child: Builder(
         builder: (context) => Scaffold(
-          backgroundColor: AppColors.scaffold(context),
+          backgroundColor: ShellBackdrop.page(context),
           body: Column(
             children: [
               if (!widget.isEmbedded)

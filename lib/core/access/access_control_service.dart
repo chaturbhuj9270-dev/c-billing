@@ -43,6 +43,21 @@ class AccessControlService {
     return _authUid ?? _auth.currentUser?.uid;
   }
 
+  /// Name of the signed-in person for menus; empty when none was ever saved.
+  String get accountName {
+    final user = _auth.currentUser;
+    return pickAccountName(
+      user?.displayName,
+      user != null && user.uid == _authUid ? displayName : null,
+    );
+  }
+
+  /// The name saved in My Profile, otherwise the sign-up or employee name.
+  static String pickAccountName(String? profileName, String? savedName) {
+    final name = (profileName ?? '').trim();
+    return name.isNotEmpty ? name : (savedName ?? '').trim();
+  }
+
   bool canAccess(AppModule module) {
     if (!_loaded || _isOwner) return true;
     // Hub filters report kinds by module; always allow opening the page.

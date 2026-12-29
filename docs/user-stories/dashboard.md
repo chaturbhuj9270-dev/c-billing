@@ -1,6 +1,6 @@
 # Dashboard (DASH)
 
-Coverage: partial. Only the "Upcoming orders" row, how returned goods change sales, returns and profit, which payments count as collected, and the menu bar and page heading on web and desktop are described here. The rest of the dashboard, the bottom bar, the pages of the side menu and the profile are not written yet.
+Coverage: partial. Only the "Upcoming orders" row, how returned goods change sales, returns and profit, which payments count as collected, the menu bar and page heading on web and desktop, and the name at the top of the side menu are described here. The rest of the dashboard, the bottom bar, the pages of the side menu and the profile are not written yet.
 
 ### US-DASH-001: See the upcoming orders
 Status: Implemented
@@ -82,17 +82,21 @@ Acceptance criteria:
 - Success (account): Given the tile with my name and "Account & Settings" at the bottom, when I tap it, then the side menu with profile, shop details, language, theme and logout slides in from the left.
 - Validation: None in code.
 - Errors: None in code.
-- Empty states: Given my account has no name, then the tile shows the part of my email before the @, or "Profile" if there is no email.
+- Empty states: Given no name was ever saved for me, then the tile shows "Profile" in the app language. It never shows my email.
 - Permissions: Given I am an employee, when I look at the menu bar, then only the sections I may use are shown, and a group without any of them is left out. Employees is shown only to the shop owner.
 
 Business rules:
 - In a window narrower than 1100 the menu bar always shows only icons, and the menu button is not shown.
-- In light mode the menu bar has the colour chosen in the Theme drawer (US-CORE-003). The other rows are white, and the open section has a pale fill of that colour with dark text. In dark mode the menu bar is dark.
+- The menu bar is a panel with round corners and a small margin around it. Each row has an icon in a small tile.
+- In light mode it runs from lighter to darker shades of the colour chosen in the Theme drawer (US-CORE-003). A colour that is too light for white text is made darker first. The open section has a pale row with dark text. In dark mode the menu bar is dark.
+- A soft glow in shades of the same colour lies behind the menu bar and the sections. Pages that open on top of a section, and phones, have the normal plain background.
+- The name on the tile is chosen as in US-DASH-006.
+- When the rows do not fit in the height of the window, they scroll and fade out just above the account tile. The highlighted row is never seen behind the tile.
 - The collapsed state is not saved. It is expanded again after the app is restarted.
 - The names of the groups and rows follow the app language, and so do the tooltips of the menu button, "Collapse Menu" and "Expand Menu".
 - Tablets, and Linux, keep the earlier side bar in a window at least 800 wide: the five main sections, "Collapse" (from 900) and "Menu". Phones keep the bar at the bottom.
 
-Source: `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_buildWebSideMenu`, `_buildDesktopSideNav`, `_openFlyoutMenu`), `lib/features/dashboard/presentation/widgets/web_side_menu.dart` (`WebSideMenu`), `lib/core/theme/app_theme.dart` (`AppColors.sideMenu`), `lib/features/dashboard/presentation/pages/flyout_menu.dart` (`FlyoutMenu`), `lib/core/access/access_control_service.dart` (`AccessControlService.canAccessShellIndex`), `lib/core/ui/desktop_canvas.dart` (`DesktopCanvas.isDesktopPlatform`)
+Source: `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_buildWebSideMenu`, `_buildDesktopSideNav`, `_openFlyoutMenu`), `lib/features/dashboard/presentation/widgets/web_side_menu.dart` (`WebSideMenu`), `lib/core/ui/shell_backdrop.dart` (`ShellColors`, `ShellBackdrop`, `ShellPageArea`), `lib/features/dashboard/presentation/pages/flyout_menu.dart` (`FlyoutMenu`), `lib/core/access/access_control_service.dart` (`AccessControlService.canAccessShellIndex`, `accountName`), `lib/core/ui/desktop_canvas.dart` (`DesktopCanvas.isDesktopPlatform`)
 
 Inventory IDs: INV-DASH-006, INV-DASH-007, INV-DASH-008
 
@@ -122,3 +126,25 @@ Business rules:
 Source: `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` (`_buildWebScreenTitle`, `_webPageTools`, `_webHeaderAction`), `lib/common_widgets/web_page_heading.dart` (`WebPageHeading`), `lib/features/billing/presentation/pages/bills_list_page.dart` (`BillsScreenActions.report`)
 
 Inventory IDs: INV-DASH-009, INV-DASH-010
+
+### US-DASH-006: See who is signed in at the top of the side menu
+Status: Implemented
+
+As a shop owner or employee, I want to see my name in the side menu, so that I know which account is in use.
+
+Acceptance criteria:
+- Success: Given I am signed in, when I open the side menu on a phone or a computer, then its top shows my name with its first letter in a circle, my email below it, and "Owner" or "Staff".
+- Success (name from My Profile): Given I saved a full name in My Profile, when I open the side menu, then this name is shown.
+- Success (no name in My Profile): Given I never saved a name there, when I open the side menu, then the first name from sign-up is shown, or for an employee the name that the owner typed in Employees.
+- Validation: None in code.
+- Errors: None in code.
+- Empty states: Given no name was ever saved, then the part of my email before the @ is shown, or "User" if there is no email. Without an email the line below the name is left out.
+- Permissions: None in code. Every signed-in user sees it.
+
+Business rules:
+- For an employee, the name that was saved last on the server counts: by the owner in Employees or by the employee in My Profile.
+- The account tile of the menu bar on web and desktop uses the same name, but shows "Profile" when there is none (US-DASH-004).
+
+Source: `lib/features/dashboard/presentation/pages/flyout_menu.dart` (`_FlyoutMenuState._resolveUserName`, `_buildHeader`), `lib/core/access/access_control_service.dart` (`AccessControlService.accountName`, `pickAccountName`), `lib/features/dashboard/presentation/pages/profile_page.dart` (`_ProfilePageState._saveProfile`), `functions/index.js` (`createEmployee`, `updateEmployee`)
+
+Inventory IDs: INV-DASH-011

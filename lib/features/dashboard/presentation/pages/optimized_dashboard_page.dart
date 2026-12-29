@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -72,6 +71,7 @@ import '../../../../core/notifications/notification_settings_page.dart';
 import '../../../employee/presentation/pages/employees_page.dart';
 import '../../../reports/presentation/pages/unified_reports_page.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/ui/shell_backdrop.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 
@@ -455,11 +455,13 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
       },
       child: Scaffold(
         backgroundColor: AppColors.scaffold(context),
-        body: Row(
-          children: [
-            _buildWebSideMenu(),
-            Expanded(child: _buildWebContent()),
-          ],
+        body: ShellBackdrop(
+          child: Row(
+            children: [
+              _buildWebSideMenu(),
+              Expanded(child: _buildWebContent()),
+            ],
+          ),
         ),
       ),
     );
@@ -516,7 +518,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
           child: Stack(
             fit: StackFit.expand,
             children: [
-              stack,
+              ShellPageArea(child: stack),
               // Pushed pages sit above the section. The root route stays transparent so the section underneath remains visible.
               Offstage(
                 offstage: !_webChildOpen,
@@ -890,9 +892,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
     // The bill needs the room, so a smaller window shows icons only.
     final canExpand = MediaQuery.sizeOf(context).width >= 1100;
     final expanded = canExpand && !_sideNavUserCollapsed;
-    final user = FirebaseAuth.instance.currentUser;
-    final name = (user?.displayName ?? '').trim();
-    final email = (user?.email ?? '').trim();
+    final name = access.accountName;
     return WebSideMenu(
       appName: t.appName,
       expanded: expanded,
@@ -900,9 +900,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
           ? () => setState(() => _sideNavUserCollapsed = !_sideNavUserCollapsed)
           : null,
       toggleTooltip: expanded ? t.collapseMenu : t.expandMenu,
-      accountName: name.isNotEmpty
-          ? name
-          : (email.isNotEmpty ? email.split('@').first : t.profile),
+      accountName: name.isNotEmpty ? name : t.profile,
       accountTooltip: t.accountMenu,
       onAccount: _openFlyoutMenu,
       selectedIndex: _selectedIndex,
@@ -923,7 +921,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
           allowed([
             WebMenuItem(
               WebShell.billing,
-              Icons.receipt_long_outlined,
+              Icons.receipt_outlined,
               t.billing,
             ),
             WebMenuItem(
@@ -974,7 +972,7 @@ class _OptimizedDashboardViewState extends State<_OptimizedDashboardView>
             ),
             WebMenuItem(
               WebShell.purchaseReturn,
-              Icons.reply_rounded,
+              Icons.undo_rounded,
               t.purchaseReturn,
             ),
             WebMenuItem(

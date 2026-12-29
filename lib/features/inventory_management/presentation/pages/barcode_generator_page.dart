@@ -34,6 +34,7 @@ import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/common_widgets/app_tab_bar.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/core/ui/shell_backdrop.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/common_widgets/desktop_drawer_scope.dart';
 
@@ -88,7 +89,6 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
   // Theme colors
   Color get _primaryColor => AppColors.action(context);
   static const Color _accentColor = AppTheme.paletteFF2E7D5A;
-  Color _backgroundColor(BuildContext context) => AppColors.scaffold(context);
   Color get _cardColor => AppColors.card(context);
   Color get _borderColor => AppColors.border(context);
   Color get _primaryText => AppColors.primaryText(context);
@@ -756,7 +756,7 @@ class _BarcodeGeneratorPageState extends State<BarcodeGeneratorPage>
     final isMobile = screenWidth < 600;
 
     return Scaffold(
-      backgroundColor: _backgroundColor(context),
+      backgroundColor: ShellBackdrop.page(context),
       body: SafeArea(
         top: _isLoading,
         child: _isLoading

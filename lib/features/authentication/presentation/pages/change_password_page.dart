@@ -8,6 +8,7 @@ import 'package:c_billing/common_widgets/glass_bevel_frame.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/core/ui/shell_backdrop.dart';
 
 class ChangePasswordPage extends StatefulWidget {
   // If true, shows back button to return to previous screen If false, navigates to login after success (for flyout flow)
@@ -136,7 +137,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
+      backgroundColor: ShellBackdrop.page(context),
       body: Column(
         children: [
           if (!widget.isEmbedded && widget.showBackButton)

@@ -351,7 +351,7 @@ class GstDesktopHome extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: AppColors.sideMenu(context),
+        color: AppColors.brandCard(context),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: AppColors.isDark(context)

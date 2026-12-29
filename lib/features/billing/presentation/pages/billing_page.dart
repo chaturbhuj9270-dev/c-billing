@@ -91,6 +91,7 @@ import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/web_page_heading.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/core/ui/shell_backdrop.dart';
 import 'package:c_billing/common_widgets/app_pill_button.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
@@ -2988,12 +2989,12 @@ class _BillingPageState extends State<BillingPage> {
     final extras = _billExtras();
     if (_desktopBill) {
       return Scaffold(
-        backgroundColor: AppColors.scaffold(context),
+        backgroundColor: ShellBackdrop.page(context),
         body: _buildDesktopBill(),
       );
     }
     return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
+      backgroundColor: ShellBackdrop.page(context),
       body: _isLoading
           ? Center(
               child: CircularProgressIndicator(
@@ -3305,7 +3306,7 @@ class _BillingPageState extends State<BillingPage> {
     backgroundColor: AppColors.action(context),
     foregroundColor: AppTheme.white,
     disabledBackgroundColor: AppColors.accentSoft(context, 0.16),
-    disabledForegroundColor: AppColors.mutedText(context),
+    disabledForegroundColor: AppColors.secondaryText(context),
     padding: const EdgeInsets.symmetric(horizontal: 22),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     textStyle: const AppTextStyle(
@@ -3735,6 +3736,7 @@ class _BillingPageState extends State<BillingPage> {
                 onPressed: empty ? null : _showPrePrintPaymentQr,
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.actionBright(context),
+                  disabledForegroundColor: AppColors.secondaryText(context),
                   side: BorderSide(
                     color: empty
                         ? AppColors.border(context)
@@ -3913,13 +3915,15 @@ class _BillingPageState extends State<BillingPage> {
   }
 
   Widget _desktopTotal() {
+    final dark = AppColors.isDark(context);
+    final color = dark ? AppTheme.white : AppColors.headerEnd(context);
     return Container(
       height: 100,
       padding: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
-        color: AppColors.isDark(context)
+        color: dark
             ? AppTheme.headerDarkStart
-            : AppColors.sideMenu(context),
+            : AppColors.accentSoft(context),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -3931,7 +3935,7 @@ class _BillingPageState extends State<BillingPage> {
             style: AppTextStyle(
               fontFamily: 'Poppins',
               fontSize: 15,
-              color: AppTheme.white.withValues(alpha: 0.9),
+              color: color.withValues(alpha: 0.9),
             ),
           ),
           FittedBox(
@@ -3939,13 +3943,13 @@ class _BillingPageState extends State<BillingPage> {
             child: Text(
               '₹${_finalAmount.toStringAsFixed(2)}',
               key: const ValueKey('desktop-bill-total'),
-              style: const AppTextStyle(
+              style: AppTextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 50,
                 height: 1.25,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.6,
-                color: AppTheme.white,
+                color: color,
               ),
             ),
           ),
@@ -3964,12 +3968,9 @@ class _BillingPageState extends State<BillingPage> {
           color: !selected
               ? AppTheme.transparent
               : (dark ? AppTheme.darkAction : AppColors.card(context)),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(11),
-            side: selected
-                ? BorderSide(color: AppColors.border(context))
-                : BorderSide.none,
-          ),
+          elevation: selected ? 1.5 : 0,
+          shadowColor: AppTheme.black.withValues(alpha: 0.4),
+          borderRadius: BorderRadius.circular(11),
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(11),
@@ -4039,7 +4040,9 @@ class _BillingPageState extends State<BillingPage> {
                 fontFamily: 'Poppins',
                 fontSize: 15,
                 fontWeight: FontWeight.w500,
-                color: AppColors.primaryText(context),
+                color: selected
+                    ? AppColors.primaryText(context)
+                    : AppColors.secondaryText(context),
               ),
             ),
           ),
@@ -4679,10 +4682,11 @@ class _BillingPageState extends State<BillingPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.receipt_long_outlined,
-              size: 64,
-              color: AppColors.actionBright(context).withValues(alpha: 0.65),
+            CustomPaint(
+              size: const Size(44, 60),
+              painter: _ReceiptPainter(
+                AppColors.actionBright(context).withValues(alpha: 0.65),
+              ),
             ),
             const SizedBox(height: 14),
             _desktopTitle(_localizations.scanFirstItem, size: 20),
@@ -4967,12 +4971,16 @@ class _BillingPageState extends State<BillingPage> {
                       color: AppColors.mutedText(context),
                     ),
                     const SizedBox(width: 3),
-                    Text(
-                      _selectedCustomer!['contact'] ?? '-',
-                      style: AppTextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 12,
-                        color: AppColors.mutedText(context),
+                    Flexible(
+                      child: Text(
+                        _selectedCustomer!['contact'] ?? '-',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 12,
+                          color: AppColors.mutedText(context),
+                        ),
                       ),
                     ),
                   ],
@@ -10139,4 +10147,43 @@ class _AddServiceChargePageState extends State<_AddServiceChargePage> {
       ),
     );
   }
+}
+
+/// Thin receipt drawing of the empty bill on web and desktop.
+class _ReceiptPainter extends CustomPainter {
+  final Color color;
+
+  const _ReceiptPainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const teeth = 6;
+    const bite = 5.0;
+    final step = size.width / teeth;
+    final path = Path()..moveTo(0, 0);
+    for (var i = 1; i <= teeth; i++) {
+      path.lineTo(step * i, i.isOdd ? bite : 0);
+    }
+    for (var i = teeth; i >= 0; i--) {
+      path.lineTo(step * i, size.height - (i.isOdd ? bite : 0));
+    }
+    path.close();
+    for (final y in const [0.38, 0.6]) {
+      path
+        ..moveTo(size.width * 0.24, size.height * y)
+        ..lineTo(size.width * 0.76, size.height * y);
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ReceiptPainter old) => old.color != color;
 }

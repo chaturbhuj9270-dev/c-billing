@@ -9389,6 +9389,7 @@
         "lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart",
         "lib/features/dashboard/presentation/pages/flyout_menu.dart",
         "lib/features/dashboard/presentation/widgets/web_side_menu.dart",
+        "lib/core/ui/shell_backdrop.dart",
         "lib/common_widgets/web_page_heading.dart",
         "lib/features/billing/presentation/pages/billing_page.dart",
         "lib/features/billing/presentation/widgets/bill_items_desktop_table.dart"
@@ -9397,7 +9398,7 @@
         "Every rule here applies to web, Windows and macOS only (DesktopCanvas.isDesktopPlatform); phones and tablets keep their own chrome unchanged.",
         "A side drawer is docked to the right edge over a dimmed page, closes with Escape or a click outside when dismissible, and shows exactly ONE X. Headers that carry it (AppTopBar, AppFormSheetHeader, or a sheet's own X wrapped in DesktopDrawerHeader) hide the drawer's own button through DesktopDrawerScope. The X calls the page's onBack, so results such as 'settings changed' still reach the opener.",
         "The menu bar lists sections only, with one collapse control and the account tile (web-account-menu) at the foot. Download, Settings and Report Settings of the open section are buttons in its heading (_webPageTools).",
-        "The menu bar, the bill total and the GST to pay card have the selected theme color (AppColors.sideMenu = brand primary; dark theme keeps darkSurface), the same as buttons and drawer headers.",
+        "The floating menu bar, its selected row and the glow behind it are made from the selected theme color (ShellColors); white menu text stays readable for every theme color. The bill total is a pale theme color card with dark text; the GST to pay card has the theme color (AppColors.brandCard). Menu rows scroll under nothing: each row has its own Material so the selected row is clipped above the account tile. The account tile shows AccessControlService.accountName (My Profile name, else sign-up or employee name), never the email. Section pages use ShellBackdrop.page as background: clear only inside ShellPageArea, so phones and pages opened above a section keep the normal opaque background.",
         "Shell work is display only: no bill, stock, ledger or sync code.",
         "The desktop bill (window 980 or wider) is a display of the same bill state the phone page uses. Discount, service charge, GST, hold bill, employee token and prescription fields must stay reachable there.",
         "Cash received / Change to return (_cashTenderedController) is a calculator only: never saved, never used in a bill, payment or ledger call.",

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/ui/shell_backdrop.dart';
 
 class WebMenuItem {
   final int index;
@@ -18,7 +19,7 @@ class WebMenuSection {
   const WebMenuSection(this.title, this.items);
 }
 
-/// Menu in the theme color on the left of the web and desktop app. Phones never build it.
+/// Floating menu in the theme color on the left of the web and desktop app. Phones never build it.
 class WebSideMenu extends StatelessWidget {
   final String appName;
   final List<WebMenuSection> sections;
@@ -49,43 +50,84 @@ class WebSideMenu extends StatelessWidget {
     required this.onAccount,
   });
 
+  static const _corners = BorderRadius.all(Radius.circular(20));
+  static const double _fade = 14;
   static const Color _text = AppTheme.white;
-  static final Color _muted = AppTheme.white.withValues(alpha: 0.82);
+  static final Color _muted = AppTheme.white.withValues(alpha: 0.88);
+  static final List<Color> _tile = [
+    AppTheme.white.withValues(alpha: 0.26),
+    AppTheme.white.withValues(alpha: 0.12),
+  ];
   static final Color _line = AppTheme.white.withValues(alpha: 0.28);
 
   @override
   Widget build(BuildContext context) {
     final groups = sections.where((s) => s.items.isNotEmpty).toList();
+    final colors = ShellColors.of(context);
+    final width = expanded ? 236.0 : 74.0;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOutCubic,
-      width: expanded ? 228 : 74,
-      color: AppColors.sideMenu(context),
+      width: width,
+      margin: const EdgeInsets.fromLTRB(14, 14, 0, 14),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors.menu,
+        ),
+        borderRadius: _corners,
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.black.withValues(alpha: colors.dark ? 0.5 : 0.28),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: _corners,
+        border: Border.all(
+          color: AppTheme.white.withValues(alpha: colors.dark ? 0.1 : 0.2),
+        ),
+      ),
       // Rows keep their final width, so nothing wraps while it slides.
-      child: ClipRect(
-        child: OverflowBox(
-          alignment: Alignment.centerLeft,
-          minWidth: expanded ? 228 : 74,
-          maxWidth: expanded ? 228 : 74,
-          child: Material(
-            type: MaterialType.transparency,
-            child: Column(
-              children: [
-                _brand(),
-                Expanded(
+      child: OverflowBox(
+        alignment: Alignment.centerLeft,
+        minWidth: width,
+        maxWidth: width,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(
+            children: [
+              _brand(),
+              Expanded(
+                // Rows fade out above the account tile, never behind it.
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (area) => LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: const [AppTheme.black, AppTheme.transparent],
+                    stops: [
+                      (1 - _fade / area.height).clamp(0.0, 1.0).toDouble(),
+                      1,
+                    ],
+                  ).createShader(area),
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    padding: const EdgeInsets.fromLTRB(10, 0, 10, _fade),
                     children: [
                       for (final (i, group) in groups.indexed) ...[
                         if (i > 0) _sectionStart(group.title),
-                        for (final item in group.items) _row(context, item),
+                        for (final item in group.items) _row(colors, item),
                       ],
                     ],
                   ),
                 ),
-                _account(context),
-              ],
-            ),
+              ),
+              _account(context),
+            ],
           ),
         ),
       ),
@@ -93,8 +135,12 @@ class WebSideMenu extends StatelessWidget {
   }
 
   Widget _brand() {
-    final logo = ClipRRect(
-      borderRadius: BorderRadius.circular(9),
+    final logo = Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppTheme.black.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(9),
+      ),
       child: Image.asset(
         'assets/images/app_logo.png',
         width: 38,
@@ -170,32 +216,53 @@ class WebSideMenu extends StatelessWidget {
     );
   }
 
-  Widget _row(BuildContext context, WebMenuItem item) {
+  Widget _row(ShellColors colors, WebMenuItem item) {
     final selected = item.index == selectedIndex;
-    final dark = AppColors.isDark(context);
-    final color = !selected
-        ? _text
-        : (dark ? AppTheme.white : AppColors.headerEnd(context));
-    final icon = Icon(item.icon, size: 19, color: color);
+    final color = selected ? colors.selectedText : _text;
+    BoxShadow shadow(double alpha, double blur) => BoxShadow(
+      color: AppTheme.black.withValues(alpha: alpha),
+      blurRadius: blur,
+      offset: const Offset(0, 2),
+    );
+    LinearGradient fill(List<Color> shades) => LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: shades,
+    );
+    final icon = Container(
+      width: 27,
+      height: 27,
+      decoration: BoxDecoration(
+        gradient: fill(selected ? colors.selectedTile : _tile),
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: selected ? [shadow(0.22, 4)] : null,
+      ),
+      child: Icon(item.icon, size: 16, color: AppTheme.white),
+    );
+    // Its own Material: Ink paints there, so the list clips it when scrolled.
     final row = Material(
-      color: !selected
-          ? AppTheme.transparent
-          : (dark ? AppTheme.darkAction : AppColors.accentContainer(context)),
-      borderRadius: BorderRadius.circular(10),
-      child: InkWell(
-        onTap: () => onSelect(item.index),
-        hoverColor: AppTheme.white.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(10),
-        child: SizedBox(
-          height: 35,
+      type: MaterialType.transparency,
+      child: Ink(
+        height: 35,
+        decoration: !selected
+            ? null
+            : BoxDecoration(
+                gradient: fill(colors.selected),
+                borderRadius: BorderRadius.circular(11),
+                boxShadow: [shadow(0.3, 7)],
+              ),
+        child: InkWell(
+          onTap: () => onSelect(item.index),
+          hoverColor: AppTheme.white.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(11),
           child: !expanded
               ? Center(child: icon)
               : Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
                   child: Row(
                     children: [
                       icon,
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 11),
                       Expanded(
                         child: Text(
                           item.label,

@@ -13,6 +13,7 @@ import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/core/access/tenant_context.dart';
 import 'package:c_billing/core/services/subscription_service.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/core/ui/shell_backdrop.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 
@@ -1406,7 +1407,7 @@ class _ShopDetailsPageState extends State<ShopDetailsPage> {
     final maxWidth = wide ? 920.0 : double.infinity;
 
     return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
+      backgroundColor: ShellBackdrop.page(context),
       body: Column(
         children: [
           if (!widget.isEmbedded)

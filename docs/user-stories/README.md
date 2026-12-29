@@ -134,6 +134,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-DASH-003 | See the money collected without return credit | Implemented | [dashboard.md](dashboard.md) |
 | US-DASH-004 | Move through the app with the menu bar on web and desktop | Implemented | [dashboard.md](dashboard.md) |
 | US-DASH-005 | Use the tools of a section from the page heading on web and desktop | Implemented | [dashboard.md](dashboard.md) |
+| US-DASH-006 | See who is signed in at the top of the side menu | Implemented | [dashboard.md](dashboard.md) |
 | US-REPT-001 | See the orders of a period in a report | Implemented | [reports.md](reports.md) |
 | US-GST-001 | See the GST to pay for a period | Implemented | [gst.md](gst.md) |
 | US-GST-002 | Find the sale bills saved without GST | Implemented | [gst.md](gst.md) |
@@ -564,6 +565,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-DASH-008 | US-DASH-004 |
 | INV-DASH-009 | US-DASH-005 |
 | INV-DASH-010 | US-DASH-005 |
+| INV-DASH-011 | US-DASH-006 |
 | INV-REPT-001 | US-REPT-001 |
 | INV-GST-001 | US-GST-001 |
 | INV-GST-002 | US-GST-001 |
@@ -631,7 +633,7 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 |---|---|
 | AUTH | Partly written: only sign-in with email or contact number, sign-up, the server checks at app start and resetting a forgotten password are covered. Needs GENERATE. |
 | SUB | Partly written: only the check during sign-in and at app start is covered. Needs GENERATE. |
-| DASH | Partly written: only the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, and the menu bar and page heading on web and desktop are covered. Needs GENERATE. |
+| DASH | Partly written: only the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, the menu bar and page heading on web and desktop, and the name at the top of the side menu are covered. Needs GENERATE. |
 | BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, and printing without returns are covered. Needs GENERATE. |
 | CUST | Partly written: only how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, and the WhatsApp reminders are covered. Needs GENERATE. |
 | SUPP | Partly written: only adding a purchase to the ledger and the order of the ledger are covered. Needs GENERATE. |

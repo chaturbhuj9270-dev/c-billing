@@ -1050,7 +1050,7 @@ Acceptance criteria:
 - Success (medical shop): Given a medical shop, when I make a bill, then patient name, doctor name and Rx number stand next to the customer.
 - Validation: Given Partial and no selected customer, when I look at the customer, then it says "Required" in red. With Full it says "Optional".
 - Errors: Same as US-BILL-001.
-- Empty states: Given no items, then "Scan the first item" is shown, "Add an item to print the bill" is above the buttons, and "Print bill" and "Show payment QR" are disabled.
+- Empty states: Given no items, then a drawing of a receipt with "Scan the first item" is shown, "Add an item to print the bill" is above the buttons, and "Print bill" and "Show payment QR" are disabled.
 - Permissions: Same as US-BILL-001.
 
 Business rules:
@@ -1060,9 +1060,10 @@ Business rules:
 - Extra charges and the GST choice, if switched on, are below the items. Hold bill, if switched on, is above "Print bill".
 - In a narrower window, and when products are replaced (US-BILL-036), the phone layout is used.
 - The amounts are calculated as in the phone layout.
-- In light mode the Total card has the colour chosen in the Theme drawer (US-CORE-003), with white text. In dark mode it is dark.
+- In light mode the Total card has a pale tint of the colour chosen in the Theme drawer (US-CORE-003), with text in a dark shade of it. In dark mode it is dark with white text.
+- A phone number that is too long for the card of the selected customer is shortened with dots. This is also so in the phone layout.
 
-Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._desktopBill`, `_buildDesktopBill`, `_desktopItemsCard`, `_desktopDetailsCard`, `_buildDesktopSummaryCard`, `_desktopTotal`, `_desktopAmountLines`, `_buildDesktopEmptyBill`), `lib/features/billing/presentation/widgets/bill_items_desktop_table.dart` (`billItemsPieceCount`), `lib/core/ui/desktop_canvas.dart` (`DesktopCanvas.wide`)
+Source: `lib/features/billing/presentation/pages/billing_page.dart` (`_BillingPageState._desktopBill`, `_buildDesktopBill`, `_desktopItemsCard`, `_desktopDetailsCard`, `_buildDesktopSummaryCard`, `_desktopTotal`, `_buildSelectedCustomerCard`, `_desktopAmountLines`, `_buildDesktopEmptyBill`), `lib/features/billing/presentation/widgets/bill_items_desktop_table.dart` (`billItemsPieceCount`), `lib/core/ui/desktop_canvas.dart` (`DesktopCanvas.wide`)
 
 Inventory IDs: INV-BILL-124, INV-BILL-125, INV-BILL-126
 

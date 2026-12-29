@@ -16,6 +16,7 @@ import 'package:c_billing/core/utils/money_format.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/core/ui/shell_backdrop.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 
@@ -136,7 +137,7 @@ class _QuotationListPageState extends State<QuotationListPage> {
     final dateFormat = DateFormat('dd MMM yyyy');
 
     return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
+      backgroundColor: ShellBackdrop.page(context),
       floatingActionButton:
           widget.isEmbedded && DesktopCanvas.isDesktopPlatform
           ? null

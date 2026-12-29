@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'shell_backdrop.dart';
 
 /// Opens [child] once the shop's GST, unit and product settings are loaded.
 ///
@@ -42,7 +43,7 @@ class _OwnerSettingsGateState extends State<OwnerSettingsGate> {
   Widget build(BuildContext context) => _ready
       ? widget.child
       : Material(
-          color: Theme.of(context).scaffoldBackgroundColor,
+          color: ShellBackdrop.page(context),
           child: const Center(child: CircularProgressIndicator()),
         );
 }

@@ -14,6 +14,7 @@ import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
 import 'package:c_billing/common_widgets/glass_icon_fab.dart';
 import 'package:c_billing/common_widgets/pull_to_refresh.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/core/ui/shell_backdrop.dart';
 import 'package:c_billing/core/ui/app_scroll_behavior.dart';
 import 'package:c_billing/core/ui/desktop_canvas.dart';
 import 'package:c_billing/features/inventory_management/presentation/widgets/purchase_supplier_pick_sheet.dart';
@@ -121,7 +122,7 @@ class _PurchaseReturnScreenState extends State<PurchaseReturnScreen>
     final showStartFab = _tabController.index == 0 &&
         !(widget.isEmbedded && DesktopCanvas.isDesktopPlatform);
     return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
+      backgroundColor: ShellBackdrop.page(context),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: showStartFab
           ? GlassIconFab(

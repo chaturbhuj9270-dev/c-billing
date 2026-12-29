@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | AUTH | `authentication.md` | Partial | Everything except sign-in with email or contact number, sign-up, the server checks at app start and resetting a forgotten password | 2026-12-27 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in and at app start | 2026-12-26 |
-| DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, and the menu bar and page heading on web and desktop | 2026-12-29 |
+| DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, the menu bar and page heading on web and desktop, and the name at the top of the side menu | 2026-12-29 |
 | BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, and printing without returns | 2026-12-29 |
 | CUST | `customer.md` | Partial | Everything except how orders and returned advances are named, recalculating the balance after a download or on opening, which payments count as received, opening the pending report, and the WhatsApp reminders | 2026-12-28 |
 | SUPP | `supplier.md` | Partial | Everything except adding a purchase to the ledger and the order of the ledger | 2026-12-26 |
@@ -491,6 +491,7 @@
 | INV-DASH-008 | Button | Account tile that opens the side menu | `lib/features/dashboard/presentation/widgets/web_side_menu.dart` | US-DASH-004 |
 | INV-DASH-009 | Button | Page heading: Download, Settings and Report Settings | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-DASH-005 |
 | INV-DASH-010 | Button | Page heading: Bill report, Barcode and settings of Invoices and Products | `lib/features/dashboard/presentation/pages/optimized_dashboard_page.dart` | US-DASH-005 |
+| INV-DASH-011 | Business rule | Which name is shown for the signed-in person | `lib/core/access/access_control_service.dart` | US-DASH-006 |
 
 ## REPT
 

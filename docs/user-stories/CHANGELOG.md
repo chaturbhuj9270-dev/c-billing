@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-29 (UPDATE, name on the account tile)
+
+- Reason: the account tile showed a part of the email instead of the name, and the highlighted row could be seen behind the tile in a low window.
+- Added: US-DASH-006
+- Updated: US-DASH-004
+- Removed: none
+- Questions: none
+
+## 2026-12-29 (UPDATE, new look of the menu bar and the bill summary)
+
+- Reason: the user sent a design picture for the menu bar and the billing page on web and desktop. The Total card is now pale; this replaces the solid theme colour of the entry below. Looks only, no change to amounts.
+- Added: none
+- Updated: US-DASH-004, US-BILL-039, US-CORE-003
+- Removed: none
+- Questions: none
+
 ## 2026-12-29 (UPDATE, colour of the bill total and GST to pay)
 
 - Reason: the user wanted these two cards in the theme colour, like the menu bar. Colours only, no change to amounts.

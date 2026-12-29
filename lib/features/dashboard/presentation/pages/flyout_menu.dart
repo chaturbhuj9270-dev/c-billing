@@ -240,8 +240,8 @@ class _FlyoutMenuState extends State<FlyoutMenu> with TickerProviderStateMixin {
   }
 
   String _resolveUserName(User? user) {
-    final displayName = user?.displayName?.trim();
-    if (displayName != null && displayName.isNotEmpty) return displayName;
+    final name = AccessControlService.instance.accountName;
+    if (name.isNotEmpty) return name;
     final email = user?.email?.trim();
     if (email != null && email.isNotEmpty) {
       return email.contains('@') ? email.split('@').first : email;

@@ -59,7 +59,7 @@ Status: Implemented
 As a shop owner or employee, I want to choose the main colour of the app, so that it suits my taste or my shop.
 
 Acceptance criteria:
-- Success: Given Light in the Theme drawer, when I tap a colour and "Apply theme", then buttons and headers get that colour, and on web, Windows and macOS also the menu bar, the Total card of the wide billing page (US-BILL-039) and the card "GST to pay in cash" of the wide My GST page (US-GST-011).
+- Success: Given Light in the Theme drawer, when I tap a colour and "Apply theme", then buttons and headers get that colour, and on web, Windows and macOS also the card "GST to pay in cash" of the wide My GST page (US-GST-011). The menu bar and the soft glow behind it (US-DASH-004) and the Total card of the wide billing page (US-BILL-039) get shades of that colour.
 - Success (own colour): Given the last circle, when I tap it, set hue, saturation and lightness and tap "Use colour", then my own colour is chosen in the drawer.
 - Success (cancel): Given I tapped another colour, when I tap Cancel or the close button, then the app keeps its colour.
 - Validation: None in code. The lightness of an own colour can only be set between 12% and 55%.
@@ -74,7 +74,7 @@ Business rules:
 - The choice is saved on the device only.
 - The names of the colours, the window for an own colour and "Theme set to" are always in English (see Q-018).
 
-Source: `lib/features/dashboard/presentation/widgets/theme_sheet.dart` (`_buildSwatches`, `_pickCustomColor`), `lib/core/theme/brand_accent.dart` (`AppAccentPalette`, `BrandAccent`), `lib/core/services/theme_service.dart` (`ThemeService.applyPreferences`), `lib/core/theme/app_theme.dart` (`AppColors.sideMenu`)
+Source: `lib/features/dashboard/presentation/widgets/theme_sheet.dart` (`_buildSwatches`, `_pickCustomColor`), `lib/core/theme/brand_accent.dart` (`AppAccentPalette`, `BrandAccent`), `lib/core/services/theme_service.dart` (`ThemeService.applyPreferences`), `lib/core/theme/app_theme.dart` (`AppColors.brandCard`), `lib/core/ui/shell_backdrop.dart` (`ShellColors.of`)
 
 Inventory IDs: INV-CORE-009, INV-CORE-010
 

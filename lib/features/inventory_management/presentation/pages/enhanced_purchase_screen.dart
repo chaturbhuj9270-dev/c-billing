@@ -47,6 +47,7 @@ import 'invoice_scanner_page.dart';
 import '../widgets/purchase_supplier_pick_sheet.dart';
 import 'package:c_billing/core/ui/glassy_toast.dart';
 import 'package:c_billing/core/theme/app_theme.dart';
+import 'package:c_billing/core/ui/shell_backdrop.dart';
 import 'package:c_billing/common_widgets/app_form_sheet.dart';
 import 'package:c_billing/common_widgets/app_top_bar.dart';
 import 'package:c_billing/common_widgets/glass_bottom_sheet.dart';
@@ -1965,7 +1966,7 @@ class _EnhancedPurchaseScreenState extends State<EnhancedPurchaseScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.scaffold(context),
+      backgroundColor: ShellBackdrop.page(context),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: widget.isEmbedded && DesktopCanvas.isDesktopPlatform
           ? null
