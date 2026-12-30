@@ -10,7 +10,7 @@ class TourWords {
   );
   static const next = TourText('Next', 'आगे', 'पुढे');
   static const back = TourText('Back', 'पीछे', 'मागे');
-  static const done = TourText('Done', 'हो गया', 'झाले');
+  static const finish = TourText('Finish', 'समाप्त', 'पूर्ण');
   static const skip = TourText('Skip', 'छोड़ें', 'वगळा');
   static const later = TourText('Later', 'बाद में', 'नंतर');
   static const start = TourText('Start Tour', 'टूर शुरू करें', 'टूर सुरू करा');

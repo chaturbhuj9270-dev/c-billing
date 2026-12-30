@@ -53,8 +53,6 @@ class AppTour extends ChangeNotifier {
   Timer? _offerTimer;
   Route<void>? _guard;
 
-  /// Page that the tour itself opened on a phone.
-  Route<void>? _page;
   bool _starting = false;
   final Map<String, BuildContext> _openPages = {};
   Set<String> _marks = {};
@@ -74,7 +72,6 @@ class AppTour extends ChangeNotifier {
     _hideOffer();
     _closePlayer();
     _guard = null;
-    _page = null;
     _starting = false;
     _host = null;
     _changed();
@@ -138,16 +135,6 @@ class AppTour extends ChangeNotifier {
   static bool _allowed(TourModule tour) =>
       tour.module == null ||
       AccessControlService.instance.canAccess(tour.module!);
-
-  TourModule? _after(TourModule tour) {
-    final list = tours;
-    final at = list.indexWhere((t) => t.id == tour.id);
-    for (var i = 1; i < list.length; i++) {
-      final next = list[(at + i) % list.length];
-      if (!isSeen(next.id)) return next;
-    }
-    return null;
-  }
 
   /// Asked once for each login, never above a page or sheet in use.
   Future<void> welcome() async {
@@ -215,13 +202,7 @@ class AppTour extends ChangeNotifier {
       _starting = false;
       return;
     }
-    _play(
-      tour,
-      navigator,
-      page: () => _pageOf(tour),
-      openMenu: host.openMenu,
-      next: _after(tour),
-    );
+    _play(tour, navigator, page: () => _pageOf(tour), openMenu: host.openMenu);
   }
 
   /// Explains the page, drawer or popup that [context] is on.
@@ -264,7 +245,6 @@ class AppTour extends ChangeNotifier {
     required BuildContext? Function() page,
     required Future<void> Function() openMenu,
     TourPart? part,
-    TourModule? next,
   }) {
     // Lets the Back button of the phone end the tour instead of the page.
     late final Route<void> guard;
@@ -290,7 +270,6 @@ class AppTour extends ChangeNotifier {
         page: page,
         navigator: navigator,
         openMenu: openMenu,
-        next: next,
         onEnd: (end) => _finish(tour, end, navigator),
       ),
     );
@@ -309,7 +288,7 @@ class AppTour extends ChangeNotifier {
     if (host.select(index)) return;
     final page = host.page(index);
     if (page == null) return;
-    final route = _page = MaterialPageRoute<void>(
+    final route = MaterialPageRoute<void>(
       builder: (_) => TourPage(id: tour.id, child: page),
     );
     navigator.push(route);
@@ -335,11 +314,7 @@ class AppTour extends ChangeNotifier {
     _player = null;
   }
 
-  Future<void> _finish(
-    TourModule tour,
-    TourEnd end,
-    NavigatorState navigator,
-  ) async {
+  void _finish(TourModule tour, TourEnd end, NavigatorState navigator) {
     if (_player == null) return;
     _closePlayer();
     final guard = _guard;
@@ -351,15 +326,6 @@ class AppTour extends ChangeNotifier {
       unawaited(_mark('seen:${tour.id}'));
     }
     notifyListeners();
-    final opened = _page;
-    _page = null;
-    if (end != TourEnd.next) return;
-    final next = _after(tour);
-    if (next == null) return;
-    if (opened != null && opened.isActive && navigator.mounted) {
-      navigator.removeRoute(opened);
-    }
-    await start(next.id);
   }
 
   void _pageOpened(String id, BuildContext context) => _openPages[id] = context;

@@ -17,6 +17,8 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-AUTH-009 | Reset a forgotten password with a link from my email | Implemented | [authentication.md](authentication.md) |
 | US-AUTH-010 | Sign in with my contact number | Implemented | [authentication.md](authentication.md) |
 | US-AUTH-011 | Create an account in two steps | Implemented | [authentication.md](authentication.md) |
+| US-AUTH-012 | Turn off two-step verification | Partial | [authentication.md](authentication.md) |
+| US-AUTH-013 | Turn on two-step verification | Partial | [authentication.md](authentication.md) |
 | US-SUB-001 | Confirm paid access during sign-in | Implemented | [subscription.md](subscription.md) |
 | US-SUB-002 | Confirm paid access when the app starts | Implemented | [subscription.md](subscription.md) |
 | US-BILL-001 | Record the payment before a bill is printed | Implemented | [billing.md](billing.md) |
@@ -162,7 +164,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | US-TOUR-003 | Start the tour of the open page | Implemented | [app-tour.md](app-tour.md) |
 | US-TOUR-004 | Choose a tour from the list | Implemented | [app-tour.md](app-tour.md) |
 | US-TOUR-005 | Get a hint on the first visit of a module | Implemented | [app-tour.md](app-tour.md) |
-| US-TOUR-006 | Go on with the next tour | Implemented | [app-tour.md](app-tour.md) |
+| US-TOUR-006 | Go on with the next tour | Removed (2026-12-30) | [app-tour.md](app-tour.md) |
 | US-TOUR-007 | Have an open popup, drawer or page explained | Implemented | [app-tour.md](app-tour.md) |
 | US-TOUR-008 | See inside drawers during a module tour | Implemented | [app-tour.md](app-tour.md) |
 
@@ -225,6 +227,11 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-AUTH-053 | US-AUTH-001 |
 | INV-AUTH-054 | US-AUTH-001 |
 | INV-AUTH-055 | US-AUTH-009 |
+| INV-AUTH-056 | US-AUTH-012 |
+| INV-AUTH-057 | US-AUTH-012 |
+| INV-AUTH-058 | US-AUTH-012 |
+| INV-AUTH-059 | US-AUTH-013 |
+| INV-AUTH-060 | US-AUTH-013 |
 | INV-SUB-001 | US-SUB-001 |
 | INV-SUB-002 | US-SUB-001 |
 | INV-SUB-003 | US-SUB-001 |
@@ -665,6 +672,7 @@ What the C-Billing app does today, written from the code. The `user-story-keeper
 | INV-TOUR-024 | US-TOUR-008 |
 | INV-TOUR-025 | US-TOUR-008 |
 | INV-TOUR-026 | US-TOUR-003 |
+| INV-TOUR-027 | US-TOUR-008 |
 
 ## Not covered
 
@@ -672,7 +680,7 @@ Every inventory item listed so far has a story. The inventory itself is not comp
 
 | Module | Reason |
 |---|---|
-| AUTH | Partly written: only sign-in with email or contact number, sign-up, the server checks at app start and resetting a forgotten password are covered. Needs GENERATE. |
+| AUTH | Partly written: only sign-in with email or contact number, sign-up, the server checks at app start, resetting a forgotten password, and turning two-step verification on and off are covered. Needs GENERATE. |
 | SUB | Partly written: only the check during sign-in and at app start is covered. Needs GENERATE. |
 | DASH | Partly written: only the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, the menu bar and page heading on web and desktop, and the name at the top of the side menu are covered. Needs GENERATE. |
 | BILL | Partly written: only payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, and printing without returns are covered. Needs GENERATE. |

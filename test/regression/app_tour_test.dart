@@ -90,7 +90,7 @@ void main() {
         expect(text.en, isNot(matches(indic)));
         expect(text.en.toLowerCase(), isNot(matches(RegExp(r'\bevents?\b'))));
         expect(text.en.length, lessThan(130), reason: text.en);
-        if (const ['WhatsApp', 'QR'].contains(text.en)) continue;
+        if (const ['WhatsApp', 'SMS', 'QR'].contains(text.en)) continue;
         expect(text.hi, matches(indic), reason: text.en);
         expect(text.mr, matches(indic), reason: text.en);
       }

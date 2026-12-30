@@ -2376,23 +2376,23 @@ class TourCatalog {
         ],
       ),
       if (TwoStepVerificationService.offered)
-      TourStep(
-        Icons.verified_user_rounded,
-        const TourText(
-          'Two-Step Verification',
-          'दो-चरण सत्यापन',
-          'दोन-टप्पे पडताळणी',
+        TourStep(
+          Icons.verified_user_rounded,
+          const TourText(
+            'Two-Step Verification',
+            'दो-चरण सत्यापन',
+            'दोन-टप्पे पडताळणी',
+          ),
+          const TourText(
+            'Extra safety. After the password, a code is asked at login.',
+            'अतिरिक्त सुरक्षा। लॉगिन पर पासवर्ड के बाद एक कोड पूछा जाता है।',
+            'अतिरिक्त सुरक्षा. लॉगिन करताना पासवर्डनंतर एक कोड विचारला जातो.',
+          ),
+          place: TourPlace.menu,
+          spots: [
+            TourSpot.text((t) => [t.twoStepVerification]),
+          ],
         ),
-        const TourText(
-          'Extra safety. After the password, a code is asked at login.',
-          'अतिरिक्त सुरक्षा। लॉगिन पर पासवर्ड के बाद एक कोड पूछा जाता है।',
-          'अतिरिक्त सुरक्षा. लॉगिन करताना पासवर्डनंतर एक कोड विचारला जातो.',
-        ),
-        place: TourPlace.menu,
-        spots: [
-          TourSpot.text((t) => [t.twoStepVerification]),
-        ],
-      ),
       TourStep(
         Icons.language_rounded,
         const TourText('Language', 'भाषा', 'भाषा'),

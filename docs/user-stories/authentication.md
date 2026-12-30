@@ -1,6 +1,6 @@
 # Authentication (AUTH)
 
-Coverage: partial. Only email and password sign-in, the server checks when a signed-in user starts the app, signing in with a contact number, sign-up, and resetting a forgotten password are described here. Google sign-in, password change, email verification, entering the login code, "Remember me", signing in with a stored password, biometric unlock and logout are not written yet.
+Coverage: partial. Only email and password sign-in, the server checks when a signed-in user starts the app, signing in with a contact number, sign-up, resetting a forgotten password, and turning two-step verification on and off are described here. Google sign-in, password change, email verification, entering the login code, "Remember me", signing in with a stored password, biometric unlock and logout are not written yet.
 
 ### US-AUTH-001: Sign in with email and password
 Status: Implemented
@@ -83,6 +83,7 @@ Acceptance criteria:
 
 Business rules:
 - Sending the code has 15 seconds to succeed.
+- This also applies while turning on two-step verification is hidden (US-AUTH-013).
 - Reading the two-step setting has 3 seconds. If it fails, sign-in treats two-step verification as off (see Q-002).
 
 Source: `lib/features/authentication/presentation/pages/login.dart` (`_LoginPageV2State._submit`), `lib/core/services/two_step_verification_service.dart` (`TwoStepVerificationService.readEnabled`, `isEnabledForUid`, `sendLoginOtp`), `functions/index.js` (`sendLoginOtp`)
@@ -323,3 +324,49 @@ Business rules:
 Source: `lib/features/authentication/presentation/pages/signup.dart` (`_SignupPageState._continue`, `_submit`, `_createAccount`, `_buildPersonStep`, `_buildLoginStep`, `_buildStrength`), `lib/features/authentication/presentation/widgets/auth_form.dart` (`AuthTextField`, `AuthPrimaryButton`), `lib/core/services/phone_login_service.dart` (`PhoneLoginService.normalize`), `firestore.rules`
 
 Inventory IDs: INV-AUTH-044, INV-AUTH-045, INV-AUTH-046, INV-AUTH-047, INV-AUTH-048
+
+### US-AUTH-012: Turn off two-step verification
+Status: Partial
+
+As a shop owner or employee with two-step verification on, I want to turn it off, so that I can sign in without a code.
+
+The menu line and the page are there, but the server refuses to turn it off, because the app sends no code (Q-113).
+
+Acceptance criteria:
+- Success (menu): Given two-step verification is on, when I open the side menu, then "2-step verification" is shown with "On", and tapping it opens its page with the switch on.
+- Success (turn off): None in code that works. When I turn the switch off, the app asks the server without a code, and the server refuses.
+- Validation: Given a request without a 6-digit code, then the server answers "Verify with the 6-digit email code first".
+- Errors: Given the server refuses, then its message is shown and the switch stays on.
+- Empty states: Given two-step verification is off, or its setting cannot be read, then the line is not in the menu.
+- Permissions: Every signed-in user, for the own account only.
+
+Business rules:
+- The setting is read each time the side menu opens, so the line can appear a moment later than the other lines.
+
+Source: `lib/features/dashboard/presentation/pages/flyout_menu.dart` (`_FlyoutMenuState._menuSections`, `_loadTwoStepStatus`), `lib/features/authentication/presentation/pages/two_step_verification_page.dart` (`_TwoStepVerificationPageState._onToggle`), `lib/core/services/two_step_verification_service.dart` (`TwoStepVerificationService.offered`, `isEnabledForCurrentUser`, `setEnabled`), `functions/index.js` (`setTwoStepVerification`)
+
+Inventory IDs: INV-AUTH-056, INV-AUTH-057, INV-AUTH-058
+
+### US-AUTH-013: Turn on two-step verification
+Status: Partial
+
+As a shop owner or employee, I want to turn on two-step verification, so that a stolen password is not enough to get in.
+
+Temporarily hidden since 2026-12-30, not removed. The page and the server part are still in the code, but the app gives no way to open the page to someone who has it off.
+
+Acceptance criteria:
+- Success (now): Given two-step verification is off, when I open the side menu, then there is no line for it.
+- Success (when offered again): Given the switch on the page, when I turn it on, enter the code from my email and tap "Confirm & enable", then "2-step verification enabled" is shown.
+- Validation: Given a code that does not have 6 digits, then "Enter the 6-digit code" is shown.
+- Errors: Given the code is wrong or older than 10 minutes, or cannot be sent, then the server's message is shown.
+- Empty states: None in code.
+- Permissions: Every signed-in user, for the own account only.
+
+Business rules:
+- One setting in the app code (`offered`, now false) hides it. It cannot be changed in the app.
+- While it is hidden, the tour "Account & Settings" has no step about it.
+- People who have it on are still asked for the code at sign-in (US-AUTH-003).
+
+Source: `lib/core/services/two_step_verification_service.dart` (`TwoStepVerificationService.offered`, `sendLoginOtp`, `setEnabled`), `lib/features/dashboard/presentation/pages/flyout_menu.dart` (`_FlyoutMenuState._menuSections`), `lib/features/authentication/presentation/pages/two_step_verification_page.dart` (`_TwoStepVerificationPageState._onToggle`, `_confirmEnable`, `_resend`), `lib/features/app_tour/tour_catalog.dart` (`TourCatalog._account`), `functions/index.js` (`setTwoStepVerification`, `sendLoginOtp`)
+
+Inventory IDs: INV-AUTH-059, INV-AUTH-060

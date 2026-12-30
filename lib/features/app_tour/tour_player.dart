@@ -17,7 +17,7 @@ import 'tour_press.dart';
 import 'tour_scene.dart';
 import 'tour_words.dart';
 
-enum TourEnd { finished, next, stopped }
+enum TourEnd { finished, stopped }
 
 /// Runs one tour above the real pages. The page below cannot be pressed while
 /// it runs, so a tour never saves or changes anything.
@@ -31,7 +31,6 @@ class TourPlayer extends StatefulWidget {
   final BuildContext? Function() page;
   final NavigatorState navigator;
   final Future<void> Function() openMenu;
-  final TourModule? next;
   final ValueChanged<TourEnd> onEnd;
 
   const TourPlayer({
@@ -41,7 +40,6 @@ class TourPlayer extends StatefulWidget {
     required this.page,
     required this.navigator,
     required this.openMenu,
-    required this.next,
     required this.onEnd,
   });
 
@@ -118,10 +116,11 @@ class _TourPlayerState extends State<TourPlayer> with TickerProviderStateMixin {
       _play.step.opensWhen(desktop: DesktopCanvas.isDesktopPlatform);
 
   /// True after the last card of a page whose other buttons are still unseen.
-  bool get _restNow {
-    final owner = _owner;
+  bool get _restNow => _restAfter(_play, _owner);
+
+  bool _restAfter(TourPlay play, TourPlay owner) {
     if (owner.restShown || widget.tour.module == null) return false;
-    if (_play.part != null && !_play.part!.opened) return false;
+    if (play.part != null && !play.part!.opened) return false;
     final place = owner.step.place;
     if (place == TourPlace.menu) return false;
     final last = _plays.lastWhere(
@@ -234,6 +233,17 @@ class _TourPlayerState extends State<TourPlayer> with TickerProviderStateMixin {
     }
     if (found != null && part == null) {
       (_shown[step.place.id] ??= []).add(found);
+    }
+    // Read before the last card shows, so that its button can say Finish.
+    if (index == _plays.length - 1 &&
+        part == null &&
+        !step.opensWhen(desktop: DesktopCanvas.isDesktopPlatform) &&
+        _restAfter(play, play)) {
+      final rest = await _readRest(play);
+      if (!mounted || run != _run || _ended) return;
+      _plays.addAll(rest);
+      // Reading scrolls the page, so the button is looked up again.
+      return _show(index);
     }
     final now = _hole;
     final area = found == null
@@ -388,6 +398,7 @@ class _TourPlayerState extends State<TourPlayer> with TickerProviderStateMixin {
       MediaQuery.sizeOf(context),
       place: owner.step.place,
       popup: true,
+      moduleOnly: true,
     );
     if (plays.isEmpty) await _closeDrawer();
     return plays;
@@ -410,6 +421,7 @@ class _TourPlayerState extends State<TourPlayer> with TickerProviderStateMixin {
       MediaQuery.sizeOf(context),
       place: place,
       shown: _shown[place.id] ?? const [],
+      moduleOnly: true,
       intro: TourStep(
         Icons.add_circle_rounded,
         TourWords.moreTitle,
@@ -456,7 +468,12 @@ class _TourPlayerState extends State<TourPlayer> with TickerProviderStateMixin {
           return await _show(_index + 1);
         }
       }
-      if (_index + 1 >= _plays.length) return await _end(TourEnd.finished);
+      if (_index + 1 >= _plays.length) {
+        // The button said Next, but nothing opened: show Finish first.
+        return part == null
+            ? await _show(_index)
+            : await _end(TourEnd.finished);
+      }
       await _show(_index + 1);
     } finally {
       _busy = false;
@@ -588,16 +605,15 @@ class _TourPlayerState extends State<TourPlayer> with TickerProviderStateMixin {
                           : _play.number - 1,
                       count: _play.part?.count ?? _authored,
                       last: _last,
-                      onSkipPart: _play.part == null || widget.part != null
+                      onSkipPart:
+                          _last || _play.part == null || widget.part != null
                           ? null
                           : () => _forward(skipPart: true),
                       language: _language,
                       animate: _animate,
-                      next: widget.next,
                       onNext: _next,
                       onBack: _index == 0 ? null : _back,
                       onStop: () => _end(TourEnd.stopped),
-                      onNextTour: () => _end(TourEnd.next),
                     ),
             ),
           ),
@@ -642,7 +658,7 @@ class _CardLayout extends SingleChildLayoutDelegate {
         t.top - padding.top,
         size.height - padding.bottom - t.bottom,
       );
-      height = math.min(height, math.max(room - _gap - _edge, 230));
+      height = math.min(height, math.max(room - _gap - _edge, 262));
     }
     return BoxConstraints(
       maxWidth: math.min(size.width - 2 * _edge, 384),
@@ -796,11 +812,9 @@ class _TourCard extends StatelessWidget {
   final VoidCallback? onSkipPart;
   final String language;
   final bool animate;
-  final TourModule? next;
   final VoidCallback onNext;
   final VoidCallback? onBack;
   final VoidCallback onStop;
-  final VoidCallback onNextTour;
 
   const _TourCard({
     super.key,
@@ -812,11 +826,9 @@ class _TourCard extends StatelessWidget {
     required this.onSkipPart,
     required this.language,
     required this.animate,
-    required this.next,
     required this.onNext,
     required this.onBack,
     required this.onStop,
-    required this.onNextTour,
   });
 
   @override
@@ -831,6 +843,19 @@ class _TourCard extends StatelessWidget {
           height: 1.45,
           decoration: TextDecoration.none,
         );
+    Widget quiet(Key key, TourText text, VoidCallback onPressed) => TextButton(
+      key: key,
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        minimumSize: const Size(44, 40),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        padding: const EdgeInsetsDirectional.only(end: 12),
+        alignment: AlignmentDirectional.centerStart,
+        foregroundColor: AppColors.secondaryText(context),
+        textStyle: style(13, FontWeight.w600, accent),
+      ),
+      child: Text(text.of(language)),
+    );
     return Semantics(
       container: true,
       liveRegion: true,
@@ -850,33 +875,18 @@ class _TourCard extends StatelessWidget {
         child: Material(
           type: MaterialType.transparency,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 12, 12, 14),
+            padding: const EdgeInsets.fromLTRB(18, 16, 12, 14),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '$heading  ·  ${index + 1} / $count',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: style(12, FontWeight.w600, accent),
-                      ),
-                    ),
-                    TextButton(
-                      key: const ValueKey('app-tour-stop'),
-                      onPressed: onStop,
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(44, 36),
-                        foregroundColor: AppColors.secondaryText(context),
-                        textStyle: style(13, FontWeight.w600, accent),
-                      ),
-                      child: Text(TourWords.skip.of(language)),
-                    ),
-                  ],
+                Text(
+                  '$heading  ·  ${index + 1} / $count',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: style(12, FontWeight.w600, accent),
                 ),
+                const SizedBox(height: 10),
                 Flexible(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.only(right: 6, bottom: 4),
@@ -948,8 +958,24 @@ class _TourCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 10),
+                if (onSkipPart != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: quiet(
+                      const ValueKey('app-tour-skip-part'),
+                      TourWords.skipPart,
+                      onSkipPart!,
+                    ),
+                  ),
                 Row(
                   children: [
+                    if (!last)
+                      quiet(
+                        const ValueKey('app-tour-stop'),
+                        TourWords.skip,
+                        onStop,
+                      ),
+                    const Spacer(),
                     if (onBack != null)
                       IconButton(
                         key: const ValueKey('app-tour-back'),
@@ -958,38 +984,6 @@ class _TourCard extends StatelessWidget {
                         color: AppColors.primaryText(context),
                         icon: const Icon(Icons.arrow_back_rounded),
                       ),
-                    if (last && next != null)
-                      Expanded(
-                        child: TextButton(
-                          key: const ValueKey('app-tour-next-tour'),
-                          onPressed: onNextTour,
-                          child: Text(
-                            '${TourWords.next.of(language)}: ${next!.name.of(language)}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: style(13.5, FontWeight.w600, accent),
-                          ),
-                        ),
-                      )
-                    else if (onSkipPart != null)
-                      Expanded(
-                        child: TextButton(
-                          key: const ValueKey('app-tour-skip-part'),
-                          onPressed: onSkipPart,
-                          child: Text(
-                            TourWords.skipPart.of(language),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: style(
-                              13,
-                              FontWeight.w600,
-                              AppColors.secondaryText(context),
-                            ),
-                          ),
-                        ),
-                      )
-                    else
-                      const Spacer(),
                     const SizedBox(width: 8),
                     FilledButton(
                       key: const ValueKey('app-tour-next'),
@@ -1004,7 +998,7 @@ class _TourCard extends StatelessWidget {
                         textStyle: style(15, FontWeight.w700, AppTheme.white),
                       ),
                       child: Text(
-                        (last ? TourWords.done : TourWords.next).of(language),
+                        (last ? TourWords.finish : TourWords.next).of(language),
                       ),
                     ),
                   ],

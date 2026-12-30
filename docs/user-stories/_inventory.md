@@ -4,7 +4,7 @@
 
 | Module | Story file | Status | What is left | Date |
 |---|---|---|---|---|
-| AUTH | `authentication.md` | Partial | Everything except sign-in with email or contact number, sign-up, the server checks at app start and resetting a forgotten password | 2026-12-27 |
+| AUTH | `authentication.md` | Partial | Everything except sign-in with email or contact number, sign-up, the server checks at app start, resetting a forgotten password, and turning two-step verification on and off | 2026-12-30 |
 | SUB | `subscription.md` | Partial | Everything except the check during sign-in and at app start | 2026-12-26 |
 | DASH | `dashboard.md` | Partial | Everything except the Upcoming orders row, how returned goods change sales, returns and profit, which payments count as collected, the menu bar and page heading on web and desktop, and the name at the top of the side menu | 2026-12-29 |
 | BILL | `billing.md` | Partial | Everything except payment while printing a new bill, the payment QR, the Bill Report PDF, selling in any unit, quantity steps, the MRP check, adding employee token points, the order and search of products in Add Items, typing a partial payment on the billing page, the payment QR display (Remote QR), how returned and deleted bills change the ledger, choosing the quantity to return, replacing products of a bill, the wide billing page and invoice figures on web and desktop, selling in a second unit, and printing without returns | 2026-12-29 |
@@ -87,6 +87,11 @@
 | INV-AUTH-053 | Loading state | Shape of the first screen while signing in | `lib/features/authentication/presentation/widgets/landing_preview.dart` | US-AUTH-001 |
 | INV-AUTH-054 | Service method | Connections opened while the login page is shown | `lib/features/authentication/presentation/pages/login.dart` | US-AUTH-001 |
 | INV-AUTH-055 | Integration | Email with the reset link from the server, 3 languages, logo inside | `functions/password_reset.js` | US-AUTH-009 |
+| INV-AUTH-056 | Menu | 2-step verification in the side menu, only when it is on | `lib/features/dashboard/presentation/pages/flyout_menu.dart` | US-AUTH-012 |
+| INV-AUTH-057 | Screen | 2-step verification page with its switch | `lib/features/authentication/presentation/pages/two_step_verification_page.dart` | US-AUTH-012 |
+| INV-AUTH-058 | API endpoint | setTwoStepVerification, needs a 6-digit code | `functions/index.js` | US-AUTH-012 |
+| INV-AUTH-059 | Feature flag | Two-step verification offered or hidden | `lib/core/services/two_step_verification_service.dart` | US-AUTH-013 |
+| INV-AUTH-060 | Validation | Code from the email before turning on | `lib/features/authentication/presentation/pages/two_step_verification_page.dart` | US-AUTH-013 |
 
 ## SUB
 
@@ -590,7 +595,7 @@
 | INV-TOUR-002 | Button | Choice of language in the welcome question | `lib/features/app_tour/tour_welcome.dart` | US-TOUR-001 |
 | INV-TOUR-003 | Business rule | Asked once for each login on each device | `lib/features/app_tour/app_tour.dart` | US-TOUR-001 |
 | INV-TOUR-004 | Screen | Tour above the real page, with frame, finger and card | `lib/features/app_tour/tour_player.dart` | US-TOUR-002 |
-| INV-TOUR-005 | Button | Next, Back, Skip and Done | `lib/features/app_tour/tour_player.dart` | US-TOUR-002 |
+| INV-TOUR-005 | Button | Next, Back, Skip and Finish | `lib/features/app_tour/tour_player.dart` | US-TOUR-002 |
 | INV-TOUR-006 | Gesture | Tap on the dark page, keys and Back button of the phone | `lib/features/app_tour/tour_player.dart` | US-TOUR-002 |
 | INV-TOUR-007 | Business rule | The page below takes no press | `lib/features/app_tour/tour_player.dart` | US-TOUR-002 |
 | INV-TOUR-008 | Empty state | Step without a button on the page, explained in the middle | `lib/features/app_tour/tour_player.dart` | US-TOUR-002 |
@@ -602,7 +607,7 @@
 | INV-TOUR-014 | Setting | Seen marks, saved on the device for each login | `lib/features/app_tour/app_tour.dart` | US-TOUR-004 |
 | INV-TOUR-015 | Dialog | Hint "New Here?" on the first visit | `lib/features/app_tour/tour_welcome.dart` | US-TOUR-005 |
 | INV-TOUR-016 | Business rule | Hints only after Start Tour, once for each module, for 9 seconds | `lib/features/app_tour/app_tour.dart` | US-TOUR-005 |
-| INV-TOUR-017 | Button | Next unseen tour on the last step | `lib/features/app_tour/tour_player.dart` | US-TOUR-006 |
+| INV-TOUR-017 | Button | Next unseen tour on the last step (removed 2026-12-30) | `lib/features/app_tour/tour_player.dart` | US-TOUR-006 |
 | INV-TOUR-018 | Button | "?" in the heading of a popup, drawer or page | `lib/features/app_tour/app_tour.dart` | US-TOUR-007 |
 | INV-TOUR-019 | Button | Round "?" beside a window without one in its heading | `lib/features/app_tour/tour_badge.dart` | US-TOUR-007 |
 | INV-TOUR-020 | Business rule | Explanation of each field, choice, list and button of a window | `lib/features/app_tour/tour_guide.dart` | US-TOUR-007 |
@@ -612,3 +617,4 @@
 | INV-TOUR-024 | Business rule | Also On This Page | `lib/features/app_tour/tour_player.dart` | US-TOUR-008 |
 | INV-TOUR-025 | Business rule | Tour presses only marked buttons, none that saves, sends, prints or makes a file | `lib/features/app_tour/tour_catalog.dart` | US-TOUR-008 |
 | INV-TOUR-026 | Menu | Show Tour Of This Page in the three-dot menu of the phone tabs | `lib/common_widgets/action_menu.dart` | US-TOUR-003 |
+| INV-TOUR-027 | Business rule | Module tours leave out the menus, Back and Close | `lib/features/app_tour/tour_guide.dart` | US-TOUR-008 |

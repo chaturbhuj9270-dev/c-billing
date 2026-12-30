@@ -1,5 +1,7 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart'
+    show FontAwesomeIcons;
 
 import '../../core/localization/app_localizations.dart';
 import 'tour_models.dart';
@@ -1150,9 +1152,20 @@ class TourBook {
         'तैयार संदेश के साथ WhatsApp खोलता है। वहां बस भेजें दबाएं।',
         'तयार संदेशासह WhatsApp उघडते. तिथे फक्त पाठवा दाबा.',
       ),
-      icons: const [Icons.message_rounded, Icons.chat_rounded],
+      icons: [Icons.chat_rounded, FontAwesomeIcons.whatsapp.data],
       on: TourWordOn.press,
       title: const TourText('WhatsApp', 'WhatsApp', 'WhatsApp'),
+    ),
+    TourWord(
+      (t) => ['SMS'],
+      const TourText(
+        'Opens an SMS to this number. You only press send there.',
+        'इस नंबर के लिए SMS खोलता है। वहां बस भेजें दबाएं।',
+        'या नंबरसाठी SMS उघडते. तिथे फक्त पाठवा दाबा.',
+      ),
+      icons: const [Icons.message_rounded],
+      on: TourWordOn.press,
+      title: const TourText('SMS', 'SMS', 'SMS'),
     ),
     TourWord(
       (t) => [t.notifications],

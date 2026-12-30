@@ -39,13 +39,15 @@ Acceptance criteria:
 - Success (popups and drawers): See US-TOUR-008.
 - Success (stop): Given a tour is running, when I tap "Skip", press Escape or use the Back button of the phone, then the tour ends. A page that the tour opened for its module stays open.
 - Success (keyboard): Given a keyboard, when I press the right arrow, Enter or Space, then the next step comes. The left arrow goes back.
-- Success (finish): Given the last step, when it is shown, then paper bits fall and the button is "Done".
+- Success (finish): Given the last step, when it is shown, then paper bits fall and the button is "Finish". Only this card has "Finish"; all others have "Next".
 - Validation: Given a tour is running, when I tap or scroll the page below, then the page does not react.
 - Errors: Given the button of a step cannot be found, then the step is explained in a card in the middle, without a frame.
 - Empty states: Given an empty bill on a phone, then the steps for customer, total, payment and Print are explained in the middle, because these parts are not on the page yet.
 - Permissions: Given a module I may not use, then its tour cannot be started.
 
 Business rules:
+- "Skip" is at the bottom left of the card, in one row with the back arrow and "Next". The last card has no "Skip"; Escape and the Back button of the phone still end the tour there.
+- A tour does not offer the tour of another module at its end.
 - A tour that is finished counts as seen. A tour that is stopped does not.
 - Some steps are only for phones and some only for web, Windows and macOS.
 - Some steps have a row of pictures that light up one after the other to show how things work.
@@ -129,7 +131,9 @@ Source: `lib/features/app_tour/app_tour.dart` (`AppTour.visited`, `_hideOffer`, 
 Inventory IDs: INV-TOUR-015, INV-TOUR-016
 
 ### US-TOUR-006: Go on with the next tour
-Status: Implemented
+Status: Removed (2026-12-30)
+
+The last card of a tour now has only "Finish" (US-TOUR-002). Another tour is started from the list (US-TOUR-004). The text below describes the app before that date.
 
 As a new shop owner or employee, I want to go straight to the next tour, so that I learn the app step by step.
 
@@ -144,7 +148,7 @@ Business rules:
 - The next tour is the first unseen one after the present tour in the order of US-TOUR-004. After the last one it goes on from the beginning.
 - A page that the last tour opened itself on a phone is closed first.
 
-Source: `lib/features/app_tour/app_tour.dart` (`AppTour._after`, `_finish`), `lib/features/app_tour/tour_player.dart` (`_TourCard`)
+Source: `lib/features/app_tour/app_tour.dart` (the method for the next tour is no longer in the code), `lib/features/app_tour/tour_player.dart` (`_TourCard`)
 
 Inventory IDs: INV-TOUR-017
 
@@ -165,7 +169,8 @@ Acceptance criteria:
 
 Business rules:
 - It explains only. No button of the window is pressed.
-- It has no "Skip This Part", no paper bits and no next tour, and does not count as a seen tour.
+- It has no "Skip This Part", and no paper bits, and does not count as a seen tour.
+- It also explains the parts that every page has, such as Back and Close.
 - Lines of a list that look alike are explained once.
 - A field that must be filled has "This box must be filled." added. Closing or going back is explained last.
 - The round "?" is hidden while a tour is running. The main screen has its own help for each section instead: a "?" on web, Windows and macOS, and a line in the three-dot menu on a phone (US-TOUR-003).
@@ -181,11 +186,11 @@ Status: Implemented
 As a shop owner or employee, I want the tour to open the drawers and popups of a page for me, so that I also learn what is inside them.
 
 Acceptance criteria:
-- Success: Given a step about a button that opens a drawer or popup, such as "Add Product", when I tap "Next", then the tour opens it, explains everything in it and closes it again. Then the next step comes.
+- Success: Given a step about a button that opens a drawer or popup, such as "Add Product", when I tap "Next", then the tour opens it, explains what is in it and closes it again. Then the next step comes.
 - Success (skip a part): Given the tour is inside a drawer, when I tap "Skip This Part", then the drawer closes and the tour goes on with the next step.
 - Success (back): Given the first card inside a drawer, when I tap the back arrow, then the drawer closes and the step before it is shown.
-- Success (rest of the page): Given the last step of a page, when I tap "Next", then "Also On This Page" explains the buttons and boxes that no step has shown yet. "Skip This Part" is there too.
-- Validation: Given the button of the step is not on the page or opens nothing, then the tour goes on without a drawer.
+- Success (rest of the page): Given the last step of a page, when I tap "Next", then "Also On This Page" explains the buttons and boxes of the module that no step has shown yet. "Skip This Part" is there too.
+- Validation: Given the button of the step is not on the page or opens nothing, then the tour goes on without a drawer. If it was the last step, the same card is shown again with "Finish".
 - Errors: None in code.
 - Empty states: Given an empty list, then the tour cannot open a line of it and goes on.
 - Permissions: Same as the module.
@@ -194,8 +199,10 @@ Business rules:
 - The tour presses only the buttons that are marked for it. None of them saves, sends, prints or makes a file, so no bill, stock or ledger entry changes.
 - If a drawer is closed in another way while the tour is inside it, the tour ends.
 - Inside a drawer the card has the name of the step and its own count.
-- "Also On This Page" is left out in the part about the account menu.
+- "Skip This Part" is above the row with "Skip" and "Next". The very last card of the tour does not have it.
+- Drawers and "Also On This Page" leave out what every page has: the account logo and page title in the top bar, the modules button, the three-dot button, the bottom menu bar, Back, Close, and the arrows of a row of choices. The tour "Start Here" explains the menus in its own steps.
+- "Also On This Page" is left out in the tours "Start Here" and "Account & Settings", in the part about the account menu, and when nothing of the module is left.
 
-Source: `lib/features/app_tour/tour_player.dart` (`_TourPlayerState._openDrawer`, `_closeDrawer`, `_readRest`, `_forward`, `_backward`), `lib/features/app_tour/tour_press.dart` (`TourPress`), `lib/features/app_tour/tour_models.dart` (`TourStep.opensWhen`), `lib/features/app_tour/tour_catalog.dart` (`TourCatalog`)
+Source: `lib/features/app_tour/tour_player.dart` (`_TourPlayerState._openDrawer`, `_closeDrawer`, `_readRest`, `_restAfter`, `_forward`, `_backward`), `lib/features/app_tour/tour_guide.dart` (`TourGuide._isGeneral`), `lib/features/app_tour/tour_press.dart` (`TourPress`), `lib/features/app_tour/tour_models.dart` (`TourStep.opensWhen`), `lib/features/app_tour/tour_catalog.dart` (`TourCatalog`)
 
-Inventory IDs: INV-TOUR-022, INV-TOUR-023, INV-TOUR-024, INV-TOUR-025
+Inventory IDs: INV-TOUR-022, INV-TOUR-023, INV-TOUR-024, INV-TOUR-025, INV-TOUR-027

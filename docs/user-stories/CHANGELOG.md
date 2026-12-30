@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-30 (UPDATE, app tour only about its own module)
+
+- Reason: the user wanted each tour to stay within its module, a "Finish" button at the end, and "Skip" at the bottom of the card. The message icon of a customer is now explained as SMS, not WhatsApp.
+- Added: none
+- Updated: US-TOUR-002, US-TOUR-007, US-TOUR-008
+- Removed: US-TOUR-006
+- Questions: none
+
+## 2026-12-30 (UPDATE, two-step verification hidden for the time being)
+
+- Reason: the user wanted two-step verification out of the settings for now. It is hidden, not removed; only people who have it on still see the menu line. Sign-in is unchanged.
+- Added: US-AUTH-012, US-AUTH-013
+- Updated: US-AUTH-003
+- Removed: none
+- Questions: Q-113 added
+
 ## 2026-12-30 (UPDATE, help of the phone tabs in the three-dot menu)
 
 - Reason: the user wanted the help of the tab pages inside the options drawer, so the top bar of the main screen has only two buttons. Other pages, web and desktop keep their help button. The tour "Start Here" now tells this on phones.

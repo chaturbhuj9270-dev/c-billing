@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../common_widgets/app_top_bar.dart';
+import '../../common_widgets/glassy_bottom_nav_bar.dart';
 import '../../core/localization/app_localizations.dart';
 import '../dashboard/presentation/pages/flyout_menu.dart';
 import 'tour_book.dart';
@@ -211,7 +213,8 @@ class TourGuide {
   }
 
   /// Everything on the page below [part], as cards. [shown] was explained
-  /// before and is left out.
+  /// before and is left out. With [moduleOnly] the buttons that every page has
+  /// are left out too.
   Future<List<TourPlay>> read(
     TourPart part,
     Size screen, {
@@ -220,6 +223,7 @@ class TourGuide {
     Set<TourWord> known = const {},
     TourStep? intro,
     bool popup = false,
+    bool moduleOnly = false,
   }) async {
     final root = part.root();
     if (root == null) return const [];
@@ -264,7 +268,7 @@ class TourGuide {
     final used = <Object>{...known};
     final groups = <Element, _Card>{};
     for (final item in items) {
-      if (_isShown(item, shown)) continue;
+      if (_isShown(item, shown) || (moduleOnly && _isGeneral(item))) continue;
       if (popup && _saves(item, first.title)) {
         if (used.add('submit')) {
           cards.add(
@@ -502,6 +506,32 @@ class TourGuide {
         TourKind.row => Icons.list_alt_rounded,
         TourKind.info => Icons.info_rounded,
       };
+
+  /// Back, close, arrows of a chip row, and the menus of the main screen: they
+  /// are the same on every page and say nothing about a module.
+  static bool _isGeneral(TourItem item) {
+    if (item.kind != TourKind.button) return false;
+    if (item.name == null &&
+        (TourPress.closes.contains(item.icon) || _arrows.contains(item.icon))) {
+      return true;
+    }
+    final element = item.element;
+    if (!element.mounted) return false;
+    if (element.findAncestorWidgetOfExactType<GlassyBottomNavBar>() != null) {
+      return true;
+    }
+    final bar = element.findAncestorWidgetOfExactType<AppTopBar>();
+    return bar != null &&
+        (_menus.contains(item.icon) ||
+            _hasPicture(element) ||
+            item.names.contains(TourReader.tidy(bar.title)));
+  }
+
+  static const _arrows = [
+    Icons.chevron_left_rounded,
+    Icons.chevron_right_rounded,
+  ];
+  static const _menus = [Icons.apps_rounded, Icons.more_vert_rounded];
 
   /// Inside, or the same place as, something that was framed before.
   static bool _isShown(TourItem item, List<Element> shown) {

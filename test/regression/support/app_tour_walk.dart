@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:c_billing/features/app_tour/app_tour.dart';
 import 'package:c_billing/features/app_tour/tour_catalog.dart';
 import 'package:c_billing/features/app_tour/tour_press.dart';
+import 'package:c_billing/features/app_tour/tour_words.dart';
 import 'package:c_billing/features/dashboard/presentation/pages/optimized_dashboard_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -81,6 +82,8 @@ void walkTours({required bool phone, required int part, required int parts}) {
         final drawers = <String>{};
         var step = 0;
         var cards = 0;
+        var finish = false;
+        var finishes = 0;
         String? last;
         while (cards < 260) {
           var shown = '';
@@ -144,7 +147,37 @@ void walkTours({required bool phone, required int part, required int parts}) {
               wrong.add('drawer closed: $shown');
             }
           }
+          // Only things of the module, and Finish only on the last card.
+          for (final other in [
+            TourWords.accountTitle.of(_lang),
+            'More Modules',
+            'Page Options',
+          ]) {
+            if (tour.module != null && shown.contains('|$other|')) {
+              wrong.add('not about the module: $shown');
+            }
+          }
+          finish = find
+              .descendant(
+                of: _next,
+                matching: find.text(TourWords.finish.of(_lang)),
+              )
+              .evaluate()
+              .isNotEmpty;
+          finishes += finish ? 1 : 0;
+          // Skip stands below the text, beside Next, and not on the last card.
+          final skip = find.byKey(const ValueKey('app-tour-stop'));
+          if (skip.evaluate().isEmpty != finish) {
+            wrong.add('Skip ${finish ? 'on' : 'missing on'}: $shown');
+          } else if (!finish &&
+              (tester.getCenter(skip).dy - tester.getCenter(_next).dy).abs() >
+                  8) {
+            wrong.add('Skip is not beside Next: $shown');
+          }
           await tester.tap(_next);
+        }
+        if (!finish || finishes != 1) {
+          wrong.add('Finish on $finishes cards, last card: $finish');
         }
         for (final s in steps.where((s) => s.opensWhen(desktop: !phone))) {
           final name = '$where ${tour.id} ${s.title.en}';

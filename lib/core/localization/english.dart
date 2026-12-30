@@ -812,7 +812,7 @@ class EnglishLocalization {
   static const String biometricEnabled = 'Biometric lock enabled';
   static const String biometricDisabled = 'Biometric lock disabled';
   static const String biometricsNotAvailable = 'Biometrics not available';
-  static const String version = 'Version 1.0.0';
+  static const String version = 'Version 1.0.1';
   static const String user = 'User';
   static const String logs = 'Logs';
 

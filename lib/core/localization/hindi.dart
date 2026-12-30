@@ -817,7 +817,7 @@ class HindiLocalization {
   static const String biometricEnabled = 'बायोमेट्रिक लॉक सक्षम';
   static const String biometricDisabled = 'बायोमेट्रिक लॉक अक्षम';
   static const String biometricsNotAvailable = 'बायोमेट्रिक्स उपलब्ध नहीं';
-  static const String version = 'संस्करण 1.0.0';
+  static const String version = 'संस्करण 1.0.1';
   static const String user = 'उपयोगकर्ता';
   static const String logs = 'लॉग';
 
